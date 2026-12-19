@@ -249,6 +249,35 @@ PerformMaterialGraphDocumentTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "MaterialGraphDocument: the affected surface properties of a decal graph default to all, are written and read back" )
+    try
+    {
+        CMaterialGraph graph = MakeSmallGraph();
+        ASSERT_TRUE( CMaterialGraph::DECAL_AFFECTS_ALL == graph.GetDecalAffects() );              // no "affects": every property
+        ASSERT_TRUE( 63 == CMaterialGraph::DECAL_AFFECTS_ALL );
+
+        const UInt32 affects = CMaterialGraph::DECAL_AFFECTS_NORMAL | CMaterialGraph::DECAL_AFFECTS_EMISSIVE;
+        graph.SetDecalAffects( affects );
+        ASSERT_TRUE( affects == graph.GetDecalAffects() );
+
+        CORE::CDataNode node( "graph", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( graph.Serialize( node ) );
+        ASSERT_TRUE( GUCEF_NULL != node.FindChild( "decal" ) );
+        CMaterialGraph back;
+        ASSERT_TRUE( back.Deserialize( node ) );
+        ASSERT_TRUE( affects == back.GetDecalAffects() );
+
+        // a graph without decal data does not write a decal object
+        CORE::CDataNode plainNode( "graph", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( MakeSmallGraph().Serialize( plainNode ) );
+        ASSERT_TRUE( GUCEF_NULL == plainNode.FindChild( "decal" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
 }
 
 /*-------------------------------------------------------------------------*/

@@ -193,9 +193,19 @@ class GUCEF_CORE_PUBLIC_CPP CUtf32StringView
 
     UInt32 GetCharacterCount( UInt32 searchCodePoint ) const;
 
+    /**
+     *  Counts the characters of the string that are present in the search set. Every character
+     *  of the string is counted once, also when the search set holds it more than once.
+     */
     UInt32 GetCharactersCount( const UInt32* searchCodePoints ,
                                UInt32 nrOfSearchCodePoints    ) const;
 
+    /**
+     *  Counts the characters of the string that are not present in the search set. A NULL or
+     *  empty search set holds no characters, so every character of the string is counted.
+     *  For the same search set, GetCharactersCount() + GetNonMatchCharactersCount() is the
+     *  length of the string.
+     */
     UInt32 GetNonMatchCharactersCount( const UInt32* searchCodePoints ,
                                        UInt32 nrOfSearchCodePoints    ) const;
 

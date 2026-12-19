@@ -390,8 +390,8 @@ CAssetPackManifest::GetLodPolicy( void ) const
 
     const CORE::CDataNode* lod = rules.FindChild( "lod" );
     if ( GUCEF_NULL == lod )
-        return "source";
-    return lod->GetAttributeValueOrChildValueByName( "policy" ).AsString( "source" );
+        return "auto";
+    return lod->GetAttributeValueOrChildValueByName( "policy" ).AsString( "auto" );
 }
 
 /*-------------------------------------------------------------------------*/

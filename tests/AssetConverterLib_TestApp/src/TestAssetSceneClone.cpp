@@ -27,6 +27,7 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include "AssetConverterLib.h"
 #include "TestAssetConverterSupport.h"
 #include "TestAssetSceneClone.h"
 
@@ -96,6 +97,72 @@ BuildHolderScene( CAssetScene& scene )
 void
 PerformAssetSceneCloneTests( void )
 {GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "LodGroup: generated levels, screen size mode, source group and continuous detail settings round trip through the settings and the sidecar; the LOD policy defaults to auto" )
+    try
+    {
+        CAssetScene scene;
+        const UInt32 ball = scene.AddNode( "Ball" );
+        const UInt32 high = scene.AddNode( "Crate_LOD0" );
+        const UInt32 low = scene.AddNode( "Crate_LOD1" );
+        CAssetLodGroup generated;
+        generated.name = "Ball";
+        generated.AddLevel( ball, 1.0f );
+        generated.autoScreenSize = true;
+        generated.sourceGroup = "Foliage";
+        generated.nanite = true;
+        generated.extras.SetAttribute( "FallbackTarget", "PercentTriangles" );
+        CAssetLodGroup::SGeneratedLevel level;
+        level.lodIndex = 1; level.baseLevel = 0; level.percentTriangles = 0.5f; level.percentVertices = 0.75f; level.pixelError = 10.0f; level.criterion = "any"; level.screenRelativeHeight = 0.4f;
+        generated.generated.push_back( level );
+        level.lodIndex = 2; level.baseLevel = 1; level.percentTriangles = 0.25f; level.percentVertices = 1.0f; level.maxDeviation = 2.5f; level.criterion = "triangles"; level.screenRelativeHeight = -1.0f;
+        generated.generated.push_back( level );
+        CAssetLodGroup authored;
+        authored.name = "Crate";
+        authored.AddLevel( high, 0.6f );
+        authored.AddLevel( low, 0.2f );
+        scene.lodGroups.push_back( generated );
+        scene.lodGroups.push_back( authored );
+
+        CAssetLodGroup read;
+        CORE::CDataNode node;
+        generated.SerializeSettings( node );
+        read.DeserializeSettings( node );
+        ASSERT_TRUE( 2 == read.generated.size() );
+        ASSERT_TRUE( read.autoScreenSize && read.nanite );
+        ASSERT_TRUE( "Foliage" == read.sourceGroup );
+        ASSERT_TRUE( 0 == read.levels.size() && 2 == read.GetSourceLevelCount() );
+        ASSERT_TRUE( 1 == read.generated[ 0 ].lodIndex && 0 == read.generated[ 0 ].baseLevel && 0.5f == read.generated[ 0 ].percentTriangles && 0.75f == read.generated[ 0 ].percentVertices );
+        ASSERT_TRUE( 10.0f == read.generated[ 0 ].pixelError && "any" == read.generated[ 0 ].criterion && 0.4f == read.generated[ 0 ].screenRelativeHeight );
+        ASSERT_TRUE( 2 == read.generated[ 1 ].lodIndex && 1 == read.generated[ 1 ].baseLevel && 2.5f == read.generated[ 1 ].maxDeviation && read.generated[ 1 ].screenRelativeHeight < 0.0f );
+        ASSERT_TRUE( "PercentTriangles" == read.extras.GetAttributeValueOrChildValueByName( "FallbackTarget" ).AsString() );
+        CAssetLodGroup plain;
+        CORE::CDataNode plainNode;
+        authored.SerializeSettings( plainNode );
+        ASSERT_TRUE( plainNode.IsEmpty() && !authored.HasGeneration() );
+
+        CConversionReportEntry entry;
+        CAssetPackContext context;
+        CORE::CDataNode sidecar;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", sidecar );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( sidecar ), parsed ) );
+        GUCEF::vector< CAssetLodGroup > groups;
+        ASSERT_TRUE( CConversionSidecar::ReadLodGroups( parsed, scene, groups ) );
+        ASSERT_TRUE( 2 == groups.size() );
+        if ( 2 == groups.size() )
+        {
+            ASSERT_TRUE( ball == groups[ 0 ].levels[ 0 ].node && 1 == groups[ 0 ].levels.size() && 2 == groups[ 0 ].generated.size() && groups[ 0 ].nanite && groups[ 0 ].autoScreenSize );
+            ASSERT_TRUE( 2.5f == groups[ 0 ].generated[ 1 ].maxDeviation && "triangles" == groups[ 0 ].generated[ 1 ].criterion && 0.25f == groups[ 0 ].generated[ 1 ].percentTriangles );
+            ASSERT_TRUE( 2 == groups[ 1 ].levels.size() && high == groups[ 1 ].levels[ 0 ].node && low == groups[ 1 ].levels[ 1 ].node && !groups[ 1 ].HasGeneration() );
+        }
+        ASSERT_TRUE( "auto" == CCookSettings().lodPolicy && "auto" == CAssetPackManifest().GetLodPolicy() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "SceneClone: a holder with two LOD children, a LOD group, a collider and a light is copied as three new nodes and a new group" )
     try

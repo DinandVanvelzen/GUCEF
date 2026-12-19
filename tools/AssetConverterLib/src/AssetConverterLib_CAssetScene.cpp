@@ -111,6 +111,7 @@ CAssetScene::CAssetScene( void )
     , curves()
     , materialGraphs()
     , lookVolumes()
+    , runtimeVirtualTextureVolumes()
     , rigDocuments()
     , cloths()
     , grooms()
@@ -727,6 +728,19 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
         volumesKept.back().node = node;
     }
     lookVolumes = volumesKept;
+
+    // a runtime virtual texture volume of a removed node goes with it; one whose terrain node is removed has no terrain
+    CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector rvtKept;
+    for ( size_t v=0; v<runtimeVirtualTextureVolumes.size(); ++v )
+    {
+        const Int32 node = Remap( map, runtimeVirtualTextureVolumes[ v ].node );
+        if ( node < 0 )
+            continue;
+        rvtKept.push_back( runtimeVirtualTextureVolumes[ v ] );
+        rvtKept.back().node = node;
+        rvtKept.back().terrainNode = Remap( map, runtimeVirtualTextureVolumes[ v ].terrainNode );
+    }
+    runtimeVirtualTextureVolumes = rvtKept;
 
     // cloths: the collider nodes follow the node indices (those of removed nodes go), the joints of the simulation
     // skinning follow the joints of the skin

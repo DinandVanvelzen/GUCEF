@@ -166,6 +166,7 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
             level->SetAttribute( "node", NodeName( scene, (Int32) scene.lodGroups[ g ].levels[ l ].node ) );
             level->SetAttribute( "screenRelativeHeight", scene.lodGroups[ g ].levels[ l ].screenRelativeHeight );
         }
+        scene.lodGroups[ g ].SerializeSettings( *group );
     }
 
     CORE::CDataNode* prefabs = sidecar.AddChild( "prefabs", GUCEF_DATATYPE_ARRAY );
@@ -339,6 +340,19 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
             CORE::CDataNode* entry = volumes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             scene.lookVolumes[ v ].Serialize( *entry );
             entry->SetAttribute( "nodeName", NodeName( scene, scene.lookVolumes[ v ].node ) );
+        }
+    }
+
+    if ( !scene.runtimeVirtualTextureVolumes.empty() )
+    {
+        CORE::CDataNode* volumes = sidecar.AddChild( "runtimeVirtualTextureVolumes", GUCEF_DATATYPE_ARRAY );
+        for ( size_t v=0; v<scene.runtimeVirtualTextureVolumes.size(); ++v )
+        {
+            CORE::CDataNode* entry = volumes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            scene.runtimeVirtualTextureVolumes[ v ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.runtimeVirtualTextureVolumes[ v ].node ) );
+            if ( scene.runtimeVirtualTextureVolumes[ v ].terrainNode >= 0 )
+                entry->SetAttribute( "terrainNodeName", NodeName( scene, scene.runtimeVirtualTextureVolumes[ v ].terrainNode ) );
         }
     }
 
@@ -569,6 +583,40 @@ CConversionSidecar::ReadParticleSystems( const CORE::CDataNode& sidecar         
     }
     return ok;
 }
+
+bool
+CConversionSidecar::ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetScene& scene, GUCEF::vector< CAssetLodGroup >& groups )
+{GUCEF_TRACE;
+
+    groups.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "lodGroups" );
+    if ( GUCEF_NULL == list )
+        return true;
+    GUCEF::map< CORE::CString, UInt32 > nodeByName;
+    for ( size_t n=scene.nodes.size(); n>0; --n )
+        nodeByName[ scene.nodes[ n - 1 ].name ] = (UInt32) ( n - 1 );
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetLodGroup group;
+        group.name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString();
+        const CORE::CDataNode* levels = entry->FindChild( "levels" );
+        if ( GUCEF_NULL != levels )
+        {
+            for ( const CORE::CDataNode* level = levels->GetFirstChild(); GUCEF_NULL != level; level = level->GetNext() )
+            {
+                GUCEF::map< CORE::CString, UInt32 >::const_iterator found = nodeByName.find( level->GetAttributeValueOrChildValueByName( "node" ).AsString() );
+                if ( found != nodeByName.end() )
+                    group.AddLevel( (*found).second, level->GetAttributeValueOrChildValueByName( "screenRelativeHeight" ).AsFloat32( -1.0f ) );
+            }
+        }
+        group.DeserializeSettings( *entry );
+        if ( !group.levels.empty() )
+            groups.push_back( group );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
 
 bool
 CConversionSidecar::ReadFoliageTypes( const CORE::CDataNode& sidecar                ,
@@ -807,6 +855,27 @@ CConversionSidecar::ReadLookVolumes( const CORE::CDataNode& sidecar, CAssetLookV
     for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
     {
         CAssetLookVolume volume;
+        if ( !volume.Deserialize( *entry ) )
+            ok = false;
+        volumes.push_back( volume );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadRuntimeVirtualTextureVolumes( const CORE::CDataNode& sidecar, CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector& volumes )
+{GUCEF_TRACE;
+
+    volumes.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "runtimeVirtualTextureVolumes" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetRuntimeVirtualTextureVolume volume;
         if ( !volume.Deserialize( *entry ) )
             ok = false;
         volumes.push_back( volume );

@@ -21,6 +21,7 @@ if (LINUX32)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
+    include/TestRigLogicChain.h
     include/TestSkeletonInstance.h
     include/TestSocketEffects.h
   )
@@ -35,6 +36,7 @@ if (LINUX32)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
+    src/TestRigLogicChain.cpp
     src/TestSkeletonInstance.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
@@ -51,6 +53,7 @@ elseif (LINUX64)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
+    include/TestRigLogicChain.h
     include/TestSkeletonInstance.h
     include/TestSocketEffects.h
   )
@@ -65,6 +68,7 @@ elseif (LINUX64)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
+    src/TestRigLogicChain.cpp
     src/TestSkeletonInstance.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
@@ -81,6 +85,7 @@ elseif (WIN32)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
+    include/TestRigLogicChain.h
     include/TestSkeletonInstance.h
     include/TestSocketEffects.h
   )
@@ -95,6 +100,7 @@ elseif (WIN32)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
+    src/TestRigLogicChain.cpp
     src/TestSkeletonInstance.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
@@ -111,6 +117,7 @@ elseif (WIN64)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
+    include/TestRigLogicChain.h
     include/TestSkeletonInstance.h
     include/TestSocketEffects.h
   )
@@ -125,6 +132,7 @@ elseif (WIN64)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
+    src/TestRigLogicChain.cpp
     src/TestSkeletonInstance.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp

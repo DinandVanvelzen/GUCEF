@@ -50,10 +50,20 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYMETA_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYMETA_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYSHADERGRAPH_H
+#include "assetpluginUNITY_CUnityShaderGraph.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYSHADERGRAPH_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYSHADERGRAPH_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYSHADERINFO_H
 #include "assetpluginUNITY_CUnityShaderInfo.h"
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYSHADERINFO_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYSHADERINFO_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERPIPELINE_H
+#include "assetpluginUNITY_CUnityRenderPipeline.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERPIPELINE_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERPIPELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -123,6 +133,12 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityProject
     /** The shader of a .shader or .shadergraph file, NULL when it cannot be read */
     const CUnityShaderInfo* GetShader( const CORE::CString& vfsPath );
 
+    /** The objects of a .shadergraph or .shadersubgraph file, NULL when it cannot be read (reported once) */
+    const CUnityShaderGraph* GetShaderGraph( const CORE::CString& vfsPath );
+
+    /** The render pipeline of the project, read once per import (CUnityRenderPipeline::Detect) */
+    const CUnityRenderPipeline& GetRenderPipeline( void );
+
     /** The model file read through the importer of its format and brought into Unity's space; NULL when it cannot be */
     CUnityModel* GetModel( const CORE::CString& vfsPath );
 
@@ -178,6 +194,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityProject
     typedef GUCEF::map< CORE::CString, CUnityMeta* > TMetaMap;
     typedef GUCEF::map< CORE::CString, CUnityYamlFile* > TYamlMap;
     typedef GUCEF::map< CORE::CString, CUnityShaderInfo* > TShaderMap;
+    typedef GUCEF::map< CORE::CString, CUnityShaderGraph* > TShaderGraphMap;
     typedef GUCEF::map< CORE::CString, CUnityModel* > TModelMap;
     typedef GUCEF::map< CORE::CString, Int32 > TIndexMap;
 
@@ -189,11 +206,14 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityProject
     TMetaMap m_metas;
     TYamlMap m_yamls;
     TShaderMap m_shaders;
+    TShaderGraphMap m_graphs;
     TModelMap m_models;
     TIndexMap m_cache;
     UInt32 m_metaLoads;
     UInt32 m_yamlLoads;
     UInt32 m_modelLoads;
+    CUnityRenderPipeline m_pipeline;
+    bool m_pipelineRead;
     CORE::CString::StringSet m_reported;
 };
 

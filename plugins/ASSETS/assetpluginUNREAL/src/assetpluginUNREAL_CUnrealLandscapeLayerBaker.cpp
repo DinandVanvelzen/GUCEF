@@ -134,6 +134,96 @@ CUnrealLandscapeLayerBaker::SBaked::SBaked( void )
 
 /*-------------------------------------------------------------------------*/
 
+CUnrealLandscapeLayerBaker::SHeightBaked::SHeightBaked( void )
+    : texture( -1 )
+    , constant( 0.0f )
+    , size( 0 )
+    , approximations()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealLandscapeLayerBaker::BakeHeight( const CUnrealResolvedMaterial& material                   ,
+                                        Int32 blendNode                                           ,
+                                        UInt32 layerIndex                                         ,
+                                        const CORE::CString& layerName                            ,
+                                        const Float32 uvPerQuad[ 2 ]                              ,
+                                        CUnrealMaterialGraphEvaluator::CITextureSampler& sampler  ,
+                                        UInt32 size                                               ,
+                                        const CORE::CString& folder                               ,
+                                        const CORE::CString& baseName                             ,
+                                        ASSETCONVERTER::CAssetScene& scene                        ,
+                                        ASSETCONVERTER::CConversionReport& report                 ,
+                                        SHeightBaked& out                                         ,
+                                        CORE::CString& error                                      )
+{GUCEF_TRACE;
+
+    out = SHeightBaked();
+    CUnrealMaterialGraphEvaluator evaluator( material, sampler );
+    evaluator.SetLandscapeLayer( layerName );
+    if ( 0 == size )
+        size = 128;
+    const Float32 repeatU = uvPerQuad[ 0 ] > 0.0f ? 1.0f / uvPerQuad[ 0 ] : 8.0f;
+    const Float32 repeatV = uvPerQuad[ 1 ] > 0.0f ? 1.0f / uvPerQuad[ 1 ] : 8.0f;
+    const CORE::CString input = "Layers[" + CORE::UInt32ToString( layerIndex ) + "].HeightInput";
+
+    GUCEF::vector< Float32 > heights( (size_t) size * size, 0.0f );
+    Float32 lowest = 0.0f, highest = 0.0f;
+    bool clamped = false;
+    for ( UInt32 y=0; y<size; ++y )
+    {
+        for ( UInt32 x=0; x<size; ++x )
+        {
+            const Float32 u = ( (Float32) x + 0.5f ) / (Float32) size * repeatU;
+            const Float32 v = ( (Float32) y + 0.5f ) / (Float32) size * repeatV;
+            CUnrealMaterialGraphEvaluator::SValue value;
+            if ( !evaluator.EvaluateInput( blendNode, input, u, v, value ) )
+            {
+                error = "the height input cannot be evaluated";
+                for ( CORE::CString::StringSet::const_iterator i = evaluator.GetUnsupported().begin(); i != evaluator.GetUnsupported().end(); ++i )
+                    error += ": " + (*i);
+                return false;
+            }
+            const Float32 height = value.Get( 0 );
+            const size_t at = (size_t) y * size + x;
+            heights[ at ] = height;
+            if ( 0 == at ) { lowest = highest = height; }
+            lowest = height < lowest ? height : lowest;
+            highest = height > highest ? height : highest;
+        }
+    }
+    out.size = size;
+    out.approximations = evaluator.GetApproximations();
+    if ( highest - lowest <= 1.0e-6f )
+    {
+        // the same height everywhere: no picture, the exact value
+        out.constant = lowest;
+        return true;
+    }
+    GUCEF::vector< UInt8 > picture( (size_t) size * size * 4, 255 );
+    for ( size_t i=0; i<heights.size(); ++i )
+    {
+        clamped = clamped || heights[ i ] < 0.0f || heights[ i ] > 1.0f;
+        const UInt8 byte = Byte( heights[ i ] );
+        picture[ i * 4 ] = picture[ i * 4 + 1 ] = picture[ i * 4 + 2 ] = byte;
+    }
+    if ( clamped )
+        out.approximations.insert( "layer " + layerName + ": the height input leaves the range 0..1 (" + CORE::FloatToString( lowest ) + " to " + CORE::FloatToString( highest ) + "): clamped in the baked height picture" );
+    const CORE::CString prefix = ASSETCONVERTER::CVfsPaths::Join( folder, FileNameOf( baseName ) );
+    out.texture = AddPicture( picture, size, prefix + "_baked_height.png", baseName + " baked height", ASSETCONVERTER::TEXTUREUSAGE_MASK, scene, report );
+    if ( out.texture < 0 )
+    {
+        error = "the baked height cannot be written";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealLandscapeLayerBaker::Bake( const CUnrealResolvedMaterial& material                           ,
                                   const CORE::CString& layerName                                     ,

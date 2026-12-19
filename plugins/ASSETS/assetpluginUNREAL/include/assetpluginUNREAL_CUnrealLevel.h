@@ -75,6 +75,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
         Int32 parent;                   /**< index in the components of the level, -1 for none */
         CORE::CString attachSocket;
         CORE::CDataNode properties;
+        CORE::CDataNode archetype;      /**< the tagged properties of the archetype chain (nearest archetype first) that 'properties' does not hold; 'properties' wins */
 
         SComponent( void );
     };
@@ -91,6 +92,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
         Int32 attachParentActor;        /**< index in the actors of the level, -1 for none */
         GUCEF::vector< UInt32 > components;
         CORE::CDataNode properties;
+        CORE::CDataNode archetype;      /**< the tagged properties of the archetype chain that 'properties' does not hold; 'properties' wins */
         bool editorOnly;
 
         SActor( void );

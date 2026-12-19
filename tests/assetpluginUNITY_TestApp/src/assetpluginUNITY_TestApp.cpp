@@ -45,6 +45,7 @@
 #include "TestUnityParticles.h"
 #include "TestUnityScenes.h"
 #include "TestUnityBakedLighting.h"
+#include "TestUnityReflectionProbe.h"
 #include "TestUnityOcclusionCulling.h"
 #include "TestUnityIndirectLighting.h"
 #include "TestUnityVolume.h"
@@ -54,6 +55,7 @@
 #include "TestUnityHumanoid.h"
 #include "TestUnityTerrain.h"
 #include "TestUnityTerrainScene.h"
+#include "TestUnityShaderGraph.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -118,11 +120,13 @@ GUCEF_OSMAIN_BEGIN
             PerformUnityParticleTests();
             PerformUnitySceneTests();
             PerformUnityBakedLightingTests();
+            PerformUnityReflectionProbeTests();
             PerformUnityOcclusionCullingTests();
             PerformUnityIndirectLightingTests();
             PerformUnityVolumeTests();
             PerformUnityRenderSettingsTests();
             PerformUnityClothTests();
+            PerformUnityShaderGraphTests();
             PerformUnityCanvasTests();
             PerformUnityCliTests();
         }

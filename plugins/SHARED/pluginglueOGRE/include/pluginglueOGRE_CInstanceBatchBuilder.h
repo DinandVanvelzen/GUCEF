@@ -142,6 +142,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
      */
     CInstancedCellRenderable* GetBuiltObject( UInt32 batchIndex, UInt32 objectIndex, const CInstanceCellPartition::TIndexVector*& instances ) const;
 
+    /**
+     *  Takes the cells of one built batch out of the scene (the objects and the cell nodes). The materials stay for the batches that
+     *  follow; the index becomes free and the next Build() uses it again, the indices of the other batches do not change. False for an
+     *  index that is no built batch.
+     */
+    bool ReleaseBatch( UInt32 batchIndex );
+
     /** Takes everything made out of the scene: the objects, the cell nodes and the cloned materials */
     void Clear( void );
 
@@ -155,7 +162,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     /** The objects made: one per entity of the mesh of the batch for every cell */
     UInt32 GetObjectCount( void ) const;
 
-    /** The batches built since the last Clear(), for the decals that project onto their instances */
+    /** The indices of the batches built since the last Clear(), for the decals that project onto their instances; GetBuiltBatch() is false for an index that was released */
     UInt32 GetBuiltBatchCount( void ) const;
 
     /**
@@ -191,7 +198,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     {
         public:
 
-        Ogre::SceneNode* parent;
+        SBuiltBatch( void ) : parent( GUCEF_NULL ) {}
+
+        Ogre::SceneNode* parent;                                            /**< NULL for an index that was released */
         CInstanceBatchFile::SBatch batch;
         GUCEF::vector< Ogre::MeshPtr > meshes;
         GUCEF::vector< Float32 > rows;                                      /**< 12 per entity */
@@ -208,6 +217,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     Ogre::SceneManager* m_scene;
     TCellVector m_cells;
     TBuiltBatchVector m_builtBatches;
+    GUCEF::vector< UInt32 > m_freeBatchSlots;           /**< indices of m_builtBatches that were released */
     CORE::CString::StringVector m_materialNames;        /**< the cloned materials and shadow casters made here, "name|group" */
     Float32 m_lodDitherBand;
     UInt32 m_batchCount;

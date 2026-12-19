@@ -171,9 +171,8 @@ CUnrealCharacterAssembler::CompareSkeletons( const CUnrealReferenceSkeleton& sha
                 Float64 translation = 0.0;
                 Float64 degrees = 0.0;
                 MeasureBindDifference( sharedBone, bones[ b ], translation, degrees );
-                char numbers[ 96 ];
-                sprintf( numbers, " (translation up to %.3f cm, rotation %.3f degrees)", translation, degrees );
-                texts.push_back( "bone " + bones[ b ].name + ": the bind pose of the garment differs from that of the body" + numbers );
+                texts.push_back( "bone " + bones[ b ].name + ": the bind pose of the garment differs from that of the body (translation up to " +
+                                 CORE::ToString( translation ) + " cm, rotation " + CORE::ToString( degrees ) + " degrees)" );
             }
         }
     }
@@ -198,9 +197,8 @@ CUnrealCharacterAssembler::IsCompatible( const CUnrealReferenceSkeleton& shared,
 
 /*-------------------------------------------------------------------------*/
 
-/** The bind pose of every bone of a skeleton in the space of the mesh: the local bind poses along the parents */
-static void
-GetBindWorlds( const CUnrealReferenceSkeleton& skeleton, GUCEF::vector< MATH::TFloat32Matrix4D >& worlds )
+void
+CUnrealCharacterAssembler::GetBindWorlds( const CUnrealReferenceSkeleton& skeleton, GUCEF::vector< MATH::TFloat32Matrix4D >& worlds )
 {GUCEF_TRACE;
 
     const CUnrealReferenceSkeleton::TBoneVector& bones = skeleton.GetBones();
@@ -390,9 +388,7 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
                     moved += MoveIntoSharedBindPose( garment.skeleton, jointMap, result, scene, scene.meshes[ m ].subMeshes[ s ], largestMove );
             if ( moved > 0 )
             {
-                char numbers[ 64 ];
-                sprintf( numbers, "%.4f", largestMove );
-                report.AddInfo( SourceName, garment.name, CORE::UInt32ToString( moved ) + " vertices moved from the bind pose of the garment into that of the body (up to " + numbers + " cm), as the engine places a garment that follows the pose of the body" );
+                report.AddInfo( SourceName, garment.name, CORE::UInt32ToString( moved ) + " vertices moved from the bind pose of the garment into that of the body (up to " + CORE::ToString( largestMove ) + " cm), as the engine places a garment that follows the pose of the body" );
             }
         }
         report.AddInfo( SourceName, garment.name, "Garment skinned onto the skeleton of " + body.mesh->name + " by joint name: " + CORE::UInt64ToString( bones.size() - missing ) + " of " + CORE::UInt64ToString( bones.size() ) + " bones matched, " +

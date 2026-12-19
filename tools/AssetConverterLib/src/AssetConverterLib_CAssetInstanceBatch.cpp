@@ -43,6 +43,7 @@ CAssetInstanceBatch::CAssetInstanceBatch( void )
     : name()
     , node( 0 )
     , source()
+    , prefab()
     , mesh( -1 )
     , foliageType( -1 )
     , overrideMaterials()
@@ -161,6 +162,8 @@ CAssetInstanceBatch::SerializeMetadata( CORE::CDataNode& metadata ) const
     metadata.SetAttribute( "name", name );
     metadata.SetAttribute( "node", node );
     metadata.SetAttribute( "source", source );
+    if ( !prefab.IsNULLOrEmpty() )
+        metadata.SetAttribute( "prefab", prefab );
     metadata.SetAttribute( "mesh", mesh );
     metadata.SetAttribute( "foliageType", foliageType );
     if ( !overrideMaterials.empty() )
@@ -186,6 +189,7 @@ CAssetInstanceBatch::DeserializeMetadata( const CORE::CDataNode& metadata )
     name = metadata.GetAttributeValueOrChildValueByName( "name" ).AsString();
     node = metadata.GetAttributeValueOrChildValueByName( "node" ).AsUInt32( node );
     source = metadata.GetAttributeValueOrChildValueByName( "source" ).AsString();
+    prefab = metadata.GetAttributeValueOrChildValueByName( "prefab" ).AsString();
     mesh = metadata.GetAttributeValueOrChildValueByName( "mesh" ).AsInt32( mesh );
     foliageType = metadata.GetAttributeValueOrChildValueByName( "foliageType" ).AsInt32( foliageType );
     metadata.GetValuesOfChildByName( "overrideMaterials", overrideMaterials );

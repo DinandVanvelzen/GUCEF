@@ -92,8 +92,26 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeConverter
     public:
 
     /**
+     *  A terrain that AddToScene() added: its node, and the virtual textures (object paths, from the RuntimeVirtualTextures property of
+     *  its landscape actors) that the landscape renders into. The caller that knows which volumes belong to the same placement of the
+     *  level sets the range of volumes of the scene; the default is all of them.
+     */
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STerrainLink
+    {
+        UInt32 node;
+        CORE::CString name;
+        CORE::CString::StringVector virtualTextures;
+        UInt32 firstVolume;         /**< the first index in the runtimeVirtualTextureVolumes of the scene that belongs to the placement of the terrain */
+        UInt32 endVolume;           /**< one past the last such index */
+
+        STerrainLink( void );
+    };
+    typedef GUCEF::vector< STerrainLink > TTerrainLinkVector;
+
+    /**
      *  @param packages the level and its external actor packages, not owned
      *  @param folder the VFS folder that receives the height, weight and texture files
+     *  @param links receives per terrain added its node and virtual textures; NULL: not wanted
      *  @return the number of terrains added
      */
     static UInt32 AddToScene( const GUCEF::vector< CUnrealPackage* >& packages  ,
@@ -102,7 +120,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeConverter
                               const CORE::CString& folder                       ,
                               Int32 parentNode                                  ,
                               ASSETCONVERTER::CAssetScene& scene                ,
-                              ASSETCONVERTER::CConversionReport& report         );
+                              ASSETCONVERTER::CConversionReport& report         ,
+                              TTerrainLinkVector* links = GUCEF_NULL            );
 
     /** True when the package holds an actor of a landscape class */
     static bool HoldsLandscapeActor( const CUnrealPackage& package );

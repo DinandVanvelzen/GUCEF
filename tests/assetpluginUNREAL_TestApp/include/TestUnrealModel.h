@@ -1,5 +1,5 @@
 /*
- *  assetpluginUNREAL_TestApp: Tests of the BSP model reader and converter (placeholders of the sub work packages WS22b and WS22b2)
+ *  assetpluginUNREAL_TestApp: Tests of the BSP model reader and converter (synthetic model packages in both vertex layouts, the box model through the converter)
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The scaffolding of the BSP conversion: the model data, the reader that fails with 'not implemented yet' and the converter that reports a skip */
+/** The BSP conversion: the model reader and the model converter */
 void PerformUnrealModelTests( void );
 
 /*-------------------------------------------------------------------------*/

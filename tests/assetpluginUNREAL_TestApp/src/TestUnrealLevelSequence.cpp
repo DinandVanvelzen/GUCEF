@@ -252,8 +252,10 @@ struct SSequenceOptions
     Int32 sectionStart;         /**< the range of the transform section, in ticks */
     Int32 sectionEnd;
     bool inactiveSection;       /**< a second transform section that is not active */
+    const char* packageName;    /**< the package path of the sequence */
+    const char* boundPath;      /**< the object path that the possessable is bound to through BindingReferences (only with oldForm), none when empty */
 
-    SSequenceOptions( void ) : oldForm( false ), spawnables( false ), sectionStart( 0 ), sectionEnd( 24000 ), inactiveSection( false ) {}
+    SSequenceOptions( void ) : oldForm( false ), spawnables( false ), sectionStart( 0 ), sectionEnd( 24000 ), inactiveSection( false ), packageName( "/Game/Cinematics/Seq" ), boundPath( "" ) {}
 };
 
 /**
@@ -267,7 +269,7 @@ static void
 BuildSequencePackage( const SSequenceOptions& options, GUCEF::vector< UInt8 >& bytes )
 {
     CTestPackageWriter writer( options.oldForm ? -7 : -9, options.oldForm ? 517 : 522, options.oldForm ? 0 : 1012 );
-    writer.packageName = "/Game/Cinematics/Seq";
+    writer.packageName = options.packageName;
     if ( !options.oldForm )
         writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::SequencerObjectVersion(), 14 ) );
     const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/LevelSequence" );
@@ -292,6 +294,26 @@ BuildSequencePackage( const SSequenceOptions& options, GUCEF::vector< UInt8 >& b
         writer.BeginBody( body );
         CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
         CTestPropertyWriter::SOpen o = p.Begin( "MovieScene", T( "ObjectProperty" ) ); body.I32( 2 ); p.End( o );
+        if ( options.oldForm && 0 != options.boundPath[ 0 ] )
+        {
+            // the map of the objects the possessables are bound to, keyed by Guid, in the form of the packs of Unreal Engine 4.2x
+            o = p.Begin( "BindingReferences", StructType( "LevelSequenceBindingReferences" ) );
+            CTestPropertyWriter::SOpen map = p.Begin( "BindingIdToReferences", CTestType( "MapProperty", T( "StructProperty" ), T( "StructProperty" ) ) );
+            body.I32( 0 );
+            body.I32( 1 );
+            body.Guid( CameraGuid );
+            CTestPropertyWriter::SOpen list = p.Begin( "References", T( "ArrayProperty", StructType( "LevelSequenceBindingReference" ) ) );
+            body.I32( 1 );
+            CTestPropertyWriter::SOpen inner = p.BeginInnerStructTag( "References", "LevelSequenceBindingReference" );
+            WriteString( p, body, "ObjectPath", options.boundPath );
+            p.None();
+            p.End( inner );
+            p.End( list );
+            p.None();
+            p.End( map );
+            p.None();
+            p.End( o );
+        }
         p.None();
         writer.AddExport( sequenceClass, 0, "Seq", body );
     }
@@ -517,6 +539,416 @@ BuildSequencePackage( const SSequenceOptions& options, GUCEF::vector< UInt8 >& b
 
 /*-------------------------------------------------------------------------*/
 
+/** A range of frame numbers in the binary form of the older engine releases: per bound a type byte (1 inclusive, 0 exclusive) and a frame number */
+static void
+WriteBinaryRange( CTestPropertyWriter& p, CTestByteWriter& b, const char* name, Int32 start, Int32 end )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( name, StructType( "MovieSceneFrameRange" ) );
+    b.U8( 1 );
+    b.I32( start );
+    b.U8( 0 );
+    b.I32( end );
+    p.End( o );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The ObjectProperty array of the export numbers of tracks or sections */
+static void
+WriteObjectList( CTestPropertyWriter& p, CTestByteWriter& b, const char* name, Int32 first, Int32 count )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( name, T( "ArrayProperty", T( "ObjectProperty" ) ) );
+    b.I32( count );
+    for ( Int32 i=0; i<count; ++i )
+        b.I32( first + i );
+    p.End( o );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A sequence in the layout of Unreal Engine 4.2x as the packs of the store hold it (version 517): the ranges are binary, the bindings are
+ *  in a map keyed by Guid whose classic tag names no struct, the audio and skeletal animation tracks keep their sections in AudioSections
+ *  and AnimationSections, a bool channel has bHasDefaultValue and the section bIsExternallyInverted, a spawn section stores nothing.
+ *  Exports: 1 the sequence, 2 the movie scene (one possessable with the visibility track 3 and the spawn track 5, the master tracks 7
+ *  audio and 9 skeletal animation), 4 the bool section, 6 the spawn section, 8 the audio section, 10 the skeletal animation section.
+ */
+static void
+BuildClassicLayoutPackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -7, 517, 0 );
+    writer.packageName = "/Game/Cinematics/Classic";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/LevelSequence" );
+    const Int32 sequenceClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "LevelSequence" );
+    const Int32 sceneClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieScene" );
+    const Int32 visibilityTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneVisibilityTrack" );
+    const Int32 boolSectionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneBoolSection" );
+    const Int32 spawnTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneSpawnTrack" );
+    const Int32 spawnSectionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneSpawnSection" );
+    const Int32 audioTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneAudioTrack" );
+    const Int32 audioSectionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneAudioSection" );
+    const Int32 skeletalTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneSkeletalAnimationTrack" );
+    const Int32 skeletalSectionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneSkeletalAnimationSection" );
+
+    // export 1: the sequence with the map of the objects the possessables are bound to
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "MovieScene", T( "ObjectProperty" ) ); body.I32( 2 ); p.End( o );
+        o = p.Begin( "BindingReferences", StructType( "LevelSequenceBindingReferences" ) );
+        CTestPropertyWriter::SOpen map = p.Begin( "BindingIdToReferences", CTestType( "MapProperty", T( "StructProperty" ), T( "StructProperty" ) ) );
+        body.I32( 0 );
+        body.I32( 1 );
+        body.Guid( CameraGuid );
+        CTestPropertyWriter::SOpen list = p.Begin( "References", T( "ArrayProperty", StructType( "LevelSequenceBindingReference" ) ) );
+        body.I32( 1 );
+        CTestPropertyWriter::SOpen inner = p.BeginInnerStructTag( "References", "LevelSequenceBindingReference" );
+        WriteString( p, body, "ObjectPath", "PersistentLevel.Cam_1" );
+        p.None();
+        p.End( inner );
+        p.End( list );
+        p.None();
+        p.End( map );
+        p.None();
+        p.End( o );
+        p.None();
+        writer.AddExport( sequenceClass, 0, "Classic", body );
+    }
+    // export 2: the movie scene
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "Possessables", T( "ArrayProperty", StructType( "MovieScenePossessable" ) ) );
+        body.I32( 1 );
+        CTestPropertyWriter::SOpen inner = p.BeginInnerStructTag( "Possessables", "MovieScenePossessable" );
+        WriteGuid( p, body, "Guid", CameraGuid );
+        WriteString( p, body, "Name", "Cam_1" );
+        p.None();
+        p.End( inner );
+        p.End( o );
+        o = p.Begin( "ObjectBindings", T( "ArrayProperty", StructType( "MovieSceneBinding" ) ) );
+        body.I32( 1 );
+        inner = p.BeginInnerStructTag( "ObjectBindings", "MovieSceneBinding" );
+        WriteGuid( p, body, "ObjectGuid", CameraGuid );
+        WriteString( p, body, "BindingName", "Cam_1" );
+        WriteObjectList( p, body, "Tracks", 3, 1 );
+        p.None();
+        p.End( inner );
+        p.End( o );
+        o = p.Begin( "MasterTracks", T( "ArrayProperty", T( "ObjectProperty" ) ) );
+        body.I32( 3 );
+        body.I32( 5 );
+        body.I32( 7 );
+        body.I32( 9 );
+        p.End( o );
+        WriteBinaryRange( p, body, "PlaybackRange", 0, 24000 );
+        p.None();
+        writer.AddExport( sceneClass, 2, "MovieScene_0", body );
+    }
+    // exports 3 and 4: the visibility track of bHidden with a bool section: one key (false at frame 0), a default, inverted externally
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "PropertyName", T( "NameProperty" ) ); writer.names.WriteName( body, "bHidden" ); p.End( o );
+        WriteObjectList( p, body, "Sections", 4, 1 );
+        p.None();
+        writer.AddExport( visibilityTrackClass, 2, "MovieSceneVisibilityTrack_0", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "BoolCurve", StructType( "MovieSceneBoolChannel" ) );
+        CTestPropertyWriter::SOpen times = p.Begin( "Times", T( "ArrayProperty", StructType( "FrameNumber" ) ) );
+        body.I32( 1 );
+        CTestPropertyWriter::SOpen inner = p.BeginInnerStructTag( "Times", "FrameNumber" );
+        body.I32( 0 );
+        p.End( inner );
+        p.End( times );
+        CTestPropertyWriter::SOpen flag = p.Begin( "bHasDefaultValue", T( "BoolProperty" ), true ); p.End( flag );
+        CTestPropertyWriter::SOpen values = p.Begin( "Values", T( "ArrayProperty", T( "BoolProperty" ) ) );
+        body.I32( 1 );
+        body.U8( 0 );
+        p.End( values );
+        p.None();
+        p.End( o );
+        CTestPropertyWriter::SOpen inverted = p.Begin( "bIsExternallyInverted", T( "BoolProperty" ), true ); p.End( inverted );
+        p.None();
+        writer.AddExport( boolSectionClass, 3, "MovieSceneBoolSection_0", body );
+    }
+    // exports 5 and 6: the spawn track with a section that stores no channel
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteObjectList( p, body, "Sections", 6, 1 );
+        p.None();
+        writer.AddExport( spawnTrackClass, 2, "MovieSceneSpawnTrack_0", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        p.None();
+        writer.AddExport( spawnSectionClass, 5, "MovieSceneSpawnSection_0", body );
+    }
+    // exports 7 to 10: an audio track and a skeletal animation track, whose sections have ranges of the binary form
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteObjectList( p, body, "AudioSections", 8, 1 );
+        p.None();
+        writer.AddExport( audioTrackClass, 2, "MovieSceneAudioTrack_0", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteBinaryRange( p, body, "SectionRange", 6000, 18000 );
+        p.None();
+        writer.AddExport( audioSectionClass, 7, "MovieSceneAudioSection_0", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteObjectList( p, body, "AnimationSections", 10, 1 );
+        p.None();
+        writer.AddExport( skeletalTrackClass, 2, "MovieSceneSkeletalAnimationTrack_0", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteBinaryRange( p, body, "SectionRange", 0, 12000 );
+        p.None();
+        writer.AddExport( skeletalSectionClass, 9, "MovieSceneSkeletalAnimationSection_0", body );
+    }
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** An array of frame numbers: binary elements in the new layout, elements behind an inner struct tag in the classic layout */
+static void
+WriteFrameNumbers( CTestPropertyWriter& p, CTestByteWriter& b, const char* name, const Int32* frames, Int32 count )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( name, T( "ArrayProperty", StructType( "FrameNumber" ) ), false, 0, p.IsNewLayout() );
+    b.I32( count );
+    CTestPropertyWriter::SOpen inner;
+    if ( !p.IsNewLayout() )
+        inner = p.BeginInnerStructTag( name, "FrameNumber" );
+    for ( Int32 i=0; i<count; ++i )
+        b.I32( frames[ i ] );
+    if ( !p.IsNewLayout() )
+        p.End( inner );
+    p.End( o );
+}
+
+/** A FrameNumber property: a tagged struct in the classic layout, a native struct in the new layout */
+static void
+WriteFrameNumber( CTestPropertyWriter& p, CTestByteWriter& b, const char* name, Int32 frame )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( name, StructType( "FrameNumber" ), false, 0, p.IsNewLayout() );
+    b.I32( frame );
+    p.End( o );
+}
+
+/** A MovieSceneEvent value: the pointers struct with the function that the event calls */
+static void
+WriteEventBody( CTestPropertyWriter& p, CTestByteWriter& b, Int32 functionImport )
+{
+    CTestPropertyWriter::SOpen ptrs = p.Begin( "Ptrs", StructType( "MovieSceneEventPtrs" ) );
+    CTestPropertyWriter::SOpen o = p.Begin( "Function", T( "ObjectProperty" ) );
+    b.I32( functionImport );
+    p.End( o );
+    p.None();
+    p.End( ptrs );
+}
+
+/** The ranges of the sections of the layout test below, in ticks */
+static const Int32 EventSectionEnd = 48000;
+
+/**
+ *  A sequence with the sections whose layouts no pack of the store holds, written from the property lists of the engine classes
+ *  (UNVERIFIED against real data): UMovieSceneEventTriggerSection (EventChannel: KeyTimes and KeyValues of FMovieSceneEvent with
+ *  Ptrs/Function), UMovieSceneEventRepeaterSection (Event), UMovieSceneSubSection and UMovieSceneCinematicShotSection (SubSequence,
+ *  Parameters/StartFrameOffset and TimeScale) and UMovieSceneFadeSection (a float channel, FadeColor, bFadeAudio).
+ *  Exports: 1 the sequence, 2 the movie scene (master tracks 3, 6, 8 and 10), 3 the event track (bFireEventsWhenBackwards) with the
+ *  sections 4 (trigger, two keys) and 5 (repeater), 6 the sub track with 7, 8 the shot track with 9, 10 the fade track with 11.
+ */
+static void
+BuildEventSubFadePackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -9, 522, 1012 );
+    writer.packageName = "/Game/Cinematics/Layouts";
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::SequencerObjectVersion(), 14 ) );
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/MovieScene" );
+    const Int32 sequenceClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "LevelSequence" );
+    const Int32 sceneClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieScene" );
+    const Int32 eventTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneEventTrack" );
+    const Int32 triggerClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneEventTriggerSection" );
+    const Int32 repeaterClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneEventRepeaterSection" );
+    const Int32 subTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneSubTrack" );
+    const Int32 subClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneSubSection" );
+    const Int32 shotTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneCinematicShotTrack" );
+    const Int32 shotClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneCinematicShotSection" );
+    const Int32 fadeTrackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneFadeTrack" );
+    const Int32 fadeClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MovieSceneFadeSection" );
+    const Int32 doorPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Blueprints/BP_Door" );
+    const Int32 openFunction = writer.AddImport( "/Script/CoreUObject", "Function", doorPackage, "OnOpen" );
+    const Int32 closeFunction = writer.AddImport( "/Script/CoreUObject", "Function", doorPackage, "OnClose" );
+    const Int32 tickFunction = writer.AddImport( "/Script/CoreUObject", "Function", doorPackage, "OnTick" );
+    const Int32 childPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Cinematics/LS_Child" );
+    const Int32 childSequence = writer.AddImport( "/Script/LevelSequence", "LevelSequence", childPackage, "LS_Child" );
+    const Int32 shotPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Cinematics/LS_Shot" );
+    const Int32 shotSequence = writer.AddImport( "/Script/LevelSequence", "LevelSequence", shotPackage, "LS_Shot" );
+
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "MovieScene", T( "ObjectProperty" ) ); body.I32( 2 ); p.End( o );
+        p.None();
+        writer.AddExport( sequenceClass, 0, "Layouts", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "MasterTracks", T( "ArrayProperty", T( "ObjectProperty" ) ) );
+        body.I32( 4 );
+        body.I32( 3 );
+        body.I32( 6 );
+        body.I32( 8 );
+        body.I32( 10 );
+        p.End( o );
+        WriteRate( p, body, "TickResolution", 24000 );
+        WriteRate( p, body, "DisplayRate", 30 );
+        WriteRange( p, body, "PlaybackRange", 0, EventSectionEnd );
+        p.None();
+        writer.AddExport( sceneClass, 2, "MovieScene_0", body );
+    }
+    // 3: the event track with the trigger section 4 and the repeater section 5
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "bFireEventsWhenBackwards", T( "BoolProperty" ), true ); p.End( o );
+        WriteObjectList( p, body, "Sections", 4, 2 );
+        p.None();
+        writer.AddExport( eventTrackClass, 2, "MovieSceneEventTrack_0", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteRange( p, body, "SectionRange", 0, EventSectionEnd );
+        CTestPropertyWriter::SOpen channel = p.Begin( "EventChannel", StructType( "MovieSceneEventChannel" ) );
+        static const Int32 keyTimes[ 2 ] = { 0, 12000 };
+        WriteFrameNumbers( p, body, "KeyTimes", keyTimes, 2 );
+        CTestPropertyWriter::SOpen values = p.Begin( "KeyValues", T( "ArrayProperty", StructType( "MovieSceneEvent" ) ) );
+        body.I32( 2 );
+        CTestPropertyWriter::SOpen inner;
+        if ( !p.IsNewLayout() )
+            inner = p.BeginInnerStructTag( "KeyValues", "MovieSceneEvent" );
+        WriteEventBody( p, body, openFunction );
+        p.None();
+        WriteEventBody( p, body, closeFunction );
+        p.None();
+        if ( !p.IsNewLayout() )
+            p.End( inner );
+        p.End( values );
+        p.None();
+        p.End( channel );
+        p.None();
+        writer.AddExport( triggerClass, 3, "MovieSceneEventTriggerSection_0", body );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteRange( p, body, "SectionRange", 24000, EventSectionEnd );
+        CTestPropertyWriter::SOpen event = p.Begin( "Event", StructType( "MovieSceneEvent" ) );
+        WriteEventBody( p, body, tickFunction );
+        p.None();
+        p.End( event );
+        p.None();
+        writer.AddExport( repeaterClass, 3, "MovieSceneEventRepeaterSection_0", body );
+    }
+    // 6 and 7: the sub track with a sub section that plays LS_Child from 0.05 s into it at double speed; 8 and 9: the shot track with a shot of LS_Shot
+    for ( UInt32 kind=0; kind<2; ++kind )
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteObjectList( p, body, "Sections", 0 == kind ? 7 : 9, 1 );
+        p.None();
+        writer.AddExport( 0 == kind ? subTrackClass : shotTrackClass, 2, 0 == kind ? "MovieSceneSubTrack_0" : "MovieSceneCinematicShotTrack_0", body );
+
+        body = CTestByteWriter();
+        writer.BeginBody( body );
+        CTestPropertyWriter q( body, writer.names, writer.ue4, writer.ue5 );
+        WriteRange( q, body, "SectionRange", 0 == kind ? 0 : 12000, 0 == kind ? 24000 : 36000 );
+        CTestPropertyWriter::SOpen parameters = q.Begin( "Parameters", StructType( "MovieSceneSectionParameters" ) );
+        WriteFrameNumber( q, body, "StartFrameOffset", 0 == kind ? 1200 : 0 );
+        CTestPropertyWriter::SOpen scale = q.Begin( "TimeScale", T( "FloatProperty" ) );
+        body.F32( 0 == kind ? 2.0f : 0.5f );
+        q.End( scale );
+        q.None();
+        q.End( parameters );
+        CTestPropertyWriter::SOpen sub = q.Begin( "SubSequence", T( "ObjectProperty" ) );
+        body.I32( 0 == kind ? childSequence : shotSequence );
+        q.End( sub );
+        q.None();
+        writer.AddExport( 0 == kind ? subClass : shotClass, 0 == kind ? 6 : 8, 0 == kind ? "MovieSceneSubSection_0" : "MovieSceneCinematicShotSection_0", body );
+    }
+    // 10 and 11: the fade track with a fade section: the fade goes from 0 to 1 over the second, the colour is the fade colour, the audio fades with it
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteObjectList( p, body, "Sections", 11, 1 );
+        p.None();
+        writer.AddExport( fadeTrackClass, 2, "MovieSceneFadeTrack_0", body );
+
+        body = CTestByteWriter();
+        writer.BeginBody( body );
+        CTestPropertyWriter q( body, writer.names, writer.ue4, writer.ue5 );
+        WriteRange( q, body, "SectionRange", 0, 24000 );
+        static const SKeySpec fade[ 2 ] = { { 0, 0.0 }, { 24000, 1.0 } };
+        CTestPropertyWriter::SOpen curve = q.Begin( "FloatCurve", StructType( "MovieSceneFloatChannel" ), false, 0, true );
+        WriteChannel( body, fade, 2, 0.0, false, false );
+        q.End( curve );
+        CTestPropertyWriter::SOpen colour = q.Begin( "FadeColor", StructType( "LinearColor" ), false, 0, true );
+        body.F32( 0.25f ); body.F32( 0.5f ); body.F32( 0.75f ); body.F32( 1.0f );
+        q.End( colour );
+        CTestPropertyWriter::SOpen audio = q.Begin( "bFadeAudio", T( "BoolProperty" ), true ); q.End( audio );
+        q.None();
+        writer.AddExport( fadeClass, 10, "MovieSceneFadeSection_0", body );
+    }
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+BuildSyntheticBoundSequencePackage( const char* packageName, const char* objectPath, GUCEF::vector< UInt8 >& bytes )
+{GUCEF_TRACE;
+
+    SSequenceOptions options;
+    options.oldForm = true;
+    options.packageName = packageName;
+    options.boundPath = objectPath;
+    BuildSequencePackage( options, bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Reads the sequence and converts it into the scene */
 static bool
 ConvertSequence( const GUCEF::vector< UInt8 >& bytes, CUnrealMovieScene& movieScene, CAssetScene& scene, CConversionReport& report )
@@ -599,6 +1031,98 @@ PerformUnrealLevelSequenceTests( void )
         ASSERT_TRUE( 0 == movieScene.cameraCuts[ 0 ].tick );
         ASSERT_TRUE( CameraGuid.ToString() == movieScene.cameraCuts[ 0 ].bindingGuid );
         ASSERT_TRUE( 0 == movieScene.masterTrackCount );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelSequence: the layouts of the packs of Unreal Engine 4.2x: binary frame ranges, the binding map keyed by Guid, AudioSections, AnimationSections, bool channel flags and the spawn default" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildClassicLayoutPackage( bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "levelsequence" ) );
+        CUnrealMovieSceneReader reader;
+        CUnrealMovieScene movieScene;
+        ASSERT_TRUE( reader.Read( package, 0, movieScene ) );
+        // the playback range is a binary range
+        ASSERT_TRUE( 0 == movieScene.playbackStart && 24000 == movieScene.playbackEnd );
+        // the possessable is bound through the map with the Guid key
+        ASSERT_TRUE( 1 == movieScene.bindings.size() );
+        const CUnrealMovieScene::SBinding& binding = movieScene.bindings[ 0 ];
+        ASSERT_TRUE( binding.possessedPath.HasSubstr( "PersistentLevel.Cam_1" ) >= 0 && 1 == binding.references.size() );
+        // the visibility channel: the key, the default that bHasDefaultValue announces, the external inversion
+        ASSERT_TRUE( 1 == binding.tracks.size() && 1 == binding.tracks[ 0 ].sections.size() );
+        const CUnrealMovieScene::SSection& visibility = binding.tracks[ 0 ].sections[ 0 ];
+        ASSERT_TRUE( 1 == visibility.boolTimes.size() && 0 == visibility.boolTimes[ 0 ] && 0 == visibility.boolValues[ 0 ] );
+        ASSERT_TRUE( visibility.hasBoolDefault && !visibility.boolDefault && visibility.boolExternallyInverted );
+        // the master tracks: the spawn section without a channel is spawned, the sections of the audio and the skeletal animation track are read
+        ASSERT_TRUE( 3 == movieScene.masterTracks.size() );
+        ASSERT_TRUE( movieScene.masterTracks[ 0 ].className.HasSubstr( "SpawnTrack" ) >= 0 && 1 == movieScene.masterTracks[ 0 ].sections.size() );
+        ASSERT_TRUE( movieScene.masterTracks[ 0 ].sections[ 0 ].hasBoolDefault && movieScene.masterTracks[ 0 ].sections[ 0 ].boolDefault );
+        ASSERT_TRUE( movieScene.masterTracks[ 1 ].className.HasSubstr( "AudioTrack" ) >= 0 && 1 == movieScene.masterTracks[ 1 ].sections.size() );
+        ASSERT_TRUE( 6000 == movieScene.masterTracks[ 1 ].sections[ 0 ].rangeStart && 18000 == movieScene.masterTracks[ 1 ].sections[ 0 ].rangeEnd );
+        ASSERT_FALSE( movieScene.masterTracks[ 1 ].sections[ 0 ].rangeEndOpen );
+        ASSERT_TRUE( movieScene.masterTracks[ 2 ].className.HasSubstr( "SkeletalAnimationTrack" ) >= 0 && 1 == movieScene.masterTracks[ 2 ].sections.size() );
+        ASSERT_TRUE( 12000 == movieScene.masterTracks[ 2 ].sections[ 0 ].rangeEnd );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // UNVERIFIED LAYOUTS: no pack of the store holds event, sub or fade sections; the package is written from the property lists of the engine classes
+    GUCEF_TESTFW_TESTCASE( "LevelSequence: event trigger, event repeater, sub, shot and fade sections are read (layouts written from the engine classes, unverified against real data)" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildEventSubFadePackage( bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "levelsequence" ) );
+        CUnrealMovieSceneReader reader;
+        CUnrealMovieScene movieScene;
+        ASSERT_TRUE( reader.Read( package, 0, movieScene ) );
+        ASSERT_TRUE( 0 == movieScene.bindings.size() && 4 == movieScene.masterTracks.size() );
+
+        // the event track: two sections, the trigger keys with the function names, the repeater with its function; the firing flags
+        const CUnrealMovieScene::STrack& events = movieScene.masterTracks[ 0 ];
+        ASSERT_TRUE( events.className.HasSubstr( "EventTrack" ) >= 0 && 2 == events.sections.size() );
+        ASSERT_TRUE( events.fireEventsForwards && events.fireEventsBackwards );
+        const CUnrealMovieScene::SSection& trigger = events.sections[ 0 ];
+        ASSERT_FALSE( trigger.eventRepeater );
+        ASSERT_TRUE( 2 == trigger.eventKeys.size() );
+        ASSERT_TRUE( 0 == trigger.eventKeys[ 0 ].tick && "OnOpen" == trigger.eventKeys[ 0 ].name );
+        ASSERT_TRUE( 12000 == trigger.eventKeys[ 1 ].tick && "OnClose" == trigger.eventKeys[ 1 ].name );
+        ASSERT_TRUE( 0 == trigger.rangeStart && EventSectionEnd == trigger.rangeEnd );
+        const CUnrealMovieScene::SSection& repeater = events.sections[ 1 ];
+        ASSERT_TRUE( repeater.eventRepeater && "OnTick" == repeater.eventName && repeater.eventKeys.empty() );
+        ASSERT_TRUE( 24000 == repeater.rangeStart );
+
+        // the sub section: the sequence it plays, the offset into it and the time scale; the shot section the same
+        const CUnrealMovieScene::STrack& sub = movieScene.masterTracks[ 1 ];
+        ASSERT_TRUE( 1 == sub.sections.size() );
+        ASSERT_TRUE( sub.sections[ 0 ].assetPath.HasSubstr( "LS_Child" ) >= 0 );
+        ASSERT_TRUE( 1200 == sub.sections[ 0 ].startOffset && Near( sub.sections[ 0 ].playRate, 2.0 ) );
+        ASSERT_TRUE( 0 == sub.sections[ 0 ].rangeStart && 24000 == sub.sections[ 0 ].rangeEnd );
+        const CUnrealMovieScene::STrack& shots = movieScene.masterTracks[ 2 ];
+        ASSERT_TRUE( shots.className.HasSubstr( "CinematicShotTrack" ) >= 0 && 1 == shots.sections.size() );
+        ASSERT_TRUE( shots.sections[ 0 ].assetPath.HasSubstr( "LS_Shot" ) >= 0 );
+        ASSERT_TRUE( 0 == shots.sections[ 0 ].startOffset && Near( shots.sections[ 0 ].playRate, 0.5 ) );
+        ASSERT_TRUE( 12000 == shots.sections[ 0 ].rangeStart && 36000 == shots.sections[ 0 ].rangeEnd );
+
+        // the fade section: the channel, the colour and the audio flag
+        const CUnrealMovieScene::STrack& fades = movieScene.masterTracks[ 3 ];
+        ASSERT_TRUE( fades.className.HasSubstr( "FadeTrack" ) >= 0 && 1 == fades.sections.size() );
+        const CUnrealMovieScene::SSection& fade = fades.sections[ 0 ];
+        ASSERT_TRUE( fade.hasFadeColour && fade.fadeAudio );
+        ASSERT_TRUE( Near( fade.fadeColour[ 0 ], 0.25 ) && Near( fade.fadeColour[ 1 ], 0.5 ) && Near( fade.fadeColour[ 2 ], 0.75 ) && Near( fade.fadeColour[ 3 ], 1.0 ) );
+        GUCEF::map< CORE::CString, CUnrealMovieSceneChannel >::const_iterator value = fade.channels.find( "Value" );
+        ASSERT_TRUE( value != fade.channels.end() && 2 == (*value).second.times.size() );
+        ASSERT_TRUE( Near( (*value).second.Evaluate( 12000 ), 0.5 ) );
     }
     catch ( ... )
     {

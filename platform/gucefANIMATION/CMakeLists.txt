@@ -127,6 +127,8 @@ set( HEADER_FILES
   include/gucefANIMATION_CRigLogicDefinition.h
   include/gucefANIMATION_CRigLogicInstance.h
   include/gucefANIMATION_CRigLogicPoseModifier.h
+  include/gucefANIMATION_CRigLogicRbfSolver.h
+  include/gucefANIMATION_CRigLogicRotation.h
   include/gucefANIMATION_CRigMapping.h
   include/gucefANIMATION_CRigMappingJsonCodec.h
   include/gucefANIMATION_CRigMappingProposal.h
@@ -313,6 +315,8 @@ set( SOURCE_FILES
   src/gucefANIMATION_CRigLogicDefinition.cpp
   src/gucefANIMATION_CRigLogicInstance.cpp
   src/gucefANIMATION_CRigLogicPoseModifier.cpp
+  src/gucefANIMATION_CRigLogicRbfSolver.cpp
+  src/gucefANIMATION_CRigLogicRotation.cpp
   src/gucefANIMATION_CRigMapping.cpp
   src/gucefANIMATION_CRigMappingJsonCodec.cpp
   src/gucefANIMATION_CRigMappingProposal.cpp

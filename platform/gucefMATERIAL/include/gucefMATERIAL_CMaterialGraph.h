@@ -78,7 +78,8 @@ namespace MATERIAL {
  *    "opacityMaskClip", "ditherOpacityMask", "tangentSpaceNormal";
  *  - "translucencyLighting": volumetricNonDirectional, volumetricDirectional, volumetricPerVertexNonDirectional,
  *    volumetricPerVertexDirectional, surface or surfacePerPixel; "refractionMode": indexOfRefraction, pixelNormalOffset or none;
- *  - "decal": { "blendMode", "sortOrder" };
+ *  - "decal": { "blendMode", "sortOrder", "affects" }: "affects" is the set of surface properties a decal domain graph changes
+ *    under it, the bits of EDecalAffects (absent: all of them); the decal of a scene takes it from the material that holds the graph;
  *  - "parameters": [ { "name", "type" (float, float2, float3, float4 or bool), "default" } ], "textures": [ { "name", "kind"
  *    (2d, cube or 2dArray), "default" (a resource), "srgb", "address" (two of wrap, clamp, mirror), "filter" } ],
  *    "collections": [ { "collection" (a resource), "parameter", "type" (float or float4), "default" } ];
@@ -189,6 +190,18 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraph
         STAGE_PIXEL             /**< every other output */
     };
 
+    /** The bits of "affects" in "decal": the properties of the surface under a decal that the decal changes (the values of CAssetDecal::EAffects) */
+    enum EDecalAffects
+    {
+        DECAL_AFFECTS_BASECOLOUR = 1,
+        DECAL_AFFECTS_NORMAL     = 2,
+        DECAL_AFFECTS_ROUGHNESS  = 4,
+        DECAL_AFFECTS_METALLIC   = 8,
+        DECAL_AFFECTS_OCCLUSION  = 16,
+        DECAL_AFFECTS_EMISSIVE   = 32,
+        DECAL_AFFECTS_ALL        = 63
+    };
+
     CORE::CString name, source, domain, shadingModel, blend, translucencyLighting, refractionMode;
     Float32 unitsPerMetre;
     Float32 sourceAxes[ 9 ];    /**< x0 x1 x2 y0 y1 y2 z0 z1 z2: the axes of the source in engine axes; the identity by default */
@@ -201,6 +214,12 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraph
     GUCEF::map< CORE::CString, Int32 > outputs;
 
     CMaterialGraph( void );
+
+    /** The EDecalAffects bits of "decal.affects"; DECAL_AFFECTS_ALL when the graph has none */
+    UInt32 GetDecalAffects( void ) const;
+
+    /** Sets "decal.affects" */
+    void SetDecalAffects( UInt32 affects );
 
     /** The id of the op of a name; -1 for another name */
     static Int32 FindOp( const CORE::CString& name );

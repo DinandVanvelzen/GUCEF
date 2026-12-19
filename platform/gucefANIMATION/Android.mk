@@ -137,6 +137,8 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CRigLogicDefinition.cpp \
   src/gucefANIMATION_CRigLogicInstance.cpp \
   src/gucefANIMATION_CRigLogicPoseModifier.cpp \
+  src/gucefANIMATION_CRigLogicRbfSolver.cpp \
+  src/gucefANIMATION_CRigLogicRotation.cpp \
   src/gucefANIMATION_CRigMapping.cpp \
   src/gucefANIMATION_CRigMappingJsonCodec.cpp \
   src/gucefANIMATION_CRigMappingProposal.cpp \

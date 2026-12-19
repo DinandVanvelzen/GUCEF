@@ -26,9 +26,11 @@ if (LINUX32)
     include/TestUnityIndirectLighting.h
     include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityReflectionProbe.h
     include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
     include/TestUnitySerializedFile.h
+    include/TestUnityShaderGraph.h
     include/TestUnitySupport.h
     include/TestUnityTerrain.h
     include/TestUnityTerrainScene.h
@@ -51,9 +53,11 @@ if (LINUX32)
     src/TestUnityIndirectLighting.cpp
     src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityReflectionProbe.cpp
     src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySerializedFile.cpp
+    src/TestUnityShaderGraph.cpp
     src/TestUnitySupport.cpp
     src/TestUnityTerrain.cpp
     src/TestUnityTerrainScene.cpp
@@ -78,9 +82,11 @@ elseif (LINUX64)
     include/TestUnityIndirectLighting.h
     include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityReflectionProbe.h
     include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
     include/TestUnitySerializedFile.h
+    include/TestUnityShaderGraph.h
     include/TestUnitySupport.h
     include/TestUnityTerrain.h
     include/TestUnityTerrainScene.h
@@ -103,9 +109,11 @@ elseif (LINUX64)
     src/TestUnityIndirectLighting.cpp
     src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityReflectionProbe.cpp
     src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySerializedFile.cpp
+    src/TestUnityShaderGraph.cpp
     src/TestUnitySupport.cpp
     src/TestUnityTerrain.cpp
     src/TestUnityTerrainScene.cpp
@@ -130,9 +138,11 @@ elseif (WIN32)
     include/TestUnityIndirectLighting.h
     include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityReflectionProbe.h
     include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
     include/TestUnitySerializedFile.h
+    include/TestUnityShaderGraph.h
     include/TestUnitySupport.h
     include/TestUnityTerrain.h
     include/TestUnityTerrainScene.h
@@ -155,9 +165,11 @@ elseif (WIN32)
     src/TestUnityIndirectLighting.cpp
     src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityReflectionProbe.cpp
     src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySerializedFile.cpp
+    src/TestUnityShaderGraph.cpp
     src/TestUnitySupport.cpp
     src/TestUnityTerrain.cpp
     src/TestUnityTerrainScene.cpp
@@ -182,9 +194,11 @@ elseif (WIN64)
     include/TestUnityIndirectLighting.h
     include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityReflectionProbe.h
     include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
     include/TestUnitySerializedFile.h
+    include/TestUnityShaderGraph.h
     include/TestUnitySupport.h
     include/TestUnityTerrain.h
     include/TestUnityTerrainScene.h
@@ -207,9 +221,11 @@ elseif (WIN64)
     src/TestUnityIndirectLighting.cpp
     src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityReflectionProbe.cpp
     src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySerializedFile.cpp
+    src/TestUnityShaderGraph.cpp
     src/TestUnitySupport.cpp
     src/TestUnityTerrain.cpp
     src/TestUnityTerrainScene.cpp
@@ -247,26 +263,26 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( WIN64 )
 

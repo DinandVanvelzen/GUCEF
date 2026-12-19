@@ -47,6 +47,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEASSEMBLER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEASSEMBLER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H
+#include "assetpluginUNREAL_CUnrealCustomVersionIds.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRUNTIMEVIRTUALTEXTURECONVERTER_H
+#include "assetpluginUNREAL_CUnrealRuntimeVirtualTextureConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRUNTIMEVIRTUALTEXTURECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRUNTIMEVIRTUALTEXTURECONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
@@ -111,10 +121,13 @@ struct SLandscapeSpec
     bool proxy;
     bool withRoot;
     bool inWorld;                           /**< the package is a map: a World and its PersistentLevel are added, the actor belongs to the level */
+    CORE::CString virtualTexture;           /**< the object name of a RuntimeVirtualTexture in /Game/RVT that the actor lists in RuntimeVirtualTextures; empty: none */
+    bool landscapeListsVirtualTexture;      /**< the actor writes the RuntimeVirtualTextures property for 'virtualTexture' (default true) */
+    bool withVolume;                        /**< a map with a RuntimeVirtualTextureVolume actor whose component names 'virtualTexture' */
 
     SLandscapeSpec( void )
         : componentSize( 0 ), subsectionSize( 0 ), numSubsections( 0 ), heightWidth( 0 ), heightHeight( 0 ), heightmapRaw(), components()
-        , listComponents( false ), proxy( false ), withRoot( false ), inWorld( false )
+        , listComponents( false ), proxy( false ), withRoot( false ), inWorld( false ), virtualTexture(), landscapeListsVirtualTexture( true ), withVolume( false )
     {
     }
 };
@@ -202,6 +215,13 @@ BuildLandscapePackage( const SLandscapeSpec& spec, GUCEF::vector< UInt8 >& bytes
     const Int32 layerPackageB = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Layers/B_LayerInfo" );
     const Int32 layerB = writer.AddImport( "/Script/Landscape", "LandscapeLayerInfoObject", layerPackageB, "B_LayerInfo" );
 
+    Int32 virtualTextureImport = 0;
+    if ( !spec.virtualTexture.IsNULLOrEmpty() )
+    {
+        const Int32 rvtPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, ( CORE::CString( "/Game/RVT/" ) + spec.virtualTexture ).C_String() );
+        virtualTextureImport = writer.AddImport( "/Script/Engine", "RuntimeVirtualTexture", rvtPackage, spec.virtualTexture.C_String() );
+    }
+
     const Int32 componentCount = (Int32) spec.components.size();
     const Int32 firstTexture = 3 + componentCount;      // the heightmap, then the weightmaps
     Int32 weightmapCount = 0;
@@ -235,6 +255,13 @@ BuildLandscapePackage( const SLandscapeSpec& spec, GUCEF::vector< UInt8 >& bytes
         {
             CTestPropertyWriter::SOpen o = p.Begin( "LandscapeSectionOffset", StructType( "IntPoint" ), false, 0, p.IsNewLayout() );
             body.I32( 1008 ); body.I32( 1764 );
+            p.End( o );
+        }
+        if ( 0 != virtualTextureImport && spec.landscapeListsVirtualTexture )
+        {
+            CTestPropertyWriter::SOpen o = p.Begin( "RuntimeVirtualTextures", T( "ArrayProperty", T( "ObjectProperty" ) ) );
+            body.I32( 1 );
+            body.I32( virtualTextureImport );
             p.End( o );
         }
         p.None();
@@ -314,6 +341,20 @@ BuildLandscapePackage( const SLandscapeSpec& spec, GUCEF::vector< UInt8 >& bytes
         writer.BeginBody( body );
         { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); p.None(); }
         writer.AddExport( levelClass, exportCount + 1, "PersistentLevel", body );
+        if ( spec.withVolume )
+        {
+            // a RuntimeVirtualTextureVolume actor (export exportCount + 3) with its component (exportCount + 4) in the level
+            const Int32 volumeClass = writer.AddImport( "/Script/CoreUObject", "Class", enginePackage, "RuntimeVirtualTextureVolume" );
+            const Int32 componentClassRvt = writer.AddImport( "/Script/CoreUObject", "Class", enginePackage, "RuntimeVirtualTextureComponent" );
+            body = CTestByteWriter();
+            writer.BeginBody( body );
+            { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); WriteObject( p, body, "RootComponent", exportCount + 4 ); p.None(); }
+            writer.AddExport( volumeClass, levelExport, "RuntimeVirtualTextureVolume_0", body );
+            body = CTestByteWriter();
+            writer.BeginBody( body );
+            { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); WriteObject( p, body, "VirtualTexture", virtualTextureImport ); p.None(); }
+            writer.AddExport( componentClassRvt, exportCount + 3, "VirtualTextureComponent", body );
+        }
     }
     writer.Build( bytes );
 }
@@ -329,6 +370,77 @@ void
 SetHeightTexel( GUCEF::vector< UInt8 >& raw, UInt32 width, UInt32 x, UInt32 y, UInt32 height )
 {
     SetTexel( raw, width, x, y, (UInt8) ( height >> 8 ), (UInt8) ( height & 0xFF ) );
+}
+
+/** A package with one RuntimeVirtualTexture export whose MaterialType is WorldHeight ('materialType' false: not saved); 'tileCountLog2' >= 0 and 'tileSize' >= 0 are saved when given */
+void
+BuildRvtHeightPackage( const char* assetName, GUCEF::vector< UInt8 >& bytes, bool materialType = true, Int32 tileCountLog2 = -1, Int32 tileSize = -1 )
+{
+    CTestPackageWriter writer( -8, 522, 1012 );
+    writer.packageName = ( CORE::CString( "/Game/RVT/" ) + assetName ).C_String();
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::FortniteMainBranchObjectVersion(), 134 ) );
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::FortniteReleaseBranchObjectVersion(), 13 ) );
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::EditorObjectVersion(), 37 ) );
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::RenderingObjectVersion(), 48 ) );
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 rvtClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "RuntimeVirtualTexture" );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        if ( materialType )
+        {
+            CTestPropertyWriter::SOpen o = p.Begin( "MaterialType", T( "ByteProperty", T( "ERuntimeVirtualTextureMaterialType" ) ) );
+            writer.names.WriteName( body, "WorldHeight" );
+            p.End( o );
+        }
+        if ( tileCountLog2 >= 0 )
+            WriteInt( p, body, "TileCount", tileCountLog2 );
+        if ( tileSize >= 0 )
+            WriteInt( p, body, "TileSize", tileSize );
+        p.None();
+    }
+    writer.AddExport( rvtClass, 0, assetName, body );
+    writer.Build( bytes );
+}
+
+/** Imports the map of the spec with the RuntimeVirtualTexture asset next to it; false when a step fails */
+bool
+ImportRvtMap( const SLandscapeSpec& spec, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+{
+    GUCEF::vector< UInt8 > bytes, rvtBytes;
+    BuildLandscapePackage( spec, bytes );
+    BuildRvtHeightPackage( "RVT_Height", rvtBytes );
+    if ( !WriteWorkFile( "landscape_rvt/Content/Maps/L_Test.umap", bytes ) || !WriteWorkFile( "landscape_rvt/Content/RVT/RVT_Height.uasset", rvtBytes ) )
+        return false;
+    ASSETCONVERTER::TAssetImporterPtr importer;
+    if ( !ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "unreal", importer ) )
+        return false;
+    ASSETCONVERTER::CAssetPackManifest manifest;
+    manifest.id = "landscapervt";
+    manifest.source = WorkVfsPath( "landscape_rvt" );
+    manifest.importer = "unreal";
+    manifest.intermediate = WorkVfsPath( "landscape_rvt_intermediate" );
+    ASSETCONVERTER::CAssetPackContext context;
+    if ( !context.Open( manifest ) )
+        return false;
+    importer->IndexPack( context );
+    const bool imported = importer->Import( WorkVfsPath( "landscape_rvt/Content/Maps/L_Test.umap" ), context, scene, report );
+    DeleteWorkFile( "landscape_rvt/Content/Maps/L_Test.umap" );
+    DeleteWorkFile( "landscape_rvt/Content/RVT/RVT_Height.uasset" );
+    return imported;
+}
+
+UInt32
+CountItems( const ASSETCONVERTER::CConversionReport& report, ASSETCONVERTER::TReportItemKind kind, const CORE::CString& text )
+{
+    UInt32 count = 0;
+    const ASSETCONVERTER::CConversionReport::TEntryVector& entries = report.GetEntries();
+    for ( size_t e=0; e<entries.size(); ++e )
+        for ( size_t i=0; i<entries[ e ].items.size(); ++i )
+            if ( entries[ e ].items[ i ].kind == kind && entries[ e ].items[ i ].message.HasSubstr( text ) >= 0 )
+                ++count;
+    return count;
 }
 
 /** The two components of the first case: the sizes 7 / 7 / 1, a heightmap of 16 x 8 texels with a block of 8 per component */
@@ -580,6 +692,160 @@ PerformUnrealLandscapeTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+    GUCEF_TESTFW_TESTCASE( "RuntimeVirtualTexture asset: the saved TileCount is log2 of the tile count, unsaved layout values are the engine defaults, a saved TileSize leaves the layout unknown, an unsaved MaterialType is BaseColor_Normal_Specular" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        struct { const char* name; bool materialType; Int32 tileCount; Int32 tileSize; } assets[] =
+        {
+            { "RVT_Defaults", false, -1, -1 }, { "RVT_Big", true, 10, -1 }, { "RVT_Sized", true, -1, 5 }
+        };
+        for ( UInt32 a=0; a<3; ++a )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildRvtHeightPackage( assets[ a ].name, bytes, assets[ a ].materialType, assets[ a ].tileCount, assets[ a ].tileSize );
+            const CORE::CString file = CORE::CString( "landscape_rvt_asset/Content/RVT/" ) + assets[ a ].name + ".uasset";
+            ASSERT_TRUE( WriteWorkFile( file, bytes ) );
+            resolver.AddPackage( CORE::CString( "/Game/RVT/" ) + assets[ a ].name, WorkVfsPath( file ) );
+        }
+        CUnrealRuntimeVirtualTextureConverter::SAsset defaults, big, sized;
+        CORE::CString problem;
+        ASSERT_TRUE( CUnrealRuntimeVirtualTextureConverter::ReadAsset( resolver, "/Game/RVT/RVT_Defaults.RVT_Defaults", defaults, problem ) );
+        ASSERT_TRUE( !defaults.isMaterialTypeSaved && "BaseColor_Normal_Specular" == defaults.materialType && 256 == defaults.tileCount && 256 == defaults.tileSize && 4 == defaults.tileBorderSize && 65536 == defaults.sizeTexels );
+        ASSERT_TRUE( CUnrealRuntimeVirtualTextureConverter::ReadAsset( resolver, "/Game/RVT/RVT_Big.RVT_Big", big, problem ) );
+        ASSERT_TRUE( 1024 == big.tileCount && 256 == big.tileSize && 262144 == big.sizeTexels );
+        ASSERT_TRUE( CUnrealRuntimeVirtualTextureConverter::ReadAsset( resolver, "/Game/RVT/RVT_Sized.RVT_Sized", sized, problem ) );
+        ASSERT_TRUE( 256 == sized.tileCount && 0 == sized.tileSize && 0 == sized.sizeTexels );
+        for ( UInt32 a=0; a<3; ++a )
+            DeleteWorkFile( CORE::CString( "landscape_rvt_asset/Content/RVT/" ) + assets[ a ].name + ".uasset" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape: the RuntimeVirtualTextures of the actor are read as object paths" )
+    try
+    {
+        SLandscapeSpec spec;
+        MakeTwoComponentSpec( spec );
+        spec.virtualTexture = "RVT_Height";
+        GUCEF::vector< UInt8 > bytes;
+        BuildLandscapePackage( spec, bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "L_Test.umap" ) );
+        CUnrealLandscapeReader reader;
+        CUnrealLandscapeSection section;
+        ASSERT_TRUE( reader.Read( package, 0, GUCEF_NULL, GUCEF_NULL, section ) );
+        ASSERT_TRUE( 1 == section.runtimeVirtualTextures.size() && "/Game/RVT/RVT_Height.RVT_Height" == section.runtimeVirtualTextures[ 0 ] );
+
+        SLandscapeSpec none;
+        MakeTwoComponentSpec( none );
+        bytes.clear();
+        BuildLandscapePackage( none, bytes );
+        CUnrealPackage plain;
+        ASSERT_TRUE( plain.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "L_Test.umap" ) );
+        ASSERT_TRUE( reader.Read( plain, 0, GUCEF_NULL, GUCEF_NULL, section ) && section.runtimeVirtualTextures.empty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape + RuntimeVirtualTextureVolume: the world height volume gets the terrain of the landscape that lists its virtual texture, a volume no landscape lists is named and kept" )
+    try
+    {
+        SLandscapeSpec spec;
+        MakeTwoComponentSpec( spec );
+        spec.inWorld = true;
+        spec.withVolume = true;
+        spec.virtualTexture = "RVT_Height";
+        ASSETCONVERTER::CAssetScene scene;
+        ASSETCONVERTER::CConversionReport report;
+        ASSERT_TRUE( ImportRvtMap( spec, scene, report ) );
+        ASSERT_TRUE( 1 == scene.terrains.size() && 1 == scene.runtimeVirtualTextureVolumes.size() );
+        const ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume& volume = scene.runtimeVirtualTextureVolumes[ 0 ];
+        ASSERT_TRUE( ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::KIND_WORLD_HEIGHT == volume.kind && "RVT_Height" == volume.name );
+        ASSERT_TRUE( volume.terrainNode >= 0 && (size_t) volume.terrainNode < scene.nodes.size() && 0 == scene.nodes[ (size_t) volume.terrainNode ].terrain );
+        ASSERT_TRUE( 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_INFO, "is the height of the terrain Landscape_0" ) );
+        ASSERT_TRUE( 0 == CountItems( report, ASSETCONVERTER::REPORTITEM_WARNING, "has no terrain node" ) );
+        ASSERT_TRUE( 0 == CountItems( report, ASSETCONVERTER::REPORTITEM_SKIPPED, "RuntimeVirtualTextureComponent" ) );
+        ASSERT_TRUE( 0 == report.GetItemCount( ASSETCONVERTER::REPORTITEM_ERROR ) );
+
+        // the landscape lists no virtual texture: the volume stays without terrain and is named
+        SLandscapeSpec other;
+        MakeTwoComponentSpec( other );
+        other.inWorld = true;
+        other.withVolume = true;
+        other.virtualTexture = "RVT_Height";
+        other.landscapeListsVirtualTexture = false;
+        ASSETCONVERTER::CAssetScene sceneB;
+        ASSETCONVERTER::CConversionReport reportB;
+        ASSERT_TRUE( ImportRvtMap( other, sceneB, reportB ) );
+        ASSERT_TRUE( 1 == sceneB.terrains.size() && 1 == sceneB.runtimeVirtualTextureVolumes.size() && -1 == sceneB.runtimeVirtualTextureVolumes[ 0 ].terrainNode );
+        ASSERT_TRUE( 1 == CountItems( reportB, ASSETCONVERTER::REPORTITEM_WARNING, "the world height of the virtual texture RVT_Height has no terrain node: no landscape lists" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RuntimeVirtualTexture terrain link: the terrain of the placement of the volume wins, the first of several is taken and the others are named, a volume that no landscape lists is named, a surface volume is left alone" )
+    try
+    {
+        ASSETCONVERTER::CAssetScene scene;
+        for ( UInt32 n=0; n<8; ++n )
+            scene.AddNode( "node" + CORE::UInt32ToString( n ), -1 );
+        const char* const names[ 4 ] = { "RVT_A", "RVT_B", "RVT_C", "RVT_Surface" };
+        for ( UInt32 v=0; v<4; ++v )
+        {
+            ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume volume;
+            volume.name = names[ v ];
+            volume.node = (Int32) v;
+            volume.kind = 3 == v ? ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::KIND_SURFACE : ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::KIND_WORLD_HEIGHT;
+            volume.extras.SetAttribute( "virtualTexture", CORE::CString( "/Game/RVT/" ) + names[ v ] + "." + names[ v ] );
+            scene.runtimeVirtualTextureVolumes.push_back( volume );
+        }
+
+        CUnrealLandscapeConverter::TTerrainLinkVector links( 3 );
+        // terrain 5 and terrain 7 (placement of the volumes 0..1) and terrain 6 (placement of the volumes 2..3) list RVT_A; terrain 7 lists RVT_Surface too
+        links[ 0 ].node = 5; links[ 0 ].name = "TerrainFive"; links[ 0 ].firstVolume = 0; links[ 0 ].endVolume = 2;
+        links[ 0 ].virtualTextures.push_back( "/Game/RVT/RVT_A.RVT_A" );
+        links[ 1 ].node = 6; links[ 1 ].name = "TerrainSix"; links[ 1 ].firstVolume = 2; links[ 1 ].endVolume = 4;
+        links[ 1 ].virtualTextures.push_back( "/Game/RVT/RVT_A.RVT_A" );
+        links[ 2 ].node = 7; links[ 2 ].name = "TerrainSeven"; links[ 2 ].firstVolume = 0; links[ 2 ].endVolume = 2;
+        links[ 2 ].virtualTextures.push_back( "/Game/RVT/RVT_A.RVT_A" ); links[ 2 ].virtualTextures.push_back( "/Game/RVT/RVT_Surface.RVT_Surface" );
+
+        ASSETCONVERTER::CConversionReport report;
+        ASSERT_TRUE( 1 == CUnrealRuntimeVirtualTextureConverter::LinkTerrains( links, scene, report ) );
+        // RVT_A (volume 0): the terrains 5 and 7 of its placement list it (6 is of another placement and is not named): 5 is linked and 7 named
+        ASSERT_TRUE( 5 == scene.runtimeVirtualTextureVolumes[ 0 ].terrainNode );
+        ASSERT_TRUE( 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_WARNING, "RVT_A is listed by 2 landscapes" ) && 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_WARNING, "the terrains TerrainSeven are not part of it" ) );
+        // RVT_B and RVT_C: no landscape lists them, named and kept
+        ASSERT_TRUE( -1 == scene.runtimeVirtualTextureVolumes[ 1 ].terrainNode && -1 == scene.runtimeVirtualTextureVolumes[ 2 ].terrainNode );
+        ASSERT_TRUE( 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_WARNING, "virtual texture RVT_B has no terrain node" ) && 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_WARNING, "virtual texture RVT_C has no terrain node" ) );
+        // the surface volume needs no terrain
+        ASSERT_TRUE( -1 == scene.runtimeVirtualTextureVolumes[ 3 ].terrainNode && 0 == CountItems( report, ASSETCONVERTER::REPORTITEM_WARNING, "RVT_Surface" ) );
+
+        // a second call links nothing new and adds no report items for volumes that have a terrain
+        const UInt32 items = report.GetItemCount( ASSETCONVERTER::REPORTITEM_WARNING );
+        ASSERT_TRUE( 0 == CUnrealRuntimeVirtualTextureConverter::LinkTerrains( links, scene, report ) );
+        ASSERT_TRUE( items + 2 == report.GetItemCount( ASSETCONVERTER::REPORTITEM_WARNING ) );     // RVT_B and RVT_C are named again
+
+        // a texture that only a terrain of another placement lists: that terrain is taken (terrain 6 lists RVT_A for the volume 2)
+        scene.runtimeVirtualTextureVolumes[ 2 ].extras.SetAttribute( "virtualTexture", "/Game/RVT/RVT_Surface.RVT_Surface" );
+        ASSERT_TRUE( 1 == CUnrealRuntimeVirtualTextureConverter::LinkTerrains( links, scene, report ) );
+        ASSERT_TRUE( 7 == scene.runtimeVirtualTextureVolumes[ 2 ].terrainNode );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Landscape importer: a map with a landscape actor gives a node with a terrain, its layers and the report line" )
     try
     {

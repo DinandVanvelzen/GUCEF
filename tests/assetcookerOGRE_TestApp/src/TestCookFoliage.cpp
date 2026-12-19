@@ -143,7 +143,7 @@ PerformCookFoliageTests( void )
         ASSERT_TRUE( CookIntermediate( "foliage", settings, report ) );
         ASSERT_FALSE( report.HasFailures() );
 
-        const CORE::CString definitionPath = GetProfileDir( "foliage" ) + "/" + LevelFolder + "Level.gupfoliage";
+        const CORE::CString definitionPath = GetProfileDir( "foliage" ) + "/" + LevelFolder + "Level.gupfoliage.json";
         const CORE::CString batchPath = GetProfileDir( "foliage" ) + "/" + LevelFolder + "Level.gupinst";
         ASSERT_TRUE( VfsFileExists( definitionPath ) && ReportHasFile( report, definitionPath ) );
         ASSERT_TRUE( VfsFileExists( batchPath ) && ReportHasFile( report, batchPath ) );
@@ -185,6 +185,30 @@ PerformCookFoliageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Foliage: a data node codec that is not registered is refused by name and no .gupfoliage file is written without a codec extension" )
+    try
+    {
+        MakeWorkFolder( "foliagecodec" );
+        CAssetScene scene;
+        BuildFoliageScene( scene, true );
+        CCookSettings settings;
+        settings.settings.SetAttribute( "dataCodec", "nosuchcodec" );
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "foliagecodec", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        CookIntermediate( "foliagecodec", settings, report );
+        ASSERT_TRUE( report.HasFailures() );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_ERROR, "the data node codec \"nosuchcodec\" of the setting dataCodec is not registered: the foliage definition is not written" ) );
+        ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliagecodec" ) + "/" + LevelFolder + "Level.gupfoliage" ) );
+        ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliagecodec" ) + "/" + LevelFolder + "Level.gupfoliage.nosuchcodec" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Foliage: a batch whose mesh asset cannot be named is kept with an empty mesh and reported" )
     try
     {
@@ -212,6 +236,54 @@ PerformCookFoliageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Foliage: a batch that names an embedded mesh template points at the scene file of that prefab; the level prefab stays the whole asset next to the template roots" )
+    try
+    {
+        MakeWorkFolder( "foliageprefab" );
+        CAssetScene scene;
+        BuildFoliageScene( scene, true );
+        // the level prefab (the root of the level) and the embedded template: a templates root with the root of the prefab SM_T below it
+        CAssetPrefab levelPrefab;
+        levelPrefab.name = "Level";
+        levelPrefab.rootNode = scene.rootNodes[ 0 ];
+        scene.prefabs.push_back( levelPrefab );
+        const UInt32 templates = scene.AddNode( "templates" );
+        scene.nodes[ templates ].extras.SetAttribute( "gucefTemplates", true );
+        scene.rootNodes.push_back( templates );
+        const UInt32 templateRoot = scene.AddNode( "SM_T", (Int32) templates );
+        CAssetPrefab templatePrefab;
+        templatePrefab.name = "SM_T";
+        templatePrefab.rootNode = templateRoot;
+        scene.prefabs.push_back( templatePrefab );
+        scene.instanceBatches[ 0 ].prefab = "SM_T";
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "foliageprefab", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "foliageprefab", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        PLUGINGLUE::OGRE::CInstanceBatchFile batchFile;
+        CORE::CString problem;
+        ASSERT_TRUE( batchFile.LoadFile( GetProfileDir( "foliageprefab" ) + "/" + LevelFolder + "Level.gupinst", problem ) );
+        ASSERT_TRUE( 1 == batchFile.batches.size() );
+        // the scene file of the prefab, not the scene file of the mesh asset that the batch names as its source
+        ASSERT_TRUE( batchFile.batches[ 0 ].mesh == "pack/Fx/Level/SM_T.scene" && batchFile.batches[ 0 ].source == "Content/F/SM_T.uasset" );
+        ASSERT_TRUE( VfsFileExists( GetProfileDir( "foliageprefab" ) + "/" + LevelFolder + "SM_T.scene" ) );
+        // the level prefab is the whole asset: its scene is written once, as the scene of the asset
+        ASSERT_TRUE( VfsFileExists( GetProfileDir( "foliageprefab" ) + "/" + LevelFolder + "Level.scene" ) );
+        ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliageprefab" ) + "/" + LevelFolder + "Level_2.scene" ) );
+        // a scene file without the batch of the level is not a prefab scene: the templates root is not part of the scene of the level
+        const CORE::CString sceneText = ReadVfsText( GetProfileDir( "foliageprefab" ) + "/" + LevelFolder + "Level.scene" );
+        ASSERT_TRUE( sceneText.HasSubstr( "name=\"templates\"" ) < 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Foliage: a scene without foliage writes neither file" )
     try
     {
@@ -226,7 +298,7 @@ PerformCookFoliageTests( void )
         ASSERT_TRUE( CookIntermediate( "foliagenone", settings, report ) );
         ASSERT_FALSE( report.HasFailures() );
         ASSERT_TRUE( VfsFileExists( GetProfileDir( "foliagenone" ) + "/" + LevelFolder + "Level.scene" ) );
-        ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliagenone" ) + "/" + LevelFolder + "Level.gupfoliage" ) );
+        ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliagenone" ) + "/" + LevelFolder + "Level.gupfoliage.json" ) );
         ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliagenone" ) + "/" + LevelFolder + "Level.gupinst" ) );
     }
     catch ( ... )

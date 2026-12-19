@@ -94,14 +94,14 @@ CCookedAssetNames::MeshOf( const CORE::CString& resourcePath, const CORE::CStrin
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CCookedAssetNames::FoliageOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath )
+CCookedAssetNames::FoliageOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath, const CORE::CString& codec )
 {GUCEF_TRACE;
 
     const CORE::CString folder = MeshFolderOf( resourcePath, assetVfsPath );
     if ( folder.IsNULLOrEmpty() )
         return CORE::CString::Empty;
     const CORE::CString stem = COutputNames::Sanitize( ASSETCONVERTER::CVfsPaths::StemOf( assetVfsPath ), "asset" );
-    return ASSETCONVERTER::CVfsPaths::Join( folder, stem + "." + PLUGINGLUE::OGRE::CFoliageDefinition::FileExtension );
+    return ASSETCONVERTER::CVfsPaths::Join( folder, stem + "." + PLUGINGLUE::OGRE::CFoliageDefinition::FileExtension + "." + codec.Lowercase() );
 }
 
 /*-------------------------------------------------------------------------//

@@ -92,6 +92,33 @@ ObjectPathIn( const CORE::CDataNode& node, UInt32 depth )
 
 /*-------------------------------------------------------------------------*/
 
+/** The object path of the entry of a parameter list that is named 'name' (the node, or one of its direct children, has that name or value) */
+static CORE::CString
+PathOfNamedEntry( const CORE::CDataNode& node, const CORE::CString& name, UInt32 depth )
+{GUCEF_TRACE;
+
+    if ( depth > 12 )
+        return CORE::CString::Empty;
+    bool named = node.GetName() == name;
+    for ( CORE::CDataNode::const_iterator i = node.ConstBegin(); i != node.ConstEnd() && !named; ++i )
+        named = (*i)->GetName() == name || (*i)->GetValue().AsString() == name;
+    if ( named )
+    {
+        const CORE::CString path = ObjectPathIn( node, 0 );
+        if ( !path.IsNULLOrEmpty() )
+            return path;
+    }
+    for ( CORE::CDataNode::const_iterator i = node.ConstBegin(); i != node.ConstEnd(); ++i )
+    {
+        const CORE::CString path = PathOfNamedEntry( *(*i), name, depth + 1 );
+        if ( !path.IsNULLOrEmpty() )
+            return path;
+    }
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 ReadSetting( const CORE::CDataNode& settings, const char* name, bool& has, Float32& value )
 {GUCEF_TRACE;
@@ -121,6 +148,9 @@ CUnrealWardrobeItem::CUnrealWardrobeItem( void )
     , minKeepValue( 0.0f )
     , hasMaxShrinkDistance( false )
     , maxShrinkDistance( 0.0f )
+    , bakedGroomTexture()
+    , groomTextureMinLod( -1 )
+    , highlightsMask()
     , m_error()
 {GUCEF_TRACE;
 
@@ -183,6 +213,14 @@ CUnrealWardrobeItem::Read( CUnrealPackage& package, UInt32 exportIndex )
             const CORE::CDataNode* principal = FindBelow( root, "PrincipalAsset", 0 );
             if ( GUCEF_NULL != principal )
                 principalAsset = ObjectPathIn( *principal, 0 );
+            // a groom item: the texture that stands for the strands at the low levels of detail, and the mask of its highlights
+            const CORE::CDataNode* baked = FindBelow( root, "BakedGroomTexture", 0 );
+            if ( GUCEF_NULL != baked )
+                bakedGroomTexture = ObjectPathIn( *baked, 0 );
+            const CORE::CDataNode* minLod = FindBelow( root, "GroomTextureMinLOD", 0 );
+            if ( GUCEF_NULL != minLod && !minLod->GetValue().IsNULLOrEmpty() )
+                groomTextureMinLod = minLod->GetValue().AsInt32( -1 );
+            highlightsMask = PathOfNamedEntry( root, "HighlightsMask", 0 );
         }
         // UE 5.8: the struct BodyHiddenFaceMapTexture (texture and settings); UE 5.6: the texture as BodyHiddenFaceMap
         const CORE::CDataNode* map = FindBelow( root, "BodyHiddenFaceMapTexture", 0 );

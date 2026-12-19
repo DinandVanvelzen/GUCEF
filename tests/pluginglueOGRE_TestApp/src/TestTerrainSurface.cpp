@@ -432,6 +432,11 @@ WriteTextures( void )
         holes[ ( 5 * PageQuads + 2 ) * 4 + c ] = 255;
     ok = WritePicture( "ts_holes.png", PageQuads, PageQuads, holes ) && ok;
 
+    // the same quad with a weight of 160 / 255: a hole from the threshold 0.5 on, none at the threshold 0.7
+    for ( UInt32 c=0; c<3; ++c )
+        holes[ ( 5 * PageQuads + 2 ) * 4 + c ] = 160;
+    ok = WritePicture( "ts_holes_weight.png", PageQuads, PageQuads, holes ) && ok;
+
     // the shadow hole picture: the quads x 2..5, z 2..5 are holes
     GUCEF::vector< UInt8 > shadowHoles( (size_t) PageQuads * PageQuads * 4, 0 );
     for ( UInt32 z=0; z<PageQuads; ++z )
@@ -523,6 +528,38 @@ TestHoles( void )
             ASSERT_TRUE( 100 < test.Sum( 2.5f, 6.5f ) );
             ASSERT_TRUE( 100 < test.Sum( 2.5f, 2.5f ) );
             ASSERT_TRUE( 100 < test.Sum( 5.5f, 2.5f ) );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "TerrainSurface tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "TerrainSurface: a hole weight of 160 / 255 is a hole at the threshold 0.5 and none at 0.7" )
+        try
+        {
+            for ( UInt32 t=0; t<2; ++t )
+            {
+                CTerrainTestScene test( t ? "pluginglueOGRE_TestApp_TerrainSurface_HoleThresholdHigh" : "pluginglueOGRE_TestApp_TerrainSurface_HoleThresholdLow", Ogre::Vector3( 4.0f, 6.0f, 4.0f ), SunDirection );
+                TDefinition definition = MakeFlatTerrain( 1 );
+                definition.layers.push_back( MakeLayer( "ts_white.png", "ts_flat_full.png", 2.0f ) );
+                definition.pages[ 0 ].layers.push_back( 0 );
+                definition.pages[ 0 ].holes = "ts_holes_weight.png";
+                definition.holesPerQuad = true;
+                definition.holeThreshold = t ? 0.7f : 0.5f;
+                ASSERT_TRUE( test.Build( definition ) );
+                const Int32 weighted = test.Sum( 2.5f, 5.5f );
+                if ( 0 == t )
+                    ASSERT_TRUE( 0 <= weighted && weighted < 10 );
+                else
+                    ASSERT_TRUE( 100 < weighted );
+                ASSERT_TRUE( 100 < test.Sum( 1.5f, 5.5f ) );
+            }
         }
         catch ( const Ogre::Exception& e )
         {

@@ -72,7 +72,9 @@ namespace ASSETCONVERTER {
  *    these stay visible to the importers that look things up (textures, nested scenes, models) and are not converted
  *    themselves (default: every file an importer can import);
  *  - "rules": the pack-wide settings of every asset (shader property maps, material overrides, "coordinateSystem" or
- *    "unitsPerMetre" overrides, "lod" { "policy": "source", "generate" or "none", ... }, "colliders" { "policy" },
+ *    "unitsPerMetre" overrides, "lod" { "policy": "auto", "source", "generate" or "none", ...,
+ *    "impostor": { "enabled" (default false), "minRadius", "screenRelativeHeight", "framesPerSide", "atlasSize", "mapping", "dilation" }: an impostor as the last
+ *    LOD level of meshes above the radius, see CImpostorCook of assetcookerOGRE }, "colliders" { "policy" },
  *    "animationClips"), and "nameHints" ("unreal", "godot", "both", "none" or "auto");
  *  - "presets": [ { "match", "importer", "settings" } ], top to bottom; "overrides": the folder of the per-asset
  *    overrides <overrides>/<asset path>.import.json;
@@ -158,7 +160,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackManifest
     /** The settings of the manifest that change the processing of every asset (stacks, validators, exporter, cooking), for the cache key */
     void GetProcessingSettings( CORE::CDataNode& settings ) const;
 
-    /** The LOD and collider policies of the rules ("lod"/"policy", "colliders"/"policy"), default "source" */
+    /** The LOD and collider policies of the rules ("lod"/"policy", "colliders"/"policy"), default "auto" for the LOD policy, "source" for the collider policy */
     CORE::CString GetLodPolicy( void ) const;
     CORE::CString GetColliderPolicy( void ) const;
 };

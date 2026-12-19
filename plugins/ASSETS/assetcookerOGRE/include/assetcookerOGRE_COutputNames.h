@@ -123,6 +123,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP COutputNames
     /** A name made safe for scripts, XML and file systems; 'fallback' when nothing is left */
     static CORE::CString Sanitize( const CORE::CString& name, const CORE::CString& fallback );
 
+    /** The file stem of the scene file that a prefab is cooked to (the cook of the asset and the cooks that name the file share this rule); empty for a prefab without a name */
+    static CORE::CString PrefabSceneStem( const CORE::CString& prefabName );
+
     /** Sanitizes every part of a path ('/' separated) */
     static CORE::CString SanitizePath( const CORE::CString& path );
 

@@ -52,6 +52,7 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYMODEL_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYMODEL_H ? */
 
+#include "assetpluginUNITY_CUnityShaderGraphReader.h"
 #include "assetpluginUNITY_CUnityProject.h"
 
 /*-------------------------------------------------------------------------//
@@ -89,11 +90,14 @@ CUnityProject::CUnityProject( ASSETCONVERTER::CAssetPackContext& context, ASSETC
     , m_metas()
     , m_yamls()
     , m_shaders()
+    , m_graphs()
     , m_models()
     , m_cache()
     , m_metaLoads( 0 )
     , m_yamlLoads( 0 )
     , m_modelLoads( 0 )
+    , m_pipeline()
+    , m_pipelineRead( false )
     , m_reported()
 {GUCEF_TRACE;
 
@@ -111,6 +115,9 @@ CUnityProject::~CUnityProject()
         GUCEF_DELETE (*i).second;
     for ( TYamlMap::iterator i = m_yamls.begin(); i != m_yamls.end(); ++i )
         GUCEF_DELETE (*i).second;
+    for ( TShaderGraphMap::iterator g = m_graphs.begin(); g != m_graphs.end(); ++g )
+        GUCEF_DELETE (*g).second;
+    m_graphs.clear();
     for ( TShaderMap::iterator i = m_shaders.begin(); i != m_shaders.end(); ++i )
         GUCEF_DELETE (*i).second;
     for ( TModelMap::iterator i = m_models.begin(); i != m_models.end(); ++i )
@@ -277,6 +284,51 @@ CUnityProject::GetShader( const CORE::CString& vfsPath )
     }
     m_shaders[ vfsPath ] = shader;
     return shader;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnityRenderPipeline&
+CUnityProject::GetRenderPipeline( void )
+{GUCEF_TRACE;
+
+    if ( !m_pipelineRead )
+    {
+        m_pipelineRead = true;
+        m_pipeline = CUnityRenderPipeline::Detect( *this );
+        if ( CUnityRenderPipeline::KIND_UNKNOWN != m_pipeline.kind )
+            Info( m_assetPath, CORE::CString( "the render pipeline of the project is " ) + CUnityRenderPipeline::GetKindName( m_pipeline.kind ) + " (" + m_pipeline.source + ")" );
+        if ( m_pipeline.qualityLevelsDiffer )
+            Warn( m_assetPath, "the quality levels of the project use render pipelines of different kinds: the current quality level decides" );
+    }
+    return m_pipeline;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnityShaderGraph*
+CUnityProject::GetShaderGraph( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    TShaderGraphMap::const_iterator known = m_graphs.find( vfsPath );
+    if ( known != m_graphs.end() )
+        return (*known).second;
+
+    CUnityShaderGraph* graph = GUCEF_NEW CUnityShaderGraph();
+    CORE::CString text;
+    CORE::CString problem;
+    bool ok = LoadText( vfsPath, text ) &&
+              CUnityShaderGraphReader::Read( text, ASSETCONVERTER::CVfsPaths::StemOf( vfsPath ), "shadersubgraph" == ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath ), *graph, problem );
+    if ( !ok )
+    {
+        Warn( Describe( vfsPath ), "the shader graph cannot be read: " + ( problem.IsNULLOrEmpty() ? CORE::CString( "the file cannot be loaded" ) : problem ) );
+        GUCEF_DELETE graph;
+        graph = GUCEF_NULL;
+    }
+    else
+        AddDependency( vfsPath );
+    m_graphs[ vfsPath ] = graph;
+    return graph;
 }
 
 /*-------------------------------------------------------------------------*/

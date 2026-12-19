@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include "gucefANIMATION_CRigLogicInstance.h"
+#include "gucefANIMATION_CRigLogicRotation.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -81,8 +82,17 @@ CRigLogicInstance::CRigLogicInstance( void )
     , m_rawNames()
     , m_guiValues()
     , m_inputs()
+    , m_rbfSolvers()
+    , m_rbfInput()
+    , m_rbfScratch()
+    , m_rbfWeights()
     , m_psdSeed()
     , m_jointDeltas()
+    , m_quaternionGroups()
+    , m_quaternionValues()
+    , m_rotationPairs()
+    , m_jointRotations()
+    , m_hasQuaternionJoints( false )
     , m_blendShapeWeights()
     , m_animatedMapWeights()
     , m_rawFromGui( false )
@@ -108,7 +118,7 @@ CRigLogicInstance::Bind( const CRigLogicDefinition& definition )
         m_rawNames[ c.rawControls[ i ] ] = static_cast< UInt32 >( i );
 
     m_guiValues.assign( c.guiControls.size(), 0.0f );
-    m_inputs.assign( c.rawControls.size() + c.psdCount, 0.0f );
+    m_inputs.assign( c.rawControls.size() + c.psdCount + c.solverInputCount, 0.0f );
     m_psdSeed.assign( c.psdCount, 0.0f );
     for ( size_t e=0; e<c.psdRows.size(); ++e )
         m_psdSeed[ c.psdRows[ e ] ] = 1.0f;
@@ -116,6 +126,109 @@ CRigLogicInstance::Bind( const CRigLogicDefinition& definition )
     m_blendShapeWeights.assign( c.blendShapes.size(), 0.0f );
     m_animatedMapWeights.assign( c.animatedMaps.size(), 0.0f );
     m_rawFromGui = false;
+
+    // the RBF solvers, with scratch buffers the size of the largest one
+    m_rbfSolvers.assign( c.rbfSolvers.size(), CRigLogicRbfSolver() );
+    size_t maxInputs = 0, maxTargets = 0;
+    for ( size_t s=0; s<c.rbfSolvers.size(); ++s )
+    {
+        const CRigLogicDefinition::SRbfSolver& solver = c.rbfSolvers[ s ];
+        CRigLogicRbfSolver::TFloat32Vector scales;
+        for ( size_t p=0; p<solver.poseIndices.size(); ++p )
+            scales.push_back( c.rbfPoses[ solver.poseIndices[ p ] ].scale );
+        if ( !m_rbfSolvers[ s ].Setup( solver, scales, problem ) )
+            return false;
+        maxInputs = solver.rawControlIndices.size() > maxInputs ? solver.rawControlIndices.size() : maxInputs;
+        maxTargets = solver.poseIndices.size() > maxTargets ? solver.poseIndices.size() : maxTargets;
+    }
+    // the joints with a quaternion rotation: per group and joint one quaternion per column, from the Euler angle rows of the DNA
+    m_quaternionGroups.clear();
+    m_quaternionValues.clear();
+    m_rotationPairs.clear();
+    m_hasQuaternionJoints = false;
+    const UInt32 sequence = definition.GetRotationSequence();
+    const Float32 plain[ 3 ] = { 1.0f, 1.0f, 1.0f };
+    const Float32* signs = c.rotationSigns.empty() ? plain : &c.rotationSigns[ 0 ];
+    for ( size_t j=0; j<c.jointRotationRepresentations.size(); ++j )
+        if ( definition.IsJointRotationQuaternion( (UInt32) j ) )
+            m_hasQuaternionJoints = true;
+    if ( m_hasQuaternionJoints )
+        for ( size_t g=0; g<c.jointGroups.size(); ++g )
+        {
+            const CRigLogicDefinition::SJointGroup& group = c.jointGroups[ g ];
+            const size_t columns = group.inputs.size();
+            SQuaternionGroup quaternionGroup;
+            quaternionGroup.group = (UInt32) g;
+            GUCEF::vector< UInt32 > joints;
+            GUCEF::vector< size_t > rowsOfJoint;    // per joint of the group 3 rows, -1 when the row is not in the group
+            for ( size_t r=0; r<group.outputs.size(); ++r )
+            {
+                const UInt32 joint = group.outputs[ r ] / CRigLogicDefinition::OutputsPerJoint;
+                const UInt32 attribute = group.outputs[ r ] % CRigLogicDefinition::OutputsPerJoint;
+                if ( attribute < 3 || attribute > 5 || !definition.IsJointRotationQuaternion( joint ) )
+                    continue;
+                size_t e = 0;
+                while ( e < joints.size() && joints[ e ] != joint )
+                    ++e;
+                if ( e == joints.size() )
+                {
+                    joints.push_back( joint );
+                    rowsOfJoint.push_back( (size_t) -1 );
+                    rowsOfJoint.push_back( (size_t) -1 );
+                    rowsOfJoint.push_back( (size_t) -1 );
+                    SQuaternionEntry entry;
+                    entry.joint = joint;
+                    entry.firstRow = (UInt32) r;
+                    entry.offset = 0;
+                    quaternionGroup.entries.push_back( entry );
+                }
+                rowsOfJoint[ e * 3 + ( attribute - 3 ) ] = r;
+            }
+            for ( size_t e=0; e<quaternionGroup.entries.size(); ++e )
+            {
+                quaternionGroup.entries[ e ].offset = m_quaternionValues.size();
+                m_quaternionValues.resize( m_quaternionValues.size() + columns * 4 );
+                for ( size_t k=0; k<columns; ++k )
+                {
+                    Float32 euler[ 3 ];
+                    for ( size_t a=0; a<3; ++a )
+                        euler[ a ] = rowsOfJoint[ e * 3 + a ] == (size_t) -1 ? 0.0f : group.values[ rowsOfJoint[ e * 3 + a ] * columns + k ] * 0.017453292519943295f;
+                    CRigLogicRotation::FromEuler( euler, sequence, signs, &m_quaternionValues[ quaternionGroup.entries[ e ].offset + k * 4 ] );
+                }
+            }
+            if ( !quaternionGroup.entries.empty() )
+                m_quaternionGroups.push_back( quaternionGroup );
+        }
+    m_jointRotations.assign( (size_t) definition.GetJointCount() * 4, 0.0f );
+    for ( size_t j=0; j<m_jointRotations.size(); j+=4 )
+        m_jointRotations[ j + 3 ] = 1.0f;
+    // twist and swing setups that read the same controls are evaluated together, the swing first
+    for ( size_t s=0; s<c.swings.size(); ++s )
+    {
+        SRotationPair pair;
+        pair.swing = &c.swings[ s ];
+        pair.twist = GUCEF_NULL;
+        m_rotationPairs.push_back( pair );
+    }
+    for ( size_t t=0; t<c.twists.size(); ++t )
+    {
+        size_t p = 0;
+        while ( p < m_rotationPairs.size() && ( GUCEF_NULL == m_rotationPairs[ p ].swing || m_rotationPairs[ p ].swing->inputControls != c.twists[ t ].inputControls ) )
+            ++p;
+        if ( p < m_rotationPairs.size() )
+            m_rotationPairs[ p ].twist = &c.twists[ t ];
+        else
+        {
+            SRotationPair pair;
+            pair.swing = GUCEF_NULL;
+            pair.twist = &c.twists[ t ];
+            m_rotationPairs.push_back( pair );
+        }
+    }
+
+    m_rbfInput.assign( maxInputs, 0.0f );
+    m_rbfScratch.assign( maxTargets, 0.0f );
+    m_rbfWeights.assign( maxTargets, 0.0f );
     m_definition = &definition;
     return true;
 }
@@ -178,6 +291,17 @@ CRigLogicInstance::SetRawControl( UInt32 index, Float32 value ) GUCEF_ANIMATION_
 /*-------------------------------------------------------------------------*/
 
 bool
+CRigLogicInstance::SetSolverInput( UInt32 index, Float32 value ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    if ( GUCEF_NULL == m_definition || index >= m_definition->GetContent().solverInputCount )
+        return false;
+    m_inputs[ m_definition->GetContent().rawControls.size() + m_psdSeed.size() + index ] = value;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CRigLogicInstance::SetGuiControl( const CORE::CString& name, Float32 value )
 {GUCEF_TRACE;
     const UInt32 index = FindGuiControl( name );
@@ -208,6 +332,8 @@ CRigLogicInstance::MapGuiToRaw( void ) GUCEF_ANIMATION_REALTIME_CONTEXT
     const CRigLogicDefinition::SConditionalTable& table = c.guiToRaw;
     for ( size_t i=0; i<table.inputs.size(); ++i )
     {
+        if ( table.inputs[ i ] >= m_guiValues.size() || table.outputs[ i ] >= rawCount )
+            continue;
         const Float32 value = m_guiValues[ table.inputs[ i ] ];
         if ( value >= table.from[ i ] && value <= table.to[ i ] )
             m_inputs[ table.outputs[ i ] ] += value * table.slope[ i ] + table.cut[ i ];
@@ -229,12 +355,49 @@ CRigLogicInstance::Evaluate( UInt32 lod ) GUCEF_ANIMATION_REALTIME_CONTEXT
     if ( m_rawFromGui )
         MapGuiToRaw();
 
-    // PSD values: per PSD row the product of raw control times factor over its entries
     const size_t rawCount = c.rawControls.size();
+
+    // RBF solvers: the weights of the poses of the solvers of the LOD, added to the solver inputs the poses name
+    if ( !c.rbfSolvers.empty() )
+    {
+        const CRigLogicDefinition::TUInt16Vector* lodList = c.rbfLodSolvers.empty() ? GUCEF_NULL : &c.rbfLodSolvers[ lod < c.rbfLodSolvers.size() ? lod : c.rbfLodSolvers.size() - 1 ];
+        const size_t solverCount = GUCEF_NULL == lodList ? c.rbfSolvers.size() : lodList->size();
+        for ( size_t l=0; l<solverCount; ++l )
+        {
+            const size_t index = GUCEF_NULL == lodList ? l : (*lodList)[ l ];
+            const CRigLogicDefinition::SRbfSolver& solver = c.rbfSolvers[ index ];
+            for ( size_t p=0; p<solver.poseIndices.size(); ++p )
+            {
+                const CRigLogicDefinition::TUInt16Vector& outputs = c.rbfPoses[ solver.poseIndices[ p ] ].outputControlIndices;
+                for ( size_t o=0; o<outputs.size(); ++o )
+                    m_inputs[ outputs[ o ] ] = 0.0f;
+            }
+            for ( size_t i=0; i<solver.rawControlIndices.size(); ++i )
+                m_rbfInput[ i ] = m_inputs[ solver.rawControlIndices[ i ] ];
+            m_rbfSolvers[ index ].Solve( &m_rbfInput[ 0 ], &m_rbfScratch[ 0 ], &m_rbfWeights[ 0 ] );
+            for ( size_t p=0; p<solver.poseIndices.size(); ++p )
+            {
+                const CRigLogicDefinition::SRbfPose& pose = c.rbfPoses[ solver.poseIndices[ p ] ];
+                Float32 inputWeight = 1.0f;
+                for ( size_t i=0; i<pose.inputControlIndices.size(); ++i )
+                    inputWeight *= m_inputs[ pose.inputControlIndices[ i ] ];
+                for ( size_t o=0; o<pose.outputControlIndices.size(); ++o )
+                    m_inputs[ pose.outputControlIndices[ o ] ] += pose.outputControlWeights[ o ] * m_rbfWeights[ p ] * inputWeight;
+            }
+        }
+    }
+
+    // PSD values: per PSD row the product of raw control times factor over its entries
     for ( size_t k=0; k<c.psdCount; ++k )
         m_inputs[ rawCount + k ] = m_psdSeed[ k ];
+    const size_t inputCount = m_inputs.size();
     for ( size_t e=0; e<c.psdRows.size(); ++e )
-        m_inputs[ rawCount + c.psdRows[ e ] ] *= m_inputs[ c.psdColumns[ e ] ] * c.psdValues[ e ];
+    {
+        const size_t row = rawCount + c.psdRows[ e ];
+        const size_t column = c.psdColumns[ e ];    // a raw control, or a solver input that the solvers above have written
+        if ( row < inputCount && column < inputCount && ( column < rawCount || column >= rawCount + c.psdCount ) )
+            m_inputs[ row ] *= m_inputs[ column ] * c.psdValues[ e ];
+    }
 
     // joints: the rows in use of every group
     for ( size_t o=0; o<m_jointDeltas.size(); ++o )
@@ -249,9 +412,91 @@ CRigLogicInstance::Evaluate( UInt32 lod ) GUCEF_ANIMATION_REALTIME_CONTEXT
             const Float32* row = columns > 0 ? &group.values[ r * columns ] : GUCEF_NULL;
             Float32 sum = 0.0f;
             for ( size_t k=0; k<columns; ++k )
-                sum += row[ k ] * m_inputs[ group.inputs[ k ] ];
-            m_jointDeltas[ group.outputs[ r ] ] += sum;
+                if ( group.inputs[ k ] < inputCount )
+                    sum += row[ k ] * m_inputs[ group.inputs[ k ] ];
+            if ( group.outputs[ r ] < m_jointDeltas.size() )
+            {
+                const UInt32 attribute = group.outputs[ r ] % CRigLogicDefinition::OutputsPerJoint;
+                if ( m_hasQuaternionJoints && attribute >= 3 && attribute < 6 && m_definition->IsJointRotationQuaternion( group.outputs[ r ] / CRigLogicDefinition::OutputsPerJoint ) )
+                    continue;   // the rotation of a quaternion joint is made below
+                m_jointDeltas[ group.outputs[ r ] ] += sum;
+            }
         }
+    }
+
+    // joints with a quaternion rotation: per joint the product of the rotations of its columns blended with the identity by the input value
+    if ( m_hasQuaternionJoints )
+    {
+        for ( size_t j=0; j<m_jointRotations.size(); j+=4 )
+        {
+            m_jointRotations[ j ] = m_jointRotations[ j + 1 ] = m_jointRotations[ j + 2 ] = 0.0f;
+            m_jointRotations[ j + 3 ] = 1.0f;
+        }
+        for ( size_t q=0; q<m_quaternionGroups.size(); ++q )
+        {
+            const SQuaternionGroup& quaternionGroup = m_quaternionGroups[ q ];
+            const CRigLogicDefinition::SJointGroup& group = c.jointGroups[ quaternionGroup.group ];
+            const size_t columns = group.inputs.size();
+            const size_t rows = CountAtLod( group.lods, group.outputs.size(), lod );
+            for ( size_t e=0; e<quaternionGroup.entries.size(); ++e )
+            {
+                const SQuaternionEntry& entry = quaternionGroup.entries[ e ];
+                if ( entry.firstRow >= rows )
+                    continue;
+                Float32 rotation[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+                for ( size_t k=0; k<columns; ++k )
+                {
+                    Float32 blended[ 4 ];
+                    CRigLogicRotation::BlendWithIdentity( &m_quaternionValues[ entry.offset + k * 4 ], group.inputs[ k ] < inputCount ? m_inputs[ group.inputs[ k ] ] : 0.0f, blended );
+                    CRigLogicRotation::Multiply( blended, rotation, rotation );
+                }
+                for ( int i=0; i<4; ++i )
+                    m_jointRotations[ entry.joint * 4 + i ] = rotation[ i ];
+            }
+        }
+
+        // twist and swing: the twist component of the input rotation, the swing is what remains; each output joint gets a blend of it with the identity
+        static const Float32 identity[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+        for ( size_t p=0; p<m_rotationPairs.size(); ++p )
+        {
+            const CRigLogicDefinition::SRotationSetup* twist = m_rotationPairs[ p ].twist;
+            const CRigLogicDefinition::SRotationSetup* swing = m_rotationPairs[ p ].swing;
+            Float32 inverseTwist[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+            if ( GUCEF_NULL != swing )
+            {
+                const Float32 input[ 4 ] = { m_inputs[ swing->inputControls[ 0 ] ], m_inputs[ swing->inputControls[ 1 ] ], m_inputs[ swing->inputControls[ 2 ] ], m_inputs[ swing->inputControls[ 3 ] ] };
+                Float32 separated[ 4 ], swingRotation[ 4 ];
+                CRigLogicRotation::SeparateTwist( input, swing->twistAxis, separated );
+                CRigLogicRotation::Inverse( separated, inverseTwist );
+                CRigLogicRotation::Multiply( input, inverseTwist, swingRotation );
+                CRigLogicRotation::Inverse( swingRotation, swingRotation );
+                for ( size_t o=0; o<swing->outputJoints.size(); ++o )
+                {
+                    Float32 fraction[ 4 ];
+                    CRigLogicRotation::Slerp( swingRotation, identity, swing->blendWeights[ o ], fraction );
+                    CRigLogicRotation::Multiply( inverseTwist, fraction, &m_jointRotations[ (size_t) swing->outputJoints[ o ] * 4 ] );
+                }
+            }
+            else if ( GUCEF_NULL != twist )
+            {
+                const Float32 input[ 4 ] = { m_inputs[ twist->inputControls[ 0 ] ], m_inputs[ twist->inputControls[ 1 ] ], m_inputs[ twist->inputControls[ 2 ] ], m_inputs[ twist->inputControls[ 3 ] ] };
+                CRigLogicRotation::SeparateTwist( input, twist->twistAxis, inverseTwist );
+            }
+            if ( GUCEF_NULL != twist )
+                for ( size_t o=0; o<twist->outputJoints.size(); ++o )
+                    CRigLogicRotation::Slerp( inverseTwist, identity, twist->blendWeights[ o ], &m_jointRotations[ (size_t) twist->outputJoints[ o ] * 4 ] );
+        }
+
+        // the axes of the DNA to those of the scene
+        if ( c.quaternionSpace.size() == 9 )
+            for ( size_t j=0; j<m_jointRotations.size(); j+=4 )
+            {
+                if ( !m_definition->IsJointRotationQuaternion( (UInt32) ( j / 4 ) ) )
+                    continue;
+                const Float32 x = m_jointRotations[ j ], y = m_jointRotations[ j + 1 ], z = m_jointRotations[ j + 2 ];
+                for ( UInt32 r=0; r<3; ++r )
+                    m_jointRotations[ j + r ] = c.quaternionSpaceDeterminant * ( c.quaternionSpace[ r ] * x + c.quaternionSpace[ 3 + r ] * y + c.quaternionSpace[ 6 + r ] * z );
+            }
     }
 
     // blend shapes: the control value of the entry
@@ -259,7 +504,8 @@ CRigLogicInstance::Evaluate( UInt32 lod ) GUCEF_ANIMATION_REALTIME_CONTEXT
         m_blendShapeWeights[ b ] = 0.0f;
     const size_t shapeEntries = CountAtLod( c.blendShapeLods, c.blendShapeInputs.size(), lod );
     for ( size_t e=0; e<shapeEntries; ++e )
-        m_blendShapeWeights[ c.blendShapeOutputs[ e ] ] = m_inputs[ c.blendShapeInputs[ e ] ];
+        if ( c.blendShapeInputs[ e ] < inputCount && c.blendShapeOutputs[ e ] < m_blendShapeWeights.size() )
+            m_blendShapeWeights[ c.blendShapeOutputs[ e ] ] = m_inputs[ c.blendShapeInputs[ e ] ];
 
     // animated maps: the conditional table over the inputs, limited to [ 0, 1 ]
     for ( size_t a=0; a<m_animatedMapWeights.size(); ++a )
@@ -268,6 +514,8 @@ CRigLogicInstance::Evaluate( UInt32 lod ) GUCEF_ANIMATION_REALTIME_CONTEXT
     const size_t mapEntries = CountAtLod( c.animatedMapLods, maps.inputs.size(), lod );
     for ( size_t e=0; e<mapEntries; ++e )
     {
+        if ( maps.inputs[ e ] >= inputCount || maps.outputs[ e ] >= m_animatedMapWeights.size() )
+            continue;
         const Float32 value = m_inputs[ maps.inputs[ e ] ];
         if ( value >= maps.from[ e ] && value <= maps.to[ e ] )
             m_animatedMapWeights[ maps.outputs[ e ] ] += value * maps.slope[ e ] + maps.cut[ e ];
@@ -298,6 +546,14 @@ UInt32
 CRigLogicInstance::GetPsdCount( void ) const
 {GUCEF_TRACE;
     return static_cast< UInt32 >( m_psdSeed.size() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRigLogicInstance::GetSolverInputCount( void ) const
+{GUCEF_TRACE;
+    return GUCEF_NULL == m_definition ? 0 : m_definition->GetContent().solverInputCount;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -338,6 +594,14 @@ const Float32*
 CRigLogicInstance::GetJointDeltas( void ) const
 {GUCEF_TRACE;
     return m_jointDeltas.empty() ? GUCEF_NULL : &m_jointDeltas[ 0 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Float32*
+CRigLogicInstance::GetJointRotationDeltas( void ) const
+{GUCEF_TRACE;
+    return m_jointRotations.empty() ? GUCEF_NULL : &m_jointRotations[ 0 ];
 }
 
 /*-------------------------------------------------------------------------*/

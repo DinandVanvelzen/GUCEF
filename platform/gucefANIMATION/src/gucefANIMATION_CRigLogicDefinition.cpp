@@ -22,27 +22,45 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_ANIMATION_CCHUNKLISTIO_H
-#include "gucefANIMATION_CChunkListIo.h"
-#define GUCEF_ANIMATION_CCHUNKLISTIO_H
-#endif /* GUCEF_ANIMATION_CCHUNKLISTIO_H ? */
+#ifndef GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H
+#include "gucefANIMATION_CRigLogicRbfSolver.h"
+#define GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H ? */
+
+#include <string.h>
+
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
+#ifndef GUCEF_ANIMATION_DATANODEFUNCTIONS_H
+#include "gucefANIMATION_DataNodeFunctions.h"
+#define GUCEF_ANIMATION_DATANODEFUNCTIONS_H
+#endif /* GUCEF_ANIMATION_DATANODEFUNCTIONS_H ? */
 
 #ifndef GUCEF_MATH_QUATERNIONS_H
 #include "gucefMATH_quaternions.h"
 #define GUCEF_MATH_QUATERNIONS_H
 #endif /* GUCEF_MATH_QUATERNIONS_H ? */
 
-#ifndef GUCEF_ANIMATION_CANIMATIONCHUNKREADER_H
-#include "gucefANIMATION_CAnimationChunkReader.h"
-#define GUCEF_ANIMATION_CANIMATIONCHUNKREADER_H
-#endif /* GUCEF_ANIMATION_CANIMATIONCHUNKREADER_H ? */
-
-#ifndef GUCEF_ANIMATION_CANIMATIONCHUNKWRITER_H
-#include "gucefANIMATION_CAnimationChunkWriter.h"
-#define GUCEF_ANIMATION_CANIMATIONCHUNKWRITER_H
-#endif /* GUCEF_ANIMATION_CANIMATIONCHUNKWRITER_H ? */
+#ifndef GUCEF_ANIMATION_CRIGLOGICROTATION_H
+#include "gucefANIMATION_CRigLogicRotation.h"
+#define GUCEF_ANIMATION_CRIGLOGICROTATION_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICROTATION_H ? */
 
 #include "gucefANIMATION_CRigLogicDefinition.h"
+#include "gucefANIMATION_CRigLogicRbfSolver.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -59,12 +77,9 @@ namespace ANIMATION {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const char* const CRigLogicDefinition::Magic = "GUPRIGLG";
 const char* const CRigLogicDefinition::FileExtension = "guprig";
 const UInt32 CRigLogicDefinition::OutputsPerJoint;
 const UInt32 CRigLogicDefinition::InvalidIndex;
-const UInt16 CRigLogicDefinition::VersionMajor;
-const UInt16 CRigLogicDefinition::VersionMinor;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -75,29 +90,6 @@ const UInt16 CRigLogicDefinition::VersionMinor;
 namespace {
 
 typedef CRigLogicDefinition::SConditionalTable TTable;
-
-/*-------------------------------------------------------------------------*/
-
-void
-WriteTable( CORE::CBinaryWireWriter& writer, const TTable& table )
-{GUCEF_TRACE;
-    CChunkListIo::WriteUInt16s( writer, table.inputs );
-    CChunkListIo::WriteUInt16s( writer, table.outputs );
-    CChunkListIo::CChunkListIo::WriteFloats( writer, table.from );
-    CChunkListIo::CChunkListIo::WriteFloats( writer, table.to );
-    CChunkListIo::CChunkListIo::WriteFloats( writer, table.slope );
-    CChunkListIo::CChunkListIo::WriteFloats( writer, table.cut );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-ReadTable( CORE::CBinaryWireReader& reader, TTable& table )
-{GUCEF_TRACE;
-    return CChunkListIo::ReadUInt16s( reader, table.inputs ) && CChunkListIo::ReadUInt16s( reader, table.outputs ) &&
-           CChunkListIo::CChunkListIo::ReadFloats( reader, table.from ) && CChunkListIo::CChunkListIo::ReadFloats( reader, table.to ) &&
-           CChunkListIo::CChunkListIo::ReadFloats( reader, table.slope ) && CChunkListIo::CChunkListIo::ReadFloats( reader, table.cut );
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -122,32 +114,303 @@ Fail( CORE::CString& problem, const char* why )
 
 /*-------------------------------------------------------------------------*/
 
-/** The four character codes of the chunks of the file form */
-const char* const ChunkHead = "HEAD";
-const char* const ChunkNames = "NAME";
-const char* const ChunkNeutral = "NEUT";
-const char* const ChunkConditional = "COND";
-const char* const ChunkPsd = "PSDS";
-const char* const ChunkJoints = "JNTS";
-const char* const ChunkBlendShapes = "BSHP";
+/** The format name and version of the data node form */
+const char* const FormatName = "riglogic";
+const UInt32 FormatVersion = 1;
+
+/** The arrays of the data node form are base64 text of little-endian values */
+const char* const ArrayEncoding = "base64-le";
 
 /*-------------------------------------------------------------------------*/
 
-void
-AddChunk( CAnimationChunkWriter& file, const char* fourCC, const CORE::CDynamicBuffer& data )
+bool
+IsEncodable( size_t count, size_t bytesPerValue )
 {GUCEF_TRACE;
-    file.AddChunk( CAnimationChunkWriter::MakeFourCC( fourCC ), CAnimationChunkWriter::CHUNKFLAG_REQUIRED, data.GetConstBufferPtr(), data.GetDataSize() );
+    return count <= (size_t) ( 0xFFFFFFFFu / bytesPerValue );
 }
 
 /*-------------------------------------------------------------------------*/
 
-const CAnimationChunkReader::SChunk*
-FindChunk( const CAnimationChunkReader& file, const char* fourCC, CORE::CString& problem )
+CORE::CString
+EncodeUInt32s( const GUCEF::vector< UInt32 >& values )
 {GUCEF_TRACE;
-    const CAnimationChunkReader::SChunk* chunk = file.FindChunk( CAnimationChunkWriter::MakeFourCC( fourCC ) );
-    if ( GUCEF_NULL == chunk )
-        problem = CORE::CString( "missing chunk " ) + fourCC;
-    return chunk;
+    if ( values.empty() )
+        return CORE::CString::Empty;
+    GUCEF::vector< UInt8 > bytes( values.size() * 4 );
+    for ( size_t i=0; i<values.size(); ++i )
+    {
+        const UInt32 v = values[ i ];
+        bytes[ i*4 ]   = (UInt8) ( v & 0xFF );
+        bytes[ i*4+1 ] = (UInt8) ( ( v >> 8 ) & 0xFF );
+        bytes[ i*4+2 ] = (UInt8) ( ( v >> 16 ) & 0xFF );
+        bytes[ i*4+3 ] = (UInt8) ( ( v >> 24 ) & 0xFF );
+    }
+    return CORE::Base64Encode( &bytes[ 0 ], (UInt32) bytes.size() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+EncodeUInt16s( const CRigLogicDefinition::TUInt16Vector& values )
+{GUCEF_TRACE;
+    if ( values.empty() )
+        return CORE::CString::Empty;
+    GUCEF::vector< UInt8 > bytes( values.size() * 2 );
+    for ( size_t i=0; i<values.size(); ++i )
+    {
+        bytes[ i*2 ]   = (UInt8) ( values[ i ] & 0xFF );
+        bytes[ i*2+1 ] = (UInt8) ( ( values[ i ] >> 8 ) & 0xFF );
+    }
+    return CORE::Base64Encode( &bytes[ 0 ], (UInt32) bytes.size() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+EncodeFloats( const CRigLogicDefinition::TFloat32Vector& values )
+{GUCEF_TRACE;
+    GUCEF::vector< UInt32 > bits( values.size() );
+    for ( size_t i=0; i<values.size(); ++i )
+        memcpy( &bits[ i ], &values[ i ], 4 );
+    return EncodeUInt32s( bits );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+EncodeFloat( Float32 value )
+{GUCEF_TRACE;
+    CRigLogicDefinition::TFloat32Vector one( 1, value );
+    return EncodeFloats( one );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Decodes base64 text into 'bytes'; false for text that is not base64 */
+bool
+DecodeBytes( const CORE::CString& text, CORE::CDynamicBuffer& bytes )
+{GUCEF_TRACE;
+    if ( text.IsNULLOrEmpty() )
+    {
+        bytes.SetDataSize( 0 );
+        return true;
+    }
+    bytes.SetBufferSize( text.ByteSize(), false );
+    UInt32 used = 0;
+    if ( !CORE::Base64Decode( text, bytes.GetBufferPtr(), bytes.GetBufferSize(), used ) )
+        return false;
+    bytes.SetDataSize( used );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+DecodeUInt32s( const CORE::CString& text, GUCEF::vector< UInt32 >& values )
+{GUCEF_TRACE;
+    CORE::CDynamicBuffer bytes;
+    values.clear();
+    if ( !DecodeBytes( text, bytes ) || 0 != ( bytes.GetDataSize() % 4 ) )
+        return false;
+    const UInt8* b = static_cast< const UInt8* >( bytes.GetConstBufferPtr() );
+    const UInt32 count = bytes.GetDataSize() / 4;
+    values.resize( count );
+    for ( UInt32 i=0; i<count; ++i )
+        values[ i ] = (UInt32) b[ i*4 ] | ( (UInt32) b[ i*4+1 ] << 8 ) | ( (UInt32) b[ i*4+2 ] << 16 ) | ( (UInt32) b[ i*4+3 ] << 24 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+DecodeUInt16s( const CORE::CString& text, CRigLogicDefinition::TUInt16Vector& values )
+{GUCEF_TRACE;
+    CORE::CDynamicBuffer bytes;
+    values.clear();
+    if ( !DecodeBytes( text, bytes ) || 0 != ( bytes.GetDataSize() % 2 ) )
+        return false;
+    const UInt8* b = static_cast< const UInt8* >( bytes.GetConstBufferPtr() );
+    const UInt32 count = bytes.GetDataSize() / 2;
+    values.resize( count );
+    for ( UInt32 i=0; i<count; ++i )
+        values[ i ] = (UInt16) ( (UInt32) b[ i*2 ] | ( (UInt32) b[ i*2+1 ] << 8 ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+DecodeFloats( const CORE::CString& text, CRigLogicDefinition::TFloat32Vector& values )
+{GUCEF_TRACE;
+    GUCEF::vector< UInt32 > bits;
+    values.clear();
+    if ( !DecodeUInt32s( text, bits ) )
+        return false;
+    values.resize( bits.size() );
+    for ( size_t i=0; i<bits.size(); ++i )
+        memcpy( &values[ i ], &bits[ i ], 4 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** An array member is an attribute that is absent when the array is empty */
+void
+PutUInt16s( CORE::CDataNode& node, const char* name, const CRigLogicDefinition::TUInt16Vector& values )
+{GUCEF_TRACE;
+    if ( !values.empty() )
+        node.SetAttribute( name, EncodeUInt16s( values ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PutFloats( CORE::CDataNode& node, const char* name, const CRigLogicDefinition::TFloat32Vector& values )
+{GUCEF_TRACE;
+    if ( !values.empty() )
+        node.SetAttribute( name, EncodeFloats( values ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PutFloat( CORE::CDataNode& node, const char* name, Float32 value )
+{GUCEF_TRACE;
+    node.SetAttribute( name, EncodeFloat( value ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PutStrings( CORE::CDataNode& node, const char* name, const CORE::CString::StringVector& values )
+{GUCEF_TRACE;
+    CORE::CDataNode* list = node.AddChild( name, GUCEF_DATATYPE_ARRAY );
+    for ( size_t i=0; i<values.size(); ++i )
+        list->AddValueAsChild( values[ i ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetUInt16s( const CORE::CDataNode& node, const char* name, CRigLogicDefinition::TUInt16Vector& values, CORE::CString& problem )
+{GUCEF_TRACE;
+    if ( DecodeUInt16s( node.GetAttributeValueOrChildValueByName( name ).AsString(), values ) )
+        return true;
+    problem = CORE::CString( "\"" ) + name + "\" is not base64 of little-endian UInt16 values";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetFloats( const CORE::CDataNode& node, const char* name, CRigLogicDefinition::TFloat32Vector& values, CORE::CString& problem )
+{GUCEF_TRACE;
+    if ( DecodeFloats( node.GetAttributeValueOrChildValueByName( name ).AsString(), values ) )
+        return true;
+    problem = CORE::CString( "\"" ) + name + "\" is not base64 of little-endian Float32 values";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetFloat( const CORE::CDataNode& node, const char* name, Float32& value, CORE::CString& problem )
+{GUCEF_TRACE;
+    CRigLogicDefinition::TFloat32Vector one;
+    const CORE::CVariant text = node.GetAttributeValueOrChildValueByName( name );
+    if ( text.IsNULLOrEmpty() )
+        return true;                                                    // absent: the default stays
+    if ( !DecodeFloats( text.AsString(), one ) || 1 != one.size() )
+    {
+        problem = CORE::CString( "\"" ) + name + "\" is not base64 of one little-endian Float32 value";
+        return false;
+    }
+    value = one[ 0 ];
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+GetStrings( const CORE::CDataNode& node, const char* name, CORE::CString::StringVector& values )
+{GUCEF_TRACE;
+    values.clear();
+    const CORE::CDataNode* list = node.FindChild( name );
+    if ( GUCEF_NULL == list )
+        return;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        values.push_back( entry->GetValue().AsString() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PutTable( CORE::CDataNode& parent, const char* name, const TTable& table )
+{GUCEF_TRACE;
+    CORE::CDataNode* node = parent.AddChild( name, GUCEF_DATATYPE_OBJECT );
+    PutUInt16s( *node, "inputs", table.inputs );
+    PutUInt16s( *node, "outputs", table.outputs );
+    PutFloats( *node, "from", table.from );
+    PutFloats( *node, "to", table.to );
+    PutFloats( *node, "slope", table.slope );
+    PutFloats( *node, "cut", table.cut );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetTable( const CORE::CDataNode& parent, const char* name, TTable& table, CORE::CString& problem )
+{GUCEF_TRACE;
+    table = TTable();
+    const CORE::CDataNode* node = parent.FindChild( name );
+    if ( GUCEF_NULL == node )
+        return true;                                                    // an absent table is an empty one
+    return GetUInt16s( *node, "inputs", table.inputs, problem ) && GetUInt16s( *node, "outputs", table.outputs, problem ) &&
+           GetFloats( *node, "from", table.from, problem ) && GetFloats( *node, "to", table.to, problem ) &&
+           GetFloats( *node, "slope", table.slope, problem ) && GetFloats( *node, "cut", table.cut, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PutSetups( CORE::CDataNode& parent, const char* name, const CRigLogicDefinition::SRotationSetup::TVector& setups )
+{GUCEF_TRACE;
+    CORE::CDataNode* list = parent.AddChild( name, GUCEF_DATATYPE_ARRAY );
+    for ( size_t s=0; s<setups.size(); ++s )
+    {
+        CORE::CDataNode* node = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        node->SetAttribute( "twistAxis", (UInt32) setups[ s ].twistAxis );
+        PutFloats( *node, "blendWeights", setups[ s ].blendWeights );
+        PutUInt16s( *node, "outputJoints", setups[ s ].outputJoints );
+        PutUInt16s( *node, "inputControls", setups[ s ].inputControls );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetSetups( const CORE::CDataNode& parent, const char* name, CRigLogicDefinition::SRotationSetup::TVector& setups, CORE::CString& problem )
+{GUCEF_TRACE;
+    setups.clear();
+    const CORE::CDataNode* list = parent.FindChild( name );
+    if ( GUCEF_NULL == list )
+        return true;
+    for ( const CORE::CDataNode* node = list->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext() )
+    {
+        CRigLogicDefinition::SRotationSetup setup;
+        const UInt32 axis = node->GetAttributeValueOrChildValueByName( "twistAxis" ).AsUInt32( 0 );
+        if ( axis > 0xFFFF )
+        {
+            problem = "twistAxis of a twist or swing is not a 16 bit value";
+            return false;
+        }
+        setup.twistAxis = (UInt16) axis;
+        if ( !GetFloats( *node, "blendWeights", setup.blendWeights, problem ) || !GetUInt16s( *node, "outputJoints", setup.outputJoints, problem ) ||
+             !GetUInt16s( *node, "inputControls", setup.inputControls, problem ) )
+            return false;
+        setups.push_back( setup );
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -192,6 +455,44 @@ CRigLogicDefinition::SJointGroup::SJointGroup( void )
 
 /*-------------------------------------------------------------------------*/
 
+CRigLogicDefinition::SRbfSolver::SRbfSolver( void )
+    : name()
+    , rawControlIndices()
+    , poseIndices()
+    , targetValues()
+    , radius( 1.0f )
+    , automaticRadius( false )
+    , weightThreshold( 0.0f )
+    , solverType( RBFSOLVER_ADDITIVE )
+    , distanceMethod( RBFDISTANCE_EUCLIDEAN )
+    , normalizeMethod( RBFNORMALIZE_ONLYABOVEONE )
+    , functionType( RBFFUNCTION_GAUSSIAN )
+    , twistAxis( RBFTWISTAXIS_X )
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigLogicDefinition::SRbfPose::SRbfPose( void )
+    : scale( 1.0f )
+    , inputControlIndices()
+    , outputControlIndices()
+    , outputControlWeights()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigLogicDefinition::SRotationSetup::SRotationSetup( void )
+    : twistAxis( 0 )
+    , blendWeights()
+    , outputJoints()
+    , inputControls()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CRigLogicDefinition::SContent::SContent( void )
     : name()
     , lodCount( 1 )
@@ -201,6 +502,10 @@ CRigLogicDefinition::SContent::SContent( void )
     , blendShapes()
     , animatedMaps()
     , jointNames()
+    , jointRotationRepresentations()
+    , rotationSigns()
+    , quaternionSpace()
+    , quaternionSpaceDeterminant( 1.0f )
     , neutralTranslations()
     , neutralRotations()
     , neutralRotationsAreQuaternions( false )
@@ -213,11 +518,17 @@ CRigLogicDefinition::SContent::SContent( void )
     , psdColumns()
     , psdValues()
     , jointRows( 0 )
+    , solverInputCount( 0 )
     , jointColumns( 0 )
     , jointGroups()
     , blendShapeLods()
     , blendShapeInputs()
     , blendShapeOutputs()
+    , rbfSolvers()
+    , rbfPoses()
+    , rbfLodSolvers()
+    , twists()
+    , swings()
 {GUCEF_TRACE;
 }
 
@@ -254,12 +565,30 @@ CRigLogicDefinition::GetJointCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CRigLogicDefinition::GetRotationSequence( void ) const
+{GUCEF_TRACE;
+
+    UInt32 sequence = 0;
+    return CRigLogicRotation::SequenceFromName( m_content.rotationOrder.C_String(), sequence ) ? sequence : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigLogicDefinition::IsJointRotationQuaternion( UInt32 j ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return j < m_content.jointRotationRepresentations.size() && ROTATION_QUATERNION == m_content.jointRotationRepresentations[ j ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CRigLogicDefinition::IsValid( CORE::CString& problem ) const
 {GUCEF_TRACE;
     const SContent& c = m_content;
     const size_t rawCount = c.rawControls.size();
-    const size_t inputCount = rawCount + c.psdCount;
+    const size_t inputCount = rawCount + c.psdCount + c.solverInputCount;
     const size_t jointCount = c.jointNames.size();
 
     if ( !c.guiToRaw.HasConsistentSizes() || !c.rawToAnimatedMaps.HasConsistentSizes() )
@@ -270,12 +599,15 @@ CRigLogicDefinition::IsValid( CORE::CString& problem ) const
         return Fail( problem, "rawToAnimatedMaps refers beyond the controls or the animated maps" );
     if ( c.psdRows.size() != c.psdColumns.size() || c.psdRows.size() != c.psdValues.size() )
         return Fail( problem, "the PSD lists have different sizes" );
-    if ( !AllBelow( c.psdRows, c.psdCount ) || !AllBelow( c.psdColumns, rawCount ) )
-        return Fail( problem, "a PSD entry refers beyond the PSD values or the raw controls" );
+    if ( !AllBelow( c.psdRows, c.psdCount ) )
+        return Fail( problem, "a PSD entry refers beyond the PSD values" );
+    for ( size_t e=0; e<c.psdColumns.size(); ++e )
+        if ( c.psdColumns[ e ] >= inputCount || ( c.psdColumns[ e ] >= rawCount && c.psdColumns[ e ] < rawCount + c.psdCount ) )
+            return Fail( problem, "a PSD entry reads an input that is neither a raw control nor a solver input" );
     if ( c.jointRows != jointCount * OutputsPerJoint )
         return Fail( problem, "jointRows is not OutputsPerJoint times the joint count" );
-    if ( c.jointColumns != inputCount )
-        return Fail( problem, "jointColumns is not the raw control count plus the PSD count" );
+    if ( c.jointColumns > inputCount )
+        return Fail( problem, "jointColumns is above the raw control count plus the PSD count plus the solver input count" );
     if ( c.neutralTranslations.size() != jointCount * 3 )
         return Fail( problem, "neutralTranslations needs 3 values per joint" );
     if ( c.neutralRotations.size() != jointCount * ( c.neutralRotationsAreQuaternions ? 4 : 3 ) )
@@ -306,175 +638,319 @@ CRigLogicDefinition::IsValid( CORE::CString& problem ) const
     for ( size_t l=0; l<c.animatedMapLods.size(); ++l )
         if ( c.animatedMapLods[ l ] > c.rawToAnimatedMaps.inputs.size() )
             return Fail( problem, "an animated map LOD count is above the entry count" );
-    return true;
+    if ( !c.jointRotationRepresentations.empty() )
+    {
+        if ( c.jointRotationRepresentations.size() != jointCount )
+            return Fail( problem, "jointRotationRepresentations needs one entry per joint" );
+        for ( size_t j=0; j<jointCount; ++j )
+            if ( c.jointRotationRepresentations[ j ] > ROTATION_QUATERNION )
+                return Fail( problem, "a joint has a rotation representation that is neither Euler angles nor a quaternion" );
+    }
+    if ( !c.rotationSigns.empty() )
+    {
+        if ( c.rotationSigns.size() != 3 )
+            return Fail( problem, "rotationSigns needs 3 values" );
+        for ( size_t s=0; s<3; ++s )
+            if ( c.rotationSigns[ s ] != 1.0f && c.rotationSigns[ s ] != -1.0f )
+                return Fail( problem, "a rotation sign is neither +1 nor -1" );
+    }
+    if ( !c.quaternionSpace.empty() && c.quaternionSpace.size() != 9 )
+        return Fail( problem, "quaternionSpace needs 9 values" );
+    for ( int pass=0; pass<2; ++pass )
+    {
+        const SRotationSetup::TVector& setups = 0 == pass ? c.twists : c.swings;
+        for ( size_t s=0; s<setups.size(); ++s )
+        {
+            const SRotationSetup& setup = setups[ s ];
+            if ( setup.twistAxis > 2 )
+                return Fail( problem, "a twist or swing setup has a twist axis beyond z" );
+            if ( setup.inputControls.size() != 4 || !AllBelow( setup.inputControls, inputCount ) )
+                return Fail( problem, "a twist or swing setup needs 4 input controls inside the controls" );
+            if ( setup.blendWeights.size() != setup.outputJoints.size() )
+                return Fail( problem, "a twist or swing setup has blend weights and output joints of different counts" );
+            for ( size_t o=0; o<setup.outputJoints.size(); ++o )
+                if ( setup.outputJoints[ o ] >= jointCount || !IsJointRotationQuaternion( setup.outputJoints[ o ] ) )
+                    return Fail( problem, "a twist or swing setup writes a joint that is beyond the joints or has no quaternion rotation representation (the conversion of the quaternion to Euler angles is not carried)" );
+        }
+    }
+    return IsRbfValid( problem );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CRigLogicDefinition::Write( CORE::CDynamicBuffer& out, CORE::CString& problem ) const
+CRigLogicDefinition::IsRbfValid( CORE::CString& problem ) const
 {GUCEF_TRACE;
-    if ( !IsValid( problem ) )
-        return false;
 
     const SContent& c = m_content;
-    CAnimationChunkWriter file;
+    const size_t rawCount = c.rawControls.size();
+    const size_t inputCount = rawCount + c.psdCount + c.solverInputCount;
+    for ( size_t p=0; p<c.rbfPoses.size(); ++p )
     {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        writer.WriteFixed32( c.lodCount );
-        writer.WriteFixed32( ( c.clampRawControls ? 1u : 0u ) | ( c.neutralRotationsAreQuaternions ? 2u : 0u ) );
-        writer.WriteFixed32( c.jointRows );
-        writer.WriteFixed32( c.jointColumns );
-        writer.WriteFixed32( c.psdCount );
-        writer.WriteString( c.name );
-        writer.WriteString( c.rotationOrder );
-        AddChunk( file, ChunkHead, chunk );
+        const SRbfPose& pose = c.rbfPoses[ p ];
+        if ( pose.outputControlIndices.size() != pose.outputControlWeights.size() )
+            return Fail( problem, "an RBF pose has output control indices and weights of different sizes" );
+        if ( !AllBelow( pose.inputControlIndices, rawCount ) )
+            return Fail( problem, "an RBF pose multiplies a control beyond the raw controls" );
+        for ( size_t i=0; i<pose.outputControlIndices.size(); ++i )
+            if ( pose.outputControlIndices[ i ] < rawCount + c.psdCount || pose.outputControlIndices[ i ] >= inputCount )
+                return Fail( problem, "an RBF pose writes a control that is not a solver input" );
     }
+    for ( size_t s=0; s<c.rbfSolvers.size(); ++s )
     {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteStrings( writer, c.guiControls );
-        CChunkListIo::WriteStrings( writer, c.rawControls );
-        CChunkListIo::WriteStrings( writer, c.blendShapes );
-        CChunkListIo::WriteStrings( writer, c.animatedMaps );
-        CChunkListIo::WriteStrings( writer, c.jointNames );
-        AddChunk( file, ChunkNames, chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteFloats( writer, c.neutralTranslations );
-        CChunkListIo::WriteFloats( writer, c.neutralRotations );
-        AddChunk( file, ChunkNeutral, chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        WriteTable( writer, c.guiToRaw );
-        WriteTable( writer, c.rawToAnimatedMaps );
-        CChunkListIo::WriteUInt16s( writer, c.animatedMapLods );
-        AddChunk( file, ChunkConditional, chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteUInt16s( writer, c.psdRows );
-        CChunkListIo::WriteUInt16s( writer, c.psdColumns );
-        CChunkListIo::WriteFloats( writer, c.psdValues );
-        AddChunk( file, ChunkPsd, chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        writer.WriteFixed32( static_cast< UInt32 >( c.jointGroups.size() ) );
-        for ( size_t g=0; g<c.jointGroups.size(); ++g )
+        const SRbfSolver& solver = c.rbfSolvers[ s ];
+        if ( !AllBelow( solver.rawControlIndices, rawCount ) )
+            return Fail( problem, "an RBF solver reads a control beyond the raw controls" );
+        if ( !AllBelow( solver.poseIndices, c.rbfPoses.size() ) )
+            return Fail( problem, "an RBF solver names a pose beyond the poses" );
+        CRigLogicRbfSolver::TFloat32Vector scales;
+        for ( size_t i=0; i<solver.poseIndices.size() && solver.poseIndices[ i ] < c.rbfPoses.size(); ++i )
+            scales.push_back( c.rbfPoses[ solver.poseIndices[ i ] ].scale );
+        CRigLogicRbfSolver evaluator;
+        CORE::CString why;
+        if ( !evaluator.Setup( solver, scales, why ) )
         {
-            const SJointGroup& group = c.jointGroups[ g ];
-            CChunkListIo::WriteUInt16s( writer, group.lods );
-            CChunkListIo::WriteUInt16s( writer, group.inputs );
-            CChunkListIo::WriteUInt16s( writer, group.outputs );
-            CChunkListIo::WriteFloats( writer, group.values );
-            CChunkListIo::WriteUInt16s( writer, group.joints );
+            problem = why;
+            return false;
         }
-        AddChunk( file, ChunkJoints, chunk );
     }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteUInt16s( writer, c.blendShapeLods );
-        CChunkListIo::WriteUInt16s( writer, c.blendShapeInputs );
-        CChunkListIo::WriteUInt16s( writer, c.blendShapeOutputs );
-        AddChunk( file, ChunkBlendShapes, chunk );
-    }
-
-    if ( !file.Write( Magic, VersionMajor, VersionMinor, 0, out ) )
-        return Fail( problem, "the definition does not fit 32 bits" );
+    for ( size_t l=0; l<c.rbfLodSolvers.size(); ++l )
+        if ( !AllBelow( c.rbfLodSolvers[ l ], c.rbfSolvers.size() ) )
+            return Fail( problem, "an RBF LOD list names a solver beyond the solvers" );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CRigLogicDefinition::Read( const void* data, UInt32 size, CORE::CString& problem )
+CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
-    CAnimationChunkReader file;
-    if ( !file.Open( data, size, Magic, VersionMajor, problem ) )
+
+    const SContent& c = m_content;
+    size_t largest = c.neutralTranslations.size();
+    largest = largest < c.neutralRotations.size() ? c.neutralRotations.size() : largest;
+    largest = largest < c.psdValues.size() ? c.psdValues.size() : largest;
+    for ( size_t g=0; g<c.jointGroups.size(); ++g )
+        largest = largest < c.jointGroups[ g ].values.size() ? c.jointGroups[ g ].values.size() : largest;
+    for ( size_t s=0; s<c.rbfSolvers.size(); ++s )
+        largest = largest < c.rbfSolvers[ s ].targetValues.size() ? c.rbfSolvers[ s ].targetValues.size() : largest;
+    if ( !IsEncodable( largest, 4 ) )
         return false;
+
+    node.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    node.SetAttribute( "format", CORE::CString( FormatName ) );
+    node.SetAttribute( "version", FormatVersion );
+    node.SetAttribute( "encoding", CORE::CString( ArrayEncoding ) );
+    node.SetAttribute( "name", c.name );
+    node.SetAttribute( "lodCount", c.lodCount );
+    node.SetAttribute( "clampRawControls", (UInt32) ( c.clampRawControls ? 1 : 0 ) );
+    node.SetAttribute( "neutralRotationsAreQuaternions", (UInt32) ( c.neutralRotationsAreQuaternions ? 1 : 0 ) );
+    node.SetAttribute( "rotationOrder", c.rotationOrder );
+    node.SetAttribute( "jointRows", c.jointRows );
+    node.SetAttribute( "jointColumns", c.jointColumns );
+    node.SetAttribute( "psdCount", c.psdCount );
+    node.SetAttribute( "solverInputCount", c.solverInputCount );
+    PutFloat( node, "quaternionSpaceDeterminant", c.quaternionSpaceDeterminant );
+
+    node.DelChild( "guiControls" );
+    node.DelChild( "rawControls" );
+    node.DelChild( "blendShapes" );
+    node.DelChild( "animatedMaps" );
+    node.DelChild( "jointNames" );
+    PutStrings( node, "guiControls", c.guiControls );
+    PutStrings( node, "rawControls", c.rawControls );
+    PutStrings( node, "blendShapes", c.blendShapes );
+    PutStrings( node, "animatedMaps", c.animatedMaps );
+    PutStrings( node, "jointNames", c.jointNames );
+
+    PutUInt16s( node, "jointRotationRepresentations", c.jointRotationRepresentations );
+    PutFloats( node, "rotationSigns", c.rotationSigns );
+    PutFloats( node, "quaternionSpace", c.quaternionSpace );
+    PutFloats( node, "neutralTranslations", c.neutralTranslations );
+    PutFloats( node, "neutralRotations", c.neutralRotations );
+    PutUInt16s( node, "animatedMapLods", c.animatedMapLods );
+    PutUInt16s( node, "psdRows", c.psdRows );
+    PutUInt16s( node, "psdColumns", c.psdColumns );
+    PutFloats( node, "psdValues", c.psdValues );
+    PutUInt16s( node, "blendShapeLods", c.blendShapeLods );
+    PutUInt16s( node, "blendShapeInputs", c.blendShapeInputs );
+    PutUInt16s( node, "blendShapeOutputs", c.blendShapeOutputs );
+
+    node.DelChild( "guiToRaw" );
+    node.DelChild( "rawToAnimatedMaps" );
+    PutTable( node, "guiToRaw", c.guiToRaw );
+    PutTable( node, "rawToAnimatedMaps", c.rawToAnimatedMaps );
+
+    node.DelChild( "jointGroups" );
+    CORE::CDataNode* groups = node.AddChild( "jointGroups", GUCEF_DATATYPE_ARRAY );
+    for ( size_t g=0; g<c.jointGroups.size(); ++g )
+    {
+        const SJointGroup& group = c.jointGroups[ g ];
+        CORE::CDataNode* groupNode = groups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        PutUInt16s( *groupNode, "lods", group.lods );
+        PutUInt16s( *groupNode, "inputs", group.inputs );
+        PutUInt16s( *groupNode, "outputs", group.outputs );
+        PutFloats( *groupNode, "values", group.values );
+        PutUInt16s( *groupNode, "joints", group.joints );
+    }
+
+    node.DelChild( "rbfPoses" );
+    CORE::CDataNode* poses = node.AddChild( "rbfPoses", GUCEF_DATATYPE_ARRAY );
+    for ( size_t p=0; p<c.rbfPoses.size(); ++p )
+    {
+        const SRbfPose& pose = c.rbfPoses[ p ];
+        CORE::CDataNode* poseNode = poses->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        PutFloat( *poseNode, "scale", pose.scale );
+        PutUInt16s( *poseNode, "inputControlIndices", pose.inputControlIndices );
+        PutUInt16s( *poseNode, "outputControlIndices", pose.outputControlIndices );
+        PutFloats( *poseNode, "outputControlWeights", pose.outputControlWeights );
+    }
+
+    node.DelChild( "rbfSolvers" );
+    CORE::CDataNode* solvers = node.AddChild( "rbfSolvers", GUCEF_DATATYPE_ARRAY );
+    for ( size_t s=0; s<c.rbfSolvers.size(); ++s )
+    {
+        const SRbfSolver& solver = c.rbfSolvers[ s ];
+        CORE::CDataNode* solverNode = solvers->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        solverNode->SetAttribute( "name", solver.name );
+        PutUInt16s( *solverNode, "rawControlIndices", solver.rawControlIndices );
+        PutUInt16s( *solverNode, "poseIndices", solver.poseIndices );
+        PutFloats( *solverNode, "targetValues", solver.targetValues );
+        PutFloat( *solverNode, "radius", solver.radius );
+        PutFloat( *solverNode, "weightThreshold", solver.weightThreshold );
+        solverNode->SetAttribute( "automaticRadius", (UInt32) ( solver.automaticRadius ? 1 : 0 ) );
+        solverNode->SetAttribute( "solverType", (UInt32) solver.solverType );
+        solverNode->SetAttribute( "distanceMethod", (UInt32) solver.distanceMethod );
+        solverNode->SetAttribute( "normalizeMethod", (UInt32) solver.normalizeMethod );
+        solverNode->SetAttribute( "functionType", (UInt32) solver.functionType );
+        solverNode->SetAttribute( "twistAxis", (UInt32) solver.twistAxis );
+    }
+
+    // an array entry per LOD, an empty text for a LOD without solvers: the entry count is the LOD count of the list
+    node.DelChild( "rbfLodSolvers" );
+    CORE::CDataNode* lodSolvers = node.AddChild( "rbfLodSolvers", GUCEF_DATATYPE_ARRAY );
+    for ( size_t l=0; l<c.rbfLodSolvers.size(); ++l )
+        lodSolvers->AddValueAsChild( EncodeUInt16s( c.rbfLodSolvers[ l ] ) );
+
+    node.DelChild( "twists" );
+    node.DelChild( "swings" );
+    PutSetups( node, "twists", c.twists );
+    PutSetups( node, "swings", c.swings );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigLogicDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !CheckDocumentFormat( node, FormatName, FormatVersion ) )
+        return Fail( problem, "the data is not a rig logic document (format \"riglogic\")" );
+    const CORE::CString encoding = node.GetAttributeValueOrChildValueByName( "encoding" ).AsString( CORE::CString( ArrayEncoding ) );
+    if ( encoding != CORE::CString( ArrayEncoding ) )
+    {
+        problem = "unknown encoding \"" + encoding + "\"";
+        return false;
+    }
 
     SContent c;
-    const CAnimationChunkReader::SChunk* chunk = GUCEF_NULL;
-
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, ChunkHead, problem ) ) )
+    c.name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    c.lodCount = node.GetAttributeValueOrChildValueByName( "lodCount" ).AsUInt32( c.lodCount );
+    c.clampRawControls = 0 != node.GetAttributeValueOrChildValueByName( "clampRawControls" ).AsUInt32( c.clampRawControls ? 1 : 0 );
+    c.neutralRotationsAreQuaternions = 0 != node.GetAttributeValueOrChildValueByName( "neutralRotationsAreQuaternions" ).AsUInt32( 0 );
+    c.rotationOrder = node.GetAttributeValueOrChildValueByName( "rotationOrder" ).AsString( c.rotationOrder );
+    c.jointRows = node.GetAttributeValueOrChildValueByName( "jointRows" ).AsUInt32( 0 );
+    c.jointColumns = node.GetAttributeValueOrChildValueByName( "jointColumns" ).AsUInt32( 0 );
+    c.psdCount = node.GetAttributeValueOrChildValueByName( "psdCount" ).AsUInt32( 0 );
+    c.solverInputCount = node.GetAttributeValueOrChildValueByName( "solverInputCount" ).AsUInt32( 0 );
+    if ( !GetFloat( node, "quaternionSpaceDeterminant", c.quaternionSpaceDeterminant, problem ) )
         return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        UInt32 flags = 0;
-        if ( !reader.ReadFixed32( c.lodCount ) || !reader.ReadFixed32( flags ) || !reader.ReadFixed32( c.jointRows ) ||
-             !reader.ReadFixed32( c.jointColumns ) || !reader.ReadFixed32( c.psdCount ) || !reader.ReadString( c.name ) ||
-             !reader.ReadString( c.rotationOrder ) )
-            return Fail( problem, "the HEAD chunk is damaged" );
-        c.clampRawControls = 0 != ( flags & 1 );
-        c.neutralRotationsAreQuaternions = 0 != ( flags & 2 );
-    }
 
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, ChunkNames, problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadStrings( reader, c.guiControls ) || !CChunkListIo::ReadStrings( reader, c.rawControls ) || !CChunkListIo::ReadStrings( reader, c.blendShapes ) ||
-             !CChunkListIo::ReadStrings( reader, c.animatedMaps ) || !CChunkListIo::ReadStrings( reader, c.jointNames ) )
-            return Fail( problem, "the NAME chunk is damaged" );
-    }
+    GetStrings( node, "guiControls", c.guiControls );
+    GetStrings( node, "rawControls", c.rawControls );
+    GetStrings( node, "blendShapes", c.blendShapes );
+    GetStrings( node, "animatedMaps", c.animatedMaps );
+    GetStrings( node, "jointNames", c.jointNames );
 
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, ChunkNeutral, problem ) ) )
+    if ( !GetUInt16s( node, "jointRotationRepresentations", c.jointRotationRepresentations, problem ) || !GetFloats( node, "rotationSigns", c.rotationSigns, problem ) ||
+         !GetFloats( node, "quaternionSpace", c.quaternionSpace, problem ) || !GetFloats( node, "neutralTranslations", c.neutralTranslations, problem ) ||
+         !GetFloats( node, "neutralRotations", c.neutralRotations, problem ) || !GetUInt16s( node, "animatedMapLods", c.animatedMapLods, problem ) ||
+         !GetUInt16s( node, "psdRows", c.psdRows, problem ) || !GetUInt16s( node, "psdColumns", c.psdColumns, problem ) ||
+         !GetFloats( node, "psdValues", c.psdValues, problem ) || !GetUInt16s( node, "blendShapeLods", c.blendShapeLods, problem ) ||
+         !GetUInt16s( node, "blendShapeInputs", c.blendShapeInputs, problem ) || !GetUInt16s( node, "blendShapeOutputs", c.blendShapeOutputs, problem ) ||
+         !GetTable( node, "guiToRaw", c.guiToRaw, problem ) || !GetTable( node, "rawToAnimatedMaps", c.rawToAnimatedMaps, problem ) )
         return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadFloats( reader, c.neutralTranslations ) || !CChunkListIo::ReadFloats( reader, c.neutralRotations ) )
-            return Fail( problem, "the NEUT chunk is damaged" );
-    }
 
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, ChunkConditional, problem ) ) )
-        return false;
+    const CORE::CDataNode* groups = node.FindChild( "jointGroups" );
+    if ( GUCEF_NULL != groups )
     {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !ReadTable( reader, c.guiToRaw ) || !ReadTable( reader, c.rawToAnimatedMaps ) || !CChunkListIo::ReadUInt16s( reader, c.animatedMapLods ) )
-            return Fail( problem, "the COND chunk is damaged" );
-    }
-
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, ChunkPsd, problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadUInt16s( reader, c.psdRows ) || !CChunkListIo::ReadUInt16s( reader, c.psdColumns ) || !CChunkListIo::ReadFloats( reader, c.psdValues ) )
-            return Fail( problem, "the PSDS chunk is damaged" );
-    }
-
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, ChunkJoints, problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        UInt32 groupCount = 0;
-        if ( !reader.ReadFixed32( groupCount ) || groupCount > reader.GetRemaining() )
-            return Fail( problem, "the JNTS chunk is damaged" );
-        c.jointGroups.resize( groupCount );
-        for ( UInt32 g=0; g<groupCount; ++g )
+        for ( const CORE::CDataNode* groupNode = groups->GetFirstChild(); GUCEF_NULL != groupNode; groupNode = groupNode->GetNext() )
         {
-            SJointGroup& group = c.jointGroups[ g ];
-            if ( !CChunkListIo::ReadUInt16s( reader, group.lods ) || !CChunkListIo::ReadUInt16s( reader, group.inputs ) || !CChunkListIo::ReadUInt16s( reader, group.outputs ) ||
-                 !CChunkListIo::ReadFloats( reader, group.values ) || !CChunkListIo::ReadUInt16s( reader, group.joints ) )
-                return Fail( problem, "the JNTS chunk is damaged" );
+            SJointGroup group;
+            if ( !GetUInt16s( *groupNode, "lods", group.lods, problem ) || !GetUInt16s( *groupNode, "inputs", group.inputs, problem ) ||
+                 !GetUInt16s( *groupNode, "outputs", group.outputs, problem ) || !GetFloats( *groupNode, "values", group.values, problem ) ||
+                 !GetUInt16s( *groupNode, "joints", group.joints, problem ) )
+                return false;
+            c.jointGroups.push_back( group );
         }
     }
 
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, ChunkBlendShapes, problem ) ) )
-        return false;
+    const CORE::CDataNode* poses = node.FindChild( "rbfPoses" );
+    if ( GUCEF_NULL != poses )
     {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadUInt16s( reader, c.blendShapeLods ) || !CChunkListIo::ReadUInt16s( reader, c.blendShapeInputs ) || !CChunkListIo::ReadUInt16s( reader, c.blendShapeOutputs ) )
-            return Fail( problem, "the BSHP chunk is damaged" );
+        for ( const CORE::CDataNode* poseNode = poses->GetFirstChild(); GUCEF_NULL != poseNode; poseNode = poseNode->GetNext() )
+        {
+            SRbfPose pose;
+            if ( !GetFloat( *poseNode, "scale", pose.scale, problem ) || !GetUInt16s( *poseNode, "inputControlIndices", pose.inputControlIndices, problem ) ||
+                 !GetUInt16s( *poseNode, "outputControlIndices", pose.outputControlIndices, problem ) || !GetFloats( *poseNode, "outputControlWeights", pose.outputControlWeights, problem ) )
+                return false;
+            c.rbfPoses.push_back( pose );
+        }
     }
+
+    const CORE::CDataNode* solvers = node.FindChild( "rbfSolvers" );
+    if ( GUCEF_NULL != solvers )
+    {
+        for ( const CORE::CDataNode* solverNode = solvers->GetFirstChild(); GUCEF_NULL != solverNode; solverNode = solverNode->GetNext() )
+        {
+            SRbfSolver solver;
+            solver.name = solverNode->GetAttributeValueOrChildValueByName( "name" ).AsString();
+            const UInt32 solverType = solverNode->GetAttributeValueOrChildValueByName( "solverType" ).AsUInt32( 0 );
+            const UInt32 distance = solverNode->GetAttributeValueOrChildValueByName( "distanceMethod" ).AsUInt32( 0 );
+            const UInt32 normalize = solverNode->GetAttributeValueOrChildValueByName( "normalizeMethod" ).AsUInt32( 0 );
+            const UInt32 function = solverNode->GetAttributeValueOrChildValueByName( "functionType" ).AsUInt32( 0 );
+            const UInt32 axis = solverNode->GetAttributeValueOrChildValueByName( "twistAxis" ).AsUInt32( 0 );
+            if ( solverType > 0xFFFF || distance > 0xFFFF || normalize > 0xFFFF || function > 0xFFFF || axis > 0xFFFF )
+                return Fail( problem, "a solver states a type, method or axis beyond 16 bits" );
+            solver.solverType = (UInt16) solverType;
+            solver.distanceMethod = (UInt16) distance;
+            solver.normalizeMethod = (UInt16) normalize;
+            solver.functionType = (UInt16) function;
+            solver.twistAxis = (UInt16) axis;
+            solver.automaticRadius = 0 != solverNode->GetAttributeValueOrChildValueByName( "automaticRadius" ).AsUInt32( 0 );
+            if ( !GetUInt16s( *solverNode, "rawControlIndices", solver.rawControlIndices, problem ) || !GetUInt16s( *solverNode, "poseIndices", solver.poseIndices, problem ) ||
+                 !GetFloats( *solverNode, "targetValues", solver.targetValues, problem ) || !GetFloat( *solverNode, "radius", solver.radius, problem ) ||
+                 !GetFloat( *solverNode, "weightThreshold", solver.weightThreshold, problem ) )
+                return false;
+            c.rbfSolvers.push_back( solver );
+        }
+    }
+
+    const CORE::CDataNode* lodSolvers = node.FindChild( "rbfLodSolvers" );
+    if ( GUCEF_NULL != lodSolvers )
+    {
+        for ( const CORE::CDataNode* entry = lodSolvers->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            TUInt16Vector list;
+            if ( !DecodeUInt16s( entry->GetValue().AsString(), list ) )
+                return Fail( problem, "an entry of \"rbfLodSolvers\" is not base64 of little-endian UInt16 values" );
+            c.rbfLodSolvers.push_back( list );
+        }
+    }
+
+    if ( !GetSetups( node, "twists", c.twists, problem ) || !GetSetups( node, "swings", c.swings, problem ) )
+        return false;
 
     CRigLogicDefinition candidate;
     candidate.SetContent( c );

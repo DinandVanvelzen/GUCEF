@@ -904,7 +904,7 @@ CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrea
 
     const UInt64 containerStart = reader.GetPosition();
     const bool isMap = K_MAP == kind;
-    const CUnrealPropertyTypeName keyType = type.GetParameter( 0 );
+    CUnrealPropertyTypeName keyType = type.GetParameter( 0 );
     const CUnrealPropertyTypeName valueType = isMap ? type.GetParameter( 1 ) : CUnrealPropertyTypeName();
     const EKind keyKind = GetKind( keyType.GetName() );
     const EKind valueKind = isMap ? GetKind( valueType.GetName() ) : K_UNKNOWN;
@@ -1047,6 +1047,14 @@ CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrea
                 }
             }
         }
+    }
+
+    // the classic tag of a map does not name the struct of its keys either: the object bindings of a level sequence are keyed by Guid
+    if ( isMap && K_STRUCT == keyKind && tagIsClassic && keyType.GetParameterName( 0 ).IsNULLOrEmpty() && "BindingIdToReferences" == tag->name )
+    {
+        keyType = CUnrealPropertyTypeName();
+        keyType.AddNode( "StructProperty", 1 );
+        keyType.AddNode( "Guid", 0 );
     }
 
     // material expression inputs serialise themselves: an array of them holds their binary forms, of a size per struct

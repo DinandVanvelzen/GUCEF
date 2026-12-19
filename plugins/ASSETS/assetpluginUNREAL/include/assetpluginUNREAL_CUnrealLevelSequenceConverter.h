@@ -50,6 +50,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CIUNREALOODLEPROVIDER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CIUNREALOODLEPROVIDER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CIUNREALSEQUENCEBINDER_H
+#include "assetpluginUNREAL_CIUnrealSequenceBinder.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CIUNREALSEQUENCEBINDER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CIUNREALSEQUENCEBINDER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENE_H
 #include "assetpluginUNREAL_CUnrealMovieScene.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENE_H
@@ -65,6 +70,8 @@ namespace GUCEF {
 namespace ASSETPLUGIN {
 namespace UNREAL {
 
+class CUnrealSceneAssetCache;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -79,7 +86,7 @@ namespace UNREAL {
  *  Spawnables: the node carries the components of the object template that are static meshes (a child node per component with its
  *  relative transform and the mesh of the component read through the resolver) and the camera components (extras "camera"). Possessables
  *  are bound to objects of a level that the package cannot load: the node has the identity transform and the extras "possessedObject"
- *  with the object path of the binding; this is reported. The binding of sequences to nodes of a converted level is not done.
+ *  with the object path of the binding; this is reported. AddToLevel() binds the sequences to the nodes of a converted level.
  *
  *  Transform tracks become translation, rotation and scale channels of the node: every frame of the display rate from the start to the
  *  end of the union of the sections is a linear key; a tick before a section holds the first value of the section, a tick after it the
@@ -91,6 +98,26 @@ namespace UNREAL {
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevelSequenceConverter
 {
     public:
+
+    /**
+     *  Converts the movie scene of a LevelSequence that plays in a converted level: the nodes of its possessables are looked up through
+     *  the binder (the level converter fills it), spawnables are made below the node of the sequence actor. One CAssetSequence is added
+     *  to the scene (the sequences of shots and sub-sequences first, up to 16 levels deep, a cycle is cut and reported) with:
+     *  - the transform tracks of the bound nodes, sampled at the display rate, in an animation "<actor node>/<sequence>";
+     *  - property tracks: focal length, field of view (degrees to radians, or derived from the focal length and the sensor width), aperture
+     *    and focus distance of the camera of the bound node, light intensity, visibility (hidden flags inverted), spawn, fade and fade colour,
+     *    and "<binding>.<property>" for any other float or bool property;
+     *  - camera cuts (the camera node of the cut binding), events (trigger and repeater sections of Unreal Engine 4.20 and later), audio
+     *    sections (a sound that is converted to an audio effect of the scene), skeletal animation clips and sub-sequences.
+     *  The settings of the LevelSequenceActor (playback settings) are read from actorProperties. Bindings that bind no node are reported
+     *  and their tracks left out. Colour, camera shake, actor reference, material parameter and other track kinds are reported by class.
+     *  The path of the sequence asset (may be empty) identifies the sequence in the cycle check. The index of the sequence in
+     *  CAssetScene::sequences, -1 when it was not converted.
+     */
+    static Int32 AddToLevel( CUnrealPackage& sequencePackage, const CORE::CString& sequencePath, const CUnrealMovieScene& movieScene, const CUnrealObjectPathResolver& resolver, CIUnrealSequenceBinder& binder, UInt32 actorNode, const CORE::CDataNode& actorProperties, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, CIUnrealOodleProvider* provider = GUCEF_NULL, CUnrealSceneAssetCache* cache = GUCEF_NULL );
+
+    /** Like AddToLevel() for the sequence asset at an object path: the package is read through the resolver; -1 when the sequence is not in the pack */
+    static Int32 AddAssetToLevel( const CORE::CString& sequencePath, const CUnrealObjectPathResolver& resolver, CIUnrealSequenceBinder& binder, UInt32 actorNode, const CORE::CDataNode& actorProperties, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, CIUnrealOodleProvider* provider = GUCEF_NULL, CUnrealSceneAssetCache* cache = GUCEF_NULL );
 
     static bool AddToScene( CUnrealPackage& package, const CUnrealMovieScene& movieScene, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, UInt32& rootNode, CIUnrealOodleProvider* provider = GUCEF_NULL );
 

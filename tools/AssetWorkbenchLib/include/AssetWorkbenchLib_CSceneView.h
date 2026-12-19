@@ -45,6 +45,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#include "pluginglueOGRE_CSceneLoaderHooks.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -120,8 +125,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
     /** How many terrains the scene has: nodes with the user data "terrain" (the resource name of a ".gupterrain") whose terrain was built */
     UInt32 GetTerrainCount( void ) const;
 
-    /** The Ogre terrain group of terrain 'index' (in the order of the nodes of the scene); NULL when there is none */
+    /** The Ogre terrain group of terrain 'index' (in the order of the nodes of the scene); NULL when there is none, and for a terrain of the mesh path */
     Ogre::TerrainGroup* GetTerrainGroup( UInt32 index ) const;
+
+    /** Whether terrain 'index' was built with the mesh path (CTerrainMeshBuilder) instead of the Ogre terrain component; false for an index out of range */
+    bool IsTerrainOnMeshPath( UInt32 index ) const;
 
     /** What the scene reported while it was built: terrains that could not be built, with the reason */
     const CORE::CString::StringVector& GetTerrainProblems( void ) const;
@@ -137,6 +145,23 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
 
     /** What the scene reported while its referenced scenes were loaded: scenes that are missing or fail, with the reason */
     const CORE::CString::StringVector& GetReferenceProblems( void ) const;
+
+    /**
+     *  The hooks of the cooked data of the scene (parameter collections, wind, light profiles, instance expansion, level sequences,
+     *  mesh terrain, grass, runtime virtual textures): they run in Load(), see CSceneLoaderHooks for the data they read. The
+     *  settings take effect at the next Load().
+     */
+    PLUGINGLUE::OGRE::CSceneLoaderHooks& GetHooks( void );
+    const PLUGINGLUE::OGRE::CSceneLoaderHooks& GetHooks( void ) const;
+
+    /** Advances what moves with time (the sequences that play) and what follows the camera of the stage (grass, mesh terrain levels of detail, virtual texture clipmaps) */
+    void Update( Float32 deltaSeconds );
+
+    /** The same by the clock: the time since the last call (at most a quarter of a second), for the loop of the application */
+    void Update( void );
+
+    /** The same for a camera of your own */
+    void Update( const Ogre::Camera& camera, Float32 deltaSeconds );
 
     /** Selects a node by its path in the tree ("/" for the whole scene), or an object by its file path ("/Parent/Child/TheCube.entity") */
     bool Select( const CORE::CString& path );
@@ -199,8 +224,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
         UInt32 layers;
         UInt32 columns;
         UInt32 rows;
+        bool isMeshPath;        /**< built by the mesh path: there is no terrain group */
 
-        STerrain( void ) : node( GUCEF_NULL ), group( GUCEF_NULL ), box(), name(), pages( 0 ), layers( 0 ), columns( 0 ), rows( 0 ) {}
+        STerrain( void ) : node( GUCEF_NULL ), group( GUCEF_NULL ), box(), name(), pages( 0 ), layers( 0 ), columns( 0 ), rows( 0 ), isMeshPath( false ) {}
     };
     typedef GUCEF::vector< STerrain > TTerrainVector;
 
@@ -210,6 +236,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
     TTerrainVector m_terrains;
     CORE::CString::StringVector m_terrainProblems;
     PLUGINGLUE::OGRE::CInstanceBatchBuilder m_instances;    /**< the instance batches that nodes of the scene name, drawn as instanced cells */
+    PLUGINGLUE::OGRE::CSceneLoaderHooks m_hooks;            /**< what the cooked data of the scene starts: wind, sequences, grass, ... */
+    UInt64 m_updateTick;                                    /**< the tick of the last Update() */
 };
 
 /*-------------------------------------------------------------------------//

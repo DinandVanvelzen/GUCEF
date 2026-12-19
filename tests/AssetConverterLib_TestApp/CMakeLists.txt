@@ -42,6 +42,8 @@ if (LINUX32)
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
+    include/TestAssetRigLogicConversion.h
+    include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
     include/TestBakedLighting.h
   )
@@ -78,6 +80,8 @@ if (LINUX32)
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
+    src/TestAssetRigLogicConversion.cpp
+    src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
     src/TestBakedLighting.cpp
   )
@@ -114,6 +118,8 @@ elseif (LINUX64)
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
+    include/TestAssetRigLogicConversion.h
+    include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
     include/TestBakedLighting.h
   )
@@ -150,6 +156,8 @@ elseif (LINUX64)
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
+    src/TestAssetRigLogicConversion.cpp
+    src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
     src/TestBakedLighting.cpp
   )
@@ -186,6 +194,8 @@ elseif (WIN32)
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
+    include/TestAssetRigLogicConversion.h
+    include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
     include/TestBakedLighting.h
   )
@@ -222,6 +232,8 @@ elseif (WIN32)
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
+    src/TestAssetRigLogicConversion.cpp
+    src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
     src/TestBakedLighting.cpp
   )
@@ -258,6 +270,8 @@ elseif (WIN64)
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
+    include/TestAssetRigLogicConversion.h
+    include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
     include/TestBakedLighting.h
   )
@@ -294,6 +308,8 @@ elseif (WIN64)
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
+    src/TestAssetRigLogicConversion.cpp
+    src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
     src/TestBakedLighting.cpp
   )

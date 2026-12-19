@@ -98,6 +98,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeSection
     Int32 sectionOffset[ 2 ];               /**< quads, of a proxy */
     CORE::CString materialPath;             /**< the landscape material, empty for none */
     UInt32 editLayerCount;                  /**< the edit layers of the actor; their content is not composited */
+    CORE::CString::StringVector runtimeVirtualTextures;     /**< the object paths of the RuntimeVirtualTextures property of the actor: the virtual textures the landscape renders into */
     TComponentVector components;
     CORE::CString::StringVector notes;      /**< what was left out or approximated while reading */
 

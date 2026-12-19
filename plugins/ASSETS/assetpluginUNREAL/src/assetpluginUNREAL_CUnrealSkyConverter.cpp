@@ -230,6 +230,22 @@ CUnrealSkyConverter::ConvertSkyLight( const CUnrealObjectProperties& component, 
 
 /*-------------------------------------------------------------------------*/
 
+const Float64 CUnrealSkyConverter::SkyMeshMinRadius = 100000.0;
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealSkyConverter::IsSkyMesh( const Float64 boundsExtent[ 3 ], Float64 worldScale, bool allMaterialsUnlit )
+{GUCEF_TRACE;
+
+    if ( !allMaterialsUnlit )
+        return false;
+    const Float64 radius = sqrt( boundsExtent[ 0 ] * boundsExtent[ 0 ] + boundsExtent[ 1 ] * boundsExtent[ 1 ] + boundsExtent[ 2 ] * boundsExtent[ 2 ] ) * ( worldScale < 0.0 ? -worldScale : worldScale );
+    return radius > SkyMeshMinRadius;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealSkyConverter::IsSkySphereClassPath( const CORE::CString& classPath )
 {GUCEF_TRACE;

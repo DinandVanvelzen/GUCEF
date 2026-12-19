@@ -51,6 +51,7 @@ CUnrealLevel::SComponent::SComponent( void )
     , parent( -1 )
     , attachSocket()
     , properties()
+    , archetype()
 {GUCEF_TRACE;
 
 }
@@ -68,6 +69,7 @@ CUnrealLevel::SActor::SActor( void )
     , attachParentActor( -1 )
     , components()
     , properties()
+    , archetype()
     , editorOnly( false )
 {GUCEF_TRACE;
 

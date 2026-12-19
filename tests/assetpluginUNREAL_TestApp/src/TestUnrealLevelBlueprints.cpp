@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -40,6 +42,7 @@
 #include "TestUnrealSupport.h"
 #include "TestUnrealWriter.h"
 
+#include "TestUnrealBlueprintConverter.h"
 #include "TestUnrealLevelBlueprints.h"
 
 /*-------------------------------------------------------------------------//
@@ -271,6 +274,8 @@ static const char* const MeshFile = "lvlbp/Content/Props/SM_Base.uasset";
 static const char* const LampFile = "lvlbp/Content/BP/BP_Lamp.uasset";
 static const char* const FieldFile = "lvlbp/Content/BP/BP_Field.uasset";
 static const char* const MapFile = "lvlbp/Content/Maps/Main.umap";
+static const char* const PipeMeshFile = "lvlbp/Content/Props/SM_Pipe.uasset";
+static const char* const PipeFile = "lvlbp/Content/Props/BP_Pipe.uasset";
 
 static void
 Cleanup( void )
@@ -279,6 +284,8 @@ Cleanup( void )
     DeleteWorkFile( LampFile );
     DeleteWorkFile( FieldFile );
     DeleteWorkFile( MapFile );
+    DeleteWorkFile( PipeMeshFile );
+    DeleteWorkFile( PipeFile );
 }
 
 static bool
@@ -885,6 +892,49 @@ PerformUnrealLevelBlueprintsTests( void )
         UInt32 copy = 0;
         ASSERT_TRUE( cache.Place( (UInt32) first, cache.GetTemplatesRoot(), copy ) );
         ASSERT_TRUE( "Base" == scene.nodes[ copy + info->components[ 1 ].orderIndex ].name && "Light" == scene.nodes[ copy + info->components[ 2 ].orderIndex ].name );
+    }
+    catch ( ... )
+    {
+        Cleanup();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "SceneAssetCache: the SplineMeshComponent node of a Blueprint is baked along its spline: the corners of the mesh lie on the spline, the template holds the baked mesh and no approximation is reported" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< UInt8 > bytes;
+        BuildSyntheticSplineMeshPackage( "/Game/Props/SM_Pipe", "SM_Pipe", bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Props/SM_Pipe", PipeMeshFile, bytes ) );
+        BuildSyntheticPipeBlueprintPackage( bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Props/BP_Pipe", PipeFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        report.SelectAsset( "lvlbp" );
+        CUnrealSceneAssetCache cache( resolver, GUCEF_NULL, CORE::CString::Empty, scene, report );
+        const Int32 first = cache.GetBlueprintTemplate( "/Game/Props/BP_Pipe.BP_Pipe_C" );
+        const CUnrealSceneAssetCache::SBlueprintTemplate* info = cache.GetBlueprintInfo( "/Game/Props/BP_Pipe.BP_Pipe_C" );
+        Cleanup();
+
+        ASSERT_TRUE( first >= 0 && GUCEF_NULL != info && 2 == info->components.size() && "Pipe" == info->components[ 1 ].name );
+        ASSERT_TRUE( "SplineMeshComponent" == info->components[ 1 ].className && "/Game/Props/SM_Pipe.SM_Pipe" == info->components[ 1 ].meshPath );
+        const UInt32 pipe = (UInt32) first + info->components[ 1 ].orderIndex;
+        ASSERT_TRUE( "Pipe" == scene.nodes[ pipe ].name && scene.nodes[ pipe ].extras.GetAttributeValue( "splineMesh" ).AsBool() );
+        ASSERT_TRUE( "/Game/Props/SM_Pipe.SM_Pipe" == scene.nodes[ pipe ].extras.GetAttributeValue( "staticMesh" ).AsString() );
+
+        // the geometry of the baked mesh: start (0,0,0), end (100,100,0), the middle corner at the middle of the curve (62.5,37.5) plus 100 along the normal (-1,1)/sqrt(2)
+        UInt32 vertexCount = 0;
+        ASSERT_TRUE( CheckBentQuadBake( scene, pipe, 62.5 - 100.0 / sqrt( 2.0 ), 37.5 + 100.0 / sqrt( 2.0 ), vertexCount ) );
+        ASSERT_TRUE( 6 == vertexCount );
+        ASSERT_TRUE( 1 == cache.GetSplineTemplateCount() && 6 == cache.GetSplineBakedVertexCount() && 6 == cache.GetSplineSourceVertexCount() );
+        size_t approximations = 0;
+        for ( size_t e=0; e<report.GetEntries().size(); ++e )
+            for ( size_t i=0; i<report.GetEntries()[ e ].items.size(); ++i )
+                if ( REPORTITEM_APPROXIMATION == report.GetEntries()[ e ].items[ i ].kind || REPORTITEM_ERROR == report.GetEntries()[ e ].items[ i ].kind )
+                    ++approximations;
+        ASSERT_TRUE( 0 == approximations );
     }
     catch ( ... )
     {

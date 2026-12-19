@@ -40,6 +40,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#include "assetpluginUNREAL_CUnrealMaterialLowering.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+#include "AssetConverterLib_CAssetMaterialGraph.h"
+#define ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+#endif /* ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETSCENE_H
 #include "AssetConverterLib_CAssetScene.h"
 #define ASSETCONVERTERLIB_CASSETSCENE_H
@@ -101,6 +111,19 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialImporter
                                     const CUnrealObjectPathResolver& resolver        ,
                                     ASSETCONVERTER::CAssetScene& scene               ,
                                     ASSETCONVERTER::CConversionReport& report        );
+
+    /**
+     *  Puts a lowered graph on the material 'index' of the scene: the graph (once per hash), the collections it reads, the values of
+     *  the parameters ('values', CUnrealMaterialLowering::GetParameterValues()) and the textures it samples ('textures',
+     *  CUnrealMaterialLowering::GetTextures(); CUnrealTextureConverter::AttachToMaterials() converts and binds them)
+     */
+    static void AttachGraph( UInt32 index                                         ,
+                             const ASSETCONVERTER::CAssetMaterialGraph& graph     ,
+                             const CUnrealMaterialLowering::TValueMap& values     ,
+                             const CORE::CString::StringMap& textures             ,
+                             const CUnrealObjectPathResolver& resolver            ,
+                             ASSETCONVERTER::CAssetScene& scene                   ,
+                             ASSETCONVERTER::CConversionReport& report            );
 
     private:
 

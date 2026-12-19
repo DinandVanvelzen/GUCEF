@@ -116,6 +116,19 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
     /** The resource names of the six face files of the cube texture with the name that CookCube() gave */
     static void GetCubeFaceNames( const CORE::CString& name, CORE::CString::StringVector& faces );
 
+    /**
+     *  Writes a picture with floating point channels (EXR, HDR) as a DDS file of half floats (R16G16B16A16_FLOAT, one level,
+     *  alpha 1 for a picture without alpha, a single channel picture in all three colour channels): the values are kept, not
+     *  clamped to 0..1 (values beyond the range of a half float are limited to it, not a number becomes 0). The name is that of
+     *  the source below the resource path with the extension ".dds"; 'width' and 'height' are the size of the picture as
+     *  the file has it. A picture is written once per cook. The profile limit on the texture size does not apply: the
+     *  linear light of a lightmap is not resampled. False, reported under 'label', when the file cannot be read or written.
+     */
+    bool CookFloatPicture( const CORE::CString& source, const CORE::CString& label, CORE::CString& name, UInt32& width, UInt32& height, ASSETCONVERTER::CConversionReport& report );
+
+    /** Reads the picture of the VFS with its floating point channels as RGBA; false, with the reason in 'problem', when it has other channels or cannot be read */
+    static bool LoadFloatPicture( const CORE::CString& vfsPath, UInt32& width, UInt32& height, GUCEF::vector< Float32 >& rgba, CORE::CString& problem );
+
     /** A texture made with the operations of the texture from its sources; its resource name in 'name' */
     bool CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE::CString& name, ASSETCONVERTER::CConversionReport& report );
 
@@ -158,6 +171,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
     ASSETCONVERTER::CTextureBaker m_baker;
     TStringMap m_cooked;            /**< source VFS path to the resource name written for it */
     GUCEF::map< CORE::CString, bool > m_opaqueAlpha;    /**< HasOpaqueAlpha() per source */
+    typedef GUCEF::map< CORE::CString, std::pair< UInt32, UInt32 > > TSizeMap;
+    TSizeMap m_floatSizes;          /**< the size of the pictures CookFloatPicture() wrote, per source and kind */
     TStringMap m_owners;            /**< lower case resource name to the source VFS path it was written for */
     UInt32 m_written;
 };

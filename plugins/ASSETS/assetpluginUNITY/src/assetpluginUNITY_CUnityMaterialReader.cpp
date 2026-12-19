@@ -49,6 +49,8 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYMODEL_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYMODEL_H ? */
 
+#include "AssetConverterLib_CAssetMaterialGraph.h"
+#include "assetpluginUNITY_CUnityShaderGraphLowering.h"
 #include "assetpluginUNITY_CUnityMaterialReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -492,6 +494,7 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
         {
             m_project.AddReference( ASSETCONVERTER::CAssetReference::KindDependsOn, shaderPath, shader.guid, true );
             values.shader = m_project.GetShader( shaderPath );
+            values.shaderPath = shaderPath;
             const bool graph = "shadergraph" == ASSETCONVERTER::CVfsPaths::ExtensionOf( shaderPath );
             values.kind = graph ? CUnityBuiltins::SHADERKIND_SHADERGRAPH : CUnityBuiltins::SHADERKIND_CUSTOM;
             values.shaderName = GUCEF_NULL != values.shader ? values.shader->name : ASSETCONVERTER::CVfsPaths::StemOf( shaderPath );
@@ -549,8 +552,171 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
         }
         default: MapByHeuristic( values, material ); break;
     }
+    if ( !ruled && CUnityBuiltins::SHADERKIND_SHADERGRAPH == values.kind && !values.shaderPath.IsNULLOrEmpty() )
+        MapShaderGraph( values, material );
     MarkDecalDomain( values, material );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What the lowering of a shader graph takes from the project and from the material that uses it */
+class CUnityMaterialReader::CGraphContext : public CUnityShaderGraphLowering::CIContext
+{
+    public:
+
+    CGraphContext( CUnityMaterialReader& reader, SValues& values ) : m_reader( reader ), m_values( values ), m_paths(), m_srgb() {}
+
+    virtual const CUnityShaderGraph* GetSubGraph( const CORE::CString& guid ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        CORE::CString path;
+        if ( !m_reader.m_project.ResolveGuid( guid, path ) || "shadersubgraph" != ASSETCONVERTER::CVfsPaths::ExtensionOf( path ) )
+            return GUCEF_NULL;
+        m_reader.m_project.AddReference( ASSETCONVERTER::CAssetReference::KindDependsOn, path, guid, true );
+        return m_reader.m_project.GetShaderGraph( path );
+    }
+
+    virtual CUnityRenderPipeline::EKind GetRenderPipeline( void ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return m_reader.m_project.GetRenderPipeline().kind;
+    }
+
+    virtual bool IsKeywordEnabled( const CORE::CString& referenceName ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return m_values.keywords.find( referenceName ) != m_values.keywords.end();
+    }
+
+    virtual bool GetNumbers( const CORE::CString& referenceName, bool isColour, GUCEF::vector< Float32 >& numbers ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        numbers.clear();
+        TColourMap::const_iterator colour = m_values.colours.find( referenceName );
+        if ( colour != m_values.colours.end() )
+        {
+            for ( UInt32 c=0; c<4; ++c )
+                numbers.push_back( isColour && c < 3 ? SrgbToLinear( (*colour).second[ c ] ) : (*colour).second[ c ] );
+            return true;
+        }
+        TFloatMap::const_iterator number = m_values.floats.find( referenceName );
+        if ( number == m_values.floats.end() )
+            return false;
+        numbers.push_back( (*number).second );
+        return true;
+    }
+
+    virtual bool HasTexture( const CORE::CString& referenceName, const CORE::CString& defaultGuid, bool& srgb ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        CORE::CString path;
+        TTexEnvMap::const_iterator env = m_values.textures.find( referenceName );
+        if ( env != m_values.textures.end() && !(*env).second.texture.IsNull() )
+        {
+            if ( !m_reader.ResolveTexture( m_values, referenceName, path ) )
+                path.Clear();
+        }
+        else
+        if ( !defaultGuid.IsNULLOrEmpty() && m_reader.m_project.ResolveGuid( defaultGuid, path ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) )
+        {
+            m_reader.m_project.AddDependency( path );
+            m_reader.m_project.AddReference( ASSETCONVERTER::CAssetReference::KindUsesTexture, path, defaultGuid );
+        }
+        else
+            path.Clear();
+        if ( path.IsNULLOrEmpty() )
+            return false;
+        // the importer of the texture decides: the data of a normal map or a texture that is not sRGB is read as it is
+        const CUnityMeta* meta = m_reader.m_project.GetMeta( path );
+        srgb = GUCEF_NULL == meta || ( 1 != meta->textureType && ( 1 == meta->sRGBTexture || ( meta->sRGBTexture < 0 && 0 == meta->linearTexture ) ) );
+        m_paths[ referenceName ] = path;
+        m_srgb[ referenceName ] = srgb;
+        return true;
+    }
+
+    CORE::CString::StringMap m_paths;
+    GUCEF::map< CORE::CString, bool > m_srgb;
+
+    private:
+
+    CUnityMaterialReader& m_reader;
+    SValues& m_values;
+};
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MapShaderGraph( SValues& values, CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    const CUnityShaderGraph* source = m_project.GetShaderGraph( values.shaderPath );
+    if ( GUCEF_NULL == source )
+        return;
+
+    CGraphContext context( *this, values );
+    CUnityShaderGraphLowering lowering( *source, context );
+    ASSETCONVERTER::CAssetMaterialGraph graph;
+    if ( !lowering.Lower( graph ) )
+    {
+        CORE::CString what;
+        for ( CORE::CString::StringSet::const_iterator u = lowering.GetUnsupported().begin(); u != lowering.GetUnsupported().end(); ++u )
+            what += ( what.IsNULLOrEmpty() ? "" : ", " ) + *u;
+        m_project.Warn( values.subject, "the shader graph " + values.shaderName + " is not lowered to a material graph: " + what + " (the properties are mapped by their names)" );
+        return;
+    }
+    if ( !lowering.GetDropped().empty() )
+    {
+        CORE::CString what;
+        for ( CORE::CString::StringSet::const_iterator d = lowering.GetDropped().begin(); d != lowering.GetDropped().end(); ++d )
+            what += ( what.IsNULLOrEmpty() ? "" : ", " ) + *d;
+        m_project.Approximate( values.subject, "the shader graph " + values.shaderName + ": " + what + " are not reproduced by the material graph" );
+    }
+
+    if ( "decal" == graph.domain )
+    {
+        // the graph of a decal target: the material is a decal material that changes the properties the target names
+        const UInt32 affects = graph.GetDecalAffects();
+        material.domain = CAssetMaterial::DOMAIN_DECAL;
+        material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        material.decalAffects = affects;
+        material.decalBlend = CAssetDecal::AFFECTS_EMISSIVE == affects ? CAssetMaterial::DECALBLEND_EMISSIVE : CAssetMaterial::DECALBLEND_TRANSLUCENT;
+        if ( GUCEF_NULL != values.mapping )
+            values.mapping->SetAttribute( "domain", CORE::CString( "decal" ) );
+        m_project.Info( values.subject, "the shader graph " + values.shaderName + " is a decal graph: it changes " + CORE::UInt32ToString( affects ) + " (the CAssetDecal affects bits) of the surface under it" );
+    }
+
+    const CORE::CString hash = m_project.GetScene().AddMaterialGraph( graph );
+    CORE::CDataNode* extension = material.extensions.FindChild( "GUCEF_material_graph" );
+    if ( GUCEF_NULL == extension )
+        extension = material.extensions.AddChild( "GUCEF_material_graph", GUCEF_DATATYPE_OBJECT );
+    extension->SetAttribute( "graph", hash );
+    extension->SetAttribute( "hash", hash );
+    CORE::CDataNode* parameters = extension->AddChild( "parameters", GUCEF_DATATYPE_OBJECT );
+    for ( CUnityShaderGraphLowering::TValueMap::const_iterator v = lowering.GetParameterValues().begin(); v != lowering.GetParameterValues().end(); ++v )
+    {
+        CORE::CDataNode::TVariantVector list;
+        for ( size_t i=0; i<(*v).second.size(); ++i )
+            list.push_back( CORE::CVariant( (*v).second[ i ] ) );
+        parameters->SetValuesOfChildByName( (*v).first, list );
+    }
+    CORE::CDataNode* bindings = extension->AddChild( "textureBindings", GUCEF_DATATYPE_ARRAY );
+    for ( CORE::CString::StringMap::const_iterator t = lowering.GetTextures().begin(); t != lowering.GetTextures().end(); ++t )
+    {
+        CORE::CString::StringMap::const_iterator path = context.m_paths.find( (*t).first );
+        if ( path == context.m_paths.end() )
+            continue;
+        CORE::CString::StringVector sources;
+        sources.push_back( (*path).second );
+        const bool srgb = context.m_srgb[ (*t).first ];
+        const Int32 index = AddTexture( sources, CAssetTexture::TOperationVector(), srgb ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ASSETCONVERTER::TEXTUREUSAGE_MASK,
+                                        ASSETCONVERTER::CVfsPaths::StemOf( (*path).second ), "graph texture " + (*t).first, values.subject );
+        CORE::CDataNode* entry = bindings->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        entry->SetAttribute( "name", (*t).first );
+        entry->SetAttribute( "texture", index );
+    }
+    values.mapping->SetAttribute( "materialGraph", hash );
+    m_project.Info( values.subject, "the shader graph " + values.shaderName + " is lowered to the material graph " + hash );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1209,6 +1375,22 @@ CUnityMaterialReader::MapHdrpLit( SValues& values, CAssetMaterial& material )
     SetEmission( values, material, "_EmissiveColorMap", "_EmissiveColor", false );
     if ( material.emissiveStrength != 1.0f || material.emissiveFactor[ 0 ] > 0.0f || material.emissiveFactor[ 1 ] > 0.0f || material.emissiveFactor[ 2 ] > 0.0f )
         m_project.Approximate( values.subject, "the HDRP emission is in physical units: its value is used as the emissive strength without a unit conversion" );
+
+    // the features of HDRP Lit that the runtime lighting (CPbrLightingSubRenderState) has no counterpart of: they are named, not approximated
+    static const char* const materialIds[ 6 ] = { "Subsurface Scattering (the diffusion profile scattering is a screen space pass that the runtime lighting does not have)", "",
+                                                  "Anisotropy", "Iridescence", "Specular Color",
+                                                  "Translucent (its transmission takes the thickness and the transmission tint of a diffusion profile, which the runtime lighting does not have)" };
+    const Int32 materialId = (Int32) GetFloat( values, "_MaterialID", 1.0f );
+    if ( materialId >= 0 && materialId <= 5 && 1 != materialId )
+        m_project.Skip( values.subject, CORE::CString( "the HDRP material type " ) + materialIds[ materialId ] + " is not converted: the material is the standard surface" );
+    if ( HasTexture( values, "_BentNormalMap" ) )
+        m_project.Skip( values.subject, "the bent normal map of the HDRP material is not converted (the runtime lighting has no bent normal)" );
+    if ( GetFloat( values, "_CoatMask", 0.0f ) > 0.0f )
+        m_project.Skip( values.subject, "the coat mask of the HDRP material is not converted (the clear coat of the runtime lighting has no exact implementation)" );
+    if ( HasTexture( values, "_DetailMap" ) )
+        m_project.Skip( values.subject, "the detail map of the HDRP material is not converted" );
+    if ( HasTexture( values, "_HeightMap" ) && GetFloat( values, "_DisplacementMode", 0.0f ) > 0.0f )
+        m_project.Skip( values.subject, "the height map of the HDRP material (its displacement mode) is not converted" );
 }
 
 /*-------------------------------------------------------------------------*/

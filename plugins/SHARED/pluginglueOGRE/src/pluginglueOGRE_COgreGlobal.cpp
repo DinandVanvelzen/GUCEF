@@ -64,6 +64,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGRASSCELLTASKCONSUMER_H
+#include "pluginglueOGRE_CGrassCellTaskConsumer.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGRASSCELLTASKCONSUMER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGRASSCELLTASKCONSUMER_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H
 #include "pluginglueOGRE_CMaterialParameterCollectionRegistry.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H
@@ -121,6 +126,7 @@ COgreGlobal::COgreGlobal( void )
     , m_materialGraphLibrary( GUCEF_NULL )
     , m_lightProfileLibrary( GUCEF_NULL )
     , m_workQueueTaskConsumerFactory( GUCEF_NULL )
+    , m_grassCellTaskConsumerFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -152,9 +158,12 @@ COgreGlobal::~COgreGlobal()
 
     // the Root shut its work queue down: no task of this type is left
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( COgreWorkQueueTaskConsumer::TaskType );
+    CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CGrassCellTaskConsumer::TaskType );
 
     GUCEF_DELETE m_workQueueTaskConsumerFactory;
     m_workQueueTaskConsumerFactory = GUCEF_NULL;
+    GUCEF_DELETE m_grassCellTaskConsumerFactory;
+    m_grassCellTaskConsumerFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -165,6 +174,8 @@ COgreGlobal::Initialize( void )
 
     m_workQueueTaskConsumerFactory = GUCEF_NEW TOgreWorkQueueTaskConsumerFactory();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( COgreWorkQueueTaskConsumer::TaskType, m_workQueueTaskConsumerFactory );
+    m_grassCellTaskConsumerFactory = GUCEF_NEW TGrassCellTaskConsumerFactory();
+    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CGrassCellTaskConsumer::TaskType, m_grassCellTaskConsumerFactory );
     m_logAdapter = GUCEF_NEW COgreLogAdapter();
     m_rootSetup = GUCEF_NEW COgreRootSetup();
     m_rootSetup->CreateRoot();

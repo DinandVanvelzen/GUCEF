@@ -1008,7 +1008,8 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
                     ++meshes;
                 if ( instanced )
                 {
-                    extras.SetAttribute( "instanced", true );
+                    // the placer adds nodes to the scene: the reference to the extras of the node is taken again
+                    scene.nodes[ node ].extras.SetAttribute( "instanced", true );
                     const UInt32 instances = props.GetCount( "PerInstanceSMData" );
                     report.AddApproximation( SourceName, component.name, "an instanced static mesh component draws its mesh once at the component node: " + ( instances > 0 ? CORE::UInt32ToString( instances ) + " instances are" : CORE::CString( "its instances are" ) ) + " not carried" );
                 }
@@ -1044,6 +1045,16 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
                 instance.sourcePrefab = childPath;
                 prefab.instances.push_back( instance );
             }
+        }
+        else
+        if ( "SplineMeshComponent" == className && !props.GetString( "StaticMesh" ).IsNULLOrEmpty() && "None" != props.GetString( "StaticMesh" ) &&
+             meshPlacer.PlaceSplineMesh( props.GetString( "StaticMesh" ), component.properties, OverrideMaterialsOf( props ), node, scene, report ) )
+        {
+            // the mesh is baked along the spline of the component; the placer added nodes to the scene, the reference to the extras of the node is taken again
+            CORE::CDataNode& splineExtras = scene.nodes[ node ].extras;
+            splineExtras.SetAttribute( "splineMesh", true );
+            SetString( splineExtras, "staticMesh", props.GetString( "StaticMesh" ) );
+            ++meshes;
         }
         else
         if ( "SceneComponent" != className )

@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -121,9 +121,11 @@ configuration( { "LINUX32" } )
       "include/TestUnityIndirectLighting.h",
       "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityReflectionProbe.h",
       "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
       "include/TestUnitySerializedFile.h",
+      "include/TestUnityShaderGraph.h",
       "include/TestUnitySupport.h",
       "include/TestUnityTerrain.h",
       "include/TestUnityTerrainScene.h",
@@ -144,9 +146,11 @@ configuration( { "LINUX32" } )
       "src/TestUnityIndirectLighting.cpp",
       "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityReflectionProbe.cpp",
       "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
       "src/TestUnitySerializedFile.cpp",
+      "src/TestUnityShaderGraph.cpp",
       "src/TestUnitySupport.cpp",
       "src/TestUnityTerrain.cpp",
       "src/TestUnityTerrainScene.cpp",
@@ -171,9 +175,11 @@ configuration( { "LINUX64" } )
       "include/TestUnityIndirectLighting.h",
       "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityReflectionProbe.h",
       "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
       "include/TestUnitySerializedFile.h",
+      "include/TestUnityShaderGraph.h",
       "include/TestUnitySupport.h",
       "include/TestUnityTerrain.h",
       "include/TestUnityTerrainScene.h",
@@ -194,9 +200,11 @@ configuration( { "LINUX64" } )
       "src/TestUnityIndirectLighting.cpp",
       "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityReflectionProbe.cpp",
       "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
       "src/TestUnitySerializedFile.cpp",
+      "src/TestUnityShaderGraph.cpp",
       "src/TestUnitySupport.cpp",
       "src/TestUnityTerrain.cpp",
       "src/TestUnityTerrainScene.cpp",
@@ -221,9 +229,11 @@ configuration( { "WIN32" } )
       "include/TestUnityIndirectLighting.h",
       "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityReflectionProbe.h",
       "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
       "include/TestUnitySerializedFile.h",
+      "include/TestUnityShaderGraph.h",
       "include/TestUnitySupport.h",
       "include/TestUnityTerrain.h",
       "include/TestUnityTerrainScene.h",
@@ -244,9 +254,11 @@ configuration( { "WIN32" } )
       "src/TestUnityIndirectLighting.cpp",
       "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityReflectionProbe.cpp",
       "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
       "src/TestUnitySerializedFile.cpp",
+      "src/TestUnityShaderGraph.cpp",
       "src/TestUnitySupport.cpp",
       "src/TestUnityTerrain.cpp",
       "src/TestUnityTerrainScene.cpp",
@@ -271,9 +283,11 @@ configuration( { "WIN64" } )
       "include/TestUnityIndirectLighting.h",
       "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityReflectionProbe.h",
       "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
       "include/TestUnitySerializedFile.h",
+      "include/TestUnityShaderGraph.h",
       "include/TestUnitySupport.h",
       "include/TestUnityTerrain.h",
       "include/TestUnityTerrainScene.h",
@@ -294,9 +308,11 @@ configuration( { "WIN64" } )
       "src/TestUnityIndirectLighting.cpp",
       "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityReflectionProbe.cpp",
       "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
       "src/TestUnitySerializedFile.cpp",
+      "src/TestUnityShaderGraph.cpp",
       "src/TestUnitySupport.cpp",
       "src/TestUnityTerrain.cpp",
       "src/TestUnityTerrainScene.cpp",

@@ -586,14 +586,46 @@ CUnrealOutfitConverter::HasCustomResizing( const CUnrealManagedArrayCollection& 
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CUnrealOutfitConverter::ResizeToBody( const CUnrealManagedArrayCollection& outfitCollection ,
-                                      UInt32 bodyPart                                      ,
-                                      const TFloatVector& targetBodyPositions              ,
-                                      TFloatVector& positions                              ,
-                                      CORE::CString& error                                 )
+CUnrealOutfitConverter::CResizeField::CResizeField( void )
+    : m_samples( 0 )
+    , m_rest()
+    , m_coefficients()
+    , m_largest( 0.0 )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CUnrealOutfitConverter::CResizeField::GetLargestSampleDisplacement( void ) const
+{GUCEF_TRACE;
+
+    return m_largest;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUnrealOutfitConverter::CResizeField::GetSampleCount( void ) const
+{GUCEF_TRACE;
+
+    return m_samples;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealOutfitConverter::CResizeField::Prepare( const CUnrealManagedArrayCollection& outfitCollection ,
+                                               UInt32 bodyPart                                      ,
+                                               const TFloatVector& targetBodyPositions              ,
+                                               CORE::CString& error                                 )
+{GUCEF_TRACE;
+
+    m_samples = 0;
+    m_rest.clear();
+    m_coefficients.clear();
+    m_largest = 0.0;
     const CORE::CString part = "The body part " + CORE::UInt32ToString( bodyPart );
     CUnrealManagedArrayCollection::TUInt32Vector indexStarts, restStarts, weightStarts;
     CUnrealManagedArrayCollection::TInt32Vector indices;
@@ -617,9 +649,9 @@ CUnrealOutfitConverter::ResizeToBody( const CUnrealManagedArrayCollection& outfi
                 " rest positions and " + CORE::UInt32ToString( weightStarts[ bodyPart + 1 ] - weightStarts[ bodyPart ] ) + " weights: (samples + 4)^2 weights are needed";
         return false;
     }
-    if ( 0 != positions.size() % 3 || 0 != targetBodyPositions.size() % 3 )
+    if ( 0 != targetBodyPositions.size() % 3 )
     {
-        error = part + ": the positions are not x, y, z triples";
+        error = part + ": the positions of the target body are not x, y, z triples";
         return false;
     }
     const Float32* s = &rest[ (size_t) restStarts[ bodyPart ] * 3 ];
@@ -637,38 +669,175 @@ CUnrealOutfitConverter::ResizeToBody( const CUnrealManagedArrayCollection& outfi
                     CORE::UInt64ToString( bodyVertices ) + " vertices: the body has another topology";
             return false;
         }
+        Float64 squared = 0.0;
         for ( UInt32 a=0; a<3; ++a )
+        {
             displacement[ i * 3 + a ] = (Float64) targetBodyPositions[ (size_t) vertex * 3 + a ] - (Float64) s[ i * 3 + a ];
+            squared += displacement[ i * 3 + a ] * displacement[ i * 3 + a ];
+        }
+        if ( sqrt( squared ) > m_largest )
+            m_largest = sqrt( squared );
     }
-    GUCEF::vector< Float64 > coefficients( (size_t) m * 3, 0.0 );
+    m_coefficients.assign( (size_t) m * 3, 0.0 );
     for ( UInt32 r=0; r<m; ++r )
         for ( UInt32 k=0; k<n; ++k )
         {
             const Float64 weight = w[ (size_t) r * m + k ];
             for ( UInt32 a=0; a<3; ++a )
-                coefficients[ r * 3 + a ] += weight * displacement[ k * 3 + a ];
+                m_coefficients[ r * 3 + a ] += weight * displacement[ k * 3 + a ];
         }
+    m_rest.assign( s, s + (size_t) n * 3 );
+    m_samples = n;
+    return true;
+}
 
-    // each position moves by the kernel sum and the affine part
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealOutfitConverter::CResizeField::Evaluate( const Float64* position, Float64* move, Float64* jacobian ) const
+{GUCEF_TRACE;
+
+    const UInt32 n = m_samples;
     const Float64 c2 = ResizeKernelConstant * ResizeKernelConstant;
+    const Float64* c = &m_coefficients[ 0 ];
+    for ( UInt32 a=0; a<3; ++a )
+        move[ a ] = c[ n * 3 + a ] + c[ ( n + 1 ) * 3 + a ] * position[ 0 ] + c[ ( n + 2 ) * 3 + a ] * position[ 1 ] + c[ ( n + 3 ) * 3 + a ] * position[ 2 ];
+    if ( GUCEF_NULL != jacobian )
+        for ( UInt32 a=0; a<3; ++a )
+            for ( UInt32 b=0; b<3; ++b )
+                jacobian[ a * 3 + b ] = c[ ( n + 1 + b ) * 3 + a ];
+    for ( UInt32 i=0; i<n; ++i )
+    {
+        const Float64 d[ 3 ] = { position[ 0 ] - m_rest[ i * 3 ], position[ 1 ] - m_rest[ i * 3 + 1 ], position[ 2 ] - m_rest[ i * 3 + 2 ] };
+        const Float64 phi = sqrt( d[ 0 ] * d[ 0 ] + d[ 1 ] * d[ 1 ] + d[ 2 ] * d[ 2 ] + c2 );
+        for ( UInt32 a=0; a<3; ++a )
+            move[ a ] += c[ i * 3 + a ] * phi;
+        if ( GUCEF_NULL != jacobian )
+            for ( UInt32 a=0; a<3; ++a )
+                for ( UInt32 b=0; b<3; ++b )
+                    jacobian[ a * 3 + b ] += c[ i * 3 + a ] * d[ b ] / phi;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealOutfitConverter::CResizeField::MovePositions( TFloatVector& positions ) const
+{GUCEF_TRACE;
+
     const size_t count = positions.size() / 3;
     for ( size_t v=0; v<count; ++v )
     {
-        const Float64 x = positions[ v * 3 ], y = positions[ v * 3 + 1 ], z = positions[ v * 3 + 2 ];
+        const Float64 p[ 3 ] = { positions[ v * 3 ], positions[ v * 3 + 1 ], positions[ v * 3 + 2 ] };
         Float64 move[ 3 ];
+        Evaluate( p, move, GUCEF_NULL );
         for ( UInt32 a=0; a<3; ++a )
-            move[ a ] = coefficients[ n * 3 + a ] + coefficients[ ( n + 1 ) * 3 + a ] * x + coefficients[ ( n + 2 ) * 3 + a ] * y + coefficients[ ( n + 3 ) * 3 + a ] * z;
-        for ( UInt32 i=0; i<n; ++i )
-        {
-            const Float64 dx = x - s[ i * 3 ], dy = y - s[ i * 3 + 1 ], dz = z - s[ i * 3 + 2 ];
-            const Float64 phi = sqrt( dx * dx + dy * dy + dz * dz + c2 );
-            for ( UInt32 a=0; a<3; ++a )
-                move[ a ] += coefficients[ i * 3 + a ] * phi;
-        }
-        positions[ v * 3 ] = (Float32) ( x + move[ 0 ] );
-        positions[ v * 3 + 1 ] = (Float32) ( y + move[ 1 ] );
-        positions[ v * 3 + 2 ] = (Float32) ( z + move[ 2 ] );
+            positions[ v * 3 + a ] = (Float32) ( p[ a ] + move[ a ] );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The inverse transpose of a row major 3x3 matrix with the determinant of it; false when it is singular */
+static bool
+InverseTranspose( const Float64* m, Float64* out )
+{GUCEF_TRACE;
+
+    const Float64 c0 = m[ 4 ] * m[ 8 ] - m[ 5 ] * m[ 7 ];
+    const Float64 c1 = m[ 5 ] * m[ 6 ] - m[ 3 ] * m[ 8 ];
+    const Float64 c2 = m[ 3 ] * m[ 7 ] - m[ 4 ] * m[ 6 ];
+    const Float64 det = m[ 0 ] * c0 + m[ 1 ] * c1 + m[ 2 ] * c2;
+    if ( fabs( det ) < 1e-12 )
+        return false;
+    // the inverse transpose is the cofactor matrix over the determinant
+    out[ 0 ] = c0 / det;
+    out[ 1 ] = c1 / det;
+    out[ 2 ] = c2 / det;
+    out[ 3 ] = ( m[ 2 ] * m[ 7 ] - m[ 1 ] * m[ 8 ] ) / det;
+    out[ 4 ] = ( m[ 0 ] * m[ 8 ] - m[ 2 ] * m[ 6 ] ) / det;
+    out[ 5 ] = ( m[ 1 ] * m[ 6 ] - m[ 0 ] * m[ 7 ] ) / det;
+    out[ 6 ] = ( m[ 1 ] * m[ 5 ] - m[ 2 ] * m[ 4 ] ) / det;
+    out[ 7 ] = ( m[ 2 ] * m[ 3 ] - m[ 0 ] * m[ 5 ] ) / det;
+    out[ 8 ] = ( m[ 0 ] * m[ 4 ] - m[ 1 ] * m[ 3 ] ) / det;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Turns the direction at 'at' by a row major 3x3 matrix and gives it its unit length back; a direction of length 0 stays */
+static void
+TurnDirection( const Float64* matrix, Float32* at )
+{GUCEF_TRACE;
+
+    Float64 turned[ 3 ];
+    for ( UInt32 a=0; a<3; ++a )
+        turned[ a ] = matrix[ a * 3 ] * at[ 0 ] + matrix[ a * 3 + 1 ] * at[ 1 ] + matrix[ a * 3 + 2 ] * at[ 2 ];
+    const Float64 length = sqrt( turned[ 0 ] * turned[ 0 ] + turned[ 1 ] * turned[ 1 ] + turned[ 2 ] * turned[ 2 ] );
+    if ( length > 0.0 )
+        for ( UInt32 a=0; a<3; ++a )
+            at[ a ] = (Float32) ( turned[ a ] / length );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealOutfitConverter::CResizeField::MoveVertex( Float32* position, Float32* normal, Float32* tangentU, Float32* tangentV ) const
+{GUCEF_TRACE;
+
+    const Float64 p[ 3 ] = { position[ 0 ], position[ 1 ], position[ 2 ] };
+    const bool directions = GUCEF_NULL != normal || GUCEF_NULL != tangentU || GUCEF_NULL != tangentV;
+    Float64 move[ 3 ];
+    Float64 jacobian[ 9 ];
+    Evaluate( p, move, directions ? jacobian : GUCEF_NULL );
+    for ( UInt32 a=0; a<3; ++a )
+        position[ a ] = (Float32) ( p[ a ] + move[ a ] );
+    if ( !directions )
+        return;
+
+    // the gradient of the deformation: identity plus the gradient of the displacement
+    for ( UInt32 a=0; a<3; ++a )
+        jacobian[ a * 4 ] += 1.0;
+    if ( GUCEF_NULL != tangentU )
+        TurnDirection( jacobian, tangentU );
+    if ( GUCEF_NULL != tangentV )
+        TurnDirection( jacobian, tangentV );
+    Float64 inverseTranspose[ 9 ];
+    if ( GUCEF_NULL != normal && InverseTranspose( jacobian, inverseTranspose ) )
+        TurnDirection( inverseTranspose, normal );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealOutfitConverter::CResizeField::MoveVertices( TFloatVector& positions, TFloatVector& normals, TFloatVector& tangents ) const
+{GUCEF_TRACE;
+
+    const size_t count = positions.size() / 3;
+    const bool turnNormals = normals.size() == positions.size();
+    const bool turnTangents = tangents.size() == positions.size();
+    for ( size_t v=0; v<count; ++v )
+        MoveVertex( &positions[ v * 3 ], turnNormals ? &normals[ v * 3 ] : GUCEF_NULL, turnTangents ? &tangents[ v * 3 ] : GUCEF_NULL, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealOutfitConverter::ResizeToBody( const CUnrealManagedArrayCollection& outfitCollection ,
+                                      UInt32 bodyPart                                      ,
+                                      const TFloatVector& targetBodyPositions              ,
+                                      TFloatVector& positions                              ,
+                                      CORE::CString& error                                 )
+{GUCEF_TRACE;
+
+    if ( 0 != positions.size() % 3 )
+    {
+        error = "The body part " + CORE::UInt32ToString( bodyPart ) + ": the positions are not x, y, z triples";
+        return false;
+    }
+    CResizeField field;
+    if ( !field.Prepare( outfitCollection, bodyPart, targetBodyPositions, error ) )
+        return false;
+    field.MovePositions( positions );
     return true;
 }
 
@@ -699,7 +868,8 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
                                   const CUnrealCharacterAssembler::SResult* assembly           ,
                                   ASSETCONVERTER::CAssetScene& scene                           ,
                                   ASSETCONVERTER::CConversionReport& report                    ,
-                                  Int32& clothIndex                                            )
+                                  Int32& clothIndex                                            ,
+                                  const CResizeField* resize                                   )
 {GUCEF_TRACE;
 
     clothIndex = -1;
@@ -747,6 +917,13 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
     {
         report.AddError( "unreal", subject, "The simulation normals do not match the simulation vertices" );
         return false;
+    }
+    if ( GUCEF_NULL != resize )
+    {
+        // the simulation vertices follow the garment to the body of the character, their normals turn with them
+        TFloatVector noTangents;
+        TFloatVector noNormals;
+        resize->MoveVertices( cloth.simPositions, cloth.simNormals.empty() ? noNormals : cloth.simNormals, noTangents );
     }
     {
         TUInt32Vector boneStarts, weightStarts;
@@ -1018,6 +1195,8 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
         report.AddError( "unreal", subject, "The render patterns of the cloth collection cannot be read" );
         return false;
     }
+    if ( GUCEF_NULL != resize )
+        resize->MovePositions( renderPositions );
     ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ meshIndex ];
     if ( mesh.subMeshes.size() != patternFirsts.size() )
     {

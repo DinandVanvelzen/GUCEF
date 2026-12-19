@@ -60,11 +60,13 @@
 #include "TestAssetConverterRigDocuments.h"
 #include "TestAssetEnvironment.h"
 #include "TestAssetLook.h"
+#include "TestAssetRuntimeVirtualTexture.h"
 #include "TestAssetDecal.h"
 #include "TestAssetCameraSequence.h"
 #include "TestAssetCameraScene.h"
 #include "TestAssetSceneClone.h"
 #include "TestAssetClothGroomRig.h"
+#include "TestAssetRigLogicConversion.h"
 #include "TestBakedLighting.h"
 #include "TestAssetMaterialGraph.h"
 #include "TestAssetMaterialData.h"
@@ -142,11 +144,13 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetConverterRigDocumentTests();
             PerformAssetEnvironmentTests();
             PerformAssetLookTests();
+            PerformAssetRuntimeVirtualTextureTests();
             PerformAssetDecalTests();
             PerformAssetCameraSequenceTests();
             PerformAssetCameraSceneTests();
             PerformAssetSceneCloneTests();
             PerformAssetClothGroomRigTests();
+            PerformAssetRigLogicConversionTests();
             PerformAssetBakedLightingTests();
             PerformAssetMaterialGraphTests();
             PerformAssetMaterialDataTests();

@@ -202,6 +202,24 @@ CMaterialGraph::CMaterialGraph( void )
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CMaterialGraph::GetDecalAffects( void ) const
+{GUCEF_TRACE;
+
+    return decal.GetAttributeValueOrChildValueByName( "affects" ).AsUInt32( (UInt32) DECAL_AFFECTS_ALL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialGraph::SetDecalAffects( UInt32 affects )
+{GUCEF_TRACE;
+
+    decal.SetAttribute( "affects", affects );
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
 CMaterialGraph::FindOp( const CORE::CString& opName )
 {GUCEF_TRACE;

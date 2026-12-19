@@ -86,6 +86,15 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkyConverter
     /** Whether a Blueprint class path is the sky sphere of the engine content */
     static bool IsSkySphereClassPath( const CORE::CString& classPath );
 
+    /** The radius in cm above which a mesh with only unlit materials is a sky mesh (a dome or sphere that surrounds the level) */
+    static const Float64 SkyMeshMinRadius;
+
+    /**
+     *  Whether a static mesh placed with the world scale 'worldScale' (the largest axis scale along the node chain) is a sky mesh: the
+     *  world radius of its bounds (the length of the box extent times the scale) is above SkyMeshMinRadius and every material is unlit
+     */
+    static bool IsSkyMesh( const Float64 boundsExtent[ 3 ], Float64 worldScale, bool allMaterialsUnlit );
+
     private:
 
     CUnrealSkyConverter( void );    /**< only static members */

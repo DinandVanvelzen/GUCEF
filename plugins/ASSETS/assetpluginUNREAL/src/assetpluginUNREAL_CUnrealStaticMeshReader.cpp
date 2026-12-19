@@ -288,6 +288,7 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
     m_withoutGeometry = false;
     m_cancelled = false;
     m_toolCode = 0;
+    m_leftOut.clear();
     if ( exportIndex >= package.GetExports().size() )
         return Fail( "The export does not exist" );
     out.name = package.GetExports()[ exportIndex ].objectName;
@@ -340,8 +341,7 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
         // UE 4: the mesh descriptions are legacy bulk data in the native data of the mesh itself
         if ( !ReadUe4SourceModels( package, reader, out.materialSlots, modelCount, out ) )
             return false;
-        for ( UInt32 m=0; m<(UInt32) out.lods.size(); ++m )
-            out.lods[ m ].screenSize = (Float32) values.GetDouble( "SourceModels/" + CORE::UInt32ToString( m ) + "/ScreenSize/default", 0.0 );
+        FinishLevels( modelCount, out );
         return true;
     }
     for ( UInt32 m=0; m<modelCount; ++m )
@@ -350,7 +350,7 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
         const CUnrealPackageIndex reference( values.GetInt32( base + "StaticMeshDescriptionBulkData", 0 ) );
         if ( !reference.IsExport() || reference.ToExportIndex() >= package.GetExports().size() )
         {
-            m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " has no mesh description in this package: left out" );
+            m_leftOut[ m ] = "Source model " + CORE::UInt32ToString( m ) + " has no mesh description in this package: left out";
             continue;
         }
         // the object holds an editor bulk data record behind its (empty) properties
@@ -372,7 +372,7 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
         bulk.ToReference( package.HasTrailer() ? &package.GetTrailer() : GUCEF_NULL, package.GetSource().GetSize(), payload );
         if ( CUnrealPayloadReference::KIND_NONE == payload.kind || CUnrealPayloadReference::KIND_EMPTY == payload.kind )
         {
-            m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " holds no data (a level the engine makes itself): left out" );
+            m_leftOut[ m ] = "Source model " + CORE::UInt32ToString( m ) + " holds no data (a level the engine makes itself): left out";
             continue;
         }
         CUnrealCompressedBuffer buffer( package, provider );
@@ -392,9 +392,9 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
         CORE::CString error;
         if ( !BuildLod( description, out.materialSlots, lod, error ) )
             return Fail( "Source model " + CORE::UInt32ToString( m ) + ": " + error );
-        lod.screenSize = (Float32) values.GetDouble( base + "ScreenSize/default", 0.0 );
         if ( lod.sourceUvSetCount > lod.uvSetCount )
             m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " has " + CORE::UInt32ToString( lod.sourceUvSetCount ) + " UV sets: the first four are read" );
+        lod.sourceIndex = m;
         out.lods.push_back( lod );
     }
     if ( out.lods.empty() )
@@ -402,7 +402,89 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
         m_withoutGeometry = true;
         return Fail( "The static mesh has no geometry data in the package: none of its source models holds a mesh description (stripped or empty)" );
     }
+    FinishLevels( modelCount, out );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The termination criterion of a reduction as "triangles", "vertices" or "any" ("SMTC_Vertices", "EStaticMeshReductionTerimationCriterion::Any", ...) */
+CORE::CString
+CriterionToken( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = text.Lowercase();
+    if ( lower.HasSubstr( "vert" ) >= 0 )
+        return "vertices";
+    if ( lower.HasSubstr( "any" ) >= 0 )
+        return "any";
+    return "triangles";
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealStaticMeshReader::FinishLevels( UInt32 modelCount, CUnrealStaticMesh& out )
+{GUCEF_TRACE;
+
+    const CUnrealObjectProperties values( m_properties );
+    out.autoScreenSize = values.GetBool( "bAutoComputeLODScreenSize", true );
+    out.lodGroup = values.GetString( "LODGroup" );
+    if ( "None" == out.lodGroup )
+        out.lodGroup.Clear();
+    out.nanite = values.GetBool( "NaniteSettings/bEnabled", false );
+    const CORE::CDataNode* nanite = values.Find( "NaniteSettings" );
+    if ( GUCEF_NULL != nanite )
+    {
+        out.naniteSettings = *nanite;
+        out.naniteSettings.SetName( "NaniteSettings" );
+    }
+
+    // the stored screen size and the reduction settings of every source model; a source model without a description whose settings
+    // remove geometry is a level that the engine generates
+    GUCEF::vector< CUnrealStaticMesh::SLod > levels;
+    for ( UInt32 m=0; m<modelCount; ++m )
+    {
+        const CORE::CString base = "SourceModels/" + CORE::UInt32ToString( m ) + "/";
+        CUnrealStaticMesh::SLod* lod = GUCEF_NULL;
+        for ( size_t l=0; l<out.lods.size(); ++l )
+            if ( out.lods[ l ].sourceIndex == m )
+                lod = &out.lods[ l ];
+        CUnrealStaticMesh::SLod generated;
+        const bool present = GUCEF_NULL != lod;
+        if ( !present )
+        {
+            generated.sourceIndex = m;
+            lod = &generated;
+        }
+        lod->screenSize = (Float32) values.GetDouble( base + "ScreenSize/default", 0.0 );
+        const CORE::CString r = base + "ReductionSettings/";
+        lod->percentTriangles = (Float32) values.GetDouble( r + "PercentTriangles", 1.0 );
+        lod->percentVertices = (Float32) values.GetDouble( r + "PercentVertices", 1.0 );
+        lod->maxDeviation = (Float32) values.GetDouble( r + "MaxDeviation", 0.0 );
+        lod->pixelError = (Float32) values.GetDouble( r + "PixelError", 8.0 );
+        lod->baseLodModel = (UInt32) values.GetInt32( r + "BaseLODModel", 0 );
+        lod->criterion = CriterionToken( values.GetString( r + "TerminationCriterion" ) );
+        if ( present )
+        {
+            levels.push_back( *lod );
+            continue;
+        }
+        if ( m > 0 && lod->IsReductionActive() )
+        {
+            lod->generated = true;
+            levels.push_back( *lod );
+            continue;
+        }
+        GUCEF::map< UInt32, CORE::CString >::const_iterator note = m_leftOut.find( m );
+        if ( note != m_leftOut.end() )
+            m_notes.push_back( (*note).second );
+    }
+    out.lods = levels;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -453,7 +535,7 @@ CUnrealStaticMeshReader::ReadUe4SourceModels( CUnrealPackage& package, CUnrealAr
             return Fail( "The native data of the static mesh does not match the layout of UE 4.25 to 4.27 at source model " + CORE::UInt32ToString( m ) );
         if ( 0 == valid )
         {
-            m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " holds no mesh description (a level the engine makes itself): left out" );
+            m_leftOut[ m ] = "Source model " + CORE::UInt32ToString( m ) + " holds no mesh description (a level the engine makes itself): left out";
             continue;
         }
         CUnrealLegacyBulkData bulk;
@@ -471,7 +553,7 @@ CUnrealStaticMeshReader::ReadUe4SourceModels( CUnrealPackage& package, CUnrealAr
             return Fail( "The native data of the static mesh does not match the layout of UE 4.25 to 4.27 behind the bulk data of source model " + CORE::UInt32ToString( m ) );
         if ( CUnrealPayloadReference::KIND_EMPTY == payload.kind )
         {
-            m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " holds no data: left out" );
+            m_leftOut[ m ] = "Source model " + CORE::UInt32ToString( m ) + " holds no data: left out";
             continue;
         }
         CORE::CDynamicBuffer data;
@@ -490,6 +572,7 @@ CUnrealStaticMeshReader::ReadUe4SourceModels( CUnrealPackage& package, CUnrealAr
             return Fail( "Source model " + CORE::UInt32ToString( m ) + ": " + error );
         if ( lod.sourceUvSetCount > lod.uvSetCount )
             m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " has " + CORE::UInt32ToString( lod.sourceUvSetCount ) + " UV sets: the first four are read" );
+        lod.sourceIndex = m;
         out.lods.push_back( lod );
     }
     if ( out.lods.empty() )
@@ -659,7 +742,7 @@ CUnrealStaticMeshReader::ReadRawMeshes( CUnrealPackage& package, CUnrealArchiveR
     {
         if ( CUnrealPayloadReference::KIND_EMPTY == payloads[ m ].kind )
         {
-            m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " holds no raw mesh (a level the engine makes itself): left out" );
+            m_leftOut[ m ] = "Source model " + CORE::UInt32ToString( m ) + " holds no raw mesh (a level the engine makes itself): left out";
             continue;
         }
         CORE::CDynamicBuffer data;
@@ -684,6 +767,7 @@ CUnrealStaticMeshReader::ReadRawMeshes( CUnrealPackage& package, CUnrealArchiveR
             return Fail( "Source model " + CORE::UInt32ToString( m ) + ": " + error );
         if ( lod.sourceUvSetCount > lod.uvSetCount )
             m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " has " + CORE::UInt32ToString( lod.sourceUvSetCount ) + " UV sets: the first four are read" );
+        lod.sourceIndex = m;
         out.lods.push_back( lod );
     }
     if ( out.lods.empty() )

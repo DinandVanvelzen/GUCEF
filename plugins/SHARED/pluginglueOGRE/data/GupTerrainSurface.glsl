@@ -19,11 +19,12 @@ void GUP_terrainLocalPosition(in f32vec2 uv, in vec4 page, out f32vec2 localXZ)
     localXZ = page.xy + uv * page.zw;
 }
 
-// Discards the fragment when the hole picture of the page holds a hole at 'uv': holeUV = (scale, bias) of the texture
-// coordinate of the picture (per quad: 1, 0 with nearest filtering; per vertex: Q / (Q + 1), 0.5 / (Q + 1))
-void GUP_terrainHoles(in sampler2D holes, in f32vec2 uv, in vec2 holeUV)
+// Discards the fragment when the hole picture of the page holds a hole at 'uv': holeUV = (scale, bias, threshold) with the
+// scale and bias of the texture coordinate of the picture (per quad: 1, 0 with nearest filtering; per vertex: Q / (Q + 1),
+// 0.5 / (Q + 1)) and the value from which the (filtered) picture is a hole
+void GUP_terrainHoles(in sampler2D holes, in f32vec2 uv, in vec3 holeUV)
 {
-    if (texture2D(holes, uv * holeUV.x + vec2(holeUV.y, holeUV.y)).r >= 0.5)
+    if (texture2D(holes, uv * holeUV.x + vec2(holeUV.y, holeUV.y)).r >= holeUV.z)
         discard;
 }
 

@@ -152,6 +152,8 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
 
     private:
 
+    class CGraphContext;
+
     struct STexEnv
     {
         CUnityReference texture;
@@ -174,6 +176,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
         CUnityBuiltins::TShaderKind kind;
         CORE::CString shaderName;
         const CUnityShaderInfo* shader;
+        CORE::CString shaderPath;               /**< the VFS path of the .shader or .shadergraph of the package */
         CORE::CDataNode* mapping;
     };
 
@@ -193,6 +196,14 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
     /** A built-in shader of the table of CUnityBuiltins: the blend, colour and lighting the shader defines, whatever left-over properties the material holds */
     void MapBuiltinShader( SValues& values, ASSETCONVERTER::CAssetMaterial& material, const CUnityBuiltins::SBuiltinShader& shader );
     void MapByHeuristic( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
+
+    /**
+     *  The node graph of a .shadergraph of the package, lowered to a material graph (CUnityShaderGraphLowering) with the
+     *  keywords, values and textures of the material: the extension GUCEF_material_graph of the material names it, with the
+     *  values of the parameters and the bindings of the textures. A graph that cannot be read or lowered is named in the
+     *  report and leaves the material with the mapping of its properties by name.
+     */
+    void MapShaderGraph( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
     /**
      *  A decal material (HDRP/Decal, or a shader whose properties are those of the decal shaders of the render pipelines:
      *  _AffectAlbedo, _DecalMeshBiasType, _DecalMeshDepthBias) gets the domain decal, the alpha mode blend and the properties

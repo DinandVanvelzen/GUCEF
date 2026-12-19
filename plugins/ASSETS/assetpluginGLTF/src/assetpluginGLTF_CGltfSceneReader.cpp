@@ -1317,6 +1317,45 @@ CGltfSceneReader::ReadRigLogic( const CORE::CDataNode& entry, ASSETCONVERTER::CA
             ok = ReadIntegerStream( *source, "joints", group.joints ) && ok;
             rig.jointGroups.push_back( group );
         }
+    const CORE::CDataNode* solvers = GetMember( &entry, "rbfSolvers" );
+    if ( GUCEF_NULL != solvers )
+        for ( const CORE::CDataNode* source = solvers->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
+        {
+            ASSETCONVERTER::CAssetRigLogic::SRbfSolver solver;
+            ok = ReadIntegerStream( *source, "rawControls", solver.rawControls ) && ok;
+            ok = ReadIntegerStream( *source, "poses", solver.poses ) && ok;
+            ok = ReadFloatStream( *source, "targetValues", solver.targetValues ) && ok;
+            rig.rbfSolvers.push_back( solver );
+        }
+    const CORE::CDataNode* poses = GetMember( &entry, "rbfPoses" );
+    if ( GUCEF_NULL != poses )
+        for ( const CORE::CDataNode* source = poses->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
+        {
+            ASSETCONVERTER::CAssetRigLogic::SRbfPose pose;
+            ok = ReadIntegerStream( *source, "inputControls", pose.inputControls ) && ok;
+            ok = ReadIntegerStream( *source, "outputControls", pose.outputControls ) && ok;
+            ok = ReadFloatStream( *source, "outputWeights", pose.outputWeights ) && ok;
+            rig.rbfPoses.push_back( pose );
+        }
+    ok = ReadIntegerStream( entry, "jointRotationRepresentations", rig.jointRotationRepresentations ) && ok;
+    ok = ReadFloatStream( entry, "rotationSigns", rig.rotationSigns ) && ok;
+    ok = ReadFloatStream( entry, "quaternionSpace", rig.quaternionSpace ) && ok;
+    rig.quaternionSpaceDeterminant = entry.GetAttributeValueOrChildValueByName( "quaternionSpaceDeterminant" ).AsFloat32( 1.0f );
+    for ( int pass=0; pass<2; ++pass )
+    {
+        const CORE::CDataNode* setupList = GetMember( &entry, 0 == pass ? "twists" : "swings" );
+        ASSETCONVERTER::CAssetRigLogic::SRotationSetup::TVector& setups = 0 == pass ? rig.twists : rig.swings;
+        if ( GUCEF_NULL != setupList )
+            for ( const CORE::CDataNode* source = setupList->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
+            {
+                ASSETCONVERTER::CAssetRigLogic::SRotationSetup setup;
+                setup.twistAxis = (UInt16) source->GetAttributeValueOrChildValueByName( "twistAxis" ).AsUInt32( 0 );
+                ok = ReadFloatStream( *source, "blendWeights", setup.blendWeights ) && ok;
+                ok = ReadIntegerStream( *source, "outputJoints", setup.outputJoints ) && ok;
+                ok = ReadIntegerStream( *source, "inputControls", setup.inputControls ) && ok;
+                setups.push_back( setup );
+            }
+    }
     return ok;
 }
 

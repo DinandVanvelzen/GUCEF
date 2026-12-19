@@ -133,6 +133,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMetaHumanCharacter
      */
     bool ReadPngThrough( CUnrealPackage& package, const STexture& texture, CIUnrealOodleProvider* provider, const ASSETCONVERTER::CConversionReport* cancellation, CORE::CDynamicBuffer& png, CORE::CString& error, bool& providerMissing ) const;
 
+    /**
+     *  Reads the decompressed bytes of a record of the payloads (the state data and the DNA of the character are the records that no
+     *  texture was assigned to), through the provider when the payload is compressed with Oodle
+     *  @param providerMissing set when the failure is that the oodle tool is not there
+     */
+    bool ReadRecordThrough( CUnrealPackage& package, UInt32 record, CIUnrealOodleProvider* provider, const ASSETCONVERTER::CConversionReport* cancellation, CORE::CDynamicBuffer& bytes, CORE::CString& error, bool& providerMissing ) const;
+
     CORE::CString name;                         /**< the object name of the export */
     CORE::CString packageName;                  /**< the package, for example /Game/EditableCharacters/Name/Name */
     CORE::CString nameOverride;                 /**< AssemblySettings.NameOverride */

@@ -74,6 +74,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H
+#include "assetpluginUNREAL_CUnrealSplineMeshParams.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
 #include "TestUnrealSupport.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
@@ -284,9 +289,12 @@ Ue4Attribute( CTestByteWriter& w, const char* name, UInt32 type, UInt32 count, U
     w.U32( 1 );
 }
 
-/** A quad of 100 units in the mesh description layout of UE 4.25 to 4.27 with two polygon groups (the slots Mat_A and Mat_B) */
+/**
+ *  A quad of 100 units in the mesh description layout of UE 4.25 to 4.27 with two polygon groups (the slots Mat_A and Mat_B).
+ *  'slanted' moves the third corner to (50,100,0): the corners then lie at 0, 100, 50 and 0 along X.
+ */
 static void
-BuildQuadDescription( GUCEF::vector< UInt8 >& bytes )
+BuildQuadDescription( GUCEF::vector< UInt8 >& bytes, bool slanted )
 {
     CTestByteWriter w;
     AllBits( w, 4 );
@@ -301,7 +309,7 @@ BuildQuadDescription( GUCEF::vector< UInt8 >& bytes )
     w.U32( 0 ); w.U32( 1 );
     AllBits( w, 2 );
     w.U32( 4 ); w.U32( 2 );
-    { GUCEF::vector< UInt8 > v; const Float32 p[ 12 ] = { 0,0,0, 100,0,0, 100,100,0, 0,100,0 }; PushFloats( v, p, 12 ); Ue4Attribute( w, "Position ", 1, 4, 12, v, 12 ); }
+    { GUCEF::vector< UInt8 > v; const Float32 p[ 12 ] = { 0,0,0, 100,0,0, 100,100,0, 0,100,0 }; const Float32 slant[ 12 ] = { 0,0,0, 100,0,0, 50,100,0, 0,100,0 }; PushFloats( v, slanted ? slant : p, 12 ); Ue4Attribute( w, "Position ", 1, 4, 12, v, 12 ); }
     { GUCEF::vector< UInt8 > v( 16, 0 ); Ue4Attribute( w, "CornerSharpness", 3, 4, 4, v, 4 ); }
     w.U32( 6 ); w.U32( 5 );
     { GUCEF::vector< UInt8 > v; const Float32 uv[ 12 ] = { 0,0, 1,0, 1,1, 0,0, 1,1, 0,1 }; PushFloats( v, uv, 12 ); Ue4Attribute( w, "TextureCoordinate", 2, 6, 8, v, 8 ); }
@@ -323,12 +331,31 @@ BuildQuadDescription( GUCEF::vector< UInt8 >& bytes )
     bytes = w.bytes;
 }
 
-/** A package of UE 4.27 with one StaticMesh of two material slots whose mesh description is inline legacy bulk data */
+/** The property of a Vector struct: double precision from the large world coordinates versions, else single precision */
 static void
-BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< UInt8 >& bytes )
+WriteVector( const CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, const char* name, Float64 x, Float64 y, Float64 z )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( name, StructType( "Vector" ), false, 0, p.IsNewLayout() );
+    if ( writer.ue5 >= UE5_LARGE_WORLD_COORDINATES )
+    {
+        body.F64( x ); body.F64( y ); body.F64( z );
+    }
+    else
+    {
+        body.F32( (Float32) x ); body.F32( (Float32) y ); body.F32( (Float32) z );
+    }
+    p.End( o );
+}
+
+/**
+ *  A package of UE 4.27 with one StaticMesh of two material slots whose mesh description is inline legacy bulk data.
+ *  'bounded' makes the geometry the bent quad and stores ExtendedBounds with the origin (50,50,0) and the box extent (50,50,0), the box of the corners.
+ */
+static void
+BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< UInt8 >& bytes, bool bounded = false )
 {
     GUCEF::vector< UInt8 > description;
-    BuildQuadDescription( description );
+    BuildQuadDescription( description, bounded );
 
     CTestPackageWriter writer( -7, 522, 0 );
     writer.packageName = packageName;
@@ -349,6 +376,14 @@ BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< 
     }
     p.End( inner );
     p.End( o );
+    if ( bounded )
+    {
+        CTestPropertyWriter::SOpen bounds = p.Begin( "ExtendedBounds", StructType( "BoxSphereBounds" ) );
+        WriteVector( writer, p, body, "Origin", 50, 50, 0 );
+        WriteVector( writer, p, body, "BoxExtent", 50, 50, 0 );
+        p.None();
+        p.End( bounds );
+    }
     o = p.Begin( "SourceModels", T( "ArrayProperty", StructType( "StaticMeshSourceModel" ) ) );
     body.I32( 1 );
     inner = p.BeginInnerStructTag( "SourceModels", "StaticMeshSourceModel" );
@@ -376,6 +411,24 @@ BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< 
     body.I32( 0 );
     writer.AddExport( -2, 0, meshName, body, scriptEnd );
     writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+BuildSyntheticStaticMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< UInt8 >& bytes )
+{GUCEF_TRACE;
+
+    BuildMeshPackage( packageName, meshName, bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+BuildSyntheticSplineMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< UInt8 >& bytes )
+{GUCEF_TRACE;
+
+    BuildMeshPackage( packageName, meshName, bytes, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -475,6 +528,113 @@ BuildBaseBlueprintPackage( bool selfParent, GUCEF::vector< UInt8 >& bytes )
     writer.AddExport( 2, 0, "Default__BP_Base_C", body );
     writer.Build( bytes );
 }
+
+/** The SplineParams of the spline tests: from (0,0,0) with tangent (100,0,0) to (100,100,0) with tangent (0,100,0), a quarter bend in the XY plane */
+static void
+WriteQuarterBendParams( const CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body )
+{
+    CTestPropertyWriter::SOpen params = p.Begin( "SplineParams", StructType( "SplineMeshParams" ) );
+    WriteVector( writer, p, body, "StartPos", 0, 0, 0 );
+    WriteVector( writer, p, body, "StartTangent", 100, 0, 0 );
+    WriteVector( writer, p, body, "EndPos", 100, 100, 0 );
+    WriteVector( writer, p, body, "EndTangent", 0, 100, 0 );
+    p.None();
+    p.End( params );
+}
+
+/**
+ *  The package of a Blueprint BP_Pipe: a construction script with Root (SceneComponent) -> Pipe (SplineMeshComponent of the mesh SM_Pipe, a quarter bend).
+ *  The export indices (1 based): 1 Blueprint, 2 class, 3 script, 4-5 script nodes, 6-7 templates, 8 class default object.
+ */
+static void
+BuildPipeBlueprintPackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -9, 522, 1012 );
+    writer.packageName = "/Game/Props/BP_Pipe";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 blueprintClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Blueprint" );
+    const Int32 generatedClassClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "BlueprintGeneratedClass" );
+    const Int32 scsClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SimpleConstructionScript" );
+    const Int32 scsNodeClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SCS_Node" );
+    const Int32 sceneClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SceneComponent" );
+    const Int32 splineClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SplineMeshComponent" );
+    const Int32 actorClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Actor" );
+    const Int32 meshPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Props/SM_Pipe" );
+    const Int32 meshObject = writer.AddImport( "/Script/Engine", "StaticMesh", meshPackage, "SM_Pipe" );
+
+    CTestByteWriter body;
+    CTestPropertyWriter::SOpen o;
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        o = p.Begin( "ParentClass", T( "ObjectProperty" ) ); body.I32( actorClass ); p.End( o );
+        o = p.Begin( "SimpleConstructionScript", T( "ObjectProperty" ) ); body.I32( 3 ); p.End( o );
+        o = p.Begin( "GeneratedClass", T( "ObjectProperty" ) ); body.I32( 2 ); p.End( o );
+        p.None();
+    }
+    writer.AddExport( blueprintClass, 0, "BP_Pipe", body );
+
+    body = CTestByteWriter();
+    writer.BeginBody( body );
+    { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); p.None(); }
+    writer.AddExport( generatedClassClass, 0, "BP_Pipe_C", body );
+
+    body = CTestByteWriter();
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteReferenceArray( p, body, "RootNodes", 4, 0 );
+        WriteReferenceArray( p, body, "AllNodes", 4, 5 );
+        p.None();
+    }
+    writer.AddExport( scsClass, 2, "SimpleConstructionScript_0", body );
+
+    const char* variableNames[] = { "Root", "Pipe" };
+    const Int32 componentClasses[] = { sceneClass, splineClass };
+    for ( Int32 n=0; n<2; ++n )
+    {
+        body = CTestByteWriter();
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        o = p.Begin( "ComponentClass", T( "ObjectProperty" ) ); body.I32( componentClasses[ n ] ); p.End( o );
+        o = p.Begin( "ComponentTemplate", T( "ObjectProperty" ) ); body.I32( 6 + n ); p.End( o );
+        if ( 0 == n )
+            WriteReferenceArray( p, body, "ChildNodes", 5, 0 );
+        o = p.Begin( "InternalVariableName", T( "NameProperty" ) ); writer.names.WriteName( body, variableNames[ n ] ); p.End( o );
+        p.None();
+        writer.AddExport( scsNodeClass, 3, "SCS_Node_" + CORE::Int32ToString( n ), body );
+    }
+    for ( Int32 n=0; n<2; ++n )
+    {
+        body = CTestByteWriter();
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        if ( 1 == n )
+        {
+            o = p.Begin( "StaticMesh", T( "ObjectProperty" ) ); body.I32( meshObject ); p.End( o );
+            WriteQuarterBendParams( writer, p, body );
+        }
+        p.None();
+        writer.AddExport( componentClasses[ n ], 2, CORE::CString( variableNames[ n ] ) + "_GEN_VARIABLE", body );
+    }
+
+    body = CTestByteWriter();
+    writer.BeginBody( body );
+    { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); p.None(); }
+    writer.AddExport( 2, 0, "Default__BP_Pipe_C", body );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+BuildSyntheticPipeBlueprintPackage( GUCEF::vector< UInt8 >& bytes )
+{GUCEF_TRACE;
+
+    BuildPipeBlueprintPackage( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
 
 /**
  *  The package of BP_Child, a Blueprint of the parent BP_Base: one script node Extra (a StaticMeshComponent of SM_Base) and an
@@ -598,6 +758,50 @@ BuildChildBlueprintPackage( GUCEF::vector< UInt8 >& bytes )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+CollectMeshPositions( const CAssetScene& scene, UInt32 node, GUCEF::vector< Float64 >& positions, UInt32 depth )
+{
+    if ( depth > 32 )
+        return;
+    if ( scene.nodes[ node ].mesh >= 0 && (size_t) scene.nodes[ node ].mesh < scene.meshes.size() )
+    {
+        const CAssetMesh& mesh = scene.meshes[ (size_t) scene.nodes[ node ].mesh ];
+        for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+            for ( size_t i=0; i<mesh.subMeshes[ s ].positions.size(); ++i )
+                positions.push_back( mesh.subMeshes[ s ].positions[ i ] );
+    }
+    for ( size_t c=0; c<scene.nodes[ node ].children.size(); ++c )
+        CollectMeshPositions( scene, scene.nodes[ node ].children[ c ], positions, depth + 1 );
+}
+
+bool
+CheckBentQuadBake( const CAssetScene& scene, UInt32 node, Float64 cornerX, Float64 cornerY, UInt32& vertexCount )
+{GUCEF_TRACE;
+
+    GUCEF::vector< Float64 > positions;
+    CollectMeshPositions( scene, node, positions, 0 );
+    vertexCount = (UInt32) ( positions.size() / 3 );
+
+    // the corners of the mesh at 0, 1, 0.5 and 0 along the spline, and where the spline puts them
+    const Float64 expected[ 4 ][ 3 ] = { { 0, 0, 0 }, { 100, 100, 0 }, { cornerX, cornerY, 0 }, { 0, 100, 0 } };
+    bool found[ 4 ] = { false, false, false, false };
+    for ( size_t v=0; v+2<positions.size(); v+=3 )
+    {
+        bool known = false;
+        for ( UInt32 e=0; e<4; ++e )
+            if ( fabs( positions[ v ] - expected[ e ][ 0 ] ) < 1e-2 && fabs( positions[ v + 1 ] - expected[ e ][ 1 ] ) < 1e-2 && fabs( positions[ v + 2 ] - expected[ e ][ 2 ] ) < 1e-2 )
+            {
+                found[ e ] = true;
+                known = true;
+            }
+        if ( !known )
+            return false;       // a vertex that is not one of the four deformed corners
+    }
+    return vertexCount > 0 && found[ 0 ] && found[ 1 ] && found[ 2 ] && found[ 3 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Records what the converter asks of a mesh placer and puts a node that refers to the mesh by its path */
 class CRecordingPlacer : public CUnrealBlueprintConverter::IMeshPlacer
 {
@@ -612,6 +816,29 @@ class CRecordingPlacer : public CUnrealBlueprintConverter::IMeshPlacer
         overrides.push_back( overrideMaterialPaths );
         const UInt32 node = scene.AddNode( "reference", (Int32) parentNode );
         scene.nodes[ node ].prefabInstance = meshObjectPath;
+        return true;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A recording placer that also takes spline mesh components: it keeps what it was asked and puts a node 'splineReference' below the component */
+class CSplineRecordingPlacer : public CRecordingPlacer
+{
+    public:
+
+    CORE::CString::StringVector splinePaths;
+    GUCEF::vector< UInt32 > splineNodes;
+    GUCEF::vector< CUnrealSplineMeshParams > splineParams;
+
+    virtual bool PlaceSplineMesh( const CORE::CString& meshObjectPath, const CORE::CDataNode& componentProperties, const CORE::CString::StringVector& overrideMaterialPaths, UInt32 node, CAssetScene& scene, CConversionReport& report )
+    {
+        splinePaths.push_back( meshObjectPath );
+        splineNodes.push_back( node );
+        CUnrealSplineMeshParams params;
+        params.Read( CUnrealObjectProperties( componentProperties ), 522 );
+        splineParams.push_back( params );
+        scene.AddNode( "splineReference", (Int32) node );
         return true;
     }
 };
@@ -1027,6 +1254,54 @@ PerformUnrealBlueprintConverterTests( void )
         ASSERT_TRUE( Near( scene.nodes[ (size_t) spotLight ].transform.rotation.z, 0.70711 ) && Near( scene.nodes[ (size_t) spotLight ].transform.rotation.w, 0.70711 ) );
         ASSERT_TRUE( scene.nodes[ (size_t) ChildNamed( scene, root, "Off" ) ].light < 0 );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "does not affect the world" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BlueprintConverter: a SplineMeshComponent node of the script goes to PlaceSplineMesh with its spline parameters, the placed mesh replaces the not deformed approximation, the default placer keeps the approximation" )
+    try
+    {
+        GUCEF::vector< UInt8 > blueprintBytes;
+        BuildSyntheticPipeBlueprintPackage( blueprintBytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &blueprintBytes[ 0 ], (UInt32) blueprintBytes.size(), "BP_Pipe" ) );
+        CUnrealBlueprintReader reader;
+        CUnrealBlueprint pipe;
+        ASSERT_TRUE( reader.Read( package, 0, pipe ) );
+        ASSERT_TRUE( 2 == pipe.components.size() && "Pipe" == pipe.components[ 1 ].name && "SplineMeshComponent" == pipe.components[ 1 ].className );
+
+        CUnrealObjectPathResolver resolver;
+        CSplineRecordingPlacer placer;
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        ASSERT_TRUE( CUnrealBlueprintConverter::AddToScene( pipe, resolver, placer, scene, report, root ) );
+        const Int32 pipeNode = ChildNamed( scene, (UInt32) ChildNamed( scene, root, "Root" ), "Pipe" );
+        ASSERT_TRUE( pipeNode >= 0 );
+        ASSERT_TRUE( 1 == placer.splinePaths.size() && "/Game/Props/SM_Pipe.SM_Pipe" == placer.splinePaths[ 0 ] && (UInt32) pipeNode == placer.splineNodes[ 0 ] );
+        ASSERT_TRUE( 0 == placer.paths.size() );
+        const CUnrealSplineMeshParams& params = placer.splineParams[ 0 ];
+        ASSERT_TRUE( Near( params.startPos[ 0 ], 0.0 ) && Near( params.startTangent[ 0 ], 100.0 ) && Near( params.startTangent[ 1 ], 0.0 ) );
+        ASSERT_TRUE( Near( params.endPos[ 0 ], 100.0 ) && Near( params.endPos[ 1 ], 100.0 ) && Near( params.endTangent[ 0 ], 0.0 ) && Near( params.endTangent[ 1 ], 100.0 ) );
+        ASSERT_TRUE( ChildNamed( scene, (UInt32) pipeNode, "splineReference" ) >= 0 );
+        const CAssetNode& node = scene.nodes[ (size_t) pipeNode ];
+        ASSERT_TRUE( node.extras.GetAttributeValue( "splineMesh" ).AsBool() && "/Game/Props/SM_Pipe.SM_Pipe" == node.extras.GetAttributeValue( "staticMesh" ).AsString() );
+        ASSERT_TRUE( GUCEF_NULL == node.extras.FindChild( "component" ) );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION, "not deformed along its spline" ) );
+
+        // a placer without spline support: the properties stay with the node and the report says that the mesh is not deformed
+        CRecordingPlacer plain;
+        CAssetScene plainScene;
+        CConversionReport plainReport;
+        UInt32 plainRoot = 0;
+        ASSERT_TRUE( CUnrealBlueprintConverter::AddToScene( pipe, resolver, plain, plainScene, plainReport, plainRoot ) );
+        const Int32 plainPipe = ChildNamed( plainScene, (UInt32) ChildNamed( plainScene, plainRoot, "Root" ), "Pipe" );
+        ASSERT_TRUE( plainPipe >= 0 && GUCEF_NULL != plainScene.nodes[ (size_t) plainPipe ].extras.FindChild( "component" ) );
+        ASSERT_TRUE( 0 == plain.paths.size() );
+        ASSERT_TRUE( 1 == CountItems( plainReport, REPORTITEM_APPROXIMATION, "not deformed along its spline" ) );
     }
     catch ( ... )
     {

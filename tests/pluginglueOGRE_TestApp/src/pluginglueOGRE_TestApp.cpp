@@ -69,6 +69,8 @@
 #include "TestTerrainDefinition.h"
 #include "TestTerrainBuilder.h"
 #include "TestFoliageFormats.h"
+#include "TestGrassField.h"
+#include "TestTerrainMeshBuilder.h"
 #include "TestBakedLightingFormats.h"
 #include "TestInstanceBatchBuilder.h"
 #include "TestMaterialGraphRuntime.h"
@@ -122,6 +124,8 @@ GUCEF_OSMAIN_BEGIN
         PerformTerrainDefinitionTests();
         PerformTerrainBuilderTests();
         PerformFoliageFormatTests();
+        PerformGrassFieldDataTests();
+        PerformTerrainMeshBuilderDataTests();
         PerformBakedLightingFormatTests();
         PerformSceneLookTests();
         PerformLodHysteresisTests();
@@ -158,6 +162,8 @@ GUCEF_OSMAIN_BEGIN
         PerformEffectLayersBeamTests();
         PerformSpecialEffectTests();
         PerformImpostorTests();
+        PerformGrassFieldRenderTests();
+        PerformTerrainMeshBuilderRenderTests();
 
         RemoveTestWorkDir();
 

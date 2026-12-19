@@ -163,6 +163,28 @@ CUnrealMaterialLowering::CUnrealMaterialLowering( const CUnrealResolvedMaterial&
     , m_parameterValues()
     , m_textures()
     , m_unsupported()
+    , m_stacks()
+    , m_stackCache()
+    , m_layerInputRead()
+    , m_landscapeLayer( GUCEF_NULL )
+    , m_landscapeDropped()
+{GUCEF_TRACE;
+
+    m_quadSize[ 0 ] = m_quadSize[ 1 ] = 1.0f;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnrealMaterialLowering::CFrame::CFrame( void )
+    : graph( GUCEF_NULL )
+    , call( GUCEF_NULL )
+    , caller( -1 )
+    , callNode( -1 )
+    , kind( 0 )
+    , index( -1 )
+    , level( 0 )
+    , stack( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -379,15 +401,31 @@ CUnrealMaterialLowering::Node( Int32 frame, Int32 exportIndex, Int32 outputIndex
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CUnrealMaterialLowering::ParameterKey( Int32 frame, const CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    for ( Int32 f = frame; f >= 0; f = m_frames[ f ].caller )
+    {
+        if ( 1 == m_frames[ f ].kind )
+            return CUnrealResolvedMaterial::ParameterKey( name, "LayerParameter", m_frames[ f ].index );
+        if ( 2 == m_frames[ f ].kind )
+            return CUnrealResolvedMaterial::ParameterKey( name, "BlendParameter", m_frames[ f ].index );
+    }
+    return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
-CUnrealMaterialLowering::SwitchValue( const N& node ) const
+CUnrealMaterialLowering::SwitchValue( const N& node, Int32 frame ) const
 {GUCEF_TRACE;
 
     bool value = BoolProperty( node, "DefaultValue", false );
     const CORE::CDataNode* name = node.properties.FindChild( "ParameterName" );
     if ( GUCEF_NULL != name )
     {
-        CUnrealResolvedMaterial::TSwitchMap::const_iterator i = m_material.switches.find( name->GetValue().AsString() );
+        CUnrealResolvedMaterial::TSwitchMap::const_iterator i = m_material.switches.find( ParameterKey( frame, name->GetValue().AsString() ) );
         if ( i != m_material.switches.end() )
             value = (*i).second;
     }
@@ -414,7 +452,7 @@ CUnrealMaterialLowering::StaticValue( Int32 frame, const N& node, const char* in
         const CORE::CString& c = source->className;
         if ( "StaticBool" == c || "StaticBoolParameter" == c )
         {
-            value = SwitchValue( *source );
+            value = SwitchValue( *source, frame );
             return true;
         }
         if ( "Reroute" == c || "NamedRerouteDeclaration" == c )
@@ -459,17 +497,22 @@ CUnrealMaterialLowering::Parameter( Int32 frame, const N& node )
         Unsupported( "a parameter without a name" );
         return -1;
     }
+    // a parameter of a layer or blend is a parameter of that layer: its values are those of its association only
+    const CORE::CString key = ParameterKey( frame, name );
+    const bool isAssociated = key != name;
     Float32 defaults[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
     Float32 values[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
     UInt32 width = 1;
     if ( "ScalarParameter" == c )
     {
         defaults[ 0 ] = values[ 0 ] = Property( node, "DefaultValue", 0.0f );
-        CUnrealResolvedMaterial::TScalarMap::const_iterator i = m_material.scalars.find( name );
+        const CUnrealMaterialGraph::TFloatVector* functionValue = OverrideOf( frame, name );
+        if ( isAssociated && GUCEF_NULL != functionValue && !functionValue->empty() )
+            values[ 0 ] = (*functionValue)[ 0 ];
+        CUnrealResolvedMaterial::TScalarMap::const_iterator i = m_material.scalars.find( key );
         if ( i != m_material.scalars.end() )
             values[ 0 ] = (Float32) (*i).second;
-        const CUnrealMaterialGraph::TFloatVector* functionValue = OverrideOf( frame, name );
-        if ( GUCEF_NULL != functionValue && !functionValue->empty() )
+        if ( !isAssociated && GUCEF_NULL != functionValue && !functionValue->empty() )
             values[ 0 ] = (*functionValue)[ 0 ];
     }
     else
@@ -478,36 +521,39 @@ CUnrealMaterialLowering::Parameter( Int32 frame, const N& node )
         ColourProperty( node, "DefaultValue", defaults );
         for ( UInt32 v=0; v<4; ++v )
             values[ v ] = defaults[ v ];
-        CUnrealResolvedMaterial::TColourMap::const_iterator i = m_material.colours.find( name );
+        const CUnrealMaterialGraph::TFloatVector* functionValue = OverrideOf( frame, name );
+        if ( isAssociated && GUCEF_NULL != functionValue && 4 == functionValue->size() )
+            for ( UInt32 v=0; v<4; ++v )
+                values[ v ] = (*functionValue)[ v ];
+        CUnrealResolvedMaterial::TColourMap::const_iterator i = m_material.colours.find( key );
         if ( i != m_material.colours.end() )
         {
             values[ 0 ] = (Float32) (*i).second.r; values[ 1 ] = (Float32) (*i).second.g;
             values[ 2 ] = (Float32) (*i).second.b; values[ 3 ] = (Float32) (*i).second.a;
         }
-        const CUnrealMaterialGraph::TFloatVector* functionValue = OverrideOf( frame, name );
-        if ( GUCEF_NULL != functionValue && 4 == functionValue->size() )
+        if ( !isAssociated && GUCEF_NULL != functionValue && 4 == functionValue->size() )
             for ( UInt32 v=0; v<4; ++v )
                 values[ v ] = (*functionValue)[ v ];
     }
-    const UInt32 known = m_graph->GetParameterWidth( name );
+    const UInt32 known = m_graph->GetParameterWidth( key );
     if ( 0 == known )
-        m_graph->AddParameter( name, 1 == width ? "float" : "float4", defaults, width );
+        m_graph->AddParameter( key, 1 == width ? "float" : "float4", defaults, width );
     else
     if ( known != width )
     {
-        Unsupported( "the parameter " + name + " with two types" );
+        Unsupported( "the parameter " + key + " with two types" );
         return -1;
     }
     // the value of a material function instance is the value of the material: one value per name
     const TFloatVector value( values, values + width );
-    TValueMap::const_iterator given = m_parameterValues.find( name );
+    TValueMap::const_iterator given = m_parameterValues.find( key );
     if ( given != m_parameterValues.end() && (*given).second != value )
     {
-        Unsupported( "the parameter " + name + " with two values (material function instances)" );
+        Unsupported( "the parameter " + key + " with two values (material function instances)" );
         return -1;
     }
-    m_parameterValues[ name ] = value;
-    return m_graph->AddParameterNode( name );
+    m_parameterValues[ key ] = value;
+    return m_graph->AddParameterNode( key );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -570,15 +616,22 @@ CUnrealMaterialLowering::TextureObject( Int32 frame, const N& node, const char* 
 {GUCEF_TRACE;
 
     // the texture a material function instance gives a texture parameter, else the instance chain, else the expression
-    const CORE::CString parameter = TextProperty( node, "ParameterName", "" );
+    const CORE::CString baseName = TextProperty( node, "ParameterName", "" );
+    const CORE::CString parameter = baseName.IsNULLOrEmpty() ? baseName : ParameterKey( frame, baseName );
     CORE::CString path;
-    for ( Int32 f = frame; !parameter.IsNULLOrEmpty() && path.IsNULLOrEmpty() && f >= 0; f = m_frames[ f ].caller )
+    if ( !parameter.IsNULLOrEmpty() && parameter != baseName )
     {
-        CORE::CString::StringMap::const_iterator i = m_frames[ f ].graph->textureOverrides.find( parameter );
+        CUnrealResolvedMaterial::TTextureMap::const_iterator associated = m_material.textures.find( parameter );
+        if ( associated != m_material.textures.end() )
+            path = (*associated).second;
+    }
+    for ( Int32 f = frame; !baseName.IsNULLOrEmpty() && path.IsNULLOrEmpty() && f >= 0; f = m_frames[ f ].caller )
+    {
+        CORE::CString::StringMap::const_iterator i = m_frames[ f ].graph->textureOverrides.find( baseName );
         if ( i != m_frames[ f ].graph->textureOverrides.end() )
             path = (*i).second;
     }
-    if ( !parameter.IsNULLOrEmpty() && path.IsNULLOrEmpty() )
+    if ( !parameter.IsNULLOrEmpty() && path.IsNULLOrEmpty() && parameter == baseName )
     {
         CUnrealResolvedMaterial::TTextureMap::const_iterator i = m_material.textures.find( parameter );
         if ( i != m_material.textures.end() )
@@ -984,6 +1037,13 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
 {GUCEF_TRACE;
 
     const CORE::CString& c = node.className;
+    if ( GUCEF_NULL != m_landscapeLayer )
+    {
+        bool isLandscape = false;
+        const Int32 landscape = LandscapeExpression( frame, node, isLandscape );
+        if ( isLandscape )
+            return landscape;
+    }
     const Float32 twoPi = 2.0f * MATH::CTMathConstants< Float32 >::Pi();
 
     // arithmetic with the constants of the expression for inputs that are not connected
@@ -1111,7 +1171,7 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
     if ( "CollectionParameter" == c )
         return CollectionParameter( node );
     if ( "StaticBool" == c || "StaticBoolParameter" == c )
-        return Constant( SwitchValue( node ) ? 1.0f : 0.0f );
+        return Constant( SwitchValue( node, frame ) ? 1.0f : 0.0f );
     if ( "StaticSwitchParameter" == c || "StaticSwitch" == c )
     {
         bool value = false;
@@ -1121,7 +1181,7 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
                 return -1;
         }
         else
-            value = SwitchValue( node );
+            value = SwitchValue( node, frame );
         const char* input = value ? "A" : "B";
         if ( !IsConnected( node, input ) )
         {
@@ -1214,6 +1274,23 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
         const Int32 hardness = Op( "mul", InputOrConstant( frame, node, "Hardness", "HardnessPercent", 100.0f ), Constant( 0.01f ) );
         return Op( "sphereMask", Input( frame, node, "A", -1 ), Input( frame, node, "B", -1 ), radius, hardness );
     }
+    if ( "Fresnel" == c )
+    {
+        // UMaterialExpressionFresnel (class documentation: the output is pow( 1 - max( Normal dot Camera, 0 ), Exponent ); a base
+        // reflect fraction of 1 disables the effect): BaseReflectFraction + ( 1 - BaseReflectFraction ) * pow( 1 - max( 0, dot( Normal, CameraVector ) ), Exponent ).
+        // ExponentIn and BaseReflectFractionIn supersede the properties. A package stores the exponent and the base only when
+        // they differ from the engine default, 5.0 and 0.04: the stored exponents of real packages never hold 5 and the
+        // stored bases never hold 0.04.
+        // The normal is the pixel normal when it is not connected, which the runtime pixel stage does not have (named by Finish()).
+        const GUCEF::vector< Int32 > none;
+        const Int32 normal = IsConnected( node, "Normal" ) ? Input( frame, node, "Normal", -1 ) : m_graph->AddNode( "pixelNormalWS", none, 3 );
+        const Int32 camera = m_graph->AddNode( "cameraVector", none, 3 );
+        const Int32 facing = Op( "max", Op( "dot", normal, camera ), Constant( 0.0f ) );
+        const Int32 exponent = InputOrConstant( frame, node, "ExponentIn", "Exponent", 5.0f );
+        const Int32 base = InputOrConstant( frame, node, "BaseReflectFractionIn", "BaseReflectFraction", 0.04f );
+        const Int32 power = Op( "pow", Op( "sub", Constant( 1.0f ), facing ), exponent );
+        return Op( "add", Op( "mul", power, Op( "sub", Constant( 1.0f ), base ) ), base );
+    }
     if ( "Desaturation" == c )
     {
         // lerp( colour, dot( colour, LuminanceFactors ), Fraction )
@@ -1301,8 +1378,213 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
     if ( "FunctionOutput" == c )
         return Input( frame, node, "A", Constant( 0.0f ) );
 
+    // expressions whose engine code is not verifiable here: named with the reason
+    struct SRefused { const char* className; const char* reason; };
+    static const SRefused refused[] = {
+        { "Rotator", "the unit of its Speed (radians or turns per second) is not verified" },
+        { "BumpOffset", "the tangent space scale of its camera vector and the engine defaults of its height inputs are not verified" },
+        { "BlackBody", "the intensity scale the engine applies to the black body colour is not verified" },
+        { "Noise", "the hash and gradient tables and the filter width fade of the engine noise are not verified, the IR noise is not bit exact to them" },
+        { "CurveAtlasRowParameter", "the curve atlas texture is converted to 8 bits per channel: curve values above 1 would be clipped" },
+        { GUCEF_NULL, GUCEF_NULL } };
+    for ( const SRefused* r = refused; GUCEF_NULL != r->className; ++r )
+        if ( c == r->className )
+        {
+            Unsupported( "the expression " + c + " (" + r->reason + ")" );
+            return -1;
+        }
     Unsupported( "the expression " + c );
     return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The layers of a stack in order: the first, then every visible one */
+static void
+VisibleLayers( const CUnrealResolvedMaterial::SLayerStack& stack, GUCEF::vector< UInt32 >& order )
+{GUCEF_TRACE;
+
+    order.clear();
+    for ( UInt32 i=0; i<(UInt32) stack.layers.size(); ++i )
+        if ( stack.IsVisible( i ) )
+            order.push_back( i );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialLowering::OutputLinkOf( const CUnrealMaterialGraph& function, const CORE::CString& path, CUnrealMaterialGraph::SLink& link )
+{GUCEF_TRACE;
+
+    Int32 found = -1;
+    for ( CUnrealMaterialGraph::TNodeMap::const_iterator n = function.nodes.begin(); n != function.nodes.end(); ++n )
+        if ( "FunctionOutput" == (*n).second.className )
+        {
+            if ( found >= 0 )
+                return Unsupported( "the layer or blend function " + ObjectName( path ) + " with several outputs (the engine output of a layer function is not verified)" );
+            found = (*n).first;
+        }
+    if ( found < 0 )
+        return Unsupported( "the layer or blend function " + ObjectName( path ) + " without an output" );
+    link = CUnrealMaterialGraph::SLink();
+    link.node = found;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealMaterialLowering::FrameOfStack( Int32 caller, Int32 exportIndex, Int32 kind, Int32 index, UInt32 level, const CUnrealResolvedMaterial::SLayerStack& stack, const CUnrealMaterialGraph& function )
+{GUCEF_TRACE;
+
+    for ( size_t f=0; f<m_frames.size(); ++f )
+        if ( m_frames[ f ].caller == caller && m_frames[ f ].callNode == exportIndex && m_frames[ f ].kind == kind && m_frames[ f ].index == index )
+            return (Int32) f;
+    CFrame frame;
+    frame.graph = &function;
+    frame.caller = caller;
+    frame.callNode = exportIndex;
+    frame.kind = kind;
+    frame.index = index;
+    frame.level = level;
+    frame.stack = &stack;
+    m_frames.push_back( frame );
+    return (Int32) m_frames.size() - 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealMaterialLowering::LayerStackAttribute( Int32 frame, Int32 exportIndex, const N& node, const CORE::CString& attribute )
+{GUCEF_TRACE;
+
+    const CORE::CString key = CORE::Int32ToString( frame ) + ":" + CORE::Int32ToString( exportIndex );
+    TStackMap::const_iterator known = m_stacks.find( key );
+    if ( known == m_stacks.end() )
+    {
+        // the stack of the instance chain, else the default stack of the expression
+        CUnrealResolvedMaterial::SLayerStack stack = m_material.layerStack;
+        if ( stack.IsEmpty() )
+        {
+            const CORE::CDataNode* defaults = node.properties.FindChild( "DefaultLayers" );
+            if ( GUCEF_NULL == defaults || !CUnrealResolvedMaterial::ReadLayerStack( *defaults, stack ) )
+            {
+                Unsupported( "a material layer stack without layers (no instance of the chain sets one and the expression holds none)" );
+                return -1;
+            }
+        }
+        known = m_stacks.insert( TStackMap::value_type( key, stack ) ).first;
+    }
+    const CUnrealResolvedMaterial::SLayerStack& stack = (*known).second;
+    if ( IsConnected( node, "Input" ) )
+    {
+        Unsupported( "the material layer stack with a connected Input pin (the engine binding of that pin to the layers is not verified)" );
+        return -1;
+    }
+    GUCEF::vector< UInt32 > order;
+    VisibleLayers( stack, order );
+    for ( size_t o=0; o<order.size(); ++o )
+    {
+        const CORE::CString& layer = stack.layers[ order[ o ] ];
+        const CORE::CString* blend = o > 0 && order[ o ] - 1 < stack.blends.size() ? &stack.blends[ order[ o ] - 1 ] : GUCEF_NULL;
+        if ( layer.IsNULLOrEmpty() || m_material.graph.functions.find( layer ) == m_material.graph.functions.end() )
+        {
+            Unsupported( "the layer " + CORE::UInt32ToString( order[ o ] ) + " of the material layer stack (" + ( layer.IsNULLOrEmpty() ? CORE::CString( "no function" ) : ObjectName( layer ) + " is not in the pack" ) + ")" );
+            return -1;
+        }
+        if ( o > 0 && ( GUCEF_NULL == blend || blend->IsNULLOrEmpty() || m_material.graph.functions.find( *blend ) == m_material.graph.functions.end() ) )
+        {
+            Unsupported( "the blend of layer " + CORE::UInt32ToString( order[ o ] ) + " of the material layer stack (" + ( GUCEF_NULL == blend || blend->IsNULLOrEmpty() ? CORE::CString( "no function" ) : ObjectName( *blend ) + " is not in the pack" ) + ")" );
+            return -1;
+        }
+    }
+    return StackAttribute( frame, exportIndex, stack, (UInt32) order.size() - 1, attribute );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealMaterialLowering::StackAttribute( Int32 frame, Int32 exportIndex, const CUnrealResolvedMaterial::SLayerStack& stack, UInt32 level, const CORE::CString& attribute )
+{GUCEF_TRACE;
+
+    const CORE::CString key = CORE::CString( m_isPixelStage ? "p:" : "v:" ) + CORE::Int32ToString( frame ) + ":" + CORE::Int32ToString( exportIndex ) + ":" + CORE::UInt32ToString( level ) + ":" + attribute;
+    TStackCache::const_iterator cached = m_stackCache.find( key );
+    if ( cached != m_stackCache.end() )
+    {
+        if ( (*cached).second.isSet )
+            m_attributeSet = true;
+        return (*cached).second.node;
+    }
+    GUCEF::vector< UInt32 > order;
+    VisibleLayers( stack, order );
+    const bool outerSet = m_attributeSet;
+    m_attributeSet = false;
+    Int32 result = -1;
+    if ( 0 == level )
+        result = LayerAttribute( frame, exportIndex, stack, order[ 0 ], 0, attribute );
+    else
+    {
+        // the blend function of the layer over the stack below it: its bottom input is that stack, its top input the layer
+        const CORE::CString& path = stack.blends[ order[ level ] - 1 ];
+        const CUnrealMaterialGraph& function = m_material.graph.functions.find( path )->second;
+        CUnrealMaterialGraph::SLink output;
+        if ( OutputLinkOf( function, path, output ) )
+        {
+            const Int32 inner = FrameOfStack( frame, exportIndex, 2, (Int32) order[ level ] - 1, level, stack, function );
+            result = AttributeOf( inner, output, attribute );
+        }
+    }
+    const bool isSet = m_attributeSet;
+    m_attributeSet = outerSet || isSet;
+    if ( result >= 0 )
+    {
+        SStackResult entry = { result, isSet };
+        m_stackCache[ key ] = entry;
+    }
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealMaterialLowering::LayerAttribute( Int32 frame, Int32 exportIndex, const CUnrealResolvedMaterial::SLayerStack& stack, UInt32 layer, UInt32 level, const CORE::CString& attribute )
+{GUCEF_TRACE;
+
+    const CORE::CString& path = stack.layers[ layer ];
+    const CUnrealMaterialGraph& function = m_material.graph.functions.find( path )->second;
+    CUnrealMaterialGraph::SLink output;
+    if ( !OutputLinkOf( function, path, output ) )
+        return -1;
+    const Int32 inner = FrameOfStack( frame, exportIndex, 1, (Int32) layer, level, stack, function );
+
+    // what the layer reads from its own bundle input while it is lowered
+    const CORE::CString::StringSet outerRead = m_layerInputRead;
+    m_layerInputRead.clear();
+    const Int32 result = AttributeOf( inner, output, attribute );
+    const CORE::CString::StringSet read = m_layerInputRead;
+    m_layerInputRead = outerRead;
+    if ( result < 0 || 0 == level )
+        return result;
+
+    // The engine feeds a layer function no bundle (the input takes its preview), or the stack below it: the two agree for
+    // every attribute that no layer below sets. An attribute that the layer passes through and a layer below sets is not
+    // verified.
+    for ( CORE::CString::StringSet::const_iterator r = read.begin(); r != read.end(); ++r )
+    {
+        const bool outerSet = m_attributeSet;
+        m_attributeSet = false;
+        const Int32 below = StackAttribute( frame, exportIndex, stack, level - 1, *r );
+        const bool belowSet = m_attributeSet;
+        m_attributeSet = outerSet || belowSet;
+        if ( below < 0 )
+            return -1;
+        if ( belowSet )
+        {
+            Unsupported( "the layer " + CORE::UInt32ToString( layer ) + " of the material layer stack passes the attribute " + *r + " of its input through while a layer below sets it (the engine binding of the input of a layer function is not verified)" );
+            return -1;
+        }
+    }
+    return result;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1424,10 +1706,24 @@ CUnrealMaterialLowering::AttributeOf( Int32 frame, const CUnrealMaterialGraph::S
     else
     if ( "FunctionInput" == c )
     {
-        // the bundle of the call, else the preview
-        const CFrame& f = m_frames[ frame ];
+        // the bundle of the call, else the preview; a blend function of a layer stack takes the stack below and the layer
+        const CFrame f = m_frames[ frame ];
         bool done = false;
-        if ( GUCEF_NULL != f.call && f.caller >= 0 )
+        if ( 2 == f.kind )
+        {
+            const CORE::CString name = TextProperty( *node, "InputName", "In" ).Lowercase();
+            const bool isBottom = name.HasSubstr( "bottom" ) >= 0;
+            const bool isTop = name.HasSubstr( "top" ) >= 0;
+            if ( isBottom == isTop )
+                Unsupported( "the input " + TextProperty( *node, "InputName", "In" ) + " of a blend function of a material layer stack (it names neither the top nor the bottom layer)" );
+            else
+            if ( isBottom )
+                result = StackAttribute( f.caller, f.callNode, *f.stack, f.level - 1, attribute );
+            else
+                result = LayerAttribute( f.caller, f.callNode, *f.stack, (UInt32) f.index + 1, f.level, attribute );
+            done = true;
+        }
+        if ( !done && GUCEF_NULL != f.call && f.caller >= 0 )
         {
             const CORE::CString name = TextProperty( *node, "InputName", "In" );
             for ( i = f.call->inputs.begin(); i != f.call->inputs.end() && !done; ++i )
@@ -1439,6 +1735,8 @@ CUnrealMaterialLowering::AttributeOf( Int32 frame, const CUnrealMaterialGraph::S
         }
         if ( !done )
         {
+            if ( 1 == f.kind )
+                m_layerInputRead.insert( attribute );
             i = node->inputs.find( "Preview" );
             result = i != node->inputs.end() ? AttributeOf( frame, (*i).second, attribute ) : AttributeDefault( attribute );
         }
@@ -1474,7 +1772,7 @@ CUnrealMaterialLowering::AttributeOf( Int32 frame, const CUnrealMaterialGraph::S
     }
     else
     if ( "MaterialAttributeLayers" == c )
-        Unsupported( "the material layer stack (MaterialAttributeLayers: the engine binding of the layer input pin and of the bottom and top inputs of the blends is not verified)" );
+        result = LayerStackAttribute( frame, link.node, *node, attribute );
     else
         Unsupported( "the material attributes of the expression " + c );
     --m_depth;
@@ -1509,6 +1807,13 @@ CUnrealMaterialLowering::MaterialInput( const CORE::CString& input )
     {
         if ( (*c).second >= (Int32) nodeCount )
             m_cache.erase( c++ );
+        else
+            ++c;
+    }
+    for ( TStackCache::iterator c = m_stackCache.begin(); c != m_stackCache.end(); )
+    {
+        if ( (*c).second.node >= (Int32) nodeCount )
+            m_stackCache.erase( c++ );
         else
             ++c;
     }
@@ -1634,6 +1939,9 @@ CUnrealMaterialLowering::Begin( MATERIAL::CMaterialGraph& graph )
     m_parameterValues.clear();
     m_textures.clear();
     m_unsupported.clear();
+    m_stacks.clear();
+    m_stackCache.clear();
+    m_layerInputRead.clear();
 
     CFrame material;
     material.graph = &m_material.graph;
@@ -1780,12 +2088,21 @@ CUnrealMaterialLowering::Lower( MATERIAL::CMaterialGraph& graph )
     if ( "cloth" == model )
         LowerOutput( "ClearCoat", "customData0", 1, true );
 
+    // the anisotropy of the lit default model (and its tangent, which only matters with an anisotropy): the pixel stage has both
+    const bool isAnisotropic = "defaultLit" == model && LowerOutput( "Anisotropy", "anisotropy", 1, false ) && graph.outputs.end() != graph.outputs.find( "anisotropy" );
+    if ( isAnisotropic )
+        LowerOutput( "Tangent", "tangent", 3, false );
+
     // inputs the engine uses that the runtime does not have
     static const char* const missing[] = { "Anisotropy", "Tangent", "PixelDepthOffset", "CustomizedUVs0", "CustomizedUVs1", "CustomizedUVs2",
                                            "CustomizedUVs3", "CustomizedUVs4", "CustomizedUVs5", "CustomizedUVs6", "CustomizedUVs7", GUCEF_NULL };
     for ( const char* const* i = missing; GUCEF_NULL != *i; ++i )
+    {
+        if ( "defaultLit" == model && ( CORE::CString( "Anisotropy" ) == *i || CORE::CString( "Tangent" ) == *i ) )
+            continue;       // lowered above
         if ( -2 != MaterialInput( *i ) )
             Unsupported( CORE::CString( "the material input " ) + *i + " (the material graph state of the runtime does not have it)" );
+    }
     if ( translucent && -2 != MaterialInput( "Refraction" ) )
         Unsupported( "the material input Refraction (the runtime has no scene colour behind a translucent surface)" );
     return Finish( graph );

@@ -35,6 +35,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRESOLVEDMATERIAL_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRESOLVEDMATERIAL_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H
+#include "assetpluginUNREAL_CUnrealLandscapeMaterialReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -81,9 +86,14 @@ namespace UNREAL {
  *  scene); SSM_Wrap_WorldGroupSettings and SSM_Clamp_WorldGroupSettings sample the graph texture "<name>#wrap" or
  *  "<name>#clamp" whose "address" is wrap or clamp (bound to the same texture); the terrain weightmap samplers are refused.
  *
+ *  Material layer stacks (MaterialAttributeLayers, from the stack of the instance chain or the default stack of the
+ *  expression) are lowered per attribute from the layer and blend functions of the pack, see LayerStackAttribute(); the
+ *  parameters of a layer or blend are separate IR parameters named "name@L<i>" / "name@B<i>".
+ *
  *  Nothing is approximated: an expression, an engine function, an output or a setting that has no exact IR counterpart,
  *  or that the runtime pixel stage refuses (shading models clearCoat, hair, eye, thinTranslucent, singleLayerWater,
- *  subsurfaceProfile, preintegratedSkin, perPixel; pixel depth offset, refraction, anisotropy, tangent, customized UVs;
+ *  subsurfaceProfile, preintegratedSkin, perPixel; pixel depth offset, refraction, customized UVs, anisotropy and tangent of other
+ *  models than the lit default model;
  *  dithered opacity mask; the scene inputs pixelNormalWS, pixelDepth, sceneDepth, sceneColor, sceneTexture,
  *  screenPosition; domains other than surface), is named in GetUnsupported() and the lowering fails: the material then
  *  has no graph.
@@ -112,6 +122,22 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
      */
     bool Lower( MATERIAL::CMaterialGraph& graph );
 
+    /**
+     *  The landscape layer mode (CUnrealMaterialLoweringLandscape.cpp): lowers the surface of one layer of a landscape material
+     *  into 'graph': the nodes of the layer blend that give the layer (Layers[i].LayerInput by the layer name; layer samples
+     *  and weights 1 for the layer and 0 for the others, layer switches and the visibility mask) feed the outputs baseColor,
+     *  metallic, roughness, normal and ambientOcclusion; the height input of a height blend layer feeds layerHeight.
+     *  LandscapeLayerCoords is the input texCoord 0 (the layer coordinates the layer has: its repeats per quad and rotation)
+     *  when it has them, else texCoord 1 (the local position in metres) in quads of 'quadSize' (source units) per
+     *  MappingScale; MappingPanU/V, a rotation that is not the one of the layer, mapping planes other than XY and customized
+     *  coordinate types are named in GetUnsupported(). The inputs of the material the terrain layer has no output for (emissive,
+     *  specular, opacity, offsets, ...) are named in GetLandscapeDropped(). False when GetUnsupported() names something.
+     */
+    bool LowerLandscapeLayer( MATERIAL::CMaterialGraph& graph, const CUnrealLandscapeMaterialReader::SLayerSurface& layer, const Float32 quadSize[ 2 ] );
+
+    /** What the last LowerLandscapeLayer() left out because the terrain layer has no output for it (graph valid) */
+    const CORE::CString::StringSet& GetLandscapeDropped( void ) const;
+
     /** What could not be lowered: "the expression X", "the engine function X", ... */
     const CORE::CString::StringSet& GetUnsupported( void ) const;
 
@@ -133,7 +159,20 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
         const CUnrealMaterialGraph::SNode* call;    /**< the call this frame is the function of, NULL for the material */
         Int32 caller;                               /**< the index of the frame of the call, -1 for the material */
         Int32 callNode;                             /**< the export index of the call in the frame of the caller */
+        Int32 kind;                                 /**< 0: a material or the function of a call, 1: a material layer of a layer stack, 2: a layer blend of a layer stack */
+        Int32 index;                                /**< kind 1: the index of the layer, kind 2: the index of the blend (the layer it blends is index + 1) */
+        UInt32 level;                               /**< kind 2: the level of the blend result in the stack (the number of visible layers it blends, minus one) */
+        const CUnrealResolvedMaterial::SLayerStack* stack;  /**< kinds 1 and 2: the stack, callNode is the export index of the layer stack expression in the frame of the caller */
+
+        CFrame( void );
     };
+    struct SStackResult
+    {
+        Int32 node;
+        bool isSet;                                 /**< a bundle of the stack set the attribute (m_attributeSet was raised) */
+    };
+    typedef GUCEF::map< CORE::CString, SStackResult > TStackCache;
+    typedef GUCEF::map< CORE::CString, CUnrealResolvedMaterial::SLayerStack > TStackMap;
     typedef GUCEF::vector< CFrame > TFrameVector;
     typedef GUCEF::map< CORE::CString, Int32 > TNodeCache;
 
@@ -176,7 +215,26 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
     /** The name of the output of a function call that output 'outputIndex' is */
     static CORE::CString CallOutputName( const CUnrealMaterialGraph::SNode& node, Int32 outputIndex );
     bool StaticValue( Int32 frame, const CUnrealMaterialGraph::SNode& node, const char* input, bool& value );
-    bool SwitchValue( const CUnrealMaterialGraph::SNode& node ) const;
+    bool SwitchValue( const CUnrealMaterialGraph::SNode& node, Int32 frame ) const;
+    /**
+     *  The key of a parameter of the function of a frame: the name, or "name@L<i>" / "name@B<i>" in the frames of layer i or
+     *  blend i of a layer stack (and the functions they call), as CUnrealResolvedMaterial::ParameterKey
+     */
+    CORE::CString ParameterKey( Int32 frame, const CORE::CString& name ) const;
+    /**
+     *  A material layer stack: the node of 'attribute' of the bundle the stack of the MaterialAttributeLayers expression
+     *  'node' gives. Layer 0 is the bundle of the first layer function; every further visible layer i is blended over the
+     *  stack below it by blend function i - 1, whose input that names the bottom layer takes the stack below and whose input
+     *  that names the top layer takes layer i (the names are those of the blend function itself). A layer function's own
+     *  bundle input takes its preview (the Input pin of the expression is not connected). A layer that passes an attribute
+     *  of its input through while a layer below sets it is named: the engine binding of the layer input is not verified.
+     */
+    Int32 LayerStackAttribute( Int32 frame, Int32 exportIndex, const CUnrealMaterialGraph::SNode& node, const CORE::CString& attribute );
+    Int32 StackAttribute( Int32 frame, Int32 exportIndex, const CUnrealResolvedMaterial::SLayerStack& stack, UInt32 level, const CORE::CString& attribute );
+    Int32 LayerAttribute( Int32 frame, Int32 exportIndex, const CUnrealResolvedMaterial::SLayerStack& stack, UInt32 layer, UInt32 level, const CORE::CString& attribute );
+    Int32 FrameOfStack( Int32 caller, Int32 exportIndex, Int32 kind, Int32 index, UInt32 level, const CUnrealResolvedMaterial::SLayerStack& stack, const CUnrealMaterialGraph& function );
+    /** The only function output of a layer or blend function; false (named) when it has none or several */
+    bool OutputLinkOf( const CUnrealMaterialGraph& function, const CORE::CString& path, CUnrealMaterialGraph::SLink& link );
     void Begin( MATERIAL::CMaterialGraph& graph );
     bool Finish( MATERIAL::CMaterialGraph& graph );
     /** The value a material function instance of the frame or of a calling frame gives a parameter; NULL when none does */
@@ -192,6 +250,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
     /** Lowers material input 'input' to IR output 'output' of 'width' components; a scalar is spread over the components */
     bool LowerOutput( const char* input, const char* output, UInt32 width, bool withDefault );
     bool LowerSettings( void );
+    /** The landscape layer mode of Expression(): handled is set for the expressions it lowers (CUnrealMaterialLoweringLandscape.cpp) */
+    Int32 LandscapeExpression( Int32 frame, const CUnrealMaterialGraph::SNode& node, bool& handled );
 
     const CUnrealResolvedMaterial& m_material;
     MATERIAL::CMaterialGraph* m_graph;
@@ -203,6 +263,12 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
     TValueMap m_parameterValues;
     CORE::CString::StringMap m_textures;
     CORE::CString::StringSet m_unsupported;
+    TStackMap m_stacks;                         /**< the stacks of the layer stack expressions met, by frame and export index */
+    TStackCache m_stackCache;
+    CORE::CString::StringSet m_layerInputRead;  /**< the attributes the layer being lowered read from its own bundle input */
+    const CUnrealLandscapeMaterialReader::SLayerSurface* m_landscapeLayer;  /**< the layer of the landscape layer mode, NULL in the other modes */
+    Float32 m_quadSize[ 2 ];                    /**< landscape layer mode: the size of a quad along the columns and the rows, source units */
+    CORE::CString::StringSet m_landscapeDropped;
 };
 
 /*-------------------------------------------------------------------------//

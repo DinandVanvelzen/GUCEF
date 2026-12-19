@@ -310,6 +310,46 @@ MakeRigLogic( void )
     rig.blendShapeOutputs.push_back( 0 ); rig.blendShapeOutputs.push_back( 1 );
     rig.animatedMapLods.push_back( 1 );
     rig.blendShapeToMorph.push_back( 0 ); rig.blendShapeToMorph.push_back( -1 );
+
+    // one solver of two poses on two raw controls; the second pose writes the one solver input (raw 3 + PSD 1 = input 4)
+    rig.rbfPoseControls.push_back( "pose_a" );
+    rig.solverInputCount = 1;
+    CAssetRigLogic::SRbfSolver solver;
+    solver.name = "solver_a";
+    solver.rawControls.push_back( 0 ); solver.rawControls.push_back( 1 );
+    solver.poses.push_back( 0 ); solver.poses.push_back( 1 );
+    solver.targetValues.push_back( 0.0f ); solver.targetValues.push_back( 0.0f ); solver.targetValues.push_back( 1.0f ); solver.targetValues.push_back( 0.5f );
+    solver.radius = 0.75f;
+    solver.solverType = 1;
+    solver.functionType = 3;
+    rig.rbfSolvers.push_back( solver );
+    CAssetRigLogic::SRbfPose rest;
+    rest.name = "rest";
+    CAssetRigLogic::SRbfPose turn;
+    turn.name = "turn";
+    turn.scale = 1.5f;
+    turn.inputControls.push_back( 2 );
+    turn.outputControls.push_back( 4 );
+    turn.outputWeights.push_back( 0.25f );
+    rig.rbfPoses.push_back( rest );
+    rig.rbfPoses.push_back( turn );
+    rig.rbfLodSolvers.push_back( CAssetRigLogic::TUInt16Vector( 1, 0 ) );
+    rig.rbfLodSolvers.push_back( CAssetRigLogic::TUInt16Vector() );
+    rig.jointRotationRepresentations.assign( rig.GetJointCount(), 1 );
+    rig.rotationSigns.push_back( 1.0f ); rig.rotationSigns.push_back( -1.0f ); rig.rotationSigns.push_back( 1.0f );
+    const Float32 space[ 9 ] = { 1, 0, 0,  0, 0, 1,  0, 1, 0 };
+    rig.quaternionSpace.assign( space, space + 9 );
+    rig.quaternionSpaceDeterminant = -1.0f;
+    CAssetRigLogic::SRotationSetup twist, swing;
+    twist.twistAxis = 1; twist.blendWeights.push_back( 0.25f ); twist.outputJoints.push_back( 0 );
+    swing.twistAxis = 2; swing.blendWeights.push_back( 0.5f ); swing.blendWeights.push_back( 0.75f ); swing.outputJoints.push_back( 0 ); swing.outputJoints.push_back( 0 );
+    for ( UInt16 i=0; i<4; ++i )
+    {
+        twist.inputControls.push_back( i );
+        swing.inputControls.push_back( i );
+    }
+    rig.twists.push_back( twist );
+    rig.swings.push_back( swing );
     return rig;
 }
 
@@ -368,8 +408,17 @@ SameRigArrays( const CAssetRigLogic& a, const CAssetRigLogic& b )
     if ( !SameFloats( a.neutralTranslations, b.neutralTranslations ) || !SameFloats( a.neutralRotations, b.neutralRotations ) || !SameTable( a.guiToRaw, b.guiToRaw ) ||
          !SameTable( a.rawToAnimatedMaps, b.rawToAnimatedMaps ) || !SameInts( a.psdRows, b.psdRows ) || !SameInts( a.psdColumns, b.psdColumns ) || !SameFloats( a.psdValues, b.psdValues ) ||
          !SameInts( a.blendShapeLods, b.blendShapeLods ) || !SameInts( a.blendShapeInputs, b.blendShapeInputs ) || !SameInts( a.blendShapeOutputs, b.blendShapeOutputs ) ||
-         !SameInts( a.animatedMapLods, b.animatedMapLods ) || a.jointGroups.size() != b.jointGroups.size() )
+         !SameInts( a.animatedMapLods, b.animatedMapLods ) || !SameInts( a.jointRotationRepresentations, b.jointRotationRepresentations ) || !SameFloats( a.rotationSigns, b.rotationSigns ) ||
+         !SameFloats( a.quaternionSpace, b.quaternionSpace ) || a.quaternionSpaceDeterminant != b.quaternionSpaceDeterminant || a.twists.size() != b.twists.size() || a.swings.size() != b.swings.size() ||
+         ( !a.swings.empty() && ( a.swings[ 0 ].twistAxis != b.swings[ 0 ].twistAxis || !SameFloats( a.swings[ 0 ].blendWeights, b.swings[ 0 ].blendWeights ) || !SameInts( a.swings[ 0 ].inputControls, b.swings[ 0 ].inputControls ) ) ) ||
+         ( !a.twists.empty() && ( a.twists[ 0 ].twistAxis != b.twists[ 0 ].twistAxis || !SameInts( a.twists[ 0 ].outputJoints, b.twists[ 0 ].outputJoints ) ) ) || a.jointGroups.size() != b.jointGroups.size() || a.rbfSolvers.size() != b.rbfSolvers.size() || a.rbfPoses.size() != b.rbfPoses.size() )
         return false;
+    for ( size_t s=0; s<a.rbfSolvers.size(); ++s )
+        if ( !SameInts( a.rbfSolvers[ s ].rawControls, b.rbfSolvers[ s ].rawControls ) || !SameInts( a.rbfSolvers[ s ].poses, b.rbfSolvers[ s ].poses ) || !SameFloats( a.rbfSolvers[ s ].targetValues, b.rbfSolvers[ s ].targetValues ) )
+            return false;
+    for ( size_t p=0; p<a.rbfPoses.size(); ++p )
+        if ( !SameInts( a.rbfPoses[ p ].inputControls, b.rbfPoses[ p ].inputControls ) || !SameInts( a.rbfPoses[ p ].outputControls, b.rbfPoses[ p ].outputControls ) || !SameFloats( a.rbfPoses[ p ].outputWeights, b.rbfPoses[ p ].outputWeights ) )
+            return false;
     for ( size_t j=0; j<a.jointGroups.size(); ++j )
         if ( !SameInts( a.jointGroups[ j ].lods, b.jointGroups[ j ].lods ) || !SameInts( a.jointGroups[ j ].inputs, b.jointGroups[ j ].inputs ) || !SameInts( a.jointGroups[ j ].outputs, b.jointGroups[ j ].outputs ) ||
              !SameFloats( a.jointGroups[ j ].values, b.jointGroups[ j ].values ) || !SameInts( a.jointGroups[ j ].joints, b.jointGroups[ j ].joints ) )
@@ -512,9 +561,10 @@ PerformGltfClothGroomRigTests( void )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TestGltfClothGroomRig: the groom is not valid: " << groomProblem );
         ASSERT_TRUE( isGroomValid && SameGroomArrays( source.grooms[ 0 ], grooms[ 0 ] ) && "Hair_Ponytail" == grooms[ 0 ].name );
 
-        ASSERT_TRUE( rigs[ 0 ].jointGroups.size() == result.rigLogics[ 0 ].jointGroups.size() );
+        ASSERT_TRUE( rigs[ 0 ].jointGroups.size() == result.rigLogics[ 0 ].jointGroups.size() && 1 == rigs[ 0 ].rbfSolvers.size() && 2 == rigs[ 0 ].rbfPoses.size() && 1 == result.rigLogics[ 0 ].rbfSolvers.size() && 2 == result.rigLogics[ 0 ].rbfPoses.size() );
         CAssetRigLogic& rig = rigs[ 0 ];
         const CAssetRigLogic& readRig = result.rigLogics[ 0 ];
+        ASSERT_TRUE( rig.TakeArrays( readRig ) );
         rig.neutralTranslations = readRig.neutralTranslations; rig.neutralRotations = readRig.neutralRotations; rig.guiToRaw = readRig.guiToRaw; rig.rawToAnimatedMaps = readRig.rawToAnimatedMaps;
         rig.psdRows = readRig.psdRows; rig.psdColumns = readRig.psdColumns; rig.psdValues = readRig.psdValues; rig.jointGroups = readRig.jointGroups;
         rig.blendShapeLods = readRig.blendShapeLods; rig.blendShapeInputs = readRig.blendShapeInputs; rig.blendShapeOutputs = readRig.blendShapeOutputs; rig.animatedMapLods = readRig.animatedMapLods;
@@ -523,6 +573,9 @@ PerformGltfClothGroomRigTests( void )
         if ( !isRigValid )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TestGltfClothGroomRig: the rig logic is not valid: " << rigProblem );
         ASSERT_TRUE( isRigValid && SameRigArrays( source.rigLogics[ 0 ], rig ) && "FaceRig" == rig.name && 2 == rig.blendShapeToMorph.size() );
+        // the solver facts come from the sidecar
+        ASSERT_TRUE( "solver_a" == rig.rbfSolvers[ 0 ].name && 0.75f == rig.rbfSolvers[ 0 ].radius && 3 == rig.rbfSolvers[ 0 ].functionType && 1.5f == rig.rbfPoses[ 1 ].scale && "turn" == rig.rbfPoses[ 1 ].name &&
+                     1 == rig.rbfPoseControls.size() && 2 == rig.rbfLodSolvers.size() && 1 == rig.rbfLodSolvers[ 0 ].size() && rig.rbfLodSolvers[ 1 ].empty() );
     }
     catch ( ... )
     {

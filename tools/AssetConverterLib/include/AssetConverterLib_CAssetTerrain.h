@@ -96,6 +96,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTerrain
     Float32 upAxis[ 3 ];
     CAssetTexture holes;                /**< optional 8 bit single channel picture, 255: hole; no sources: no holes */
     bool holesPerQuad;                  /**< true: the holes picture is (columns-1) x (rows-1), one texel per quad, nearest sampling; false: columns x rows, interpolated */
+    Float32 holeThreshold;              /**< 0..1 (above 0): a point is a hole where the (interpolated) value of the holes picture is at least holeThreshold; 0.5 */
     CAssetTerrainLayer::TLayerVector layers;    /**< in blend order */
     CAssetTerrainDetailLayer::TDetailLayerVector details;   /**< painted density maps of grass types */
     CAssetTerrainGrassMap::TGrassMapVector grassMaps;      /**< the weights of grass types per vertex, from the grass outputs of the terrain material */

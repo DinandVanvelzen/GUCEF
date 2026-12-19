@@ -417,6 +417,10 @@ class CWalker
             const Float32 s = GUCEF_NULL != scale ? scale->GetValue().AsFloat32( 1.0f ) : 1.0f;
             out.u = out.v = s > 0.0f ? 1.0f / s : 1.0f;
             out.rotation = GUCEF_NULL != rotation ? rotation->GetValue().AsFloat32( 0.0f ) : 0.0f;
+            const CORE::CDataNode* panU = node->properties.FindChild( "MappingPanU" );
+            const CORE::CDataNode* panV = node->properties.FindChild( "MappingPanV" );
+            if ( ( GUCEF_NULL != panU && 0.0f != panU->GetValue().AsFloat32( 0.0f ) ) || ( GUCEF_NULL != panV && 0.0f != panV->GetValue().AsFloat32( 0.0f ) ) )
+                Note( "LandscapeLayerCoords with MappingPanU or MappingPanV: the pan is not applied to the pictures of the layer" );
             return;
         }
         if ( c.HasSubstr( "WorldPosition" ) >= 0 )
@@ -560,6 +564,10 @@ CUnrealLandscapeMaterialReader::SLayerSurface::SLayerSurface( void )
     , occlusionTexture()
     , occlusionChannel( 0 )
     , rotation( 0.0f )
+    , blendNode( -1 )
+    , layerIndex( 0 )
+    , heightConnected( false )
+    , heightConstant( 0.0f )
 {GUCEF_TRACE;
 
     tint[ 0 ] = tint[ 1 ] = tint[ 2 ] = 1.0f;
@@ -671,6 +679,15 @@ CUnrealLandscapeMaterialReader::ReadGraph( const CUnrealResolvedMaterial& materi
         SLayerSurface surface;
         surface.layerName = GUCEF_NULL != name ? name->GetValue().AsString() : CORE::CString();
         surface.blendType = GUCEF_NULL != blendType ? StripBlendPrefix( blendType->GetValue().AsString() ) : CORE::CString( "WeightBlend" );
+        surface.layerIndex = i;
+        for ( CUnrealMaterialGraph::TNodeMap::const_iterator n = material.graph.nodes.begin(); n != material.graph.nodes.end(); ++n )
+            if ( &(*n).second == colourBlend )
+                surface.blendNode = (*n).first;
+        const CORE::CDataNode* constHeight = layer->FindChild( "ConstHeightInput" );
+        if ( GUCEF_NULL != constHeight )
+            surface.heightConstant = constHeight->GetValue().AsFloat32( 0.0f );
+        CUnrealMaterialGraph::TLinkMap::const_iterator heightLink = colourBlend->inputs.find( "Layers[" + CORE::UInt32ToString( i ) + "].HeightInput" );
+        surface.heightConnected = heightLink != colourBlend->inputs.end() && (*heightLink).second.IsConnected();
 
         SFound colour;
         const TLink* input = CWalker::LayerInput( *colourBlend, i );

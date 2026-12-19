@@ -569,6 +569,319 @@ BuildOverrideInstancePackage( GUCEF::vector< UInt8 >& bytes )
     writer.Build( bytes );
 }
 
+
+/*-------------------------------------------------------------------------*/
+
+/** An ExpressionInput (natively serialised) that links to export 'exportIndex', output 0 */
+static void
+WriteExpressionInput( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, const char* input, const char* structName, Int32 exportIndex )
+{
+    CTestPropertyWriter::SOpen link = p.Begin( input, StructType( structName ), false, 0, true );
+    body.I32( exportIndex + 1 ); body.I32( 0 ); writer.names.WriteName( body, "None" );
+    for ( UInt32 i=0; i<5; ++i ) body.I32( 0 );
+    p.End( link );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The package of the material layer /Game/Layers/<name>: export 0 the MaterialFunctionMaterialLayer, export 1 the
+ *  ScalarParameter "Rough" with the default 'rough', export 2 a MakeMaterialAttributes whose Roughness takes it, export 3
+ *  the MaterialLayerOutput that takes the bundle
+ */
+static void
+BuildStackLayerPackage( const char* name, Float32 rough, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -9, 522, 1017 );
+    writer.packageName = CORE::CString( "/Game/Layers/" ) + name;
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 functionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialFunctionMaterialLayer" );
+    const Int32 parameterClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionScalarParameter" );
+    const Int32 makeClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionMakeMaterialAttributes" );
+    const Int32 outputClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionMaterialLayerOutput" );
+
+    CTestByteWriter function;
+    writer.BeginBody( function );
+    CTestPropertyWriter f( function, writer.names, writer.ue4, writer.ue5 );
+    f.None();
+    const Int32 functionExport = writer.AddExport( functionClass, 0, name, function );
+
+    CTestByteWriter parameter;
+    writer.BeginBody( parameter );
+    CTestPropertyWriter p( parameter, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "ParameterName", CTestType( "NameProperty" ) );
+    writer.names.WriteName( parameter, "Rough" );
+    p.End( o );
+    o = p.Begin( "DefaultValue", CTestType( "FloatProperty" ) );
+    parameter.F32( rough );
+    p.End( o );
+    p.None();
+    writer.AddExport( parameterClass, functionExport, "MaterialExpressionScalarParameter_0", parameter );
+
+    CTestByteWriter make;
+    writer.BeginBody( make );
+    CTestPropertyWriter m( make, writer.names, writer.ue4, writer.ue5 );
+    WriteExpressionInput( writer, m, make, "Roughness", "ExpressionInput", 1 );
+    m.None();
+    writer.AddExport( makeClass, functionExport, "MaterialExpressionMakeMaterialAttributes_0", make );
+
+    CTestByteWriter output;
+    writer.BeginBody( output );
+    CTestPropertyWriter q( output, writer.names, writer.ue4, writer.ue5 );
+    WriteExpressionInput( writer, q, output, "A", "ExpressionInput", 2 );
+    q.None();
+    writer.AddExport( outputClass, functionExport, "MaterialExpressionMaterialLayerOutput_0", output );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The package of the layer blend /Game/Layers/MLB_Mix: the inputs "Bottom Layer" (export 1) and "Top Layer" (export 2), the
+ *  constant 0.25 (export 3), a BlendMaterialAttributes of A = top and B = bottom (export 4) when 'topIsA' is set, else of
+ *  A = bottom and B = top, and the output that takes it (export 5)
+ */
+static void
+BuildStackBlendPackage( bool topIsA, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -9, 522, 1017 );
+    writer.packageName = "/Game/Layers/MLB_Mix";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 functionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialFunctionMaterialLayerBlend" );
+    const Int32 inputClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionFunctionInput" );
+    const Int32 constantClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionConstant" );
+    const Int32 blendClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionBlendMaterialAttributes" );
+    const Int32 outputClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionMaterialLayerOutput" );
+
+    CTestByteWriter function;
+    writer.BeginBody( function );
+    CTestPropertyWriter f( function, writer.names, writer.ue4, writer.ue5 );
+    f.None();
+    const Int32 functionExport = writer.AddExport( functionClass, 0, "MLB_Mix", function );
+
+    const char* const inputNames[ 2 ] = { "Bottom Layer", "Top Layer" };
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        CTestByteWriter input;
+        writer.BeginBody( input );
+        CTestPropertyWriter p( input, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen o = p.Begin( "InputName", CTestType( "NameProperty" ) );
+        writer.names.WriteName( input, inputNames[ i ] );
+        p.End( o );
+        o = p.Begin( "InputType", CTestType( "ByteProperty", CTestType( "EFunctionInputType" ) ) );
+        writer.names.WriteName( input, "FunctionInput_MaterialAttributes" );
+        p.End( o );
+        p.None();
+        writer.AddExport( inputClass, functionExport, CORE::CString( "MaterialExpressionFunctionInput_" ) + CORE::UInt32ToString( i ), input );
+    }
+
+    CTestByteWriter constant;
+    writer.BeginBody( constant );
+    CTestPropertyWriter c( constant, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = c.Begin( "R", CTestType( "FloatProperty" ) );
+    constant.F32( 0.25f );
+    c.End( o );
+    c.None();
+    writer.AddExport( constantClass, functionExport, "MaterialExpressionConstant_0", constant );
+
+    CTestByteWriter blend;
+    writer.BeginBody( blend );
+    CTestPropertyWriter b( blend, writer.names, writer.ue4, writer.ue5 );
+    WriteExpressionInput( writer, b, blend, "A", "MaterialAttributesInput", topIsA ? 2 : 1 );
+    WriteExpressionInput( writer, b, blend, "B", "MaterialAttributesInput", topIsA ? 1 : 2 );
+    WriteExpressionInput( writer, b, blend, "Alpha", "ExpressionInput", 3 );
+    b.None();
+    writer.AddExport( blendClass, functionExport, "MaterialExpressionBlendMaterialAttributes_0", blend );
+
+    CTestByteWriter output;
+    writer.BeginBody( output );
+    CTestPropertyWriter q( output, writer.names, writer.ue4, writer.ue5 );
+    WriteExpressionInput( writer, q, output, "A", "ExpressionInput", 4 );
+    q.None();
+    writer.AddExport( outputClass, functionExport, "MaterialExpressionMaterialLayerOutput_0", output );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The package of the material /Game/Materials/M_Layered: its MaterialAttributes output is a MaterialAttributeLayers expression without default layers */
+static void
+BuildLayeredMasterPackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -9, 522, 1017 );
+    writer.packageName = "/Game/Materials/M_Layered";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Material" );
+    const Int32 stackClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionMaterialAttributeLayers" );
+
+    CTestByteWriter material;
+    writer.BeginBody( material );
+    CTestPropertyWriter m( material, writer.names, writer.ue4, writer.ue5 );
+    WriteExpressionInput( writer, m, material, "MaterialAttributes", "MaterialAttributesInput", 1 );
+    CTestPropertyWriter::SOpen o = m.Begin( "bUseMaterialAttributes", CTestType( "BoolProperty" ), true );
+    m.End( o );
+    m.None();
+    const Int32 materialExport = writer.AddExport( materialClass, 0, "M_Layered", material );
+
+    CTestByteWriter stack;
+    writer.BeginBody( stack );
+    CTestPropertyWriter s( stack, writer.names, writer.ue4, writer.ue5 );
+    s.None();
+    writer.AddExport( stackClass, materialExport, "MaterialExpressionMaterialAttributeLayers_0", stack );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The package of the instance /Game/Materials/MI_Layered of M_Layered: StaticParametersRuntime.MaterialLayers holds the
+ *  layers ML_A, ML_B, the blend MLB_Mix and the states 'states' (one bool per layer, none when empty); the scalar parameter
+ *  Rough of layer 1 is 0.6
+ */
+static void
+BuildLayeredInstancePackage( const GUCEF::vector< bool >& states, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -9, 522, 1017 );
+    writer.packageName = "/Game/Materials/MI_Layered";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 instanceClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialInstanceConstant" );
+    const Int32 parentPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Materials/M_Layered" );
+    const Int32 parent = writer.AddImport( "/Script/Engine", "Material", parentPackage, "M_Layered" );
+    const Int32 layerAPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Layers/ML_A" );
+    const Int32 layerA = writer.AddImport( "/Script/Engine", "MaterialFunctionMaterialLayer", layerAPackage, "ML_A" );
+    const Int32 layerBPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Layers/ML_B" );
+    const Int32 layerB = writer.AddImport( "/Script/Engine", "MaterialFunctionMaterialLayer", layerBPackage, "ML_B" );
+    const Int32 blendPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Layers/MLB_Mix" );
+    const Int32 blend = writer.AddImport( "/Script/Engine", "MaterialFunctionMaterialLayerBlend", blendPackage, "MLB_Mix" );
+
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "Parent", CTestType( "ObjectProperty" ) );
+    body.I32( parent );
+    p.End( o );
+
+    // Rough of layer 1
+    o = p.Begin( "ScalarParameterValues", CTestType( "ArrayProperty", StructType( "ScalarParameterValue" ) ) );
+    body.I32( 1 );
+    CTestPropertyWriter::SOpen inner;
+    if ( !p.IsNewLayout() )
+        inner = p.BeginInnerStructTag( "ScalarParameterValues", "ScalarParameterValue" );
+    {
+        CTestPropertyWriter::SOpen info = p.Begin( "ParameterInfo", StructType( "MaterialParameterInfo" ) );
+        {
+            CTestPropertyWriter::SOpen a = p.Begin( "Name", CTestType( "NameProperty" ) ); writer.names.WriteName( body, "Rough" ); p.End( a );
+            a = p.Begin( "Association", CTestType( "ByteProperty", CTestType( "EMaterialParameterAssociation" ) ) ); writer.names.WriteName( body, "LayerParameter" ); p.End( a );
+            a = p.Begin( "Index", CTestType( "IntProperty" ) ); body.I32( 1 ); p.End( a );
+            p.None();
+        }
+        p.End( info );
+        CTestPropertyWriter::SOpen value = p.Begin( "ParameterValue", CTestType( "FloatProperty" ) );
+        body.F32( 0.6f );
+        p.End( value );
+        p.None();
+    }
+    if ( !p.IsNewLayout() )
+        p.End( inner );
+    p.End( o );
+
+    o = p.Begin( "StaticParametersRuntime", StructType( "StaticParameterSetRuntimeData" ) );
+    {
+        CTestPropertyWriter::SOpen layers = p.Begin( "MaterialLayers", StructType( "MaterialLayersFunctionsRuntimeData" ) );
+        {
+            CTestPropertyWriter::SOpen a = p.Begin( "Layers", CTestType( "ArrayProperty", CTestType( "ObjectProperty" ) ) );
+            body.I32( 2 ); body.I32( layerA ); body.I32( layerB );
+            p.End( a );
+            a = p.Begin( "Blends", CTestType( "ArrayProperty", CTestType( "ObjectProperty" ) ) );
+            body.I32( 1 ); body.I32( blend );
+            p.End( a );
+            if ( !states.empty() )
+            {
+                a = p.Begin( "LayerStates", CTestType( "ArrayProperty", CTestType( "BoolProperty" ) ) );
+                body.I32( (Int32) states.size() );
+                for ( size_t i=0; i<states.size(); ++i )
+                    body.U8( states[ i ] ? 1 : 0 );
+                p.End( a );
+            }
+            p.None();
+        }
+        p.End( layers );
+        p.None();
+    }
+    p.End( o );
+    p.None();
+    writer.AddExport( instanceClass, 0, "MI_Layered", body );
+    writer.Build( bytes );
+}
+
+
+/*-------------------------------------------------------------------------*/
+
+/** The atlas /Game/Curves/CA_Atlas with the rows C_Red (index 0) and C_Blue (index 1), TextureHeight 4 */
+static void
+BuildRowAtlasPackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Curves/CA_Atlas";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 atlasClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "CurveLinearColorAtlas" );
+    const Int32 redPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Curves/C_Red" );
+    const Int32 red = writer.AddImport( "/Script/Engine", "CurveLinearColor", redPackage, "C_Red" );
+    const Int32 bluePackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Curves/C_Blue" );
+    const Int32 blue = writer.AddImport( "/Script/Engine", "CurveLinearColor", bluePackage, "C_Blue" );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "GradientCurves", CTestType( "ArrayProperty", CTestType( "ObjectProperty" ) ) );
+    body.I32( 2 ); body.I32( red ); body.I32( blue );
+    p.End( o );
+    o = p.Begin( "TextureHeight", CTestType( "IntProperty" ) );
+    body.I32( 4 );
+    p.End( o );
+    p.None();
+    writer.AddExport( atlasClass, 0, "CA_Atlas", body );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The master /Game/Materials/M_Atlas with a CurveAtlasRowParameter "Row" of the atlas CA_Atlas and the curve 'curve' */
+static void
+BuildAtlasMasterPackage( const char* curve, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Materials/M_Atlas";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Material" );
+    const Int32 rowClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionCurveAtlasRowParameter" );
+    const Int32 atlasPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Curves/CA_Atlas" );
+    const Int32 atlas = writer.AddImport( "/Script/Engine", "CurveLinearColorAtlas", atlasPackage, "CA_Atlas" );
+    const Int32 curvePackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, CORE::CString( "/Game/Curves/" ) + curve );
+    const Int32 curveObject = writer.AddImport( "/Script/Engine", "CurveLinearColor", curvePackage, curve );
+
+    CTestByteWriter material;
+    writer.BeginBody( material );
+    CTestPropertyWriter m( material, writer.names, writer.ue4, writer.ue5 );
+    m.None();
+    const Int32 materialExport = writer.AddExport( materialClass, 0, "M_Atlas", material );
+
+    CTestByteWriter row;
+    writer.BeginBody( row );
+    CTestPropertyWriter p( row, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "ParameterName", CTestType( "NameProperty" ) );
+    writer.names.WriteName( row, "Row" );
+    p.End( o );
+    o = p.Begin( "Atlas", CTestType( "ObjectProperty" ) );
+    row.I32( atlas );
+    p.End( o );
+    o = p.Begin( "Curve", CTestType( "ObjectProperty" ) );
+    row.I32( curveObject );
+    p.End( o );
+    p.None();
+    writer.AddExport( rowClass, materialExport, "MaterialExpressionCurveAtlasRowParameter_0", row );
+    writer.Build( bytes );
+}
+
 /*-------------------------------------------------------------------------*/
 
 /** The texture index of the binding of the graph texture 'name' of the material; -1 without one */
@@ -584,6 +897,695 @@ BoundTexture( const CAssetMaterial& material, const CORE::CString& name )
 }
 
 /*-------------------------------------------------------------------------*/
+
+/*-------------------------------------------------------------------------*/
+
+/** Lowers the material and evaluates one IR output on the CPU; false when the lowering fails */
+static bool
+LowerAndEvaluateOutput( const CUnrealResolvedMaterial& material, const char* output, Float32 out[ 4 ], UInt32& width, CORE::CString::StringSet* unsupported = GUCEF_NULL )
+{
+    CUnrealMaterialLowering lowering( material );
+    MATERIAL::CMaterialGraph graph;
+    const bool lowered = lowering.Lower( graph );
+    if ( GUCEF_NULL != unsupported )
+        *unsupported = lowering.GetUnsupported();
+    if ( !lowered )
+        return false;
+    CUvTextures textures;
+    MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+    const CUnrealMaterialLowering::TValueMap& values = lowering.GetParameterValues();
+    for ( CUnrealMaterialLowering::TValueMap::const_iterator i = values.begin(); i != values.end(); ++i )
+        evaluator.SetParameter( (*i).first, &(*i).second[ 0 ], (UInt32) (*i).second.size() );
+    MATERIAL::CMaterialGraphEvaluator::SContext context;
+    return evaluator.Evaluate( output, context, out, width ) && evaluator.GetProblems().empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+Mentions( const CORE::CString::StringSet& names, const char* text )
+{
+    for ( CORE::CString::StringSet::const_iterator u = names.begin(); u != names.end(); ++u )
+        if ( (*u).HasSubstr( text ) >= 0 )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A layer function: SetMaterialAttributes( its bundle input, Roughness = parameter 'Rough' (default 'rough'), BaseColor = colour [, Metallic = metallic] ) */
+static void
+AddLayerFunction( CUnrealResolvedMaterial& material, const char* path, Float32 rough, Float32 r, Float32 g, Float32 b, bool setsMetallic, Float32 metallic )
+{
+    CUnrealMaterialGraph& f = material.graph.functions[ path ];
+    f.path = path;
+    CUnrealMaterialGraph::SNode& in = AddExpression( f, 1, "FunctionInput" );
+    SetProperty( in, "InputName", "Material Attributes" );
+    SetProperty( in, "InputType", "FunctionInput_MaterialAttributes" );
+    CUnrealMaterialGraph::SNode& parameter = AddExpression( f, 2, "ScalarParameter" );
+    SetProperty( parameter, "ParameterName", "Rough" );
+    SetProperty( parameter, "DefaultValue", rough );
+    AddConstant3( f, 3, r, g, b );
+    AddScalar( f, 5, metallic );
+    CUnrealMaterialGraph::SNode& set = AddExpression( f, 4, "SetMaterialAttributes" );
+    Connect( set, "Inputs[0]", 1 );
+    Connect( set, "Inputs[1]", 2 );
+    Connect( set, "Inputs[2]", 3 );
+    CORE::CDataNode* types = set.properties.AddChild( "AttributeSetTypes", GUCEF_DATATYPE_ARRAY );
+    types->AddChild( CORE::CString::Empty )->SetValue( CUnrealMaterialAttributes::GuidOf( "Roughness" ) );
+    types->AddChild( CORE::CString::Empty )->SetValue( CUnrealMaterialAttributes::GuidOf( "BaseColor" ) );
+    if ( setsMetallic )
+    {
+        Connect( set, "Inputs[3]", 5 );
+        types->AddChild( CORE::CString::Empty )->SetValue( CUnrealMaterialAttributes::GuidOf( "Metallic" ) );
+    }
+    CUnrealMaterialGraph::SNode& out = AddExpression( f, 6, "FunctionOutput" );
+    SetProperty( out, "OutputName", "Result" );
+    Connect( out, "A", 4 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A blend function: lerp( A, B, alpha ) of the inputs named 'first' (A) and 'second' (B) */
+static void
+AddBlendFunction( CUnrealResolvedMaterial& material, const char* path, const char* first, const char* second, Float32 alpha )
+{
+    CUnrealMaterialGraph& f = material.graph.functions[ path ];
+    f.path = path;
+    CUnrealMaterialGraph::SNode& a = AddExpression( f, 1, "FunctionInput" );
+    SetProperty( a, "InputName", first );
+    SetProperty( a, "InputType", "FunctionInput_MaterialAttributes" );
+    CUnrealMaterialGraph::SNode& b = AddExpression( f, 2, "FunctionInput" );
+    SetProperty( b, "InputName", second );
+    SetProperty( b, "InputType", "FunctionInput_MaterialAttributes" );
+    AddScalar( f, 3, alpha );
+    CUnrealMaterialGraph::SNode& blend = AddExpression( f, 4, "BlendMaterialAttributes" );
+    Connect( blend, "A", 1 );
+    Connect( blend, "B", 2 );
+    Connect( blend, "Alpha", 3 );
+    CUnrealMaterialGraph::SNode& out = AddExpression( f, 5, "FunctionOutput" );
+    SetProperty( out, "OutputName", "Result" );
+    Connect( out, "A", 4 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+SetStack( CUnrealResolvedMaterial& material, const char* blend )
+{
+    AddExpression( material.graph, 1, "MaterialAttributeLayers" );
+    SetOutput( material.graph, "MaterialAttributes", 1 );
+    material.layerStack.layers.push_back( "/Game/Layers/ML_A.ML_A" );
+    material.layerStack.layers.push_back( "/Game/Layers/ML_B.ML_B" );
+    material.layerStack.blends.push_back( blend );
+}
+
+
+/*-------------------------------------------------------------------------*/
+
+/** Textures by name: a path with "Red" is red, any other blue */
+class CColourTextures : public CUnrealMaterialGraphEvaluator::CITextureSampler
+{
+    public:
+    virtual bool Sample( const CORE::CString& objectPath, Float32 u, Float32 v, Float32 rgba[ 4 ] ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        const bool red = objectPath.HasSubstr( "Red" ) >= 0;
+        rgba[ 0 ] = red ? 1.0f : 0.0f; rgba[ 1 ] = 0.0f; rgba[ 2 ] = red ? 0.0f : 1.0f; rgba[ 3 ] = 1.0f;
+        return true;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Evaluates a material output with the Unreal evaluator; false when it refuses (the names in 'unsupported') */
+static bool
+EvaluateOutput( const CUnrealResolvedMaterial& material, const char* output, Float32 out[ 4 ], UInt32& width, CORE::CString::StringSet* unsupported = GUCEF_NULL )
+{
+    CColourTextures textures;
+    CUnrealMaterialGraphEvaluator evaluator( material, textures );
+    CUnrealMaterialGraphEvaluator::SValue value;
+    const bool ok = evaluator.Evaluate( output, 0.5f, 0.5f, value );
+    if ( GUCEF_NULL != unsupported )
+        *unsupported = evaluator.GetUnsupported();
+    width = value.count;
+    for ( UInt32 c=0; c<4; ++c )
+        out[ c ] = value.Get( c );
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A layer function that sets the Roughness to the output of the function 'inner' of the pack (a call that gives the
+ *  parameter 'Inner' of that function), the BaseColor to a sample of the texture parameter 'Tex' times a colour the
+ *  switch 'Pick' selects (red when the switch is on, else white) and passes its bundle input through
+ */
+static void
+AddParameterLayerFunction( CUnrealResolvedMaterial& material, const char* path, const char* inner )
+{
+    CUnrealMaterialGraph& f = material.graph.functions[ path ];
+    f.path = path;
+    CUnrealMaterialGraph::SNode& in = AddExpression( f, 1, "FunctionInput" );
+    SetProperty( in, "InputName", "Material Attributes" );
+    SetProperty( in, "InputType", "FunctionInput_MaterialAttributes" );
+    CUnrealMaterialGraph::SNode& call = AddExpression( f, 2, "MaterialFunctionCall" );
+    SetObjectProperty( call, "MaterialFunction", inner );
+    CUnrealMaterialGraph::SNode& sample = AddExpression( f, 3, "TextureSampleParameter2D" );
+    SetProperty( sample, "ParameterName", "Tex" );
+    SetObjectProperty( sample, "Texture", "/Game/Textures/T_Default.T_Default" );
+    AddConstant3( f, 4, 1.0f, 1.0f, 1.0f );
+    AddConstant3( f, 5, 1.0f, 0.0f, 0.0f );
+    CUnrealMaterialGraph::SNode& pick = AddExpression( f, 6, "StaticSwitchParameter" );
+    SetProperty( pick, "ParameterName", "Pick" );
+    SetProperty( pick, "DefaultValue", false );
+    Connect( pick, "A", 5 );
+    Connect( pick, "B", 4 );
+    CUnrealMaterialGraph::SNode& colour = AddExpression( f, 7, "Multiply" );
+    Connect( colour, "A", 3 );
+    MaskRgb( colour, "A" );
+    Connect( colour, "B", 6 );
+    MaskRgb( colour, "B" );
+    CUnrealMaterialGraph::SNode& set = AddExpression( f, 8, "SetMaterialAttributes" );
+    Connect( set, "Inputs[0]", 1 );
+    Connect( set, "Inputs[1]", 2 );
+    Connect( set, "Inputs[2]", 7 );
+    CORE::CDataNode* types = set.properties.AddChild( "AttributeSetTypes", GUCEF_DATATYPE_ARRAY );
+    types->AddChild( CORE::CString::Empty )->SetValue( CUnrealMaterialAttributes::GuidOf( "Roughness" ) );
+    types->AddChild( CORE::CString::Empty )->SetValue( CUnrealMaterialAttributes::GuidOf( "BaseColor" ) );
+    CUnrealMaterialGraph::SNode& out = AddExpression( f, 9, "FunctionOutput" );
+    SetProperty( out, "OutputName", "Result" );
+    Connect( out, "A", 8 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A function of the pack that gives the scalar parameter 'Inner' (default 'value') */
+static void
+AddInnerFunction( CUnrealResolvedMaterial& material, const char* path, Float32 value )
+{
+    CUnrealMaterialGraph& f = material.graph.functions[ path ];
+    f.path = path;
+    CUnrealMaterialGraph::SNode& parameter = AddExpression( f, 1, "ScalarParameter" );
+    SetProperty( parameter, "ParameterName", "Inner" );
+    SetProperty( parameter, "DefaultValue", value );
+    CUnrealMaterialGraph::SNode& out = AddExpression( f, 2, "FunctionOutput" );
+    SetProperty( out, "OutputName", "Result" );
+    Connect( out, "A", 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformUnrealMaterialLayerStackTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: a layer stack blends layer 1 over layer 0 with the blend function, parameters by layer association" )
+    try
+    {
+        // the blend names its inputs: A is the bottom layer, B the top layer
+        CUnrealResolvedMaterial material;
+        AddLayerFunction( material, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( material, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( material, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        SetStack( material, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        // defaults: the layers have their own default of the parameter with the same name
+        ASSERT_TRUE( LowerAndEvaluateOutput( material, "roughness", out, width ) && 1 == width && Near( out[ 0 ], 0.2f + 0.25f * ( 0.8f - 0.2f ) ) );
+        ASSERT_TRUE( LowerAndEvaluateOutput( material, "baseColor", out, width ) && 3 == width && NearVector( out, 0.75f, 0.0f, 0.25f ) );
+        // the instance sets the parameter of layer 1 only
+        material.scalars[ "Rough@L1" ] = 0.6;
+        ASSERT_TRUE( LowerAndEvaluateOutput( material, "roughness", out, width ) && Near( out[ 0 ], 0.2f + 0.25f * ( 0.6f - 0.2f ) ) );
+        material.scalars[ "Rough@L0" ] = 0.4;
+        ASSERT_TRUE( LowerAndEvaluateOutput( material, "roughness", out, width ) && Near( out[ 0 ], 0.4f + 0.25f * ( 0.6f - 0.4f ) ) );
+        // a parameter of the plain name is no parameter of a layer
+        material.scalars.clear();
+        material.scalars[ "Rough" ] = 0.9;
+        ASSERT_TRUE( LowerAndEvaluateOutput( material, "roughness", out, width ) && Near( out[ 0 ], 0.2f + 0.25f * ( 0.8f - 0.2f ) ) );
+
+        // the names decide, not the order of the inputs: the same blend with A = top and B = bottom
+        CUnrealResolvedMaterial swapped;
+        AddLayerFunction( swapped, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( swapped, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( swapped, "/Game/Layers/MLB_Mix.MLB_Mix", "Top Layer", "Bottom Layer", 0.25f );
+        SetStack( swapped, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        ASSERT_TRUE( LowerAndEvaluateOutput( swapped, "roughness", out, width ) && Near( out[ 0 ], 0.8f + 0.25f * ( 0.2f - 0.8f ) ) );
+
+        // the default stack of the expression when no instance of the chain sets one; states in the editor-only part
+        CUnrealResolvedMaterial viaNode;
+        AddLayerFunction( viaNode, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( viaNode, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( viaNode, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        CUnrealMaterialGraph::SNode& stackNode = AddExpression( viaNode.graph, 1, "MaterialAttributeLayers" );
+        SetOutput( viaNode.graph, "MaterialAttributes", 1 );
+        CORE::CDataNode* defaults = stackNode.properties.AddChild( "DefaultLayers" );
+        defaults->AddChild( "Layers", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty )->SetAttribute( "path", CORE::CString( "/Game/Layers/ML_A.ML_A" ) );
+        defaults->FindChild( "Layers" )->AddChild( CORE::CString::Empty )->SetAttribute( "path", CORE::CString( "/Game/Layers/ML_B.ML_B" ) );
+        defaults->AddChild( "Blends", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty )->SetAttribute( "path", CORE::CString( "/Game/Layers/MLB_Mix.MLB_Mix" ) );
+        ASSERT_TRUE( LowerAndEvaluateOutput( viaNode, "roughness", out, width ) && Near( out[ 0 ], 0.2f + 0.25f * ( 0.8f - 0.2f ) ) );
+        CORE::CDataNode* states = defaults->AddChild( "EditorOnly" )->AddChild( "LayerStates", GUCEF_DATATYPE_ARRAY );
+        states->AddChild( CORE::CString::Empty )->SetValue( true );
+        states->AddChild( CORE::CString::Empty )->SetValue( false );
+        CUnrealResolvedMaterial::SLayerStack read;
+        ASSERT_TRUE( CUnrealResolvedMaterial::ReadLayerStack( *defaults, read ) );
+        ASSERT_TRUE( 2 == read.layers.size() && 1 == read.blends.size() && read.IsVisible( 0 ) && !read.IsVisible( 1 ) );
+        ASSERT_TRUE( LowerAndEvaluateOutput( viaNode, "roughness", out, width ) && Near( out[ 0 ], 0.2f ) );
+
+        // a layer that is not visible is not part of the stack
+        material.scalars.clear();
+        material.layerStack.visible.push_back( true );
+        material.layerStack.visible.push_back( false );
+        ASSERT_TRUE( LowerAndEvaluateOutput( material, "roughness", out, width ) && Near( out[ 0 ], 0.2f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: what the layer stack does not verify is named: connected input pin, unnamed blend inputs, layer inputs passed through, missing functions" )
+    try
+    {
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        CORE::CString::StringSet names;
+
+        // a blend function whose inputs name neither layer
+        CUnrealResolvedMaterial unnamed;
+        AddLayerFunction( unnamed, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( unnamed, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( unnamed, "/Game/Layers/MLB_Mix.MLB_Mix", "Base", "Layer", 0.25f );
+        SetStack( unnamed, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        ASSERT_FALSE( LowerAndEvaluateOutput( unnamed, "roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "names neither the top nor the bottom layer" ) );
+
+        // the Input pin of the stack expression is connected
+        CUnrealResolvedMaterial connected;
+        AddLayerFunction( connected, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( connected, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( connected, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        SetStack( connected, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        AddExpression( connected.graph, 2, "MakeMaterialAttributes" );
+        Connect( connected.graph.nodes[ 1 ], "Input", 2 );
+        ASSERT_FALSE( LowerAndEvaluateOutput( connected, "roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "connected Input pin" ) );
+
+        // layer 0 sets the metallic, layer 1 passes the metallic of its input through: the engine binding of the input is not verified
+        CUnrealResolvedMaterial passed;
+        AddLayerFunction( passed, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, true, 0.7f );
+        AddLayerFunction( passed, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( passed, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        SetStack( passed, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        ASSERT_FALSE( LowerAndEvaluateOutput( passed, "metallic", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "passes the attribute Metallic of its input through" ) );
+
+        // the blend function is not in the pack
+        CUnrealResolvedMaterial missing;
+        AddLayerFunction( missing, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( missing, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        SetStack( missing, "/Game/Layers/MLB_Gone.MLB_Gone" );
+        ASSERT_FALSE( LowerAndEvaluateOutput( missing, "roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "MLB_Gone is not in the pack" ) );
+
+        // a stack expression without a stack
+        CUnrealResolvedMaterial empty;
+        AddExpression( empty.graph, 1, "MaterialAttributeLayers" );
+        SetOutput( empty.graph, "MaterialAttributes", 1 );
+        ASSERT_FALSE( LowerAndEvaluateOutput( empty, "roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "material layer stack without layers" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: the Unreal evaluator walks the layer stack as the lowering does: blend by input name, layer parameters, visibility, default stack" )
+    try
+    {
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        CUnrealResolvedMaterial material;
+        AddLayerFunction( material, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( material, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( material, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        SetStack( material, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        ASSERT_TRUE( EvaluateOutput( material, "Roughness", out, width ) && 1 == width && Near( out[ 0 ], 0.2f + 0.25f * ( 0.8f - 0.2f ) ) );
+        ASSERT_TRUE( EvaluateOutput( material, "BaseColor", out, width ) && 3 == width && NearVector( out, 0.75f, 0.0f, 0.25f ) );
+        ASSERT_TRUE( SameOutput( material, "Roughness", "roughness", 0.5f, 0.5f ) && SameOutput( material, "BaseColor", "baseColor", 0.5f, 0.5f ) );
+
+        // parameters by association: the plain name is no parameter of a layer
+        material.scalars[ "Rough@L1" ] = 0.6;
+        ASSERT_TRUE( EvaluateOutput( material, "Roughness", out, width ) && Near( out[ 0 ], 0.2f + 0.25f * ( 0.6f - 0.2f ) ) );
+        material.scalars[ "Rough@L0" ] = 0.4;
+        ASSERT_TRUE( EvaluateOutput( material, "Roughness", out, width ) && Near( out[ 0 ], 0.4f + 0.25f * ( 0.6f - 0.4f ) ) );
+        ASSERT_TRUE( SameOutput( material, "Roughness", "roughness", 0.5f, 0.5f ) );
+        material.scalars.clear();
+        material.scalars[ "Rough" ] = 0.9;
+        ASSERT_TRUE( EvaluateOutput( material, "Roughness", out, width ) && Near( out[ 0 ], 0.2f + 0.25f * ( 0.8f - 0.2f ) ) );
+
+        // the names decide, not the order of the inputs
+        CUnrealResolvedMaterial swapped;
+        AddLayerFunction( swapped, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( swapped, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( swapped, "/Game/Layers/MLB_Mix.MLB_Mix", "Top Layer", "Bottom Layer", 0.25f );
+        SetStack( swapped, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        ASSERT_TRUE( EvaluateOutput( swapped, "Roughness", out, width ) && Near( out[ 0 ], 0.8f + 0.25f * ( 0.2f - 0.8f ) ) );
+
+        // the default stack of the expression, its states, and a layer that is not visible
+        CUnrealResolvedMaterial viaNode;
+        AddLayerFunction( viaNode, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( viaNode, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( viaNode, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        CUnrealMaterialGraph::SNode& stackNode = AddExpression( viaNode.graph, 1, "MaterialAttributeLayers" );
+        SetOutput( viaNode.graph, "MaterialAttributes", 1 );
+        CORE::CDataNode* defaults = stackNode.properties.AddChild( "DefaultLayers" );
+        defaults->AddChild( "Layers", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty )->SetAttribute( "path", CORE::CString( "/Game/Layers/ML_A.ML_A" ) );
+        defaults->FindChild( "Layers" )->AddChild( CORE::CString::Empty )->SetAttribute( "path", CORE::CString( "/Game/Layers/ML_B.ML_B" ) );
+        defaults->AddChild( "Blends", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty )->SetAttribute( "path", CORE::CString( "/Game/Layers/MLB_Mix.MLB_Mix" ) );
+        ASSERT_TRUE( EvaluateOutput( viaNode, "Roughness", out, width ) && Near( out[ 0 ], 0.2f + 0.25f * ( 0.8f - 0.2f ) ) );
+        CORE::CDataNode* states = defaults->AddChild( "EditorOnly" )->AddChild( "LayerStates", GUCEF_DATATYPE_ARRAY );
+        states->AddChild( CORE::CString::Empty )->SetValue( true );
+        states->AddChild( CORE::CString::Empty )->SetValue( false );
+        ASSERT_TRUE( EvaluateOutput( viaNode, "Roughness", out, width ) && Near( out[ 0 ], 0.2f ) );
+        material.scalars.clear();
+        material.layerStack.visible.push_back( true );
+        material.layerStack.visible.push_back( false );
+        ASSERT_TRUE( EvaluateOutput( material, "Roughness", out, width ) && Near( out[ 0 ], 0.2f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: the Unreal evaluator gives every use of one function in a stack its own parameters (called function, texture, static switch), three layers" )
+    try
+    {
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        // one layer function used for layers 0 and 2, a function of the pack called from it, the blend of layer 1 and 2 the same function
+        CUnrealResolvedMaterial material;
+        AddInnerFunction( material, "/Game/Layers/MF_Inner.MF_Inner", 0.1f );
+        AddParameterLayerFunction( material, "/Game/Layers/ML_P.ML_P", "/Game/Layers/MF_Inner.MF_Inner" );
+        AddBlendFunction( material, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.5f );
+        AddExpression( material.graph, 1, "MaterialAttributeLayers" );
+        SetOutput( material.graph, "MaterialAttributes", 1 );
+        material.layerStack.layers.push_back( "/Game/Layers/ML_P.ML_P" );
+        material.layerStack.layers.push_back( "/Game/Layers/ML_P.ML_P" );
+        material.layerStack.layers.push_back( "/Game/Layers/ML_P.ML_P" );
+        material.layerStack.blends.push_back( "/Game/Layers/MLB_Mix.MLB_Mix" );
+        material.layerStack.blends.push_back( "/Game/Layers/MLB_Mix.MLB_Mix" );
+        material.scalars[ "Inner@L0" ] = 0.2;
+        material.scalars[ "Inner@L1" ] = 0.6;
+        material.scalars[ "Inner@L2" ] = 1.0;
+        material.textures[ "Tex@L0" ] = "/Game/T_Red.T_Red";
+        material.textures[ "Tex@L1" ] = "/Game/T_Blue.T_Blue";
+        material.textures[ "Tex@L2" ] = "/Game/T_Blue.T_Blue";
+        // ( ( L0 + L1 ) / 2 + L2 ) / 2
+        ASSERT_TRUE( EvaluateOutput( material, "Roughness", out, width ) && Near( out[ 0 ], ( ( 0.2f + 0.6f ) * 0.5f + 1.0f ) * 0.5f ) );
+        // base colour: L0 red, L1 blue, L2 blue, the static switch off (white): ( ( red + blue ) / 2 + blue ) / 2
+        ASSERT_TRUE( EvaluateOutput( material, "BaseColor", out, width ) && NearVector( out, 0.25f, 0.0f, 0.75f ) );
+        // the switch of layer 0 on: its red texture times red stays red
+        material.switches[ "Pick@L0" ] = true;
+        ASSERT_TRUE( EvaluateOutput( material, "BaseColor", out, width ) && NearVector( out, 0.25f, 0.0f, 0.75f ) );
+        material.switches[ "Pick@L1" ] = true;
+        // and the switch of layer 1: its blue texture times red is black
+        ASSERT_TRUE( EvaluateOutput( material, "BaseColor", out, width ) && NearVector( out, 0.25f, 0.0f, 0.5f ) );
+        // a global value for a parameter of a layer does not apply (the layer takes its own association only)
+        material.scalars[ "Inner" ] = 0.9;
+        material.scalars.erase( "Inner@L1" );
+        ASSERT_TRUE( EvaluateOutput( material, "Roughness", out, width ) && Near( out[ 0 ], ( ( 0.2f + 0.1f ) * 0.5f + 1.0f ) * 0.5f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: the Unreal evaluator names what the layer stack does not verify, as the lowering does" )
+    try
+    {
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        CORE::CString::StringSet names;
+
+        CUnrealResolvedMaterial unnamed;
+        AddLayerFunction( unnamed, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( unnamed, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( unnamed, "/Game/Layers/MLB_Mix.MLB_Mix", "Base", "Layer", 0.25f );
+        SetStack( unnamed, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        ASSERT_FALSE( EvaluateOutput( unnamed, "Roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "names neither the top nor the bottom layer" ) );
+
+        CUnrealResolvedMaterial connected;
+        AddLayerFunction( connected, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( connected, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( connected, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        SetStack( connected, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        AddExpression( connected.graph, 2, "MakeMaterialAttributes" );
+        Connect( connected.graph.nodes[ 1 ], "Input", 2 );
+        ASSERT_FALSE( EvaluateOutput( connected, "Roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "connected Input pin" ) );
+
+        CUnrealResolvedMaterial passed;
+        AddLayerFunction( passed, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, true, 0.7f );
+        AddLayerFunction( passed, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        AddBlendFunction( passed, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
+        SetStack( passed, "/Game/Layers/MLB_Mix.MLB_Mix" );
+        ASSERT_FALSE( EvaluateOutput( passed, "Metallic", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "passes the attribute Metallic of its input through" ) );
+        // an attribute no layer below sets is the same through either binding of the input
+        ASSERT_TRUE( EvaluateOutput( passed, "Roughness", out, width ) );
+
+        CUnrealResolvedMaterial missing;
+        AddLayerFunction( missing, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( missing, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
+        SetStack( missing, "/Game/Layers/MLB_Gone.MLB_Gone" );
+        ASSERT_FALSE( EvaluateOutput( missing, "Roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "MLB_Gone is not in the pack" ) );
+
+        CUnrealResolvedMaterial empty;
+        AddExpression( empty.graph, 1, "MaterialAttributeLayers" );
+        SetOutput( empty.graph, "MaterialAttributes", 1 );
+        ASSERT_FALSE( EvaluateOutput( empty, "Roughness", out, width, &names ) );
+        ASSERT_TRUE( Mentions( names, "material layer stack without layers" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: an instance with StaticParametersRuntime.MaterialLayers of a synthetic package gives its stack through the importer into scene.materialGraphs" )
+    try
+    {
+        const char* const names[] = { "ML_A", "ML_B" };
+        const Float32 roughs[] = { 0.2f, 0.8f };
+        CUnrealObjectPathResolver resolver;
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildStackLayerPackage( names[ i ], roughs[ i ], bytes );
+            const CORE::CString file = CORE::CString( "layerstack/" ) + names[ i ] + ".uasset";
+            ASSERT_TRUE( WriteWorkFile( file, bytes ) );
+            resolver.AddPackage( CORE::CString( "/Game/Layers/" ) + names[ i ], WorkVfsPath( file ) );
+        }
+        GUCEF::vector< UInt8 > bytes;
+        BuildStackBlendPackage( false, bytes );
+        ASSERT_TRUE( WriteWorkFile( "layerstack/MLB_Mix.uasset", bytes ) );
+        resolver.AddPackage( "/Game/Layers/MLB_Mix", WorkVfsPath( "layerstack/MLB_Mix.uasset" ) );
+        BuildLayeredMasterPackage( bytes );
+        ASSERT_TRUE( WriteWorkFile( "layerstack/M_Layered.uasset", bytes ) );
+        resolver.AddPackage( "/Game/Materials/M_Layered", WorkVfsPath( "layerstack/M_Layered.uasset" ) );
+        GUCEF::vector< bool > states;
+        states.push_back( true );
+        states.push_back( true );
+        BuildLayeredInstancePackage( states, bytes );
+        ASSERT_TRUE( WriteWorkFile( "layerstack/MI_Layered.uasset", bytes ) );
+        resolver.AddPackage( "/Game/Materials/MI_Layered", WorkVfsPath( "layerstack/MI_Layered.uasset" ) );
+
+        // the reader: the stack of the instance, the states, the functions of the pack, the parameter of layer 1
+        CUnrealResolvedMaterial resolved;
+        ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "layerstack/MI_Layered.uasset" ), resolver, resolved ) );
+        ASSERT_TRUE( 2 == resolved.layerStack.layers.size() && 1 == resolved.layerStack.blends.size() );
+        ASSERT_TRUE( "/Game/Layers/ML_A.ML_A" == resolved.layerStack.layers[ 0 ] && "/Game/Layers/ML_B.ML_B" == resolved.layerStack.layers[ 1 ] );
+        ASSERT_TRUE( "/Game/Layers/MLB_Mix.MLB_Mix" == resolved.layerStack.blends[ 0 ] );
+        ASSERT_TRUE( 2 == resolved.layerStack.visible.size() && resolved.layerStack.IsVisible( 0 ) && resolved.layerStack.IsVisible( 1 ) );
+        ASSERT_TRUE( resolved.graph.functions.end() != resolved.graph.functions.find( "/Game/Layers/ML_A.ML_A" ) );
+        ASSERT_TRUE( resolved.graph.functions.end() != resolved.graph.functions.find( "/Game/Layers/MLB_Mix.MLB_Mix" ) );
+        ASSERT_TRUE( 1 == resolved.scalars.size() && resolved.HasScalar( "Rough@L1" ) && Near( 0.6f, (Float32) resolved.scalars[ "Rough@L1" ] ) );
+
+        // both evaluators: lerp( layer 0, layer 1, 0.25 ) of the roughness
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        const Float32 expected = 0.2f + 0.25f * ( 0.6f - 0.2f );
+        ASSERT_TRUE( EvaluateOutput( resolved, "Roughness", out, width ) && Near( out[ 0 ], expected ) );
+        ASSERT_TRUE( SameOutput( resolved, "Roughness", "roughness", 0.5f, 0.5f ) );
+
+        // the importer: the graph of the scene and the values of the instance
+        CAssetScene scene;
+        scene.AddNode( "Root" );
+        CConversionReport report;
+        ASSERT_TRUE( 0 == CUnrealMaterialImporter::AddMaterialOfPath( "/Game/Materials/MI_Layered.MI_Layered", "Slot", resolver, scene, report ) );
+        ASSERT_TRUE( 1 == scene.materialGraphs.size() );
+        const CORE::CDataNode* extension = scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" );
+        const CORE::CDataNode* values = GUCEF_NULL != extension ? extension->FindChild( "parameters" ) : GUCEF_NULL;
+        CORE::CString::StringVector rough1;
+        ASSERT_TRUE( GUCEF_NULL != values && values->GetValuesOfChildByName( "Rough@L1", rough1 ) && 1 == rough1.size() && Near( 0.6f, CORE::StringToFloat( rough1[ 0 ], 0.0f ) ) );
+        CNoTextures noTextures;
+        MATERIAL::CMaterialGraphEvaluator irEvaluator( scene.materialGraphs[ 0 ], noTextures );
+        for ( const CORE::CDataNode* v = values->GetFirstChild(); GUCEF_NULL != v; v = v->GetNext() )
+        {
+            CORE::CString::StringVector list;
+            values->GetValuesOfChildByName( v->GetName(), list );
+            Float32 numbers[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            for ( size_t i=0; i<list.size() && i<4; ++i )
+                numbers[ i ] = CORE::StringToFloat( list[ i ], 0.0f );
+            irEvaluator.SetParameter( v->GetName(), numbers, (UInt32) ( list.size() < 4 ? list.size() : 4 ) );
+        }
+        MATERIAL::CMaterialGraphEvaluator::SContext context;
+        ASSERT_TRUE( irEvaluator.Evaluate( "roughness", context, out, width ) && 1 == width && Near( out[ 0 ], expected ) );
+
+        // the states of the stack: layer 1 is not part of it
+        states[ 1 ] = false;
+        BuildLayeredInstancePackage( states, bytes );
+        ASSERT_TRUE( WriteWorkFile( "layerstack/MI_Layered.uasset", bytes ) );
+        CUnrealResolvedMaterial hidden;
+        ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "layerstack/MI_Layered.uasset" ), resolver, hidden ) );
+        ASSERT_TRUE( 2 == hidden.layerStack.visible.size() && hidden.layerStack.IsVisible( 0 ) && !hidden.layerStack.IsVisible( 1 ) );
+        ASSERT_TRUE( EvaluateOutput( hidden, "Roughness", out, width ) && Near( out[ 0 ], 0.2f ) );
+        ASSERT_TRUE( SameOutput( hidden, "Roughness", "roughness", 0.5f, 0.5f ) );
+
+        // the blend with A = top: the names of its inputs decide
+        BuildStackBlendPackage( true, bytes );
+        ASSERT_TRUE( WriteWorkFile( "layerstack/MLB_Mix.uasset", bytes ) );
+        states[ 1 ] = true;
+        BuildLayeredInstancePackage( states, bytes );
+        ASSERT_TRUE( WriteWorkFile( "layerstack/MI_Layered.uasset", bytes ) );
+        CUnrealResolvedMaterial swapped;
+        ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "layerstack/MI_Layered.uasset" ), resolver, swapped ) );
+        ASSERT_TRUE( EvaluateOutput( swapped, "Roughness", out, width ) && Near( out[ 0 ], 0.6f + 0.25f * ( 0.2f - 0.6f ) ) );
+        ASSERT_TRUE( SameOutput( swapped, "Roughness", "roughness", 0.5f, 0.5f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: a curve atlas row parameter of the master takes the row of its curve in the atlas when no instance picks one" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< UInt8 > bytes;
+        BuildRowAtlasPackage( bytes );
+        ASSERT_TRUE( WriteWorkFile( "atlasrow/CA_Atlas.uasset", bytes ) );
+        resolver.AddPackage( "/Game/Curves/CA_Atlas", WorkVfsPath( "atlasrow/CA_Atlas.uasset" ) );
+        BuildAtlasMasterPackage( "C_Blue", bytes );
+        ASSERT_TRUE( WriteWorkFile( "atlasrow/M_Atlas.uasset", bytes ) );
+        resolver.AddPackage( "/Game/Materials/M_Atlas", WorkVfsPath( "atlasrow/M_Atlas.uasset" ) );
+        CUnrealResolvedMaterial resolved;
+        ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "atlasrow/M_Atlas.uasset" ), resolver, resolved ) );
+        // row 1 of 4: ( 1 + 0.5 ) / 4
+        ASSERT_TRUE( resolved.atlasRows.end() != resolved.atlasRows.find( "Row" ) && Near( 0.375f, (Float32) resolved.atlasRows[ "Row" ] ) );
+        ASSERT_TRUE( "/Game/Curves/CA_Atlas.CA_Atlas" == resolved.atlasPaths[ "Row" ] );
+
+        // a curve that is not a row of the atlas is named
+        BuildAtlasMasterPackage( "C_Gone", bytes );
+        ASSERT_TRUE( WriteWorkFile( "atlasrow/M_Atlas.uasset", bytes ) );
+        CUnrealResolvedMaterial missing;
+        CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "atlasrow/M_Atlas.uasset" ), resolver, missing );
+        ASSERT_TRUE( missing.atlasRows.empty() );
+        bool named = false;
+        for ( size_t i=0; i<missing.problems.size(); ++i )
+            named = named || missing.problems[ i ].HasSubstr( "curve atlas row of Row" ) >= 0;
+        ASSERT_TRUE( named );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: Fresnel with its normal is the engine formula; without a normal it needs the pixel normal; anisotropy and tangent of the lit default model are outputs" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        AddConstant3( g, 1, 0.0f, 0.0f, 1.0f );
+        CUnrealMaterialGraph::SNode& fresnel = AddExpression( g, 2, "Fresnel" );
+        Connect( fresnel, "Normal", 1 );
+        SetProperty( fresnel, "Exponent", 5.0f );
+        SetProperty( fresnel, "BaseReflectFraction", 0.04f );
+        SetOutput( g, "EmissiveColor", 2 );
+        AddScalar( g, 3, 0.5f );
+        SetOutput( g, "Anisotropy", 3 );
+        AddConstant3( g, 4, 1.0f, 0.0f, 0.0f );
+        SetOutput( g, "Tangent", 4 );
+
+        CUnrealMaterialLowering lowering( material );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( lowering.Lower( graph ) );
+        ASSERT_TRUE( graph.outputs.end() != graph.outputs.find( "anisotropy" ) && graph.outputs.end() != graph.outputs.find( "tangent" ) );
+        CUvTextures textures;
+        MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+        MATERIAL::CMaterialGraphEvaluator::SContext context;
+        context.cameraPosition[ 0 ] = 0.0f; context.cameraPosition[ 1 ] = 1.0f; context.cameraPosition[ 2 ] = 1.0f;
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        // 0.04 + 0.96 * ( 1 - cos 45 degrees )^5 with Exponent 5 and BaseReflectFraction 0.04
+        const Float32 facing = 0.70710678f;
+        const Float32 expected = 0.04f + 0.96f * powf( 1.0f - facing, 5.0f );
+        ASSERT_TRUE( evaluator.Evaluate( "emissive", context, out, width ) && 3 == width && NearVector( out, expected, expected, expected ) );
+        ASSERT_TRUE( evaluator.Evaluate( "anisotropy", context, out, width ) && 1 == width && Near( out[ 0 ], 0.5f ) );
+
+        // the exponent and base of the expression
+        fresnel.properties.FindChild( "Exponent" )->SetValue( 2.0f );
+        fresnel.properties.FindChild( "BaseReflectFraction" )->SetValue( 0.5f );
+        CUnrealMaterialLowering second( material );
+        MATERIAL::CMaterialGraph secondGraph;
+        ASSERT_TRUE( second.Lower( secondGraph ) );
+        MATERIAL::CMaterialGraphEvaluator secondEvaluator( secondGraph, textures );
+        const Float32 expected2 = 0.5f + 0.5f * powf( 1.0f - facing, 2.0f );
+        ASSERT_TRUE( secondEvaluator.Evaluate( "emissive", context, out, width ) && NearVector( out, expected2, expected2, expected2 ) );
+
+        // the default normal is the pixel normal
+        CUnrealResolvedMaterial pixel;
+        CUnrealMaterialGraph::SNode& pixelFresnel = AddExpression( pixel.graph, 1, "Fresnel" );
+        SetProperty( pixelFresnel, "Exponent", 5.0f );
+        SetProperty( pixelFresnel, "BaseReflectFraction", 0.04f );
+        SetOutput( pixel.graph, "EmissiveColor", 1 );
+        ASSERT_TRUE( HasUnsupportedOutput( pixel, "pixelNormalWS" ) );
+
+        // a package stores the exponent and the base only when they differ from the engine default (5.0 and 0.04): a node
+        // without them takes the default
+        CUnrealResolvedMaterial defaults;
+        CUnrealMaterialGraph::SNode& e1 = AddExpression( defaults.graph, 1, "Fresnel" );
+        AddConstant3( defaults.graph, 2, 0.0f, 0.0f, 1.0f );
+        Connect( e1, "Normal", 2 );
+        SetOutput( defaults.graph, "EmissiveColor", 1 );
+        MATERIAL::CMaterialGraph defaultsGraph;
+        CUnrealMaterialLowering defaultsLowering( defaults );
+        ASSERT_TRUE( defaultsLowering.Lower( defaultsGraph ) );
+        // the evaluator takes the term of a surface facing the camera: the base reflect fraction
+        Float32 outValue[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 outWidth = 0;
+        ASSERT_TRUE( EvaluateOutput( defaults, "EmissiveColor", outValue, outWidth ) && Near( outValue[ 0 ], 0.04f ) );
+        // the pin of the base supplies it
+        AddScalar( defaults.graph, 3, 0.25f );
+        Connect( e1, "BaseReflectFractionIn", 3 );
+        ASSERT_TRUE( EvaluateOutput( defaults, "EmissiveColor", outValue, outWidth ) && Near( outValue[ 0 ], 0.25f ) );
+        MATERIAL::CMaterialGraph pinnedGraph;
+        CUnrealMaterialLowering pinnedLowering( defaults );
+        ASSERT_TRUE( pinnedLowering.Lower( pinnedGraph ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
 
 void
 PerformUnrealMaterialLoweringTests( void )
@@ -1352,6 +2354,8 @@ PerformUnrealMaterialLoweringTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    PerformUnrealMaterialLayerStackTests();
 }
 
 /*-------------------------------------------------------------------------*/

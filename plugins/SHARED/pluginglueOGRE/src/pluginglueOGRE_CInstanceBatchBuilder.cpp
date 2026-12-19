@@ -418,6 +418,7 @@ CInstanceBatchBuilder::CInstanceBatchBuilder( void )
     , m_scene( GUCEF_NULL )
     , m_cells()
     , m_builtBatches()
+    , m_freeBatchSlots()
     , m_materialNames()
     , m_lodDitherBand( 0.0f )
     , m_batchCount( 0 )
@@ -528,7 +529,8 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             }
         }
 
-        const UInt32 batchIndex = (UInt32) m_builtBatches.size();
+        const bool reusesSlot = !m_freeBatchSlots.empty();
+        const UInt32 batchIndex = reusesSlot ? m_freeBatchSlots.back() : (UInt32) m_builtBatches.size();
         CInstanceCellPartition::TCellMap cells;
         CInstanceCellPartition::SortIntoCells( batch, m_cellSize, cells );
         GUCEF::vector< Float32 > rows;
@@ -586,7 +588,13 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             for ( UInt32 i=0; i<12; ++i )
                 built.rows.push_back( entities[ e ].rows[ i ] );
         }
-        m_builtBatches.push_back( built );
+        if ( reusesSlot )
+        {
+            m_builtBatches[ batchIndex ] = built;
+            m_freeBatchSlots.pop_back();
+        }
+        else
+            m_builtBatches.push_back( built );
         ++m_batchCount;
         m_instanceCount += instanceCount;
         return true;
@@ -750,11 +758,55 @@ CInstanceBatchBuilder::Clear( void )
     }
     m_cells.clear();
     m_builtBatches.clear();
+    m_freeBatchSlots.clear();
     m_materialNames.clear();
     m_scene = GUCEF_NULL;
     m_batchCount = 0;
     m_instanceCount = 0;
     m_objectCount = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstanceBatchBuilder::ReleaseBatch( UInt32 batchIndex )
+{GUCEF_TRACE;
+
+    if ( batchIndex >= m_builtBatches.size() || GUCEF_NULL == m_builtBatches[ batchIndex ].parent )
+        return false;
+
+    const bool isSceneAlive = GUCEF_NULL != m_scene && GUCEF_NULL != Ogre::Root::getSingletonPtr();
+    UInt32 released = 0;
+    size_t kept = 0;
+    for ( size_t c=0; c<m_cells.size(); ++c )
+    {
+        SCell& cell = m_cells[ c ];
+        if ( cell.batch != batchIndex )
+        {
+            if ( kept != c )
+                m_cells[ kept ] = cell;
+            ++kept;
+            continue;
+        }
+        if ( isSceneAlive )
+        {
+            for ( size_t o=0; o<cell.objects.size(); ++o )
+            {
+                cell.node->detachObject( cell.objects[ o ] );
+                delete cell.objects[ o ];
+            }
+            m_scene->destroySceneNode( cell.node );
+        }
+        released += (UInt32) cell.objects.size();
+    }
+    m_cells.resize( kept );
+
+    m_instanceCount -= m_builtBatches[ batchIndex ].batch.GetInstanceCount();
+    m_objectCount -= released;
+    --m_batchCount;
+    m_builtBatches[ batchIndex ] = SBuiltBatch();
+    m_freeBatchSlots.push_back( batchIndex );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -808,7 +860,7 @@ bool
 CInstanceBatchBuilder::GetBuiltBatch( UInt32 batchIndex, Ogre::SceneNode*& parent, const CInstanceBatchFile::SBatch*& batch ) const
 {GUCEF_TRACE;
 
-    if ( batchIndex >= m_builtBatches.size() )
+    if ( batchIndex >= m_builtBatches.size() || GUCEF_NULL == m_builtBatches[ batchIndex ].parent )
         return false;
     parent = m_builtBatches[ batchIndex ].parent;
     batch = &m_builtBatches[ batchIndex ].batch;
@@ -878,7 +930,7 @@ CInstanceBatchBuilder::FindBuiltBatch( const CORE::CString& name ) const
 
     for ( size_t b=0; b<m_builtBatches.size(); ++b )
     {
-        if ( m_builtBatches[ b ].batch.name == name )
+        if ( GUCEF_NULL != m_builtBatches[ b ].parent && m_builtBatches[ b ].batch.name == name )
             return (Int32) b;
     }
     return -1;

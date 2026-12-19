@@ -46,13 +46,19 @@
 #include "TestCookerParticles.h"
 #include "TestCookerAudio.h"
 #include "TestCookFoliage.h"
+#include "TestCookRuntimeVirtualTexture.h"
 #include "TestCookDataObject.h"
 #include "TestCookLevel.h"
 #include "TestCookerTerrain.h"
 #include "TestCookExpansion.h"
 #include "TestCookSequence.h"
 #include "TestCookLook.h"
+#include "TestCookBakedLighting.h"
 #include "TestCookLightProfile.h"
+#include "TestCookRigLogic.h"
+#include "TestCookLodAuto.h"
+#include "TestCookImpostorBaker.h"
+#include "TestCookImpostorCook.h"
 #include "TestCookMaterialGraph.h"
 
 /*-------------------------------------------------------------------------//
@@ -115,13 +121,20 @@ GUCEF_OSMAIN_BEGIN
             PerformCookerParticlesTests();
             PerformCookerAudioTests();
             PerformCookFoliageTests();
+            PerformCookRuntimeVirtualTextureTests();
             PerformCookDataObjectTests();
             PerformCookLevelTests();
             PerformCookerTerrainTests();
             PerformCookExpansionTests();
             PerformCookSequenceTests();
             PerformCookLookTests();
+            PerformCookBakedLightingTests();
             PerformCookLightProfileTests();
+            PerformCookRigLogicTests();
+            PerformCookLodAutoTests();
+            PerformCookImpostorBakerTests();
+            PerformCookImpostorCookTests();
+            PerformCookLodFadeTests();
             PerformCookMaterialGraphTests();
             PerformCookerPipelineTests();
         }

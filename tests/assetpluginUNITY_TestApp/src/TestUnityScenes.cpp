@@ -27,6 +27,8 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include <math.h>
+
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetConverterLib_CAssetAnimationGraphExporter.h"
@@ -159,6 +161,117 @@ WriteAnimatorPackage( void )
     project.AddText( "Assets/Hero.prefab", GuidHero, hero, MakeMeta( GuidHero, "PrefabImporter:\n  userData: \n" ) );
     project.AddText( "Assets/Controllers/Hero Controller.controller", GuidController, controller, MakeMeta( GuidController, "NativeFormatImporter:\n  userData: \n" ) );
     return project.WritePackage( WorkDiskPath( AnimatorPackagePath ) );
+}
+
+const char* const GuidGale = "c0000000000000000000000000000031";
+const char* const GuidBreeze = "c0000000000000000000000000000032";
+const char* const GuidTinted = "c0000000000000000000000000000041";
+const char* const GuidTintGraph = "c0000000000000000000000000000042";
+const char* const GuidTintedMaterial = "c0000000000000000000000000000043";
+const char* const GuidTintedProp = "c0000000000000000000000000000044";
+const char* const WindPackagePath = "scenes/wind.unitypackage";
+const char* const GraphPackagePath = "scenes/tinted.unitypackage";
+
+/** A prefab with one GameObject, its Transform and one more component */
+TText
+MakeOneComponentPrefab( const char* name, const char* componentText )
+{
+    TText text = YamlHeader;
+    text += "--- !u!1 &100\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 400}\n  - component: {fileID: 500}\n"
+            "  m_Layer: 0\n  m_Name: " + TText( name ) + "\n  m_IsActive: 1\n";
+    text += "--- !u!4 &400\nTransform:\n  m_GameObject: {fileID: 100}\n  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n"
+            "  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_Children: []\n  m_Father: {fileID: 0}\n";
+    return text + componentText;
+}
+
+bool
+WriteWindPackage( void )
+{
+    CTestUnityProject project;
+    project.AddFolder( "Assets", "c0000000000000000000000000000010" );
+    project.AddText( "Assets/Gale.prefab", GuidGale,
+                     MakeOneComponentPrefab( "Gale", "--- !u!182 &500\nWindZone:\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_Mode: 1\n  m_Radius: 30\n  m_WindMain: 2\n"
+                                                     "  m_WindTurbulence: 0.5\n  m_WindPulseMagnitude: 0.25\n  m_WindPulseFrequency: 0.2\n" ),
+                     MakeMeta( GuidGale, "PrefabImporter:\n  userData: \n" ) );
+    project.AddText( "Assets/Breeze.prefab", GuidBreeze,
+                     MakeOneComponentPrefab( "Breeze", "--- !u!182 &500\nWindZone:\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_Mode: 0\n  m_Radius: 20\n  m_WindMain: 1\n"
+                                                       "  m_WindTurbulence: 0\n  m_WindPulseMagnitude: 2\n  m_WindPulseFrequency: 0.01\n" ),
+                     MakeMeta( GuidBreeze, "PrefabImporter:\n  userData: \n" ) );
+    return project.WritePackage( WorkDiskPath( WindPackagePath ) );
+}
+
+/**
+ *  A prefab with a MeshRenderer whose material uses a shader graph: the graph is a colour property "_Tint" as the base colour, with the properties of the
+ *  structure of the files of Unity (property object, property node, block nodes, slots, edge, URP target); the material gives the colour of the property
+ */
+bool
+WriteGraphPackage( const char* packagePath = GraphPackagePath, UInt32 variant = 0 )
+{
+    TText graph =
+        "{\n \"m_SGVersion\": 3,\n \"m_Type\": \"UnityEditor.ShaderGraph.GraphData\",\n \"m_ObjectId\": \"root\",\n \"m_Properties\": [ { \"m_Id\": \"pc\" } ],\n"
+        " \"m_Edges\": [ { \"m_OutputSlot\": { \"m_Node\": { \"m_Id\": \"npc\" }, \"m_SlotId\": 0 }, \"m_InputSlot\": { \"m_Node\": { \"m_Id\": \"bbc\" }, \"m_SlotId\": 0 } } ],\n"
+        " \"m_VertexContext\": { \"m_Blocks\": [] },\n \"m_FragmentContext\": { \"m_Blocks\": [ { \"m_Id\": \"bbc\" }, { \"m_Id\": \"bsm\" } ] },\n \"m_ActiveTargets\": [ { \"m_Id\": \"target\" } ]\n}\n\n"
+        "{ \"m_SGVersion\": 3, \"m_Type\": \"UnityEditor.ShaderGraph.Internal.ColorShaderProperty\", \"m_ObjectId\": \"pc\", \"m_Guid\": { \"m_GuidSerialized\": \"g1\" }, \"m_Name\": \"Tint\","
+        " \"m_DefaultReferenceName\": \"_Tint\", \"m_OverrideReferenceName\": \"\", \"m_GeneratePropertyBlock\": true, \"m_Value\": { \"r\": 1.0, \"g\": 1.0, \"b\": 1.0, \"a\": 1.0 } }\n\n"
+        "{ \"m_SGVersion\": 0, \"m_Type\": \"UnityEditor.ShaderGraph.PropertyNode\", \"m_ObjectId\": \"npc\", \"m_Name\": \"Property\", \"m_Slots\": [ { \"m_Id\": \"npcO\" } ], \"m_Property\": { \"m_Id\": \"pc\" } }\n\n"
+        "{ \"m_SGVersion\": 0, \"m_Type\": \"UnityEditor.ShaderGraph.Vector4MaterialSlot\", \"m_ObjectId\": \"npcO\", \"m_Id\": 0, \"m_DisplayName\": \"Tint\", \"m_SlotType\": 1, \"m_ShaderOutputName\": \"Out\","
+        " \"m_Value\": { \"x\": 0.0, \"y\": 0.0, \"z\": 0.0, \"w\": 0.0 } }\n\n"
+        "{ \"m_SGVersion\": 0, \"m_Type\": \"UnityEditor.ShaderGraph.BlockNode\", \"m_ObjectId\": \"bbc\", \"m_Name\": \"SurfaceDescription.BaseColor\", \"m_Slots\": [ { \"m_Id\": \"sbc\" } ],"
+        " \"m_SerializedDescriptor\": \"SurfaceDescription.BaseColor\" }\n\n"
+        "{ \"m_SGVersion\": 0, \"m_Type\": \"UnityEditor.ShaderGraph.ColorRGBMaterialSlot\", \"m_ObjectId\": \"sbc\", \"m_Id\": 0, \"m_DisplayName\": \"Base Color\", \"m_SlotType\": 0, \"m_ShaderOutputName\": \"BaseColor\","
+        " \"m_Value\": { \"x\": 0.5, \"y\": 0.5, \"z\": 0.5 } }\n\n"
+        "{ \"m_SGVersion\": 0, \"m_Type\": \"UnityEditor.ShaderGraph.BlockNode\", \"m_ObjectId\": \"bsm\", \"m_Name\": \"SurfaceDescription.Smoothness\", \"m_Slots\": [ { \"m_Id\": \"ssm\" } ],"
+        " \"m_SerializedDescriptor\": \"SurfaceDescription.Smoothness\" }\n\n"
+        "{ \"m_SGVersion\": 0, \"m_Type\": \"UnityEditor.ShaderGraph.Vector1MaterialSlot\", \"m_ObjectId\": \"ssm\", \"m_Id\": 0, \"m_DisplayName\": \"Smoothness\", \"m_SlotType\": 0, \"m_ShaderOutputName\": \"Smoothness\", \"m_Value\": 0.25 }\n\n"
+        "{ \"m_SGVersion\": 1, \"m_Type\": \"UnityEditor.Rendering.Universal.ShaderGraph.UniversalTarget\", \"m_ObjectId\": \"target\", \"m_Datas\": [], \"m_ActiveSubTarget\": { \"m_Id\": \"sub\" },"
+        " \"m_SurfaceType\": 0, \"m_AlphaMode\": 0, \"m_RenderFace\": 2, \"m_AlphaClip\": false }\n\n"
+        "{ \"m_SGVersion\": 2, \"m_Type\": \"UnityEditor.Rendering.Universal.ShaderGraph.UniversalLitSubTarget\", \"m_ObjectId\": \"sub\", \"m_WorkflowMode\": 1, \"m_NormalDropOffSpace\": 0 }\n";
+    if ( variant > 0 )
+    {
+        // a second target, the Built-in one, that renders both faces: the graph has the targets of two pipelines that differ
+        graph = graph.ReplaceSubstr( "\"m_ActiveTargets\": [ { \"m_Id\": \"target\" } ]", "\"m_ActiveTargets\": [ { \"m_Id\": \"target\" }, { \"m_Id\": \"target2\" } ]" );
+        graph += "\n{ \"m_SGVersion\": 1, \"m_Type\": \"UnityEditor.Rendering.BuiltIn.ShaderGraph.BuiltInTarget\", \"m_ObjectId\": \"target2\", \"m_ActiveSubTarget\": { \"m_Id\": \"sub2\" },"
+                 " \"m_SurfaceType\": 0, \"m_AlphaMode\": 0, \"m_RenderFace\": 0, \"m_AlphaClip\": false }\n\n"
+                 "{ \"m_SGVersion\": 2, \"m_Type\": \"UnityEditor.Rendering.BuiltIn.ShaderGraph.BuiltInLitSubTarget\", \"m_ObjectId\": \"sub2\", \"m_WorkflowMode\": 1, \"m_NormalDropOffSpace\": 0 }\n";
+    }
+    const TText material = YamlHeader + TText( "--- !u!21 &2100000\nMaterial:\n  serializedVersion: 6\n  m_ObjectHideFlags: 0\n  m_Name: Tinted\n  m_Shader: {fileID: -6465566751694194690, guid: " ) + GuidTintGraph +
+                           ", type: 3}\n  m_ShaderKeywords: \n  m_LightmapFlags: 4\n  m_CustomRenderQueue: -1\n  m_SavedProperties:\n    serializedVersion: 3\n    m_TexEnvs: []\n    m_Floats: []\n"
+                           "    m_Colors:\n    - _Tint: {r: 0.2, g: 0.4, b: 0.6, a: 1}\n";
+    TText prop = YamlHeader;
+    prop += "--- !u!1 &100\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 400}\n  - component: {fileID: 3300}\n  - component: {fileID: 2300}\n"
+            "  m_Layer: 0\n  m_Name: Prop\n  m_IsActive: 1\n";
+    prop += "--- !u!4 &400\nTransform:\n  m_GameObject: {fileID: 100}\n  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n"
+            "  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_Children: []\n  m_Father: {fileID: 0}\n";
+    prop += "--- !u!33 &3300\nMeshFilter:\n  m_GameObject: {fileID: 100}\n  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}\n";
+    prop += "--- !u!23 &2300\nMeshRenderer:\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_Materials:\n  - {fileID: 2100000, guid: " + TText( GuidTintedMaterial ) + ", type: 2}\n";
+    CTestUnityProject project;
+    project.AddFolder( "Assets", "c0000000000000000000000000000010" );
+    project.AddText( "Assets/Shaders/Tint.shadergraph", GuidTintGraph, graph,
+                     MakeMeta( GuidTintGraph, "ScriptedImporter:\n  internalIDToNameTable: []\n  externalObjects: {}\n  serializedVersion: 2\n  userData: \n"
+                                              "  script: {fileID: 11500000, guid: 625f186215c104763be7675aa2d941aa, type: 3}\n" ) );
+    project.AddText( "Assets/Materials/Tinted.mat", GuidTintedMaterial, material, MakeMeta( GuidTintedMaterial, "NativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 2100000\n  userData: \n" ) );
+    project.AddText( "Assets/Prop.prefab", GuidTintedProp, prop, MakeMeta( GuidTintedProp, "PrefabImporter:\n  userData: \n" ) );
+    const char* const guidUrpAsset = "c0000000000000000000000000000021";
+    if ( 1 == variant )
+    {
+        project.AddText( "Assets/Pipeline/Urp.asset", guidUrpAsset,
+                         YamlHeader + TText( "--- !u!114 &11400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_Name: Urp\n  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset\n  m_RendererDataList:\n  - {fileID: 0}\n" ),
+                         MakeMeta( guidUrpAsset, "NativeFormatImporter:\n  mainObjectFileID: 11400000\n  userData: \n" ) );
+        project.AddText( "ProjectSettings/GraphicsSettings.asset", "c0000000000000000000000000000022",
+                         YamlHeader + TText( "--- !u!30 &1\nGraphicsSettings:\n  m_ObjectHideFlags: 0\n  m_CustomRenderPipeline: {fileID: 11400000, guid: " ) + guidUrpAsset + ", type: 2}\n",
+                         MakeMeta( "c0000000000000000000000000000022", "NativeFormatImporter:\n  userData: \n" ) );
+    }
+    else
+    if ( 2 == variant )
+        project.AddText( "ProjectSettings/GraphicsSettings.asset", "c0000000000000000000000000000022",
+                         YamlHeader + TText( "--- !u!30 &1\nGraphicsSettings:\n  m_ObjectHideFlags: 0\n  m_CustomRenderPipeline: {fileID: 0}\n" ),
+                         MakeMeta( "c0000000000000000000000000000022", "NativeFormatImporter:\n  userData: \n" ) );
+    else
+    if ( 3 == variant )
+        project.AddText( "Packages/manifest.json", "c0000000000000000000000000000023",
+                         "{\n  \"dependencies\": {\n    \"com.unity.render-pipelines.high-definition\": \"14.0.8\",\n    \"com.unity.textmeshpro\": \"3.0.6\"\n  }\n}\n",
+                         MakeMeta( "c0000000000000000000000000000023", "TextScriptImporter:\n  userData: \n" ) );
+    return project.WritePackage( WorkDiskPath( packagePath ) );
 }
 
 bool
@@ -481,6 +594,136 @@ PerformUnitySceneTests( void )
             if ( scene.references[ r ].target.EndsWith( "Hero Controller.controller" ) )
                 dependsOnController = true;
         ASSERT_TRUE( dependsOnController );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Prefab WindZone: the zone is a wind source of the scene with the strength of the main wind, the gusts of the pulse, the radius of a spherical zone; the turbulence is named as skipped" )
+    try
+    {
+        ASSERT_TRUE( WriteWindPackage() );
+        CAssetPackContext context;
+        ASSERT_TRUE( OpenPack( context, "/work/scenes/wind.unitypackage", "prefabwind" ) );
+        CUnityImporter importer;
+        ASSERT_TRUE( importer.IndexPack( context ) );
+        CAssetScene gale;
+        CConversionReport galeReport;
+        ASSERT_TRUE( ImportScene( context, importer, "Assets/Gale.prefab", gale, galeReport ) );
+        const CORE::CDataNode* sources = gale.extras.FindChild( "wind" );
+        ASSERT_TRUE( GUCEF_NULL != sources && 1 == sources->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != sources && 1 == sources->GetNrOfDirectChildNodes() )
+        {
+            const CORE::CDataNode* source = sources->GetFirstChild();
+            ASSERT_TRUE( gale.FindNode( "Gale" ) == source->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 ) );
+            ASSERT_TRUE( 2.0f == source->GetAttributeValueOrChildValueByName( "strength" ).AsFloat32( 0.0f ) );
+            ASSERT_TRUE( 0.2f == source->GetAttributeValueOrChildValueByName( "speed" ).AsFloat32( 0.0f ) );
+            ASSERT_TRUE( 0.75f == source->GetAttributeValueOrChildValueByName( "minGust" ).AsFloat32( 0.0f ) && 1.25f == source->GetAttributeValueOrChildValueByName( "maxGust" ).AsFloat32( 0.0f ) );
+            ASSERT_TRUE( 30.0f == source->GetAttributeValueOrChildValueByName( "radius" ).AsFloat32( 0.0f ) && source->GetAttributeValueOrChildValueByName( "pointWind" ).AsBool( false, true ) );
+            ASSERT_TRUE( 0.5f == source->GetAttributeValueOrChildValueByName( "turbulence" ).AsFloat32( 0.0f ) );
+        }
+        ASSERT_TRUE( FirstMessage( galeReport, REPORTITEM_SKIPPED, "turbulence" ).IsNULLOrEmpty() == false );
+        // a directional zone without turbulence: radius 0, no point wind, a pulse magnitude above 1 gives no negative gust
+        CAssetScene breeze;
+        CConversionReport breezeReport;
+        ASSERT_TRUE( ImportScene( context, importer, "Assets/Breeze.prefab", breeze, breezeReport ) );
+        const CORE::CDataNode* breezeSources = breeze.extras.FindChild( "wind" );
+        ASSERT_TRUE( GUCEF_NULL != breezeSources && 1 == breezeSources->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != breezeSources && 1 == breezeSources->GetNrOfDirectChildNodes() )
+        {
+            const CORE::CDataNode* source = breezeSources->GetFirstChild();
+            ASSERT_TRUE( 0.0f == source->GetAttributeValueOrChildValueByName( "radius" ).AsFloat32( 1.0f ) && !source->GetAttributeValueOrChildValueByName( "pointWind" ).AsBool( true, true ) );
+            ASSERT_TRUE( 0.0f == source->GetAttributeValueOrChildValueByName( "minGust" ).AsFloat32( 1.0f ) && 3.0f == source->GetAttributeValueOrChildValueByName( "maxGust" ).AsFloat32( 0.0f ) );
+        }
+        ASSERT_TRUE( FirstMessage( breezeReport, REPORTITEM_SKIPPED, "turbulence" ).IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Shader Graph material: a .mat that uses a .shadergraph of the project is lowered through the importer to a material graph of the scene with the colour of the material as its parameter" )
+    try
+    {
+        ASSERT_TRUE( WriteGraphPackage() );
+        CAssetPackContext context;
+        ASSERT_TRUE( OpenPack( context, "/work/scenes/tinted.unitypackage", "shadergraphmaterial" ) );
+        CUnityImporter importer;
+        ASSERT_TRUE( importer.IndexPack( context ) );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportScene( context, importer, "Assets/Prop.prefab", scene, report ) );
+        ASSERT_TRUE( 1 == scene.materialGraphs.size() );
+        ASSERT_TRUE( FirstMessage( report, REPORTITEM_INFO, "is lowered to the material graph" ).IsNULLOrEmpty() == false );
+        ASSERT_TRUE( FirstMessage( report, REPORTITEM_WARNING, "is not lowered" ).IsNULLOrEmpty() );
+        const CORE::CDataNode* extension = GUCEF_NULL;
+        for ( size_t m=0; m<scene.materials.size() && GUCEF_NULL == extension; ++m )
+            extension = scene.materials[ m ].extensions.FindChild( "GUCEF_material_graph" );
+        ASSERT_TRUE( GUCEF_NULL != extension );
+        if ( GUCEF_NULL != extension && 1 == scene.materialGraphs.size() )
+        {
+            ASSERT_TRUE( scene.materialGraphs[ 0 ].outputs.end() != scene.materialGraphs[ 0 ].outputs.find( "baseColor" ) && scene.materialGraphs[ 0 ].outputs.end() != scene.materialGraphs[ 0 ].outputs.find( "roughness" ) );
+            ASSERT_TRUE( CORE::CString( "unity" ) == scene.materialGraphs[ 0 ].source );
+            const CORE::CDataNode* parameters = extension->FindChild( "parameters" );
+            ASSERT_TRUE( GUCEF_NULL != parameters );
+            CORE::CDataNode::TVariantVector values;
+            ASSERT_TRUE( GUCEF_NULL != parameters && parameters->GetValuesOfChildByName( "_Tint", values ) && 4 == values.size() );
+            if ( 4 == values.size() )
+            {
+                // the colour of the material is sRGB, the parameter is linear
+                ASSERT_TRUE( fabsf( CUnityMaterialReader::SrgbToLinear( 0.2f ) - values[ 0 ].AsFloat32() ) < 1.0e-5f && fabsf( CUnityMaterialReader::SrgbToLinear( 0.6f ) - values[ 2 ].AsFloat32() ) < 1.0e-5f );
+                ASSERT_TRUE( fabsf( 1.0f - values[ 3 ].AsFloat32() ) < 1.0e-5f );
+            }
+            ASSERT_TRUE( GUCEF_NULL != extension->FindChild( "textureBindings" ) );
+            CORE::CString problem;
+            ASSERT_TRUE( scene.materialGraphs[ 0 ].Validate( problem ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Render pipeline: the pipeline asset of the project settings, none in the settings, the packages of the manifest and nothing at all decide which target of a graph with the targets of two pipelines runs" )
+    try
+    {
+        // variant: the pack content, then whether the graph is lowered, whether the surface is double sided and the part of the refusal
+        const struct { UInt32 variant; bool lowered; bool twoSided; const char* refusal; const char* pipeline; } cases[] =
+        {
+            { 1, true, false, "", "urp" },          // GraphicsSettings.asset names a URP asset: the Universal target (front faces) runs
+            { 2, true, true, "", "builtin" },       // GraphicsSettings.asset without a pipeline: the Built-in target (both faces) runs
+            { 3, false, false, "has no target in the graph", "hdrp" },     // the manifest has HDRP: the graph has no HD target
+            { 4, false, false, "differ in", "" }    // nothing tells: the targets differ and are refused
+        };
+        for ( UInt32 c=0; c<sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
+        {
+            const CORE::CString packagePath = CORE::CString( "scenes/pipeline" ) + CORE::UInt32ToString( cases[ c ].variant ) + ".unitypackage";
+            ASSERT_TRUE( WriteGraphPackage( packagePath.C_String(), cases[ c ].variant ) );
+            CAssetPackContext context;
+            ASSERT_TRUE( OpenPack( context, "/work/" + packagePath, CORE::CString( "pipeline" ) + CORE::UInt32ToString( cases[ c ].variant ) ) );
+            CUnityImporter importer;
+            ASSERT_TRUE( importer.IndexPack( context ) );
+            CAssetScene scene;
+            CConversionReport report;
+            ASSERT_TRUE( ImportScene( context, importer, "Assets/Prop.prefab", scene, report ) );
+            if ( cases[ c ].lowered )
+            {
+                ASSERT_TRUE( 1 == scene.materialGraphs.size() );
+                if ( 1 == scene.materialGraphs.size() )
+                    ASSERT_TRUE( cases[ c ].twoSided == scene.materialGraphs[ 0 ].twoSided );
+            }
+            else
+            {
+                ASSERT_TRUE( scene.materialGraphs.empty() );
+                ASSERT_TRUE( FirstMessage( report, REPORTITEM_WARNING, cases[ c ].refusal ).IsNULLOrEmpty() == false );
+            }
+            if ( 0 != cases[ c ].pipeline[ 0 ] )
+                ASSERT_TRUE( FirstMessage( report, REPORTITEM_INFO, CORE::CString( "the render pipeline of the project is " ) + cases[ c ].pipeline ).IsNULLOrEmpty() == false );
+        }
     }
     catch ( ... )
     {

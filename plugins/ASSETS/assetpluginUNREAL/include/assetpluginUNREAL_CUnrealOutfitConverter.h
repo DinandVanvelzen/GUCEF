@@ -77,6 +77,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealOutfitConverter
     public:
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+    typedef GUCEF::vector< Float32 > TFloatVector;
+
+    class CResizeField;
 
     /** The largest distance, in centimetres, between a render vertex and the simulation vertex that renders it directly */
     static const Float32 DirectMappingTolerance;
@@ -108,6 +111,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealOutfitConverter
      *  @param assembly the assembly that put the garment on a body, null for a garment on its own skeleton: when it moved
      *         the render vertices into the shared bind pose, the simulation vertices move the same way
      *  @param clothIndex receives the index of the cloth in the scene, -1 when the LOD has no simulation mesh
+     *  @param resize the resizing of the outfit to the body of the character, null for none: the render and simulation vertices
+     *         are moved by it before they are mapped onto each other (the garment of the scene was made with the same field)
      *  @return false, with the reason in the report, when the simulation data is inconsistent or cannot be mapped
      */
     static bool AddCloth( const CUnrealChaosClothReader& outfit                        ,
@@ -119,9 +124,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealOutfitConverter
                           const CUnrealCharacterAssembler::SResult* assembly           ,
                           ASSETCONVERTER::CAssetScene& scene                           ,
                           ASSETCONVERTER::CConversionReport& report                    ,
-                          Int32& clothIndex                                            );
-
-    typedef GUCEF::vector< Float32 > TFloatVector;
+                          Int32& clothIndex                                            ,
+                          const CResizeField* resize = GUCEF_NULL                      );
 
     /** The group of the body parts in the outfit collection: per part the RBF that fits the outfit to another body */
     static const char* BodyPartGroupName;
@@ -133,10 +137,54 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealOutfitConverter
     static UInt32 GetBodyPartCount( const CUnrealManagedArrayCollection& outfitCollection );
 
     /**
-     *  Moves positions from the body the outfit was made on to another body with the RBF of a body part. The N samples
-     *  s_i are vertices of the body (by index); their displacement d_i = target( index_i ) - s_i gives the coefficients
-     *  c = W x [ d; 0 0 0 0 ] with W the (N+4)x(N+4) inverse of the interpolation matrix of the part, and a position v
-     *  moves by sum_i c_i phi( |v - s_i| ) + c_N + c_N+1 x + c_N+2 y + c_N+3 z.
+     *  The displacement field of the resizing RBF of a body part, for one target body. The N samples s_i are vertices of
+     *  the body the outfit was made on (by index); their displacement d_i = target( index_i ) - s_i gives the coefficients
+     *  c = W x [ d; 0 0 0 0 ] with W the (N+4)x(N+4) inverse of the interpolation matrix of the part. A position v moves by
+     *  sum_i c_i phi( |v - s_i| ) + c_N + c_N+1 x + c_N+2 y + c_N+3 z.
+     */
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CResizeField
+    {
+        public:
+
+        CResizeField( void );
+
+        /**
+         *  @param targetBodyPositions x, y, z per vertex of the target body, in the frame of the outfit
+         *  @return false with the reason in 'error' when the part is inconsistent or the target body has another topology
+         */
+        bool Prepare( const CUnrealManagedArrayCollection& outfitCollection, UInt32 bodyPart, const TFloatVector& targetBodyPositions, CORE::CString& error );
+
+        /** The largest distance, in centimetres, that a sample moves: 0 when the target body is the body the outfit was made on */
+        Float64 GetLargestSampleDisplacement( void ) const;
+
+        /** The number of samples of the part */
+        UInt32 GetSampleCount( void ) const;
+
+        /** The displacement of a position; 'jacobian' (row major 3x3, null for none) receives the derivative of the displacement by the position */
+        void Evaluate( const Float64* position, Float64* move, Float64* jacobian ) const;
+
+        /** Moves one vertex in place: its position, and when given its normal (inverse transpose of the deformation gradient) and its two tangents (the gradient itself), each back to unit length */
+        void MoveVertex( Float32* position, Float32* normal, Float32* tangentU, Float32* tangentV ) const;
+
+        /** Moves x, y, z triples in place */
+        void MovePositions( TFloatVector& positions ) const;
+
+        /**
+         *  Moves positions in place and turns their normals (inverse transpose of the deformation gradient) and tangents (the
+         *  gradient itself) with them, each back to unit length. A direction array is empty or has the size of the positions.
+         */
+        void MoveVertices( TFloatVector& positions, TFloatVector& normals, TFloatVector& tangents ) const;
+
+        private:
+
+        UInt32 m_samples;
+        GUCEF::vector< Float64 > m_rest;            /**< x, y, z per sample */
+        GUCEF::vector< Float64 > m_coefficients;    /**< x, y, z per sample, then the 4 affine rows */
+        Float64 m_largest;
+    };
+
+    /**
+     *  Moves positions from the body the outfit was made on to another body with the RBF of a body part (CResizeField).
      *  @param targetBodyPositions x, y, z per vertex of the target body, in the frame of the outfit
      *  @param positions x, y, z per position, in the frame of the outfit; moved in place
      *  @return false with the reason in 'error' when the part is inconsistent or the target body has another topology

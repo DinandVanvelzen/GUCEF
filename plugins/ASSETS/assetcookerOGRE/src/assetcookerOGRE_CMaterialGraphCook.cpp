@@ -403,7 +403,40 @@ CMaterialGraphCook::WriteDocument( const CORE::CString& stem, const CORE::CStrin
 /*-------------------------------------------------------------------------*/
 
 bool
+CMaterialGraphCook::IsTerrainLayer( const ASSETCONVERTER::CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* extension = material.extensions.FindChild( ExtensionName );
+    return GUCEF_NULL != extension && extension->GetAttributeValueOrChildValueByName( "terrainLayer" ).AsBool( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CMaterialGraphCook::Cook( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, SCookedGraph& cooked )
+{GUCEF_TRACE;
+
+    if ( IsTerrainLayer( material ) )
+    {
+        cooked = SCookedGraph();
+        return false;
+    }
+    return CookGraph( materialName, material, false, cooked );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphCook::CookTerrainLayer( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, SCookedGraph& cooked )
+{GUCEF_TRACE;
+
+    return CookGraph( materialName, material, true, cooked );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphCook::CookGraph( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, bool isTerrainLayer, SCookedGraph& cooked )
 {GUCEF_TRACE;
 
     cooked = SCookedGraph();
@@ -435,6 +468,19 @@ CMaterialGraphCook::Cook( const CORE::CString& materialName, const ASSETCONVERTE
             hasSurfaceOutput = true;
     }
     CORE::CString text;
+    if ( isTerrainLayer )
+    {
+        // the pixel stage of a terrain layer: the compiler of the terrain surface checks its own rules (outputs, inputs, shading model, blend)
+        UInt32 inputMask = 0;
+        CORE::CString::StringSet needed;
+        if ( !TCompiler::GetTerrainLayerNeeds( graph, inputMask, needed, problem ) )
+        {
+            m_report.AddApproximation( SourceName, materialName, "the material graph of the terrain layer is not applied, the layer keeps its pictures: " + problem );
+            return false;
+        }
+        cooked.hasPixelStage = true;
+        hasVertexOutput = false;
+    }
     if ( hasVertexOutput )
     {
         if ( TCompiler::CompileToText( graph, MATERIAL::CMaterialGraph::STAGE_VERTEX, text, problem ) )
@@ -442,7 +488,7 @@ CMaterialGraphCook::Cook( const CORE::CString& materialName, const ASSETCONVERTE
         else
             m_report.AddApproximation( SourceName, materialName, "the vertex outputs of the material graph are not applied: " + problem );
     }
-    if ( hasSurfaceOutput )
+    if ( hasSurfaceOutput && !isTerrainLayer )
     {
         if ( TCompiler::CompileToText( graph, MATERIAL::CMaterialGraph::STAGE_PIXEL, text, problem ) )
             cooked.hasPixelStage = true;
@@ -469,11 +515,15 @@ CMaterialGraphCook::Cook( const CORE::CString& materialName, const ASSETCONVERTE
     cooked.blend = graph.blend.IsNULLOrEmpty() ? CORE::CString( "opaque" ) : graph.blend;
     cooked.isTwoSided = graph.twoSided;
     cooked.opacityMaskClip = graph.opacityMaskClip;
-    cooked.windDisableDistance = GetWindDisableDistance( material, *extension );
-    cooked.isLodDithered = extension->GetAttributeValueOrChildValueByName( "ditheredLodTransition" ).AsBool( false );
+    if ( !isTerrainLayer )
+    {
+        cooked.windDisableDistance = GetWindDisableDistance( material, *extension );
+        cooked.isLodDithered = extension->GetAttributeValueOrChildValueByName( "ditheredLodTransition" ).AsBool( false );
+    }
 
     CookTextures( materialName, *extension, graph, cooked );
-    ReadParameters( materialName, *extension, graph, cooked );
+    if ( !isTerrainLayer )
+        ReadParameters( materialName, *extension, graph, cooked );
     CookCollections( materialName, graph, cooked );
 
     CORE::CString::StringVector references = cooked.files;

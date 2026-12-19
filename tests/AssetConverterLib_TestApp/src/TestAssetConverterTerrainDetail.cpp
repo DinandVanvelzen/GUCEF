@@ -188,6 +188,7 @@ PerformAssetConverterTerrainDetailTests( void )
         terrain.rows = 5;
         terrain.heightFile = "work/terrain/plain.r16";
         terrain.holesPerQuad = true;
+        terrain.holeThreshold = 0.667f;
         terrain.holes.name = "Plain_holes";
         terrain.holes.sources.push_back( "work/terrain/plain_holes.png" );
         terrain.castShadows = false;
@@ -202,7 +203,7 @@ PerformAssetConverterTerrainDetailTests( void )
         ASSERT_TRUE( ThroughText( node, parsed ) );
         CAssetTerrain back;
         ASSERT_TRUE( back.Deserialize( parsed ) );
-        ASSERT_TRUE( back.holesPerQuad && !back.castShadows && Near( 5.0f, back.maxPixelError ) && Near( 1000.0f, back.baseMapDistance ) );
+        ASSERT_TRUE( back.holesPerQuad && Near( 0.667f, back.holeThreshold ) && !back.castShadows && Near( 5.0f, back.maxPixelError ) && Near( 1000.0f, back.baseMapDistance ) );
         ASSERT_TRUE( 2 == back.details.size() && SameDetailLayer( terrain.details[ 0 ], back.details[ 0 ] ) && SameDetailLayer( terrain.details[ 1 ], back.details[ 1 ] ) );
 
         // a terrain node as it was written without any of the members reads the defaults
@@ -217,6 +218,7 @@ PerformAssetConverterTerrainDetailTests( void )
         CAssetTerrain read;
         ASSERT_TRUE( read.Deserialize( older ) );
         ASSERT_FALSE( read.holesPerQuad );
+        ASSERT_TRUE( Near( 0.5f, read.holeThreshold ) );
         ASSERT_TRUE( read.castShadows && Near( 0.0f, read.maxPixelError ) && Near( 0.0f, read.baseMapDistance ) && read.details.empty() );
         ASSERT_TRUE( 1 == read.layers.size() && Near( 0.0f, read.layers[ 0 ].offset[ 0 ] ) && Near( 0.0f, read.layers[ 0 ].offset[ 1 ] ) &&
                      read.layers[ 0 ].height.sources.empty() && Near( 0.1f, read.layers[ 0 ].heightTransition ) );

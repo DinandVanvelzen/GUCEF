@@ -154,6 +154,23 @@ class CTaskLog
 
 /*-------------------------------------------------------------------------*/
 
+/** The task manager counts a task as run after the task itself returned: waits until the count is reached, at most the given time */
+static bool
+WaitForTasksRun( COgreTaskWorkQueue& queue, UInt64 count, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    const UInt64 start = MT::PrecisionTickCount();
+    while ( queue.GetCore()->GetNrOfTasksRun() < count )
+    {
+        if ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) > timeoutInMs )
+            return false;
+        MT::PrecisionDelay( 2 );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Records its number in a log, after an optional delay */
 class CRecordTask
 {
@@ -385,6 +402,7 @@ TestOrderOnOneWorker( void )
                 ASSERT_TRUE( threads[ i ] != MT::GetCurrentThreadSystemID() );
             }
             ASSERT_TRUE( 20 == queue.GetCore()->GetNrOfTasksQueued() );
+            ASSERT_TRUE( WaitForTasksRun( queue, 20, 10000 ) );
             ASSERT_TRUE( 20 == queue.GetCore()->GetNrOfTasksRun() );
             ASSERT_TRUE( 0 == queue.GetCore()->GetNrOfTasksFailed() );
 
@@ -452,6 +470,7 @@ TestSeveralWorkers( void )
             for ( Int32 i=0; i<50; ++i )
                 queue.addTask( CRecordTask( starts, i ) );
             ASSERT_TRUE( starts.WaitForCount( 50, 10000 ) );
+            ASSERT_TRUE( WaitForTasksRun( queue, 53, 10000 ) );
             ASSERT_TRUE( 53 == queue.GetCore()->GetNrOfTasksRun() );
             queue.shutdown();
         }
@@ -663,6 +682,7 @@ TestExceptions( void )
             ASSERT_TRUE( log.WaitForCount( 1, 10000 ) );
             queue.processMainThreadTasks();
             ASSERT_TRUE( 2 == log.Count() );
+            ASSERT_TRUE( WaitForTasksRun( queue, 4, 10000 ) );
             ASSERT_TRUE( 4 == queue.GetCore()->GetNrOfTasksRun() );
             ASSERT_TRUE( 3 == queue.GetCore()->GetNrOfTasksFailed() );
             ASSERT_TRUE( 4 == queue.GetCore()->GetNrOfMainThreadTasksRun() );

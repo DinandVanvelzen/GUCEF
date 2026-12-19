@@ -2016,6 +2016,253 @@ PerformUtf8CodepointCodingTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+/*-------------------------------------------------------------------------*/
+
+/* Checks the counts of one string or view object for one search set: the characters of the object that are in the
+   set, and the ones that are not. Both must add up to the length of the object. */
+template< typename ObjType, typename CpType >
+void
+AssertCharacterSetCounts( const ObjType& obj          ,
+                          const CpType* searchSet     ,
+                          UInt32 searchSetSize        ,
+                          UInt32 expectedMatchCount   ,
+                          UInt32 expectedLength       )
+{
+    ASSERT_TRUE( expectedLength == obj.Length() );
+    ASSERT_TRUE( expectedMatchCount == obj.GetCharactersCount( searchSet, searchSetSize ) );
+    ASSERT_TRUE( ( expectedLength - expectedMatchCount ) == obj.GetNonMatchCharactersCount( searchSet, searchSetSize ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/* Runs the check for the string itself and for a view on that string */
+template< typename StringType, typename ViewType, typename CpType >
+void
+AssertStringAndViewCharacterSetCounts( const StringType& str       ,
+                                       const CpType* searchSet     ,
+                                       UInt32 searchSetSize        ,
+                                       UInt32 expectedMatchCount   ,
+                                       UInt32 expectedLength       )
+{
+    AssertCharacterSetCounts( str, searchSet, searchSetSize, expectedMatchCount, expectedLength );
+    ViewType view( str );
+    AssertCharacterSetCounts( view, searchSet, searchSetSize, expectedMatchCount, expectedLength );
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename StringType, typename ViewType, typename CpType >
+void
+PerformTypedCharacterSetCountTests( const char* typeName )
+{
+    char tcName[ 160 ];
+    const CpType* noSet = GUCEF_NULL;
+
+    static const CpType setAbc[]    = { 'a', 'b', 'c' };
+    static const CpType setA[]      = { 'a' };
+    static const CpType setAab[]    = { 'a', 'a', 'b' };
+    static const CpType setLoSpace[]= { 'l', 'o', ' ' };
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: empty string", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType empty;
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( empty, setAbc, 3, 0, 0 );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( empty, noSet, 0, 0, 0 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: empty set matches nothing", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType str( "hello" );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, noSet, 0, 0, 5 );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setAbc, 0, 0, 5 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: all characters match", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType str( "abcabc" );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setAbc, 3, 6, 6 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: no character matches", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType str( "xyz" );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setAbc, 3, 0, 3 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: partial match", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType str( "a1b2c3" );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setAbc, 3, 3, 6 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: repeated characters in the string", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType str( "aaabbb" );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setA, 1, 3, 6 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: repeated characters in the set count once", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        // 'a' is in the set twice: it is still one character of the string that is in the set
+        StringType str( "abcd" );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setAab, 3, 2, 4 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: multi character set", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        // l, l, o, space, o, l are in the set; h, e, w, r, d are not
+        StringType str( "hello world" );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setLoSpace, 3, 6, 11 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/* Non-ASCII characters: U+00E9, U+20AC and U+1F600 take 2, 3 and 4 bytes in UTF-8 and the last one a surrogate pair
+   in UTF-16, yet each of them is one character */
+template< typename StringType, typename ViewType, typename CpType >
+void
+PerformTypedUnicodeCharacterSetCountTests( const char* typeName )
+{
+    char tcName[ 160 ];
+
+    static const char utf8Mixed[] = "a" "\xC3\xA9" "\xE2\x82\xAC" "\xF0\x9F\x98\x80" "z";
+    static const CpType setNonAscii[]   = { 0xE9, 0x20AC, 0x1F600, 'q' };
+    static const CpType setLatin[]      = { 0xE9 };
+    static const CpType setAz[]         = { 'a', 'z' };
+    static const CpType setNear[]       = { 0xE8, 0x20AB, 0x1F601 };
+    static const CpType setDouble[]     = { 0x20AC, 0x20AC, 0x1F600, 0x1F600 };
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: non-ASCII characters", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType str( utf8Mixed );
+        ASSERT_TRUE( 5 == str.Length() );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setNonAscii, 4, 3, 5 );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setLatin, 1, 1, 5 );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setAz, 2, 2, 5 );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setNear, 3, 0, 5 );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, setDouble, 4, 2, 5 );
+        AssertStringAndViewCharacterSetCounts< StringType, ViewType, CpType >( str, static_cast< const CpType* >( GUCEF_NULL ), 0, 0, 5 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/* The overloads that take the search set as a char array (ASCII denoted) and as a string */
+template< typename StringType, typename ViewType >
+void
+AssertCharacterSetStringOverloads( const StringType& str, const ViewType& view )
+{
+    static const char setLoSpace[] = { 'l', 'o', ' ' };
+
+    ASSERT_TRUE( 6 == str.GetCharactersCount( setLoSpace, 3 ) && 5 == str.GetNonMatchCharactersCount( setLoSpace, 3 ) );
+    ASSERT_TRUE( 6 == view.GetCharactersCount( setLoSpace, 3 ) && 5 == view.GetNonMatchCharactersCount( setLoSpace, 3 ) );
+    ASSERT_TRUE( 11 == str.GetNonMatchCharactersCount( static_cast< const char* >( GUCEF_NULL ), 0 ) );
+    ASSERT_TRUE( 11 == view.GetNonMatchCharactersCount( static_cast< const char* >( GUCEF_NULL ), 0 ) );
+    ASSERT_TRUE( 11 == str.GetNonMatchCharactersCount( setLoSpace, 0 ) );
+
+    ASSERT_TRUE( 5 == str.GetNonMatchCharactersCount( StringType( "lo " ) ) );
+    ASSERT_TRUE( 5 == view.GetNonMatchCharactersCount( StringType( "lo " ) ) );
+    ASSERT_TRUE( 5 == str.GetNonMatchCharactersCount( StringType( "llo oo" ) ) );
+    ASSERT_TRUE( 11 == str.GetNonMatchCharactersCount( StringType( "xyz" ) ) );
+    ASSERT_TRUE( 0 == str.GetNonMatchCharactersCount( StringType( "helo wrd" ) ) );
+    ASSERT_TRUE( 11 == str.GetNonMatchCharactersCount( StringType() ) );
+    ASSERT_TRUE( 11 == view.GetNonMatchCharactersCount( StringType() ) );
+    ASSERT_TRUE( 0 == StringType().GetNonMatchCharactersCount( StringType( "abc" ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename StringType, typename ViewType >
+void
+PerformTypedCharacterSetStringOverloadTests( const char* typeName )
+{
+    char tcName[ 160 ];
+
+    /* ------------------------------------------------------------------ */
+    snprintf( tcName, sizeof( tcName ), "[%s] Character set counts: char array and string search sets", typeName );
+    GUCEF_TESTFW_TESTCASE( tcName )
+    try
+    {
+        StringType str( "hello world" );
+        ViewType view( str );
+        AssertCharacterSetStringOverloads( str, view );
+
+        // non-ASCII characters of the string against a string search set
+        StringType mixed( "a" "\xC3\xA9" "\xE2\x82\xAC" "\xF0\x9F\x98\x80" "z" );
+        ViewType mixedView( mixed );
+        ASSERT_TRUE( 2 == mixed.GetNonMatchCharactersCount( StringType( "a" "\xC3\xA9" "z" ) ) );
+        ASSERT_TRUE( 2 == mixedView.GetNonMatchCharactersCount( StringType( "a" "\xC3\xA9" "z" ) ) );
+        ASSERT_TRUE( 0 == mixed.GetNonMatchCharactersCount( mixed ) );
+        ASSERT_TRUE( 4 == mixed.GetNonMatchCharactersCount( StringType( "xyz" ) ) );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformCharacterSetCountTests( void )
+{
+    PerformTypedCharacterSetCountTests< CORE::CAsciiString, CORE::CAsciiStringView, char   >( "CAsciiString" );
+    PerformTypedCharacterSetCountTests< CORE::CUtf8String , CORE::CUtf8StringView , Int32  >( "CUtf8String"  );
+    PerformTypedCharacterSetCountTests< CORE::CUtf16String, CORE::CUtf16StringView, Int32  >( "CUtf16String" );
+    PerformTypedCharacterSetCountTests< CORE::CUtf32String, CORE::CUtf32StringView, UInt32 >( "CUtf32String" );
+
+    PerformTypedUnicodeCharacterSetCountTests< CORE::CUtf8String , CORE::CUtf8StringView , Int32  >( "CUtf8String"  );
+    PerformTypedUnicodeCharacterSetCountTests< CORE::CUtf16String, CORE::CUtf16StringView, Int32  >( "CUtf16String" );
+    PerformTypedUnicodeCharacterSetCountTests< CORE::CUtf32String, CORE::CUtf32StringView, UInt32 >( "CUtf32String" );
+
+    PerformTypedCharacterSetStringOverloadTests< CORE::CUtf8String , CORE::CUtf8StringView  >( "CUtf8String"  );
+    PerformTypedCharacterSetStringOverloadTests< CORE::CUtf16String, CORE::CUtf16StringView >( "CUtf16String" );
+}
+
 void
 PerformStringTests( void )
 {
@@ -2059,6 +2306,7 @@ PerformStringTests( void )
     PerformMd5DigestStringTests();
     #endif
     PerformStreamableStringTests();
+    PerformCharacterSetCountTests();
 
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CString TESTS COMPLETED" );

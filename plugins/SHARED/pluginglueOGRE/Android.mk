@@ -56,6 +56,11 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CFoliageDefinition.cpp \
   src/pluginglueOGRE_CFullscreenTriangle.cpp \
+  src/pluginglueOGRE_CGrassCellJob.cpp \
+  src/pluginglueOGRE_CGrassCellTaskConsumer.cpp \
+  src/pluginglueOGRE_CGrassCellTaskData.cpp \
+  src/pluginglueOGRE_CGrassField.cpp \
+  src/pluginglueOGRE_CGrassScatter.cpp \
   src/pluginglueOGRE_CGupTerrainLayerArrays.cpp \
   src/pluginglueOGRE_CGupTerrainMaterialGenerator.cpp \
   src/pluginglueOGRE_CGupTerrainSurface.cpp \
@@ -115,6 +120,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CPbrLightingSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CReflectionProbeSelector.cpp \
   src/pluginglueOGRE_CRuntimeVirtualTexture.cpp \
+  src/pluginglueOGRE_CSceneLoaderHooks.cpp \
   src/pluginglueOGRE_CSceneLook.cpp \
   src/pluginglueOGRE_CSceneLookDefinition.cpp \
   src/pluginglueOGRE_CSkyAmbientSubRenderState.cpp \
@@ -127,6 +133,8 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
   src/pluginglueOGRE_CTerrainBuilder.cpp \
   src/pluginglueOGRE_CTerrainDefinition.cpp \
+  src/pluginglueOGRE_CTerrainHeightSampler.cpp \
+  src/pluginglueOGRE_CTerrainMeshBuilder.cpp \
   src/pluginglueOGRE_CTransformSubRenderState.cpp \
   src/pluginglueOGRE_CTransformSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp \

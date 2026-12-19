@@ -33,10 +33,22 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#include "assetpluginUNREAL_CUnrealMaterialLowering.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H ? */
+
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
+#include "gucefMATERIAL_CMaterialGraphEvaluator.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPELAYERBAKER_H
 #include "assetpluginUNREAL_CUnrealLandscapeLayerBaker.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPELAYERBAKER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPELAYERBAKER_H ? */
+
+#include <math.h>
 
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefVFS_CVFS.h"
@@ -133,6 +145,51 @@ SetOutput( CUnrealMaterialGraph& graph, const char* name, Int32 from )
     CUnrealMaterialGraph::SLink link;
     link.node = from;
     graph.outputs[ name ] = link;
+}
+
+/** No texture is read: the graphs of the lowering tests sample none */
+class CNoGraphTextures : public MATERIAL::CMaterialGraphEvaluator::CITextureSampler
+{
+    public:
+    virtual bool Sample( const CORE::CString& texture, const Float32* uvw, UInt32 dims, Float32 rgba[ 4 ] ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        return false;
+    }
+};
+
+/** A layer of a landscape material, filled by hand */
+CUnrealLandscapeMaterialReader::SLayerSurface
+MakeLayer( const char* name, const char* blendType, Int32 blendNode, UInt32 layerIndex, Float32 repeats, Float32 rotation, bool heightConnected )
+{
+    CUnrealLandscapeMaterialReader::SLayerSurface layer;
+    layer.layerName = name;
+    layer.blendType = blendType;
+    layer.blendNode = blendNode;
+    layer.layerIndex = layerIndex;
+    layer.uvPerQuad[ 0 ] = layer.uvPerQuad[ 1 ] = repeats;
+    layer.rotation = rotation;
+    layer.heightConnected = heightConnected;
+    return layer;
+}
+
+bool
+Evaluate( const MATERIAL::CMaterialGraph& graph, const char* output, const MATERIAL::CMaterialGraphEvaluator::SContext& context, Float32 out[ 4 ], UInt32& width )
+{
+    CNoGraphTextures textures;
+    MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+    return evaluator.Evaluate( output, context, out, width ) && evaluator.GetProblems().empty();
+}
+
+bool
+NearTo( Float32 a, Float32 b )
+{
+    return fabsf( a - b ) <= 1.0e-4f;
+}
+
+void
+SetConstant3( TNode& node, Float32 r, Float32 g, Float32 b )
+{
+    SetColour( node, "Constant", r, g, b );
 }
 
 }
@@ -381,6 +438,218 @@ PerformUnrealLandscapeMaterialTests( void )
         CORE::CString::StringVector notes;
         ASSERT_TRUE( CUnrealLandscapeMaterialReader::ReadGraph( material, layers, notes, error, &grass ) );
         ASSERT_TRUE( 1 == grass.size() && "/Game/GT_Tufts" == grass[ 0 ].grassType && "Sand" == grass[ 0 ].input );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape height: HeightInput and ConstHeightInput of a layer are read; a constant input is baked as a value, a varying one as a picture of the layer tile" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        SetOutput( g, "BaseColor", 20 );
+        const char* const names[] = { "Rock", "Moss" };
+        const char* const types[] = { "LB_HeightBlend", "LB_HeightBlend" };
+        TNode& blend = AddBlend( g, 20, names, types, 2 );
+        Connect( blend, "Layers[0].LayerInput", 2 );
+        Connect( blend, "Layers[0].HeightInput", 3 );
+        Connect( blend, "Layers[1].LayerInput", 2 );
+        blend.properties.FindChild( "Layers" )->GetChildAtIndex( 1 )->AddChild( "ConstHeightInput" )->SetValue( CORE::CVariant( 0.25f ) );
+        TNode& colour = AddExpression( g, 2, "VectorParameter" );
+        SetColour( colour, "DefaultValue", 0.5f, 0.5f, 0.5f );
+        TNode& height = AddExpression( g, 3, "ScalarParameter" );
+        SetProperty( height, "DefaultValue", CORE::CVariant( 0.3f ) );
+
+        CUnrealLandscapeMaterialReader::TLayerSurfaceVector layers;
+        CORE::CString::StringVector notes;
+        CORE::CString error;
+        ASSERT_TRUE( CUnrealLandscapeMaterialReader::ReadGraph( material, layers, notes, error ) );
+        ASSERT_TRUE( 2 == layers.size() );
+        ASSERT_TRUE( 20 == layers[ 0 ].blendNode && 0 == layers[ 0 ].layerIndex && layers[ 0 ].heightConnected && 0.0f == layers[ 0 ].heightConstant );
+        ASSERT_TRUE( 20 == layers[ 1 ].blendNode && 1 == layers[ 1 ].layerIndex && !layers[ 1 ].heightConnected && 0.25f == layers[ 1 ].heightConstant );
+
+        // a constant HeightInput: the value, no picture
+        CFixedSampler sampler;
+        ASSETCONVERTER::CAssetScene scene;
+        ASSETCONVERTER::CConversionReport report;
+        CUnrealLandscapeLayerBaker::SHeightBaked baked;
+        CORE::CString bakeError;
+        const Float32 uvPerQuad[ 2 ] = { 0.125f, 0.125f };
+        ASSERT_TRUE( CUnrealLandscapeLayerBaker::BakeHeight( material, 20, 0, "Rock", uvPerQuad, sampler, 8, WorkVfsPath( "landscapeheight" ), "LS_Rock", scene, report, baked, bakeError ) );
+        ASSERT_TRUE( baked.texture < 0 && 0.3f == baked.constant && scene.textures.empty() );
+
+        // a varying HeightInput: frac( TextureCoordinate ).r over the 8 quads of the repeat: a picture of the tile, grey, rising along u
+        TNode& coordinate = AddExpression( g, 4, "TextureCoordinate" );
+        ( void ) coordinate;
+        TNode& fraction = AddExpression( g, 5, "Frac" );
+        Connect( fraction, "Input", 4 );
+        ConnectMasked( blend, "Layers[0].HeightInput", 5, 0 );
+        ASSERT_TRUE( CUnrealLandscapeLayerBaker::BakeHeight( material, 20, 0, "Rock", uvPerQuad, sampler, 16, WorkVfsPath( "landscapeheight" ), "LS_Rock", scene, report, baked, bakeError ) );
+        ASSERT_TRUE( baked.texture >= 0 && 1 == scene.textures.size() && 16 == baked.size );
+        ASSERT_TRUE( !scene.textures.empty() && 1 == scene.textures[ 0 ].sources.size() && ASSETCONVERTER::TEXTUREUSAGE_MASK == scene.textures[ 0 ].usage );
+
+        // a layer whose input is not connected cannot be evaluated by BakeHeight
+        ASSERT_TRUE( !CUnrealLandscapeLayerBaker::BakeHeight( material, 20, 1, "Moss", uvPerQuad, sampler, 8, WorkVfsPath( "landscapeheight" ), "LS_Moss", scene, report, baked, bakeError ) && !bakeError.IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape layer lowering: the input of the layer by name, samples, weights and switches, outputs and the height of a height blend" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        SetOutput( g, "BaseColor", 20 );
+        SetOutput( g, "Roughness", 21 );
+        const char* const names[] = { "Grass", "Rock", "Mud" };
+        const char* const types[] = { "LB_WeightBlend", "LB_HeightBlend", "LB_WeightBlend" };
+        TNode& colourBlend = AddBlend( g, 20, names, types, 3 );
+        TNode& roughBlend = AddBlend( g, 21, names, types, 3 );
+        // Grass: LandscapeLayerWeight( Base 0.1, Layer ( 0.2, 0.3, 0.4 ) ) is base + layer for the layer of the sample
+        TNode& weight = AddExpression( g, 2, "LandscapeLayerWeight" );
+        SetProperty( weight, "ParameterName", CORE::CVariant( CORE::CString( "Grass" ) ) );
+        Connect( weight, "Base", 3 ); Connect( weight, "Layer", 4 );
+        SetConstant3( AddExpression( g, 3, "Constant3Vector" ), 0.1f, 0.1f, 0.1f );
+        SetConstant3( AddExpression( g, 4, "Constant3Vector" ), 0.2f, 0.3f, 0.4f );
+        Connect( colourBlend, "Layers[0].LayerInput", 2 );
+        // Rock: a switch on the layer Grass: the layer that is lowered is not Grass
+        TNode& select = AddExpression( g, 5, "LandscapeLayerSwitch" );
+        SetProperty( select, "ParameterName", CORE::CVariant( CORE::CString( "Grass" ) ) );
+        Connect( select, "LayerUsed", 6 ); Connect( select, "LayerNotUsed", 7 );
+        SetConstant3( AddExpression( g, 6, "Constant3Vector" ), 1.0f, 0.0f, 0.0f );
+        SetConstant3( AddExpression( g, 7, "Constant3Vector" ), 0.0f, 1.0f, 0.0f );
+        Connect( colourBlend, "Layers[1].LayerInput", 5 );
+        // Mud: the sample of its own layer, times a colour
+        TNode& mud = AddExpression( g, 8, "Multiply" );
+        Connect( mud, "A", 9 ); Connect( mud, "B", 10 );
+        SetProperty( AddExpression( g, 9, "LandscapeLayerSample" ), "ParameterName", CORE::CVariant( CORE::CString( "Mud" ) ) );
+        SetConstant3( AddExpression( g, 10, "Constant3Vector" ), 0.6f, 0.5f, 0.4f );
+        Connect( colourBlend, "Layers[2].LayerInput", 8 );
+        // roughness: Rock only
+        SetProperty( AddExpression( g, 11, "Constant" ), "R", CORE::CVariant( 0.7f ) );
+        Connect( roughBlend, "Layers[1].LayerInput", 11 );
+        // the height of Rock: the layer coordinates along u, scale 8
+        TNode& coords = AddExpression( g, 12, "LandscapeLayerCoords" );
+        SetProperty( coords, "MappingScale", CORE::CVariant( 8.0f ) );
+        ConnectMasked( colourBlend, "Layers[1].HeightInput", 12, 0 );
+
+        const Float32 quadSize[ 2 ] = { 200.0f, 200.0f };
+        MATERIAL::CMaterialGraphEvaluator::SContext context;
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+
+        // Grass: base + layer; roughness is the default of the material input (no layer input): 0
+        CUnrealMaterialLowering grass( material );
+        MATERIAL::CMaterialGraph grassGraph;
+        const CUnrealLandscapeMaterialReader::SLayerSurface grassLayer = MakeLayer( "Grass", "WeightBlend", 20, 0, 0.125f, 0.0f, false );
+        ASSERT_TRUE( grass.LowerLandscapeLayer( grassGraph, grassLayer, quadSize ) );
+        ASSERT_TRUE( Evaluate( grassGraph, "baseColor", context, out, width ) && 3 == width && NearTo( out[ 0 ], 0.3f ) && NearTo( out[ 1 ], 0.4f ) && NearTo( out[ 2 ], 0.5f ) );
+        ASSERT_TRUE( grassGraph.outputs.end() == grassGraph.outputs.find( "layerHeight" ) && grassGraph.outputs.end() == grassGraph.outputs.find( "normal" ) );
+        ASSERT_TRUE( grassGraph.outputs.end() != grassGraph.outputs.find( "metallic" ) && grassGraph.outputs.end() != grassGraph.outputs.find( "ambientOcclusion" ) );
+        ASSERT_TRUE( Evaluate( grassGraph, "roughness", context, out, width ) && NearTo( out[ 0 ], 0.0f ) );
+
+        // Rock: the switch takes LayerNotUsed, roughness 0.7; the height from the layer coordinates: texCoord 1 in metres = 4 and 8,
+        // quads of 2 m: 2 and 4, scale 8: 0.25 along u
+        CUnrealMaterialLowering rock( material );
+        MATERIAL::CMaterialGraph rockGraph;
+        const CUnrealLandscapeMaterialReader::SLayerSurface rockLayer = MakeLayer( "Rock", "HeightBlend", 20, 1, 0.5f, 0.0f, true );
+        ASSERT_TRUE( rock.LowerLandscapeLayer( rockGraph, rockLayer, quadSize ) );
+        context.uv[ 1 ][ 0 ] = 4.0f; context.uv[ 1 ][ 1 ] = 8.0f;
+        ASSERT_TRUE( Evaluate( rockGraph, "baseColor", context, out, width ) && NearTo( out[ 0 ], 0.0f ) && NearTo( out[ 1 ], 1.0f ) && NearTo( out[ 2 ], 0.0f ) );
+        ASSERT_TRUE( Evaluate( rockGraph, "roughness", context, out, width ) && NearTo( out[ 0 ], 0.7f ) );
+        ASSERT_TRUE( Evaluate( rockGraph, "layerHeight", context, out, width ) && 1 == width && NearTo( out[ 0 ], 0.25f ) );
+        ASSERT_TRUE( rock.GetLandscapeDropped().empty() );
+
+        // the coordinates are the layer coordinates when the layer has the repeats and the rotation of the node: texCoord 0
+        CUnrealMaterialLowering same( material );
+        MATERIAL::CMaterialGraph sameGraph;
+        const CUnrealLandscapeMaterialReader::SLayerSurface sameLayer = MakeLayer( "Rock", "HeightBlend", 20, 1, 0.125f, 0.0f, true );
+        ASSERT_TRUE( same.LowerLandscapeLayer( sameGraph, sameLayer, quadSize ) );
+        context.uv[ 0 ][ 0 ] = 0.3f; context.uv[ 0 ][ 1 ] = 0.9f;
+        ASSERT_TRUE( Evaluate( sameGraph, "layerHeight", context, out, width ) && NearTo( out[ 0 ], 0.3f ) );
+
+        // Mud: its sample is 1
+        CUnrealMaterialLowering mudLowering( material );
+        MATERIAL::CMaterialGraph mudGraph;
+        const CUnrealLandscapeMaterialReader::SLayerSurface mudLayer = MakeLayer( "Mud", "WeightBlend", 20, 2, 0.125f, 0.0f, false );
+        ASSERT_TRUE( mudLowering.LowerLandscapeLayer( mudGraph, mudLayer, quadSize ) );
+        ASSERT_TRUE( Evaluate( mudGraph, "baseColor", context, out, width ) && NearTo( out[ 0 ], 0.6f ) && NearTo( out[ 1 ], 0.5f ) && NearTo( out[ 2 ], 0.4f ) );
+
+        // a layer the blend does not have is zero
+        CUnrealMaterialLowering none( material );
+        MATERIAL::CMaterialGraph noneGraph;
+        ASSERT_TRUE( none.LowerLandscapeLayer( noneGraph, MakeLayer( "Snow", "WeightBlend", 20, 3, 0.125f, 0.0f, false ), quadSize ) );
+        ASSERT_TRUE( Evaluate( noneGraph, "baseColor", context, out, width ) && NearTo( out[ 0 ], 0.0f ) && NearTo( out[ 1 ], 0.0f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape layer lowering: pan, a rotation that is not the layer's and other mappings are named, the inputs without a terrain output are named" )
+    try
+    {
+        const char* const names[] = { "Rock" };
+        const char* const types[] = { "LB_HeightBlend" };
+        const Float32 quadSize[ 2 ] = { 100.0f, 100.0f };
+        const struct { const char* property; Float32 number; const char* text; const char* expected; } cases[] = {
+            { "MappingPanU", 0.5f, GUCEF_NULL, "MappingPanU" },
+            { "MappingRotation", 20.0f, GUCEF_NULL, "rotation" },
+            { "MappingType", 0.0f, "TCMT_XZ", "TCMT_XZ" },
+            { "CustomUVType", 0.0f, "LCCT_CustomUV1", "LCCT_CustomUV1" } };
+        for ( size_t c=0; c<sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
+        {
+            CUnrealResolvedMaterial material;
+            CUnrealMaterialGraph& g = material.graph;
+            SetOutput( g, "BaseColor", 20 );
+            TNode& blend = AddBlend( g, 20, names, types, 1 );
+            Connect( blend, "Layers[0].LayerInput", 2 );
+            TNode& sample = AddExpression( g, 2, "Add" );
+            Connect( sample, "A", 3 );
+            TNode& coords = AddExpression( g, 3, "LandscapeLayerCoords" );
+            SetProperty( coords, "MappingScale", CORE::CVariant( 8.0f ) );
+            if ( GUCEF_NULL != cases[ c ].text )
+                SetProperty( coords, cases[ c ].property, CORE::CVariant( CORE::CString( cases[ c ].text ) ) );
+            else
+                SetProperty( coords, cases[ c ].property, CORE::CVariant( cases[ c ].number ) );
+            CUnrealMaterialLowering lowering( material );
+            MATERIAL::CMaterialGraph graph;
+            ASSERT_TRUE( !lowering.LowerLandscapeLayer( graph, MakeLayer( "Rock", "WeightBlend", 20, 0, 0.5f, 0.0f, false ), quadSize ) );
+            bool named = false;
+            for ( CORE::CString::StringSet::const_iterator u = lowering.GetUnsupported().begin(); u != lowering.GetUnsupported().end(); ++u )
+                named = named || (*u).HasSubstr( cases[ c ].expected ) >= 0;
+            ASSERT_TRUE( named );
+        }
+
+        // emissive and an opacity mask other than the visibility mask have no output on the terrain layer, the visibility mask is the holes
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        SetOutput( g, "BaseColor", 20 );
+        SetOutput( g, "EmissiveColor", 4 );
+        SetOutput( g, "OpacityMask", 5 );
+        TNode& blend = AddBlend( g, 20, names, types, 1 );
+        Connect( blend, "Layers[0].LayerInput", 2 );
+        SetConstant3( AddExpression( g, 2, "Constant3Vector" ), 0.5f, 0.5f, 0.5f );
+        SetConstant3( AddExpression( g, 4, "Constant3Vector" ), 1.0f, 1.0f, 1.0f );
+        AddExpression( g, 5, "LandscapeVisibilityMask" );
+        CUnrealMaterialLowering lowering( material );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( lowering.LowerLandscapeLayer( graph, MakeLayer( "Rock", "WeightBlend", 20, 0, 0.5f, 0.0f, false ), quadSize ) );
+        ASSERT_TRUE( 1 == lowering.GetLandscapeDropped().size() && (*lowering.GetLandscapeDropped().begin()).HasSubstr( "EmissiveColor" ) >= 0 );
+
+        // a height input of a layer blend that is not a node of the material (a material function) is named, the graph is made without height
+        CUnrealLandscapeMaterialReader::SLayerSurface insideFunction = MakeLayer( "Rock", "HeightBlend", -1, 0, 0.5f, 0.0f, true );
+        CUnrealMaterialLowering inFunction( material );
+        MATERIAL::CMaterialGraph functionGraph;
+        ASSERT_TRUE( inFunction.LowerLandscapeLayer( functionGraph, insideFunction, quadSize ) );
+        ASSERT_TRUE( functionGraph.outputs.end() == functionGraph.outputs.find( "layerHeight" ) && 2 == inFunction.GetLandscapeDropped().size() );
     }
     catch ( ... )
     {

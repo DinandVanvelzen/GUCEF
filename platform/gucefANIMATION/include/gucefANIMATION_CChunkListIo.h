@@ -50,7 +50,7 @@ namespace GUCEF {
 namespace ANIMATION {
 
 /**
- *  The lists of the chunked binary forms of definitions (.guprig, .gupcloth): a list is a UInt32 count (little
+ *  The lists of the chunked binary forms of definitions (.gupcloth): a list is a UInt32 count (little
  *  endian) followed by its items, 16 and 32 bit integers little endian, floats IEEE 754 little endian, strings as
  *  CBinaryWireWriter writes them. The readers check the count against the bytes left, so damaged data never
  *  makes them allocate more than the data can hold.

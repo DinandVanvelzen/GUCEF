@@ -55,6 +55,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESH_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESH_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H
+#include "assetpluginUNREAL_CUnrealSplineMeshParams.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESH_H
+#include "assetpluginUNREAL_CUnrealStaticMesh.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESH_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESH_H ? */
+
 #ifndef GUCEF_CORE_CDATANODE_H
 #include "gucefCORE_CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
@@ -95,6 +105,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
 
     /** The slot names and default materials (object paths) of a static mesh: the tagged StaticMaterials of the mesh package, read once; false when the package is not in the pack or holds no mesh */
     bool GetMeshSlots( const CORE::CString& meshPath, CORE::CString::StringVector& slotNames, CORE::CString::StringVector& defaultMaterials );
+
+    /** The bounds of a static mesh (ExtendedBounds: origin and box extent in cm) from its package, read once with the slots; false when the package is not in the pack or holds no mesh or no bounds */
+    bool GetMeshBounds( const CORE::CString& meshPath, Float64 boundsOrigin[ 3 ], Float64 boundsExtent[ 3 ] );
 
     /**
      *  The level material names of the OverrideMaterials of a component: one per slot of the mesh (at least one per override), the name of
@@ -176,6 +189,36 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
     /** The node below which the templates live, created on first use */
     UInt32 GetTemplatesRoot( void );
 
+    /**
+     *  The template root node of a static mesh with its mesh data in this scene (the mesh of the asset, not a reference to the asset): the
+     *  mesh converted once per path, with its colliders, below the templates root. -1 when the mesh is not in the pack or cannot be converted
+     *  (the report says why). 'Place' clones it
+     */
+    Int32 GetEmbeddedMesh( const CORE::CString& meshPath );
+
+    /**
+     *  The embedded mesh template of GetEmbeddedMesh() registered once as a prefab of the scene (CAssetScene::prefabs, rooted at the template
+     *  root), named after the mesh and unique among the prefab names; the cooker writes a scene file per prefab. 'prefabName' receives the
+     *  name. The template root, -1 when the mesh cannot be embedded
+     */
+    Int32 GetEmbeddedMeshPrefab( const CORE::CString& meshPath, CORE::CString& prefabName );
+
+    /**
+     *  The template root node of a spline mesh: the embedded mesh with every level of detail deformed along the spline of 'params' (the
+     *  deformation the engine computes in its vertex shader), the material overrides per slot applied (an empty path keeps the slot), the
+     *  convex and triangle mesh colliders of the mesh deformed with it. One template per mesh, parameters and overrides. -1 when the mesh
+     *  cannot be embedded or has no extent along the spline axis. The box, sphere and capsule shapes of the mesh are not carried over:
+     *  the engine builds the collision of a spline mesh from convex and triangle meshes only
+     */
+    Int32 GetSplineMesh( const CORE::CString& meshPath, const CUnrealSplineMeshParams& params, const CORE::CString::StringVector& overrideMaterials );
+
+    /** The number of spline mesh templates made, their vertices (all levels) and the vertices of the meshes they were made from */
+    UInt32 GetSplineTemplateCount( void ) const;
+    UInt64 GetSplineBakedVertexCount( void ) const;
+    UInt64 GetSplineSourceVertexCount( void ) const;
+    /** The number of times the embedded mesh of a path was read from its package */
+    UInt32 GetEmbeddedMeshReadCount( void ) const;
+
     private:
 
     friend class CBlueprintPlacer;
@@ -185,6 +228,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
         bool valid;
         CORE::CString::StringVector slotNames;
         CORE::CString::StringVector defaultMaterials;
+        bool hasBounds;
+        Float64 boundsOrigin[ 3 ];
+        Float64 boundsExtent[ 3 ];
 
         SMeshSlots( void );
     };
@@ -205,6 +251,20 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
     };
 
     typedef GUCEF::map< CORE::CString, SSkeletalEntry* > TSkeletalMeshMap;
+
+    /** A static mesh embedded once: the data, the material per slot and the template it made */
+    struct SEmbeddedEntry
+    {
+        bool valid;
+        Int32 root;                         /**< the template root, -1 when it could not be made */
+        CORE::CString prefabName;           /**< the name of the prefab that was registered for the template, empty when none */
+        UInt32 firstMesh;                   /**< the index in scene.meshes of the first level of detail */
+        CUnrealStaticMesh mesh;
+        GUCEF::vector< Int32 > slotMaterials;
+        SEmbeddedEntry( void ) : valid( false ), root( -1 ), firstMesh( 0 ), mesh(), slotMaterials() {}
+    };
+    typedef GUCEF::map< CORE::CString, SEmbeddedEntry* > TEmbeddedMap;
+    typedef GUCEF::map< CORE::CString, Int32 > TSplineMap;
     static const size_t MaxCachedSkeletalMeshes = 16;
 
     CUnrealSceneAssetCache( const CUnrealSceneAssetCache& src );
@@ -232,6 +292,11 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
     typedef GUCEF::map< CORE::CString, CORE::CString > TPathTextMap;
     TBlueprintMap m_blueprints;
     TPathTextMap m_meshPackages;
+    TEmbeddedMap m_embedded;
+    TSplineMap m_splineMeshes;
+    UInt32 m_embeddedReads;
+    UInt64 m_splineBakedVertices;
+    UInt64 m_splineSourceVertices;
 };
 
 /*-------------------------------------------------------------------------*/

@@ -128,6 +128,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
      */
     bool Read( CUnrealPackage& package, UInt32 objectExport, const CORE::CDataNode* materialRoot, const CUnrealObjectPathResolver* resolver );
 
+    /**
+     *  Reads the function (or function instance chain) of the pack at 'functionPath' into 'functions' when it is not there
+     *  and is not an engine function; the functions it calls are read too. True also when the function is not in the pack
+     *  (named in 'problems' when a package of it cannot be read).
+     */
+    bool AddFunction( const CORE::CString& functionPath, const CUnrealObjectPathResolver& resolver, UInt32 depth = 0 );
+
     /** The link a decoded expression input (or material input) struct holds; false when the node is no such struct */
     static bool LinkOf( const CORE::CDataNode& input, SLink& link );
 

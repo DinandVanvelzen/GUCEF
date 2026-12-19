@@ -67,6 +67,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealWardrobeItem
     Float32 minKeepValue;
     bool hasMaxShrinkDistance;
     Float32 maxShrinkDistance;              /**< centimetres */
+    CORE::CString bakedGroomTexture;        /**< the object path of the baked groom texture of a groom item (property BakedGroomTexture), empty when none */
+    Int32 groomTextureMinLod;               /**< the first level of detail that shows the baked groom texture (GroomTextureMinLOD), -1 when the item states none */
+    CORE::CString highlightsMask;           /**< the object path of the texture of the runtime material parameter HighlightsMask, empty when none */
 
     CUnrealWardrobeItem( void );
 

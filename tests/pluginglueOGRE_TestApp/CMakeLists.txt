@@ -25,6 +25,7 @@ if (LINUX32)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGrassField.h
     include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
@@ -48,6 +49,7 @@ if (LINUX32)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
@@ -68,6 +70,7 @@ if (LINUX32)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGrassField.cpp
     src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
@@ -91,6 +94,7 @@ if (LINUX32)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
@@ -113,6 +117,7 @@ elseif (LINUX64)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGrassField.h
     include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
@@ -136,6 +141,7 @@ elseif (LINUX64)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
@@ -156,6 +162,7 @@ elseif (LINUX64)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGrassField.cpp
     src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
@@ -179,6 +186,7 @@ elseif (LINUX64)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
@@ -201,6 +209,7 @@ elseif (WIN32)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGrassField.h
     include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
@@ -224,6 +233,7 @@ elseif (WIN32)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
@@ -244,6 +254,7 @@ elseif (WIN32)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGrassField.cpp
     src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
@@ -267,6 +278,7 @@ elseif (WIN32)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
@@ -289,6 +301,7 @@ elseif (WIN64)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGrassField.h
     include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
@@ -312,6 +325,7 @@ elseif (WIN64)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
@@ -332,6 +346,7 @@ elseif (WIN64)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGrassField.cpp
     src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
@@ -355,6 +370,7 @@ elseif (WIN64)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp

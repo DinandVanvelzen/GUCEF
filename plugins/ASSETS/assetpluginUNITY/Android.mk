@@ -50,8 +50,13 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNITY_CUnityProject.cpp \
   src/assetpluginUNITY_CUnityRectTransform.cpp \
   src/assetpluginUNITY_CUnityReference.cpp \
+  src/assetpluginUNITY_CUnityReflectionProbeReader.cpp \
+  src/assetpluginUNITY_CUnityRenderPipeline.cpp \
   src/assetpluginUNITY_CUnityRenderSettingsReader.cpp \
   src/assetpluginUNITY_CUnitySerializedFileReader.cpp \
+  src/assetpluginUNITY_CUnityShaderGraph.cpp \
+  src/assetpluginUNITY_CUnityShaderGraphLowering.cpp \
+  src/assetpluginUNITY_CUnityShaderGraphReader.cpp \
   src/assetpluginUNITY_CUnityShaderInfo.cpp \
   src/assetpluginUNITY_CUnityTerrainConverter.cpp \
   src/assetpluginUNITY_CUnityTerrainData.cpp \
@@ -113,6 +118,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefGEOMETRY \
   gucefGUI \
   gucefIMAGE \
+  gucefMATERIAL \
   gucefMATH \
   gucefMT \
   gucefVFS

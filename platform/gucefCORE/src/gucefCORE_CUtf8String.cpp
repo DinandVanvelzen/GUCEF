@@ -1122,6 +1122,7 @@ CUtf8String::GetCharactersCount( const Int32* searchChars ,
             if ( cp == searchChars[ n ] )
             {
                 ++charCount;
+                break;
             }
         }
     }
@@ -1146,9 +1147,10 @@ CUtf8String::GetCharactersCount( const char* searchChars ,
         cpPos = utf8codepoint( cpPos, &cp );
         for ( UInt32 n=0; n<nrOfSearchChars; ++n )
         {
-            if ( cp == searchChars[ n ] )
+            if ( cp == static_cast< UInt32 >( static_cast< unsigned char >( searchChars[ n ] ) ) )
             {
                 ++charCount;
+                break;
             }
         }
     }
@@ -1163,21 +1165,21 @@ CUtf8String::GetNonMatchCharactersCount( const char* searchChars ,
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == searchChars )
-        return 0;
+        return m_length;
 
     UInt32 charCount = 0;
-    void* cpPos = m_string;
+    const void* cpPos = m_string;
     UInt32 cp = 0;
     for ( UInt32 i=0; i<m_length; ++i )
     {
         cpPos = utf8codepoint( cpPos, &cp );
-        for ( UInt32 n=0; n<nrOfSearchChars; ++n )
+        bool wasFound = false;
+        for ( UInt32 n=0; n<nrOfSearchChars && !wasFound; ++n )
         {
-            if ( cp != searchChars[ n ] )
-            {
-                ++charCount;
-            }
+            wasFound = ( cp == static_cast< UInt32 >( static_cast< unsigned char >( searchChars[ n ] ) ) );
         }
+        if ( !wasFound )
+            ++charCount;
     }
     return charCount;
 }
@@ -1189,10 +1191,10 @@ CUtf8String::GetNonMatchCharactersCount( const CUtf8String& searchChars ) const
 {GUCEF_TRACE;
 
     if ( searchChars.IsNULLOrEmpty() )
-        return 0;
+        return m_length;
 
     UInt32 charCount = 0;
-    const void* cpPos = m_string;    
+    const void* cpPos = m_string;
     UInt32 cp = 0;
     for ( UInt32 i=0; i<m_length; ++i )
     {
@@ -1210,6 +1212,7 @@ CUtf8String::GetNonMatchCharactersCount( const CUtf8String& searchChars ) const
             if ( cp == searchCp )
             {
                 wasFound = true;
+                break;
             }
         }
 
@@ -1228,7 +1231,7 @@ CUtf8String::GetNonMatchCharactersCount( const Int32* searchChars ,
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == searchChars )
-        return 0;
+        return m_length;
 
     UInt32 charCount = 0;
     const void* cpPos = m_string;
@@ -1236,13 +1239,13 @@ CUtf8String::GetNonMatchCharactersCount( const Int32* searchChars ,
     for ( UInt32 i=0; i<m_length; ++i )
     {
         cpPos = utf8codepoint( cpPos, &cp );
-        for ( UInt32 n=0; n<nrOfSearchChars; ++n )
+        bool wasFound = false;
+        for ( UInt32 n=0; n<nrOfSearchChars && !wasFound; ++n )
         {
-            if ( cp != searchChars[ n ] )
-            {
-                ++charCount;
-            }
+            wasFound = ( cp == static_cast< UInt32 >( searchChars[ n ] ) );
         }
+        if ( !wasFound )
+            ++charCount;
     }
     return charCount;
 }

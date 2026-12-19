@@ -5447,6 +5447,8 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
         m_audioTick = now;
         m_audio.Update( seconds < 0.25f ? seconds : 0.25f );
     }
+    // the sequences, grass and terrain levels of detail of a loaded scene follow the clock and the camera
+    m_presenter->m_scene.Update();
     if ( GUCEF_NULL != m_effectsWorkspace )
         m_effectsWorkspace->Update();
     if ( GUCEF_NULL != m_handoff )

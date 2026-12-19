@@ -96,6 +96,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetRigDocumentExporter.cpp \
   src/AssetConverterLib_CAssetRigLogic.cpp \
   src/AssetConverterLib_CAssetRootMotionExtractor.cpp \
+  src/AssetConverterLib_CAssetRuntimeVirtualTextureVolume.cpp \
   src/AssetConverterLib_CAssetScene.cpp \
   src/AssetConverterLib_CAssetSceneSummary.cpp \
   src/AssetConverterLib_CAssetSequence.cpp \
@@ -203,6 +204,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CRigEditPostProcessor.cpp \
   src/AssetConverterLib_CRigEditTransfer.cpp \
   src/AssetConverterLib_CRigEditWeightSet.cpp \
+  src/AssetConverterLib_CRigLogicConverter.cpp \
   src/AssetConverterLib_CRigMappingLookup.cpp \
   src/AssetConverterLib_CRigMirrorPlane.cpp \
   src/AssetConverterLib_CRigQualityAnalyzer.cpp \

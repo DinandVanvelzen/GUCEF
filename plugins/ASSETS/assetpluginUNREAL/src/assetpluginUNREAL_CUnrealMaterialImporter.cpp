@@ -147,6 +147,41 @@ CUnrealMaterialImporter::AddMaterialsOfSlots( const CUnrealPackage& package     
 
 /*-------------------------------------------------------------------------*/
 
+void
+CUnrealMaterialImporter::AttachGraph( UInt32 index                                         ,
+                                      const ASSETCONVERTER::CAssetMaterialGraph& graph     ,
+                                      const CUnrealMaterialLowering::TValueMap& values     ,
+                                      const CORE::CString::StringMap& textures             ,
+                                      const CUnrealObjectPathResolver& resolver            ,
+                                      ASSETCONVERTER::CAssetScene& scene                   ,
+                                      ASSETCONVERTER::CConversionReport& report            )
+{GUCEF_TRACE;
+
+    // the graph once per hash; the values of this instance in the extension
+    scene.SetMaterialGraph( index, graph );
+    // the collections the graph reads: the cooker writes them as the .gupmpc of the graph
+    CUnrealParameterCollectionConverter::AddCollectionsOfGraph( graph, resolver, scene, report );
+    CORE::CDataNode* extension = scene.materials[ index ].extensions.FindChild( "GUCEF_material_graph" );
+    CORE::CDataNode* parameters = GUCEF_NULL != extension ? extension->AddChild( "parameters", GUCEF_DATATYPE_OBJECT ) : GUCEF_NULL;
+    for ( CUnrealMaterialLowering::TValueMap::const_iterator v = values.begin(); GUCEF_NULL != parameters && v != values.end(); ++v )
+    {
+        CORE::CDataNode::TVariantVector list;
+        for ( size_t i=0; i<(*v).second.size(); ++i )
+            list.push_back( CORE::CVariant( (*v).second[ i ] ) );
+        parameters->SetValuesOfChildByName( (*v).first, list );
+    }
+    // the textures of the graph: CUnrealTextureConverter::AttachToMaterials() converts them and writes the textureBindings
+    for ( CORE::CString::StringMap::const_iterator t = textures.begin(); t != textures.end(); ++t )
+    {
+        CORE::CDataNode* slot = scene.materials[ index ].source.textures.AddChild( GraphTexturePrefix + (*t).first, GUCEF_DATATYPE_OBJECT );
+        slot->SetAttribute( "object", (*t).second );
+        slot->SetAttribute( "slot", CORE::CString( CUnrealTextureConverter::MaterialGraphSlot ) );
+        slot->SetAttribute( "graphTexture", (*t).first );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
 CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath                  ,
                                             const CORE::CString& slotName                    ,
@@ -212,29 +247,7 @@ CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath     
     scene.materials.push_back( material );
     const Int32 index = (Int32) scene.materials.size() - 1;
     if ( hasGraph )
-    {
-        // the graph once per hash; the values of this instance in the extension
-        scene.SetMaterialGraph( (UInt32) index, graph );
-        // the collections the graph reads: the cooker writes them as the .gupmpc of the graph
-        CUnrealParameterCollectionConverter::AddCollectionsOfGraph( graph, resolver, scene, report );
-        CORE::CDataNode* extension = scene.materials[ index ].extensions.FindChild( "GUCEF_material_graph" );
-        CORE::CDataNode* parameters = GUCEF_NULL != extension ? extension->AddChild( "parameters", GUCEF_DATATYPE_OBJECT ) : GUCEF_NULL;
-        for ( CUnrealMaterialLowering::TValueMap::const_iterator v = graphValues.begin(); GUCEF_NULL != parameters && v != graphValues.end(); ++v )
-        {
-            CORE::CDataNode::TVariantVector list;
-            for ( size_t i=0; i<(*v).second.size(); ++i )
-                list.push_back( CORE::CVariant( (*v).second[ i ] ) );
-            parameters->SetValuesOfChildByName( (*v).first, list );
-        }
-        // the textures of the graph: CUnrealTextureConverter::AttachToMaterials() converts them and writes the textureBindings
-        for ( CORE::CString::StringMap::const_iterator t = graphTextures.begin(); t != graphTextures.end(); ++t )
-        {
-            CORE::CDataNode* slot = scene.materials[ index ].source.textures.AddChild( GraphTexturePrefix + (*t).first, GUCEF_DATATYPE_OBJECT );
-            slot->SetAttribute( "object", (*t).second );
-            slot->SetAttribute( "slot", CORE::CString( CUnrealTextureConverter::MaterialGraphSlot ) );
-            slot->SetAttribute( "graphTexture", (*t).first );
-        }
-    }
+        AttachGraph( (UInt32) index, graph, graphValues, graphTextures, resolver, scene, report );
     return index;
 }
 

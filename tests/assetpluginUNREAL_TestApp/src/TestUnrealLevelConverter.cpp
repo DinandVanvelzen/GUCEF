@@ -39,11 +39,14 @@
 #include "assetpluginUNREAL_CUnrealCustomVersionIds.h"
 #include "assetpluginUNREAL_CUnrealSoftObjectPath.h"
 #include "assetpluginUNREAL_CUnrealStaticMeshConverter.h"
+#include "assetpluginUNREAL_CUnrealSkyConverter.h"
 
 #include "TestUnrealSupport.h"
 #include "TestUnrealWriter.h"
 #include "TestUnrealMesh.h"
 
+#include "TestUnrealLevelSequence.h"
+#include "TestUnrealBlueprintConverter.h"
 #include "TestUnrealLevelConverter.h"
 
 /*-------------------------------------------------------------------------//
@@ -305,6 +308,65 @@ BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< 
 }
 
 /*-------------------------------------------------------------------------*/
+
+/** A package with one Material export; 'unlit' gives it the shading model MSM_Unlit */
+static void
+BuildBareMaterialPackage( const char* packageName, const char* materialName, bool unlit, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1012 );
+    InitWriter( writer, packageName );
+    CImports imports( writer );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        if ( unlit )
+        {
+            CTestPropertyWriter::SOpen o = p.Begin( "ShadingModel", T( "ByteProperty", T( "EMaterialShadingModel" ) ) );
+            writer.names.WriteName( body, "MSM_Unlit" );
+            p.End( o );
+        }
+        p.None();
+    }
+    writer.AddExport( imports.Class( "Material" ), 0, materialName, body );
+    writer.Build( bytes );
+}
+
+/** A static mesh with one slot that holds the material and the stored bounds with the box extent given (origin 0) */
+static void
+BuildBoundedMeshPackage( const char* packageName, const char* meshName, const char* materialPackage, const char* materialName, Float64 extent, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1012 );
+    InitWriter( writer, packageName );
+    CImports imports( writer );
+    const Int32 material = imports.Object( "Material", materialPackage, materialName );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen a = p.Begin( "StaticMaterials", T( "ArrayProperty", StructType( "StaticMaterial" ) ) );
+        body.I32( 1 );
+        CTestPropertyWriter::SOpen inner;
+        if ( !p.IsNewLayout() )
+            inner = p.BeginInnerStructTag( "StaticMaterials", "StaticMaterial" );
+        WriteReference( p, body, "MaterialInterface", material );
+        CTestPropertyWriter::SOpen n = p.Begin( "MaterialSlotName", T( "NameProperty" ) );
+        writer.names.WriteName( body, "sky" );
+        p.End( n );
+        p.None();
+        if ( !p.IsNewLayout() )
+            p.End( inner );
+        p.End( a );
+        CTestPropertyWriter::SOpen bounds = p.Begin( "ExtendedBounds", StructType( "BoxSphereBounds" ) );
+        WriteVectorProperty( writer, p, body, "Origin", 0.0, 0.0, 0.0 );
+        WriteVectorProperty( writer, p, body, "BoxExtent", extent, extent, extent );
+        p.None();
+        p.End( bounds );
+        p.None();
+    }
+    writer.AddExport( imports.Class( "StaticMesh" ), 0, meshName, body );
+    writer.Build( bytes );
+}
 
 /** The actor of a test world with its root component */
 struct SActor
@@ -726,6 +788,16 @@ WriteSplineMeshProperties( CTestPackageWriter&, CTestPropertyWriter& p, CTestByt
 }
 
 static void
+WriteWindProperties( CTestPackageWriter&, CTestPropertyWriter& p, CTestByteWriter& body, CImports& )
+{
+    WriteFloat( p, body, "Strength", 2.5 );
+    WriteFloat( p, body, "Speed", 3.0 );
+    WriteFloat( p, body, "MinGustAmount", 0.5 );
+    WriteBool( p, "bPointWind", true );
+    WriteFloat( p, body, "Radius", 800.0 );
+}
+
+static void
 WriteSkeletalProperties( CTestPackageWriter&, CTestPropertyWriter& p, CTestByteWriter& body, CImports& imports )
 {
     WriteReference( p, body, "SkeletalMeshAsset", imports.Object( "SkeletalMesh", "/Game/Chars/SK_Test", "SK_Test" ) );
@@ -740,6 +812,14 @@ WriteLevelSequenceProperties( CTestPackageWriter& writer, CTestPropertyWriter& p
 {
     CTestPropertyWriter::SOpen o = p.Begin( "LevelSequenceAsset", T( "SoftObjectProperty" ) );
     WriteSoftPathValue( writer, body, "/Game/Cine/LS_Test", "LS_Test" );
+    p.End( o );
+}
+
+static void
+WriteBoundSequenceProperties( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, CImports& )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( "LevelSequenceAsset", T( "SoftObjectProperty" ) );
+    WriteSoftPathValue( writer, body, "/Game/Cinematics/BoundSeq", "Seq" );
     p.End( o );
 }
 
@@ -842,10 +922,69 @@ static const char* const SoundFile = "levelconv/Content/Audio/SW_Test.uasset";
 static const char* const CascadeFile = "levelconv/Content/FX/PS_Test.uasset";
 static const char* const SkeletalFile = "levelconv/Content/Chars/SK_Test.uasset";
 
+static const char* const BoundSequenceFile = "levelconv/Content/Cinematics/BoundSeq.uasset";
+
+static const char* const RvtSurfaceFile = "levelconv/Content/RVT/RVT_Surface.uasset";
+static const char* const RvtHeightFile = "levelconv/Content/RVT/RVT_Height.uasset";
+static const char* const RvtMaskFile = "levelconv/Content/RVT/RVT_Mask.uasset";
+static const char* const RvtDefaultFile = "levelconv/Content/RVT/RVT_Default.uasset";
+
+/** A package with one RuntimeVirtualTexture export; 'materialType' is the enumerator of its MaterialType, NULL for a type that is not saved */
+static void
+BuildRvtPackage( const char* packageName, const char* assetName, const char* materialType, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1012 );
+    InitWriter( writer, packageName );
+    CImports imports( writer );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        if ( GUCEF_NULL != materialType )
+        {
+            CTestPropertyWriter::SOpen o = p.Begin( "MaterialType", T( "ByteProperty", T( "ERuntimeVirtualTextureMaterialType" ) ) );
+            writer.names.WriteName( body, materialType );
+            p.End( o );
+        }
+        WriteInt( p, body, "TileCount", 8 );
+        WriteInt( p, body, "TileSize", 5 );
+        WriteBool( p, "bContinuousUpdate", true );
+        p.None();
+    }
+    writer.AddExport( imports.Class( "RuntimeVirtualTexture" ), 0, assetName, body );
+    writer.Build( bytes );
+}
+
+static bool
+PublishRvt( CUnrealObjectPathResolver& resolver, const char* name, const char* file, const char* materialType )
+{
+    GUCEF::vector< UInt8 > bytes;
+    const CORE::CString packageName = CORE::CString( "/Game/RVT/" ) + name;
+    BuildRvtPackage( packageName.C_String(), name, materialType, bytes );
+    return Publish( resolver, packageName.C_String(), file, bytes );
+}
+
+static void
+WriteRvtComponent( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, CImports& imports, const char* name )
+{
+    WriteReference( p, body, "VirtualTexture", imports.Object( "RuntimeVirtualTexture", ( CORE::CString( "/Game/RVT/" ) + name ).C_String(), name ) );
+    WriteVectorProperty( writer, p, body, "RelativeLocation", 1000, 2000, 300 );
+    WriteVectorProperty( writer, p, body, "RelativeScale3D", 40, 20, 10 );
+}
+
+static void WriteRvtSurface( CTestPackageWriter& w, CTestPropertyWriter& p, CTestByteWriter& b, CImports& i ) { WriteRvtComponent( w, p, b, i, "RVT_Surface" ); }
+static void WriteRvtHeight( CTestPackageWriter& w, CTestPropertyWriter& p, CTestByteWriter& b, CImports& i ) { WriteRvtComponent( w, p, b, i, "RVT_Height" ); }
+static void WriteRvtMask( CTestPackageWriter& w, CTestPropertyWriter& p, CTestByteWriter& b, CImports& i ) { WriteRvtComponent( w, p, b, i, "RVT_Mask" ); }
+static void WriteRvtDefault( CTestPackageWriter& w, CTestPropertyWriter& p, CTestByteWriter& b, CImports& i ) { WriteRvtComponent( w, p, b, i, "RVT_Default" ); }
+
 static void
 CleanupKinds( void )
 {
     Cleanup();
+    DeleteWorkFile( RvtSurfaceFile );
+    DeleteWorkFile( RvtHeightFile );
+    DeleteWorkFile( RvtMaskFile );
+    DeleteWorkFile( RvtDefaultFile );
     DeleteWorkFile( SoundFile );
     DeleteWorkFile( CascadeFile );
     DeleteWorkFile( SkeletalFile );
@@ -966,6 +1105,146 @@ BuildFoliageWorld( GUCEF::vector< UInt8 >& bytes )
     writer.BeginBody( body );
     { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); p.None(); }
     writer.AddExport( imports.Class( "ProceduralFoliageComponent" ), 8, "ProceduralFoliageComponent_0", body );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static const char* const PipeMeshFile = "levelconv/Content/Props/SM_Pipe.uasset";
+static const char* const ArchetypeFile = "levelconv/Content/Arch/Template.uasset";
+
+/** The spline of a spline mesh component: from (0,0,0) with the tangent (100,0,0) to (100,100,0) with the tangent (0,100,0) */
+static void
+WriteQuarterBendComponent( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, CImports& imports )
+{
+    WriteReference( p, body, "StaticMesh", imports.Object( "StaticMesh", "/Game/Props/SM_Pipe", "SM_Pipe" ) );
+    CTestPropertyWriter::SOpen params = p.Begin( "SplineParams", StructType( "SplineMeshParams" ) );
+    WriteVectorProperty( writer, p, body, "StartPos", 0, 0, 0 );
+    WriteVectorProperty( writer, p, body, "StartTangent", 100, 0, 0 );
+    WriteVectorProperty( writer, p, body, "EndPos", 100, 100, 0 );
+    WriteVectorProperty( writer, p, body, "EndTangent", 0, 100, 0 );
+    p.None();
+    p.End( params );
+}
+
+/** The same spline with the end tangent (0,200,0) */
+static void
+WriteLongTangentComponent( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, CImports& imports )
+{
+    WriteReference( p, body, "StaticMesh", imports.Object( "StaticMesh", "/Game/Props/SM_Pipe", "SM_Pipe" ) );
+    CTestPropertyWriter::SOpen params = p.Begin( "SplineParams", StructType( "SplineMeshParams" ) );
+    WriteVectorProperty( writer, p, body, "StartPos", 0, 0, 0 );
+    WriteVectorProperty( writer, p, body, "StartTangent", 100, 0, 0 );
+    WriteVectorProperty( writer, p, body, "EndPos", 100, 100, 0 );
+    WriteVectorProperty( writer, p, body, "EndTangent", 0, 200, 0 );
+    p.None();
+    p.End( params );
+}
+
+/** The index of the first mesh in the subtree of the node, -1 when there is none */
+static Int32
+FirstMeshBelow( const CAssetScene& scene, UInt32 node )
+{
+    if ( scene.nodes[ node ].mesh >= 0 )
+        return scene.nodes[ node ].mesh;
+    for ( size_t c=0; c<scene.nodes[ node ].children.size(); ++c )
+    {
+        const Int32 mesh = FirstMeshBelow( scene, scene.nodes[ node ].children[ c ] );
+        if ( mesh >= 0 )
+            return mesh;
+    }
+    return -1;
+}
+
+/** The package /Game/Arch/Template with the component archetype TemplateComp: location (1,2,3), scale (7,8,9) */
+static void
+BuildArchetypeTemplatePackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1012 );
+    InitWriter( writer, "/Game/Arch/Template" );
+    CImports imports( writer );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteVectorProperty( writer, p, body, "RelativeLocation", 1, 2, 3 );
+        WriteVectorProperty( writer, p, body, "RelativeScale3D", 7, 8, 9 );
+        p.None();
+    }
+    writer.AddExport( imports.Class( "SceneComponent" ), 0, "TemplateComp", body );
+    writer.Build( bytes );
+}
+
+/**
+ *  A world of four actors whose root components name archetypes. The exports (1 based): 1 World, 2 PersistentLevel, then actor k (k = 0..3) at 3 + 2k and
+ *  its root component at 4 + 2k, then the archetypes outside the level: 11 ArchetypeA (location (5,0,0), scale (2,3,4)), 12 ArchetypeB (archetype ArchetypeA,
+ *  location (6,0,0)). The root components:
+ *    ActorOne    archetype ArchetypeB, no properties of its own
+ *    ActorTwo    archetype ArchetypeB, location (50,0,0)
+ *    ActorThree  archetype TemplateComp of the package /Game/Arch/Template (an import), no properties of its own
+ *    ActorFour   archetype ArchetypeA, scale (9,9,9)
+ */
+static void
+BuildArchetypeWorld( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1012 );
+    InitWriter( writer, "/Game/Maps/Main" );
+    CImports imports( writer );
+    const Int32 importedTemplate = imports.Object( "SceneComponent", "/Game/Arch/Template", "TemplateComp" );
+
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); p.None(); }
+    writer.AddExport( imports.Class( "World" ), 0, "Main", body );
+    body = CTestByteWriter();
+    writer.BeginBody( body );
+    { CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 ); p.None(); }
+    writer.AddExport( imports.Class( "Level" ), 1, "PersistentLevel", body );
+
+    const char* actorNames[ 4 ] = { "ActorOne", "ActorTwo", "ActorThree", "ActorFour" };
+    for ( Int32 k=0; k<4; ++k )
+    {
+        body = CTestByteWriter();
+        writer.BeginBody( body );
+        {
+            CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+            WriteReference( p, body, "RootComponent", 4 + 2 * k );
+            p.None();
+        }
+        writer.AddExport( imports.Class( "Actor" ), 2, actorNames[ k ], body );
+
+        body = CTestByteWriter();
+        writer.BeginBody( body );
+        {
+            CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+            if ( 1 == k )
+                WriteVectorProperty( writer, p, body, "RelativeLocation", 50, 0, 0 );
+            if ( 3 == k )
+                WriteVectorProperty( writer, p, body, "RelativeScale3D", 9, 9, 9 );
+            p.None();
+        }
+        const Int32 component = writer.AddExport( imports.Class( "SceneComponent" ), 3 + 2 * k, CORE::CString( actorNames[ k ] ) + "_Comp", body );
+        writer.SetExportTemplate( component, 2 == k ? importedTemplate : ( 3 == k ? 11 : 12 ) );
+    }
+
+    body = CTestByteWriter();
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteVectorProperty( writer, p, body, "RelativeLocation", 5, 0, 0 );
+        WriteVectorProperty( writer, p, body, "RelativeScale3D", 2, 3, 4 );
+        p.None();
+    }
+    writer.AddExport( imports.Class( "SceneComponent" ), 0, "ArchetypeA", body );
+    body = CTestByteWriter();
+    writer.BeginBody( body );
+    {
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        WriteVectorProperty( writer, p, body, "RelativeLocation", 6, 0, 0 );
+        p.None();
+    }
+    const Int32 archetypeB = writer.AddExport( imports.Class( "SceneComponent" ), 0, "ArchetypeB", body );
+    writer.SetExportTemplate( archetypeB, 11 );
     writer.Build( bytes );
 }
 
@@ -1100,6 +1379,130 @@ PerformUnrealLevelConverterTests( void )
         ASSERT_TRUE( Near( t[ 0 ], 20.0 ) && Near( r[ 3 ], 1.0 ) && Near( s[ 0 ], 1.0 ) );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "3 instances in 1 batches" ) );
         ASSERT_TRUE( scene.nodes[ (size_t) component ].prefabInstance.IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        Cleanup();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: levelMeshes embedded gives two actors of one mesh one template prefab and two clones with the mesh in the scene, no prefabInstance; referenced stays the default" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< UInt8 > meshBytes;
+        BuildSyntheticStaticMeshPackage( "/Game/Props/SM_Crate", "SM_Crate", meshBytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Props/SM_Crate", MeshFile, meshBytes ) );
+        GUCEF::vector< SActor > actors;
+        actors.push_back( MeshActor( "SM_A", GUCEF_NULL, 0, 0, 0 ) );
+        actors.push_back( MeshActor( "SM_B", GUCEF_NULL, 50, 0, 0 ) );
+        actors[ 0 ].overrideCount = 2;
+        GUCEF::vector< UInt8 > bytes;
+        BuildWorld( "/Game/Maps/Main", "Main", actors, GUCEF::vector< SStreaming >(), bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        scene.settings.SetAttribute( "levelMeshes", "embedded" );
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        ASSERT_TRUE( ok );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+
+        // one template of the mesh in the scene, registered as a prefab named after the mesh next to the prefab of the level
+        ASSERT_TRUE( 1 == scene.meshes.size() );
+        ASSERT_TRUE( 2 == scene.prefabs.size() && "SM_Crate" == scene.prefabs[ 1 ].name );
+        ASSERT_TRUE( scene.nodes[ scene.prefabs[ 1 ].rootNode ].parent >= 0 && scene.nodes[ (size_t) scene.nodes[ scene.prefabs[ 1 ].rootNode ].parent ].extras.IsAttribute( "gucefTemplates" ) );
+
+        // the components hold clones of it, not a reference to the mesh asset
+        const Int32 first = scene.FindNode( "SM_A_Comp" );
+        const Int32 second = scene.FindNode( "SM_B_Comp" );
+        ASSERT_TRUE( first >= 0 && second >= 0 );
+        ASSERT_TRUE( scene.nodes[ (size_t) first ].prefabInstance.IsNULLOrEmpty() && scene.nodes[ (size_t) second ].prefabInstance.IsNULLOrEmpty() );
+        UInt32 clones = 0, clonedMeshNodes = 0;
+        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        {
+            if ( "SM_Crate" == scene.nodes[ n ].extras.GetAttributeValue( "embeddedMesh" ).AsString() )
+                ++clones;
+            if ( scene.nodes[ n ].mesh >= 0 && ( scene.nodes[ n ].parent == first || scene.nodes[ n ].parent == second || ( scene.nodes[ n ].parent >= 0 && ( scene.nodes[ (size_t) scene.nodes[ n ].parent ].parent == first || scene.nodes[ (size_t) scene.nodes[ n ].parent ].parent == second ) ) ) )
+                ++clonedMeshNodes;
+        }
+        ASSERT_TRUE( 2 == clones && clonedMeshNodes >= 2 );
+
+        // the overrides of the first component sit on the mesh nodes of its clone, in the prefab of the level, without a source prefab
+        const CAssetPrefab::TInstanceVector& instances = scene.prefabs[ 0 ].instances;
+        ASSERT_TRUE( !instances.empty() );
+        for ( size_t i=0; i<instances.size(); ++i )
+        {
+            CORE::CString::StringVector names;
+            instances[ i ].overrides.GetValuesOfChildByName( "materials", names );
+            ASSERT_TRUE( 2 == names.size() && names[ 0 ].IsNULLOrEmpty() && "M_Red" == names[ 1 ] );
+            ASSERT_TRUE( instances[ i ].sourcePrefab.IsNULLOrEmpty() && scene.nodes[ instances[ i ].node ].mesh >= 0 );
+        }
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "levelMeshes embedded: 2 static mesh components hold their mesh in the scene, 0 instance batches" ) );
+
+        // the default is referenced: the same level with the setting absent keeps the references
+        CAssetScene plain;
+        CConversionReport plainReport;
+        UInt32 plainRoot = 0;
+        ASSERT_TRUE( Convert( resolver, plain, plainReport, plainRoot ) );
+        Cleanup();
+        ASSERT_TRUE( 0 == plain.meshes.size() && 1 == plain.prefabs.size() );
+        ASSERT_TRUE( plain.nodes[ (size_t) plain.FindNode( "SM_A_Comp" ) ].prefabInstance == WorkVfsPath( MeshFile ) );
+    }
+    catch ( ... )
+    {
+        Cleanup();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: levelMeshes embedded gives an instance batch the prefab of the mesh template, the mesh asset stays its source; an unembeddable mesh keeps the reference" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< UInt8 > meshBytes;
+        BuildSyntheticStaticMeshPackage( "/Game/Props/SM_Crate", "SM_Crate", meshBytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Props/SM_Crate", MeshFile, meshBytes ) );
+        GUCEF::vector< SActor > actors;
+        actors.push_back( MeshActor( "Rocks", GUCEF_NULL, 0, 0, 0 ) );
+        actors[ 0 ].componentClass = "HierarchicalInstancedStaticMeshComponent";
+        actors[ 0 ].instances = 3;
+        GUCEF::vector< UInt8 > bytes;
+        BuildWorld( "/Game/Maps/Main", "Main", actors, GUCEF::vector< SStreaming >(), bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        scene.settings.SetAttribute( "levelMeshes", "embedded" );
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        ASSERT_TRUE( ok );
+        ASSERT_TRUE( 1 == scene.instanceBatches.size() );
+        ASSERT_TRUE( "SM_Crate" == scene.instanceBatches[ 0 ].prefab && scene.instanceBatches[ 0 ].source == WorkVfsPath( MeshFile ) );
+        ASSERT_TRUE( 3 == scene.instanceBatches[ 0 ].GetInstanceCount() );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "0 static mesh components hold their mesh in the scene, 1 instance batches" ) );
+
+        // the batch metadata keeps the prefab
+        CORE::CDataNode metadata( "batch" );
+        ASSERT_TRUE( scene.instanceBatches[ 0 ].SerializeMetadata( metadata ) );
+        CAssetInstanceBatch back;
+        ASSERT_TRUE( back.DeserializeMetadata( metadata ) );
+        ASSERT_TRUE( "SM_Crate" == back.prefab );
+
+        // a mesh that cannot be converted (this package holds no geometry) keeps the reference and is counted
+        meshBytes.clear();
+        BuildMeshPackage( "/Game/Props/SM_Crate", "SM_Crate", meshBytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Props/SM_Crate", MeshFile, meshBytes ) );
+        CAssetScene bare;
+        bare.settings.SetAttribute( "levelMeshes", "embedded" );
+        CConversionReport bareReport;
+        UInt32 bareRoot = 0;
+        ASSERT_TRUE( Convert( resolver, bare, bareReport, bareRoot ) );
+        Cleanup();
+        ASSERT_TRUE( 1 == bare.instanceBatches.size() && bare.instanceBatches[ 0 ].prefab.IsNULLOrEmpty() );
+        ASSERT_TRUE( 1 == CountReportItems( bareReport, REPORTITEM_INFO, "1 meshes stay references" ) );
     }
     catch ( ... )
     {
@@ -1584,6 +1987,190 @@ PerformUnrealLevelConverterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: a CineCameraActor and a LevelSequenceActor that names a sequence package give a bound sequence: transform channels on the actor, the focal length track and the cut on the camera of the component" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< SGenActor > actors;
+        SGenActor camera( "Cam_1", "CineCameraActor" );
+        camera.components.push_back( SGenComponent( "CineCameraComponent", "CineCameraComponent0", WriteCineProperties ) );
+        actors.push_back( camera );
+        SGenActor player( "SeqActor", "LevelSequenceActor" );
+        player.write = WriteBoundSequenceProperties;
+        actors.push_back( player );
+        GUCEF::vector< UInt8 > bytes;
+        BuildGeneric( "/Game/Maps/Main", "Main", actors, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+        bytes.clear();
+        BuildSyntheticBoundSequencePackage( "/Game/Cinematics/BoundSeq", "/Game/Maps/Main.Main:PersistentLevel.Cam_1", bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Cinematics/BoundSeq", BoundSequenceFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        DeleteWorkFile( BoundSequenceFile );
+        CleanupKinds();
+        ASSERT_TRUE( ok );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+
+        // the camera of the component, made by the level
+        const Int32 actorNode = scene.FindNode( "Cam_1" );
+        const Int32 playerNode = scene.FindNode( "SeqActor" );
+        const Int32 cameraNode = scene.FindNode( "CineCameraComponent0.camera" );
+        ASSERT_TRUE( actorNode >= 0 && playerNode >= 0 && cameraNode >= 0 );
+        ASSERT_TRUE( scene.nodes[ (size_t) cameraNode ].camera >= 0 );
+
+        // the sequence sits on the node of the LevelSequenceActor, its possessable is bound to the actor of the level
+        ASSERT_TRUE( 1 == scene.sequences.size() );
+        const CAssetSequence& sequence = scene.sequences[ 0 ];
+        ASSERT_TRUE( playerNode == sequence.node );
+        ASSERT_TRUE( scene.nodes[ (size_t) playerNode ].extras.GetAttributeValue( "sequence" ).AsString() == sequence.name );
+        ASSERT_TRUE( 1 == sequence.extras.GetAttributeValue( "boundBindings" ).AsUInt32() );
+        ASSERT_TRUE( 0 == sequence.extras.GetAttributeValue( "unresolvedBindings" ).AsUInt32() );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 sequences, 1 bound, 0 unresolved bindings" ) );
+
+        // the translation of the transform track moves the node of the actor from X 0 to X 100 over the second
+        ASSERT_TRUE( sequence.animation >= 0 && (size_t) sequence.animation < scene.animations.size() );
+        const CAssetAnimation& animation = scene.animations[ (size_t) sequence.animation ];
+        const CAssetAnimationChannel* translation = GUCEF_NULL;
+        for ( size_t c=0; c<animation.channels.size(); ++c )
+            if ( animation.channels[ c ].targetNode == (UInt32) actorNode && ANIMATIONPATH_TRANSLATION == animation.channels[ c ].path )
+                translation = &animation.channels[ c ];
+        ASSERT_TRUE( GUCEF_NULL != translation );
+        ASSERT_TRUE( translation->times.size() >= 2 && translation->values.size() == translation->times.size() * 3 );
+        const size_t last = translation->times.size() - 1;
+        ASSERT_TRUE( Near( 0.0, translation->values[ 0 ] ) && Near( 100.0, translation->values[ last * 3 ] ) && Near( 1.0, translation->times[ last ] ) );
+
+        // the focal length track goes to the camera below the actor and the cut shows that camera
+        const CAssetSequence::SPropertyTrack* focal = GUCEF_NULL;
+        for ( size_t t=0; t<sequence.properties.size(); ++t )
+            if ( "focalLength" == sequence.properties[ t ].property && sequence.properties[ t ].node == cameraNode )
+                focal = &sequence.properties[ t ];
+        ASSERT_TRUE( GUCEF_NULL != focal && !focal->keys.empty() && Near( 35.0, focal->keys[ 0 ].value ) );
+        ASSERT_TRUE( 1 == sequence.cameraCuts.size() && sequence.cameraCuts[ 0 ].cameraNode == cameraNode );
+    }
+    catch ( ... )
+    {
+        DeleteWorkFile( BoundSequenceFile );
+        CleanupKinds();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: a mesh of world bounds radius above 100000 cm with only unlit materials is marked skyMesh, a lit one or a small one is not" )
+    try
+    {
+        static const char* const files[ 5 ] = { "levelconv/Content/Sky/SM_Dome.uasset", "levelconv/Content/Sky/SM_LitDome.uasset", "levelconv/Content/Sky/SM_Small.uasset", "levelconv/Content/Sky/M_Sky.uasset", "levelconv/Content/Sky/M_Lit.uasset" };
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< UInt8 > bytes;
+        BuildBareMaterialPackage( "/Game/Sky/M_Sky", "M_Sky", true, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Sky/M_Sky", files[ 3 ], bytes ) );
+        bytes.clear();
+        BuildBareMaterialPackage( "/Game/Sky/M_Lit", "M_Lit", false, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Sky/M_Lit", files[ 4 ], bytes ) );
+        bytes.clear();
+        BuildBoundedMeshPackage( "/Game/Sky/SM_Dome", "SM_Dome", "/Game/Sky/M_Sky", "M_Sky", 100000.0, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Sky/SM_Dome", files[ 0 ], bytes ) );
+        bytes.clear();
+        BuildBoundedMeshPackage( "/Game/Sky/SM_LitDome", "SM_LitDome", "/Game/Sky/M_Lit", "M_Lit", 100000.0, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Sky/SM_LitDome", files[ 1 ], bytes ) );
+        bytes.clear();
+        BuildBoundedMeshPackage( "/Game/Sky/SM_Small", "SM_Small", "/Game/Sky/M_Sky", "M_Sky", 500.0, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Sky/SM_Small", files[ 2 ], bytes ) );
+
+        GUCEF::vector< SActor > actors;
+        static const char* const names[ 3 ] = { "SM_Dome", "SM_LitDome", "SM_Small" };
+        for ( UInt32 a=0; a<3; ++a )
+        {
+            SActor actor;
+            actor.name = names[ a ];
+            actor.meshName = names[ a ];
+            actor.meshPackage = 0 == a ? "/Game/Sky/SM_Dome" : ( 1 == a ? "/Game/Sky/SM_LitDome" : "/Game/Sky/SM_Small" );
+            actors.push_back( actor );
+        }
+        bytes.clear();
+        BuildWorld( "/Game/Maps/Main", "Main", actors, GUCEF::vector< SStreaming >(), bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        Cleanup();
+        for ( UInt32 f=0; f<5; ++f )
+            DeleteWorkFile( files[ f ] );
+        ASSERT_TRUE( ok );
+        const Int32 dome = scene.FindNode( "SM_Dome_Comp" );
+        const Int32 lit = scene.FindNode( "SM_LitDome_Comp" );
+        const Int32 small = scene.FindNode( "SM_Small_Comp" );
+        ASSERT_TRUE( dome >= 0 && lit >= 0 && small >= 0 );
+        ASSERT_TRUE( scene.nodes[ (size_t) dome ].extras.GetAttributeValue( "skyMesh" ).AsBool( false ) );
+        ASSERT_FALSE( scene.nodes[ (size_t) lit ].extras.IsAttribute( "skyMesh" ) );
+        ASSERT_FALSE( scene.nodes[ (size_t) small ].extras.IsAttribute( "skyMesh" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 static mesh components are sky meshes" ) );
+    }
+    catch ( ... )
+    {
+        Cleanup();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "SkyConverter: the sky mesh rule uses the length of the box extent, the largest scale of the node chain and the unlit state" )
+    try
+    {
+        const Float64 small[ 3 ] = { 100.0, 100.0, 100.0 };
+        const Float64 big[ 3 ] = { 60000.0, 60000.0, 60000.0 };
+        ASSERT_FALSE( CUnrealSkyConverter::IsSkyMesh( small, 1.0, true ) );
+        ASSERT_TRUE( CUnrealSkyConverter::IsSkyMesh( small, 1000.0, true ) );
+        ASSERT_TRUE( CUnrealSkyConverter::IsSkyMesh( small, -1000.0, true ) );
+        ASSERT_FALSE( CUnrealSkyConverter::IsSkyMesh( small, 1000.0, false ) );
+        ASSERT_TRUE( CUnrealSkyConverter::IsSkyMesh( big, 1.0, true ) );
+        // the length of the extent counts, not the largest axis: 60000 on one axis alone is below the radius of 100000
+        const Float64 oneAxis[ 3 ] = { 60000.0, 0.0, 0.0 };
+        ASSERT_FALSE( CUnrealSkyConverter::IsSkyMesh( oneAxis, 1.0, true ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: a wind directional source becomes a wind source of the scene that names its node" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< SGenActor > actors;
+        SGenActor wind( "Wind", "WindDirectionalSource" );
+        wind.components.push_back( SGenComponent( "WindDirectionalSourceComponent", "Wind_Comp", WriteWindProperties ) );
+        actors.push_back( wind );
+        GUCEF::vector< UInt8 > bytes;
+        BuildGeneric( "/Game/Maps/Main", "Main", actors, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        CleanupKinds();
+        ASSERT_TRUE( ok );
+        const CORE::CDataNode* sources = scene.extras.FindChild( "wind" );
+        ASSERT_TRUE( GUCEF_NULL != sources && GUCEF_NULL != sources->GetFirstChild() && GUCEF_NULL == sources->GetFirstChild()->GetNext() );
+        const CORE::CDataNode* source = sources->GetFirstChild();
+        ASSERT_TRUE( scene.FindNode( "Wind_Comp" ) == source->GetAttributeValue( "node" ).AsInt32() );
+        ASSERT_TRUE( Near( 2.5, source->GetAttributeValue( "strength" ).AsFloat64() ) && Near( 3.0, source->GetAttributeValue( "speed" ).AsFloat64() ) );
+        ASSERT_TRUE( Near( 0.5, source->GetAttributeValue( "minGust" ).AsFloat64() ) && Near( 2.0, source->GetAttributeValue( "maxGust" ).AsFloat64() ) );
+        ASSERT_TRUE( Near( 800.0, source->GetAttributeValue( "radius" ).AsFloat64() ) && source->GetAttributeValue( "pointWind" ).AsBool() );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 wind directional sources" ) );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+    }
+    catch ( ... )
+    {
+        CleanupKinds();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "LevelConverter: a blocking volume with a cube builder gets a box collider of the half sizes, other volumes are kept as nodes" )
     try
     {
@@ -1822,6 +2409,79 @@ PerformUnrealLevelConverterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: RuntimeVirtualTextureVolume actors become runtime virtual texture volumes named after their RuntimeVirtualTexture, the material type gives the kind, a type the runtime cannot hold is refused by name" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        ASSERT_TRUE( PublishRvt( resolver, "RVT_Surface", RvtSurfaceFile, "ERuntimeVirtualTextureMaterialType::BaseColor_Normal_Roughness" ) );
+        ASSERT_TRUE( PublishRvt( resolver, "RVT_Height", RvtHeightFile, "WorldHeight" ) );
+        ASSERT_TRUE( PublishRvt( resolver, "RVT_Mask", RvtMaskFile, "BaseColor_Normal_Specular_Mask_YCoCg" ) );
+        ASSERT_TRUE( PublishRvt( resolver, "RVT_Default", RvtDefaultFile, GUCEF_NULL ) );
+        GUCEF::vector< SGenActor > actors;
+        const struct { const char* actor; TPropertyWriter write; } volumes[] =
+        {
+            { "VolSurface", WriteRvtSurface }, { "VolHeight", WriteRvtHeight }, { "VolMask", WriteRvtMask }, { "VolDefault", WriteRvtDefault }
+        };
+        for ( UInt32 v=0; v<4; ++v )
+        {
+            SGenActor actor( volumes[ v ].actor, "RuntimeVirtualTextureVolume" );
+            actor.components.push_back( SGenComponent( "RuntimeVirtualTextureComponent", "VirtualTextureComponent", volumes[ v ].write ) );
+            actors.push_back( actor );
+        }
+        GUCEF::vector< UInt8 > bytes;
+        BuildGeneric( "/Game/Maps/Main", "Main", actors, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        CleanupKinds();
+        ASSERT_TRUE( ok );
+
+        // the surface, the world height and the type that is not saved (the engine default BaseColor_Normal_Specular is a surface); the mask type is refused
+        ASSERT_TRUE( 3 == scene.runtimeVirtualTextureVolumes.size() );
+        const CAssetRuntimeVirtualTextureVolume* surface = GUCEF_NULL;
+        const CAssetRuntimeVirtualTextureVolume* height = GUCEF_NULL;
+        const CAssetRuntimeVirtualTextureVolume* unsaved = GUCEF_NULL;
+        for ( size_t v=0; v<scene.runtimeVirtualTextureVolumes.size(); ++v )
+        {
+            const CAssetRuntimeVirtualTextureVolume& volume = scene.runtimeVirtualTextureVolumes[ v ];
+            if ( "RVT_Surface" == volume.name ) surface = &volume;
+            else if ( "RVT_Height" == volume.name ) height = &volume;
+            else if ( "RVT_Default" == volume.name ) unsaved = &volume;
+        }
+        ASSERT_TRUE( GUCEF_NULL != surface && GUCEF_NULL != height && GUCEF_NULL != unsaved );
+        ASSERT_TRUE( CAssetRuntimeVirtualTextureVolume::KIND_SURFACE == surface->kind && CAssetRuntimeVirtualTextureVolume::KIND_WORLD_HEIGHT == height->kind && CAssetRuntimeVirtualTextureVolume::KIND_SURFACE == unsaved->kind );
+        ASSERT_TRUE( unsaved->extras.GetAttributeValueOrChildValueByName( "materialTypeIsDefault" ).AsBool( false ) && !surface->extras.IsAttribute( "materialTypeIsDefault" ) );
+        ASSERT_TRUE( "BaseColor_Normal_Roughness" == surface->extras.GetAttributeValueOrChildValueByName( "materialType" ).AsString() );
+        ASSERT_TRUE( "BaseColor_Normal_Specular" == unsaved->extras.GetAttributeValueOrChildValueByName( "materialType" ).AsString() );
+        ASSERT_TRUE( 8 == surface->extras.GetAttributeValueOrChildValueByName( "TileCount" ).AsInt32( 0 ) && 5 == surface->extras.GetAttributeValueOrChildValueByName( "TileSize" ).AsInt32( 0 ) );
+        ASSERT_TRUE( surface->extras.GetAttributeValueOrChildValueByName( "bContinuousUpdate" ).AsBool( false ) );
+        ASSERT_TRUE( 0 == surface->levels && 0 == surface->resolution && Near( 0.0, surface->firstLevelSide ) && -1 == height->terrainNode );
+
+        // the box is the unit cube of the actor, scaled by it: the node of the volume sits at the centre of the cube, in the local space of the actor
+        const Int32 actorNode = scene.FindNode( "VolSurface" );
+        ASSERT_TRUE( actorNode >= 0 && surface->node >= 0 && scene.nodes[ (size_t) surface->node ].parent == actorNode && "VolSurface.rvt" == scene.nodes[ (size_t) surface->node ].name );
+        const MATH::TFloat32Transform3D& local = scene.nodes[ (size_t) surface->node ].transform;
+        ASSERT_TRUE( Near( 0.5, local.position.x ) && Near( 0.5, local.position.y ) && Near( 0.5, local.position.z ) );
+        ASSERT_TRUE( Near( 1.0, surface->size[ 0 ] ) && Near( 1.0, surface->size[ 1 ] ) && Near( 1.0, surface->size[ 2 ] ) );
+        const MATH::TFloat32Transform3D& placed = scene.nodes[ (size_t) actorNode ].transform;
+        ASSERT_TRUE( Near( 1000.0, placed.position.x ) && Near( 40.0, placed.scale.x ) && Near( 20.0, placed.scale.y ) && Near( 10.0, placed.scale.z ) );
+
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "the material type BaseColor_Normal_Specular_Mask_YCoCg has a mask channel" ) );
+        ASSERT_TRUE( 2 == CountReportItems( report, REPORTITEM_APPROXIMATION, "the tile layout is not known (the saved TileSize or TileBorderSize" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "the world height of the virtual texture RVT_Height has no terrain node" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "runtime virtual texture volume RVT_Default: surface from the material type BaseColor_Normal_Specular (not saved" ) );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+    }
+    catch ( ... )
+    {
+        CleanupKinds();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Level data: a new CUnrealLevel is empty with identity streaming transforms, Clear restores that" )
     try
     {
@@ -1840,6 +2500,110 @@ PerformUnrealLevelConverterTests( void )
     }
     catch ( ... )
     {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: the properties of the archetype chain of a component come through where the component saves none, the nearest archetype wins over the ones behind it and the saved properties win over all" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< UInt8 > bytes;
+        BuildArchetypeTemplatePackage( bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Arch/Template", ArchetypeFile, bytes ) );
+        BuildArchetypeWorld( bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        Cleanup();
+        DeleteWorkFile( ArchetypeFile );
+        ASSERT_TRUE( ok );
+
+        const Int32 one = scene.FindNode( "ActorOne" );
+        const Int32 two = scene.FindNode( "ActorTwo" );
+        const Int32 three = scene.FindNode( "ActorThree" );
+        const Int32 four = scene.FindNode( "ActorFour" );
+        ASSERT_TRUE( one >= 0 && two >= 0 && three >= 0 && four >= 0 );
+
+        // ActorOne: two archetypes deep, the location of ArchetypeB (the nearest) and the scale of ArchetypeA
+        const MATH::TFloat32Transform3D& a = scene.nodes[ (size_t) one ].transform;
+        ASSERT_TRUE( Near( a.position.x, 6.0 ) && Near( a.position.y, 0.0 ) && Near( a.position.z, 0.0 ) );
+        ASSERT_TRUE( Near( a.scale.x, 2.0 ) && Near( a.scale.y, 3.0 ) && Near( a.scale.z, 4.0 ) );
+        // ActorTwo: its own location over the archetypes, the scale of ArchetypeA
+        const MATH::TFloat32Transform3D& b = scene.nodes[ (size_t) two ].transform;
+        ASSERT_TRUE( Near( b.position.x, 50.0 ) && Near( b.position.y, 0.0 ) );
+        ASSERT_TRUE( Near( b.scale.x, 2.0 ) && Near( b.scale.y, 3.0 ) && Near( b.scale.z, 4.0 ) );
+        // ActorThree: everything from an archetype in another package of the pack
+        const MATH::TFloat32Transform3D& t = scene.nodes[ (size_t) three ].transform;
+        ASSERT_TRUE( Near( t.position.x, 1.0 ) && Near( t.position.y, 2.0 ) && Near( t.position.z, 3.0 ) );
+        ASSERT_TRUE( Near( t.scale.x, 7.0 ) && Near( t.scale.y, 8.0 ) && Near( t.scale.z, 9.0 ) );
+        // ActorFour: the scale it saves over the one of the archetype, the location of the archetype
+        const MATH::TFloat32Transform3D& f = scene.nodes[ (size_t) four ].transform;
+        ASSERT_TRUE( Near( f.position.x, 5.0 ) && Near( f.position.y, 0.0 ) );
+        ASSERT_TRUE( Near( f.scale.x, 9.0 ) && Near( f.scale.y, 9.0 ) && Near( f.scale.z, 9.0 ) );
+
+        // one: location and scale, two: scale, three: location and scale, four: location
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "4 components and actors took 6 properties from their archetypes" ) );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+    }
+    catch ( ... )
+    {
+        Cleanup();
+        DeleteWorkFile( ArchetypeFile );
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: SplineMeshComponents are baked along their splines: the corners of the mesh lie where the spline puts them, equal splines share one baked mesh and the report counts the templates and the vertices" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< UInt8 > bytes;
+        BuildSyntheticSplineMeshPackage( "/Game/Props/SM_Pipe", "SM_Pipe", bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Props/SM_Pipe", PipeMeshFile, bytes ) );
+        GUCEF::vector< SGenActor > actors;
+        SGenActor pipes( "Pipes", "Pipe" );
+        pipes.components.push_back( SGenComponent( "SceneComponent", "Pipes_Root", GUCEF_NULL ) );
+        pipes.components.push_back( SGenComponent( "SplineMeshComponent", "Pipes_A", WriteQuarterBendComponent ) );
+        pipes.components.push_back( SGenComponent( "SplineMeshComponent", "Pipes_B", WriteQuarterBendComponent ) );
+        pipes.components.push_back( SGenComponent( "SplineMeshComponent", "Pipes_C", WriteLongTangentComponent ) );
+        actors.push_back( pipes );
+        BuildGeneric( "/Game/Maps/Main", "Main", actors, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        Cleanup();
+        DeleteWorkFile( PipeMeshFile );
+        ASSERT_TRUE( ok );
+
+        const Int32 a = scene.FindNode( "Pipes_A" );
+        const Int32 b = scene.FindNode( "Pipes_B" );
+        const Int32 c = scene.FindNode( "Pipes_C" );
+        ASSERT_TRUE( a >= 0 && b >= 0 && c >= 0 );
+        ASSERT_TRUE( scene.nodes[ (size_t) a ].extras.GetAttributeValue( "splineMesh" ).AsBool() && "/Game/Props/SM_Pipe.SM_Pipe" == scene.nodes[ (size_t) a ].extras.GetAttributeValue( "staticMesh" ).AsString() );
+
+        // the start corner on the start of the spline, the end corner on the end, the corner at the middle on the curve at (62.5,37.5) plus 100 along the normal of the curve there
+        UInt32 vertices = 0;
+        ASSERT_TRUE( CheckBentQuadBake( scene, (UInt32) a, 62.5 - 100.0 / sqrt( 2.0 ), 37.5 + 100.0 / sqrt( 2.0 ), vertices ) && 6 == vertices );
+        ASSERT_TRUE( CheckBentQuadBake( scene, (UInt32) b, 62.5 - 100.0 / sqrt( 2.0 ), 37.5 + 100.0 / sqrt( 2.0 ), vertices ) && 6 == vertices );
+        // the end tangent (0,200,0): the curve at the middle is (62.5,25) with the direction (125,100)
+        const Float64 length = sqrt( 125.0 * 125.0 + 100.0 * 100.0 );
+        ASSERT_TRUE( CheckBentQuadBake( scene, (UInt32) c, 62.5 - 100.0 * 100.0 / length, 25.0 + 100.0 * 125.0 / length, vertices ) && 6 == vertices );
+        ASSERT_TRUE( FirstMeshBelow( scene, (UInt32) a ) >= 0 && FirstMeshBelow( scene, (UInt32) a ) == FirstMeshBelow( scene, (UInt32) b ) && FirstMeshBelow( scene, (UInt32) a ) != FirstMeshBelow( scene, (UInt32) c ) );
+
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "3 spline mesh components are placed from 2 baked spline meshes of 12 vertices (the meshes they were made from hold 12)" ) );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_SKIPPED, "SplineMeshComponent" ) && 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+    }
+    catch ( ... )
+    {
+        Cleanup();
+        DeleteWorkFile( PipeMeshFile );
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END

@@ -175,6 +175,7 @@ class CTestPackageWriter
     {
         GUCEF::Int32 classIndex;
         GUCEF::Int32 outer;
+        GUCEF::Int32 templateIndex;     /**< the archetype of the export: the package index (positive export, negative import), 0 for none */
         GUCEF::CORE::CString objectName;
         CTestByteWriter body;
         GUCEF::Int64 scriptStart;
@@ -218,6 +219,9 @@ class CTestPackageWriter
 
     /** Returns the (positive) index of the export; the body is the data of the export, with scriptEnd -1 meaning all of it */
     GUCEF::Int32 AddExport( GUCEF::Int32 classIndex, GUCEF::Int32 outer, const GUCEF::CORE::CString& objectName, const CTestByteWriter& body, GUCEF::Int64 scriptEnd = -1 );
+
+    /** Sets the archetype (template) of an export that AddExport returned: a positive export index or a negative import index of this package */
+    void SetExportTemplate( GUCEF::Int32 exportIndex, GUCEF::Int32 templateIndex );
 
     /** Adds a payload to the trailer; returns its position. The id is made from the bytes. */
     GUCEF::UInt32 AddPayload( const GUCEF::vector< GUCEF::UInt8 >& raw, bool stored = true );

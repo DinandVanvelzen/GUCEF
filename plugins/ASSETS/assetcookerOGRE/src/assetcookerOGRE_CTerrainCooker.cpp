@@ -72,6 +72,16 @@
 
 #include "assetcookerOGRE_CTerrainCooker.h"
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
+#include "assetcookerOGRE_CDataObjectCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
+#include "assetcookerOGRE_CMaterialGraphCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -241,11 +251,18 @@ LastPart( const CORE::CString& name )
 
 /*-------------------------------------------------------------------------*/
 
+/** The smallest texel value that is a hole at 'threshold' (0..1): the texel byte is a hole when it is at least threshold * 255 */
 static UInt8
-HoleByte( Float32 value )
+HoleMinimum( Float32 threshold )
 {GUCEF_TRACE;
 
-    return value >= 127.5f ? 255 : 0;
+    const Float32 limit = threshold * 255.0f;
+    if ( !( limit > 1.0f ) )
+        return 1;
+    if ( limit >= 255.0f )
+        return 255;
+    const UInt32 whole = (UInt32) limit;
+    return (UInt8) ( (Float32) whole < limit ? whole + 1 : whole );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -259,6 +276,22 @@ TexelByte( Float32 value )
     if ( value >= 255.0f )
         return 255;
     return (UInt8) ( value + 0.5f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The material of a terrain layer: by index, else by name; NULL when it has none */
+static const ASSETCONVERTER::CAssetMaterial*
+FindLayerMaterial( const ASSETCONVERTER::CAssetTerrainLayer& layer, const ASSETCONVERTER::CAssetScene& scene )
+{GUCEF_TRACE;
+
+    if ( layer.material >= 0 && (size_t) layer.material < scene.materials.size() )
+        return &scene.materials[ (size_t) layer.material ];
+    if ( !layer.materialName.IsNULLOrEmpty() )
+        for ( size_t m=0; m<scene.materials.size(); ++m )
+            if ( scene.materials[ m ].name == layer.materialName )
+                return &scene.materials[ m ];
+    return GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -297,6 +330,9 @@ CTerrainCooker::CTerrainCooker( COutputNames& names                         ,
     , m_report( report )
     , m_maxLayers( DefaultMaxLayers )
     , m_textureArraySize( 0 )
+    , m_graphCodec( CDataObjectCook::DefaultCodec )
+    , m_collections()
+    , m_hasCollections( false )
     , m_base()
     , m_reported()
     , m_addReference( GUCEF_NULL )
@@ -304,6 +340,25 @@ CTerrainCooker::CTerrainCooker( COutputNames& names                         ,
 {GUCEF_TRACE;
 
     m_offset[ 0 ] = m_offset[ 1 ] = 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::SetGraphCodec( const CORE::CString& codec )
+{GUCEF_TRACE;
+
+    m_graphCodec = codec;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::SetParameterCollections( const GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection >& collections )
+{GUCEF_TRACE;
+
+    m_collections = collections;
+    m_hasCollections = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -482,7 +537,7 @@ CTerrainCooker::ResampleToSquare( const GUCEF::vector< Float32 >& source, UInt32
 
 bool
 CTerrainCooker::CutPageHoles( const GUCEF::vector< UInt8 >& holes, UInt32 width, UInt32 height, bool perQuad, UInt32 pageQuads,
-                              UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out )
+                              UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out, UInt8 minimum )
 {GUCEF_TRACE;
 
     const UInt32 side = perQuad ? pageQuads : pageQuads + 1;
@@ -499,10 +554,10 @@ CTerrainCooker::CutPageHoles( const GUCEF::vector< UInt8 >& holes, UInt32 width,
             if ( x >= width )
                 break;
             const size_t index = (size_t) ( z * width + x );
-            if ( index < holes.size() && holes[ index ] >= 128 )
+            if ( index < holes.size() && 0 != holes[ index ] )
             {
-                out[ (size_t) k * side + i ] = 255;
-                any = true;
+                out[ (size_t) k * side + i ] = holes[ index ];
+                any = any || holes[ index ] >= minimum;
             }
         }
     }
@@ -949,7 +1004,7 @@ CTerrainCooker::MakeGrassLink( const CORE::CString& objectPath, const CORE::CStr
     if ( !vfsPath.IsNULLOrEmpty() )
     {
         // a grass type asset of the pack: the foliage definition of that asset
-        const CORE::CString foliage = CCookedAssetNames::FoliageOf( m_resourcePath, vfsPath );
+        const CORE::CString foliage = CCookedAssetNames::FoliageOf( m_resourcePath, vfsPath, m_graphCodec );
         if ( !foliage.IsNULLOrEmpty() )
         {
             link.foliage = foliage;
@@ -1290,6 +1345,11 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     CORE::CString::StringVector references;
     references.push_back( definition.heightFile );
     const size_t layerCount = terrain.layers.size();
+    CMaterialGraphCook graphs( scene, m_names, m_textures, m_report );
+    graphs.SetCodec( m_graphCodec );
+    graphs.SetFileSink( addFile, context );
+    if ( m_hasCollections && scene.parameterCollections.empty() )
+        graphs.SetParameterCollections( m_collections );
     GUCEF::vector< GUCEF::vector< UInt8 > > weights( layerCount );
     GUCEF::vector< bool > alpha( layerCount, false );
     GUCEF::vector< GUCEF::vector< SGrassLink > > layerLinks( layerCount );
@@ -1311,6 +1371,31 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         references.push_back( layer.normalHeight );
         if ( !layer.surface.IsNULLOrEmpty() )
             references.push_back( layer.surface );
+
+        // the surface from the material graph of the layer: the graph, its textures and its collections
+        const ASSETCONVERTER::CAssetMaterial* graphMaterial = FindLayerMaterial( source, scene );
+        if ( GUCEF_NULL != graphMaterial && CMaterialGraphCook::IsTerrainLayer( *graphMaterial ) )
+        {
+            CMaterialGraphCook::SCookedGraph cooked;
+            if ( graphs.CookTerrainLayer( base + "." + source.name, *graphMaterial, cooked ) )
+            {
+                layer.materialGraph = cooked.resource;
+                references.push_back( cooked.resource );
+                for ( size_t f=0; f<cooked.files.size(); ++f )
+                    if ( cooked.files[ f ] != cooked.resource )
+                        references.push_back( cooked.files[ f ] );
+                for ( size_t t=0; t<cooked.textures.size(); ++t )
+                {
+                    for ( size_t f=0; f<cooked.textures[ t ].files.size(); ++f )
+                    {
+                        const CORE::CString& file = cooked.textures[ t ].files[ f ];
+                        references.push_back( file );
+                        if ( m_reported.insert( file ).second && GUCEF_NULL != m_addReference )
+                            m_addReference( m_context, file, CORE::CString::StringVector() );
+                    }
+                }
+            }
+        }
         Float32 repeat = grid.transposed ? source.repeatLength[ 1 ] : source.repeatLength[ 0 ];
         Float32 repeatOther = grid.transposed ? source.repeatLength[ 0 ] : source.repeatLength[ 1 ];
         if ( !( repeat > 0.0f ) )
@@ -1405,6 +1490,13 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     GUCEF::vector< UInt8 > holes;
     UInt32 holesWidth = 0, holesHeight = 0;
     UInt32 holeCount = 0;
+    Float32 holeThreshold = terrain.holeThreshold;
+    if ( !( holeThreshold > 0.0f ) || holeThreshold > 1.0f )
+    {
+        m_report.AddWarning( SourceName, subject, "the hole threshold " + CORE::FloatToString( holeThreshold ) + " is not in the range above 0 up to 1: 0.5 is used" );
+        holeThreshold = 0.5f;
+    }
+    const UInt8 holeMinimum = HoleMinimum( holeThreshold );
     if ( !terrain.holes.sources.empty() || !terrain.holes.bakedPath.IsNULLOrEmpty() )
     {
         CORE::CString path, problem;
@@ -1427,13 +1519,14 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
             holes.resize( out.size() );
             for ( size_t k=0; k<out.size(); ++k )
             {
-                holes[ k ] = HoleByte( out[ k ] );
-                if ( 0 != holes[ k ] )
+                holes[ k ] = TexelByte( out[ k ] );
+                if ( holes[ k ] >= holeMinimum )
                     ++holeCount;
             }
         }
     }
     definition.holesPerQuad = terrain.holesPerQuad;
+    definition.holeThreshold = holeThreshold;
 
     // the pages
     const UInt32 side = quads + 1;
@@ -1509,7 +1602,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
             if ( !holes.empty() )
             {
                 GUCEF::vector< UInt8 > pageHoles;
-                if ( CutPageHoles( holes, holesWidth, holesHeight, terrain.holesPerQuad, quads, px, pz, pageHoles ) )
+                if ( CutPageHoles( holes, holesWidth, holesHeight, terrain.holesPerQuad, quads, px, pz, pageHoles, holeMinimum ) )
                 {
                     const UInt32 holeSide = terrain.holesPerQuad ? quads : side;
                     const CORE::CString name = m_names.MakeFileName( pageStem + "_holes", "png", "holes" );

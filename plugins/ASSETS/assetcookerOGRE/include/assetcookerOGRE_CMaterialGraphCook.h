@@ -160,13 +160,30 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphCook
     static bool HasGraph( const ASSETCONVERTER::CAssetMaterial& material );
 
     /**
+     *  Whether the graph of the material is the surface of a terrain layer: the attribute "terrainLayer" of the extension. Cook()
+     *  leaves such a graph alone, CookTerrainLayer() cooks it.
+     */
+    static bool IsTerrainLayer( const ASSETCONVERTER::CAssetMaterial& material );
+
+    /**
      *  Cooks the graph of the material named 'materialName'. True when a stage applies (SCookedGraph::resource is set). False
      *  when the material has no graph or none applies; why is in the report (an approximation, or an error for a codec that is
      *  not registered or a file that cannot be written).
      */
     bool Cook( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, SCookedGraph& cooked );
 
+    /**
+     *  Cooks the graph of a terrain layer (CGupTerrainSurface runs its pixel stage per layer): the same files as Cook() (the graph, its
+     *  textures bound through the "textureBindings", the collections), checked with CMaterialGraphCompiler::GetTerrainLayerNeeds()
+     *  instead of the stages of the materials; there is no vertex stage and no script state. The values of the parameters are the
+     *  defaults of the graph. True when the layer takes its surface from the graph (SCookedGraph::resource is set); false, reported as an
+     *  approximation with the reason, when the graph has none or the terrain layer stage refuses it: the layer keeps its pictures.
+     */
+    bool CookTerrainLayer( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, SCookedGraph& cooked );
+
     private:
+
+    bool CookGraph( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, bool isTerrainLayer, SCookedGraph& cooked );
 
     bool LoadGraph( const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, CORE::CString& problem ) const;
 

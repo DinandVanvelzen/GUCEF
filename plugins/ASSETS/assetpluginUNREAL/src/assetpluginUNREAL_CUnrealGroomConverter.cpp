@@ -151,7 +151,7 @@ CUnrealGroomConverter::AddGroom( const CUnrealGroomReader& groom                
             unsupported += ( unsupported.IsNULLOrEmpty() ? "type " : ", type " ) + (*c);
     if ( !unsupported.IsNULLOrEmpty() )
     {
-        report.AddSkipped( "unreal", name, "Groom " + name + ": its curves have the " + unsupported + "; how Unreal evaluates the points of such curves is not verified, the groom is not converted" );
+        report.AddSkipped( "unreal", name, "Groom " + name + ": its curves have the " + unsupported + "; the hair description of the asset names the basis and the type but holds no order or knots per curve (the attributes that are not read are listed in the report), so the evaluation of the points of such curves cannot be derived from it and a polyline through them is not what the engine draws: the groom is not converted" );
         return false;
     }
 
@@ -286,8 +286,8 @@ CUnrealGroomConverter::AddGroom( const CUnrealGroomReader& groom                
     ListMeshSources( values, "HairGroupsMeshes", out.extras );
     const UInt32 meshSources = values.GetCount( "HairGroupsCards" ) + values.GetCount( "HairGroupsMeshes" );
     if ( meshSources > 0 )
-        report.AddSkipped( "unreal", name, "Groom " + name + ": the " + CORE::UInt32ToString( values.GetCount( "HairGroupsCards" ) ) + " cards and " + CORE::UInt32ToString( values.GetCount( "HairGroupsMeshes" ) ) +
-                           " helmet meshes of its levels of detail are not imported; their sources are listed in the groom extras" );
+        report.AddInfo( "unreal", name, "Groom " + name + ": " + CORE::UInt32ToString( values.GetCount( "HairGroupsCards" ) ) + " card and " + CORE::UInt32ToString( values.GetCount( "HairGroupsMeshes" ) ) +
+                        " helmet mesh sources are listed in the groom extras; CUnrealGroomMeshImporter::AddMeshes() imports them and sets groupMeshes" );
 
     // the binding of the roots
     if ( bindMesh >= 0 )

@@ -83,6 +83,24 @@ struct SReadState
     GUCEF::map< CORE::CString, UInt32 > infoCounts;             /**< classes of actors that carry nothing to convert, with their count */
     CUnrealExportPropertyCache cache;
     CORE::CString::StringVector* notes;
+    const CUnrealObjectPathResolver* resolver;
+    GUCEF::map< CORE::CString, CUnrealPackage* > archetypePackages;     /**< by VFS path; null for a package that cannot be read; owned */
+    UInt32 archetypeComponents;                                         /**< components and actors that took properties from their archetypes */
+    UInt32 archetypeProperties;                                         /**< the properties they took */
+
+    SReadState( void ) : packages(), actorOfExport(), componentOfExport(), componentByName(), actorOfComponent(), infoCounts(), cache(), notes( GUCEF_NULL ), resolver( GUCEF_NULL ),
+                         archetypePackages(), archetypeComponents( 0 ), archetypeProperties( 0 ) {}
+
+    ~SReadState()
+    {GUCEF_TRACE;
+
+        for ( GUCEF::map< CORE::CString, CUnrealPackage* >::iterator p = archetypePackages.begin(); p != archetypePackages.end(); ++p )
+            delete (*p).second;
+    }
+
+    private:
+    SReadState( const SReadState& src );
+    SReadState& operator=( const SReadState& src );
 };
 
 /*-------------------------------------------------------------------------*/
@@ -102,7 +120,7 @@ bool
 IsNonActorClass( const CORE::CString& className )
 {GUCEF_TRACE;
 
-    if ( "Model" == className || "Polys" == className || "MetaData" == className || "CubeBuilder" == className ||
+    if ( "Model" == className || "ModelComponent" == className || "Polys" == className || "MetaData" == className || "CubeBuilder" == className ||
          "WorldThumbnailInfo" == className || "WorldSettings" == className )
         return true;
     if ( className.HasSubstr( "NavigationSystem" ) == 0 )
@@ -151,6 +169,149 @@ ReadProperties( SReadState& state, CUnrealPackage& package, UInt32 exportIndex, 
         CopyChildren( *properties, target );
     else
         state.notes->push_back( "The properties of " + what + " cannot be read: " + state.cache.GetError() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The package of an import chain: the outermost import, with the names of the chain below it (object first) */
+bool
+SplitImportChain( const CUnrealPackage& package, UInt32 importIndex, CORE::CString& packageName, GUCEF::vector< CORE::CString >& names )
+{GUCEF_TRACE;
+
+    CUnrealPackageIndex current( -(Int32) importIndex - 1 );
+    for ( UInt32 depth=0; depth<16 && current.IsImport() && current.ToImportIndex() < package.GetImports().size(); ++depth )
+    {
+        const CUnrealObjectImport& import = package.GetImports()[ current.ToImportIndex() ];
+        if ( import.outerIndex.IsNull() )
+        {
+            packageName = import.objectName;
+            return !names.empty();
+        }
+        names.push_back( import.objectName );
+        current = import.outerIndex;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The export of the package that the names of an import chain describe: the object named first, its outers named after it, the last one outside any object */
+Int32
+FindExportByChain( const CUnrealPackage& package, const GUCEF::vector< CORE::CString >& names )
+{GUCEF_TRACE;
+
+    const CUnrealPackage::TExportVector& exports = package.GetExports();
+    for ( UInt32 e=0; e<exports.size(); ++e )
+    {
+        if ( exports[ e ].objectName != names[ 0 ] )
+            continue;
+        const CUnrealObjectExport* current = &exports[ e ];
+        bool matches = true;
+        for ( size_t n=1; n<names.size() && matches; ++n )
+        {
+            if ( !current->outerIndex.IsExport() || current->outerIndex.ToExportIndex() >= exports.size() )
+            {
+                matches = false;
+                break;
+            }
+            current = &exports[ current->outerIndex.ToExportIndex() ];
+            matches = current->objectName == names[ n ];
+        }
+        if ( matches && !current->outerIndex.IsExport() )
+            return (Int32) e;
+    }
+    return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Opens the package of a pack object path once, null when the pack does not hold it or it cannot be read */
+CUnrealPackage*
+OpenArchetypePackage( SReadState& state, const CORE::CString& packageName, const CUnrealReaderLimits& limits )
+{GUCEF_TRACE;
+
+    CORE::CString vfsPath;
+    if ( GUCEF_NULL == state.resolver || !state.resolver->Resolve( packageName, vfsPath ) )
+        return GUCEF_NULL;
+    GUCEF::map< CORE::CString, CUnrealPackage* >::iterator found = state.archetypePackages.find( vfsPath );
+    if ( found != state.archetypePackages.end() )
+        return (*found).second;
+    CUnrealPackage* opened = new CUnrealPackage();
+    if ( !opened->Open( vfsPath, limits ) )
+    {
+        state.notes->push_back( "The package " + vfsPath + " of an archetype cannot be read: " + opened->GetError() );
+        delete opened;
+        opened = GUCEF_NULL;
+    }
+    state.archetypePackages[ vfsPath ] = opened;
+    return opened;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Collects into 'archetype' the tagged properties of the archetype chain of an export that 'saved' does not hold. The archetype of an
+ *  export is its template: an export of the same package, or an import that names an object of another package of the pack (the
+ *  component of a Blueprint). The nearest archetype wins over the ones behind it. An archetype outside the pack (the default object of
+ *  a native class) adds nothing: the defaults of native classes are those of the converters.
+ */
+void
+ReadArchetypes( SReadState& state, CUnrealPackage& package, UInt32 exportIndex, const CORE::CDataNode& saved, CORE::CDataNode& archetype )
+{GUCEF_TRACE;
+
+    CUnrealPackage* current = &package;
+    UInt32 currentExport = exportIndex;
+    GUCEF::set< CORE::CString > visited;
+    for ( UInt32 depth=0; depth<16; ++depth )
+    {
+        const CUnrealObjectExport& object = current->GetExports()[ currentExport ];
+        CUnrealPackage* next = GUCEF_NULL;
+        UInt32 nextExport = 0;
+        if ( object.templateIndex.IsExport() )
+        {
+            if ( object.templateIndex.ToExportIndex() >= current->GetExports().size() || object.templateIndex.ToExportIndex() == currentExport )
+                return;
+            next = current;
+            nextExport = object.templateIndex.ToExportIndex();
+        }
+        else
+        if ( object.templateIndex.IsImport() )
+        {
+            CORE::CString packageName;
+            GUCEF::vector< CORE::CString > names;
+            if ( object.templateIndex.ToImportIndex() >= current->GetImports().size() || !SplitImportChain( *current, object.templateIndex.ToImportIndex(), packageName, names ) )
+                return;
+            next = OpenArchetypePackage( state, packageName, package.GetLimits() );
+            if ( GUCEF_NULL == next )
+                return;
+            const Int32 found = FindExportByChain( *next, names );
+            if ( found < 0 )
+                return;
+            nextExport = (UInt32) found;
+        }
+        else
+            return;
+
+        const CORE::CString key = next->GetSource().GetName() + "|" + CORE::UInt32ToString( nextExport );
+        if ( !visited.insert( key ).second )
+            return;
+        const CORE::CDataNode* properties = state.cache.Get( *next, (Int32) nextExport );
+        if ( GUCEF_NULL == properties )
+        {
+            state.notes->push_back( "The properties of the archetype " + next->GetExports()[ nextExport ].objectName + " cannot be read: " + state.cache.GetError() );
+            return;
+        }
+        for ( CORE::CDataNode::const_iterator p = properties->ConstBegin(); p != properties->ConstEnd(); ++p )
+        {
+            const CORE::CString& name = (*p)->GetName();
+            if ( name.IsNULLOrEmpty() || GUCEF_NULL != saved.FindChild( name ) || GUCEF_NULL != archetype.FindChild( name ) )
+                continue;
+            archetype.AddChild( **p );
+            ++state.archetypeProperties;
+        }
+        current = next;
+        currentExport = nextExport;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -208,6 +369,12 @@ ReadActorsOfPackage( SReadState& state, CUnrealPackage& package, Int32 slot, Int
         actor.exportIndex = (Int32) i;
         actor.packageSlot = slot;
         ReadProperties( state, package, i, "the actor " + object.objectName, actor.properties );
+        {
+            const UInt32 before = state.archetypeProperties;
+            ReadArchetypes( state, package, i, actor.properties, actor.archetype );
+            if ( state.archetypeProperties > before )
+                ++state.archetypeComponents;
+        }
         const CUnrealObjectProperties view( actor.properties );
         actor.label = view.GetString( "ActorLabel" );
         actor.editorOnly = view.GetBool( "bIsEditorOnlyActor", false );
@@ -234,6 +401,12 @@ ReadActorsOfPackage( SReadState& state, CUnrealPackage& package, Int32 slot, Int
         component.exportIndex = (Int32) i;
         component.packageSlot = slot;
         ReadProperties( state, package, i, "the component " + object.objectName, component.properties );
+        {
+            const UInt32 before = state.archetypeProperties;
+            ReadArchetypes( state, package, i, component.properties, component.archetype );
+            if ( state.archetypeProperties > before )
+                ++state.archetypeComponents;
+        }
         component.attachSocket = CUnrealObjectProperties( component.properties ).GetString( "AttachSocketName" );
         if ( "None" == component.attachSocket )
             component.attachSocket.Clear();
@@ -487,6 +660,7 @@ CUnrealLevelReader::Read( CUnrealPackage& worldPackage, UInt32 worldExport, cons
 
     SReadState state;
     state.notes = &m_notes;
+    state.resolver = &resolver;
     state.packages.push_back( &worldPackage );
     state.actorOfExport.resize( 1 );
     state.componentOfExport.resize( 1 );
@@ -596,6 +770,9 @@ CUnrealLevelReader::Read( CUnrealPackage& worldPackage, UInt32 worldExport, cons
 
     for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator i = state.infoCounts.begin(); i != state.infoCounts.end(); ++i )
         m_notes.push_back( "Info: " + CORE::UInt32ToString( i->second ) + " actors of class " + i->first + " are editor or generated data and nothing is converted from them" );
+
+    if ( state.archetypeComponents > 0 )
+        m_notes.push_back( "Info: " + CORE::UInt32ToString( state.archetypeComponents ) + " components and actors took " + CORE::UInt32ToString( state.archetypeProperties ) + " properties from their archetypes" );
 
     state.cache.Clear();
     return true;

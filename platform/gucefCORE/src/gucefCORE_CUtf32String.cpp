@@ -1780,7 +1780,10 @@ CUtf32String::GetCharactersCount( const UInt32* searchCodePoints,
         for ( UInt32 n = 0u; n < nrOfSearchCodePoints; ++n )
         {
             if ( m_string[ i ] == searchCodePoints[ n ] )
+            {
                 ++count;
+                break;
+            }
         }
     }
     return count;
@@ -1794,16 +1797,18 @@ CUtf32String::GetNonMatchCharactersCount( const UInt32* searchCodePoints,
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == searchCodePoints )
-        return 0u;
+        return m_length;
 
     UInt32 count = 0u;
     for ( UInt32 i = 0u; i < m_length; ++i )
     {
-        for ( UInt32 n = 0u; n < nrOfSearchCodePoints; ++n )
+        bool wasFound = false;
+        for ( UInt32 n = 0u; n < nrOfSearchCodePoints && !wasFound; ++n )
         {
-            if ( m_string[ i ] != searchCodePoints[ n ] )
-                ++count;
+            wasFound = ( m_string[ i ] == searchCodePoints[ n ] );
         }
+        if ( !wasFound )
+            ++count;
     }
     return count;
 }

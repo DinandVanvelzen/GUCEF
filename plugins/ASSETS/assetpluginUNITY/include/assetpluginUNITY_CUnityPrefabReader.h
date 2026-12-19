@@ -45,6 +45,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYDECALREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYDECALREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYREFLECTIONPROBEREADER_H
+#include "assetpluginUNITY_CUnityReflectionProbeReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYREFLECTIONPROBEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYREFLECTIONPROBEREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYVOLUMEREADER_H
 #include "assetpluginUNITY_CUnityVolumeReader.h"
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYVOLUMEREADER_H
@@ -110,6 +115,12 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
      *  HDRP wins when a scene holds content of both.
      */
     CUnityPostProcessConverter::EPipeline GetRenderPipeline( void ) const;
+
+    /**
+     *  The reflection probes that ReadAsset() made (ReflectionProbe components): they wait for the cubes of the lighting data of the
+     *  scene and are completed by CUnityReflectionProbeReader::Finish()
+     */
+    const CUnityReflectionProbeReader::TMadeProbeVector& GetReflectionProbes( void ) const;
 
     /** How often a source mesh was fetched and copied for a renderer: renderers that use the same mesh share it, so this is the number of different meshes */
     UInt32 GetSourceMeshCount( void ) const;
@@ -188,6 +199,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
 
     /** 'additionalData' is the additional light data of the GameObject of the light (HDAdditionalLightData, UniversalAdditionalLightData), or NULL */
     void ReadLight( const CORE::CDataNode& body, UInt32 node, const CORE::CDataNode* additionalData );
+    void ReadLightProfile( const CORE::CDataNode& body, const CORE::CDataNode& additionalData, const CORE::CString& name, ASSETCONVERTER::CAssetLight& light );
 
     /** The Cloth component (class 183) of a node with a skinned mesh: a CAssetCloth of the scene, what has no counterpart reported */
     void ReadCloth( const CORE::CDataNode& body, UInt32 node, const TObjectNodeMap& objectNodes );
@@ -207,6 +219,8 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
     bool m_hdrpEvidence;            /**< the scene holds HDRP content: HDAdditionalLightData, a DecalProjector of HDRP */
     bool m_urpEvidence;             /**< the scene holds URP content: UniversalAdditionalLightData, a DecalProjector of URP */
     bool m_hdrpVolumes;             /**< the volume profiles of the scene are those of HDRP */
+    CUnityReflectionProbeReader::TProbeSourceVector m_probeSources;     /**< the ReflectionProbe components met; made once the hierarchy is complete */
+    CUnityReflectionProbeReader::TMadeProbeVector m_probes;             /**< the probes made */
     CUnityVolumeReader::TVolumeSourceVector m_volumes;  /**< the Volume components met; converted once the hierarchy is complete, the scale of a node is known then */
     UInt32 m_sourceMeshCount;       /**< the source meshes fetched */
 

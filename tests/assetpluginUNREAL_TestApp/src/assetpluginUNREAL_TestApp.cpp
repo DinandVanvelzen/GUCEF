@@ -84,6 +84,7 @@
 #include "TestUnrealWind.h"
 #include "TestUnrealChaosCloth.h"
 #include "TestUnrealGroom.h"
+#include "TestUnrealDna.h"
 #include "TestUnrealMaterialLowering.h"
 #include "TestUnrealMaterialData.h"
 #include "TestUnrealMaterialAssets.h"
@@ -216,6 +217,7 @@ GUCEF_OSMAIN_BEGIN
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "graph" ) >= 0 ) PerformUnrealGraphReportTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "chaoscloth" ) >= 0 ) PerformUnrealChaosClothTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "groom" ) >= 0 ) PerformUnrealGroomTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "dna" ) >= 0 ) PerformUnrealDnaTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "triage" ) >= 0 ) PerformUnrealPackTriage();
         }
         TearDownUnrealTests();

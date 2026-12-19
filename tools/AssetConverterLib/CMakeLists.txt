@@ -86,6 +86,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetRigDocumentExporter.h
   include/AssetConverterLib_CAssetRigLogic.h
   include/AssetConverterLib_CAssetRootMotionExtractor.h
+  include/AssetConverterLib_CAssetRuntimeVirtualTextureVolume.h
   include/AssetConverterLib_CAssetScene.h
   include/AssetConverterLib_CAssetSceneSummary.h
   include/AssetConverterLib_CAssetSequence.h
@@ -193,6 +194,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CRigEditPostProcessor.h
   include/AssetConverterLib_CRigEditTransfer.h
   include/AssetConverterLib_CRigEditWeightSet.h
+  include/AssetConverterLib_CRigLogicConverter.h
   include/AssetConverterLib_CRigMappingLookup.h
   include/AssetConverterLib_CRigMirrorPlane.h
   include/AssetConverterLib_CRigQualityAnalyzer.h
@@ -290,6 +292,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetRigDocumentExporter.cpp
   src/AssetConverterLib_CAssetRigLogic.cpp
   src/AssetConverterLib_CAssetRootMotionExtractor.cpp
+  src/AssetConverterLib_CAssetRuntimeVirtualTextureVolume.cpp
   src/AssetConverterLib_CAssetScene.cpp
   src/AssetConverterLib_CAssetSceneSummary.cpp
   src/AssetConverterLib_CAssetSequence.cpp
@@ -397,6 +400,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CRigEditPostProcessor.cpp
   src/AssetConverterLib_CRigEditTransfer.cpp
   src/AssetConverterLib_CRigEditWeightSet.cpp
+  src/AssetConverterLib_CRigLogicConverter.cpp
   src/AssetConverterLib_CRigMappingLookup.cpp
   src/AssetConverterLib_CRigMirrorPlane.cpp
   src/AssetConverterLib_CRigQualityAnalyzer.cpp

@@ -80,7 +80,33 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
         bool rangeEndOpen;                  /**< the range has no end */
         GUCEF::map< CORE::CString, CUnrealMovieSceneChannel > channels;
         CORE::CString cameraBindingGuid;    /**< the object binding a camera cut section cuts to */
-        CORE::CString assetPath;            /**< the asset a section plays (an animation or a sound), empty when none */
+        CORE::CString assetPath;            /**< the asset a section plays (an animation or a sound) or the sequence a shot plays, empty when none */
+
+        // bool channel (spawn, visibility, other bool tracks): the key ticks and values; the default holds when the channel has no keys
+        GUCEF::vector< Int64 > boolTimes;
+        GUCEF::vector< UInt8 > boolValues;
+        bool boolDefault;
+        bool hasBoolDefault;
+        bool boolExternallyInverted;        /**< bIsExternallyInverted: the property receives the inverse of the channel value (the channel of a bHidden track holds the visibility) */
+
+        // event sections: the keys (a repeater has none, it fires on every frame of its range)
+        struct SEventKey
+        {
+            Int64 tick;
+            CORE::CString name;
+            SEventKey( void ) : tick( 0 ), name() {}
+        };
+        GUCEF::vector< SEventKey > eventKeys;
+        bool eventRepeater;
+        CORE::CString eventName;            /**< the function of a repeater */
+
+        // sections that play something: audio, skeletal animation, sub-sequences and shots
+        Int64 startOffset;                  /**< ticks into the played asset at the start of the section */
+        Float64 playRate;                   /**< the rate of a skeletal animation, the time scale of a shot */
+        bool reverse;
+        bool hasFadeColour;
+        Float64 fadeColour[ 4 ];
+        bool fadeAudio;
 
         SSection( void );
     };
@@ -90,6 +116,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
     struct STrack
     {
         CORE::CString className;            /**< for example MovieScene3DTransformTrack */
+        bool fireEventsForwards;            /**< event tracks: whether the events fire when the time runs forwards */
+        bool fireEventsBackwards;
         CORE::CString propertyName;         /**< the property a property track drives, for example CurrentFocalLength */
         TSectionVector sections;
 
@@ -105,6 +133,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
         EBindingKind kind;
         Int32 templateExport;               /**< the object template of a spawnable, -1 when none */
         CORE::CString possessedPath;        /**< the path of the object a possessable is bound to, empty when unknown */
+        CORE::CString parentGuid;           /**< a possessable that is a component of another binding: the guid of that binding, else empty */
+        GUCEF::vector< CORE::CString > references;  /**< every object the possessable is bound to: object paths (the first one is possessedPath) */
         TTrackVector tracks;
 
         SBinding( void );
@@ -132,6 +162,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
     Int64 playbackStart;                    /**< ticks */
     Int64 playbackEnd;
     UInt32 masterTrackCount;                /**< tracks that belong to no binding, counted and reported */
+    TTrackVector masterTracks;              /**< the tracks that belong to no binding except the camera cut track (shots, fades, events, audio ...) */
 
     CUnrealMovieScene( void );
 };

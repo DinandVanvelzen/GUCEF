@@ -72,6 +72,33 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#include "pluginglueOGRE_CSceneLoaderHooks.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#include "pluginglueOGRE_COgreGlobal.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#include "pluginglueOGRE_CWindSettings.h"
+#define GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
+#include "pluginglueOGRE_CFoliageDefinition.h"
+#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+
+#include "OgreArchiveManager.h"
+#include "OgreResourceGroupManager.h"
+#include "CDynamicBuffer.h"
+#include "CDynamicBufferAccess.h"
+#include "CDStoreCodecRegistry.h"
+#include "pluginglueOGRECOMMON_COgreIOAccessArchive.h"
+
 #include "TestSupport.h"
 #include "TestRenderScene.h"
 #include "TestBakedLightingRender.h"
@@ -1011,6 +1038,306 @@ TestInstanceBiases( void )
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** A text or binary resource of a memory archive of the resource group */
+bool
+AddMemoryResource( PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive& archive, const char* name, const CORE::CString& content )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBuffer* buffer = GUCEF_NEW CORE::CDynamicBuffer( content.C_String(), content.Length(), true );
+    return archive.AddResource( name, CORE::IOAccessPtr( GUCEF_NEW CORE::CDynamicBufferAccess( buffer, true ) ) );
+}
+
+/** A document in the data store codec 'codecName' as a resource of a memory archive */
+bool
+AddMemoryDocument( PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive& archive, const char* name, const CORE::CDataNode& document, const char* codecName )
+{GUCEF_TRACE;
+
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    if ( !CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( codecName, codec, false ) || codec.IsNULL() )
+        return false;
+    CORE::CDynamicBuffer* content = GUCEF_NEW CORE::CDynamicBuffer( true );
+    CORE::IOAccessPtr resource( GUCEF_NEW CORE::CDynamicBufferAccess( content, true ) );
+    if ( !codec->StoreDataTree( &document, resource.GetPointerAlways() ) )
+        return false;
+    resource->Setpos( 0 );
+    return archive.AddResource( name, resource );
+}
+
+/** Makes the memory archive 'location' ready to hold resources; the location joins the test group with AddLocation() */
+PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive*
+LoadMemoryArchive( const char* location )
+{GUCEF_TRACE;
+
+    Ogre::Archive* archive = Ogre::ArchiveManager::getSingleton().load( location, "GucefIOAccess", true );
+    return PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive::FromArchive( archive, "GucefIOAccess" );
+}
+
+bool
+HasHooksProblem( const PLUGINGLUE::OGRE::CSceneLoaderHooks& hooks, const char* text )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<hooks.GetProblems().size(); ++i )
+        if ( hooks.GetProblems()[ i ].HasSubstr( text ) >= 0 )
+            return true;
+    return false;
+}
+
+/** A scene property of a cooked scene: the user data of the node the scene was decoded below */
+void
+SetSceneProperty( Ogre::SceneNode& root, const char* name, const CORE::CString& value )
+{GUCEF_TRACE;
+
+    root.getUserObjectBindings().setUserAny( name, Ogre::Any( Ogre::String( value.C_String() ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestSceneHooksBaked( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Scene loader hooks: the scene property sceneBakedLighting applies the .gupbake of the resource group to the nodes it names (the lightmap of the CPU decode), and what the runtime cannot do is listed by name: a node that is not there, a page whose texture is missing, a page of the wrong kind, an instance batch without batches, a probe field that is not in the probes file, a reflection probe without node or cube, a light that is not there; Clear restores the material" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/Hooks" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            scene.sceneManager->setAmbientLight( Ogre::ColourValue( 0.5f, 0.5f, 0.5f ) );
+            MakeWhiteMaterial( "pluginglueOGRE_TestApp/BakedLighting/HooksWhite" );
+            Ogre::SceneNode* linearNode = NamedSquare( scene, "Hooks/linearNode", "pluginglueOGRE_TestApp/BakedLighting/HooksWhite", Ogre::Vector3( -1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::SceneNode* plainNode = NamedSquare( scene, "Hooks/plainNode", "pluginglueOGRE_TestApp/BakedLighting/HooksWhite", Ogre::Vector3( 1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            const UInt8 linear[ 4 ] = { 64, 128, 192, 255 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/HooksLinear", linear, linear );
+
+            TDefinition definition;
+            definition.source = "gucef";
+            definition.sourceAxes = "scene";
+            definition.probesFile = "hooks/missing.gupprobes";
+            TDefinition::CPage page;
+            page.encoding = TDefinition::LIGHTMAPENCODING_LINEAR;
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/HooksLinear";
+            page.width = page.height = 2;
+            definition.pages.push_back( page );
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/HooksMissingPage";
+            definition.pages.push_back( page );
+            definition.bindings.push_back( CentreBinding( linearNode, 0 ) );
+            TDefinition::CBinding ghost = CentreBinding( linearNode, 0 );
+            ghost.node = "Hooks/ghostNode";
+            definition.bindings.push_back( ghost );
+            definition.bindings.push_back( CentreBinding( plainNode, 1 ) );
+            TDefinition::CBinding batch = CentreBinding( plainNode, 0 );
+            batch.node.Clear();
+            batch.batch = "ghostBatch";
+            definition.bindings.push_back( batch );
+            TDefinition::CBinding wrongKind = CentreBinding( plainNode, 0 );
+            wrongKind.shadowPage = 0;
+            wrongKind.shadowScaleBias[ 2 ] = wrongKind.shadowScaleBias[ 3 ] = 0.5f;
+            definition.bindings.push_back( wrongKind );
+            TDefinition::CBinding probes = CentreBinding( plainNode, -1 );
+            probes.usesProbes = true;
+            definition.bindings.push_back( probes );
+            TDefinition::CProbeField field;
+            field.kind = TDefinition::PROBEFIELDKIND_GRID;
+            field.offset = 100;
+            field.length = 40;
+            definition.probeFields.push_back( field );
+            TDefinition::CReflectionProbe lost;
+            lost.node = "Hooks/ghostProbe";
+            lost.cube = "pluginglueOGRE_TestApp/BakedLighting/HooksCube";
+            lost.radius = 1.0f;
+            definition.reflectionProbes.push_back( lost );
+            lost.node = "Hooks/plainNode";
+            definition.reflectionProbes.push_back( lost );
+            TDefinition::CLight light;
+            light.node = "Hooks/ghostLight";
+            light.bakeMode = TDefinition::BAKEMODE_BAKED;
+            definition.lights.push_back( light );
+
+            CORE::CString problem;
+            ASSERT_TRUE( definition.Validate( problem ) );
+            CORE::CDataNode tree( "gupbake", GUCEF_DATATYPE_OBJECT );
+            const CORE::CDataNodeSerializableSettings settings;
+            ASSERT_TRUE( definition.Serialize( tree, settings ) );
+            PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive* archive = LoadMemoryArchive( "hooksbaked" );
+            ASSERT_TRUE( GUCEF_NULL != archive );
+            if ( GUCEF_NULL == archive )
+                throw std::exception();
+            ASSERT_TRUE( AddMemoryDocument( *archive, "hooks/level.gupbake.json", tree, "json" ) );
+            // a ".gupbake" without a second extension is JSON; a codec that does not exist is refused
+            ASSERT_TRUE( AddMemoryDocument( *archive, "hooks/other.gupbake", tree, "json" ) );
+            ASSERT_TRUE( AddMemoryDocument( *archive, "hooks/third.gupbake.nosuchcodec", tree, "json" ) );
+            Ogre::ResourceGroupManager::getSingleton().addResourceLocation( "hooksbaked", "GucefIOAccess", RenderTestGroup, true );
+
+            Ogre::SceneNode* root = scene.sceneManager->getRootSceneNode()->createChildSceneNode( "Hooks/root" );
+            SetSceneProperty( *root, "sceneBakedLighting", "hooks/level.gupbake.json" );
+            PLUGINGLUE::OGRE::CSceneLoaderHooks hooks;
+            hooks.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
+
+            ASSERT_TRUE( GUCEF_NULL != hooks.GetBakedLighting() && hooks.GetBakedLighting()->IsApplied() );
+            ASSERT_TRUE( "hooks/level.gupbake.json" == hooks.GetBakedLightingFile() );
+            ASSERT_TRUE( 1 == hooks.GetBakedBindingCount() );
+            ASSERT_TRUE( HasHooksProblem( hooks, "the node Hooks/ghostNode" ) && HasHooksProblem( hooks, "the node is not in the scene" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "the texture pluginglueOGRE_TestApp/BakedLighting/HooksMissingPage is not in the resource group" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "the instance batch ghostBatch" ) && HasHooksProblem( hooks, "no instance batches" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "is not a shadow map" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "it uses the light probes" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "probe field is left out" ) && HasHooksProblem( hooks, "hooks/missing.gupprobes" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "the reflection probe of the node Hooks/ghostProbe" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "the cube pluginglueOGRE_TestApp/BakedLighting/HooksCube is not in the resource group" ) );
+            ASSERT_TRUE( HasHooksProblem( hooks, "the light Hooks/ghostLight" ) );
+
+            Ogre::SubEntity* linearSub = static_cast< Ogre::Entity* >( linearNode->getAttachedObject( 0 ) )->getSubEntity( 0 );
+            Ogre::SubEntity* plainSub = static_cast< Ogre::Entity* >( plainNode->getAttachedObject( 0 ) )->getSubEntity( 0 );
+            ASSERT_TRUE( linearSub->getMaterialName() == "pluginglueOGRE_TestApp/BakedLighting/HooksWhite#bake0" );
+            ASSERT_TRUE( plainSub->getMaterialName() == "pluginglueOGRE_TestApp/BakedLighting/HooksWhite" );
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+            Float64 largest = 0.0;
+            for ( UInt32 c=0; c<3; ++c )
+                largest = std::max( largest, ::fabs( CentreByte( scene, 17, c ) - (Float64) linear[ c ] ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Scene loader hooks tests: baked lighting: largest error " << largest << " of 255, plain square " << CentreByte( scene, 44, 0 ) );
+            ASSERT_TRUE( largest <= 2.0 );
+            ASSERT_TRUE( CentreByte( scene, 44, 0 ) > 40.0 );
+
+            hooks.Clear();
+            ASSERT_TRUE( GUCEF_NULL == hooks.GetBakedLighting() && 0 == hooks.GetBakedBindingCount() );
+            ASSERT_TRUE( linearSub->getMaterialName() == "pluginglueOGRE_TestApp/BakedLighting/HooksWhite" );
+
+            // the name of the file decides the codec: ".gupbake" is JSON, an unknown codec is refused, a file that is not there is named
+            const char* const files[] = { "hooks/other.gupbake", "hooks/third.gupbake.nosuchcodec", "hooks/nothing.gupbake.json" };
+            for ( UInt32 f=0; f<3; ++f )
+            {
+                SetSceneProperty( *root, "sceneBakedLighting", files[ f ] );
+                PLUGINGLUE::OGRE::CSceneLoaderHooks again;
+                again.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
+                if ( 0 == f )
+                    ASSERT_TRUE( GUCEF_NULL != again.GetBakedLighting() );
+                else
+                    ASSERT_TRUE( GUCEF_NULL == again.GetBakedLighting() && HasHooksProblem( again, files[ f ] ) );
+                again.Clear();
+            }
+
+            // nothing of it can be applied: the baked lights would be masked from everything
+            SetSceneProperty( *root, "sceneBakedLighting", "hooks/level.gupbake.json" );
+            PLUGINGLUE::OGRE::CSceneLoaderHooks without;
+            ASSERT_TRUE( GUCEF_NULL != scene.sceneManager->getSceneNode( "Hooks/plainNode" ) );
+            scene.sceneManager->destroySceneNode( "Hooks/linearNode" );
+            without.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
+            ASSERT_TRUE( GUCEF_NULL == without.GetBakedLighting() && HasHooksProblem( without, "nothing of it can be applied" ) );
+            without.Clear();
+            Ogre::ResourceGroupManager::getSingleton().removeResourceLocation( "hooksbaked", RenderTestGroup );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Scene loader hooks tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestSceneHooksLook( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Scene loader hooks: the scene property sceneLook makes the scene look of the .guplook of the resource group on the viewport of the hooks, Update advances it and Clear gives the viewport its scheme back; a scene without a viewport, a file without a codec or that is no look, and a name prefix are refused by name; the wind of a source sets the gust frequency to its speed" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/HooksLook" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            PLUGINGLUE::OGRE::CSceneLookDefinition look;
+            look.lightingUnits = "relative";
+            look.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
+            look.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+            CORE::CDataNode tree( "guplook", GUCEF_DATATYPE_OBJECT );
+            const CORE::CDataNodeSerializableSettings settings;
+            ASSERT_TRUE( look.Serialize( tree, settings ) );
+            PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive* archive = LoadMemoryArchive( "hookslook" );
+            ASSERT_TRUE( GUCEF_NULL != archive );
+            if ( GUCEF_NULL == archive )
+                throw std::exception();
+            ASSERT_TRUE( AddMemoryDocument( *archive, "hooks/level.guplook.json", tree, "json" ) );
+            ASSERT_TRUE( AddMemoryDocument( *archive, "hooks/nocodec.guplook", tree, "json" ) );
+            ASSERT_TRUE( AddMemoryResource( *archive, "hooks/broken.guplook.json", "this is no look" ) );
+            Ogre::ResourceGroupManager::getSingleton().addResourceLocation( "hookslook", "GucefIOAccess", RenderTestGroup, true );
+
+            Ogre::SceneNode* root = scene.sceneManager->getRootSceneNode()->createChildSceneNode( "HooksLook/root" );
+            Ogre::SceneNode* wind = root->createChildSceneNode( "HooksLook/wind" );
+            wind->getUserObjectBindings().setUserAny( "wind", Ogre::Any( Ogre::String( "2 3 0.5 1.5 0 0" ) ) );
+            SetSceneProperty( *root, "sceneLook", "hooks/level.guplook.json" );
+            const Ogre::String before = scene.viewport->getMaterialScheme();
+
+            // no viewport: refused by name, the wind is still applied
+            PLUGINGLUE::OGRE::CSceneLoaderHooks hooks;
+            hooks.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
+            ASSERT_TRUE( GUCEF_NULL == hooks.GetLook() && HasHooksProblem( hooks, "hooks/level.guplook.json" ) && HasHooksProblem( hooks, "no viewport" ) );
+            ASSERT_TRUE( hooks.HasWind() );
+            const PLUGINGLUE::OGRE::CWindSettings& windSettings = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetWindSettings();
+            ASSERT_TRUE( 3.0f == windSettings.GetSpeed() && 3.0f == windSettings.GetGustFrequency() && 0.5f == windSettings.GetMinGust() && 1.5f == windSettings.GetMaxGust() );
+            hooks.Clear();
+            ASSERT_TRUE( 0.0f == windSettings.GetGustFrequency() );
+
+            // with a viewport
+            hooks.SetViewport( scene.viewport );
+            hooks.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
+            ASSERT_TRUE( GUCEF_NULL != hooks.GetLook() && hooks.GetLook()->IsCreated() && "hooks/level.guplook.json" == hooks.GetLookFile() );
+            if ( GUCEF_NULL == hooks.GetLook() )
+                throw std::exception();
+            ASSERT_TRUE( scene.viewport->getMaterialScheme() == hooks.GetLook()->GetSchemeName().STL_String() );
+            hooks.Update( 0.1f );
+            scene.Draw( hooks.GetLook() );
+            ASSERT_TRUE( hooks.GetLook()->GetCurrentSettings().tonemapper == PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE );
+            // a second look on the same hooks
+            hooks.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
+            ASSERT_TRUE( HasHooksProblem( hooks, "is made already" ) );
+            hooks.Clear();
+            ASSERT_TRUE( GUCEF_NULL == hooks.GetLook() && scene.viewport->getMaterialScheme() == before );
+
+            const char* const files[] = { "hooks/nocodec.guplook", "hooks/broken.guplook.json", "hooks/nothing.guplook.json" };
+            for ( UInt32 f=0; f<3; ++f )
+            {
+                SetSceneProperty( *root, "sceneLook", files[ f ] );
+                PLUGINGLUE::OGRE::CSceneLoaderHooks refused;
+                refused.SetViewport( scene.viewport );
+                refused.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
+                ASSERT_TRUE( GUCEF_NULL == refused.GetLook() && HasHooksProblem( refused, files[ f ] ) );
+                refused.Clear();
+            }
+            // the names of a look are those of the scene file: a prefixed scene is refused
+            SetSceneProperty( *root, "sceneLook", "hooks/level.guplook.json" );
+            PLUGINGLUE::OGRE::CSceneLoaderHooks prefixed;
+            prefixed.SetViewport( scene.viewport );
+            prefixed.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene", "Prefix/" );
+            ASSERT_TRUE( GUCEF_NULL == prefixed.GetLook() && HasHooksProblem( prefixed, "name prefix Prefix/" ) );
+            prefixed.Clear();
+            ASSERT_TRUE( scene.viewport->getMaterialScheme() == before );
+            Ogre::ResourceGroupManager::getSingleton().removeResourceLocation( "hookslook", RenderTestGroup );
+
+            // the codec of a foliage definition is its last extension, never assumed
+            typedef PLUGINGLUE::OGRE::CFoliageDefinition TFoliage;
+            ASSERT_TRUE( "json" == TFoliage::GetCodecOfFileName( "level/a.gupfoliage" ) );
+            ASSERT_TRUE( "json" == TFoliage::GetCodecOfFileName( "level/a.gupfoliage.json" ) );
+            ASSERT_TRUE( "dnc" == TFoliage::GetCodecOfFileName( "level/a.gupfoliage.dnc" ) );
+            ASSERT_TRUE( "nosuchcodec" == TFoliage::GetCodecOfFileName( "level/a.gupfoliage.nosuchcodec" ) );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Scene loader hooks tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -1029,6 +1356,8 @@ PerformBakedLightingRenderTests( void )
     TestReflections();
     TestUnderSkyLight();
     TestInstanceBiases();
+    TestSceneHooksBaked();
+    TestSceneHooksLook();
 }
 
 /*-------------------------------------------------------------------------*/

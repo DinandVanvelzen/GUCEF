@@ -66,6 +66,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetInstanceBatch
     CORE::CString name;
     UInt32 node;                                    /**< the node the transforms are relative to */
     CORE::CString source;                           /**< VFS path of the mesh asset (or prefab) every instance shows */
+    CORE::CString prefab;                           /**< the name of the CAssetPrefab of this scene that every instance shows (an embedded mesh template); empty: none. 'source' stays the VFS path of the mesh asset for reporting */
     Int32 mesh;                                     /**< a mesh of this scene instead of 'source'; -1: none */
     Int32 foliageType;                              /**< index into CAssetScene::foliageTypes; -1: none */
     CORE::CString::StringVector overrideMaterials;

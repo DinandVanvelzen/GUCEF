@@ -60,7 +60,7 @@ enum ENativeKind
     NK_VEC2, NK_VEC3, NK_VEC4, NK_ROTATOR, NK_QUAT, NK_PLANE, NK_MATRIX, NK_TRANSFORM, NK_BOX, NK_BOX2D,
     NK_LINEARCOLOR, NK_COLOR, NK_INTPOINT, NK_INTVECTOR, NK_INTVECTOR4, NK_GUID, NK_DATETIME, NK_TIMESPAN,
     NK_SMARTNAME, NK_PINTYPE, NK_FRAMENUMBER, NK_SOFTPATH, NK_PERPLATFORM_FLOAT, NK_PERPLATFORM_INT, NK_PERPLATFORM_BOOL, NK_PERPLATFORM_FRAMERATE,
-    NK_PERQUALITY_FLOAT, NK_PERQUALITY_INT, NK_RICHCURVEKEY, NK_SIMPLECURVEKEY, NK_MATERIALINPUT
+    NK_PERQUALITY_FLOAT, NK_PERQUALITY_INT, NK_RICHCURVEKEY, NK_SIMPLECURVEKEY, NK_MATERIALINPUT, NK_FRAMERANGE, NK_FRAMERANGE_VALUE
 };
 
 /** A material expression input: the size of its constant after the 36 bytes of link and the 4 byte UseConstant flag */
@@ -132,7 +132,7 @@ static const SNativeDef g_nativeDefs[] =
     { "IntPoint", NK_INTPOINT, 1 }, { "Int32Point", NK_INTPOINT, 1 }, { "IntVector", NK_INTVECTOR, 1 }, { "Int32Vector", NK_INTVECTOR, 1 },
     { "IntVector4", NK_INTVECTOR4, 1 }, { "Int32Vector4", NK_INTVECTOR4, 1 },
     { "Guid", NK_GUID, 1 }, { "DateTime", NK_DATETIME, 1 }, { "Timespan", NK_TIMESPAN, 1 },
-    { "SmartName", NK_SMARTNAME, 1 }, { "EdGraphPinType", NK_PINTYPE, 1 }, { "FrameNumber", NK_FRAMENUMBER, 1 }, { "SoftObjectPath", NK_SOFTPATH, 1 }, { "SoftClassPath", NK_SOFTPATH, 1 },
+    { "SmartName", NK_SMARTNAME, 1 }, { "EdGraphPinType", NK_PINTYPE, 1 }, { "FrameNumber", NK_FRAMENUMBER, 1 }, { "MovieSceneFrameRange", NK_FRAMERANGE_VALUE, 1 }, { "FrameNumberRange", NK_FRAMERANGE, 1 }, { "SoftObjectPath", NK_SOFTPATH, 1 }, { "SoftClassPath", NK_SOFTPATH, 1 },
     { "PerPlatformFloat", NK_PERPLATFORM_FLOAT, 1 }, { "PerPlatformInt", NK_PERPLATFORM_INT, 1 }, { "PerPlatformBool", NK_PERPLATFORM_BOOL, 1 },
     { "PerPlatformFrameRate", NK_PERPLATFORM_FRAMERATE, 1 }, { "PerQualityLevelFloat", NK_PERQUALITY_FLOAT, 1 }, { "PerQualityLevelInt", NK_PERQUALITY_INT, 1 },
     { "RichCurveKey", NK_RICHCURVEKEY, 1 }, { "SimpleCurveKey", NK_SIMPLECURVEKEY, 1 },
@@ -302,6 +302,7 @@ CUnrealNativeStructs::GetFixedSize( const CORE::CString& structName, const CUnre
         case NK_GUID: return 16;
         case NK_DATETIME: case NK_TIMESPAN: return 8;
         case NK_FRAMENUMBER: return 4;
+        case NK_FRAMERANGE: case NK_FRAMERANGE_VALUE: return 10;
         case NK_RICHCURVEKEY: return 3 + 6 * 4;
         case NK_SIMPLECURVEKEY: return 8;
         default: return 0;
@@ -509,6 +510,23 @@ CUnrealNativeStructs::Read( CUnrealArchiveReader& reader, const CORE::CString& s
         case NK_FRAMENUMBER:
             node.SetValue( CORE::CVariant( reader.ReadInt32() ) );
             break;
+        case NK_FRAMERANGE: case NK_FRAMERANGE_VALUE:
+        {
+            // the binary form of a range of frame numbers: per bound a type byte (0 exclusive, 1 inclusive, 2 open) and a frame number;
+            // MovieSceneFrameRange holds the range as its child Value, as its tagged form does
+            CORE::CDataNode* range = NK_FRAMERANGE_VALUE == def->kind ? node.AddChild( "Value" ) : &node;
+            static const char* const boundNames[ 2 ] = { "LowerBound", "UpperBound" };
+            static const char* const typeNames[ 3 ] = { "Exclusive", "Inclusive", "Open" };
+            for ( UInt32 b=0; b<2; ++b )
+            {
+                CORE::CDataNode* bound = range->AddChild( boundNames[ b ] );
+                const UInt8 type = reader.ReadUInt8();
+                const Int32 value = reader.ReadInt32();
+                bound->AddChild( "Type" )->SetValue( CORE::CVariant( CORE::CString( type < 3 ? typeNames[ type ] : "Open" ) ) );
+                bound->AddChild( "Value" )->SetValue( CORE::CVariant( value ) );
+            }
+            break;
+        }
         case NK_SMARTNAME:
         {
             // the name of an animation curve, pose or track: the display name, the value of the node

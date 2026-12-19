@@ -95,6 +95,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCharacterAssembler
         SResult( void );
     };
 
+    /** The bind pose of every bone of a skeleton in the space of the mesh: the local bind poses along the parents */
+    static void GetBindWorlds( const CUnrealReferenceSkeleton& skeleton, GUCEF::vector< MATH::TFloat32Matrix4D >& worlds );
+
     /**
      *  Moves the vertices of a garment submesh (joints already those of the shared skin) from the bind pose of the garment's own
      *  skeleton into the shared bind pose of the body: every vertex gets the blend, with its weights, of SharedWorld * GarmentWorld^-1

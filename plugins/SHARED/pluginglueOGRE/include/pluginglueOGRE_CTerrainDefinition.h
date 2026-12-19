@@ -93,6 +93,17 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
     static const char* const DensityInstanceCount;  /**< "instanceCount": a texel of a detail density picture is a number of instances in its cell */
     static const char* const DensityCoverage;       /**< "coverage": a texel / 255 is the share of the density of the grass type */
 
+    static const char* const GrassModeWeight;       /**< "weight": a texel / 255 of a grass map is the weight of the grass type (Unreal grass weight) */
+
+    /** The grass type a layer or a grass map links to: the grass type 'grassType' of the foliage definition (resource name) 'foliage' */
+    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGrassLink
+    {
+        CORE::CString foliage;                  /**< resource name of a ".gupfoliage" file */
+        CORE::CString grassType;                /**< name of the grass type in it */
+        SGrassLink( void );
+    };
+    typedef GUCEF::vector< SGrassLink > TGrassLinkVector;
+
     /** A layer of the terrain (a record of the file): its textures, the length of one repeat and how it blends with the layers below */
     struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SLayer
     {
@@ -107,6 +118,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
         CORE::CString surface;                  /**< resource name: R metallic, G roughness, B occlusion; empty: none */
         CORE::CString blend;                    /**< BlendWeight (default), BlendHeight, BlendHeightTransition or BlendAlpha */
         Float32 heightTransition;               /**< the transition of BlendHeightTransition in the 0..1 height space; 0.1 */
+        TGrassLinkVector grass;                 /**< the grass types that grow on the layer, with their foliage definitions */
         CORE::CString materialGraph;            /**< resource name of a "<name>.gupmatgraph.<codec>" whose pixel stage gives the surface of the layer (CGupTerrainSurface); empty: the pictures */
 
         SLayer( void );
@@ -144,6 +156,16 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
     };
     typedef GUCEF::vector< SDetail > TDetailVector;
 
+    /** The weight of a grass type over the terrain: per page a picture or a layer (a record of the file) */
+    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGrassMap
+    {
+        SGrassLink grass;
+        CORE::CString mode;                     /**< GrassModeWeight */
+        CORE::CString::StringVector pages;      /**< per page in the order of 'pages' (row by row): the resource name of an 8 bit picture of pageQuads + 1 square (the weight at the vertices), "layer:<i>" (the weight of layer i of the terrain), or empty (no weight on the page) */
+        SGrassMap( void );
+    };
+    typedef GUCEF::vector< SGrassMap > TGrassMapVector;
+
     CORE::CString name;
     CORE::CString heightFile;                   /**< resource name of the raw heights */
     CORE::CString foliageFile;                  /**< resource name of the ".gupfoliage" file that holds the grass types the layers name; empty for none */
@@ -159,11 +181,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
     TPageVector pages;
     CORE::CString::StringVector approximations; /**< what the cooker left out or approximated, as text */
     bool holesPerQuad;                          /**< page hole pictures are pageQuads square (one texel per quad, nearest) instead of pageQuads + 1 (per vertex, linear) */
+    Float32 holeThreshold;                      /**< a point of a page is a hole where the (filtered) value of the hole picture is at least holeThreshold (0..1, exclusive of 0); 0.5 */
     bool castShadows;                           /**< true */
     Float32 maxPixelError;                      /**< the level of detail: screen pixels of height error; 0: the builder default */
     Float32 compositeMapDistance;               /**< metres beyond which the composite map is drawn; 0: the builder default */
     UInt32 textureArraySize;                    /**< texels along both sides of a slice of the layer texture arrays, every layer picture is resampled to it; 0: the largest side of the layer pictures rounded up to a power of two */
     TDetailVector details;
+    TGrassMapVector grassMaps;                  /**< the weight maps of the grass types over the terrain */
 
     CTerrainDefinition( void );
     CTerrainDefinition( const CTerrainDefinition& src );

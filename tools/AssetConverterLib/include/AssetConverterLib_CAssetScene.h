@@ -200,6 +200,11 @@
 #define ASSETCONVERTERLIB_CASSETLOOKVOLUME_H
 #endif /* ASSETCONVERTERLIB_CASSETLOOKVOLUME_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETRUNTIMEVIRTUALTEXTUREVOLUME_H
+#include "AssetConverterLib_CAssetRuntimeVirtualTextureVolume.h"
+#define ASSETCONVERTERLIB_CASSETRUNTIMEVIRTUALTEXTUREVOLUME_H
+#endif /* ASSETCONVERTERLIB_CASSETRUNTIMEVIRTUALTEXTUREVOLUME_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETCLOTH_H
 #include "AssetConverterLib_CAssetCloth.h"
 #define ASSETCONVERTERLIB_CASSETCLOTH_H
@@ -302,6 +307,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     GUCEF::vector< CAssetCurve > curves;                            /**< curves (value, vector and colour curves) that the data of the asset refers to by index */
     GUCEF::vector< CAssetMaterialGraph > materialGraphs;            /**< material graphs by hash; the extension GUCEF_material_graph of a material names one; the graph exporter writes them */
     CAssetLookVolume::TLookVolumeVector lookVolumes;            /**< volumes that override the look (exposure, tonemapping, grading) of the environment inside their bounds */
+    CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector runtimeVirtualTextureVolumes;   /**< boxes that a runtime virtual texture covers (world height of a terrain, surface); the sidecar carries them ("runtimeVirtualTextureVolumes") */
     CAssetRigDocument::TRigDocumentVector rigDocuments;         /**< IK rigs, retargeters and rig programs that gucefANIMATION executes; the rig document exporter writes them */
     CAssetCloth::TClothVector cloths;                           /**< cloth simulations of garment meshes; CAssetCloth::mesh and ::skin index meshes and skins of this scene, ::colliderNodes nodes */
     CAssetGroom::TGroomVector grooms;                           /**< hair: strands, levels of detail (cards and helmet meshes are meshes of this scene) and the binding to a skin */
@@ -357,7 +363,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
      *  Copies the node 'root' and everything below it under 'newParent' (-1 for a root node); 'newRoot' receives the
      *  index of the copy of 'root'. The copies have the names, transforms, meshes, light, particle system, terrain and decal
      *  indices (shared, not copied), colliders, prefab instances (with their overrides), extras and morph weights of
-     *  the originals. The baked lighting is not copied: a lightmap binding belongs to one placement. A LOD group with a level in the subtree is copied as a new group whose levels in the subtree are
+     *  the originals. The baked lighting, the look volumes and the runtime virtual texture volumes are not copied: a lightmap binding belongs to one placement and a volume to one box. A LOD group with a level in the subtree is copied as a new group whose levels in the subtree are
      *  the copied nodes. Animation channels, sockets and instance batches are not copied. A subtree that holds a skin
      *  is refused, as is a root or a parent that is not a node: false, and the scene is unchanged.
      */
@@ -375,7 +381,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
      *  nodes, the joints and roots of skins (a removed joint leaves its skin), the joint indices of the submeshes of a
      *  skinned mesh (an influence of a removed joint becomes joint 0 with weight 0, and a vertex that lost weight that
      *  way is normalised again), animation channels (the channels of a removed node go), LOD levels and prefabs (those
-     *  of a removed node go), look volumes (the volume of a removed node goes), cloths (the collider nodes go; the joints
+     *  of a removed node go), look volumes (the volume of a removed node goes), runtime virtual texture volumes (the volume of a removed node goes; a removed terrain node leaves the
+     *  volume without terrain), cloths (the collider nodes go; the joints
      *  of the simulation skinning follow the skin like those of a mesh), grooms (the groom of a removed node goes; the
      *  binding joints follow the skin), rig logics (a joint of the rig that left the skin has no joint) and baked lighting
      *  (the lightmap bindings and reflection probes of a removed node and the bindings of a removed instance batch go) and
