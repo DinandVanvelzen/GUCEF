@@ -35,10 +35,10 @@
 #define GUCEF_ANIMATION_CSKELETONDEFINITION_H
 #endif /* GUCEF_ANIMATION_CSKELETONDEFINITION_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#include "animpluginOGRE_macros.h"
-#define GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_MACROS_H ? */
+#ifndef GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#include "animpluginOGRE_ogreV1.h"
+#define GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_OGREV1_H ? */
 
 #include "OgrePrerequisites.h"
 
@@ -49,7 +49,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -58,7 +58,7 @@ namespace ANIMPLUGINOGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Turns an Ogre::Animation of a skeleton into a skeleton-bound clip (bones by name).
+ *  Turns an Ogre 1.x animation of a skeleton (OgreV1Names::TOgreV1Animation) into a skeleton-bound clip (bones by name).
  *
  *  Ogre stores the keys of a skeleton animation as offsets from the binding pose and applies them as
  *  pos = bind.pos + key.translate, rot = bind.rot * key.rotation, scale = bind.scale * key.scale; the clip holds the
@@ -76,14 +76,14 @@ namespace ANIMPLUGINOGRE {
  *  untracked bones with the bind pose, which is the same value. Ogre's rotation interpolation (linear: nlerp,
  *  spherical: slerp) is reported as the rotation blend mode a player of the clip should use.
  */
-class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreClipImporter
+class GUCEF_ANIMPLUGINOGRE_LINE_EXPORT_CPP COgreClipImporter
 {
     public:
 
     /** The default rate in frames per second at which tracks that do not convert key for key are baked */
     static const Float32 DefaultBakeRate;
 
-    struct GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP SImportInfo
+    struct GUCEF_ANIMPLUGINOGRE_LINE_EXPORT_CPP SImportInfo
     {
         ANIMATION::TRotationBlendMode rotationBlendMode;    /**< the interpolation of the rotations Ogre uses for the animation */
         UInt32 convertedTracks;                             /**< node tracks converted key for key */
@@ -98,8 +98,8 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreClipImporter
      *  clip (id and content hash). False, 'out' cleared and 'error' saying why, when no track gives a valid track.
      *  'bakeRate' 0 means DefaultBakeRate
      */
-    static bool Import( const Ogre::Animation& animation                                ,
-                        const Ogre::Skeleton& skeleton                                  ,
+    static bool Import( const OgreV1Names::TOgreV1Animation& animation                  ,
+                        const OgreV1Names::TOgreV1Skeleton& skeleton                    ,
                         ANIMATION::CAnimationClip& out                                  ,
                         const ANIMATION::CSkeletonDefinition* definition = GUCEF_NULL   ,
                         SImportInfo* info = GUCEF_NULL                                  ,
@@ -117,7 +117,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreClipImporter
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

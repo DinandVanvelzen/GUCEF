@@ -30,10 +30,10 @@
 #define GUCEF_ANIMATION_CIANIMATIONCODEC_H
 #endif /* GUCEF_ANIMATION_CIANIMATIONCODEC_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#include "animpluginOGRE_macros.h"
-#define GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_MACROS_H ? */
+#ifndef GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#include "animpluginOGRE_ogreV1.h"
+#define GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_OGREV1_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -42,7 +42,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -51,18 +51,21 @@ namespace ANIMPLUGINOGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Codec "ogre-skeleton" for Ogre .skeleton files: reads skeleton definitions.
+ *  Codec for Ogre .skeleton files: reads skeleton definitions. The type name is "ogre-skeleton" in the plugin of Ogre
+ *  1.x and "ogrenext-skeleton" in the plugin of Ogre-Next, so that both plugins can be loaded in one process, each
+ *  with a codec of its own in the codec registry of gucefANIMATION.
  *
- *  The stream (from the VFS or any other IO access) is wrapped as an Ogre::DataStream and imported with
- *  Ogre::SkeletonSerializer into a skeleton made for the purpose in Ogre's internal resource group, which is removed
- *  again; COgreSkeletonImporter makes the definition. Needs an Ogre::Root (for the skeleton manager), not a render
- *  system. The animations of the file are imported as clips with COgreClipImporter from a loaded Ogre::Skeleton.
+ *  The stream (from the VFS or any other IO access) is wrapped as an Ogre::DataStream and imported with the skeleton
+ *  serializer of the Ogre 1.x skeleton format (OgreV1Names::TOgreV1SkeletonSerializer) into a skeleton made for the
+ *  purpose in Ogre's internal resource group, which is removed again; COgreSkeletonImporter makes the definition.
+ *  Needs an Ogre::Root (for the skeleton manager), not a render system. The animations of the file are imported as
+ *  clips with COgreClipImporter from a loaded skeleton.
  */
-class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSkeletonCodec : public ANIMATION::CIAnimationCodec
+class GUCEF_ANIMPLUGINOGRE_LINE_EXPORT_CPP COgreSkeletonCodec : public ANIMATION::CIAnimationCodec
 {
     public:
 
-    /** "ogre-skeleton" */
+    /** GUCEF_ANIMPLUGINOGRE_SKELETON_CODEC_TYPE_NAME of the line: "ogre-skeleton" or "ogrenext-skeleton" */
     static const char* const TypeName;
 
     /** "skeleton" */
@@ -90,7 +93,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSkeletonCodec : public ANIMATION::CI
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

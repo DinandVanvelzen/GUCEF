@@ -24,10 +24,6 @@
 
 #include <string.h>
 
-#include "OgreSkeleton.h"
-#include "OgreSkeletonManager.h"
-#include "OgreSkeletonSerializer.h"
-#include "OgreResourceGroupManager.h"
 #include "OgreException.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -59,7 +55,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -83,7 +79,7 @@ const char* const SkeletonVersionPrefix = "[Serializer_v1.";
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const char* const COgreSkeletonCodec::TypeName = "ogre-skeleton";
+const char* const COgreSkeletonCodec::TypeName = GUCEF_ANIMPLUGINOGRE_SKELETON_CODEC_TYPE_NAME;
 const char* const COgreSkeletonCodec::FileExtension = "skeleton";
 
 /*-------------------------------------------------------------------------*/
@@ -142,7 +138,7 @@ bool
 COgreSkeletonCodec::ReadSkeleton( CORE::CIOAccess& in, ANIMATION::CSkeletonDefinition& skeleton ) const
 {GUCEF_TRACE;
 
-    Ogre::SkeletonManager* manager = Ogre::SkeletonManager::getSingletonPtr();
+    OgreV1Names::TOgreV1SkeletonManager* manager = OgreV1Names::TOgreV1SkeletonManager::getSingletonPtr();
     if ( GUCEF_NULL == manager )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreSkeletonCodec: there is no Ogre::Root, so no skeleton manager to read a skeleton with" );
@@ -150,14 +146,14 @@ COgreSkeletonCodec::ReadSkeleton( CORE::CIOAccess& in, ANIMATION::CSkeletonDefin
     }
 
     // a skeleton of its own per read: the address of the output is unique among the reads that run at the same time
-    const Ogre::String name = ( "animpluginOGRE/OgreSkeletonCodec/" + CORE::ToString( (UInt64) (size_t) &skeleton ) ).STL_String();
-    Ogre::SkeletonPtr ogreSkeleton;
+    const Ogre::String name = ( CORE::CString( GUCEF_ANIMPLUGINOGRE_LINE_PLUGIN_NAME ) + "/OgreSkeletonCodec/" + CORE::ToString( (UInt64) (size_t) &skeleton ) ).STL_String();
+    OgreV1Names::TOgreV1SkeletonPtr ogreSkeleton;
     bool success = false;
     try
     {
-        ogreSkeleton = manager->create( name, Ogre::RGN_INTERNAL, true );
-        Ogre::DataStreamPtr stream( OGRE_NEW PLUGINGLUE::OGRECOMMON::CIOAccessToOgreDataStream( in, name, true ) );
-        Ogre::SkeletonSerializer serializer;
+        ogreSkeleton = manager->create( name, PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::GetOgreV1InternalResourceGroupName(), true );
+        Ogre::DataStreamPtr stream( OGRE_NEW PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::CIOAccessToOgreDataStream( in, name, true ) );
+        OgreV1Names::TOgreV1SkeletonSerializer serializer;
         serializer.importSkeleton( stream, ogreSkeleton.get() );
 
         CORE::CString error;
@@ -187,7 +183,7 @@ COgreSkeletonCodec::ReadSkeleton( CORE::CIOAccess& in, ANIMATION::CSkeletonDefin
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

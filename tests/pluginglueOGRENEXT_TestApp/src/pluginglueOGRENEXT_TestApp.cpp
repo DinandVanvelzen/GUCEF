@@ -59,7 +59,9 @@
 #include "TestOgreNextRenderContextScope.h"
 #include "TestImageCodec2.h"
 #include "TestOgreNextVfsPlugin.h"
+#include "TestOgreNextParticleFx.h"
 #include "TestOgreNextHlms.h"
+#include "TestOgreNextDebugDraw.h"
 #include "TestOgreNextSymbols.h"
 #include "common/TestStreamAdapters.h"
 #include "common/TestVfsArchive.h"
@@ -134,8 +136,14 @@ GUCEF_OSMAIN_BEGIN
         // the OgreNext plugin of the archive factories that read through the VFS, loaded as a plugin of the support library
         PerformVfsPluginTests();
 
+        // the OgreNext plugin with the particle affectors and renderers of GUCEF, beside the ParticleFX plugin of OgreNext
+        PerformParticleFxTests();
+
         // the HLMS registered from the data files of the modules through the VFS, and the shader caches
         PerformHlmsTests();
+
+        // the debug draw renderer and the particle stepping of the support library
+        PerformDebugDrawTests();
 
         // the owner of the OgreNext line in the arbiter and the line lock, with their own load and unload of the support library
         PerformRenderContextScopeTests();

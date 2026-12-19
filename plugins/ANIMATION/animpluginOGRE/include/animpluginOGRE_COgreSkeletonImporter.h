@@ -30,10 +30,10 @@
 #define GUCEF_ANIMATION_CSKELETONDEFINITION_H
 #endif /* GUCEF_ANIMATION_CSKELETONDEFINITION_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#include "animpluginOGRE_macros.h"
-#define GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_MACROS_H ? */
+#ifndef GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#include "animpluginOGRE_ogreV1.h"
+#define GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_OGREV1_H ? */
 
 #include "OgrePrerequisites.h"
 
@@ -44,7 +44,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -53,16 +53,16 @@ namespace ANIMPLUGINOGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Turns an Ogre::Skeleton into a CSkeletonDefinition: the bones in the order of their handles (the definition makes
+ *  Turns an Ogre 1.x skeleton (OgreV1Names::TOgreV1Skeleton) into a CSkeletonDefinition: the bones in the order of their handles (the definition makes
  *  it parent-first where Ogre is not), their names and parents, the initial position, orientation and scale of every
  *  bone as its bind local, and the inverse bind matrix of the binding pose Ogre keeps per bone. The id of the
  *  definition is the name of the skeleton resource.
  *
  *  Ogre and gucefANIMATION use the same handedness, units of the scene and local transforms relative to the parent
- *  bone, so no conversion of space is needed. Works on any Ogre::Skeleton, also on a SkeletonInstance, without a
+ *  bone, so no conversion of space is needed. Works on any skeleton of that kind, also on a skeleton instance of Ogre 1.x, without a
  *  render system.
  */
-class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSkeletonImporter
+class GUCEF_ANIMPLUGINOGRE_LINE_EXPORT_CPP COgreSkeletonImporter
 {
     public:
 
@@ -72,7 +72,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSkeletonImporter
      *  Fills 'out' from the skeleton; false (and 'error' says why) for a skeleton without bones or a definition the
      *  builder refuses. 'handleToBone' receives per Ogre bone handle the index of the bone in the definition
      */
-    static bool Import( const Ogre::Skeleton& skeleton                  ,
+    static bool Import( const OgreV1Names::TOgreV1Skeleton& skeleton    ,
                         ANIMATION::CSkeletonDefinition& out             ,
                         TUInt32Vector* handleToBone = GUCEF_NULL        ,
                         CORE::CString* error = GUCEF_NULL               );
@@ -88,7 +88,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSkeletonImporter
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

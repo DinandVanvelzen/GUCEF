@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CSTRING_H
+#include "gucefCORE_CString.h"
+#define GUCEF_CORE_CSTRING_H
+#endif /* GUCEF_CORE_CSTRING_H ? */
+
 #include "OgreNextTest_CEnvironment.h"
 
 /*-------------------------------------------------------------------------//
@@ -34,6 +39,13 @@
 //-------------------------------------------------------------------------*/
 
 namespace OgreNextTest {
+
+/**
+ *  Mounts the data of the HLMS modules, registers the archive factory of the test and makes and registers HlmsUnlit and
+ *  HlmsPbs of the render system that the Root has set (the GLSL folders for GL3Plus). The environment keeps both.
+ */
+bool
+RegisterHlmsFromVfs( CEnvironment& env, GUCEF::CORE::CString& failure );
 
 /**
  *  T4: HlmsUnlit and HlmsPbs are made from the data of their modules, which the VFS mounts, and registered, and a

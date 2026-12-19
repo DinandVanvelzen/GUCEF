@@ -28,6 +28,7 @@
 
 #include "OgreRoot.h"
 #include "OgreWindow.h"
+#include "OgreImage2.h"
 #include "OgreCamera.h"
 #include "OgreSceneManager.h"
 #include "OgreFrameListener.h"
@@ -93,6 +94,9 @@ class CWindowFixture : public Ogre::FrameListener
     /** Makes a frame and reads one pixel of the render target of 'window' before the swap. False when the window cannot be downloaded from or the frame failed */
     bool CapturePixel( Ogre::Window* window, GUCEF::UInt32 x, GUCEF::UInt32 y, Ogre::ColourValue& colour );
 
+    /** Makes a frame and copies the whole colour target of 'window' before the swap. False when the window cannot be downloaded from or the frame failed */
+    bool CaptureImage( Ogre::Window* window, Ogre::Image2& image );
+
     /** What the window reports: size, formats of the colour, depth and stencil targets, in one line of text for the log */
     GUCEF::CORE::CString DescribeWindow( Ogre::Window* window ) const;
 
@@ -102,6 +106,14 @@ class CWindowFixture : public Ogre::FrameListener
     Ogre::Root* GetRoot( void );
 
     Ogre::RenderSystem* GetRenderSystem( void );
+
+    /** The scene manager and the camera that the workspaces of the windows render. Null before the first window is made */
+    Ogre::SceneManager* GetSceneManager( void );
+
+    Ogre::Camera* GetCamera( void );
+
+    /** The systems the fixture is made on: the archive factory of the test archives and the VFS the HLMS data is read from */
+    CEnvironment& GetEnvironment( void );
 
     virtual bool frameRenderingQueued( const Ogre::FrameEvent& evt ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -124,6 +136,7 @@ class CWindowFixture : public Ogre::FrameListener
     GUCEF::UInt32 m_captureX;
     GUCEF::UInt32 m_captureY;
     Ogre::ColourValue m_captureColour;
+    Ogre::Image2* m_captureImage;
     bool m_captured;
     bool m_frameListenerAdded;
 };

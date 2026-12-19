@@ -1,0 +1,46 @@
+<ModuleInfoEntry>
+    <Module Name="guidriverRmlUIOgreNext" Type="SharedLibrary" Platform="linux;mswin" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefGUI driver RmlUiOgreNext: RmlUi drawn through OgreNext over the 3D scene of an OgreNext window</DescriptionHeadline>
+            <DescriptionDetails>Registers the GUI driver "RmlUiOgreNext". Its contexts are RmlUi contexts of guidriverRmlUI in windows of the window backend OgreNext (guidriverOgreNext); they draw as overlays in the GUI pass of the window, after the workspaces of the application. OgreNext textures of the application are shown in RenderContext widgets without a copy. The render interface of RmlUi on OgreNext: compiled geometry in vertex array objects, textures read through the GucefVFS archive and the image codec of gucefIMAGE or made from pixels, the scissor region and the stencil clip mask, all drawn with the GUI material of guidriverOgreNext (premultiplied alpha). It lives beside the render interface of the Ogre 1.x line: the drivers of both lines share one RmlUi through guidriverRmlUI and each context draws through the render interface of its own line.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="guidriverRmlUI" />
+            <Dependency Name="RmlUI_Core" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="guidriverRmlUI" />
+            <Dependency Name="RmlUI_Core" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUIDRIVERRMLUIOGRENEXT_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

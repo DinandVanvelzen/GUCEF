@@ -24,12 +24,6 @@
 
 #include <math.h>
 
-#include "OgreSkeleton.h"
-#include "OgreBone.h"
-#include "OgreAnimation.h"
-#include "OgreAnimationTrack.h"
-#include "OgreKeyFrame.h"
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -59,7 +53,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -93,7 +87,7 @@ struct STrackValues
 /*-------------------------------------------------------------------------*/
 
 void
-AddValue( STrackValues& values, Float32 time, const Ogre::Bone& bone, const Ogre::TransformKeyFrame& key )
+AddValue( STrackValues& values, Float32 time, const OgreV1Names::TOgreV1Bone& bone, const OgreV1Names::TOgreV1TransformKeyFrame& key )
 {
     const Ogre::Vector3& translate = key.getTranslate();
     const Ogre::Quaternion& rotation = key.getRotation();
@@ -112,9 +106,9 @@ AddValue( STrackValues& values, Float32 time, const Ogre::Bone& bone, const Ogre
 
 /** Whether the keys of the track can be the keys of a linear track: they span the animation and turn the short way */
 bool
-ConvertsKeyForKey( const Ogre::Animation& animation, const Ogre::NodeAnimationTrack& track )
+ConvertsKeyForKey( const OgreV1Names::TOgreV1Animation& animation, const OgreV1Names::TOgreV1NodeAnimationTrack& track )
 {
-    if ( Ogre::Animation::IM_LINEAR != animation.getInterpolationMode() )
+    if ( OgreV1Names::TOgreV1Animation::IM_LINEAR != animation.getInterpolationMode() )
         return false;
     const unsigned short keyCount = track.getNumKeyFrames();
     if ( 1 == keyCount )
@@ -194,8 +188,8 @@ COgreClipImporter::SImportInfo::SImportInfo( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-COgreClipImporter::Import( const Ogre::Animation& animation                 ,
-                           const Ogre::Skeleton& skeleton                   ,
+COgreClipImporter::Import( const OgreV1Names::TOgreV1Animation& animation   ,
+                           const OgreV1Names::TOgreV1Skeleton& skeleton     ,
                            ANIMATION::CAnimationClip& out                   ,
                            const ANIMATION::CSkeletonDefinition* definition ,
                            SImportInfo* info                                ,
@@ -207,7 +201,7 @@ COgreClipImporter::Import( const Ogre::Animation& animation                 ,
     SImportInfo localInfo;
     SImportInfo& result = GUCEF_NULL != info ? *info : localInfo;
     result = SImportInfo();
-    result.rotationBlendMode = Ogre::Animation::RIM_SPHERICAL == animation.getRotationInterpolationMode() ? ANIMATION::ROTATIONBLENDMODE_SLERP : ANIMATION::ROTATIONBLENDMODE_NLERP;
+    result.rotationBlendMode = OgreV1Names::TOgreV1Animation::RIM_SPHERICAL == animation.getRotationInterpolationMode() ? ANIMATION::ROTATIONBLENDMODE_SLERP : ANIMATION::ROTATIONBLENDMODE_NLERP;
     if ( !( bakeRate > 0.0f ) )
         bakeRate = DefaultBakeRate;
 
@@ -226,18 +220,18 @@ COgreClipImporter::Import( const Ogre::Animation& animation                 ,
     const UInt32 frameIntervals = length > 0.0f ? (UInt32) ceilf( length * bakeRate - TimeTolerance ) : 0;
     const Float32 frameRate = frameIntervals > 0 ? (Float32) frameIntervals / length : bakeRate;
 
-    const Ogre::Animation::NodeTrackList& tracks = animation._getNodeTrackList();
+    const OgreV1Names::TOgreV1NodeTrackList& tracks = PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::GetOgreV1NodeTrackList( animation );
     STrackValues values;
-    for ( Ogre::Animation::NodeTrackList::const_iterator i = tracks.begin(); i != tracks.end(); ++i )
+    for ( OgreV1Names::TOgreV1NodeTrackList::const_iterator i = tracks.begin(); i != tracks.end(); ++i )
     {
-        const Ogre::NodeAnimationTrack* track = i->second;
+        const OgreV1Names::TOgreV1NodeAnimationTrack* track = i->second;
         const unsigned short handle = i->first;
         if ( GUCEF_NULL == track || 0 == track->getNumKeyFrames() || handle >= skeleton.getNumBones() )
         {
             ++result.skippedTracks;
             continue;
         }
-        const Ogre::Bone& bone = *skeleton.getBone( handle );
+        const OgreV1Names::TOgreV1Bone& bone = *skeleton.getBone( handle );
 
         values = STrackValues();
         const bool keyForKey = ConvertsKeyForKey( animation, *track );
@@ -245,13 +239,13 @@ COgreClipImporter::Import( const Ogre::Animation& animation                 ,
         {
             for ( unsigned short k=0; k<track->getNumKeyFrames(); ++k )
             {
-                const Ogre::TransformKeyFrame* key = track->getNodeKeyFrame( k );
+                const OgreV1Names::TOgreV1TransformKeyFrame* key = track->getNodeKeyFrame( k );
                 AddValue( values, (Float32) key->getTime(), bone, *key );
             }
         }
         else
         {
-            Ogre::TransformKeyFrame sample( GUCEF_NULL, 0.0f );
+            OgreV1Names::TOgreV1TransformKeyFrame sample( GUCEF_NULL, 0.0f );
             for ( UInt32 f=0; f<=frameIntervals; ++f )
             {
                 const Float32 time = f == frameIntervals ? length : (Float32) f / frameRate;
@@ -291,7 +285,7 @@ COgreClipImporter::Import( const Ogre::Animation& animation                 ,
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

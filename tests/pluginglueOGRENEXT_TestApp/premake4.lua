@@ -33,88 +33,16 @@ configuration( {} )
 configuration( {} )
 language( "C" )
 
-configuration( { "ANDROID" } )
-language( "C++" )
-
-configuration( { "ANDROID32" } )
-language( "C++" )
-
-configuration( { "ANDROID64" } )
-language( "C++" )
-
-configuration( { "ARDUINO" } )
-language( "C++" )
-
-configuration( { "EMSCRIPTEN" } )
-language( "C++" )
-
-configuration( { "EMSCRIPTEN32" } )
-language( "C++" )
-
-configuration( { "EMSCRIPTEN64" } )
-language( "C++" )
-
-configuration( { "GLX" } )
-language( "C++" )
-
-configuration( { "GTK" } )
-language( "C++" )
-
-configuration( { "IOS" } )
-language( "C++" )
-
-configuration( { "IPHONE" } )
-language( "C++" )
-
-configuration( { "IPHONEOS" } )
-language( "C++" )
-
-configuration( { "LINUX" } )
-language( "C++" )
-
 configuration( { "LINUX32" } )
 language( "C++" )
 
 configuration( { "LINUX64" } )
 language( "C++" )
 
-configuration( { "MAC" } )
-language( "C++" )
-
-configuration( { "MACOS" } )
-language( "C++" )
-
-configuration( { "MACOSX" } )
-language( "C++" )
-
-configuration( { "MSWIN" } )
-language( "C++" )
-
-configuration( { "NACL" } )
-language( "C++" )
-
-configuration( { "OSX" } )
-language( "C++" )
-
-configuration( { "POSIX" } )
-language( "C++" )
-
-configuration( { "SDL" } )
-language( "C++" )
-
-configuration( { "SYMBIAN" } )
-language( "C++" )
-
-configuration( { "UNIX" } )
-language( "C++" )
-
 configuration( { "WIN32" } )
 language( "C++" )
 
 configuration( { "WIN64" } )
-language( "C++" )
-
-configuration( { "WINDOWS" } )
 language( "C++" )
 
 configuration( { "LINUX32" } )
@@ -139,213 +67,78 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRENEXT_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRENEXT_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRENEXT_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "OgreNextPlugin_GucefVFS", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextCodec_GucefIMAGE", "OgreNextMain", "OgreNextPlugin_GucefParticleFX", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRENEXT_TestApp", "Ogre=OgreNext" } )
-
-
-configuration( { "ANDROID" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "ANDROID32" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "ANDROID64" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "ARDUINO" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "EMSCRIPTEN" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "EMSCRIPTEN32" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "EMSCRIPTEN64" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "GLX" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "GTK" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "IOS" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "IPHONE" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "IPHONEOS" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "LINUX" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
 
 
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/OgreLineTestSupport.h",
       "include/TestImageCodec2.h",
+      "include/TestOgreNextAllocationCounter.h",
+      "include/TestOgreNextDebugDraw.h",
       "include/TestOgreNextEffectDefinitions.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextLogAdapter.h",
+      "include/TestOgreNextParticleFx.h",
       "include/TestOgreNextPluginLoading.h",
       "include/TestOgreNextRenderContextScope.h",
       "include/TestOgreNextRoot.h",
       "include/TestOgreNextSupport.h",
       "include/TestOgreNextSymbols.h",
-      "include/TestOgreNextThreads.h",
-      "include/TestOgreNextVfsPlugin.h",
-      "include/TestSupport.h",
-      "include/common/TestIOAccessArchive.h",
-      "include/common/TestStreamAdapters.h",
-      "include/common/TestVfsArchive.h"
+      "include/TestOgreNextVfsPlugin.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp",
-      "src/OgreLineTestSupport.cpp",
       "src/TestImageCodec2.cpp",
+      "src/TestOgreNextAllocationCounter.cpp",
+      "src/TestOgreNextDebugDraw.cpp",
       "src/TestOgreNextEffectDefinitions.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextLogAdapter.cpp",
+      "src/TestOgreNextParticleFx.cpp",
       "src/TestOgreNextPluginLoading.cpp",
       "src/TestOgreNextRenderContextScope.cpp",
       "src/TestOgreNextRoot.cpp",
       "src/TestOgreNextSupport.cpp",
       "src/TestOgreNextSymbols.cpp",
-      "src/TestOgreNextThreads.cpp",
       "src/TestOgreNextVfsPlugin.cpp",
       "src/pluginglueOGRENEXT_TestApp.cpp"
     } )
@@ -355,142 +148,37 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/OgreLineTestSupport.h",
       "include/TestImageCodec2.h",
+      "include/TestOgreNextAllocationCounter.h",
+      "include/TestOgreNextDebugDraw.h",
       "include/TestOgreNextEffectDefinitions.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextLogAdapter.h",
+      "include/TestOgreNextParticleFx.h",
       "include/TestOgreNextPluginLoading.h",
       "include/TestOgreNextRenderContextScope.h",
       "include/TestOgreNextRoot.h",
       "include/TestOgreNextSupport.h",
       "include/TestOgreNextSymbols.h",
-      "include/TestOgreNextThreads.h",
-      "include/TestOgreNextVfsPlugin.h",
-      "include/TestSupport.h",
-      "include/common/TestIOAccessArchive.h",
-      "include/common/TestStreamAdapters.h",
-      "include/common/TestVfsArchive.h"
+      "include/TestOgreNextVfsPlugin.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp",
-      "src/OgreLineTestSupport.cpp",
       "src/TestImageCodec2.cpp",
+      "src/TestOgreNextAllocationCounter.cpp",
+      "src/TestOgreNextDebugDraw.cpp",
       "src/TestOgreNextEffectDefinitions.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextLogAdapter.cpp",
+      "src/TestOgreNextParticleFx.cpp",
       "src/TestOgreNextPluginLoading.cpp",
       "src/TestOgreNextRenderContextScope.cpp",
       "src/TestOgreNextRoot.cpp",
       "src/TestOgreNextSupport.cpp",
       "src/TestOgreNextSymbols.cpp",
-      "src/TestOgreNextThreads.cpp",
       "src/TestOgreNextVfsPlugin.cpp",
       "src/pluginglueOGRENEXT_TestApp.cpp"
-    } )
-
-
-
-configuration( { "MAC" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "MACOS" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "MACOSX" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "MSWIN" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "NACL" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "OSX" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "POSIX" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "SDL" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "SYMBIAN" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
-    } )
-
-
-
-configuration( { "UNIX" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
     } )
 
 
@@ -498,40 +186,35 @@ configuration( { "UNIX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/OgreLineTestSupport.h",
       "include/TestImageCodec2.h",
+      "include/TestOgreNextAllocationCounter.h",
+      "include/TestOgreNextDebugDraw.h",
       "include/TestOgreNextEffectDefinitions.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextLogAdapter.h",
+      "include/TestOgreNextParticleFx.h",
       "include/TestOgreNextPluginLoading.h",
       "include/TestOgreNextRenderContextScope.h",
       "include/TestOgreNextRoot.h",
       "include/TestOgreNextSupport.h",
       "include/TestOgreNextSymbols.h",
-      "include/TestOgreNextThreads.h",
-      "include/TestOgreNextVfsPlugin.h",
-      "include/TestSupport.h",
-      "include/common/TestIOAccessArchive.h",
-      "include/common/TestStreamAdapters.h",
-      "include/common/TestVfsArchive.h"
+      "include/TestOgreNextVfsPlugin.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp",
-      "src/OgreLineTestSupport.cpp",
       "src/TestImageCodec2.cpp",
+      "src/TestOgreNextAllocationCounter.cpp",
+      "src/TestOgreNextDebugDraw.cpp",
       "src/TestOgreNextEffectDefinitions.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextLogAdapter.cpp",
+      "src/TestOgreNextParticleFx.cpp",
       "src/TestOgreNextPluginLoading.cpp",
       "src/TestOgreNextRenderContextScope.cpp",
       "src/TestOgreNextRoot.cpp",
       "src/TestOgreNextSupport.cpp",
       "src/TestOgreNextSymbols.cpp",
-      "src/TestOgreNextThreads.cpp",
       "src/TestOgreNextVfsPlugin.cpp",
       "src/pluginglueOGRENEXT_TestApp.cpp"
     } )
@@ -541,52 +224,37 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/OgreLineTestSupport.h",
       "include/TestImageCodec2.h",
+      "include/TestOgreNextAllocationCounter.h",
+      "include/TestOgreNextDebugDraw.h",
       "include/TestOgreNextEffectDefinitions.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextLogAdapter.h",
+      "include/TestOgreNextParticleFx.h",
       "include/TestOgreNextPluginLoading.h",
       "include/TestOgreNextRenderContextScope.h",
       "include/TestOgreNextRoot.h",
       "include/TestOgreNextSupport.h",
       "include/TestOgreNextSymbols.h",
-      "include/TestOgreNextThreads.h",
-      "include/TestOgreNextVfsPlugin.h",
-      "include/TestSupport.h",
-      "include/common/TestIOAccessArchive.h",
-      "include/common/TestStreamAdapters.h",
-      "include/common/TestVfsArchive.h"
+      "include/TestOgreNextVfsPlugin.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp",
-      "src/OgreLineTestSupport.cpp",
       "src/TestImageCodec2.cpp",
+      "src/TestOgreNextAllocationCounter.cpp",
+      "src/TestOgreNextDebugDraw.cpp",
       "src/TestOgreNextEffectDefinitions.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextLogAdapter.cpp",
+      "src/TestOgreNextParticleFx.cpp",
       "src/TestOgreNextPluginLoading.cpp",
       "src/TestOgreNextRenderContextScope.cpp",
       "src/TestOgreNextRoot.cpp",
       "src/TestOgreNextSupport.cpp",
       "src/TestOgreNextSymbols.cpp",
-      "src/TestOgreNextThreads.cpp",
       "src/TestOgreNextVfsPlugin.cpp",
       "src/pluginglueOGRENEXT_TestApp.cpp"
-    } )
-
-
-
-configuration( { "WINDOWS" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp",
-      "../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp"
     } )
 
 
@@ -594,13 +262,13 @@ configuration( {} )
 includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/linux", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include", "include/common" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/linux", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include/", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/linux", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include", "include/common" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/linux", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include/", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include", "include/common" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include/", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include", "include/common" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include/", "../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/include", "../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include" } )

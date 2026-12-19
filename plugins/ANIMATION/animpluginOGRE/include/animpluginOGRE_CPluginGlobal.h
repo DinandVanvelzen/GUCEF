@@ -35,10 +35,10 @@
 #define GUCEF_CORE_CTFACTORYBASE_H
 #endif /* GUCEF_CORE_CTFACTORYBASE_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#include "animpluginOGRE_macros.h"
-#define GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_MACROS_H ? */
+#ifndef GUCEF_ANIMPLUGIN_OGRE_OGRELINE_H
+#include "animpluginOGRE_ogreline.h"
+#define GUCEF_ANIMPLUGIN_OGRE_OGRELINE_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -49,7 +49,7 @@
 namespace GUCEF { namespace ANIMATION { class CIAnimationCodec; } }
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -58,11 +58,11 @@ namespace ANIMPLUGINOGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The global of the plugin: registers what the plugin adds to gucefANIMATION (the codec "ogre-skeleton") when the
+ *  The global of the plugin: registers what the plugin adds to gucefANIMATION (the skeleton codec of the line: "ogre-skeleton" or "ogrenext-skeleton") when the
  *  plugin loads and removes it again when it unloads. Made by the plugin entry points, which the plugin control calls
  *  one at a time; an application that links the plugin directly calls Load() and Deinstance() itself.
  */
-class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP CPluginGlobal
+class GUCEF_ANIMPLUGINOGRE_LINE_EXPORT_CPP CPluginGlobal
 {
     public:
 
@@ -103,7 +103,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP CPluginGlobal
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

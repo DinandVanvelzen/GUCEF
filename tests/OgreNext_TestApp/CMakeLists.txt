@@ -33,6 +33,7 @@ if (LINUX32)
     include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
     include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextEffectMaterials.h
     include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
@@ -68,6 +69,7 @@ if (LINUX32)
     src/OgreNextTest_ChildProcess.cpp
     src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextEffectMaterials.cpp
     src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp
@@ -103,6 +105,7 @@ elseif (LINUX64)
     include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
     include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextEffectMaterials.h
     include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
@@ -138,6 +141,7 @@ elseif (LINUX64)
     src/OgreNextTest_ChildProcess.cpp
     src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextEffectMaterials.cpp
     src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp
@@ -173,6 +177,7 @@ elseif (WIN32)
     include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
     include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextEffectMaterials.h
     include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
@@ -208,6 +213,7 @@ elseif (WIN32)
     src/OgreNextTest_ChildProcess.cpp
     src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextEffectMaterials.cpp
     src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp
@@ -243,6 +249,7 @@ elseif (WIN64)
     include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
     include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextEffectMaterials.h
     include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
@@ -278,6 +285,7 @@ elseif (WIN64)
     src/OgreNextTest_ChildProcess.cpp
     src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextEffectMaterials.cpp
     src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp

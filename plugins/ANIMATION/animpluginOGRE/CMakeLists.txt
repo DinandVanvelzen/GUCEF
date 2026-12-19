@@ -28,6 +28,8 @@ set( HEADER_FILES
   include/animpluginOGRE_OgreMathFunctions.h
   include/animpluginOGRE_config.h
   include/animpluginOGRE_macros.h
+  include/animpluginOGRE_ogreV1.h
+  include/animpluginOGRE_ogreline.h
 )
 
 set( SOURCE_FILES 

@@ -1,0 +1,56 @@
+<ModuleInfoEntry>
+    <Module Name="guidriverRmlUIOgreNext_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="RmlUI_Core" />
+            <Dependency Name="guidriverRmlUI" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="guidriverRmlUIOgreNext" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="RmlUI_Core" />
+            <Dependency Name="guidriverRmlUI" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="guidriverRmlUIOgreNext" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUIDRIVERRMLUIOGRENEXT_TESTAPP_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+            <RuntimeDependency Name="guidriverNull" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="linux">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverXWinGL" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="mswin">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverWin32" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

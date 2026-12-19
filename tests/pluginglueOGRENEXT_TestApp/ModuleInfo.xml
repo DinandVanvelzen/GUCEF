@@ -13,6 +13,7 @@
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextCodec_GucefIMAGE" />
             <Dependency Name="OgreNextPlugin_GucefVFS" />
+            <Dependency Name="OgreNextPlugin_GucefParticleFX" />
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />
             <Dependency Name="OgreNextHlmsPbs" />
@@ -28,6 +29,7 @@
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextCodec_GucefIMAGE" />
+            <Dependency Name="OgreNextPlugin_GucefParticleFX" />
             <Dependency Name="OgreNextMain" />
         </Linker>
         <Preprocessor>
@@ -39,6 +41,8 @@
             <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
             <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefParticleFX" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
         </RuntimeDependencies>
     </Module>

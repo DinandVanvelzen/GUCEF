@@ -297,7 +297,7 @@ CColourCurveAffector::Apply( Ogre::Particle* particle ) const
         }
     }
     colour.saturate();
-    particle->mColour = colour.getAsBYTE();
+    GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_SET_PARTICLE_COLOUR( particle, colour );
 }
 
 /*-------------------------------------------------------------------------*/

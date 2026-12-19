@@ -12,16 +12,16 @@
 # Packages of the modules pluginglueOGRENEXT_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( WIN64 )
 
 # The minimum C++ standard of pluginglueOGRENEXT_TestApp and the modules it depends on

@@ -60,6 +60,7 @@
 #include "TestOgreNextVulkan.h"
 #include "TestOgreNextWindows.h"
 #include "TestOgreNextGuiPass.h"
+#include "TestOgreNextEffectMaterials.h"
 #include "TestOgreNextShutdown.h"
 #include "OgreNextTest_ChildProcess.h"
 
@@ -86,6 +87,8 @@ GUCEF_OSMAIN_BEGIN
         {
             if ( helper.StartsWith( "guipass-" ) )
                 return OgreNextTest::RunGuiPassHelper( helper );
+            if ( helper.StartsWith( "effectmat-" ) )
+                return OgreNextTest::RunEffectMaterialHelper( helper );
             if ( helper.StartsWith( "window-" ) )
                 return OgreNextTest::RunWindowHelper( helper );
             return OgreNextTest::RunVulkanHelper( helper );
@@ -118,6 +121,7 @@ GUCEF_OSMAIN_BEGIN
             OgreNextTest::PerformVulkanTests();
             OgreNextTest::PerformWindowTests();
             OgreNextTest::PerformGuiPassTests();
+            OgreNextTest::PerformEffectMaterialTests();
             OgreNextTest::PerformShutdownTests( environment );
         }
 

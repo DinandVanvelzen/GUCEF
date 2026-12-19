@@ -22,9 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include "OgreSkeleton.h"
-#include "OgreBone.h"
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -49,7 +46,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -58,7 +55,7 @@ namespace ANIMPLUGINOGRE {
 //-------------------------------------------------------------------------*/
 
 bool
-COgreSkeletonImporter::Import( const Ogre::Skeleton& skeleton          ,
+COgreSkeletonImporter::Import( const OgreV1Names::TOgreV1Skeleton& skeleton ,
                                ANIMATION::CSkeletonDefinition& out     ,
                                TUInt32Vector* handleToBone             ,
                                CORE::CString* error                    )
@@ -76,9 +73,9 @@ COgreSkeletonImporter::Import( const Ogre::Skeleton& skeleton          ,
     builder.SetId( skeleton.getName() );
     for ( UInt32 handle=0; handle<boneCount; ++handle )
     {
-        const Ogre::Bone* bone = skeleton.getBone( (unsigned short) handle );
-        const Ogre::Node* parentNode = bone->getParent();
-        const Ogre::Bone* parent = static_cast< const Ogre::Bone* >( parentNode );
+        const OgreV1Names::TOgreV1Bone* bone = skeleton.getBone( (unsigned short) handle );
+        const OgreV1Names::TOgreV1Node* parentNode = bone->getParent();
+        const OgreV1Names::TOgreV1Bone* parent = static_cast< const OgreV1Names::TOgreV1Bone* >( parentNode );
         const Int32 parentHandle = GUCEF_NULL != parent ? (Int32) parent->getHandle() : -1;
         builder.AddBone( bone->getName(), parentHandle, ToMathTransform( bone->getInitialPosition(), bone->getInitialOrientation(), bone->getInitialScale() ) );
 
@@ -122,7 +119,7 @@ COgreSkeletonImporter::Import( const Ogre::Skeleton& skeleton          ,
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

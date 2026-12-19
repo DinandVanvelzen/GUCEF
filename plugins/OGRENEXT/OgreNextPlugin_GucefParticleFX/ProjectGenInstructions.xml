@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+  <INCLUDES PLATFORM="ALL">
+    <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h" TYPE="FILE" />
+    <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h" TYPE="FILE" />
+    <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h" TYPE="FILE" />
+    <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp" TYPE="FILE" />
+  </INCLUDES>
+</PROJECTGENERATOR>

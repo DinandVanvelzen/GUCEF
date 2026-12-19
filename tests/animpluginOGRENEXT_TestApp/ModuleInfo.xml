@@ -1,0 +1,39 @@
+<ModuleInfoEntry>
+    <Module Name="animpluginOGRENEXT_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+            <Dependency Name="animpluginOGRENEXT" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+            <Dependency Name="animpluginOGRENEXT" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

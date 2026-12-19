@@ -101,6 +101,59 @@ LoadHlmsArchives( CEnvironment& env                  ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+RegisterHlmsFromVfs( CEnvironment& env, GUCEF::CORE::CString& failure )
+{GUCEF_TRACE;
+
+    try
+    {
+        GUCEF::VFS::CVFS& vfs = env.GetVfs();
+        if ( !vfs.MountModuleData( "OgreNextMain" ) || !vfs.MountModuleData( "OgreNextHlmsUnlit" ) || !vfs.MountModuleData( "OgreNextHlmsPbs" ) )
+        {
+            failure = "the data of OgreNextMain, OgreNextHlmsUnlit or OgreNextHlmsPbs is not mounted";
+            return false;
+        }
+        env.AddArchiveFactory();
+
+        // the paths depend on the active render system
+        Ogre::String dataFolder;
+        Ogre::StringVector libraries;
+        Ogre::Archive* dataArchive = GUCEF_NULL;
+        Ogre::ArchiveVec libraryArchives;
+
+        Ogre::HlmsUnlit::getDefaultPaths( dataFolder, libraries );
+        if ( !LoadHlmsArchives( env, dataFolder, libraries, dataArchive, libraryArchives ) )
+        {
+            failure = "the archive of " + GUCEF::CORE::CString( dataFolder.c_str() ) + " did not load";
+            return false;
+        }
+        Ogre::HlmsUnlit* unlit = OGRE_NEW Ogre::HlmsUnlit( dataArchive, &libraryArchives );
+        env.GetRoot()->getHlmsManager()->registerHlms( unlit );
+
+        dataArchive = GUCEF_NULL;
+        libraryArchives.clear();
+        libraries.clear();
+        Ogre::HlmsPbs::getDefaultPaths( dataFolder, libraries );
+        if ( !LoadHlmsArchives( env, dataFolder, libraries, dataArchive, libraryArchives ) )
+        {
+            failure = "the archive of " + GUCEF::CORE::CString( dataFolder.c_str() ) + " did not load";
+            return false;
+        }
+        Ogre::HlmsPbs* pbs = OGRE_NEW Ogre::HlmsPbs( dataArchive, &libraryArchives );
+        env.GetRoot()->getHlmsManager()->registerHlms( pbs );
+
+        env.SetHlms( pbs, unlit );
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        failure = e.getFullDescription().c_str();
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformHlmsTests( CEnvironment& env )
 {GUCEF_TRACE;

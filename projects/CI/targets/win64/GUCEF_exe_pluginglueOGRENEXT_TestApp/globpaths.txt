@@ -6,6 +6,7 @@ dependencies/OgreNext/Components/Hlms/Pbs/*
 dependencies/OgreNext/Components/Hlms/Unlit/*
 dependencies/OgreNext/Components/PlanarReflections/*
 dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/PlugIns/ParticleFX/*
 dependencies/OgreNext/RenderSystems/NULL/*
 dependencies/OgreNext/include/*
 dependencies/json-builder/*
@@ -20,7 +21,10 @@ platform/gucefMT/*
 platform/gucefVFS/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
+plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
+plugins/OGRE/OgrePlugin_GucefParticleFX/include//*
+plugins/OGRE/OgrePlugin_GucefParticleFX/src//*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include//*

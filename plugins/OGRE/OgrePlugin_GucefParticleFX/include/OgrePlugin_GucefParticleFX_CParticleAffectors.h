@@ -31,11 +31,6 @@
 #include "OgreParticleAffectorFactory.h"
 #include "OgreColourValue.h"
 
-#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
-#include "OgrePlugin_GucefParticleFX_macros.h"
-#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
-#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
-
 #ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H
 #include "OgrePlugin_GucefParticleFX_ogreline.h"
 #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H
@@ -84,7 +79,7 @@ namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
  *  second about the axes of the system, of the world with world_axes) and moves away from the centre by 'radial' (units per second, negative:
  *  towards it). With keys_max the values of a particle lie between those of keys and keys_max by its random value.
  */
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CParticleAffectorUtils
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CParticleAffectorUtils
 {
     public:
 
@@ -102,7 +97,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CParticleAffectorUtils
 
 /*-------------------------------------------------------------------------*/
 
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CColourCurveAffector : public Ogre::ParticleAffector
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CColourCurveAffector : public Ogre::ParticleAffector
 {
     public:
 
@@ -123,7 +118,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CColourCurveAffector : public 
 
 /*-------------------------------------------------------------------------*/
 
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CSizeCurveAffector : public Ogre::ParticleAffector
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CSizeCurveAffector : public Ogre::ParticleAffector
 {
     public:
 
@@ -143,7 +138,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CSizeCurveAffector : public Og
 
 /*-------------------------------------------------------------------------*/
 
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CDragAffector : public Ogre::ParticleAffector
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CDragAffector : public Ogre::ParticleAffector
 {
     public:
 
@@ -159,7 +154,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CDragAffector : public Ogre::P
 
 /*-------------------------------------------------------------------------*/
 
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CVortexAffector : public Ogre::ParticleAffector
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CVortexAffector : public Ogre::ParticleAffector
 {
     public:
 
@@ -174,7 +169,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CVortexAffector : public Ogre:
 
 /*-------------------------------------------------------------------------*/
 
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CWindAffector : public Ogre::ParticleAffector
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CWindAffector : public Ogre::ParticleAffector
 {
     public:
 
@@ -188,7 +183,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CWindAffector : public Ogre::P
 
 /*-------------------------------------------------------------------------*/
 
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COrbitAffector : public Ogre::ParticleAffector
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP COrbitAffector : public Ogre::ParticleAffector
 {
     public:
 

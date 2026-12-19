@@ -1,0 +1,40 @@
+<ModuleInfoEntry>
+    <Module Name="guidriverOgreNext" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefGUI window backend OgreNext: OgreNext windows on the windows of the platform window backends</DescriptionHeadline>
+            <DescriptionDetails>Registers the window backend "OgreNext" beside the backend "Ogre" of Ogre 1.x in the one window manager of gucefGUI. Its windows are OgreNext windows made from the native handles of a window of a platform window backend that is made without a graphics context (window parameter GraphicsApi None), or headless windows of OgreNext. The window parameters per platform and render system (COgreNextPlatformWindowSupport) follow the possibilities of OgreNext: GL3Plus and Vulkan on XWinGL, D3D11, GL3Plus and Vulkan on Win32, Vulkan on AndroidGLES, GL3Plus and Vulkan windows without a display; Wayland, Emscripten and macOS windows are refused with a logged reason.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUIDRIVEROGRENEXT_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

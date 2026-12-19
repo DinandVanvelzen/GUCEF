@@ -94,15 +94,15 @@ ReadDefinedSymbols( const CORE::CString& modulePath )
 
 /*-------------------------------------------------------------------------*/
 
-/** The path of the module of the support library of the line, empty when it is not found */
+/** The path of a module of the test application, empty when it is not found */
 CORE::CString
-FindSupportModule( void )
+FindModule( const CORE::CString& baseName )
 {GUCEF_TRACE;
 
     #ifdef GUCEF_DEBUG_MODE
-    const CORE::CString moduleName = "libpluginglueOGRENEXT_d.so";
+    const CORE::CString moduleName = "lib" + baseName + "_d.so";
     #else
-    const CORE::CString moduleName = "libpluginglueOGRENEXT.so";
+    const CORE::CString moduleName = "lib" + baseName + ".so";
     #endif
     const CORE::CString modulePath = CORE::RelativePath( "$MODULEDIR$" );
     CORE::CString candidate = CORE::CombinePath( modulePath, moduleName );
@@ -131,7 +131,7 @@ PerformSymbolTests( void )
     GUCEF_TESTFW_TESTCASE( "Symbols: the symbols that the support library of OgreNext defines are in the namespaces of the OgreNext line and none is in a namespace of Ogre 1.x or of its plugin glue" )
         try
         {
-            const CORE::CString modulePath = FindSupportModule();
+            const CORE::CString modulePath = FindModule( "pluginglueOGRENEXT" );
             ASSERT_FALSE( modulePath.IsNULLOrEmpty() );
             const CORE::CString symbols = ReadDefinedSymbols( modulePath );
             if ( symbols.IsNULLOrEmpty() )
@@ -149,6 +149,36 @@ PerformSymbolTests( void )
                 ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRE::" ) < 0 );
                 ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRECOMMON::" ) < 0 );
                 ASSERT_TRUE( symbols.HasSubstr( "GUCEF::ANIMPLUGINOGRE::" ) < 0 );
+                ASSERT_TRUE( symbols.HasSubstr( "Ogre::" ) < 0 );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Symbols: the symbols that the particle plugin of OgreNext defines are in the namespaces of the OgreNext line and none is in a namespace of Ogre 1.x or of its plugin glue" )
+        try
+        {
+            const CORE::CString modulePath = FindModule( "OgreNextPlugin_GucefParticleFX" );
+            ASSERT_FALSE( modulePath.IsNULLOrEmpty() );
+            const CORE::CString symbols = ReadDefinedSymbols( modulePath );
+            if ( symbols.IsNULLOrEmpty() )
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Symbols: the symbols of " << modulePath << " cannot be listed here (is nm installed?), the check is skipped" );
+            }
+            else
+            {
+                // the check is not vacuous: the shared affectors and the classes of the plugin are there
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRENEXT::CColourCurveAffector::" ) >= 0 );
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRENEXT::CParticleAffectorUtils::" ) >= 0 );
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRENEXT::COgreNextRibbonRenderer::" ) >= 0 );
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRENEXT::COgreNextTrailRenderer::" ) >= 0 );
+
+                // none of the names of the other line
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRE::" ) < 0 );
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRECOMMON::" ) < 0 );
                 ASSERT_TRUE( symbols.HasSubstr( "Ogre::" ) < 0 );
             }
         }

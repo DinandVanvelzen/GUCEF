@@ -21,10 +21,13 @@ if (ANDROID32)
     ../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
@@ -46,10 +49,13 @@ if (ANDROID32)
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
@@ -71,10 +77,13 @@ elseif (ANDROID64)
     ../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
@@ -96,10 +105,13 @@ elseif (ANDROID64)
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
@@ -121,10 +133,13 @@ elseif (LINUX32)
     ../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
@@ -146,10 +161,13 @@ elseif (LINUX32)
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
@@ -171,10 +189,13 @@ elseif (LINUX64)
     ../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
@@ -196,10 +217,13 @@ elseif (LINUX64)
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
@@ -221,10 +245,13 @@ elseif (WIN32)
     ../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
@@ -246,10 +273,13 @@ elseif (WIN32)
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
@@ -271,10 +301,13 @@ elseif (WIN64)
     ../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
+    include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
@@ -296,10 +329,13 @@ elseif (WIN64)
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
+    src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp

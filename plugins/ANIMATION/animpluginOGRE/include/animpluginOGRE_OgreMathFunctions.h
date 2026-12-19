@@ -45,8 +45,10 @@
 #define GUCEF_MATH_TRANSFORMS_H
 #endif /* GUCEF_MATH_TRANSFORMS_H ? */
 
-#include "OgreVector.h"
-#include "OgreQuaternion.h"
+#ifndef GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#include "animpluginOGRE_ogreV1.h"
+#define GUCEF_ANIMPLUGIN_OGRE_OGREV1_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_OGREV1_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -55,7 +57,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -126,7 +128,7 @@ ToMathTransform( const Ogre::Vector3& position, const Ogre::Quaternion& orientat
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

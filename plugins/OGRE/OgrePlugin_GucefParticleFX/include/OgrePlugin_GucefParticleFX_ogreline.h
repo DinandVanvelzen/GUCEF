@@ -31,9 +31,19 @@
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_MACROS_H ? */
 
 #if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #ifndef GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H
+  #include "OgreNextPlugin_GucefParticleFX_macros.h"
+  #define GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H
+  #endif /* GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
+
   #include "OgreVector3.h"
   #include "OgreParticleIterator.h"
 #else
+  #ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
+  #include "OgrePlugin_GucefParticleFX_macros.h"
+  #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
+  #endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
+
   #include "OgreVector.h"
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
@@ -42,6 +52,28 @@
 //      GENERAL MACROS                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+/**
+ *  The export macro of the classes that both plugins compile from the sources of OgrePlugin_GucefParticleFX: the one
+ *  of the plugin that is being built.
+ */
+#undef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP
+#else
+  #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
+
+/**
+ *  Stores a colour (an Ogre::ColourValue) in a particle: Ogre 1.x keeps the colour of a particle as packed bytes,
+ *  Ogre-Next as an Ogre::ColourValue.
+ */
+#undef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_SET_PARTICLE_COLOUR
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_SET_PARTICLE_COLOUR( particle, colour ) ( particle )->mColour = ( colour )
+#else
+  #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_SET_PARTICLE_COLOUR( particle, colour ) ( particle )->mColour = ( colour ).getAsBYTE()
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
 /**
  *  Runs the statement that follows for every active particle of a particle system, with the particle in the pointer

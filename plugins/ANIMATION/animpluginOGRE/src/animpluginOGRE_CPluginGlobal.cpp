@@ -56,7 +56,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -126,11 +126,11 @@ CPluginGlobal::Load( void )
     extensions.insert( CORE::CString( COgreSkeletonCodec::FileExtension ) );
     if ( !animation->GetCodecRegistry().RegisterCodec( CORE::CString( COgreSkeletonCodec::TypeName ), *m_skeletonCodecFactory, extensions ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "animpluginOGRE: the codec \"" << COgreSkeletonCodec::TypeName << "\" cannot be registered" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, GUCEF_ANIMPLUGINOGRE_LINE_PLUGIN_NAME << ": the codec \"" << COgreSkeletonCodec::TypeName << "\" cannot be registered" );
         return false;
     }
     m_loaded = true;
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "animpluginOGRE: registered the codec \"" << COgreSkeletonCodec::TypeName << "\"" );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, GUCEF_ANIMPLUGINOGRE_LINE_PLUGIN_NAME << ": registered the codec \"" << COgreSkeletonCodec::TypeName << "\"" );
     return true;
 }
 
@@ -163,7 +163,7 @@ CPluginGlobal::IsLoaded( void ) const
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

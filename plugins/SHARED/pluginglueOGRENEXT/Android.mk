@@ -27,10 +27,13 @@ LOCAL_SRC_FILES := \
   ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp \
   ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp \
   ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp \
+  src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp \
+  src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp \
   src/pluginglueOGRENEXT_COgreNextGlobal.cpp \
   src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp \
   src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp \
   src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp \
+  src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp \
   src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp \
   src/pluginglueOGRENEXT_COgreNextPluginManager.cpp \
   src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp \

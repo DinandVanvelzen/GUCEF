@@ -1,0 +1,34 @@
+<ModuleInfoEntry>
+    <Module Name="OgreNextPlugin_GucefParticleFX" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>OgreNext plugin with the particle affectors and renderers of GUCEF</DescriptionHeadline>
+            <DescriptionDetails>Registers the ParticleFX affectors GucefColourCurve (colour keys over the age with a random start colour), GucefSizeCurve (size keys over the age with a random start scale), GucefDrag (drag and a speed limit), GucefVortex (acceleration around and away from an axis), GucefWind and GucefOrbit, and the particle system renderers gucef_ribbon (one strip through the particles in the order of their age), gucef_trail (a strip behind every particle) and gucef_sprite_sheet (the billboard renderer with a texture animation that chooses the sprite sheet cell of a particle from its age) with the particle system manager of OgreNext. The affectors are the sources of OgrePlugin_GucefParticleFX, compiled into this module under the namespace of the OgreNext line, so both plugins load in one process. The ribbon and trail renderers draw with v1::BillboardChain. The emitters come from the ParticleFX plugin of OgreNext.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

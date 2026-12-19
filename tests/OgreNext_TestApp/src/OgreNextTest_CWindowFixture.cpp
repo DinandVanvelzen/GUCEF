@@ -67,6 +67,7 @@ CWindowFixture::CWindowFixture( void )
     , m_captureX( 0 )
     , m_captureY( 0 )
     , m_captureColour()
+    , m_captureImage( GUCEF_NULL )
     , m_captured( false )
     , m_frameListenerAdded( false )
 {GUCEF_TRACE;
@@ -244,6 +245,28 @@ CWindowFixture::CapturePixel( Ogre::Window* window, GUCEF::UInt32 x, GUCEF::UInt
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CWindowFixture::CaptureImage( Ogre::Window* window, Ogre::Image2& image )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == window )
+        return false;
+
+    window->setWantsToDownload( true );
+    if ( !window->canDownloadData() )
+        return false;
+
+    m_captureWindow = window;
+    m_captureImage = &image;
+    m_captured = false;
+    const bool rendered = RenderFrame();
+    m_captureWindow = GUCEF_NULL;
+    m_captureImage = GUCEF_NULL;
+    return rendered && m_captured;
+}
+
+/*-------------------------------------------------------------------------*/
+
 GUCEF::CORE::CString
 CWindowFixture::DescribeWindow( Ogre::Window* window ) const
 {GUCEF_TRACE;
@@ -337,6 +360,33 @@ CWindowFixture::GetRenderSystem( void )
 
 /*-------------------------------------------------------------------------*/
 
+Ogre::SceneManager*
+CWindowFixture::GetSceneManager( void )
+{GUCEF_TRACE;
+
+    return m_sceneManager;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::Camera*
+CWindowFixture::GetCamera( void )
+{GUCEF_TRACE;
+
+    return m_camera;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CEnvironment&
+CWindowFixture::GetEnvironment( void )
+{GUCEF_TRACE;
+
+    return m_environment;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CWindowFixture::frameRenderingQueued( const Ogre::FrameEvent& evt )
 {GUCEF_TRACE;
@@ -344,6 +394,12 @@ CWindowFixture::frameRenderingQueued( const Ogre::FrameEvent& evt )
     if ( GUCEF_NULL != m_captureWindow )
     {
         Ogre::TextureGpu* texture = m_captureWindow->getTexture();
+        if ( GUCEF_NULL != m_captureImage )
+        {
+            m_captureImage->convertFromTexture( texture, 0, 0 );
+            m_captured = true;
+            return true;
+        }
         Ogre::Image2 image;
         image.convertFromTexture( texture, 0, 0 );
         const Ogre::TextureBox box = image.getData( 0 );

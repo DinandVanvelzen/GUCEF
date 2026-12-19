@@ -1,0 +1,15 @@
+<PROJECTGENERATOR>
+  <INCLUDES PLATFORM="ALL">
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_ogreline.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_ogreV1.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_OgreMathFunctions.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_CPluginGlobal.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp" TYPE="FILE" />
+  </INCLUDES>
+</PROJECTGENERATOR>

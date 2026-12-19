@@ -27,10 +27,10 @@
 
 #include "OgreStringInterface.h"
 
-#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
-#include "OgrePlugin_GucefParticleFX_macros.h"
-#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
-#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H
+#include "OgrePlugin_GucefParticleFX_ogreline.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -40,7 +40,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -85,7 +85,7 @@ class CTParameter : public Ogre::ParamCommand
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

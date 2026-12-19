@@ -1,0 +1,47 @@
+<ModuleInfoEntry>
+    <Module Name="guidriverImGuiOgreNext" Type="SharedLibrary" Platform="linux;mswin" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefGUI driver ImGuiOgreNext: Dear ImGui drawn through OgreNext over the 3D scene of an OgreNext window</DescriptionHeadline>
+            <DescriptionDetails>Registers the GUI driver "ImGuiOgreNext". Its contexts are Dear ImGui contexts of guidriverImGui in windows of the window backend OgreNext (guidriverOgreNext); they draw as overlays in the GUI pass of the window, after the workspaces of the application, and OgreNext textures of the application are shown in DrawSurface widgets without a copy. GUI effects are drawn by the effects of guidriverOgreNext where the render system has GLSL. The renderer of Dear ImGui on OgreNext: the textures of Dear ImGui (the font atlas and the images of the application) as OgreNext textures that are created, updated by the rectangles that changed and destroyed through staging textures, and the draw lists in dynamic persistent vertex and index buffers (16-bit or 32-bit indices) of the vertex array object manager, drawn with the GUI material of guidriverOgreNext with straight alpha blending and the scissor rectangle of each draw command. It lives beside the renderer of the Ogre 1.x line: the drivers of both lines share one Dear ImGui through guidriverImGui and each context draws through the renderer of its own line.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="guidriverImGui" />
+            <Dependency Name="imgui" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="guidriverImGui" />
+            <Dependency Name="imgui" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUIDRIVERIMGUIOGRENEXT_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>
