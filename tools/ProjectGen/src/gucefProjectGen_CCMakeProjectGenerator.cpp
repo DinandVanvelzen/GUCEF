@@ -1306,7 +1306,14 @@ GenerateCMakeModuleLinkerDirsLines( const CProjectInfo& projectInfo            ,
             CORE::CString libDirsLine = GenerateCMakeModuleLinkerDirsLine( projectInfo, moduleInfo, moduleName );
             if ( !libDirsLine.IsNULLOrEmpty() )
             {
-                sectionContent += "if ( "+ platformName.Uppercase() + " )\n  " + libDirsLine + "endif( " + platformName.Uppercase() + " )\n";
+                CORE::CString platformCondition = platformName.Uppercase();
+                if ( KnownPlatforms::Win32 == platformName )
+                    platformCondition = "WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4";
+                else
+                if ( KnownPlatforms::Win64 == platformName )
+                    platformCondition = "WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8";
+
+                sectionContent += "if ( " + platformCondition + " )\n  " + libDirsLine + "endif( " + platformCondition + " )\n";
             }
         }
         ++i;

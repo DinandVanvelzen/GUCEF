@@ -1,0 +1,32 @@
+diff --git a/tools/ProjectGen/src/gucefProjectGen_CCMakeProjectGenerator.cpp b/tools/ProjectGen/src/gucefProjectGen_CCMakeProjectGenerator.cpp
+index 0f8491758..9cd16353c 100644
+--- a/tools/ProjectGen/src/gucefProjectGen_CCMakeProjectGenerator.cpp
++++ b/tools/ProjectGen/src/gucefProjectGen_CCMakeProjectGenerator.cpp
+@@ -1306,7 +1306,14 @@ GenerateCMakeModuleLinkerDirsLines( const CProjectInfo& projectInfo            ,
+             CORE::CString libDirsLine = GenerateCMakeModuleLinkerDirsLine( projectInfo, moduleInfo, moduleName );
+             if ( !libDirsLine.IsNULLOrEmpty() )
+             {
+-                sectionContent += "if ( "+ platformName.Uppercase() + " )\n  " + libDirsLine + "endif( " + platformName.Uppercase() + " )\n";
++                CORE::CString platformCondition = platformName.Uppercase();
++                if ( KnownPlatforms::Win32 == platformName )
++                    platformCondition = "WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4";
++                else
++                if ( KnownPlatforms::Win64 == platformName )
++                    platformCondition = "WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8";
++
++                sectionContent += "if ( " + platformCondition + " )\n  " + libDirsLine + "endif( " + platformCondition + " )\n";
+             }
+         }
+         ++i;
+diff --git a/tools/ProjectGen/src/gucefProjectGen_CPremake5ProjectGenerator.cpp b/tools/ProjectGen/src/gucefProjectGen_CPremake5ProjectGenerator.cpp
+index d9dfa092d..a855b769c 100644
+--- a/tools/ProjectGen/src/gucefProjectGen_CPremake5ProjectGenerator.cpp
++++ b/tools/ProjectGen/src/gucefProjectGen_CPremake5ProjectGenerator.cpp
+@@ -1405,6 +1405,7 @@ GeneratePremake5ProjectFileContent( const CProjectInfo& projectInfo
+         else
+         {
+             CORE::CString pathToOutputDir = CORE::GetRelativePathToOtherPathRoot( outputDir, premakeOutputDir );
++            pathToOutputDir = pathToOutputDir.ReplaceChar( '\\', '/' );
+             fileContent += "  location( \"" + pathToOutputDir + "\" )\n\n";
+         }
+     }

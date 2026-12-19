@@ -1,106 +1,47 @@
 @echo off
+setlocal DisableDelayedExpansion
+set "GENERATOR="
+set "CONFIG="
 
-SET GUCEF_THEBATCHDIR=%~dp0
-
-SET PROJECTGENERATOR_CONFIG_FILE="ProjectGenerator.ini"
-
-GOTO FIND_GUCEF_CMAKE_SLN_DEBUG_VS2022_PROJECTGENERATOR
-
-
-REM -----------------------------------------------------
-
-:FIND_GUCEF_RELEASE_PROJECTGENERATOR
-
-SET GENERATORPATH=%GUCEF_THEBATCHDIR%\..\tools\ProjectGenerator\bin\ReleasedBins\Win32\2022.05.15\
-SET GENERATOREXE=ProjectGenerator.exe
-SET EXETEST=%GENERATORPATH%\%GENERATOREXE%
-
-ECHO Test path = "%EXETEST%"
-IF EXIST "%EXETEST%" (
-  ECHO Using released version of ProjectGenerator dated May 15th 2022
-  SET PROJECTGENERATOR_CONFIG_FILE="ProjectGenerator.ini"
-  GOTO RUN_PROJECTGENERATOR
+for /f "usebackq tokens=1,* delims=|" %%A in (`powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0FindProjectGenerator.ps1"`) do (
+    set "CONFIG=%%A"
+    set "GENERATOR=%%B"
 )
 
-IF NOT EXIST "%EXETEST%" (
-  ECHO Error: Unable to locate GUCEF released ProjectGenerator
-  GOTO END
+if /i "%CONFIG%"=="ERROR" (
+    echo Error: ProjectGenerator discovery could not be completed. 1>&2
+    set "RESULT=1"
+    goto finish
 )
-    
-cd "%GUCEF_THEBATCHDIR%"
-GOTO RUN_PROJECTGENERATOR
-
-REM -----------------------------------------------------
-
-:FIND_GUCEF_CMAKE_SLN_DEBUG_VS2022_X64_PROJECTGENERATOR
-
-SET GENERATORPATH=%GUCEF_THEBATCHDIR%\..\common\bin\VS2022_x64_ProjectGenerator\bin\Debug
-SET GENERATOREXE=ProjectGenerator.exe
-SET EXETEST=%GENERATORPATH%\%GENERATOREXE%
-
-ECHO Test path = "%EXETEST%"
-IF EXIST "%EXETEST%" (
-  ECHO Warning: Using x64 VS2022 debug development version of the ProjectGenerator
-  SET PROJECTGENERATOR_CONFIG_FILE="ProjectGenerator_d.ini"
-  GOTO RUN_PROJECTGENERATOR
+if /i "%CONFIG%"=="NONE" (
+    echo Error: No viable Windows ProjectGenerator build found. 1>&2
+    set "RESULT=1"
+    goto finish
+)
+if not defined GENERATOR (
+    echo Error: ProjectGenerator discovery returned no result. 1>&2
+    set "RESULT=1"
+    goto finish
+)
+if not exist "%~dp0%CONFIG%" (
+    echo Error: Configuration "%~dp0%CONFIG%" not found. 1>&2
+    set "RESULT=1"
+    goto finish
 )
 
-IF NOT EXIST "%EXETEST%" (
-  ECHO Cannot locate x64 VS2022 debug development version of the ProjectGenerator
-  GOTO FIND_GUCEF_RELEASE_PROJECTGENERATOR
+for %%A in ("%GENERATOR%") do set "PATH=%%~dpA;%PATH%"
+pushd "%~dp0.." || (
+    echo Error: Unable to enter the repository root. 1>&2
+    set "RESULT=1"
+    goto finish
 )
+if not defined GUCEF_HOME set "GUCEF_HOME=%CD%"
+echo Using ProjectGenerator: "%GENERATOR%"
+echo Using configuration: "%~dp0%CONFIG%"
+"%GENERATOR%" "*ConfigPath=%~dp0%CONFIG%*BootstrapConfigPath=%~dp0%CONFIG%*" %GUCEF_EXTRAPROJECTGENCMDS%
+set "RESULT=%ERRORLEVEL%"
+popd
 
-cd "%GUCEF_THEBATCHDIR%"
-GOTO RUN_PROJECTGENERATOR
-
-REM -----------------------------------------------------
-
-:FIND_GUCEF_CMAKE_SLN_DEBUG_VS2022_PROJECTGENERATOR
-
-SET GENERATORPATH=%GUCEF_THEBATCHDIR%\..\common\bin\VS2022_ProjectGenerator\bin\Debug
-SET GENERATOREXE=ProjectGenerator.exe
-SET EXETEST=%GENERATORPATH%\%GENERATOREXE%
-
-ECHO Test path = "%EXETEST%"
-IF EXIST "%EXETEST%" (
-  ECHO Warning: Using VS2022 debug development version of the ProjectGenerator
-  SET PROJECTGENERATOR_CONFIG_FILE="ProjectGenerator_d.ini"  
-  GOTO RUN_PROJECTGENERATOR
-)
-
-IF NOT EXIST "%EXETEST%" (
-  ECHO Cannot locate VS2022 debug development version of the ProjectGenerator
-  GOTO FIND_GUCEF_CMAKE_SLN_DEBUG_VS2022_X64_PROJECTGENERATOR
-)
-
-cd "%GUCEF_THEBATCHDIR%"
-GOTO RUN_PROJECTGENERATOR
-
-REM -----------------------------------------------------
-
-:RUN_PROJECTGENERATOR
-
-SET CMAKE_ROOT="C:\Program Files (x86)\CMake"
-
-SET PATH="%GENERATORPATH%";%PATH%
-
-cd %GUCEF_THEBATCHDIR%\..\
-
-IF NOT DEFINED GUCEF_HOME (
-  ECHO GUCEF environment variable not found, setting it
-  SET GUCEF_HOME=%CD%
-  ECHO GUCEF_HOME=%CD%
-)
-
-%GENERATOREXE% *ConfigPath=%GUCEF_THEBATCHDIR%\%PROJECTGENERATROR_CONFIG_FILE%* %GUCEF_EXTRAPROJECTGENCMDS%
-cd "%GUCEF_THEBATCHDIR%"
-GOTO END
-
-
-REM -----------------------------------------------------
-
-:END
-
-IF NOT DEFINED NOPAUSE (
-  PAUSE
-)
+:finish
+if not defined NOPAUSE pause
+exit /b %RESULT%

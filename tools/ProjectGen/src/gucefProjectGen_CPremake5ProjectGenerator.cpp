@@ -1405,6 +1405,7 @@ GeneratePremake5ProjectFileContent( const CProjectInfo& projectInfo             
         else
         {
             CORE::CString pathToOutputDir = CORE::GetRelativePathToOtherPathRoot( outputDir, premakeOutputDir );
+            pathToOutputDir = pathToOutputDir.ReplaceChar( '\\', '/' );
             fileContent += "  location( \"" + pathToOutputDir + "\" )\n\n";
         }
     }
