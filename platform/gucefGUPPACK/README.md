@@ -195,7 +195,7 @@ Build a pack: make a `CGupPackBuilder` over an output (a `CORE::CFileAccess`, or
 ## Adding a consumer
 
 1. Add `gucefGUPPACK` to the `Dependencies` and the `Linker` of the `ModuleInfo.xml` of the consumer (and nothing else is
-   needed for the include path; regenerate the project files as described in the root `CLAUDE.md`). A consumer that is a
+   needed for the include path; regenerate the project files as described in `docs/agentguides/project-generation.md`). A consumer that is a
    plugin also names `gucefGUPPACK` in its link back module dependencies.
 2. Include the headers it uses (`gucefGUPPACK_C...h`).
 3. Choose the file access: nothing for the native one, an instance of `CGupPackVfsFileAccess` (or an implementation of
