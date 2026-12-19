@@ -23,14 +23,30 @@ LOCAL_MODULE_FILENAME := libgucefMATERIAL
 
 LOCAL_SRC_FILES := \
   src/gucefMATERIAL.cpp \
+  src/gucefMATERIAL_CAtmosphereModel.cpp \
+  src/gucefMATERIAL_CBakedLightingData.cpp \
+  src/gucefMATERIAL_CBakedLightingDefinition.cpp \
+  src/gucefMATERIAL_CCloudField.cpp \
+  src/gucefMATERIAL_CCloudNoise.cpp \
+  src/gucefMATERIAL_CColourGradingLut.cpp \
+  src/gucefMATERIAL_CExposureMath.cpp \
+  src/gucefMATERIAL_CLightProbeSampler.cpp \
+  src/gucefMATERIAL_CLightProfile.cpp \
+  src/gucefMATERIAL_CLookSettings.cpp \
   src/gucefMATERIAL_CLtcAreaLight.cpp \
   src/gucefMATERIAL_CLtcTable.cpp \
   src/gucefMATERIAL_CMaterialGraph.cpp \
   src/gucefMATERIAL_CMaterialGraphEvaluator.cpp \
   src/gucefMATERIAL_CMaterialGraphIntrinsics.cpp \
+  src/gucefMATERIAL_CMaterialGraphStagePlan.cpp \
   src/gucefMATERIAL_CMaterialParameterCollection.cpp \
   src/gucefMATERIAL_CModule.cpp \
-  src/gucefMATERIAL_CSubsurfaceProfile.cpp
+  src/gucefMATERIAL_CReflectionProbeSelector.cpp \
+  src/gucefMATERIAL_CSceneLookDefinition.cpp \
+  src/gucefMATERIAL_CScreenSpaceSettings.cpp \
+  src/gucefMATERIAL_CSkyConstants.cpp \
+  src/gucefMATERIAL_CSubsurfaceProfile.cpp \
+  src/gucefMATERIAL_CVolumetricFogSettings.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -38,17 +54,21 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/android \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../gucefMATH/include \
   $(MY_MODULE_PATH)/../gucefMATH/src \
-  $(MY_MODULE_PATH)/../gucefMT/include
+  $(MY_MODULE_PATH)/../gucefMT/include \
+  $(MY_MODULE_PATH)/../gucefVFS/include
 
 LOCAL_CFLAGS := -DGUCEF_MATERIAL_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefMATERIAL -DMODULE_NAME=gucefMATERIAL -DMODULE_SEMVER=0_1_0_0
 
 
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
+  gucefGEOMETRY \
   gucefMATH \
-  gucefMT
+  gucefMT \
+  gucefVFS
 
 include $(BUILD_SHARED_LIBRARY)
 

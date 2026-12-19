@@ -161,7 +161,7 @@ struct GUCEF_SFX_PUBLIC_CPP SEffectLayer
     Float32 startTime;                          /**< seconds after the effect starts */
     Float32 duration;                           /**< seconds; <= 0: until the effect ends */
     CORE::CString material;                     /**< beam, trail, decal, icon and shell material; tint: unused */
-    MATH::TFloat32LinearColour colour;          /**< multiplies the material; tint: the tint colour */
+    MATH::TFloat32LinearColour colour;          /**< multiplies the material; tint: the tint colour; mesh shell: only its alpha is used */
     Float32 size;                               /**< beam and trail width, decal radius, icon size, shell and particle scale */
     bool scaleWithTarget;                       /**< size is in units of the target's bounding radius */
     TEffectCurve scaleCurve;                    /**< size factor over layer time */

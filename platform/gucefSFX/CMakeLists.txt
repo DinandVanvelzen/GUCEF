@@ -15,9 +15,14 @@ set( HEADER_FILES
   include/gucefSFX.h
   include/gucefSFX_CEffectDefinition.h
   include/gucefSFX_CEffectLibrary.h
+  include/gucefSFX_CFoliageDefinition.h
   include/gucefSFX_CGasDefinition.h
   include/gucefSFX_CIEffectGroundProbe.h
   include/gucefSFX_CIEffectSocketSource.h
+  include/gucefSFX_CImpostorDefinition.h
+  include/gucefSFX_CImpostorMath.h
+  include/gucefSFX_CInstanceBatchFile.h
+  include/gucefSFX_CLevelSequenceDefinition.h
   include/gucefSFX_CModule.h
   include/gucefSFX_CSpecialEffectDefinition.h
   include/gucefSFX_CSpecialEffectLibrary.h
@@ -30,9 +35,14 @@ set( SOURCE_FILES
   src/gucefSFX.cpp
   src/gucefSFX_CEffectDefinition.cpp
   src/gucefSFX_CEffectLibrary.cpp
+  src/gucefSFX_CFoliageDefinition.cpp
   src/gucefSFX_CGasDefinition.cpp
   src/gucefSFX_CIEffectGroundProbe.cpp
   src/gucefSFX_CIEffectSocketSource.cpp
+  src/gucefSFX_CImpostorDefinition.cpp
+  src/gucefSFX_CImpostorMath.cpp
+  src/gucefSFX_CInstanceBatchFile.cpp
+  src/gucefSFX_CLevelSequenceDefinition.cpp
   src/gucefSFX_CModule.cpp
   src/gucefSFX_CSpecialEffectDefinition.cpp
   src/gucefSFX_CSpecialEffectLibrary.cpp

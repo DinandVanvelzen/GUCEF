@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMATH", "gucefMT" } )
+links( { "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMATH", "gucefMT" } )
+links( { "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -53,14 +53,30 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/gucefMATERIAL.h",
+  "include/gucefMATERIAL_CAtmosphereModel.h",
+  "include/gucefMATERIAL_CBakedLightingData.h",
+  "include/gucefMATERIAL_CBakedLightingDefinition.h",
+  "include/gucefMATERIAL_CCloudField.h",
+  "include/gucefMATERIAL_CCloudNoise.h",
+  "include/gucefMATERIAL_CColourGradingLut.h",
+  "include/gucefMATERIAL_CExposureMath.h",
+  "include/gucefMATERIAL_CLightProbeSampler.h",
+  "include/gucefMATERIAL_CLightProfile.h",
+  "include/gucefMATERIAL_CLookSettings.h",
   "include/gucefMATERIAL_CLtcAreaLight.h",
   "include/gucefMATERIAL_CLtcTable.h",
   "include/gucefMATERIAL_CMaterialGraph.h",
   "include/gucefMATERIAL_CMaterialGraphEvaluator.h",
   "include/gucefMATERIAL_CMaterialGraphIntrinsics.h",
+  "include/gucefMATERIAL_CMaterialGraphStagePlan.h",
   "include/gucefMATERIAL_CMaterialParameterCollection.h",
   "include/gucefMATERIAL_CModule.h",
+  "include/gucefMATERIAL_CReflectionProbeSelector.h",
+  "include/gucefMATERIAL_CSceneLookDefinition.h",
+  "include/gucefMATERIAL_CScreenSpaceSettings.h",
+  "include/gucefMATERIAL_CSkyConstants.h",
   "include/gucefMATERIAL_CSubsurfaceProfile.h",
+  "include/gucefMATERIAL_CVolumetricFogSettings.h",
   "include/gucefMATERIAL_ETypes.h",
   "include/gucefMATERIAL_config.h",
   "include/gucefMATERIAL_macros.h"
@@ -72,19 +88,35 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/gucefMATERIAL.cpp",
+  "src/gucefMATERIAL_CAtmosphereModel.cpp",
+  "src/gucefMATERIAL_CBakedLightingData.cpp",
+  "src/gucefMATERIAL_CBakedLightingDefinition.cpp",
+  "src/gucefMATERIAL_CCloudField.cpp",
+  "src/gucefMATERIAL_CCloudNoise.cpp",
+  "src/gucefMATERIAL_CColourGradingLut.cpp",
+  "src/gucefMATERIAL_CExposureMath.cpp",
+  "src/gucefMATERIAL_CLightProbeSampler.cpp",
+  "src/gucefMATERIAL_CLightProfile.cpp",
+  "src/gucefMATERIAL_CLookSettings.cpp",
   "src/gucefMATERIAL_CLtcAreaLight.cpp",
   "src/gucefMATERIAL_CLtcTable.cpp",
   "src/gucefMATERIAL_CMaterialGraph.cpp",
   "src/gucefMATERIAL_CMaterialGraphEvaluator.cpp",
   "src/gucefMATERIAL_CMaterialGraphIntrinsics.cpp",
+  "src/gucefMATERIAL_CMaterialGraphStagePlan.cpp",
   "src/gucefMATERIAL_CMaterialParameterCollection.cpp",
   "src/gucefMATERIAL_CModule.cpp",
-  "src/gucefMATERIAL_CSubsurfaceProfile.cpp"
+  "src/gucefMATERIAL_CReflectionProbeSelector.cpp",
+  "src/gucefMATERIAL_CSceneLookDefinition.cpp",
+  "src/gucefMATERIAL_CScreenSpaceSettings.cpp",
+  "src/gucefMATERIAL_CSkyConstants.cpp",
+  "src/gucefMATERIAL_CSubsurfaceProfile.cpp",
+  "src/gucefMATERIAL_CVolumetricFogSettings.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "include" } )
+includedirs( { "../../common/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefGEOMETRY/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefVFS/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCORE/include/android" } )

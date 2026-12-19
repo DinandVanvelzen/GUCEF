@@ -50,6 +50,7 @@
 #include "TestMaterialIntrinsics.h"
 #include "TestMaterialGraphDocument.h"
 #include "TestMaterialGraphStages.h"
+#include "TestMaterialGraphStagePlan.h"
 #include "TestMaterialGraphAxes.h"
 #include "TestMaterialParameterCollection.h"
 #include "TestSubsurfaceProfile.h"
@@ -92,6 +93,7 @@ GUCEF_OSMAIN_BEGIN
         PerformMaterialIntrinsicsTests();
         PerformMaterialGraphDocumentTests();
         PerformMaterialGraphStagesTests();
+        PerformMaterialGraphStagePlanTests();
         PerformMaterialGraphAxesTests();
         PerformMaterialParameterCollectionTests();
         PerformSubsurfaceProfileTests();

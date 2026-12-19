@@ -310,6 +310,38 @@ PerformSphericalHarmonicsL2Tests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "SphericalHarmonicsL2: the polynomial of the irradiance is the irradiance for every normal" )
+    try
+    {
+        CSphericalHarmonicsL2 sh;
+        for ( UInt32 i=0; i<CSphericalHarmonicsL2::CoefficientCount; ++i )
+            sh.coefficients[ i ] = 0.3f + 0.7f * sinf( 1.7f * (Float32) i );
+        Float32 constants[ 7 ][ 4 ];
+        sh.GetIrradiancePolynomial( constants );
+        ASSERT_TRUE( 0.0f == constants[ 6 ][ 3 ] );
+        for ( UInt32 i=0; i<200; ++i )
+        {
+            const Float32 z = 1.0f - 2.0f * ( (Float32) i + 0.5f ) / 200.0f;
+            const Float32 r = sqrtf( 1.0f - z * z );
+            const Float32 x = r * cosf( 2.399963f * (Float32) i );
+            const Float32 y = r * sinf( 2.399963f * (Float32) i );
+            Float32 expected[ 3 ];
+            sh.EvaluateIrradiance( x, y, z, expected );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float32 value = constants[ c ][ 0 ] * x + constants[ c ][ 1 ] * y + constants[ c ][ 2 ] * z + constants[ c ][ 3 ] +
+                                      constants[ 3 + c ][ 0 ] * x * y + constants[ 3 + c ][ 1 ] * y * z + constants[ 3 + c ][ 2 ] * z * z + constants[ 3 + c ][ 3 ] * z * x +
+                                      constants[ 6 ][ c ] * ( x * x - y * y );
+                ASSERT_TRUE( fabsf( value - expected[ c ] ) < 1e-5f );
+            }
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "SphericalHarmonicsL2: add, scale and serialization round trip" )
     try
     {

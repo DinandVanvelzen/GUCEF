@@ -176,6 +176,38 @@ PerformPackingFunctionsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "PackingFunctions: every finite small float code comes back from its value; between two codes the nearest is taken; the range is kept" )
+    try
+    {
+        for ( MATH::UInt32 bits=5; bits<=6; ++bits )
+        {
+            const MATH::UInt32 largest = SmallFloatCode( 30, ( (MATH::UInt32) 1 << bits ) - 1, bits );
+            MATH::UInt32 wrong = 0;
+            for ( MATH::UInt32 code=0; code<=largest; ++code )
+            {
+                const MATH::Float64 value = MATH::UnpackUnsignedSmallFloat< MATH::Float64 >( code, bits );
+                wrong += MATH::PackUnsignedSmallFloat< MATH::Float64 >( value, bits ) == code ? 0 : 1;
+                if ( code < largest )
+                {
+                    const MATH::Float64 next = MATH::UnpackUnsignedSmallFloat< MATH::Float64 >( code + 1, bits );
+                    wrong += MATH::PackUnsignedSmallFloat< MATH::Float64 >( value + 0.4 * ( next - value ), bits ) == code ? 0 : 1;
+                    wrong += MATH::PackUnsignedSmallFloat< MATH::Float64 >( value + 0.6 * ( next - value ), bits ) == code + 1 ? 0 : 1;
+                }
+            }
+            ASSERT_TRUE( 0 == wrong );
+            ASSERT_TRUE( largest == MATH::PackUnsignedSmallFloat< MATH::Float64 >( 1.0e9, bits ) && largest == MATH::PackUnsignedSmallFloat< MATH::Float64 >( 65535.0, bits ) );
+            ASSERT_TRUE( 0 == MATH::PackUnsignedSmallFloat< MATH::Float64 >( -3.0, bits ) );
+            ASSERT_TRUE( 0 == MATH::PackUnsignedSmallFloat< MATH::Float64 >( std::numeric_limits< MATH::Float64 >::quiet_NaN(), bits ) );
+        }
+        const MATH::Float32 rgb[ 3 ] = { 0.75f, 2.0f, 1.0f };
+        ASSERT_TRUE( R11G11B10Word( SmallFloatCode( 14, 32, 6 ), SmallFloatCode( 16, 0, 6 ), SmallFloatCode( 15, 0, 5 ) ) == MATH::PackR11G11B10Float< MATH::Float32 >( rgb ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "PackingFunctions: a packed R11G11B10 word unpacks into its three components" )
     try
     {

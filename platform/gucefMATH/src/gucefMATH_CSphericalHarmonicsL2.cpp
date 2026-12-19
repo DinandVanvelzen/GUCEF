@@ -216,6 +216,34 @@ CSphericalHarmonicsL2::EvaluateIrradiance( Float32 x, Float32 y, Float32 z, Floa
 
 /*-------------------------------------------------------------------------*/
 
+void
+CSphericalHarmonicsL2::GetIrradiancePolynomial( Float32 constants[ 7 ][ 4 ] ) const
+{GUCEF_TRACE;
+
+    // the factors of the basis functions with those of the cosine lobe. On the unit sphere 3 z z - 1 is all that band 2 has beside the mixed terms
+    static const Float32 Band0 = 0.28209479f;
+    static const Float32 Band1 = 0.48860251f * 2.0f / 3.0f;
+    static const Float32 Band2Mixed = 1.09254843f * 0.25f;
+    static const Float32 Band2Axis = 0.31539157f * 0.25f;
+    static const Float32 Band2Square = 0.54627422f * 0.25f;
+    for ( UInt32 c=0; c<ChannelCount; ++c )
+    {
+        const Float32* sh = coefficients + c * CoefficientsPerChannel;
+        constants[ c ][ 0 ] = sh[ 3 ] * Band1;
+        constants[ c ][ 1 ] = sh[ 1 ] * Band1;
+        constants[ c ][ 2 ] = sh[ 2 ] * Band1;
+        constants[ c ][ 3 ] = sh[ 0 ] * Band0 - sh[ 6 ] * Band2Axis;
+        constants[ 3 + c ][ 0 ] = sh[ 4 ] * Band2Mixed;
+        constants[ 3 + c ][ 1 ] = sh[ 5 ] * Band2Mixed;
+        constants[ 3 + c ][ 2 ] = sh[ 6 ] * Band2Axis * 3.0f;
+        constants[ 3 + c ][ 3 ] = sh[ 7 ] * Band2Mixed;
+        constants[ 6 ][ c ] = sh[ 8 ] * Band2Square;
+    }
+    constants[ 6 ][ 3 ] = 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CSphericalHarmonicsL2::ChangeBasis( const CTMatrix3D< Float32 >& matrix )
 {GUCEF_TRACE;

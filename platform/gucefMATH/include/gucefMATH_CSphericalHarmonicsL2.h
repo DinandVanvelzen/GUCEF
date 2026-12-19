@@ -100,6 +100,13 @@ class GUCEF_MATH_PUBLIC_CPP CSphericalHarmonicsL2
     void EvaluateIrradiance( Float32 x, Float32 y, Float32 z, Float32 ( &rgb )[ 3 ] ) const;
 
     /**
+     *  EvaluateIrradiance as a polynomial for a shader: per channel, for the unit normal n = ( x, y, z )
+     *  E( n ) / pi = constants[ c ] . ( x, y, z, 1 ) + constants[ 3 + c ] . ( x y, y z, z z, z x ) + constants[ 6 ][ c ] ( x x - y y )
+     *  constants[ 6 ][ 3 ] is 0
+     */
+    void GetIrradiancePolynomial( Float32 constants[ 7 ][ 4 ] ) const;
+
+    /**
      *  Maps the coefficients to another frame: the projection of a delta function in direction d becomes that of a
      *  delta function in direction M d. The matrix has to be orthonormal (within 1e-3): a rotation, an axis permutation
      *  or a mirroring; false and no change otherwise. A matrix with a negative determinant is applied as the rotation

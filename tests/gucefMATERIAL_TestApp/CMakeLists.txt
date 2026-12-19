@@ -16,6 +16,7 @@ set( HEADER_FILES
   include/TestMaterialGraphAxes.h
   include/TestMaterialGraphDocument.h
   include/TestMaterialGraphOps.h
+  include/TestMaterialGraphStagePlan.h
   include/TestMaterialGraphStages.h
   include/TestMaterialIntrinsics.h
   include/TestMaterialModule.h
@@ -30,6 +31,7 @@ set( SOURCE_FILES
   src/TestMaterialGraphAxes.cpp
   src/TestMaterialGraphDocument.cpp
   src/TestMaterialGraphOps.cpp
+  src/TestMaterialGraphStagePlan.cpp
   src/TestMaterialGraphStages.cpp
   src/TestMaterialIntrinsics.cpp
   src/TestMaterialModule.cpp
@@ -61,9 +63,11 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
 include_directories( include )
 
 if ( ANDROID32 )
