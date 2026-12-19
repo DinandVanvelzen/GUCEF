@@ -367,6 +367,7 @@ filter "LINUX32"
   include( "plugins/IMAGE/imgpluginDEVIL" )
   include( "plugins/IMAGE/imgpluginFreeImage" )
   include( "plugins/IMAGE/imgupscalepluginNCNN" )
+  include( "plugins/INPUT/inputdriverEVDEV" )
   include( "plugins/INPUT/inputdriverOIS" )
   include( "plugins/INPUT/inputdriverWAYLAND" )
   include( "plugins/INPUT/inputdriverXWINMSG" )
@@ -433,6 +434,7 @@ filter "LINUX64"
   include( "plugins/IMAGE/imgpluginDEVIL" )
   include( "plugins/IMAGE/imgpluginFreeImage" )
   include( "plugins/IMAGE/imgupscalepluginNCNN" )
+  include( "plugins/INPUT/inputdriverEVDEV" )
   include( "plugins/INPUT/inputdriverOIS" )
   include( "plugins/INPUT/inputdriverWAYLAND" )
   include( "plugins/INPUT/inputdriverXWINMSG" )
@@ -455,7 +457,12 @@ filter "OSX"
   include( "dependencies/Ogre/PlugIns/BSPSceneManager" )
   include( "dependencies/Ogre/PlugIns/OctreeZone" )
   include( "dependencies/Ogre/PlugIns/PCZSceneManager" )
+  include( "dependencies/libogg" )
+  include( "dependencies/libvorbis" )
+  include( "dependencies/opus" )
+  include( "dependencies/opusfile" )
   include( "dependencies/zlib" )
+  include( "plugins/AUDIO/audiocodecpluginOGG" )
 
 filter "WIN32"
   include( "dependencies/DevIL/DevIL" )

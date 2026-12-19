@@ -47,7 +47,7 @@
         </Includes>
     </Module>
     <!-- OGRE_BUILD_COMPONENT_TERRAIN is on everywhere but WebAssembly (OgreComponents.h) -->
-    <Module Platform="linux;mswin;android">
+    <Module Platform="linux;mswin;android;osx">
         <Dependencies>
             <Dependency Name="OgreTerrain" />
             <Dependency Name="OgrePaging" />

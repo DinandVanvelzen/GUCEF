@@ -54,9 +54,9 @@ class GucefModule( ConanFile ):
     gucef_kind = "static"
     gucef_module_dir = "dependencies/libvorbis"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
-    gucef_platforms = ( "android32", "android64", "linux32", "linux64", "win32", "win64",  )
+    gucef_platforms = ( "android32", "android64", "linux32", "linux64", "osx", "win32", "win64",  )
     gucef_requires = ( "gucefHeaders",  )
-    gucef_platform_requires = { "android32": ( "libogg", ), "android64": ( "libogg", ), "linux32": ( "libogg", ), "linux64": ( "libogg", ), "win32": ( "libogg", ), "win64": ( "libogg", ),  }
+    gucef_platform_requires = { "android32": ( "libogg", ), "android64": ( "libogg", ), "linux32": ( "libogg", ), "linux64": ( "libogg", ), "osx": ( "libogg", ), "win32": ( "libogg", ), "win64": ( "libogg", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "gucefHeaders", "libogg",  )
     # packages that are no modules: the build files, which have no settings or options

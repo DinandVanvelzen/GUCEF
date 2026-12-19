@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "audiocodecpluginOGG" )
 
+configuration( { "OSX" } )
+  project( "audiocodecpluginOGG" )
+
 configuration( { "WIN32" } )
   project( "audiocodecpluginOGG" )
 
@@ -59,6 +62,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -110,6 +118,16 @@ links( { "libogg", "libvorbis", "opus", "opusfile" } )
 configuration( { "LINUX64" } )
 defines( { "GUCEF_AUDIOCODECPLUGIN_OGG_BUILD_MODULE", "GUCEF_AUDIOCODECPLUGIN_OGG_HAVE_OPUS", "MODULE_IS_PLUGIN=1", "MODULE_NAME=audiocodecpluginOGG", "MODULE_SEMVER=0_1_0_0" } )
 
+configuration( { "OSX" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefMT", "libogg", "libvorbis", "opus", "opusfile" } )
+
+configuration( { "OSX" } )
+links( { "libogg", "libvorbis", "opus", "opusfile" } )
+
+
+configuration( { "OSX" } )
+defines( { "GUCEF_AUDIOCODECPLUGIN_OGG_BUILD_MODULE", "GUCEF_AUDIOCODECPLUGIN_OGG_HAVE_OPUS", "MODULE_IS_PLUGIN=1", "MODULE_NAME=audiocodecpluginOGG", "MODULE_SEMVER=0_1_0_0" } )
+
 configuration( { "WIN32" } )
 links( { "gucefAUDIO", "gucefCORE", "gucefMT", "libogg", "libvorbis", "opus", "opusfile" } )
 
@@ -183,6 +201,23 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/audiocodecpluginOGG.h",
+      "include/audiocodecpluginOGG_internal.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/audiocodecpluginOGG.c",
+      "src/audiocodecpluginOGG_common.c",
+      "src/audiocodecpluginOGG_opus.c",
+      "src/audiocodecpluginOGG_vorbis.c"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/audiocodecpluginOGG.h",
@@ -246,6 +281,9 @@ includedirs( { "../../../dependencies/libogg/include", "../../../dependencies/li
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/libogg/include", "../../../dependencies/libogg/include/ogg", "../../../dependencies/libogg/src", "../../../dependencies/libvorbis/include", "../../../dependencies/libvorbis/include/vorbis", "../../../dependencies/libvorbis/lib", "../../../dependencies/libvorbis/lib/books/coupled", "../../../dependencies/libvorbis/lib/books/floor", "../../../dependencies/libvorbis/lib/books/uncoupled", "../../../dependencies/libvorbis/lib/modes", "../../../dependencies/opus/.", "../../../dependencies/opus/celt", "../../../dependencies/opus/celt/arm", "../../../dependencies/opus/celt/mips", "../../../dependencies/opus/celt/x86", "../../../dependencies/opus/include", "../../../dependencies/opus/silk", "../../../dependencies/opus/silk/arm", "../../../dependencies/opus/silk/fixed", "../../../dependencies/opus/silk/fixed/arm", "../../../dependencies/opus/silk/fixed/mips", "../../../dependencies/opus/silk/float", "../../../dependencies/opus/silk/mips", "../../../dependencies/opus/silk/x86", "../../../dependencies/opus/src", "../../../dependencies/opusfile/include", "../../../dependencies/opusfile/src", "../../../platform/gucefCORE/include/linux", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../../dependencies/libogg/include", "../../../dependencies/libogg/include/ogg", "../../../dependencies/libogg/src", "../../../dependencies/libvorbis/include", "../../../dependencies/libvorbis/include/vorbis", "../../../dependencies/libvorbis/lib", "../../../dependencies/libvorbis/lib/books/coupled", "../../../dependencies/libvorbis/lib/books/floor", "../../../dependencies/libvorbis/lib/books/uncoupled", "../../../dependencies/libvorbis/lib/modes", "../../../dependencies/opus/.", "../../../dependencies/opus/celt", "../../../dependencies/opus/celt/arm", "../../../dependencies/opus/celt/mips", "../../../dependencies/opus/celt/x86", "../../../dependencies/opus/include", "../../../dependencies/opus/silk", "../../../dependencies/opus/silk/arm", "../../../dependencies/opus/silk/fixed", "../../../dependencies/opus/silk/fixed/arm", "../../../dependencies/opus/silk/fixed/mips", "../../../dependencies/opus/silk/float", "../../../dependencies/opus/silk/mips", "../../../dependencies/opus/silk/x86", "../../../dependencies/opus/src", "../../../dependencies/opusfile/include", "../../../dependencies/opusfile/src", "../../../platform/gucefCORE/src/osx", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../dependencies/libogg/include", "../../../dependencies/libogg/include/ogg", "../../../dependencies/libogg/src", "../../../dependencies/libvorbis/include", "../../../dependencies/libvorbis/include/vorbis", "../../../dependencies/libvorbis/lib", "../../../dependencies/libvorbis/lib/books/coupled", "../../../dependencies/libvorbis/lib/books/floor", "../../../dependencies/libvorbis/lib/books/uncoupled", "../../../dependencies/libvorbis/lib/modes", "../../../dependencies/opus/.", "../../../dependencies/opus/celt", "../../../dependencies/opus/celt/arm", "../../../dependencies/opus/celt/mips", "../../../dependencies/opus/celt/x86", "../../../dependencies/opus/include", "../../../dependencies/opus/silk", "../../../dependencies/opus/silk/arm", "../../../dependencies/opus/silk/fixed", "../../../dependencies/opus/silk/fixed/arm", "../../../dependencies/opus/silk/fixed/mips", "../../../dependencies/opus/silk/float", "../../../dependencies/opus/silk/mips", "../../../dependencies/opus/silk/x86", "../../../dependencies/opus/src", "../../../dependencies/opusfile/include", "../../../dependencies/opusfile/src", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin", "include" } )

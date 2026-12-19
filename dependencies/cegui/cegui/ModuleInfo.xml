@@ -19,4 +19,10 @@
             <Dependency Name="Winmm.lib" />
         </Linker>
     </Module>
+    <Module Platform="osx">
+        <Linker>
+            <!-- iconv is a separate library on macOS, used by IconvStringTranscoder -->
+            <Dependency Name="-liconv" Scope="private" />
+        </Linker>
+    </Module>
 </ModuleInfoEntry>

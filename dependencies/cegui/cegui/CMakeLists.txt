@@ -207,6 +207,14 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_SOURCE_FILES 
+    src/IconvStringTranscoder.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
     src/Win32StringTranscoder.cpp
@@ -236,6 +244,10 @@ add_library( ${MODULE_NAME} ${ALL_FILES} )
 add_dependencies( ${MODULE_NAME} freetype pcre )
 target_link_libraries( ${MODULE_NAME} PUBLIC freetype pcre )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIBASE_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI;MODULE_NAME=CEGUI" )
+
+if ( OSX )
+  target_link_libraries( ${MODULE_NAME} PRIVATE -liconv )
+endif( OSX )
 
 if ( WIN32 )
   target_link_libraries( ${MODULE_NAME} PRIVATE Dbghelp.lib Winmm.lib )

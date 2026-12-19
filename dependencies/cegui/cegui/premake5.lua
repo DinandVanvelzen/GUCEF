@@ -38,6 +38,9 @@ links( { "freetype", "pcre" } )
 configuration( {} )
 defines( { "CEGUIBASE_EXPORTS", "MODULE_CONSENSUS_NAME=CEGUI", "MODULE_NAME=CEGUI" } )
 
+configuration( { "OSX" } )
+links( { "-liconv" } )
+
 configuration( { "WIN32" } )
 links( { "Dbghelp.lib", "Winmm.lib" } )
 
@@ -236,6 +239,14 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/IconvStringTranscoder.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/IconvStringTranscoder.cpp"

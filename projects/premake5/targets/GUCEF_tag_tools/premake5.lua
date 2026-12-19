@@ -341,13 +341,13 @@ filter "MACOSX"
 filter "MSWIN"
 
 filter "OSX"
+  include( "dependencies/Ogre/Components/Paging" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/PlugIns/Assimp" )
   include( "dependencies/Ogre/Tools/AssimpConverter" )
   include( "dependencies/Ogre/Tools/MeshUpgrader" )
   include( "dependencies/Ogre/Tools/VRMLConverter" )
   include( "dependencies/Ogre/Tools/XMLConverter" )
-  include( "dependencies/assimp" )
-  include( "dependencies/pugixml" )
   include( "dependencies/zlib" )
 
 filter "WIN32"

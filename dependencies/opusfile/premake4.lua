@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "opusfile" )
 
+configuration( { "OSX" } )
+  project( "opusfile" )
+
 configuration( { "WIN32" } )
   project( "opusfile" )
 
@@ -48,6 +51,9 @@ language( "C" )
 configuration( { "LINUX64" } )
 language( "C" )
 
+configuration( { "OSX" } )
+language( "C" )
+
 configuration( { "WIN32" } )
 language( "C" )
 
@@ -74,6 +80,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "StaticLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "StaticLib" )
 configuration( { "WIN32" } )
 
 
@@ -123,6 +134,16 @@ links( { "libogg", "m", "opus" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_NAME=opusfile", "MODULE_SEMVER=0_12_0_0", "OP_HAVE_LRINTF" } )
+
+configuration( { "OSX" } )
+links( { "libogg", "opus" } )
+
+configuration( { "OSX" } )
+links( { "libogg", "m", "opus" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_NAME=opusfile", "MODULE_SEMVER=0_12_0_0", "OP_HAVE_LRINTF" } )
 
 configuration( { "WIN32" } )
@@ -214,6 +235,23 @@ configuration( { "LINUX64" } )
 
 
 
+configuration( { "OSX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/opusfile.h",
+      "src/internal.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/info.c",
+      "src/internal.c",
+      "src/opusfile.c",
+      "src/stream.c"
+    } )
+
+
+
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
@@ -257,6 +295,9 @@ configuration( { "LINUX32" } )
 includedirs( { "../libogg/include", "../libogg/include/ogg", "../libogg/src", "../opus/.", "../opus/celt", "../opus/celt/arm", "../opus/celt/mips", "../opus/celt/x86", "../opus/include", "../opus/silk", "../opus/silk/arm", "../opus/silk/fixed", "../opus/silk/fixed/arm", "../opus/silk/fixed/mips", "../opus/silk/float", "../opus/silk/mips", "../opus/silk/x86", "../opus/src", "include", "src" } )
 
 configuration( { "LINUX64" } )
+includedirs( { "../libogg/include", "../libogg/include/ogg", "../libogg/src", "../opus/.", "../opus/celt", "../opus/celt/arm", "../opus/celt/mips", "../opus/celt/x86", "../opus/include", "../opus/silk", "../opus/silk/arm", "../opus/silk/fixed", "../opus/silk/fixed/arm", "../opus/silk/fixed/mips", "../opus/silk/float", "../opus/silk/mips", "../opus/silk/x86", "../opus/src", "include", "src" } )
+
+configuration( { "OSX" } )
 includedirs( { "../libogg/include", "../libogg/include/ogg", "../libogg/src", "../opus/.", "../opus/celt", "../opus/celt/arm", "../opus/celt/mips", "../opus/celt/x86", "../opus/include", "../opus/silk", "../opus/silk/arm", "../opus/silk/fixed", "../opus/silk/fixed/arm", "../opus/silk/fixed/mips", "../opus/silk/float", "../opus/silk/mips", "../opus/silk/x86", "../opus/src", "include", "src" } )
 
 configuration( { "WIN32" } )

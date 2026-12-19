@@ -9,7 +9,7 @@
     <INCLUDES PLATFORM="mswin">
         <ITEM NAME="Win32StringTranscoder.cpp" TYPE="FILE" />
     </INCLUDES>
-    <INCLUDES PLATFORM="linux;android">
+    <INCLUDES PLATFORM="linux;android;osx">
         <ITEM NAME="IconvStringTranscoder.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

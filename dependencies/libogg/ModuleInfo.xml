@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="libogg" Type="StaticLibrary" Platform="linux;mswin;android">
+    <Module Name="libogg" Type="StaticLibrary" Platform="linux;mswin;android;osx">
         <ModuleMetaData>
             <License>BSD-3-Clause</License>
             <SemVer>1.3.6.0</SemVer>

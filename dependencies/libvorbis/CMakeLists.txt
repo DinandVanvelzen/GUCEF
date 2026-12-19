@@ -333,6 +333,86 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/vorbis/codec.h
+    include/vorbis/vorbisenc.h
+    include/vorbis/vorbisfile.h
+    lib/backends.h
+    lib/bitrate.h
+    lib/codebook.h
+    lib/codec_internal.h
+    lib/envelope.h
+    lib/highlevel.h
+    lib/lookup.h
+    lib/lookup_data.h
+    lib/lpc.h
+    lib/lsp.h
+    lib/masking.h
+    lib/mdct.h
+    lib/misc.h
+    lib/os.h
+    lib/psy.h
+    lib/registry.h
+    lib/scales.h
+    lib/smallft.h
+    lib/window.h
+    lib/books/coupled/res_books_51.h
+    lib/books/coupled/res_books_stereo.h
+    lib/books/floor/floor_books.h
+    lib/books/uncoupled/res_books_uncoupled.h
+    lib/modes/floor_all.h
+    lib/modes/psych_11.h
+    lib/modes/psych_16.h
+    lib/modes/psych_44.h
+    lib/modes/psych_8.h
+    lib/modes/residue_16.h
+    lib/modes/residue_44.h
+    lib/modes/residue_44p51.h
+    lib/modes/residue_44u.h
+    lib/modes/residue_8.h
+    lib/modes/setup_11.h
+    lib/modes/setup_16.h
+    lib/modes/setup_22.h
+    lib/modes/setup_32.h
+    lib/modes/setup_44.h
+    lib/modes/setup_44p51.h
+    lib/modes/setup_44u.h
+    lib/modes/setup_8.h
+    lib/modes/setup_X.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    lib/analysis.c
+    lib/bitrate.c
+    lib/block.c
+    lib/codebook.c
+    lib/envelope.c
+    lib/floor0.c
+    lib/floor1.c
+    lib/info.c
+    lib/lookup.c
+    lib/lpc.c
+    lib/lsp.c
+    lib/mapping0.c
+    lib/mdct.c
+    lib/psy.c
+    lib/registry.c
+    lib/res0.c
+    lib/sharedbook.c
+    lib/smallft.c
+    lib/synthesis.c
+    lib/vorbisenc.c
+    lib/vorbisfile.c
+    lib/window.c
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/vorbis/codec.h
@@ -507,6 +587,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "libvorbis" )
 elseif( LINUX64 )
   set( MODULE_NAME "libvorbis" )
+elseif( OSX )
+  set( MODULE_NAME "libvorbis" )
 elseif( WIN32 )
   set( MODULE_NAME "libvorbis" )
 elseif( WIN64 )
@@ -519,6 +601,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
@@ -565,6 +649,16 @@ if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-O2> )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} libogg )
+  target_link_libraries( ${MODULE_NAME} PUBLIC libogg )
+target_link_libraries( ${MODULE_NAME} PRIVATE m )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "HAVE_ALLOCA_H;MODULE_NAME=libvorbis;MODULE_SEMVER=1_3_7_0" )
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-O2> )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} libogg )
@@ -603,6 +697,11 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
   include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
@@ -627,6 +726,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( WIN32 )
@@ -648,6 +750,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

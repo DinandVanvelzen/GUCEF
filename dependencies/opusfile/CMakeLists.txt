@@ -89,6 +89,25 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/opusfile.h
+    src/internal.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/info.c
+    src/internal.c
+    src/opusfile.c
+    src/stream.c
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/opusfile.h
@@ -141,6 +160,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "opusfile" )
 elseif( LINUX64 )
   set( MODULE_NAME "opusfile" )
+elseif( OSX )
+  set( MODULE_NAME "opusfile" )
 elseif( WIN32 )
   set( MODULE_NAME "opusfile" )
 elseif( WIN64 )
@@ -153,6 +174,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
@@ -199,6 +222,16 @@ if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-O2> )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} libogg opus )
+  target_link_libraries( ${MODULE_NAME} PUBLIC libogg opus )
+target_link_libraries( ${MODULE_NAME} PRIVATE m )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=opusfile;MODULE_SEMVER=0_12_0_0;OP_HAVE_LRINTF" )
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-O2> )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} libogg opus )
@@ -241,6 +274,12 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( opus ../opus/. ../opus/celt ../opus/celt/arm ../opus/celt/mips ../opus/celt/x86 ../opus/include ../opus/silk ../opus/silk/arm ../opus/silk/fixed ../opus/silk/fixed/arm ../opus/silk/fixed/mips ../opus/silk/float ../opus/silk/mips ../opus/silk/x86 ../opus/src )
   include_directories( include src )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  GUCEF_dependency_include_directories( opus ../opus/. ../opus/celt ../opus/celt/arm ../opus/celt/mips ../opus/celt/x86 ../opus/include ../opus/silk ../opus/silk/arm ../opus/silk/fixed ../opus/silk/fixed/arm ../opus/silk/fixed/mips ../opus/silk/float ../opus/silk/mips ../opus/silk/x86 ../opus/src )
+  include_directories( include src )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
@@ -267,6 +306,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 endif( WIN32 )
@@ -288,6 +330,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

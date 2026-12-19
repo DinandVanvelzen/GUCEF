@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "libogg" )
 
+configuration( { "OSX" } )
+  project( "libogg" )
+
 configuration( { "WIN32" } )
   project( "libogg" )
 
@@ -48,6 +51,9 @@ language( "C" )
 configuration( { "LINUX64" } )
 language( "C" )
 
+configuration( { "OSX" } )
+language( "C" )
+
 configuration( { "WIN32" } )
 language( "C" )
 
@@ -74,6 +80,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "StaticLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "StaticLib" )
 configuration( { "WIN32" } )
 
 
@@ -102,6 +113,10 @@ configuration( { "LINUX64" } )
 defines( { "MODULE_NAME=libogg", "MODULE_SEMVER=1_3_6_0" } )
 
 
+configuration( { "OSX" } )
+defines( { "MODULE_NAME=libogg", "MODULE_SEMVER=1_3_6_0" } )
+
+
 configuration( { "WIN32" } )
 defines( { "MODULE_NAME=libogg", "MODULE_SEMVER=1_3_6_0" } )
 
@@ -178,6 +193,23 @@ configuration( { "LINUX64" } )
 
 
 
+configuration( { "OSX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/ogg/config_types.h",
+      "include/ogg/ogg.h",
+      "include/ogg/os_types.h",
+      "src/crctable.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/bitwise.c",
+      "src/framing.c"
+    } )
+
+
+
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
@@ -221,6 +253,9 @@ configuration( { "LINUX32" } )
 includedirs( { "include", "include/ogg", "src" } )
 
 configuration( { "LINUX64" } )
+includedirs( { "include", "include/ogg", "src" } )
+
+configuration( { "OSX" } )
 includedirs( { "include", "include/ogg", "src" } )
 
 configuration( { "WIN32" } )

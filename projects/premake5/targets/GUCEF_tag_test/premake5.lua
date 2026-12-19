@@ -498,6 +498,7 @@ filter "LINUX32"
   include( "plugins/IMAGE/imgpluginFreeImage" )
   include( "plugins/IMAGE/imgpluginITV" )
   include( "plugins/IMAGE/imgupscalepluginNCNN" )
+  include( "plugins/INPUT/inputdriverEVDEV" )
   include( "plugins/INPUT/inputdriverOIS" )
   include( "plugins/INPUT/inputdriverWAYLAND" )
   include( "plugins/INPUT/inputdriverXWINMSG" )
@@ -550,6 +551,7 @@ filter "LINUX32"
   include( "tests/guidriverMyGUI_TestApp" )
   include( "tests/guidriverOgre_TestApp" )
   include( "tests/guidriverRmlUIOgre_TestApp" )
+  include( "tests/inputdriverEVDEV_TestApp" )
   include( "tests/pluginglueOGRE_TestApp" )
   include( "tests/vfspluginDRN_TestApp" )
   include( "tools/AssetConverterLib" )
@@ -678,6 +680,7 @@ filter "LINUX64"
   include( "plugins/IMAGE/imgpluginFreeImage" )
   include( "plugins/IMAGE/imgpluginITV" )
   include( "plugins/IMAGE/imgupscalepluginNCNN" )
+  include( "plugins/INPUT/inputdriverEVDEV" )
   include( "plugins/INPUT/inputdriverOIS" )
   include( "plugins/INPUT/inputdriverWAYLAND" )
   include( "plugins/INPUT/inputdriverXWINMSG" )
@@ -730,6 +733,7 @@ filter "LINUX64"
   include( "tests/guidriverMyGUI_TestApp" )
   include( "tests/guidriverOgre_TestApp" )
   include( "tests/guidriverRmlUIOgre_TestApp" )
+  include( "tests/inputdriverEVDEV_TestApp" )
   include( "tests/pluginglueOGRE_TestApp" )
   include( "tests/vfspluginDRN_TestApp" )
   include( "tools/AssetConverterLib" )
@@ -746,7 +750,12 @@ filter "MACOSX"
 filter "MSWIN"
 
 filter "OSX"
+  include( "dependencies/libogg" )
+  include( "dependencies/libvorbis" )
+  include( "dependencies/opus" )
+  include( "dependencies/opusfile" )
   include( "dependencies/zlib" )
+  include( "plugins/AUDIO/audiocodecpluginOGG" )
 
 filter "WIN32"
   include( "dependencies/DevIL/DevIL" )
@@ -913,6 +922,7 @@ filter "WIN32"
   include( "tests/guidriverMyGUI_TestApp" )
   include( "tests/guidriverOgre_TestApp" )
   include( "tests/guidriverRmlUIOgre_TestApp" )
+  include( "tests/inputdriverDIRECTINPUT8_TestApp" )
   include( "tests/pluginglueOGRE_TestApp" )
   include( "tests/vfspluginDRN_TestApp" )
   include( "tools/AssetConverterLib" )
@@ -1086,6 +1096,7 @@ filter "WIN64"
   include( "tests/guidriverMyGUI_TestApp" )
   include( "tests/guidriverOgre_TestApp" )
   include( "tests/guidriverRmlUIOgre_TestApp" )
+  include( "tests/inputdriverDIRECTINPUT8_TestApp" )
   include( "tests/pluginglueOGRE_TestApp" )
   include( "tests/vfspluginDRN_TestApp" )
   include( "tools/AssetConverterLib" )

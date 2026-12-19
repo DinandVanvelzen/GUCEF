@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="opus" Type="StaticLibrary" Platform="linux;mswin;android">
+    <Module Name="opus" Type="StaticLibrary" Platform="linux;mswin;android;osx">
         <ModuleMetaData>
             <License>BSD-3-Clause</License>
             <SemVer>1.5.2.0</SemVer>
@@ -22,7 +22,7 @@
             <CompilerFlags CompilerName="GCC" Flags="-O2" />
         </Compiler>
     </Module>
-    <Module Platform="linux;android">
+    <Module Platform="linux;android;osx">
         <Preprocessor>
             <Define String="HAVE_ALLOCA_H" />
             <Define String="HAVE_LRINT" />

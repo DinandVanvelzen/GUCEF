@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="audiocodecpluginOGG" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+    <Module Name="audiocodecpluginOGG" Type="SharedLibrary" Platform="linux;mswin;android;osx" Tags="plugin">
         <ModuleMetaData>
             <License>Apache 2.0</License>
             <SemVer>0.1.0.0</SemVer>
@@ -32,7 +32,7 @@
         </Compiler>
     </Module>
     <!-- the platforms that have the opus module: the Opus half of the plugin -->
-    <Module Platform="linux;mswin;android">
+    <Module Platform="linux;mswin;android;osx">
         <Dependencies>
             <Dependency Name="opusfile" />
             <Dependency Name="opus" />
