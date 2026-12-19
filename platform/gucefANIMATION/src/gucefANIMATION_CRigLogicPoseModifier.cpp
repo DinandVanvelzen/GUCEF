@@ -37,6 +37,11 @@
 #define GUCEF_ANIMATION_CPROCEDURALSETUP_H
 #endif /* GUCEF_ANIMATION_CPROCEDURALSETUP_H ? */
 
+#ifndef GUCEF_ANIMATION_CRIGLOGICROTATION_H
+#include "gucefANIMATION_CRigLogicRotation.h"
+#define GUCEF_ANIMATION_CRIGLOGICROTATION_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICROTATION_H ? */
+
 #include "gucefANIMATION_CRigLogicPoseModifier.h"
 
 /*-------------------------------------------------------------------------//
@@ -68,21 +73,24 @@ typedef MATH::TFloat32Quaternion TQuaternion;
 namespace {
 
 /**
- *  The rotation of three angles in degrees (x, y, z) about the fixed axes, the axis of the first letter of the
- *  order first
+ *  The rotation of three Euler angles in degrees (x, y, z) in the sequence and with the per axis signs of the DNA, in the axes of the
+ *  scene: the rotation in the axes of the DNA is converted through the space of the definition when it has one
  */
 TQuaternion
-RotationFromDegrees( const Float32* xyz, MATH::TEulerOrder order ) GUCEF_ANIMATION_REALTIME_CONTEXT
+RotationFromDegrees( const Float32* xyz, const CRigLogicDefinition::SContent& content, UInt32 sequence ) GUCEF_ANIMATION_REALTIME_CONTEXT
 {
-    UInt32 a = 0;
-    UInt32 b = 1;
-    UInt32 c = 2;
-    MATH::TFloat32EulerAngles::GetAxes( order, a, b, c );
-    const MATH::TFloat32EulerAngles angles( MATH::TFloat32Radian( MATH::Degrees( xyz[ a ] ) )  ,
-                                            MATH::TFloat32Radian( MATH::Degrees( xyz[ b ] ) )  ,
-                                            MATH::TFloat32Radian( MATH::Degrees( xyz[ c ] ) )  ,
-                                            order, MATH::EULERFRAME_EXTRINSIC                  );
-    return TQuaternion::FromEuler( angles ).Normalized();
+    static const Float32 plain[ 3 ] = { 1.0f, 1.0f, 1.0f };
+    const Float32 radians[ 3 ] = { xyz[ 0 ] * 0.017453292519943295f, xyz[ 1 ] * 0.017453292519943295f, xyz[ 2 ] * 0.017453292519943295f };
+    Float32 q[ 4 ];
+    CRigLogicRotation::FromEuler( radians, sequence, content.rotationSigns.empty() ? plain : &content.rotationSigns[ 0 ], q );
+    if ( content.quaternionSpace.size() == 9 )
+        CRigLogicRotation::ConvertSpace( q, &content.quaternionSpace[ 0 ], content.quaternionSpaceDeterminant, q );
+    TQuaternion rotation;
+    rotation.x = q[ 0 ];
+    rotation.y = q[ 1 ];
+    rotation.z = q[ 2 ];
+    rotation.w = q[ 3 ];
+    return rotation.Normalized();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -321,9 +329,9 @@ CRigLogicPoseModifier::Apply( CPose& local, CModelSpacePose& /*model*/, Float32 
     if ( w > 0.0f )
     {
         const CRigLogicDefinition::SContent& content = m_definition.GetContent();
-        MATH::TEulerOrder order = MATH::EULERORDER_XYZ;
-        MATH::TFloat32EulerAngles::OrderFromName( content.rotationOrder, order );
+        const UInt32 sequence = m_definition.GetRotationSequence();
         const Float32* deltas = m_instance.GetJointDeltas();
+        const Float32* rotationDeltas = m_instance.GetJointRotationDeltas();
 
         for ( size_t j=0; j<m_bones.size(); ++j )
         {
@@ -333,7 +341,8 @@ CRigLogicPoseModifier::Apply( CPose& local, CModelSpacePose& /*model*/, Float32 
             const Float32* d = deltas + j * CRigLogicDefinition::OutputsPerJoint;
             const TVector translation = local.GetTranslation( bone );
             const TVector scale = local.GetScale( bone );
-            const TQuaternion delta = RotationFromDegrees( d + 3, order );
+            // a quaternion joint carries its rotation delta as a quaternion, the other joints as 3 Euler angles
+            const TQuaternion delta = m_definition.IsJointRotationQuaternion( (UInt32) j ) ? FromComponents( rotationDeltas + j * 4 ) : RotationFromDegrees( d + 3, content, sequence );
 
             if ( !m_isNeutralBase )
             {
@@ -350,11 +359,16 @@ CRigLogicPoseModifier::Apply( CPose& local, CModelSpacePose& /*model*/, Float32 
                     const Float32* nq = &content.neutralRotations[ j * 4 ];
                     target = ( delta * FromComponents( nq ) ).Normalized();
                 }
+                else if ( m_definition.IsJointRotationQuaternion( (UInt32) j ) )
+                {
+                    // the Euler slots of a quaternion joint stay 0: its rotation is the quaternion delta on top of the neutral rotation
+                    target = ( delta * RotationFromDegrees( &content.neutralRotations[ j * 3 ], content, sequence ) ).Normalized();
+                }
                 else
                 {
                     const Float32* ne = &content.neutralRotations[ j * 3 ];
                     const Float32 sum[ 3 ] = { ne[ 0 ] + d[ 3 ], ne[ 1 ] + d[ 4 ], ne[ 2 ] + d[ 5 ] };
-                    target = RotationFromDegrees( sum, order );
+                    target = RotationFromDegrees( sum, content, sequence );
                 }
                 local.SetTranslation( bone, TVector( Mix( translation.x, nt[ 0 ] + d[ 0 ], w ), Mix( translation.y, nt[ 1 ] + d[ 1 ], w ), Mix( translation.z, nt[ 2 ] + d[ 2 ], w ) ) );
                 local.SetRotation( bone, CProceduralSetup::Nlerp( local.GetRotation( bone ), target, w ) );

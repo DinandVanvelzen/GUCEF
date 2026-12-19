@@ -30,6 +30,11 @@
 #define GUCEF_ANIMATION_CRIGLOGICDEFINITION_H
 #endif /* GUCEF_ANIMATION_CRIGLOGICDEFINITION_H ? */
 
+#ifndef GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H
+#include "gucefANIMATION_CRigLogicRbfSolver.h"
+#define GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -53,9 +58,11 @@ namespace ANIMATION {
  *  to the raw controls first (the table of the definition); SetRawControl() sets the raw controls directly and
  *  Evaluate() leaves them as they are.
  *
- *  Evaluate( lod ) computes, from the raw controls: the PSD values (per PSD row the product over its entries of
- *  raw control times entry factor), then per joint group row the sum of the matrix row times the inputs (raw controls
- *  and PSD values in one vector), the blend shape weights (the input of each entry), and the animated map weights
+ *  Evaluate( lod ) computes, from the raw controls: the solver inputs written by the RBF solvers of the LOD (per solver
+ *  the solver inputs of its poses are set to 0, then each pose adds its weight times its output weights, times the product
+ *  of its input controls, to its outputs), the PSD values (per PSD row the product over its entries of
+ *  raw control times entry factor), then per joint group row the sum of the matrix row times the inputs (raw controls,
+ *  PSD values and solver inputs in one vector), the blend shape weights (the input of each entry), and the animated map weights
  *  (the conditional table over the inputs, limited to [ 0, 1 ]). Rows, entries and table entries beyond the
  *  count of the LOD give 0.
  */
@@ -84,6 +91,14 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicInstance
 
     bool SetRawControl( UInt32 index, Float32 value ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
+    /**
+     *  Sets solver input 'index' (input rawCount + psdCount + index); false for an index beyond the solver inputs.
+     *  Evaluate() sets the solver inputs that the RBF solvers of the LOD write (the solvers give the weights of their
+     *  poses, see CRigLogicRbfSolver); a solver input that no solver writes keeps the value set here, 0 until set,
+     *  and Reset() sets it to 0.
+     */
+    bool SetSolverInput( UInt32 index, Float32 value ) GUCEF_ANIMATION_REALTIME_CONTEXT;
+
     bool SetGuiControl( const CORE::CString& name, Float32 value );
 
     bool SetRawControl( const CORE::CString& name, Float32 value );
@@ -97,15 +112,26 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicInstance
     UInt32 GetGuiControlCount( void ) const;
     UInt32 GetRawControlCount( void ) const;
     UInt32 GetPsdCount( void ) const;
+    UInt32 GetSolverInputCount( void ) const;
     UInt32 GetJointCount( void ) const;
     UInt32 GetBlendShapeCount( void ) const;
     UInt32 GetAnimatedMapCount( void ) const;
 
-    /** The raw controls then the PSD values, as the last Evaluate() left them */
+    /** The raw controls, the PSD values, then the solver inputs, as the last Evaluate() left them */
     const Float32* GetInputs( void ) const;
 
-    /** OutputsPerJoint per joint: translation xyz, rotation xyz in degrees, scale xyz */
+    /**
+     *  OutputsPerJoint per joint: translation xyz, rotation xyz in degrees, scale xyz. The rotation of a joint with the
+     *  quaternion representation is not in here (its entries stay 0): see GetJointRotationDeltas().
+     */
     const Float32* GetJointDeltas( void ) const;
+
+    /**
+     *  4 per joint: the rotation delta x, y, z, w of the joints with the quaternion rotation representation (the product, over the
+     *  inputs of the joint group, of the rotations of its columns blended with the identity by the input value, then the twist and
+     *  swing setups), the identity for the other joints.
+     */
+    const Float32* GetJointRotationDeltas( void ) const;
 
     const Float32* GetBlendShapeWeights( void ) const;
 
@@ -126,9 +152,40 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicInstance
     TNameMap m_guiNames;
     TNameMap m_rawNames;
     TFloat32Vector m_guiValues;
-    TFloat32Vector m_inputs;            /**< raw controls, then PSD values */
+    TFloat32Vector m_inputs;            /**< raw controls, then PSD values, then solver inputs */
+    typedef GUCEF::vector< CRigLogicRbfSolver > TRbfSolverVector;
+
+    TRbfSolverVector m_rbfSolvers;
+    TFloat32Vector m_rbfInput;          /**< the scratch of the solver that is evaluated */
+    TFloat32Vector m_rbfScratch;
+    TFloat32Vector m_rbfWeights;
     TFloat32Vector m_psdSeed;           /**< per PSD value 1 when it has entries, else 0 */
     TFloat32Vector m_jointDeltas;
+
+    /** A joint of a group with the quaternion rotation representation: the first row of its rotation and the offset of its quaternions (one per column) in m_quaternionValues */
+    struct SQuaternionEntry
+    {
+        UInt32 joint;
+        UInt32 firstRow;
+        size_t offset;
+    };
+    struct SQuaternionGroup
+    {
+        UInt32 group;
+        GUCEF::vector< SQuaternionEntry > entries;
+    };
+    /** A twist and swing pair with the inputs they share, the shape the DNA evaluation takes (see CRigLogicTwistSwing) */
+    struct SRotationPair
+    {
+        const CRigLogicDefinition::SRotationSetup* twist;
+        const CRigLogicDefinition::SRotationSetup* swing;
+    };
+
+    GUCEF::vector< SQuaternionGroup > m_quaternionGroups;
+    TFloat32Vector m_quaternionValues;
+    GUCEF::vector< SRotationPair > m_rotationPairs;
+    TFloat32Vector m_jointRotations;
+    bool m_hasQuaternionJoints;
     TFloat32Vector m_blendShapeWeights;
     TFloat32Vector m_animatedMapWeights;
     bool m_rawFromGui;

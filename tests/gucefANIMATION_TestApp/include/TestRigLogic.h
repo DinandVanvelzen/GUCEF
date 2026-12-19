@@ -27,7 +27,7 @@
 
 /**
  *  Tests the rig logic runtime: the evaluation of a synthetic definition (GUI mapping, PSD values, joint deltas, blend
- *  shape and animated map weights, LOD cuts) against numbers worked out by hand, the .guprig codec and the modifier
+ *  shape and animated map weights, LOD cuts) against numbers worked out by hand, the .guprig document form and the modifier
  *  type "rigLogic"
  */
 void
