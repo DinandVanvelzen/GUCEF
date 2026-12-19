@@ -196,15 +196,39 @@ void
 ApplyColourBox( CUnityUiBuildContext& context, UInt32 node, const CUnityUiComponent& graphic, const CUnityUiSprite& sprite, CORE::CDataNode& widget )
 {GUCEF_TRACE;
 
-    context.SetProperty( widget, GUI::EWidgetProperty_BackgroundColour, CUnityUiImageMapper::GetColourText( graphic ) );
+    // a sliced image without its centre (Fill Center off) draws the border parts of its sprite only: a frame of the colour
+    const bool withoutCentre = UNITYUI_IMAGE == graphic.kind && 1 == GetImageType( graphic ) && !graphic.GetBool( "m_FillCenter", true );
+    const bool frame = withoutCentre && sprite.isBuiltin && UNITYUI_SHAPE_ROUNDEDBOX == sprite.builtin.shape;
+    if ( frame )
+    {
+        // the 9-slice border of the sprite in canvas pixels: the sprite is drawn at the pixels per unit multiplier of the graphic
+        const Float32 multiplier = graphic.GetFloat( "m_PixelsPerUnitMultiplier", 1.0f );
+        bool rounded = false;
+        const Int32 width = CUnityUiNumbers::RoundPixels( (Float32) sprite.builtin.border / ( multiplier > 0.0f ? multiplier : 1.0f ), &rounded );
+        // the centre is see-through: set explicitly, so that the face a theme gives a button does not fill it
+        context.SetProperty( widget, GUI::EWidgetProperty_BackgroundColour, "0,0,0,0" );
+        context.SetProperty( widget, GUI::EWidgetProperty_BorderColour, CUnityUiImageMapper::GetColourText( graphic ) );
+        context.SetIntProperty( widget, GUI::EWidgetProperty_BorderWidth, width );
+        if ( rounded )
+            context.NoteRounded();
+    }
+    else
+    {
+        context.SetProperty( widget, GUI::EWidgetProperty_BackgroundColour, CUnityUiImageMapper::GetColourText( graphic ) );
+        if ( withoutCentre )
+        {
+            context.Approximate( node, "the sliced picture has no centre part (Fill Center off) and its border is not known: the layout draws the whole box" );
+            context.AddFact( widget, "fillCenter", "false" );
+        }
+    }
     if ( !sprite.isBuiltin )
         return;
 
     if ( UNITYUI_SHAPE_ROUNDEDBOX == sprite.builtin.shape )
     {
         context.SetIntProperty( widget, GUI::EWidgetProperty_CornerRadii, sprite.builtin.cornerRadius );
-        context.Approximate( node, CORE::CString( "the built-in sprite '" ) + sprite.builtin.name + "' is not in the pack: it is drawn as a rounded box with corner radius " +
-                                   CORE::Int32ToString( sprite.builtin.cornerRadius ) + " (the radius of the editor's skin)" );
+        context.Approximate( node, CORE::CString( "the built-in sprite '" ) + sprite.builtin.name + "' is not in the pack: it is drawn as a rounded " + ( frame ? CORE::CString( "frame with border width " ) + CORE::Int32ToString( sprite.builtin.border ) : CORE::CString( "box" ) ) + " with corner radius " +
+                                   CORE::Int32ToString( sprite.builtin.cornerRadius ) + " (the radius and the border of the editor's skin)" );
     }
     else
     if ( UNITYUI_SHAPE_CIRCLE == sprite.builtin.shape )

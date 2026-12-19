@@ -29,6 +29,8 @@
 #define GUCEF_MATH_QUATERNIONS_H
 #endif /* GUCEF_MATH_QUATERNIONS_H ? */
 
+#include <cmath>
+
 #include "assetpluginUNITY_CUnityParticleReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -305,6 +307,11 @@ CUnityParticleReader::ReadMain( const CORE::CDataNode& system, TSystem& out )
     }
     out.startRotation = Curve( *initial, "startRotation", RadiansToDegrees );
     out.startRotation3D = CUnityYamlReader::GetBool( *initial, "rotation3D", false );
+    if ( out.startRotation3D )
+    {
+        out.startRotationX = Curve( *initial, "startRotationX", RadiansToDegrees );
+        out.startRotationY = Curve( *initial, "startRotationY", RadiansToDegrees );
+    }
     out.startColour = Gradient( *initial, "startColor" );
     if ( CUnityYamlReader::GetFloat( *initial, "randomizeRotationDirection", 0.0f ) > 0.0f && !out.startRotation.IsZero() )
         m_project.Approximate( m_name, "the random direction of the rotation (randomizeRotationDirection) is not carried" );
@@ -507,7 +514,12 @@ CUnityParticleReader::ReadModules( const CORE::CDataNode& system, TSystem& out, 
     {
         out.angularVelocity = Curve( *module, "curve", RadiansToDegrees );
         if ( CUnityYamlReader::GetBool( *module, "separateAxes", false ) )
-            m_project.Approximate( m_name, "the rotation over the lifetime about separate axes is its rotation about the view axis" );
+        {
+            // with separate axes "curve" is Z
+            out.angularVelocity3D = true;
+            out.angularVelocityX = Curve( *module, "x", RadiansToDegrees );
+            out.angularVelocityY = Curve( *module, "y", RadiansToDegrees );
+        }
     }
     if ( Enabled( system, "ColorModule", module ) )
     {
@@ -783,6 +795,76 @@ CUnityParticleReader::ReadMaterial( TSystem& out )
 /*-------------------------------------------------------------------------*/
 
 void
+CUnityParticleReader::ReadMeshParticles( const CORE::CDataNode& renderer, TSystem& out, const CUnityReference& meshReference )
+{GUCEF_TRACE;
+
+    TSystem::SMeshParticles& mesh = out.meshParticles;
+    // the meshes, m_Mesh to m_Mesh3, with the weights of the non uniform distribution (m_MeshDistribution 1)
+    const bool weighted = 1 == CUnityYamlReader::GetInt32( renderer, "m_MeshDistribution", 0 );
+    static const char* const meshKeys[ 4 ] = { "m_Mesh", "m_Mesh1", "m_Mesh2", "m_Mesh3" };
+    static const char* const weightKeys[ 4 ] = { "m_MeshWeighting", "m_MeshWeighting1", "m_MeshWeighting2", "m_MeshWeighting3" };
+    m_meshReferences.clear();
+    mesh.meshes.clear();
+    for ( UInt32 m=0; m<4; ++m )
+    {
+        const CUnityReference reference = 0 == m ? meshReference : CUnityReference::Get( renderer, meshKeys[ m ] );
+        if ( reference.IsNull() )
+            continue;
+        TSystem::SMeshEntry entry;
+        entry.weight = weighted ? CUnityYamlReader::GetFloat( renderer, weightKeys[ m ], 1.0f ) : 1.0f;
+        // the pivot is in multiples of the size of the mesh
+        CUnityYamlReader::GetComponents( renderer, "m_Pivot", "xyz", entry.pivot );
+        mesh.meshes.push_back( entry );
+        m_meshReferences.push_back( reference );
+    }
+    // the mesh axes of Unity: +Z forward, +Y up
+    mesh.facingAxis[ 0 ] = 0.0f; mesh.facingAxis[ 1 ] = 0.0f; mesh.facingAxis[ 2 ] = 1.0f;
+    mesh.upAxis[ 0 ] = 0.0f; mesh.upAxis[ 1 ] = 1.0f; mesh.upAxis[ 2 ] = 0.0f;
+    // m_RenderAlignment: 0 view, 1 world, 2 local, 3 facing, 4 velocity
+    switch ( CUnityYamlReader::GetInt32( renderer, "m_RenderAlignment", 0 ) )
+    {
+        case 1:
+            mesh.facing = ASSETCONVERTER::PARTICLEMESHFACING_DEFAULT;
+            if ( ASSETCONVERTER::PARTICLESPACE_LOCAL == out.simulationSpace )
+                m_project.Approximate( m_name, "the meshes are aligned to the axes of the world: they are aligned to the axes of the system, which turn with it" );
+            break;
+        case 3: mesh.facing = ASSETCONVERTER::PARTICLEMESHFACING_CAMERAPOSITION; break;
+        case 4: mesh.facing = ASSETCONVERTER::PARTICLEMESHFACING_VELOCITY; break;
+        case 0: mesh.facing = ASSETCONVERTER::PARTICLEMESHFACING_CAMERAPLANE; break;
+        default: mesh.facing = ASSETCONVERTER::PARTICLEMESHFACING_DEFAULT; break;
+    }
+    if ( ASSETCONVERTER::PARTICLEMESHFACING_VELOCITY == mesh.facing || ASSETCONVERTER::PARTICLEMESHFACING_CAMERAPOSITION == mesh.facing )
+        m_project.Approximate( m_name, "the mesh axis +Z follows the direction of the alignment: Unity does not document which axis of the mesh it takes" );
+    // the size of the particles is the scale of the mesh in metres; the sizes per axis are the ratios of their means
+    if ( out.startSize3D )
+    {
+        const Float32 sizeX = out.startSize.GetAverage();
+        if ( sizeX > 1e-6f )
+        {
+            const Float32 ratios[ 3 ] = { 1.0f, out.startSizeY.GetAverage() / sizeX, out.startSizeZ.GetAverage() / sizeX };
+            for ( UInt32 c=0; c<3; ++c )
+                mesh.scaleMin[ c ] = mesh.scaleMax[ c ] = ratios[ c ];
+            mesh.scaleUniform = false;
+        }
+        m_project.Approximate( m_name, "the start size per axis of the mesh particles is scaled by the ratios of the mean sizes of the axes" );
+        out.startSize3D = false;
+    }
+    if ( !mesh.meshes.empty() && ( std::fabs( mesh.meshes[ 0 ].pivot[ 0 ] ) > 1e-6f || std::fabs( mesh.meshes[ 0 ].pivot[ 1 ] ) > 1e-6f || std::fabs( mesh.meshes[ 0 ].pivot[ 2 ] ) > 1e-6f ) )
+        m_project.Approximate( m_name, "the pivot moves the meshes by the pivot times their size (Unity does not document the sign)" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnityParticleReader::TMeshReferenceVector&
+CUnityParticleReader::GetMeshReferences( void ) const
+{GUCEF_TRACE;
+
+    return m_meshReferences;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CUnityParticleReader::ReadRenderer( const CORE::CDataNode& renderer, TSystem& out, CUnityReference& meshReference )
 {GUCEF_TRACE;
 
@@ -798,7 +880,7 @@ CUnityParticleReader::ReadRenderer( const CORE::CDataNode& renderer, TSystem& ou
         case 1: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_STRETCHED; out.renderer.alignment = ASSETCONVERTER::PARTICLEALIGNMENT_VELOCITY; break;
         case 2: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_HORIZONTAL; break;
         case 3: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_VERTICAL; break;
-        case 4: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_MESH; meshReference = CUnityReference::Get( renderer, "m_Mesh" ); break;
+        case 4: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_MESH; meshReference = CUnityReference::Get( renderer, "m_Mesh" ); ReadMeshParticles( renderer, out, meshReference ); break;
         case 5: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE; break;
         default: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_BILLBOARD; break;
     }
@@ -880,6 +962,7 @@ CUnityParticleReader::Read( const CORE::CDataNode& system              ,
     m_weighted = false;
     m_ribbonTrails = false;
     meshReference = CUnityReference();
+    m_meshReferences.clear();
     subEmitters.clear();
 
     ASSETCONVERTER::CAssetParticleSystem out;
@@ -901,6 +984,11 @@ CUnityParticleReader::Read( const CORE::CDataNode& system              ,
         out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE;
         out.trails.enabled = false;
         m_project.Skip( m_name, "the particle system has no renderer: nothing is drawn" );
+    }
+    if ( ASSETCONVERTER::PARTICLERENDER_MESH != out.renderer.mode && out.angularVelocity3D )
+    {
+        m_project.Approximate( m_name, "the rotation over the lifetime about separate axes is its rotation about the view axis" );
+        out.angularVelocity3D = false;
     }
     if ( m_weighted )
         m_project.Approximate( m_name, "weighted tangents of the curves are taken as plain tangents" );

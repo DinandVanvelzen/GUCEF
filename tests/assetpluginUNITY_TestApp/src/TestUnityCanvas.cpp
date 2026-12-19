@@ -72,6 +72,8 @@ const char* const GuidScaled = "c1000000000000000000000000000010";
 const char* const GuidWidgets = "c1000000000000000000000000000011";
 const char* const GuidConstant = "c1000000000000000000000000000012";
 const char* const GuidPlain = "c1000000000000000000000000000013";
+const char* const GuidGroups = "c1000000000000000000000000000014";
+const char* const GuidFrames = "c1000000000000000000000000000015";
 const char* const GuidBuiltinExtra = "0000000000000000f000000000000000";
 
 const char* const ScriptImage = "fe87c0e1cc204ed48ad3b37840f39efc";
@@ -163,9 +165,10 @@ BuiltinSprite( UInt32 fileId )
 }
 
 TText
-ImageMembers( const TText& sprite, const char* colour, UInt32 type )
+ImageMembers( const TText& sprite, const char* colour, UInt32 type, bool fillCenter = true, const char* extra = "" )
 {
-    return "  m_Material: {fileID: 0}\n  m_Color: {" + TText( colour ) + "}\n  m_RaycastTarget: 1\n" + sprite + "  m_Type: " + Num( type ) + "\n  m_PreserveAspect: 0\n  m_FillCenter: 1\n";
+    return "  m_Material: {fileID: 0}\n  m_Color: {" + TText( colour ) + "}\n  m_RaycastTarget: 1\n" + sprite + "  m_Type: " + Num( type ) + "\n  m_PreserveAspect: 0\n  m_FillCenter: " +
+           ( fillCenter ? "1" : "0" ) + "\n" + extra;
 }
 
 TText
@@ -387,6 +390,62 @@ MakePlainPrefab( void )
     return MakePrefab( text );
 }
 
+/** A canvas group that lets the pointer through, with a plain child, a group that ignores the groups above it with a child, and a sibling picture */
+TText
+MakeGroupsPrefab( void )
+{
+    const TText plainImage = ImageMembers( "  m_Sprite: {fileID: 0}\n", "r: 1, g: 1, b: 1, a: 1", 0 );
+    TText text = GameObject( 100, "Groups", 110, 111 );
+    text += RectTransform( 110, 100, 0, "210,310", CRectSpec() );
+    text += Canvas( 111, 100 );
+    text += GameObject( 200, "Locked", 210, 211, 212 );
+    text += RectTransform( 210, 200, 110, "410,510", CRectSpec() );
+    text += "--- !u!225 &211\nCanvasGroup:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 200}\n  m_Enabled: 1\n  m_Alpha: 1\n  m_Interactable: 1\n  m_BlocksRaycasts: 0\n  m_IgnoreParentGroups: 0\n";
+    text += Mono( 212, 200, ScriptImage, plainImage.C_String() );
+    text += GameObject( 300, "Outside", 310, 311 );
+    text += RectTransform( 310, 300, 110, "", CRectSpec() );
+    text += Mono( 311, 300, ScriptImage, plainImage.C_String() );
+    text += GameObject( 400, "Inner", 410, 411 );
+    text += RectTransform( 410, 400, 210, "", CRectSpec() );
+    text += Mono( 411, 400, ScriptImage, plainImage.C_String() );
+    text += GameObject( 500, "Escape", 510, 511, 512 );
+    text += RectTransform( 510, 500, 210, "610", CRectSpec() );
+    text += "--- !u!225 &511\nCanvasGroup:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 500}\n  m_Enabled: 1\n  m_Alpha: 1\n  m_Interactable: 1\n  m_BlocksRaycasts: 1\n  m_IgnoreParentGroups: 1\n";
+    text += Mono( 512, 500, ScriptImage, plainImage.C_String() );
+    text += GameObject( 600, "Deep", 610, 611 );
+    text += RectTransform( 610, 600, 510, "", CRectSpec() );
+    text += Mono( 611, 600, ScriptImage, plainImage.C_String() );
+    return MakePrefab( text );
+}
+
+/** A canvas with sliced images of the built-in box sprite: with its centre, without it, and without it at a pixels per unit multiplier of 2 */
+TText
+MakeFramesPrefab( void )
+{
+    TText text = GameObject( 100, "Frames", 110, 111 );
+    text += RectTransform( 110, 100, 0, "210,310,410,510,710", CRectSpec() );
+    text += Canvas( 111, 100 );
+    text += GameObject( 200, "Solid", 210, 211 );
+    text += RectTransform( 210, 200, 110, "", CRectSpec() );
+    text += Mono( 211, 200, ScriptImage, ImageMembers( BuiltinSprite( 10905 ), "r: 0, g: 0, b: 1, a: 1", 1, true ).C_String() );
+    text += GameObject( 300, "Frame", 310, 311 );
+    text += RectTransform( 310, 300, 110, "", CRectSpec() );
+    text += Mono( 311, 300, ScriptImage, ImageMembers( BuiltinSprite( 10905 ), "r: 0, g: 0, b: 1, a: 1", 1, false ).C_String() );
+    text += GameObject( 400, "FrameScaled", 410, 411 );
+    text += RectTransform( 410, 400, 110, "", CRectSpec() );
+    text += Mono( 411, 400, ScriptImage, ImageMembers( BuiltinSprite( 10905 ), "r: 0, g: 0, b: 1, a: 1", 1, false, "  m_PixelsPerUnitMultiplier: 2\n" ).C_String() );
+    // a container without a Graphic with a picture below it, and a picture whose Raycast Target is off
+    text += GameObject( 500, "Container", 510 );
+    text += RectTransform( 510, 500, 110, "610", CRectSpec() );
+    text += GameObject( 600, "Inside", 610, 611 );
+    text += RectTransform( 610, 600, 510, "", CRectSpec() );
+    text += Mono( 611, 600, ScriptImage, ImageMembers( "  m_Sprite: {fileID: 0}\n", "r: 1, g: 1, b: 1, a: 1", 0 ).C_String() );
+    text += GameObject( 700, "Ghost", 710, 711 );
+    text += RectTransform( 710, 700, 110, "", CRectSpec() );
+    text += Mono( 711, 700, ScriptImage, ImageMembers( "  m_Sprite: {fileID: 0}\n", "r: 1, g: 1, b: 1, a: 1", 0 ).ReplaceSubstr( "m_RaycastTarget: 1", "m_RaycastTarget: 0" ).C_String() );
+    return MakePrefab( text );
+}
+
 bool
 WriteUiPackage( void )
 {
@@ -401,7 +460,9 @@ WriteUiPackage( void )
     project.AddText( "Assets/UI/Scaled.prefab", GuidScaled, MakeScaledPrefab(), MakeMeta( GuidScaled, "PrefabImporter:\n  userData: \n" ) );
     project.AddText( "Assets/UI/Widgets.prefab", GuidWidgets, MakeWidgetsPrefab(), MakeMeta( GuidWidgets, "PrefabImporter:\n  userData: \n" ) );
     project.AddText( "Assets/UI/Constant.prefab", GuidConstant, MakeConstantPrefab(), MakeMeta( GuidConstant, "PrefabImporter:\n  userData: \n" ) );
+    project.AddText( "Assets/UI/Groups.prefab", GuidGroups, MakeGroupsPrefab(), MakeMeta( GuidGroups, "PrefabImporter:\n  userData: \n" ) );
     project.AddText( "Assets/UI/Plain.prefab", GuidPlain, MakePlainPrefab(), MakeMeta( GuidPlain, "PrefabImporter:\n  userData: \n" ) );
+    project.AddText( "Assets/UI/Frames.prefab", GuidFrames, MakeFramesPrefab(), MakeMeta( GuidFrames, "PrefabImporter:\n  userData: \n" ) );
     return project.WritePackage( WorkDiskPath( PackagePath ) );
 }
 
@@ -603,6 +664,73 @@ PerformUnityCanvasTests( void )
         const CORE::CDataNode* faded = FindWidget( layout->payload, "Faded" );
         ASSERT_TRUE( GetProperty( faded, "Opacity" ) == "0.5" );
         ASSERT_TRUE( GetProperty( faded, "Enabled" ) == "false" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CanvasGroup: a group that does not block raycasts lets the pointer through for everything below it, up to a group that ignores the groups above it" )
+    try
+    {
+        CAssetPackContext context;
+        ASSERT_TRUE( OpenPack( context, "canvasgroups" ) );
+        CUnityImporter importer;
+        ASSERT_TRUE( importer.IndexPack( context ) );
+        CAssetScene groups;
+        CConversionReport report;
+        ASSERT_TRUE( ImportAsset( context, importer, "Assets/UI/Groups.prefab", groups, report ) );
+        const CAssetDataObject* layout = FindLayout( groups );
+        ASSERT_TRUE( GUCEF_NULL != layout );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Locked" ), "InputTransparent" ) == "true" );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Inner" ), "InputTransparent" ) == "true" );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Escape" ), "InputTransparent" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Deep" ), "InputTransparent" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Outside" ), "InputTransparent" ).IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Image: a sliced built-in box without its centre becomes a frame of the border of the sprite, a box with its centre stays a box, and only a Graphic with Raycast Target on is hit by a pointer" )
+    try
+    {
+        CAssetPackContext context;
+        ASSERT_TRUE( OpenPack( context, "canvasframes" ) );
+        CUnityImporter importer;
+        ASSERT_TRUE( importer.IndexPack( context ) );
+        CAssetScene frames;
+        CConversionReport report;
+        ASSERT_TRUE( ImportAsset( context, importer, "Assets/UI/Frames.prefab", frames, report ) );
+        const CAssetDataObject* layout = FindLayout( frames );
+        ASSERT_TRUE( GUCEF_NULL != layout );
+
+        const CORE::CDataNode* solid = FindWidget( layout->payload, "Solid" );
+        ASSERT_TRUE( GUCEF_NULL != solid );
+        ASSERT_TRUE( GetProperty( solid, "BackgroundColour" ) == "0,0,255,255" );
+        ASSERT_TRUE( GetProperty( solid, "BorderColour" ).IsNULLOrEmpty() );
+
+        // the border of the sprite is 10 pixels: the centre is see-through, the colour is the colour of the frame
+        const CORE::CDataNode* frame = FindWidget( layout->payload, "Frame" );
+        ASSERT_TRUE( GUCEF_NULL != frame );
+        ASSERT_TRUE( GetProperty( frame, "BackgroundColour" ) == "0,0,0,0" );
+        ASSERT_TRUE( GetProperty( frame, "BorderColour" ) == "0,0,255,255" );
+        ASSERT_TRUE( GetProperty( frame, "BorderWidth" ) == "10" );
+        ASSERT_TRUE( GetProperty( frame, "CornerRadii" ) == "8" );
+
+        // only a Graphic with Raycast Target on is hit by a pointer: a container without one and a picture with it off let the pointer through
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Container" ), "InputTransparent" ) == "true" );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Ghost" ), "InputTransparent" ) == "true" );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Inside" ), "InputTransparent" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( GetProperty( FindWidget( layout->payload, "Solid" ), "InputTransparent" ).IsNULLOrEmpty() );
+
+        // drawn at twice the pixels per unit the frame is half as wide
+        const CORE::CDataNode* scaled = FindWidget( layout->payload, "FrameScaled" );
+        ASSERT_TRUE( GUCEF_NULL != scaled );
+        ASSERT_TRUE( GetProperty( scaled, "BorderWidth" ) == "5" );
     }
     catch ( ... )
     {

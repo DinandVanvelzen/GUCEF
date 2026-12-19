@@ -51,8 +51,36 @@ namespace UNITY {
 
 namespace {
 
-const Int32 NoTextureBase = -10;        /**< SVal ids at or below this are a texture property without a texture: -10 - the default type */
+const Int32 NoTextureBase = -10;        /**< SVal ids from this down to NoTextureBase - 5 are a texture property without a texture: -10 - the default type */
+const Int32 SamplerBase = -1000;        /**< SVal ids at or below this are a sampler value: SamplerBase - ( wrap + 4 * filter + 16 * anisotropy index ) */
 const UInt32 MaxDepth = 64;
+
+/**
+ *  The texel that a Texture2D property without a texture samples, by the default type of the Shader Graph property: the
+ *  enum Texture2DShaderProperty.DefaultType (White, Black, Grey, NormalMap, LinearGrey, Red) written to the ShaderLab
+ *  default texture strings white, black, grey, bump, linearGrey and red. The ShaderLab manual gives the texels white 1 1 1 1,
+ *  black 0 0 0 1, gray 0.5 0.5 0.5 1, bump 0.5 0.5 1 1 and red 1 0 0 1; the Shader Graph manual (Property Types) describes
+ *  Grey as a mid grey in sRGB and Linear Grey as a mid grey in linear colour space, Normal Map as a flat normal. The result
+ *  is the value of the sampler in a linear colour space project: the sRGB grey is decoded, the normal map is data.
+ */
+bool
+GetDefaultTexel( Int32 defaultType, Float32 rgba[ 4 ] )
+{GUCEF_TRACE;
+
+    static const Float32 texels[ 6 ][ 4 ] =
+    {
+        { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f, 1.0f }, { 0.5f, 0.5f, 0.5f, 1.0f },
+        { 0.5f, 0.5f, 1.0f, 1.0f }, { 0.5f, 0.5f, 0.5f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f }
+    };
+    if ( defaultType < 0 || defaultType > 5 )
+        return false;
+    for ( UInt32 c=0; c<4; ++c )
+        rgba[ c ] = texels[ defaultType ][ c ];
+    if ( 2 == defaultType )
+        for ( UInt32 c=0; c<3; ++c )
+            rgba[ c ] = CUnityMaterialReader::SrgbToLinear( rgba[ c ] );
+    return true;
+}
 
 /** The asset GUID of a serialised texture reference: {"texture":{"fileID":2800000,"guid":"...","type":3}} */
 CORE::CString
@@ -126,6 +154,7 @@ CUnityShaderGraphLowering::STarget::STarget( void )
     , alphaMode( "alpha" )
     , alphaClip( false )
     , twoSided( false )
+    , doubleSidedMode( 0 )
     , normalSpace( 0 )
     , materialType( 0 )
     , affectsNormal( true )
@@ -149,7 +178,10 @@ CUnityShaderGraphLowering::CUnityShaderGraphLowering( const CUnityShaderGraph& g
     , m_textures()
     , m_parameters()
     , m_textureNodes()
+    , m_textureOrigins()
     , m_calls()
+    , m_isVertexStage( false )
+    , m_faceSign()
     , m_depth( 0 )
 {GUCEF_TRACE;
 
@@ -212,6 +244,15 @@ CUnityShaderGraphLowering::GetTextures( void ) const
 {GUCEF_TRACE;
 
     return m_textures;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringMap&
+CUnityShaderGraphLowering::GetTextureOrigins( void ) const
+{GUCEF_TRACE;
+
+    return m_textureOrigins;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -396,6 +437,31 @@ CUnityShaderGraphLowering::EngineUv( const SVal& unityUv )
 /*-------------------------------------------------------------------------*/
 
 CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::TransformNormal( const SVal& normal, bool objectToWorld )
+{GUCEF_TRACE;
+
+    // a normal is transformed by the inverse transpose of the matrix: component k of the world normal is the dot of the object
+    // normal with the world to object image of the axis k, component k of the object normal is the dot of the world normal with
+    // the object to world image of the axis k (TransformObjectToWorldNormal / TransformWorldToObjectNormal of the shader library)
+    SVal parts[ 3 ];
+    for ( UInt32 k=0; k<3; ++k )
+    {
+        Float32 axis[ 3 ] = { 0.0f, 0.0f, 0.0f };
+        axis[ k ] = 1.0f;
+        const SVal unit = ConstN( axis, 3 );
+        CORE::CDataNode attributes;
+        attributes.SetAttribute( "from", objectToWorld ? "world" : "local" );
+        attributes.SetAttribute( "to", objectToWorld ? "local" : "world" );
+        attributes.SetAttribute( "kind", "vector" );
+        const SVal operands[ 2 ] = { normal, Node( "transform", &unit, 1, 3, &attributes ) };
+        parts[ k ] = Node( "dot", operands, 2, 1 );
+    }
+    return Op1( "normalize", Append( parts, 3 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityShaderGraphLowering::SVal
 CUnityShaderGraphLowering::SpaceValue( SFrame& frame, const CORE::CString& what, Int32 space )
 {GUCEF_TRACE;
 
@@ -427,12 +493,12 @@ CUnityShaderGraphLowering::SpaceValue( SFrame& frame, const CORE::CString& what,
             static const Float32 up[ 3 ] = { 0.0f, 0.0f, 1.0f };
             return ConstN( up, 3 );
         }
-        if ( 0 == space )
-        {
-            Unsupported( "a normal in object space (the transform of a normal by the inverse transpose of the object matrix)" );
-            return SVal();
-        }
         vector = Node( "vertexNormalWS", GUCEF_NULL, 0, 3 );
+        // HDRP flips the normal of the fragment on a back face before the graph reads it (ApplyDoubleSidedFlipOrMirror), in the flipped and the mirrored mode
+        if ( IsNormalFlippedOnBackFace() )
+            vector = Op2( "mul", vector, FaceSign() );
+        if ( 0 == space )
+            return TransformNormal( vector, false );
     }
     else
         vector = Node( "cameraVector", GUCEF_NULL, 0, 3 );
@@ -441,12 +507,467 @@ CUnityShaderGraphLowering::SpaceValue( SFrame& frame, const CORE::CString& what,
     attributes.SetAttribute( "from", "world" );
     attributes.SetAttribute( "to", 0 == space ? "local" : ( 1 == space ? "view" : "tangent" ) );
     attributes.SetAttribute( "kind", "vector" );
-    return Node( "transform", &vector, 1, 3, &attributes );
+    const SVal changed = Node( "transform", &vector, 1, 3, &attributes );
+    if ( 3 == space && IsNormalFlippedOnBackFace() )
+    {
+        // the frame of HDRP has the flipped normal on its third row: the tangent space z of a world vector changes sign on a back face
+        const SVal parts[ 3 ] = { Component( changed, 0 ), Component( changed, 1 ), Op2( "mul", Component( changed, 2 ), FaceSign() ) };
+        return Append( parts, 3 );
+    }
+    return changed;
 }
+
+CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::If3( const SVal& a, const SVal& b, const SVal& greater, const SVal& equal, const SVal& less )
+{GUCEF_TRACE;
+
+    CORE::CDataNode attributes;
+    attributes.SetAttribute( "threshold", 0.0f );
+    const SVal operands[ 5 ] = { a, b, greater, equal, less };
+    UInt32 width = greater.width > equal.width ? greater.width : equal.width;
+    width = width > less.width ? width : less.width;
+    return Node( "if", operands, 5, width, &attributes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::SafeNormalize( const SVal& vector )
+{GUCEF_TRACE;
+
+    // SafeNormalize of the shader library: v * rsqrt( max( FLT_MIN, dot( v, v ) ) )
+    const SVal operands[ 2 ] = { vector, vector };
+    const SVal squared = Node( "dot", operands, 2, 1 );
+    return Op2( "mul", vector, Op1( "rsqrt", Op2( "max", Const( 1.17549435e-38f ), squared ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::ChangeFrame( const SVal& value, const char* from, const char* to, bool position )
+{GUCEF_TRACE;
+
+    CORE::CDataNode attributes;
+    attributes.SetAttribute( "from", from );
+    attributes.SetAttribute( "to", to );
+    attributes.SetAttribute( "kind", position ? "position" : "vector" );
+    return Node( "transform", &value, 1, 3, &attributes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::NormalImage( const SVal& normal, bool objectToWorld )
+{GUCEF_TRACE;
+
+    // TransformObjectToWorldNormal / TransformWorldToObjectNormal without the normalisation: the product of the normal with
+    // the matrix of the opposite direction from the left, component k = dot( normal, the opposite matrix applied to the axis k )
+    SVal parts[ 3 ];
+    for ( UInt32 k=0; k<3; ++k )
+    {
+        Float32 axis[ 3 ] = { 0.0f, 0.0f, 0.0f };
+        axis[ k ] = 1.0f;
+        const SVal operands[ 2 ] = { normal, ChangeFrame( ConstN( axis, 3 ), objectToWorld ? "world" : "local", objectToWorld ? "local" : "world", false ) };
+        parts[ k ] = Node( "dot", operands, 2, 1 );
+    }
+    return Append( parts, 3 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityShaderGraphLowering::IsNormalFlippedOnBackFace( void ) const
+{GUCEF_TRACE;
+
+    // doubleSidedConstants of HDRP: flip ( -1, -1, -1 ) and mirror ( 1, 1, -1 ) negate the normal of a back face fragment, none ( 1, 1, 1 ) does not
+    return !m_isVertexStage && m_target.hdrp && m_target.twoSided && ( 2 == m_target.doubleSidedMode || 3 == m_target.doubleSidedMode );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::FaceSign( void )
+{GUCEF_TRACE;
+
+    if ( !m_faceSign.Ok() )
+        m_faceSign = Node( "twoSidedSign", GUCEF_NULL, 0, 1 );
+    return m_faceSign;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::CompensateDoubleSidedNormal( const SVal& normal, bool tangentSpace )
+{GUCEF_TRACE;
+
+    // The runtime of a two sided graph gives a back face the normal  x * T + y * B - z * N  of a tangent space normal output (the normal of the frame flips, the
+    // tangent and the bitangent stay) and the negated normal of a world space output. HDRP makes (GetNormalWS, GetNormalWS_SrcWS of MaterialUtilities.hlsl, after
+    // ApplyDoubleSidedFlipOrMirror has multiplied the normal of the frame by doubleSidedConstants.z on a back face):
+    //   tangent space: x * c.x * T + y * c.x * B + z * c.z * N, with c = ( -1, -1, -1 ) flip, ( 1, 1, -1 ) mirror, ( 1, 1, 1 ) none; the output that gives that on the
+    //   runtime is flip ( x s, y s, z ), mirror ( x, y, z ), none ( x, y, z s ) with s the twoSidedSign;
+    //   world space: with N' = c.z * N on a back face, src' = src + 2 N' max( 0, -dot( N', src ) ) when c.z < 0, then reflect( -src', N' ) for flip; the runtime
+    //   negates the output on a back face, so the output is that result times s.
+    if ( !m_target.hdrp || !m_target.twoSided )
+        return normal;
+    const SVal sign = FaceSign();
+    if ( tangentSpace )
+    {
+        const SVal parts[ 3 ] = { 2 == m_target.doubleSidedMode ? Op2( "mul", Component( normal, 0 ), sign ) : Component( normal, 0 ),
+                                  2 == m_target.doubleSidedMode ? Op2( "mul", Component( normal, 1 ), sign ) : Component( normal, 1 ),
+                                  1 == m_target.doubleSidedMode ? Op2( "mul", Component( normal, 2 ), sign ) : Component( normal, 2 ) };
+        return Append( parts, 3 );
+    }
+    SVal result = normal;
+    if ( IsNormalFlippedOnBackFace() )
+    {
+        // N' = -N on a back face: src' = src - 2 N max( 0, dot( N, src ) ) there, and the flipped mode reflects -src' about N'
+        const SVal n = Op1( "normalize", Node( "vertexNormalWS", GUCEF_NULL, 0, 3 ) );
+        const SVal back = Op1( "oneMinus", Op1( "saturate", sign ) );
+        const SVal dots[ 2 ] = { n, normal };
+        const SVal along = Op2( "max", Node( "dot", dots, 2, 1 ), Const( 0.0f ) );
+        const SVal twoN = Op2( "mul", n, Op2( "mul", Const( 2.0f ), Op2( "mul", along, back ) ) );
+        const SVal mirrored = Op2( "sub", normal, twoN );
+        result = mirrored;
+        if ( 2 == m_target.doubleSidedMode )
+        {
+            const SVal dots1[ 2 ] = { n, mirrored };
+            const SVal reflected = Op2( "add", Op1( "negate", mirrored ), Op2( "mul", n, Op2( "mul", Const( 2.0f ), Node( "dot", dots1, 2, 1 ) ) ) );
+            result = Op3( "lerp", mirrored, reflected, back );
+        }
+    }
+    return Op2( "mul", result, sign );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityShaderGraphLowering::GetTangentFrame( SVal& tangent, SVal& bitangent, SVal& normal )
+{GUCEF_TRACE;
+
+    // the rows of the tangent to world matrix of the Transform node (IN.WorldSpaceTangent, IN.WorldSpaceBiTangent,
+    // IN.WorldSpaceNormal): the images of the axes under the tangent frame of the runtime
+    static const Float32 axes[ 3 ][ 3 ] = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
+    SVal* const rows[ 3 ] = { &tangent, &bitangent, &normal };
+    for ( UInt32 k=0; k<3; ++k )
+    {
+        *rows[ k ] = ChangeFrame( ConstN( axes[ k ], 3 ), "tangent", "world", false );
+        if ( !rows[ k ]->Ok() )
+            return false;
+    }
+    if ( IsNormalFlippedOnBackFace() )
+        normal = Op2( "mul", normal, FaceSign() );          // IN.WorldSpaceNormal of the frame is the flipped normal; the tangent and the bitangent are not changed
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityShaderGraphLowering::ConvertSpace( const SVal& in, Int32 from, Int32 to, Int32 type, bool normalize, Int32 version, SVal& out )
+{GUCEF_TRACE;
+
+    // the Transform node: CoordinateSpace Object 0, View 1, World 2, Tangent 3, AbsoluteWorld 4, Screen 5; ConversionType Position 0,
+    // Direction 1, Normal 2. The function of every pair of spaces is that of SpaceTransformUtil (k_TransformFunctions) with the
+    // adjustments for a node of a version before 2; the matrices are those of SpaceTransforms.hlsl. World is camera relative in
+    // HDRP (the IR frame camera), absolute World is the IR frame world.
+    enum { OBJECT = 0, VIEW = 1, WORLD = 2, TANGENT = 3, ABSOLUTEWORLD = 4, SCREEN = 5 };
+    enum { POSITION = 0, DIRECTION = 1, NORMAL = 2 };
+    if ( from < 0 || from > SCREEN || to < 0 || to > SCREEN || type < 0 || type > NORMAL )
+        return Unsupported( "the node Transform with a space or a conversion type it does not know" );
+    if ( SCREEN == from || SCREEN == to )
+        return Unsupported( "the node Transform from or to the screen space (the IR has no frame for the clip space: it has no projection matrix)" );
+    const char* const worldFrame = m_target.hdrp ? "camera" : "world";
+
+    if ( from == to )
+    {
+        out = ( version > 1 && normalize && POSITION != type ) ? SafeNormalize( in ) : in;
+        return true;
+    }
+    if ( OBJECT == from && ABSOLUTEWORLD == to && POSITION != type )
+        return ConvertSpace( in, OBJECT, WORLD, type, normalize, version, out );        // ObjectToAbsoluteWorld: the same matrices as ObjectToWorld
+    if ( WORLD != from && WORLD != to )
+    {
+        // ViaWorld: from -> world without normalisation, then world -> to
+        Int32 toWorldType = type, toWorldVersion = version;
+        if ( version <= 1 && DIRECTION == type )
+        {
+            if ( ABSOLUTEWORLD == from && ( OBJECT == to || VIEW == to ) && 1 == version )
+                toWorldVersion = 2;
+            else
+            if ( VIEW == from && ( TANGENT == to || ABSOLUTEWORLD == to ) )
+                toWorldType = POSITION;
+            else
+            if ( TANGENT == from && ( OBJECT == to || VIEW == to || ABSOLUTEWORLD == to ) )
+            {
+                toWorldType = NORMAL;
+                toWorldVersion = 2;
+            }
+        }
+        SVal world;
+        return ConvertSpace( in, from, WORLD, toWorldType, false, toWorldVersion, world ) && ConvertSpace( world, WORLD, to, type, normalize, version, out );
+    }
+
+    const bool toWorld = WORLD == to;
+    const Int32 other = toWorld ? from : to;
+    if ( ABSOLUTEWORLD == other )
+    {
+        if ( version <= 1 )
+            type = POSITION;
+        if ( POSITION == type )
+            out = m_target.hdrp ? ChangeFrame( in, toWorld ? "world" : "camera", toWorld ? "camera" : "world", true ) : in;
+        else
+            out = normalize ? SafeNormalize( in ) : in;
+        return out.Ok();
+    }
+    if ( OBJECT == other || VIEW == other )
+    {
+        const char* const frameName = OBJECT == other ? "local" : "view";
+        if ( POSITION == type )
+        {
+            out = toWorld ? ChangeFrame( in, frameName, worldFrame, true ) : ChangeFrame( in, worldFrame, frameName, true );
+            return out.Ok();
+        }
+        if ( DIRECTION == type )
+        {
+            // the node versions before 2 normalised the object directions and left the view directions alone
+            if ( version <= 1 )
+                normalize = OBJECT == other;
+        }
+        if ( NORMAL == type && OBJECT == other )
+            out = NormalImage( in, toWorld );
+        else
+            out = toWorld ? ChangeFrame( in, frameName, worldFrame, false ) : ChangeFrame( in, worldFrame, frameName, false );
+        if ( normalize )
+            out = ( toWorld && OBJECT == other ) ? SafeNormalize( out ) : ( ( NORMAL == type && OBJECT == other ) ? SafeNormalize( out ) : Op1( "normalize", out ) );
+        return out.Ok();
+    }
+
+    // tangent space: the matrix is built from the tangent, bitangent and normal of the surface
+    if ( version <= 1 )
+    {
+        if ( toWorld ? POSITION != type : true )
+            normalize = true;
+        type = NORMAL;
+    }
+    SVal t, b, n;
+    if ( !GetTangentFrame( t, b, n ) )
+        return false;
+    const SVal rows[ 3 ] = { t, b, n };
+    // the columns of the inverse of the matrix, scaled by its determinant
+    const SVal crossTB[ 2 ] = { b, n }, crossNT[ 2 ] = { n, t }, crossTBt[ 2 ] = { t, b };
+    const SVal cols[ 3 ] = { Node( "cross", crossTB, 2, 3 ), Node( "cross", crossNT, 2, 3 ), Node( "cross", crossTBt, 2, 3 ) };
+    const SVal determinantOperands[ 2 ] = { t, cols[ 0 ] };
+    const SVal determinant = Node( "dot", determinantOperands, 2, 1 );
+    const SVal sign = If3( determinant, Const( 0.0f ), Const( 1.0f ), Const( 1.0f ), Const( -1.0f ) );
+    CORE::CDataNode worldAttributes;
+    worldAttributes.SetAttribute( "kind", m_target.hdrp ? "cameraRelative" : "absolute" );
+    if ( toWorld )
+    {
+        SVal sum;
+        if ( NORMAL == type )
+        {
+            // mul( v, TBN ) = v.x * T + v.y * B + v.z * N
+            for ( UInt32 k=0; k<3; ++k )
+            {
+                const SVal term = Op2( "mul", Component( in, k ), rows[ k ] );
+                sum = 0 == k ? term : Op2( "add", sum, term );
+            }
+            out = normalize ? SafeNormalize( sum ) : sum;
+            return out.Ok();
+        }
+        // TransformTangentToWorldDir: the exact inverse of the world to tangent direction transform
+        for ( UInt32 k=0; k<3; ++k )
+        {
+            const SVal term = Op2( "mul", Component( in, k ), cols[ k ] );
+            sum = 0 == k ? term : Op2( "add", sum, term );
+        }
+        if ( DIRECTION == type && normalize )
+            out = SafeNormalize( Op2( "mul", sum, sign ) );
+        else
+            out = Op2( "div", sum, determinant );
+        if ( POSITION == type )
+            out = Op2( "add", out, Node( "worldPosition", GUCEF_NULL, 0, 3, &worldAttributes ) );
+        return out.Ok();
+    }
+
+    SVal source = in;
+    if ( POSITION == type )
+        source = Op2( "sub", in, Node( "worldPosition", GUCEF_NULL, 0, 3, &worldAttributes ) );
+    SVal parts[ 3 ];
+    for ( UInt32 k=0; k<3; ++k )
+    {
+        const SVal operands[ 2 ] = { NORMAL == type ? cols[ k ] : rows[ k ], source };
+        parts[ k ] = Node( "dot", operands, 2, 1 );
+    }
+    out = Append( parts, 3 );
+    if ( NORMAL == type )
+        out = normalize ? SafeNormalize( Op2( "mul", out, sign ) ) : Op2( "div", out, determinant );
+    else
+    if ( normalize && DIRECTION == type )
+        out = SafeNormalize( out );
+    return out.Ok();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityShaderGraphLowering::LowerTransform( SFrame& frame, const CORE::CString& nodeId, const CORE::CDataNode& node, SVal& out )
+{GUCEF_TRACE;
+
+    // the node Transform of Shader Graph: slot In (float3), conversion (members from and to), type (m_ConversionType) and the
+    // normalise flag (m_Normalize, set when the file does not have it); the node version (m_SGVersion) selects the older rules
+    SVal in;
+    if ( !GetFixed( frame, nodeId, node, "In", 3, in ) )
+        return false;
+    const CORE::CDataNode* conversion = node.FindChild( "m_Conversion" );
+    if ( GUCEF_NULL == conversion )
+        return Unsupported( "the node Transform without a conversion" );
+    const Int32 from = conversion->GetAttributeValueOrChildValueByName( "from" ).AsInt32( 0 );
+    const Int32 to = conversion->GetAttributeValueOrChildValueByName( "to" ).AsInt32( 2 );
+    const Int32 type = node.GetAttributeValueOrChildValueByName( "m_ConversionType" ).AsInt32( 0 );
+    const bool normalize = node.GetAttributeValueOrChildValueByName( "m_Normalize" ).AsBool( true );
+    const Int32 version = node.GetAttributeValueOrChildValueByName( "m_SGVersion" ).AsInt32( 0 );
+    return ConvertSpace( in, from, to, type, normalize, version, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityShaderGraphLowering::LowerHue( SFrame& frame, const CORE::CString& nodeId, const CORE::CDataNode& node, SVal& out )
+{GUCEF_TRACE;
+
+    // the node Hue of Shader Graph (Unity_Hue_Degrees, Unity_Hue_Normalized): RGB to HSV with the epsilon 1e-4 of the node, the
+    // offset added to the hue (degrees / 360 or normalised), one correction of the hue into 0..1, HSV back to RGB
+    SVal colour, offset;
+    if ( !GetFixed( frame, nodeId, node, "In", 3, colour ) || !GetFixed( frame, nodeId, node, "Offset", 1, offset ) )
+        return false;
+    const Int32 mode = node.GetAttributeValueOrChildValueByName( "m_HueMode" ).AsInt32( 0 );
+    if ( mode < 0 || mode > 1 )
+        return Unsupported( "the node Hue with a range it does not know" );
+    const SVal r = Component( colour, 0 ), g = Component( colour, 1 ), b = Component( colour, 2 );
+    const Float32 third = 1.0f / 3.0f, twoThirds = 2.0f / 3.0f;
+    const SVal gb = Op2( "step", b, g );
+    const SVal px = Op3( "lerp", b, g, gb ), py = Op3( "lerp", g, b, gb );
+    const SVal pz = Op3( "lerp", Const( -1.0f ), Const( 0.0f ), gb ), pw = Op3( "lerp", Const( twoThirds ), Const( -third ), gb );
+    const SVal rp = Op2( "step", px, r );
+    const SVal qx = Op3( "lerp", px, r, rp ), qy = py, qz = Op3( "lerp", pw, pz, rp ), qw = Op3( "lerp", r, px, rp );
+    const SVal d = Op2( "sub", qx, Op2( "min", qw, qy ) );
+    const SVal e = Const( 1.0e-4f );
+    const SVal value = If3( d, Const( 0.0f ), Op2( "add", qx, e ), qx, Op2( "add", qx, e ) );
+    const SVal saturation = Op2( "div", d, Op2( "add", qx, e ) );
+    const SVal rawHue = Op1( "abs", Op2( "add", qz, Op2( "div", Op2( "sub", qw, qy ), Op2( "add", Op2( "mul", Const( 6.0f ), d ), e ) ) ) );
+    const SVal hue = Op2( "add", rawHue, 0 == mode ? Op2( "div", offset, Const( 360.0f ) ) : offset );
+    const SVal wrapped = If3( hue, Const( 0.0f ), If3( hue, Const( 1.0f ), Op2( "sub", hue, Const( 1.0f ) ), hue, hue ), hue, Op2( "add", hue, Const( 1.0f ) ) );
+    const Float32 k2[ 3 ] = { 1.0f, twoThirds, third };
+    SVal parts[ 3 ];
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        const SVal p2 = Op1( "abs", Op2( "sub", Op2( "mul", Op1( "frac", Op2( "add", wrapped, Const( k2[ c ] ) ) ), Const( 6.0f ) ), Const( 3.0f ) ) );
+        const SVal mixed = Op3( "lerp", Const( 1.0f ), Op1( "saturate", Op2( "sub", p2, Const( 1.0f ) ) ), saturation );
+        parts[ c ] = Op2( "mul", value, mixed );
+    }
+    out = Append( parts, 3 );
+    return out.Ok();
+}
+
+/*-------------------------------------------------------------------------*/
 
 /*-------------------------------------------------------------------------//
 //      Objects, slots and edges                                           //
 //-------------------------------------------------------------------------*/
+
+CUnityShaderGraphLowering::SVal
+CUnityShaderGraphLowering::SamplerValue( Int32 wrap, Int32 filter, Int32 anisotropyIndex )
+{GUCEF_TRACE;
+
+    return SVal( SamplerBase - ( wrap + 4 * filter + 16 * anisotropyIndex ), 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityShaderGraphLowering::DecodeSampler( const SVal& value, Int32& wrap, Int32& filter, Int32& anisotropyIndex )
+{GUCEF_TRACE;
+
+    if ( value.id > SamplerBase )
+        return false;
+    const Int32 code = SamplerBase - value.id;
+    wrap = code % 4;
+    filter = ( code / 4 ) % 4;
+    anisotropyIndex = code / 16;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityShaderGraphLowering::BindSampler( SFrame& frame, const CORE::CString& nodeId, const CORE::CDataNode& node, SVal& texture )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* slot = FindSlot( frame, node, "Sampler", true );
+    if ( GUCEF_NULL == slot )
+        return true;
+    TEdgeMap::const_iterator edge = frame.edges.find( nodeId + "|" + CORE::ToString( slot->GetAttributeValueOrChildValueByName( "m_Id" ).AsInt32( 0 ) ) );
+    if ( edge == frame.edges.end() )
+        return true;                // the sampler of the texture itself
+
+    // the sampler value: a Sampler State node, a sampler property of the graph, or the sampler input of a sub graph (reroute points are followed by the lowering of the node)
+    SVal sampler;
+    if ( !OutputOf( frame, (*edge).second.node, (*edge).second.slot, sampler ) )
+        return false;
+    Int32 wrap = 0, filter = 0, anisoIndex = 0;
+    if ( !DecodeSampler( sampler, wrap, filter, anisoIndex ) )
+        return Unsupported( "a sampler that does not come from a Sampler State node" );
+    if ( texture.id <= NoTextureBase )
+        return true;                // a constant colour has no sampler
+    if ( texture.id < 0 || (size_t) texture.id >= m_graph->nodes.size() || "textureObject" != m_graph->nodes[ (size_t) texture.id ].op )
+        return Unsupported( "a sampler on a texture that is not a texture of the graph" );
+
+    // the filter (0 Linear, 1 Point, 2 Trilinear), the wrap mode of both axes (0 Repeat, 1 Clamp, 2 Mirror, 3 MirrorOnce) and the anisotropy (0 none,
+    // 1 to 4: x2, x4, x8, x16: the order of the options of TextureSamplerState)
+    if ( anisoIndex < 0 || anisoIndex > 4 )
+        return Unsupported( "a Sampler State node with an anisotropy that is not none, x2, x4, x8 or x16" );
+    if ( 0 != anisoIndex && 1 == filter )
+        return Unsupported( "a Sampler State node with a point filter and anisotropic filtering" );
+    const Int32 anisotropy = 0 == anisoIndex ? 0 : ( 1 << anisoIndex );
+    if ( 3 == wrap )
+        return Unsupported( "a Sampler State node with the wrap mode MirrorOnce (the IR has wrap, clamp and mirror)" );
+    if ( wrap < 0 || wrap > 3 || filter < 0 || filter > 2 )
+        return Unsupported( "a Sampler State node with a filter or wrap mode that is not known" );
+    static const char* const wraps[ 3 ] = { "wrap", "clamp", "mirror" };
+    static const char* const filters[ 3 ] = { "linear", "point", "trilinear" };
+
+    const CORE::CString original = m_graph->nodes[ (size_t) texture.id ].attributes.GetAttributeValueOrChildValueByName( "texture" ).AsString();
+    const CORE::CString variant = original + "#" + wraps[ wrap ] + "_" + filters[ filter ] + ( 0 != anisotropy ? "_aniso" + CORE::Int32ToString( anisotropy ) : CORE::CString::Empty );
+    GUCEF::map< CORE::CString, SVal >::const_iterator known = m_textureNodes.find( variant );
+    if ( known != m_textureNodes.end() )
+    {
+        texture = (*known).second;
+        return true;
+    }
+    bool srgb = true;
+    for ( const CORE::CDataNode* entry = m_graph->textures.GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        if ( entry->GetAttributeValueOrChildValueByName( "name" ).AsString() == original )
+            srgb = entry->GetAttributeValueOrChildValueByName( "srgb" ).AsBool( true );
+    m_graph->AddTexture( variant, "2d", srgb );
+    CORE::CDataNode* entry = m_graph->textures.GetLastChild();
+    CORE::CString::StringVector modes;
+    modes.push_back( wraps[ wrap ] );
+    modes.push_back( wraps[ wrap ] );
+    entry->SetValuesOfChildByName( "address", modes );
+    entry->SetAttribute( "filter", filters[ filter ] );
+    if ( 0 != anisotropy )
+        entry->SetAttribute( "anisotropy", anisotropy );
+    CORE::CString::StringMap::const_iterator guid = m_textures.find( original );
+    if ( guid != m_textures.end() )
+        m_textures[ variant ] = (*guid).second;
+    CORE::CString::StringMap::const_iterator origin = m_textureOrigins.find( original );
+    m_textureOrigins[ variant ] = origin != m_textureOrigins.end() ? (*origin).second : original;
+    texture = SVal( m_graph->AddTextureNode( variant ), 1 );
+    m_textureNodes[ variant ] = texture;
+    return texture.Ok();
+}
+
+/*-------------------------------------------------------------------------*/
 
 bool
 CUnityShaderGraphLowering::BuildEdges( SFrame& frame ) const
@@ -611,6 +1132,12 @@ CUnityShaderGraphLowering::GetInput( SFrame& frame, const CORE::CString& nodeId,
         return in.value.Ok() || in.value.id <= NoTextureBase;
     }
     const CORE::CString type = CUnityShaderGraph::GetTypeName( *slot );
+    if ( "SamplerStateMaterialSlot" == type )
+    {
+        // an input of a node without a connection has the sampler state Linear Repeat (SamplerStateMaterialSlot.GetDefaultValue: "SamplerState_Linear_Repeat")
+        in.value = SamplerValue( 0, 0, 0 );
+        return true;
+    }
     if ( !known )
         return Unsupported( "the input slot type " + type + " of " + CUnityShaderGraph::GetTypeName( node ) + " (" + CORE::CString( name ) + ") without a connection" );
     if ( !dynamic )
@@ -730,6 +1257,15 @@ CUnityShaderGraphLowering::LowerProperty( SFrame& frame, const CORE::CDataNode& 
         return Unsupported( "a property without a reference name" );
     const bool exposed = property.GetAttributeValueOrChildValueByName( "m_GeneratePropertyBlock" ).AsBool( true );
 
+    if ( "SamplerStateShaderProperty" == type )
+    {
+        // TextureSamplerState: m_filter (0 Linear, 1 Point, 2 Trilinear), m_wrap (0 Repeat, 1 Clamp, 2 Mirror, 3 MirrorOnce), m_anisotropic (0 None, 1 .. 4 x2 .. x16), each 0 when the file has no member
+        const CORE::CDataNode* state = property.FindChild( "m_Value" );
+        const CORE::CDataNode& holder = GUCEF_NULL != state ? *state : property;
+        out = SamplerValue( holder.GetAttributeValueOrChildValueByName( "m_wrap" ).AsInt32( 0 ), holder.GetAttributeValueOrChildValueByName( "m_filter" ).AsInt32( 0 ),
+                            holder.GetAttributeValueOrChildValueByName( "m_anisotropic" ).AsInt32( 0 ) );
+        return true;
+    }
     if ( "Texture2DShaderProperty" == type )
     {
         GUCEF::map< CORE::CString, SVal >::const_iterator known = m_textureNodes.find( reference );
@@ -744,8 +1280,9 @@ CUnityShaderGraphLowering::LowerProperty( SFrame& frame, const CORE::CDataNode& 
         bool srgb = true;
         if ( !m_context.HasTexture( reference, IsZeroGuid( guid ) ? CORE::CString::Empty : guid, srgb ) )
         {
-            if ( 0 != defaultType && 1 != defaultType )
-                return Unsupported( "the texture property " + reference + " without a texture and with the default texture grey or bump" );
+            Float32 texel[ 4 ];
+            if ( !GetDefaultTexel( defaultType, texel ) )
+                return Unsupported( "the texture property " + reference + " without a texture and with a default texture type that Shader Graph does not have (" + CORE::Int32ToString( defaultType ) + ")" );
             out = SVal( NoTextureBase - defaultType, 1 );
         }
         else
@@ -1352,13 +1889,77 @@ CUnityShaderGraphLowering::LowerSceneInput( SFrame& frame, const CORE::CString& 
         if ( "Time" == output )
             out = time;
         else
-        if ( "SineTime" == output )
+        // the output names of the file are those of the node: "Sine Time" and "Cosine Time"
+        if ( "Sine Time" == output || "SineTime" == output )
             out = Op1( "sin", time );
         else
-        if ( "CosineTime" == output )
+        if ( "Cosine Time" == output || "CosineTime" == output )
             out = Op1( "cos", time );
         else
-            return Unsupported( "the output " + output + " of the node Time" );
+        if ( "Delta Time" == output || "DeltaTime" == output )
+        {
+            // unity_DeltaTime.x: Time.deltaTime, the game seconds of the last frame
+            CORE::CDataNode deltaAttributes;
+            deltaAttributes.SetAttribute( "kind", "delta" );
+            out = Node( "time", GUCEF_NULL, 0, 1, &deltaAttributes );
+        }
+        else
+            return Unsupported( "the output " + output + " of the node Time" + ( "Smooth Delta" == output || "SmoothDelta" == output ?
+                                " (unity_DeltaTime.z is Time.smoothDeltaTime: Unity does not publish how it smooths the frame durations)" : "" ) );
+        return out.Ok();
+    }
+    if ( "ScreenPosition" == type )
+    {
+        // m_ScreenSpaceType (ScreenSpaceType.cs): Default 0 NDCPosition.xy, Raw 1 IN.ScreenPosition, Center 2 NDCPosition.xy * 2 - 1, Tiled 3 frac( ( ndc.x * 2 - 1 ) * width / height, ndc.y * 2 - 1 ),
+        // Pixel 4 PixelPosition.xy, Clip 5 positionCS.xy; the z and w of the result are 0
+        const Int32 spaceType = node.GetAttributeValueOrChildValueByName( "m_ScreenSpaceType" ).AsInt32( 0 );
+        if ( 1 == spaceType || 5 == spaceType || spaceType < 0 || spaceType > 5 )
+            return Unsupported( CORE::CString( "the mode " ) + ( 1 == spaceType ? "Raw" : ( 5 == spaceType ? "Clip" : "of the node ScreenPosition" ) ) + " of the node ScreenPosition (the clip space position with the w of the fragment: the IR has no projection)" );
+        CORE::CDataNode screenAttributes;
+        screenAttributes.SetAttribute( "kind", 4 == spaceType ? "pixel" : "viewport" );
+        SVal xy = Node( "screenPosition", GUCEF_NULL, 0, 2, &screenAttributes );
+        if ( 2 == spaceType )
+            xy = Op2( "sub", Op2( "mul", xy, Const( 2.0f ) ), Const( 1.0f ) );
+        else
+        if ( 3 == spaceType )
+        {
+            const SVal size = Node( "viewSize", GUCEF_NULL, 0, 2 );
+            const SVal centred = Op2( "sub", Op2( "mul", xy, Const( 2.0f ) ), Const( 1.0f ) );
+            const SVal parts[ 2 ] = { Op2( "div", Op2( "mul", Component( centred, 0 ), Component( size, 0 ) ), Component( size, 1 ) ), Component( centred, 1 ) };
+            xy = Op1( "frac", Append( parts, 2 ) );
+        }
+        const SVal parts[ 3 ] = { xy, Const( 0.0f ), Const( 0.0f ) };
+        out = Append( parts, 3 );
+        return out.Ok();
+    }
+    if ( "Dither" == type )
+    {
+        // Unity_Dither: uv = ScreenPosition.xy * _ScreenParams.xy; Out = In - DITHER_THRESHOLDS[ ( uint( uv.x ) % 4 ) * 4 + uint( uv.y ) % 4 ]; an unconnected
+        // ScreenPosition is the default binding NDCPosition: the centre of the pixel
+        SIn in;
+        if ( !GetInput( frame, nodeId, node, "In", in ) )
+            return false;
+        UInt32 width = 1;
+        if ( !MakeDynamic( &in, 1, width ) )
+            return false;
+        SVal pixel;
+        const CORE::CDataNode* positionSlot = FindSlot( frame, node, "ScreenPosition", true );
+        TEdgeMap::const_iterator edge = GUCEF_NULL != positionSlot ? frame.edges.find( nodeId + "|" + CORE::ToString( positionSlot->GetAttributeValueOrChildValueByName( "m_Id" ).AsInt32( 0 ) ) ) : frame.edges.end();
+        if ( edge == frame.edges.end() )
+        {
+            CORE::CDataNode pixelAttributes;
+            pixelAttributes.SetAttribute( "kind", "pixel" );
+            pixel = Node( "screenPosition", GUCEF_NULL, 0, 2, &pixelAttributes );
+        }
+        else
+        {
+            SVal position;
+            if ( !OutputOf( frame, (*edge).second.node, (*edge).second.slot, position ) )
+                return false;
+            pixel = Op2( "mul", Swz( Fit( position, 2 ), "xy" ), Node( "viewSize", GUCEF_NULL, 0, 2 ) );
+        }
+        const SVal operands[ 2 ] = { in.value, pixel };
+        out = Node( "dither", operands, 2, width );
         return out.Ok();
     }
     if ( "Position" == type || "NormalVector" == type || "ViewDirection" == type )
@@ -1381,7 +1982,36 @@ CUnityShaderGraphLowering::LowerSceneInput( SFrame& frame, const CORE::CString& 
         out = Op2( "pow", Op1( "oneMinus", Op1( "saturate", facing ) ), power );
         return out.Ok();
     }
-    static const char* const refused[] = { "ScreenPosition", "SceneColor", "SceneDepth", "Dither", "Camera", "Fog", "ReflectionProbe", "BakedGI", "ScreenBlend", GUCEF_NULL };
+    if ( "SceneDepth" == type || "SceneColor" == type )
+    {
+        // SceneDepthNode.cs: m_DepthSamplingMode Linear01 0 (eye depth / far plane), Raw 1 (the value of the depth buffer, platform dependent), Eye 2 (the
+        // distance along the view axis in world units); SceneColorNode.cs: the opaque scene colour (_CameraOpaqueTexture, HDRP: without the exposure). The
+        // input UV of both is a screen position, normalised, the origin at the lower left: the unconnected UV binds ScreenPosition, the pixel itself
+        const bool isDepth = "SceneDepth" == type;
+        if ( isDepth )
+        {
+            const Int32 mode = node.GetAttributeValueOrChildValueByName( "m_DepthSamplingMode" ).AsInt32( 0 );
+            if ( 2 != mode )
+                return Unsupported( CORE::CString( "the mode " ) + ( 1 == mode ? "Raw" : ( 0 == mode ? "Linear01" : "of the node SceneDepth" ) ) + " of the node SceneDepth (" +
+                                    ( 1 == mode ? "the depth buffer value depends on the platform: reversed or not, and on the clip planes of the camera" :
+                                      "the eye depth over the far clip plane of the camera, which the material graph state of the runtime does not have" ) + "; the mode Eye is lowered)" );
+        }
+        SVal operands[ 1 ];
+        UInt32 count = 0;
+        const CORE::CDataNode* uvSlot = FindSlot( frame, node, "UV", true );
+        TEdgeMap::const_iterator edge = GUCEF_NULL != uvSlot ? frame.edges.find( nodeId + "|" + CORE::ToString( uvSlot->GetAttributeValueOrChildValueByName( "m_Id" ).AsInt32( 0 ) ) ) : frame.edges.end();
+        if ( edge != frame.edges.end() )
+        {
+            SVal position;
+            if ( !OutputOf( frame, (*edge).second.node, (*edge).second.slot, position ) )
+                return false;
+            operands[ 0 ] = Swz( Fit( position, 2 ), "xy" );
+            count = 1;
+        }
+        out = Node( isDepth ? "sceneDepth" : "sceneColor", operands, count, isDepth ? 1 : 3 );
+        return out.Ok();
+    }
+    static const char* const refused[] = { "Camera", "Fog", "ReflectionProbe", "BakedGI", "ScreenBlend", GUCEF_NULL };
     for ( const char* const* r = refused; GUCEF_NULL != *r; ++r )
         if ( type == *r )
             return Unsupported( "the node " + type + " (the material graph state of the runtime does not have its input)" );
@@ -1471,9 +2101,16 @@ CUnityShaderGraphLowering::LowerColour( SFrame& frame, const CORE::CString& node
         out = Op1( "normalize", Append( parts, 2 ) );
         return out.Ok();
     }
-    static const char* const refused[] = { "Hue", "ChannelMixer", "WhiteBalance", "ReplaceColor", "InvertColors", "Transform", "ParallaxOcclusionMapping", "ParallaxMapping", "CustomFunction",
+    if ( "Hue" == type )
+        return LowerHue( frame, nodeId, node, out );
+    if ( "Transform" == type )
+        return LowerTransform( frame, nodeId, node, out );
+    static const char* const refused[] = { "ChannelMixer", "WhiteBalance", "ReplaceColor", "InvertColors", "ParallaxOcclusionMapping", "ParallaxMapping", "CustomFunction",
                                            "Flipbook", "Twirl", "Spherize", "PolarCoordinates", "RadialShear", "Ellipse", "Rectangle", "Polygon", "Checkerboard", "NormalFromTexture",
-                                           "NormalReconstructZ", "NormalFromHeight", "NormalUnpack", "SampleTexture2DLOD", "SampleTexture2DArray", "SampleTexture3D", "SampleCubemap", "Round", "Truncate", "SamplerState", GUCEF_NULL };
+                                           "NormalReconstructZ", "NormalFromHeight", "NormalUnpack", "SampleTexture2DLOD", "SampleTexture2DArray", "SampleTexture3D", "SampleCubemap", "Round", "Truncate", GUCEF_NULL };
+    if ( "CustomFunction" == type )
+        return Unsupported( "the node CustomFunction (its body is HLSL source, from a string or a file: the runtime shades in GLSL and has no HLSL front end, so the code is not translated; "
+                            "a faithful translation needs the types, intrinsics and semantics of HLSL, which are not approximated)" );
     for ( const char* const* r = refused; GUCEF_NULL != *r; ++r )
         if ( type == *r )
             return Unsupported( "the node " + type + " (its result is not reproduced by the IR)" );
@@ -1488,6 +2125,15 @@ CUnityShaderGraphLowering::LowerTexture( SFrame& frame, const CORE::CString& nod
 {GUCEF_TRACE;
 
     handled = true;
+    if ( "SamplerState" == type )
+    {
+        // the members of the node: the filter, the wrap mode of both axes and the anisotropy (the options of TextureSamplerState)
+        if ( node.IsAttribute( "m_wrapU" ) || GUCEF_NULL != node.FindChild( "m_wrapU" ) || node.IsAttribute( "m_wrapV" ) || GUCEF_NULL != node.FindChild( "m_wrapV" ) )
+            return Unsupported( "a Sampler State node with a wrap mode per axis (its members are not verified)" );
+        out = SamplerValue( node.GetAttributeValueOrChildValueByName( "m_wrap" ).AsInt32( 0 ), node.GetAttributeValueOrChildValueByName( "m_filter" ).AsInt32( 0 ),
+                            node.GetAttributeValueOrChildValueByName( "m_aniso" ).AsInt32( 0 ) );
+        return true;
+    }
     if ( "Texture2DAsset" == type )
     {
         const CORE::CString reference = "TextureAsset_" + nodeId;
@@ -1510,22 +2156,19 @@ CUnityShaderGraphLowering::LowerTexture( SFrame& frame, const CORE::CString& nod
     }
     if ( "SampleTexture2D" == type )
     {
-        // a sampler state node would change the wrap mode and the filter of the texture
-        const CORE::CDataNode* samplerSlot = FindSlot( frame, node, "Sampler", true );
-        if ( GUCEF_NULL != samplerSlot && frame.edges.find( nodeId + "|" + CORE::ToString( samplerSlot->GetAttributeValueOrChildValueByName( "m_Id" ).AsInt32( 0 ) ) ) != frame.edges.end() )
-            return Unsupported( "the node SampleTexture2D with a sampler state node (the wrap mode and the filter of the sampler state)" );
         if ( 0 != node.GetAttributeValueOrChildValueByName( "m_NormalMapSpace" ).AsInt32( 0 ) && 1 == node.GetAttributeValueOrChildValueByName( "m_TextureType" ).AsInt32( 0 ) )
             return Unsupported( "the node SampleTexture2D with the texture type Normal in object space" );
         SIn texture;
         SVal uv;
-        if ( !GetInput( frame, nodeId, node, "Texture", texture ) || !GetFixed( frame, nodeId, node, "UV", 2, uv ) )
+        if ( !GetInput( frame, nodeId, node, "Texture", texture ) || !GetFixed( frame, nodeId, node, "UV", 2, uv ) || !BindSampler( frame, nodeId, node, texture.value ) )
             return false;
         SVal rgba;
         if ( texture.value.id <= NoTextureBase )
         {
-            const Float32 white[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
-            const Float32 black[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
-            rgba = ConstN( NoTextureBase - texture.value.id == 1 ? black : white, 4 );
+            Float32 texel[ 4 ];
+            if ( !GetDefaultTexel( NoTextureBase - texture.value.id, texel ) )
+                return Unsupported( "a texture property with a default texture type that Shader Graph does not have" );
+            rgba = ConstN( texel, 4 );
         }
         else
         {
@@ -1553,16 +2196,62 @@ CUnityShaderGraphLowering::LowerTexture( SFrame& frame, const CORE::CString& nod
         else return Unsupported( "the output " + output + " of the node SampleTexture2D" );
         return out.Ok();
     }
+    if ( "Triplanar" == type )
+    {
+        // the generated code of the node: uvw = Position * Tile, weights = pow( abs( Normal ), Blend ) / ( x + y + z ), the texture is sampled
+        // with uvw.zy, uvw.xz and uvw.xy and the three samples are summed with the weights
+        if ( 0 != node.GetAttributeValueOrChildValueByName( "m_TextureType" ).AsInt32( 0 ) )
+            return Unsupported( "the node Triplanar with the texture type Normal (the unpacking and the output space of its normals are not verified)" );
+        if ( "Out" != output )
+            return Unsupported( "the output " + output + " of the node Triplanar" );
+        SIn texture;
+        SVal position, normal, tile, blend;
+        if ( !GetInput( frame, nodeId, node, "Texture", texture ) || !GetFixed( frame, nodeId, node, "Position", 3, position ) || !GetFixed( frame, nodeId, node, "Normal", 3, normal ) ||
+             !GetFixed( frame, nodeId, node, "Tile", 1, tile ) || !GetFixed( frame, nodeId, node, "Blend", 1, blend ) || !BindSampler( frame, nodeId, node, texture.value ) )
+            return false;
+        const SVal uvw = Op2( "mul", position, tile );
+        SVal weights = Op2( "pow", Op1( "abs", normal ), blend );
+        weights = Op2( "div", weights, Op2( "add", Op2( "add", Swz( weights, "x" ), Swz( weights, "y" ) ), Swz( weights, "z" ) ) );
+        static const char* const masks[ 3 ] = { "zy", "xz", "xy" };
+        static const char* const axes[ 3 ] = { "x", "y", "z" };
+        SVal sum;
+        for ( UInt32 a=0; a<3; ++a )
+        {
+            SVal sample;
+            if ( texture.value.id <= NoTextureBase )
+            {
+                Float32 texel[ 4 ];
+                if ( !GetDefaultTexel( NoTextureBase - texture.value.id, texel ) )
+                    return Unsupported( "a texture property with a default texture type that Shader Graph does not have" );
+                sample = ConstN( texel, 4 );
+            }
+            else
+            {
+                const SVal operands[ 2 ] = { texture.value, EngineUv( Swz( uvw, masks[ a ] ) ) };
+                sample = Node( "sample2d", operands, 2, 4 );
+            }
+            const SVal term = Op2( "mul", sample, Swz( weights, axes[ a ] ) );
+            sum = 0 == a ? term : Op2( "add", sum, term );
+        }
+        out = sum;
+        return out.Ok();
+    }
     if ( "GradientNoise" == type || "Noise" == type )
     {
-        // the file of a graph of before the hash type has no m_HashType and is the sine hash; the IR has the sine hash only (HashType: 0 Deterministic, 1 LegacySine)
-        if ( ( node.IsAttribute( "m_HashType" ) || GUCEF_NULL != node.FindChild( "m_HashType" ) ) && 1 != node.GetAttributeValueOrChildValueByName( "m_HashType" ).AsInt32( 1 ) )
-            return Unsupported( "the node " + type + " with the deterministic hash (the IR has the legacy sine hash)" );
+        // the hash type of the node (HashType: 0 Deterministic, the integer hash; 1 LegacyMod for the Gradient Noise and LegacySine for the Simple Noise):
+        // a node of the version 0 has no m_HashType and is the legacy hash, a node of a later version without the member has the default, Deterministic
+        const bool hasHash = node.IsAttribute( "m_HashType" ) || GUCEF_NULL != node.FindChild( "m_HashType" );
+        const Int32 hash = hasHash ? node.GetAttributeValueOrChildValueByName( "m_HashType" ).AsInt32( 0 ) : ( node.GetAttributeValueOrChildValueByName( "m_SGVersion" ).AsInt32( 0 ) < 1 ? 1 : 0 );
+        if ( 0 != hash && 1 != hash )
+            return Unsupported( "the node " + type + " with a hash type it does not know" );
         SVal uv, scale;
         if ( !GetFixed( frame, nodeId, node, "UV", 2, uv ) || !GetFixed( frame, nodeId, node, "Scale", 1, scale ) )
             return false;
+        CORE::CDataNode attributes;
+        if ( 0 == hash )
+            attributes.SetAttribute( "hash", "deterministic" );
         const SVal operands[ 2 ] = { uv, scale };
-        out = Node( "GradientNoise" == type ? "unityGradientNoise" : "unitySimpleNoise", operands, 2, 1 );     // the node "Noise" is the Simple Noise
+        out = Node( "GradientNoise" == type ? "unityGradientNoise" : "unitySimpleNoise", operands, 2, 1, &attributes );     // the node "Noise" is the Simple Noise
         return out.Ok();
     }
     if ( "Voronoi" == type )
@@ -1698,12 +2387,14 @@ CUnityShaderGraphLowering::ReadOneTarget( const CORE::CDataNode& target, STarget
             result.alphaMode = "alpha";
             if ( 0 != mode && result.transparent )
                 problems.push_back( "the blend mode of the HDRP target other than alpha" );
-            // the double sided mode of the SystemData: 0 disabled, 1 enabled, 2 flipped normals, 3 mirrored normals; the runtime flips the normal of a back face of a two sided surface
+            // the double sided mode of the SystemData (DoubleSidedMode): 0 disabled, 1 enabled (the normal is not changed), 2 flipped normals, 3 mirrored normals;
+            // the back face of an enabled mode is drawn and the runtime makes the normal of the mode of HDRP (ApplyDoubleSidedFlipOrMirror, see LowerMasterStack)
             holder = FindMemberHolder( holders, holderCount, "m_DoubleSidedMode" );
             const Int32 sided = GUCEF_NULL != holder ? holder->GetAttributeValueOrChildValueByName( "m_DoubleSidedMode" ).AsInt32( 0 ) : 0;
-            result.twoSided = 2 == sided;
-            if ( 1 == sided || sided > 2 )
-                problems.push_back( "the double sided mode of the HDRP target other than disabled and flipped normals" );
+            result.doubleSidedMode = sided;
+            result.twoSided = sided >= 1;
+            if ( sided < 0 || sided > 3 )
+                problems.push_back( "a double sided mode of the HDRP target that the target does not have" );
             // the cull mode (0 off, 1 front, 2 back) of the surface type; only back face culling is the surface of the stack
             holder = FindMemberHolder( holders, holderCount, result.transparent ? "m_TransparentCullMode" : "m_OpaqueCullMode" );
             if ( GUCEF_NULL != holder && 2 != holder->GetAttributeValueOrChildValueByName( result.transparent ? "m_TransparentCullMode" : "m_OpaqueCullMode" ).AsInt32( 2 ) )
@@ -1908,9 +2599,12 @@ CUnityShaderGraphLowering::LowerMasterStack( MATERIAL::CMaterialGraph& graph )
     graph.tangentSpaceNormal = 0 == m_target.normalSpace;
 
     const bool translucent = m_target.transparent || "Decal" == sub;
-    if ( m_target.alphaClip && translucent )
-        Unsupported( "an alpha clip on a transparent surface (the IR has one blend state per graph)" );
-    if ( m_target.alphaClip )
+    // a pixel under the threshold of a transparent surface gets the opacity 0: with the blend mode alpha it leaves the target as it was, as a discarded pixel does
+    const bool clippedTransparent = m_target.alphaClip && translucent;
+    if ( clippedTransparent && ( "Decal" == sub || !m_target.transparent || "alpha" != m_target.alphaMode ) )
+        Unsupported( "an alpha clip on a transparent surface of the blend mode " + ( "Decal" == sub ? CORE::CString( "of a decal" ) : m_target.alphaMode ) +
+                     " (only the blend mode alpha gives a pixel under the threshold the same result as a discarded pixel)" );
+    if ( m_target.alphaClip && !translucent )
         graph.blend = "masked";
     else
     if ( translucent )
@@ -1956,6 +2650,13 @@ CUnityShaderGraphLowering::LowerMasterStack( MATERIAL::CMaterialGraph& graph )
         const Int32 dot = full.HasChar( '.' );
         const CORE::CString name = dot >= 0 ? full.SubstrFromRange( (UInt32) dot + 1, full.Length() ) : full;
         const bool vertex = full.StartsWith( "VertexDescription" );
+        if ( vertex != m_isVertexStage )
+        {
+            // the vertex and the pixel stage lower a node differently when it reads what only the pixel stage has (the side of the face): every value is made again
+            m_isVertexStage = vertex;
+            for ( size_t f=0; f<m_frames.size(); ++f )
+                m_frames[ f ]->cache.clear();
+        }
 
         const bool lit = "defaultLit" == graph.shadingModel;
         SVal value;
@@ -1998,15 +2699,19 @@ CUnityShaderGraphLowering::LowerMasterStack( MATERIAL::CMaterialGraph& graph )
             graph.outputs[ "emissive" ] = Fit( value, 3 ).id;
         else
         if ( "NormalTS" == name && ( lit || "Decal" == sub ) )
-            graph.outputs[ "normal" ] = value.id;
+            graph.outputs[ "normal" ] = ( lit ? CompensateDoubleSidedNormal( Fit( value, 3 ), true ) : value ).id;
         else
         if ( "NormalWS" == name && lit )
-            graph.outputs[ "normal" ] = value.id;
+            graph.outputs[ "normal" ] = CompensateDoubleSidedNormal( Fit( value, 3 ), false ).id;
         else
         if ( "NormalOS" == name )
         {
+            // the object space normal of the surface: the lighting takes the world space normal (tangentSpaceNormal false)
+            if ( connected && lit )
+                graph.outputs[ "normal" ] = CompensateDoubleSidedNormal( TransformNormal( Fit( value, 3 ), true ), false ).id;
+            else
             if ( connected )
-                Unsupported( "the block NormalOS (the object space normal of the surface)" );
+                Unsupported( "the block NormalOS of a target that is not lit" );
         }
         else
         if ( "Alpha" == name )
@@ -2095,6 +2800,9 @@ CUnityShaderGraphLowering::LowerMasterStack( MATERIAL::CMaterialGraph& graph )
         if ( !threshold.Ok() )
             Unsupported( "an alpha clip without the block AlphaClipThreshold" );
         else
+        if ( clippedTransparent )
+            graph.outputs[ "opacity" ] = Op2( "mul", alpha, Op2( "step", threshold, alpha ) ).id;       // clip( alpha - threshold ): the pixel stays when alpha >= threshold
+        else
             graph.outputs[ "opacityMask" ] = Op2( "sub", alpha, threshold ).id;
     }
     else
@@ -2117,6 +2825,7 @@ CUnityShaderGraphLowering::Lower( MATERIAL::CMaterialGraph& graph )
     m_textures.clear();
     m_parameters.clear();
     m_textureNodes.clear();
+    m_textureOrigins.clear();
     m_calls.clear();
     for ( size_t f=0; f<m_frames.size(); ++f )
         GUCEF_DELETE m_frames[ f ];
@@ -2138,10 +2847,28 @@ CUnityShaderGraphLowering::Lower( MATERIAL::CMaterialGraph& graph )
         return Unsupported( "a graph with no output of the master stack that the IR has" );
 
     // the textures no node samples go
+    GUCEF::set< Int32 > used;
+    for ( size_t n=0; n<graph.nodes.size(); ++n )
+        used.insert( graph.nodes[ n ].in.begin(), graph.nodes[ n ].in.end() );
     CORE::CString::StringSet sampled;
     for ( size_t n=0; n<graph.nodes.size(); ++n )
-        if ( "textureObject" == graph.nodes[ n ].op )
+        if ( "textureObject" == graph.nodes[ n ].op && used.end() != used.find( (Int32) n ) )
             sampled.insert( graph.nodes[ n ].attributes.GetAttributeValueOrChildValueByName( "texture" ).AsString() );
+    // a texture node that nothing uses (the texture node of a property that only the variants of a Sampler State node sample) goes with its texture:
+    // it becomes a constant that nothing uses
+    for ( size_t n=0; n<graph.nodes.size(); ++n )
+        if ( "textureObject" == graph.nodes[ n ].op && used.end() == used.find( (Int32) n ) &&
+             sampled.end() == sampled.find( graph.nodes[ n ].attributes.GetAttributeValueOrChildValueByName( "texture" ).AsString() ) )
+        {
+            const Float32 zero = 0.0f;
+            MATERIAL::CMaterialGraph::SNode replacement;
+            replacement.op = "const";
+            replacement.width = 1;
+            CORE::CDataNode::TVariantVector list;
+            list.push_back( CORE::CVariant( zero ) );
+            replacement.attributes.SetValuesOfChildByName( "value", list );
+            graph.nodes[ n ] = replacement;
+        }
     CORE::CDataNode::TDataNodeVector unsampled;
     for ( CORE::CDataNode* t = graph.textures.GetFirstChild(); GUCEF_NULL != t; t = t->GetNext() )
     {
@@ -2150,6 +2877,7 @@ CUnityShaderGraphLowering::Lower( MATERIAL::CMaterialGraph& graph )
         {
             unsampled.push_back( t );
             m_textures.erase( textureName );
+            m_textureOrigins.erase( textureName );
         }
     }
     for ( size_t u=0; u<unsampled.size(); ++u )

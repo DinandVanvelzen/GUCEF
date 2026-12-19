@@ -703,12 +703,15 @@ CUnityMaterialReader::MapShaderGraph( SValues& values, CAssetMaterial& material 
     CORE::CDataNode* bindings = extension->AddChild( "textureBindings", GUCEF_DATATYPE_ARRAY );
     for ( CORE::CString::StringMap::const_iterator t = lowering.GetTextures().begin(); t != lowering.GetTextures().end(); ++t )
     {
-        CORE::CString::StringMap::const_iterator path = context.m_paths.find( (*t).first );
+        // a variant of a texture made by a Sampler State node is bound to the texture it is a variant of
+        CORE::CString::StringMap::const_iterator origin = lowering.GetTextureOrigins().find( (*t).first );
+        const CORE::CString& reference = origin != lowering.GetTextureOrigins().end() ? (*origin).second : (*t).first;
+        CORE::CString::StringMap::const_iterator path = context.m_paths.find( reference );
         if ( path == context.m_paths.end() )
             continue;
         CORE::CString::StringVector sources;
         sources.push_back( (*path).second );
-        const bool srgb = context.m_srgb[ (*t).first ];
+        const bool srgb = context.m_srgb[ reference ];
         const Int32 index = AddTexture( sources, CAssetTexture::TOperationVector(), srgb ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ASSETCONVERTER::TEXTUREUSAGE_MASK,
                                         ASSETCONVERTER::CVfsPaths::StemOf( (*path).second ), "graph texture " + (*t).first, values.subject );
         CORE::CDataNode* entry = bindings->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );

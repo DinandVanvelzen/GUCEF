@@ -88,6 +88,15 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityParticleReader
                 CUnityReference& meshReference                      ,
                 TSubEmitterReferenceVector& subEmitters             );
 
+    typedef GUCEF::vector< CUnityReference > TMeshReferenceVector;
+
+    /**
+     *  The meshes of the mesh particles of the system that Read() read last, in the order of the entries of its meshParticles
+     *  (m_Mesh, m_Mesh1, m_Mesh2, m_Mesh3 that are set; the first is the 'meshReference' of Read()). The reader leaves the mesh
+     *  of every entry at -1: the caller makes the meshes and sets them.
+     */
+    const TMeshReferenceVector& GetMeshReferences( void ) const;
+
     /** A MinMaxCurve scaled by 'scale'; 'weighted' is set when a key has weighted tangents (not carried) */
     static ASSETCONVERTER::CAssetParticleCurve ReadCurve( const CORE::CDataNode* minMaxCurve, Float32 scale, bool& weighted );
 
@@ -113,6 +122,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityParticleReader
     void ReadEmission( const CORE::CDataNode& emission, ASSETCONVERTER::CAssetParticleSystem& out );
     void ReadModules( const CORE::CDataNode& system, ASSETCONVERTER::CAssetParticleSystem& out, TSubEmitterReferenceVector& subEmitters );
     void ReadRenderer( const CORE::CDataNode& renderer, ASSETCONVERTER::CAssetParticleSystem& out, CUnityReference& meshReference );
+    void ReadMeshParticles( const CORE::CDataNode& renderer, ASSETCONVERTER::CAssetParticleSystem& out, const CUnityReference& meshReference );
     void ReadMaterial( ASSETCONVERTER::CAssetParticleSystem& out );
 
     private:
@@ -122,6 +132,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityParticleReader
     CORE::CString m_name;
     bool m_weighted;
     bool m_ribbonTrails;                /**< the trail module connects the particles (mode Ribbon) */
+    TMeshReferenceVector m_meshReferences;
 };
 
 /*-------------------------------------------------------------------------//

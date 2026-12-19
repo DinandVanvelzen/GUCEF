@@ -461,6 +461,26 @@ CUnityCanvasConverter::ApplyRenderTransform( UInt32 node, CORE::CDataNode& widge
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CUnityCanvasConverter::BlocksRaycasts( UInt32 node ) const
+{GUCEF_TRACE;
+
+    const CUnityUiTree& tree = m_context->GetTree();
+    for ( Int32 current = (Int32) node; current >= 0; current = tree.Get( (UInt32) current ).parent )
+    {
+        const CUnityUiComponent* group = tree.Get( (UInt32) current ).Find( UNITYUI_CANVASGROUP );
+        if ( GUCEF_NULL == group )
+            continue;
+        if ( !group->GetBool( "m_BlocksRaycasts", true ) )
+            return false;
+        if ( group->GetBool( "m_IgnoreParentGroups", false ) )
+            return true;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CUnityCanvasConverter::ApplyCommon( UInt32 node, CORE::CDataNode& widget, bool isRoot )
 {GUCEF_TRACE;
@@ -471,7 +491,12 @@ CUnityCanvasConverter::ApplyCommon( UInt32 node, CORE::CDataNode& widget, bool i
     if ( !info.isActive )
         context.SetBoolProperty( widget, GUI::EWidgetProperty_Visible, false );
 
-    // a CanvasGroup: the opacity, the interaction and the raycasts of what is below it
+    // a CanvasGroup that does not block raycasts lets the pointer through for the widget and everything below it, up to a group that ignores the groups above it;
+    // the hit test of gucefGUI skips one widget by its own InputTransparent, so every widget below such a group is marked
+    if ( !BlocksRaycasts( node ) )
+        context.SetBoolProperty( widget, GUI::EWidgetProperty_InputTransparent, true );
+
+    // a CanvasGroup: the opacity and the interaction of what is below it
     const CUnityUiComponent* group = info.Find( UNITYUI_CANVASGROUP );
     if ( GUCEF_NULL != group )
     {
@@ -480,8 +505,6 @@ CUnityCanvasConverter::ApplyCommon( UInt32 node, CORE::CDataNode& widget, bool i
             context.SetFloatProperty( widget, GUI::EWidgetProperty_Opacity, alpha );
         if ( !group->GetBool( "m_Interactable", true ) )
             context.SetBoolProperty( widget, GUI::EWidgetProperty_Enabled, false );
-        if ( !group->GetBool( "m_BlocksRaycasts", true ) )
-            context.SetBoolProperty( widget, GUI::EWidgetProperty_InputTransparent, true );
         if ( group->GetBool( "m_IgnoreParentGroups", false ) )
         {
             context.Approximate( node, "the CanvasGroup ignores the groups above it: the opacity and interaction of the layout follow the widgets above" );
@@ -694,7 +717,10 @@ CUnityCanvasConverter::BuildNode( CORE::CDataNode& parent, UInt32 node, const CU
     }
 
     ApplyCommon( node, *widget, false );
-    if ( GUCEF_NULL != picture && !picture->GetBool( "m_RaycastTarget", true ) )
+
+    // only a Graphic is hit by a pointer ray (when its Raycast Target is on): a node without one, such as a container panel that
+    // lies over its siblings, lets the pointer through to what is below it. Controls and scrolling areas have their own hit rules.
+    if ( GUCEF_NULL != graphic ? !graphic->GetBool( "m_RaycastTarget", true ) : ( GUCEF_NULL == controlType && GUCEF_NULL == scrollRect && !isViewport ) )
         context.SetBoolProperty( *widget, GUI::EWidgetProperty_InputTransparent, true );
 
     if ( GUCEF_NULL != controlType )

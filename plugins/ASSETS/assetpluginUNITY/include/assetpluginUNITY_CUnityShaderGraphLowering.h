@@ -71,13 +71,25 @@ namespace UNITY {
  *
  *  Exact or refused: a node whose result the IR does not reproduce exactly, and a block or setting that changes the
  *  surface and is not reproduced (the specular workflow, clear coat, anisotropy, depth offset, a render face of
- *  Back, an alpha clip on a transparent surface, ...), makes Lower() return false and GetUnsupported() names it. The
+ *  Back, an alpha clip on a transparent surface of another blend than alpha, ...), makes Lower() return false and GetUnsupported() names it. The
  *  blocks that only carry a feature of HDRP the runtime has no counterpart of (subsurface mask, diffusion profile,
  *  thickness, bent normal, specular occlusion, the vertex normal and tangent) are not lowered and GetDropped() names
  *  them: the graph without them is still the surface of the rest of the stack.
  *
- *  The IR has no input for what the runtime graph state lacks (screen position, scene colour and depth, dither, the
- *  pixel normal ...): nodes that need them are named in GetUnsupported().
+ *  The object space normal (the Normal Vector node and the NormalOS block) is the normal through the inverse transpose of the
+ *  object matrix, built from 'transform' of the three axes. The Triplanar node of the type Default is three 'sample2d' with the
+ *  blend weights of the node. A Sampler State node is a variant of the texture "<texture>#<wrap>_<filter>[_aniso<N>]" with the
+ *  "address", "filter" and, for x2 to x16, "anisotropy" of the IR texture (GetTextureOrigins() names the texture it is a variant of). An alpha clip on a transparent
+ *  surface with the blend mode alpha is an opacity of alpha * step( threshold, alpha ).
+ *
+ *  A Sampler State input of a node or sub graph is a sampler value: the wrap, filter and anisotropy packed as in the texture variants.
+ *  The Screen Position node of the modes Default, Center, Tiled and Pixel is the pixel position of the IR 'screenPosition'; the modes Raw and
+ *  Clip are not lowered (they need the clip space position of the pixel stage). The Dither node is the 'dither' op on the pixel position.
+ *  Delta Time is the time kind "delta"; Smooth Delta is not lowered since unity_DeltaTime.z is the smoothing of the engine that is not public.
+ *  The HDRP double sided modes are 'twoSided' plus the compensation of the normal outputs by the face sign.
+ *
+ *  The IR has no input for what the runtime graph state lacks (scene colour and depth, the camera, fog, probes ...): nodes that need
+ *  them are named in GetUnsupported().
  */
 class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityShaderGraphLowering
 {
@@ -132,6 +144,9 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityShaderGraphLowering
     /** The textures of the graph by reference name, with the asset GUID of the default texture of the property (empty when it has none) */
     const CORE::CString::StringMap& GetTextures( void ) const;
 
+    /** The textures of the graph that a Sampler State node made out of a texture: the name of the graph texture and the reference name of the texture it is a variant of */
+    const CORE::CString::StringMap& GetTextureOrigins( void ) const;
+
     /** The axes of Unity in the axes of the engine (nine floats, see MATERIAL::CMaterialGraph::sourceAxes) */
     static void GetSourceAxes( Float32 axes[ 9 ] );
 
@@ -184,6 +199,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityShaderGraphLowering
         CORE::CString alphaMode;                /**< "alpha", "premultiply", "additive", "multiply" */
         bool alphaClip;
         bool twoSided;
+        Int32 doubleSidedMode;                  /**< HDRP DoubleSidedMode: 0 disabled, 1 enabled, 2 flipped normals, 3 mirrored normals */
         Int32 normalSpace;                      /**< 0 tangent, 1 object, 2 world */
         Int32 materialType;                     /**< HDRP Lit: 0 standard, 1 subsurface scattering, 2 anisotropy, 3 iridescence, 4 specular colour, 5 translucent */
         bool affectsNormal;                     /**< a decal changes the normal of the surface under it */
@@ -216,6 +232,21 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityShaderGraphLowering
     SVal UnityUv( const SVal& engineUv );
     SVal EngineUv( const SVal& unityUv );
     SVal SpaceValue( SFrame& frame, const CORE::CString& what, Int32 space );
+    SVal TransformNormal( const SVal& normal, bool objectToWorld );
+    SVal If3( const SVal& a, const SVal& b, const SVal& greater, const SVal& equal, const SVal& less );
+    SVal SafeNormalize( const SVal& vector );
+    SVal ChangeFrame( const SVal& value, const char* from, const char* to, bool position );
+    SVal NormalImage( const SVal& normal, bool objectToWorld );
+    static SVal SamplerValue( Int32 wrap, Int32 filter, Int32 anisotropyIndex );
+    static bool DecodeSampler( const SVal& value, Int32& wrap, Int32& filter, Int32& anisotropyIndex );
+    bool IsNormalFlippedOnBackFace( void ) const;
+    SVal FaceSign( void );
+    SVal CompensateDoubleSidedNormal( const SVal& normal, bool tangentSpace );
+    bool GetTangentFrame( SVal& tangent, SVal& bitangent, SVal& normal );
+    bool ConvertSpace( const SVal& in, Int32 from, Int32 to, Int32 type, bool normalize, Int32 version, SVal& out );
+    bool LowerHue( SFrame& frame, const CORE::CString& nodeId, const CORE::CDataNode& node, SVal& out );
+    bool LowerTransform( SFrame& frame, const CORE::CString& nodeId, const CORE::CDataNode& node, SVal& out );
+    bool BindSampler( SFrame& frame, const CORE::CString& nodeId, const CORE::CDataNode& node, SVal& texture );
 
     bool BuildEdges( SFrame& frame ) const;
     const CORE::CDataNode* FindSlot( SFrame& frame, const CORE::CDataNode& node, const CORE::CString& name, bool input ) const;
@@ -257,7 +288,10 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityShaderGraphLowering
     CORE::CString::StringMap m_textures;
     GUCEF::map< CORE::CString, SVal > m_parameters;
     GUCEF::map< CORE::CString, SVal > m_textureNodes;
+    CORE::CString::StringMap m_textureOrigins;
     GUCEF::map< CORE::CString, SFrame* > m_calls;      /**< the frame of a sub graph call, by the frame of the caller and the node */
+    bool m_isVertexStage;                              /**< the block being lowered is a vertex block */
+    SVal m_faceSign;                                   /**< the twoSidedSign node, made on first use */
     UInt32 m_depth;
 };
 

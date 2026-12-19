@@ -96,12 +96,13 @@ Edge( const char* fromNode, int fromSlot, const char* toNode, int toSlot )
 
 /** The slots list of a node: ids joined */
 TText
-SlotList( const char* a, const char* b = GUCEF_NULL, const char* c = GUCEF_NULL, const char* d = GUCEF_NULL )
+SlotList( const char* a, const char* b = GUCEF_NULL, const char* c = GUCEF_NULL, const char* d = GUCEF_NULL, const char* e = GUCEF_NULL )
 {
     TText list = TText( "\"m_Slots\": [ " ) + Ref( a );
     if ( GUCEF_NULL != b ) list += ", " + Ref( b );
     if ( GUCEF_NULL != c ) list += ", " + Ref( c );
     if ( GUCEF_NULL != d ) list += ", " + Ref( d );
+    if ( GUCEF_NULL != e ) list += ", " + Ref( e );
     return list + " ]";
 }
 
@@ -187,17 +188,17 @@ Graph( const TText& nodes, const TText& edges, const TText& targetMembers = TTex
 
 /** A graph with an HD target in the structure of the files of Unity: the target holds its sub target and, in m_Datas, the data objects (HDLitData, SystemData, LightingData) that hold the settings */
 TText
-HdrpGraph( const TText& nodes, const TText& edges, const TText& systemMembers, const TText& litMembers = TText( "\"m_MaterialType\": 0, \"m_RefractionModel\": 0" ) )
+HdrpGraph( const TText& nodes, const TText& edges, const TText& systemMembers, const TText& litMembers = TText( "\"m_MaterialType\": 0, \"m_RefractionModel\": 0" ), const char* extraFragmentBlock = GUCEF_NULL, int normalDropOffSpace = 0 )
 {
     return TText( "{\n \"m_SGVersion\": 3,\n \"m_Type\": \"UnityEditor.ShaderGraph.GraphData\",\n \"m_ObjectId\": \"root\",\n" ) +
            " \"m_Edges\": [ " + edges + " ],\n \"m_VertexContext\": { \"m_Blocks\": [ { \"m_Id\": \"bvp\" }, { \"m_Id\": \"bvn\" }, { \"m_Id\": \"bvt\" } ] },\n"
-           " \"m_FragmentContext\": { \"m_Blocks\": [ { \"m_Id\": \"bbc\" }, { \"m_Id\": \"bsm\" }, { \"m_Id\": \"bal\" }, { \"m_Id\": \"bth\" } ] },\n"
+           " \"m_FragmentContext\": { \"m_Blocks\": [ { \"m_Id\": \"bbc\" }, { \"m_Id\": \"bsm\" }, { \"m_Id\": \"bal\" }, { \"m_Id\": \"bth\" }" + ( GUCEF_NULL != extraFragmentBlock ? TText( ", { \"m_Id\": \"" ) + extraFragmentBlock + "\" }" : TText() ) + " ] },\n"
            " \"m_Properties\": [], \"m_ActiveTargets\": [ { \"m_Id\": \"target\" } ]\n}\n\n" +
            Obj( "Rendering.HighDefinition.ShaderGraph.HDTarget", "target", TText( "\"m_ActiveSubTarget\": " ) + Ref( "sub" ) + ", \"m_Datas\": [ " + Ref( "dlit" ) + ", " + Ref( "dsys" ) + ", " + Ref( "dlight" ) + " ]" ) +
            Obj( "Rendering.HighDefinition.ShaderGraph.HDLitSubTarget", "sub" ) +
            Obj( "Rendering.HighDefinition.ShaderGraph.HDLitData", "dlit", litMembers ) +
            Obj( "Rendering.HighDefinition.ShaderGraph.SystemData", "dsys", systemMembers ) +
-           Obj( "Rendering.HighDefinition.ShaderGraph.LightingData", "dlight", "\"m_NormalDropOffSpace\": 0" ) + nodes + DefaultBlocks();
+           Obj( "Rendering.HighDefinition.ShaderGraph.LightingData", "dlight", TText( "\"m_NormalDropOffSpace\": " ) + CORE::Int32ToString( normalDropOffSpace ) ) + nodes + DefaultBlocks();
 }
 
 TText
@@ -219,6 +220,26 @@ Binary( const char* type, const char* id, float a, float b, const char* nameA = 
     const TText prefix( id );
     return Obj( type, id, SlotList( ( prefix + "A" ).C_String(), ( prefix + "B" ).C_String(), ( prefix + "O" ).C_String() ) ) + Slot( ( prefix + "A" ).C_String(), 0, "DynamicValueMaterialSlot", nameA, true, Dyn( a ) ) +
            Slot( ( prefix + "B" ).C_String(), 1, "DynamicValueMaterialSlot", nameB, true, Dyn( b ) ) + Slot( ( prefix + "O" ).C_String(), 2, "DynamicValueMaterialSlot", "Out", false, TText() );
+}
+
+/** A Vector3 node of constant components: the output slot object id is <id>O */
+TText
+Vec3Node( const char* id, float x, float y, float z )
+{
+    const TText prefix( id );
+    return Obj( "Vector3Node", id, SlotList( ( prefix + "X" ).C_String(), ( prefix + "Y" ).C_String(), ( prefix + "Z" ).C_String(), ( prefix + "O" ).C_String() ) ) +
+           Slot( ( prefix + "X" ).C_String(), 1, "Vector1MaterialSlot", "X", true, V1( x ) ) + Slot( ( prefix + "Y" ).C_String(), 2, "Vector1MaterialSlot", "Y", true, V1( y ) ) +
+           Slot( ( prefix + "Z" ).C_String(), 3, "Vector1MaterialSlot", "Z", true, V1( z ) ) + Slot( ( prefix + "O" ).C_String(), 0, "Vector3MaterialSlot", "Out", false, TText() );
+}
+
+/** A scene node (SceneDepthNode, SceneColorNode): the input slot UV (0, the screen position) and the output slot Out (1) */
+TText
+SceneNode( const char* type, const char* id, bool isColour, const TText& members = TText() )
+{
+    const TText prefix( id );
+    return Obj( type, id, ( members.IsNULLOrEmpty() ? TText() : members + ", " ) + SlotList( ( prefix + "U" ).C_String(), ( prefix + "O" ).C_String() ) ) +
+           Slot( ( prefix + "U" ).C_String(), 0, "ScreenPositionMaterialSlot", "UV", true, TText() ) +
+           Slot( ( prefix + "O" ).C_String(), 1, isColour ? "Vector3MaterialSlot" : "Vector1MaterialSlot", "Out", false, TText() );
 }
 
 /** Lowers and evaluates one output on the CPU */
@@ -319,7 +340,7 @@ PerformUnityShaderGraphTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the surface settings of the target: blend modes, alpha clip as a mask, double sided, an alpha clip on a transparent surface is refused" )
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the surface settings of the target: blend modes, alpha clip as a mask, double sided, an alpha clip on a transparent surface of another blend than alpha is refused" )
     try
     {
         CContext context;
@@ -332,8 +353,10 @@ PerformUnityShaderGraphTests( void )
         ASSERT_TRUE( additive.lowered && CORE::CString( "additive" ) == additive.graph.blend && CORE::CString( "surfacePerPixel" ) == additive.graph.translucencyLighting );
         ASSERT_TRUE( additive.graph.outputs.end() == additive.graph.outputs.find( "opacity" ) );     // the alpha block is not connected
         SResult both = LowerText( Graph( TText(), TText(), "\"m_SurfaceType\": 1, \"m_AlphaClip\": true" ), context );
-        ASSERT_FALSE( both.lowered );
-        ASSERT_TRUE( both.unsupported.size() == 1 && (*both.unsupported.begin()).HasSubstr( "alpha clip on a transparent" ) >= 0 );
+        ASSERT_TRUE( both.lowered && CORE::CString( "translucent" ) == both.graph.blend && both.graph.outputs.end() != both.graph.outputs.find( "opacity" ) && both.graph.outputs.end() == both.graph.outputs.find( "opacityMask" ) );
+        SResult bothPremultiplied = LowerText( Graph( TText(), TText(), "\"m_SurfaceType\": 1, \"m_AlphaClip\": true, \"m_AlphaMode\": 1" ), context );
+        ASSERT_FALSE( bothPremultiplied.lowered );
+        ASSERT_TRUE( bothPremultiplied.unsupported.size() == 1 && (*bothPremultiplied.unsupported.begin()).HasSubstr( "alpha clip on a transparent" ) >= 0 );
         SResult back = LowerText( Graph( TText(), TText(), "\"m_RenderFace\": 1" ), context );
         ASSERT_FALSE( back.lowered );
         SResult specular = LowerText( Graph( TText(), TText(), TText(), "UniversalLitSubTarget", "\"m_WorkflowMode\": 0" ), context );
@@ -462,17 +485,68 @@ PerformUnityShaderGraphTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: SceneDepth in the mode Eye and SceneColor are lowered to the scene inputs of the runtime; the modes Linear01 and Raw of SceneDepth are refused by name" )
+    try
+    {
+        CContext context;
+        MATERIAL::CMaterialGraphEvaluator::SContext point;
+        point.sceneDepth = 0.25f;
+        point.sceneColour[ 0 ] = 0.2f;
+        point.sceneColour[ 1 ] = 0.4f;
+        point.sceneColour[ 2 ] = 0.6f;
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+        // Eye: the distance along the view axis in the world unit, the unit of the graph
+        SResult eye = LowerText( Graph( SceneNode( "SceneDepthNode", "nsd", false, "\"m_DepthSamplingMode\": 2" ), Edge( "nsd", 1, "bsm", 0 ) ), context );
+        ASSERT_TRUE( eye.lowered );
+        ASSERT_TRUE( Evaluate( eye, "roughness", point, out ) && Near( 0.75f, out[ 0 ] ) );
+        Int32 depthNodes = 0;
+        for ( size_t n=0; n<eye.graph.nodes.size(); ++n )
+            if ( eye.graph.nodes[ n ].op == "sceneDepth" && eye.graph.nodes[ n ].in.empty() )
+                ++depthNodes;
+        ASSERT_TRUE( 1 == depthNodes );
+
+        SResult linear = LowerText( Graph( SceneNode( "SceneDepthNode", "nsd", false, "\"m_DepthSamplingMode\": 0" ), Edge( "nsd", 1, "bsm", 0 ) ), context );
+        ASSERT_FALSE( linear.lowered );
+        ASSERT_TRUE( 1 == linear.unsupported.size() && (*linear.unsupported.begin()).HasSubstr( "the mode Linear01 of the node SceneDepth" ) >= 0 );
+        SResult raw = LowerText( Graph( SceneNode( "SceneDepthNode", "nsd", false, "\"m_DepthSamplingMode\": 1" ), Edge( "nsd", 1, "bsm", 0 ) ), context );
+        ASSERT_FALSE( raw.lowered );
+        ASSERT_TRUE( 1 == raw.unsupported.size() && (*raw.unsupported.begin()).HasSubstr( "the mode Raw of the node SceneDepth" ) >= 0 );
+
+        // the colour of the scene at the pixel
+        SResult colour = LowerText( Graph( SceneNode( "SceneColorNode", "nsc", true ), Edge( "nsc", 1, "bbc", 0 ) ), context );
+        ASSERT_TRUE( colour.lowered );
+        ASSERT_TRUE( Evaluate( colour, "baseColor", point, out ) && Near( 0.2f, out[ 0 ] ) && Near( 0.4f, out[ 1 ] ) && Near( 0.6f, out[ 2 ] ) );
+
+        // a connected UV: the normalised screen position the node gives, with the origin at the lower left corner as the runtime reads it
+        SResult uv = LowerText( Graph( SceneNode( "SceneColorNode", "nsc", true ) + Vec3Node( "nuv", 0.25f, 0.75f, 0.0f ), Edge( "nsc", 1, "bbc", 0 ) + ", " + Edge( "nuv", 0, "nsc", 0 ) ), context );
+        ASSERT_TRUE( uv.lowered );
+        Int32 sceneNode = -1;
+        for ( size_t n=0; n<uv.graph.nodes.size(); ++n )
+            if ( uv.graph.nodes[ n ].op == "sceneColor" )
+                sceneNode = (Int32) n;
+        ASSERT_TRUE( sceneNode >= 0 && 1 == uv.graph.nodes[ (size_t) sceneNode ].in.size() && 3 == uv.graph.nodes[ (size_t) sceneNode ].width );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "ShaderGraph: a node whose result the IR does not reproduce is refused by name and the graph is not lowered" )
     try
     {
         CContext context;
-        const TText hue = Binary( "HueNode", "nh", 0.0f, 0.0f );
-        SResult refused = LowerText( Graph( hue, Edge( "nh", 2, "bbc", 0 ) ), context );
+        const TText mixer = Binary( "ChannelMixerNode", "nh", 0.0f, 0.0f );
+        SResult refused = LowerText( Graph( mixer, Edge( "nh", 2, "bbc", 0 ) ), context );
         ASSERT_FALSE( refused.lowered );
-        ASSERT_TRUE( 1 == refused.unsupported.size() && (*refused.unsupported.begin()).HasSubstr( "Hue" ) >= 0 );
-        SResult screen = LowerText( Graph( Binary( "ScreenPositionNode", "nsp", 0.0f, 0.0f ), Edge( "nsp", 2, "bbc", 0 ) ), context );
-        ASSERT_FALSE( screen.lowered );
-        ASSERT_TRUE( (*screen.unsupported.begin()).HasSubstr( "ScreenPosition" ) >= 0 );
+        ASSERT_TRUE( 1 == refused.unsupported.size() && (*refused.unsupported.begin()).HasSubstr( "ChannelMixer" ) >= 0 );
+        SResult camera = LowerText( Graph( Binary( "CameraNode", "nsp", 0.0f, 0.0f ), Edge( "nsp", 2, "bbc", 0 ) ), context );
+        ASSERT_FALSE( camera.lowered );
+        ASSERT_TRUE( (*camera.unsupported.begin()).HasSubstr( "Camera" ) >= 0 );
+        SResult custom = LowerText( Graph( Binary( "CustomFunctionNode", "ncf", 0.0f, 0.0f ), Edge( "ncf", 2, "bbc", 0 ) ), context );
+        ASSERT_FALSE( custom.lowered );
+        ASSERT_TRUE( 1 == custom.unsupported.size() && (*custom.unsupported.begin()).HasSubstr( "the node CustomFunction (its body is HLSL source" ) >= 0 );
         SResult unknown = LowerText( Graph( Binary( "MadeUpNode", "nmu", 0.0f, 0.0f ), Edge( "nmu", 2, "bbc", 0 ) ), context );
         ASSERT_FALSE( unknown.lowered );
         ASSERT_TRUE( (*unknown.unsupported.begin()).HasSubstr( "MadeUp" ) >= 0 );
@@ -496,14 +570,15 @@ PerformUnityShaderGraphTests( void )
         SResult transparent = LowerText( HdrpGraph( TText(), TText(), "\"m_SurfaceType\": 1, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 0, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" ), context );
         ASSERT_TRUE( transparent.lowered && CORE::CString( "translucent" ) == transparent.graph.blend );
         SResult transparentClipped = LowerText( HdrpGraph( TText(), TText(), "\"m_SurfaceType\": 1, \"m_BlendMode\": 0, \"m_AlphaTest\": true, \"m_DoubleSidedMode\": 0, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" ), context );
-        ASSERT_FALSE( transparentClipped.lowered );
-        ASSERT_TRUE( (*transparentClipped.unsupported.begin()).HasSubstr( "alpha clip on a transparent" ) >= 0 );
+        ASSERT_TRUE( transparentClipped.lowered && CORE::CString( "translucent" ) == transparentClipped.graph.blend && transparentClipped.graph.outputs.end() != transparentClipped.graph.outputs.find( "opacity" ) );
         SResult additive = LowerText( HdrpGraph( TText(), TText(), "\"m_SurfaceType\": 1, \"m_BlendMode\": 1, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 0, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" ), context );
         ASSERT_FALSE( additive.lowered );
         ASSERT_TRUE( (*additive.unsupported.begin()).HasSubstr( "blend mode of the HDRP" ) >= 0 );
         SResult enabled = LowerText( HdrpGraph( TText(), TText(), "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 1, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" ), context );
-        ASSERT_FALSE( enabled.lowered );
-        ASSERT_TRUE( (*enabled.unsupported.begin()).HasSubstr( "double sided mode of the HDRP" ) >= 0 );
+        ASSERT_TRUE( enabled.lowered && enabled.graph.twoSided );
+        SResult unknownMode = LowerText( HdrpGraph( TText(), TText(), "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 4, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" ), context );
+        ASSERT_FALSE( unknownMode.lowered );
+        ASSERT_TRUE( (*unknownMode.unsupported.begin()).HasSubstr( "double sided mode of the HDRP" ) >= 0 );
         SResult front = LowerText( HdrpGraph( TText(), TText(), "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 0, \"m_OpaqueCullMode\": 1, \"m_TransparentCullMode\": 2" ), context );
         ASSERT_FALSE( front.lowered );
         ASSERT_TRUE( (*front.unsupported.begin()).HasSubstr( "cull mode of the HDRP" ) >= 0 );
@@ -747,20 +822,35 @@ PerformUnityShaderGraphTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the node NoiseNode is the Simple Noise, the deterministic hash of the file is refused by name and the sine hash of the older files and of LegacySine is lowered" )
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the nodes NoiseNode (Simple Noise) and GradientNoiseNode lower the deterministic integer hash (hash type 0), the legacy hash (type 1) and the legacy hash of a file without the member" )
     try
     {
         CContext context;
-        struct SNoise { const char* members; bool lowered; };
-        const SNoise cases[] = { { "", true }, { "\"m_HashType\": 1, ", true }, { "\"m_HashType\": 0, ", false } };
-        for ( UInt32 c=0; c<3; ++c )
+        MATERIAL::CMaterialGraphEvaluator::SContext point;
+        Float32 out[ 4 ] = { 0, 0, 0, 0 };
+        struct SNoise { const char* type; const char* members; bool deterministic; };
+        const SNoise cases[] = { { "NoiseNode", "", false }, { "NoiseNode", "\"m_HashType\": 1, ", false }, { "NoiseNode", "\"m_HashType\": 0, ", true },
+                                 { "GradientNoiseNode", "", false }, { "GradientNoiseNode", "\"m_HashType\": 1, ", false }, { "GradientNoiseNode", "\"m_HashType\": 0, ", true } };
+        // the values of an independent implementation of Hash_Tchou_2_1 and of the two noise functions at UV ( 0.37, 0.62 ), scale 5
+        const Float32 deterministicValues[ 2 ] = { 0.39167793f, 0.69732078f };
+        for ( UInt32 c=0; c<6; ++c )
         {
-            const TText noise = Obj( "NoiseNode", "nno", TText( cases[ c ].members ) + SlotList( "nnoUV", "nnoS", "nnoO" ) ) + Slot( "nnoUV", 0, "UVMaterialSlot", "UV", true, TText( "\"m_Channel\": 0" ) ) +
-                                Slot( "nnoS", 1, "Vector1MaterialSlot", "Scale", true, V1( 500 ) ) + Slot( "nnoO", 2, "Vector1MaterialSlot", "Out", false, TText() );
+            const TText noise = Obj( cases[ c ].type, "nno", TText( cases[ c ].members ) + SlotList( "nnoUV", "nnoS", "nnoO" ) ) + Slot( "nnoUV", 0, "UVMaterialSlot", "UV", true, TText( "\"m_Channel\": 0" ) ) +
+                                Slot( "nnoS", 1, "Vector1MaterialSlot", "Scale", true, V1( 5 ) ) + Slot( "nnoO", 2, "Vector1MaterialSlot", "Out", false, TText() );
             SResult result = LowerText( Graph( noise, Edge( "nno", 2, "bbc", 0 ) ), context );
-            ASSERT_TRUE( cases[ c ].lowered == result.lowered );
-            if ( !result.lowered )
-                ASSERT_TRUE( (*result.unsupported.begin()).HasSubstr( "deterministic hash" ) >= 0 );
+            ASSERT_TRUE( result.lowered );
+            bool found = false;
+            for ( size_t n=0; n<result.graph.nodes.size(); ++n )
+                if ( "unityGradientNoise" == result.graph.nodes[ n ].op || "unitySimpleNoise" == result.graph.nodes[ n ].op )
+                {
+                    found = true;
+                    ASSERT_TRUE( cases[ c ].deterministic == ( "deterministic" == result.graph.nodes[ n ].attributes.GetAttributeValueOrChildValueByName( "hash" ).AsString() ) );
+                }
+            ASSERT_TRUE( found );
+            point.uv[ 0 ][ 0 ] = 0.37f; point.uv[ 0 ][ 1 ] = 0.38f;       // the engine UV: the node sees ( 0.37, 0.62 ) of the Unity convention
+            ASSERT_TRUE( Evaluate( result, "baseColor", point, out ) );
+            if ( cases[ c ].deterministic )
+                ASSERT_TRUE( Near( deterministicValues[ c / 3 == 1 ? 1 : 0 ], out[ 0 ] ) );
         }
     }
     catch ( ... )
@@ -861,6 +951,624 @@ PerformUnityShaderGraphTests( void )
             ASSERT_TRUE( scene.materialGraphs[ 0 ].GetDecalAffects() == scene.materials[ m ].decalAffects );
         }
         ASSERT_TRUE( found );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: an alpha clip on a transparent surface of the blend mode alpha is the opacity alpha * step( threshold, alpha )" )
+    try
+    {
+        CContext context;
+        MATERIAL::CMaterialGraphEvaluator::SContext point;
+        Float32 out[ 4 ] = { 0, 0, 0, 0 };
+        // the Alpha block is connected to a constant node: 0.3 under the threshold 0.5 of the default block, 0.7 over it
+        SResult under = LowerText( Graph( Binary( "AddNode", "na", 0.3f, 0.0f ), Edge( "na", 2, "bal", 0 ), "\"m_SurfaceType\": 1, \"m_AlphaClip\": true" ), context );
+        ASSERT_TRUE( under.lowered && CORE::CString( "translucent" ) == under.graph.blend );
+        ASSERT_TRUE( Evaluate( under, "opacity", point, out ) && Near( 0.0f, out[ 0 ] ) );
+        SResult over = LowerText( Graph( Binary( "AddNode", "na", 0.7f, 0.0f ), Edge( "na", 2, "bal", 0 ), "\"m_SurfaceType\": 1, \"m_AlphaClip\": true" ), context );
+        ASSERT_TRUE( over.lowered && Evaluate( over, "opacity", point, out ) && Near( 0.7f, out[ 0 ] ) );
+        // exactly on the threshold the pixel stays: clip( alpha - threshold ) discards only below zero
+        SResult equal = LowerText( Graph( Binary( "AddNode", "na", 0.5f, 0.0f ), Edge( "na", 2, "bal", 0 ), "\"m_SurfaceType\": 1, \"m_AlphaClip\": true" ), context );
+        ASSERT_TRUE( equal.lowered && Evaluate( equal, "opacity", point, out ) && Near( 0.5f, out[ 0 ] ) );
+        // the other blend modes are refused by name
+        SResult additive = LowerText( Graph( TText(), TText(), "\"m_SurfaceType\": 1, \"m_AlphaClip\": true, \"m_AlphaMode\": 2" ), context );
+        ASSERT_FALSE( additive.lowered );
+        ASSERT_TRUE( (*additive.unsupported.begin()).HasSubstr( "blend mode additive" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the object space normal is the normal through the inverse transpose of the object matrix, in the node and in the block NormalOS" )
+    try
+    {
+        CContext context;
+        // a non uniform scale of 2 along x: the world normal (0.6, 0.8, 0) has the object normal normalize( L^T n ) = normalize( 1.2, 0.8, 0 )
+        MATERIAL::CMaterialGraphEvaluator::SContext point;
+        point.normal[ 0 ] = 0.6f; point.normal[ 1 ] = 0.8f; point.normal[ 2 ] = 0.0f;
+        point.objectToWorld[ 0 ][ 0 ] = 2.0f; point.objectToWorld[ 1 ][ 1 ] = 1.0f; point.objectToWorld[ 2 ][ 2 ] = 1.0f;
+        const TText vector = Obj( "NormalVectorNode", "nnv", TText( "\"m_Space\": 0, " ) + SlotList( "nnvO" ) ) + Slot( "nnvO", 0, "Vector3MaterialSlot", "Out", false, TText() );
+        SResult node = LowerText( Graph( vector, Edge( "nnv", 0, "bbc", 0 ) ), context );
+        ASSERT_TRUE( node.lowered );
+        Float32 out[ 4 ] = { 0, 0, 0, 0 };
+        const Float32 length = sqrtf( 1.2f * 1.2f + 0.8f * 0.8f );
+        ASSERT_TRUE( Evaluate( node, "baseColor", point, out ) && Near( 1.2f / length, out[ 0 ] ) && Near( 0.8f / length, out[ 1 ] ) && Near( 0.0f, out[ 2 ] ) );
+
+        // the block NormalOS takes it back to the world: the normal of the surface is the world normal of the vertex
+        const TText normalOs = Block( "bno", "sno", "NormalOS", "NormalMaterialSlot", V3( 0, 0, 1 ) + TText( ", \"m_Space\": 0" ) );
+        SResult block = LowerText( Graph( vector + normalOs, Edge( "nnv", 0, "bno", 0 ), "\"m_NormalDropOffSpace\": 1", "UniversalLitSubTarget", "\"m_WorkflowMode\": 1", "bno" ), context );
+        ASSERT_TRUE( block.lowered && !block.graph.tangentSpaceNormal );
+        ASSERT_TRUE( Evaluate( block, "normal", point, out ) && Near( 0.6f, out[ 0 ] ) && Near( 0.8f, out[ 1 ] ) && Near( 0.0f, out[ 2 ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the Triplanar node samples the texture along the three axes with the blend weights of the node, the type Normal is refused by name" )
+    try
+    {
+        const TText texture = Obj( "Internal.Texture2DShaderProperty", "pt2", "\"m_DefaultReferenceName\": \"_MainTex\", \"m_OverrideReferenceName\": \"\", \"m_DefaultType\": 0, \"m_Value\": { \"m_SerializedTexture\": \"{}\" }" ) +
+                              Obj( "PropertyNode", "npt", TText( "\"m_Property\": " ) + Ref( "pt2" ) + ", " + SlotList( "npt0" ) ) + Slot( "npt0", 0, "Texture2DMaterialSlot", "Out", false, TText() );
+        const TText position = V3( 0, 0, 0 ) + TText( ", \"m_Space\": 4" );
+        const char* const types[ 2 ] = { "0", "1" };
+        const TText slotList = TText( "\"m_Slots\": [ " ) + Ref( "ntpO" ) + ", " + Ref( "ntpT" ) + ", " + Ref( "ntpS" ) + ", " + Ref( "ntpP" ) + ", " + Ref( "ntpN" ) + ", " + Ref( "ntpTile" ) + ", " + Ref( "ntpBlend" ) + " ]";
+        TText triplanar[ 2 ];
+        for ( int t=0; t<2; ++t )
+            triplanar[ t ] = Obj( "TriplanarNode", "ntp", TText( "\"m_TextureType\": " ) + types[ t ] + ", " + slotList ) + Slot( "ntpO", 0, "Vector4MaterialSlot", "Out", false, TText() ) +
+                             Slot( "ntpT", 1, "Texture2DInputMaterialSlot", "Texture", true, TText() ) + Slot( "ntpS", 2, "SamplerStateMaterialSlot", "Sampler", true, TText() ) +
+                             Slot( "ntpP", 3, "PositionMaterialSlot", "Position", true, position ) + Slot( "ntpN", 4, "NormalMaterialSlot", "Normal", true, position ) +
+                             Slot( "ntpTile", 5, "Vector1MaterialSlot", "Tile", true, V1( 2.0f ) ) + Slot( "ntpBlend", 6, "Vector1MaterialSlot", "Blend", true, V1( 1.0f ) );
+        CContext context;
+        context.textures.insert( "_MainTex" );
+        SResult result = LowerText( Graph( texture + triplanar[ 0 ], Edge( "npt", 0, "ntp", 1 ) + ", " + Edge( "ntp", 0, "bbc", 0 ) ), context );
+        ASSERT_TRUE( result.lowered && 1 == result.textures.size() );
+
+        // a sampler that answers with the engine uv it was asked for: the Unity uv is (u, v) and the mesh has (u, 1 - v)
+        class CUvSampler : public MATERIAL::CMaterialGraphEvaluator::CITextureSampler
+        {
+            public:
+            virtual bool Sample( const CORE::CString&, const Float32* uvw, UInt32, Float32 rgba[ 4 ] ) GUCEF_VIRTUAL_OVERRIDE { rgba[ 0 ] = uvw[ 0 ]; rgba[ 1 ] = uvw[ 1 ]; rgba[ 2 ] = 0.0f; rgba[ 3 ] = 1.0f; return true; }
+        } sampler;
+        // Unity position (0.5, 0.25, 0.125) is the engine position (0.5, 0.25, -0.125); the Unity normal (0.6, 0.8, 0) is the same in the engine
+        MATERIAL::CMaterialGraphEvaluator::SContext point;
+        point.worldPosition[ 0 ] = 0.5f; point.worldPosition[ 1 ] = 0.25f; point.worldPosition[ 2 ] = -0.125f;
+        point.normal[ 0 ] = 0.6f; point.normal[ 1 ] = 0.8f; point.normal[ 2 ] = 0.0f;
+        const Float32 uvw[ 3 ] = { 1.0f, 0.5f, 0.25f };       // position * Tile 2
+        const Float32 sum = 0.6f + 0.8f + 0.0f;
+        const Float32 weights[ 3 ] = { 0.6f / sum, 0.8f / sum, 0.0f };
+        const Float32 expectedU = weights[ 0 ] * uvw[ 2 ] + weights[ 1 ] * uvw[ 0 ] + weights[ 2 ] * uvw[ 0 ];
+        const Float32 expectedV = weights[ 0 ] * ( 1.0f - uvw[ 1 ] ) + weights[ 1 ] * ( 1.0f - uvw[ 2 ] ) + weights[ 2 ] * ( 1.0f - uvw[ 1 ] );
+        Float32 out[ 4 ] = { 0, 0, 0, 0 };
+        MATERIAL::CMaterialGraphEvaluator evaluator( result.graph, sampler );
+        UInt32 width = 0;
+        ASSERT_TRUE( evaluator.Evaluate( "baseColor", point, out, width ) && Near( expectedU, out[ 0 ] ) && Near( expectedV, out[ 1 ] ) );
+
+        SResult normalType = LowerText( Graph( texture + triplanar[ 1 ], Edge( "npt", 0, "ntp", 1 ) + ", " + Edge( "ntp", 0, "bbc", 0 ) ), context );
+        ASSERT_FALSE( normalType.lowered );
+        ASSERT_TRUE( (*normalType.unsupported.begin()).HasSubstr( "Triplanar" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: a Sampler State node makes a variant of the texture with the wrap mode of the node, MirrorOnce, a point filter with anisotropy and an anisotropy that is not known are refused by name, the anisotropy of the other filters is a variant with the anisotropy of the IR texture" )
+    try
+    {
+        const TText texture = Obj( "Internal.Texture2DShaderProperty", "pt2", "\"m_DefaultReferenceName\": \"_MainTex\", \"m_OverrideReferenceName\": \"\", \"m_DefaultType\": 0, \"m_Value\": { \"m_SerializedTexture\": \"{}\" }" ) +
+                              Obj( "PropertyNode", "npt", TText( "\"m_Property\": " ) + Ref( "pt2" ) + ", " + SlotList( "npt0" ) ) + Slot( "npt0", 0, "Texture2DMaterialSlot", "Out", false, TText() );
+        const char* const states[ 6 ] = { "\"m_filter\": 0, \"m_wrap\": 1, \"m_aniso\": 0", "\"m_filter\": 1, \"m_wrap\": 2, \"m_aniso\": 0", "\"m_filter\": 0, \"m_wrap\": 3, \"m_aniso\": 0", "\"m_filter\": 2, \"m_wrap\": 0, \"m_aniso\": 3" , "\"m_filter\": 1, \"m_wrap\": 0, \"m_aniso\": 1", "\"m_filter\": 0, \"m_wrap\": 0, \"m_aniso\": 5" };
+        TText nodes[ 6 ];
+        for ( int s=0; s<6; ++s )
+            nodes[ s ] = Obj( "SamplerStateNode", "nss", TText( states[ s ] ) + ", " + SlotList( "nssO" ) ) + Slot( "nssO", 0, "SamplerStateMaterialSlot", "Out", false, TText() ) +
+                         Obj( "SampleTexture2DNode", "ns", TText( "\"m_TextureType\": 0, " ) + SlotList( "nsRGBA", "nsTex", "nsUV", "nsSam" ) ) + Slot( "nsRGBA", 0, "Vector4MaterialSlot", "RGBA", false, TText() ) +
+                         Slot( "nsTex", 5, "Texture2DInputMaterialSlot", "Texture", true, TText() ) + Slot( "nsUV", 6, "UVMaterialSlot", "UV", true, TText( "\"m_Channel\": 0" ) ) +
+                         Slot( "nsSam", 7, "SamplerStateMaterialSlot", "Sampler", true, TText() );
+        const TText edges = Edge( "npt", 0, "ns", 5 ) + ", " + Edge( "nss", 0, "ns", 7 ) + ", " + Edge( "ns", 0, "bbc", 0 );
+        CContext context;
+        context.textures.insert( "_MainTex" );
+        SResult clamp = LowerText( Graph( texture + nodes[ 0 ], edges ), context );
+        ASSERT_TRUE( clamp.lowered && 1 == clamp.textures.size() && clamp.textures.end() != clamp.textures.find( "_MainTex#clamp_linear" ) );
+        const CORE::CDataNode* entry = clamp.graph.textures.GetFirstChild();
+        ASSERT_TRUE( GUCEF_NULL != entry && CORE::CString( "_MainTex#clamp_linear" ) == entry->GetAttributeValueOrChildValueByName( "name" ).AsString() && CORE::CString( "linear" ) == entry->GetAttributeValueOrChildValueByName( "filter" ).AsString() );
+        CORE::CString::StringVector address;
+        ASSERT_TRUE( entry->GetValuesOfChildByName( "address", address ) && 2 == address.size() && "clamp" == address[ 0 ] && "clamp" == address[ 1 ] );
+        ASSERT_TRUE( 0 == entry->GetAttributeValueOrChildValueByName( "anisotropy" ).AsInt32( 0 ) );
+        // a reroute point between the Sampler State node and the node that takes it changes nothing
+        const TText redirect = Obj( "RedirectNodeData", "nrd", SlotList( "nrdI", "nrdO" ) ) + Slot( "nrdI", 0, "SamplerStateMaterialSlot", "", true, TText() ) + Slot( "nrdO", 1, "SamplerStateMaterialSlot", "", false, TText() );
+        const TText redirected = Edge( "npt", 0, "ns", 5 ) + ", " + Edge( "nss", 0, "nrd", 0 ) + ", " + Edge( "nrd", 1, "ns", 7 ) + ", " + Edge( "ns", 0, "bbc", 0 );
+        SResult viaRedirect = LowerText( Graph( texture + nodes[ 0 ] + redirect, redirected ), context );
+        ASSERT_TRUE( viaRedirect.lowered && viaRedirect.textures.end() != viaRedirect.textures.find( "_MainTex#clamp_linear" ) );
+        SResult mirror = LowerText( Graph( texture + nodes[ 1 ], edges ), context );
+        ASSERT_TRUE( mirror.lowered && mirror.textures.end() != mirror.textures.find( "_MainTex#mirror_point" ) );
+        SResult once = LowerText( Graph( texture + nodes[ 2 ], edges ), context );
+        ASSERT_FALSE( once.lowered );
+        ASSERT_TRUE( (*once.unsupported.begin()).HasSubstr( "MirrorOnce" ) >= 0 );
+        // x8 with the trilinear filter: a variant that keeps both
+        SResult aniso = LowerText( Graph( texture + nodes[ 3 ], edges ), context );
+        ASSERT_TRUE( aniso.lowered && aniso.textures.end() != aniso.textures.find( "_MainTex#wrap_trilinear_aniso8" ) );
+        const CORE::CDataNode* anisoEntry = aniso.graph.textures.GetFirstChild();
+        ASSERT_TRUE( GUCEF_NULL != anisoEntry && CORE::CString( "trilinear" ) == anisoEntry->GetAttributeValueOrChildValueByName( "filter" ).AsString() && 8 == anisoEntry->GetAttributeValueOrChildValueByName( "anisotropy" ).AsInt32( 0 ) );
+        SResult pointAniso = LowerText( Graph( texture + nodes[ 4 ], edges ), context );
+        ASSERT_FALSE( pointAniso.lowered );
+        ASSERT_TRUE( (*pointAniso.unsupported.begin()).HasSubstr( "point filter and anisotropic" ) >= 0 );
+        SResult unknownAniso = LowerText( Graph( texture + nodes[ 5 ], edges ), context );
+        ASSERT_FALSE( unknownAniso.lowered );
+        ASSERT_TRUE( (*unknownAniso.unsupported.begin()).HasSubstr( "x16" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: a texture property without a texture samples the default texture of its type: white, black, sRGB grey, flat normal map, linear grey and red; a type Shader Graph does not have is refused by name" )
+    try
+    {
+        const TText samplerChain = Obj( "SamplerStateNode", "nss", TText( "\"m_filter\": 0, \"m_wrap\": 0, \"m_aniso\": 0, " ) + SlotList( "nssO" ) ) + Slot( "nssO", 0, "SamplerStateMaterialSlot", "Out", false, TText() ) +
+                                   Obj( "SampleTexture2DNode", "ns", TText( "\"m_TextureType\": 0, " ) + SlotList( "nsRGBA", "nsTex", "nsUV", "nsSam" ) ) + Slot( "nsRGBA", 0, "Vector4MaterialSlot", "RGBA", false, TText() ) +
+                                   Slot( "nsTex", 5, "Texture2DInputMaterialSlot", "Texture", true, TText() ) + Slot( "nsUV", 6, "UVMaterialSlot", "UV", true, TText( "\"m_Channel\": 0" ) ) +
+                                   Slot( "nsSam", 7, "SamplerStateMaterialSlot", "Sampler", true, TText() );
+        const TText edges = Edge( "npt", 0, "ns", 5 ) + ", " + Edge( "nss", 0, "ns", 7 ) + ", " + Edge( "ns", 0, "bbc", 0 );
+        // the sampled value in a linear colour space project: the sRGB grey is decoded (0.5 -> 0.2140411), the others are as the manual gives them
+        static const Float32 expected[ 6 ][ 4 ] = { { 1, 1, 1, 1 }, { 0, 0, 0, 1 }, { 0.2140411f, 0.2140411f, 0.2140411f, 1 }, { 0.5f, 0.5f, 1, 1 }, { 0.5f, 0.5f, 0.5f, 1 }, { 1, 0, 0, 1 } };
+        for ( int type=0; type<7; ++type )
+        {
+            const TText texture = Obj( "Internal.Texture2DShaderProperty", "pt2", TText( "\"m_DefaultReferenceName\": \"_MainTex\", \"m_OverrideReferenceName\": \"\", \"m_DefaultType\": " ) + CORE::Int32ToString( type ) + ", \"m_Value\": { \"m_SerializedTexture\": \"{}\" }" ) +
+                                  Obj( "PropertyNode", "npt", TText( "\"m_Property\": " ) + Ref( "pt2" ) + ", " + SlotList( "npt0" ) ) + Slot( "npt0", 0, "Texture2DMaterialSlot", "Out", false, TText() );
+            CContext context;
+            SResult result = LowerText( Graph( texture + samplerChain, edges ), context );
+            if ( type < 6 )
+            {
+                ASSERT_TRUE( result.lowered );
+                ASSERT_TRUE( GUCEF_NULL == result.graph.textures.GetFirstChild() );
+                MATERIAL::CMaterialGraphEvaluator::SContext point;
+                Float32 out[ 4 ] = { 0, 0, 0, 0 };
+                ASSERT_TRUE( Evaluate( result, "baseColor", point, out ) );
+                for ( UInt32 c=0; c<3; ++c )
+                    ASSERT_TRUE( Near( expected[ type ][ c ], out[ c ] ) );
+            }
+            else
+            {
+                ASSERT_FALSE( result.lowered );
+                ASSERT_TRUE( (*result.unsupported.begin()).HasSubstr( "default texture type" ) >= 0 );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the node Hue in degrees and in the normalised range, with the epsilon and the single wrap of the node" )
+    try
+    {
+        // values of an independent implementation of Unity_Hue_Degrees and Unity_Hue_Normalized
+        struct SHue { int mode; float in[ 3 ]; float offset; float expected[ 3 ]; };
+        const SHue cases[] = { { 0, { 0.8f, 0.4f, 0.2f }, 90.0f, { 0.30010556f, 0.8001f, 0.2001f } }, { 1, { 0.8f, 0.4f, 0.2f }, 0.25f, { 0.30010556f, 0.8001f, 0.2001f } },
+                               { 0, { 0.2f, 0.4f, 0.8f }, -300.0f, { 0.60010556f, 0.2001f, 0.8001f } }, { 0, { 0.5f, 0.5f, 0.5f }, 40.0f, { 0.5f, 0.5f, 0.5f } } };
+        for ( UInt32 c=0; c<4; ++c )
+        {
+            const TText node = Obj( "HueNode", "nh", TText( "\"m_HueMode\": " ) + CORE::Int32ToString( cases[ c ].mode ) + ", " + SlotList( "nhI", "nhO", "nhR" ) ) +
+                               Slot( "nhI", 0, "Vector3MaterialSlot", "In", true, V3( cases[ c ].in[ 0 ], cases[ c ].in[ 1 ], cases[ c ].in[ 2 ] ) ) + Slot( "nhO", 1, "Vector1MaterialSlot", "Offset", true, V1( cases[ c ].offset ) ) +
+                               Slot( "nhR", 2, "Vector3MaterialSlot", "Out", false, TText() );
+            CContext context;
+            SResult result = LowerText( Graph( node, Edge( "nh", 2, "bbc", 0 ) ), context );
+            ASSERT_TRUE( result.lowered );
+            MATERIAL::CMaterialGraphEvaluator::SContext point;
+            Float32 out[ 4 ] = { 0, 0, 0, 0 };
+            ASSERT_TRUE( Evaluate( result, "baseColor", point, out ) );
+            for ( UInt32 k=0; k<3; ++k )
+                ASSERT_TRUE( Near( cases[ c ].expected[ k ], out[ k ] ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the node Transform between tangent and world space follows the version of the node and the type: direction, normal and position, with the tangent frame of the surface" )
+    try
+    {
+        // a frame whose normal is not perpendicular to the tangent: the direction and normal transforms differ; values of an independent implementation of the
+        // rules of SpaceTransformUtil and SpaceTransforms.hlsl in the axes of Unity (the graph converts the engine axes): tangent ( 1, 0, 0 ), bitangent ( 0, 0.8, 0 ),
+        // normal ( 0.6, 0, -0.8 ), world position ( 1, 2, -3 )
+        struct STransform { int version; int from; int to; int type; const char* normalize; float in[ 3 ]; float expected[ 3 ]; };
+        const STransform cases[] =
+        {
+            { 2, 3, 2, 1, "\"m_Normalize\": false, ", { 0.3f, 0.5f, 0.7f }, { 0.3f, 0.625f, -0.65f } },                                      // v2 tangent to world, direction, no normalisation
+            { 1, 3, 2, 1, "", { 0.3f, 0.5f, 0.7f }, { 0.72289740f, 0.40160966f, -0.56225353f } },                                              // v1: a normal transform, normalised
+            { 2, 2, 3, 2, "\"m_Normalize\": true, ", { 0.2f, 0.9f, -0.4f }, { -0.08096104f, 0.91081175f, 0.40480522f } },                     // v2 world to tangent, normal, normalised (negative determinant)
+            { 2, 2, 3, 2, "\"m_Normalize\": false, ", { 0.2f, 0.9f, -0.4f }, { -0.1f, 1.125f, 0.5f } },                                      // v2 world to tangent, normal, not normalised
+            { 2, 2, 3, 1, "\"m_Normalize\": false, ", { 0.2f, 0.9f, -0.4f }, { 0.2f, 0.72f, 0.44f } },                                       // v2 world to tangent, direction
+            { 2, 3, 2, 0, "", { 0.3f, 0.5f, 0.7f }, { 1.3f, 2.625f, -3.65f } },                                                                // v2 tangent to world, position: plus the world position ( 1, 2, -3 )
+        };
+        for ( UInt32 c=0; c<6; ++c )
+        {
+            const TText node = TText( "{\n \"m_SGVersion\": " ) + CORE::Int32ToString( cases[ c ].version ) + ",\n \"m_Type\": \"UnityEditor.ShaderGraph.TransformNode\",\n \"m_ObjectId\": \"ntf\", " + cases[ c ].normalize +
+                               "\"m_Conversion\": { \"from\": " + CORE::Int32ToString( cases[ c ].from ) + ", \"to\": " + CORE::Int32ToString( cases[ c ].to ) + " }, \"m_ConversionType\": " + CORE::Int32ToString( cases[ c ].type ) + ", " +
+                               SlotList( "ntfI", "ntfO" ) + "\n}\n\n" +
+                               Slot( "ntfI", 0, "Vector3MaterialSlot", "In", true, V3( cases[ c ].in[ 0 ], cases[ c ].in[ 1 ], cases[ c ].in[ 2 ] ) ) + Slot( "ntfO", 1, "Vector3MaterialSlot", "Out", false, TText() );
+            CContext context;
+            SResult result = LowerText( Graph( node, Edge( "ntf", 1, "bbc", 0 ) ), context );
+            ASSERT_TRUE( result.lowered );
+            MATERIAL::CMaterialGraphEvaluator::SContext point;
+            point.normal[ 0 ] = 0.6f; point.normal[ 1 ] = 0.0f; point.normal[ 2 ] = 0.8f;
+            point.tangent[ 0 ] = 1.0f; point.tangent[ 1 ] = 0.0f; point.tangent[ 2 ] = 0.0f;
+            point.worldPosition[ 0 ] = 1.0f; point.worldPosition[ 1 ] = 2.0f; point.worldPosition[ 2 ] = 3.0f;
+            Float32 out[ 4 ] = { 0, 0, 0, 0 };
+            ASSERT_TRUE( Evaluate( result, "baseColor", point, out ) );
+            for ( UInt32 k=0; k<3; ++k )
+                ASSERT_TRUE( Near( cases[ c ].expected[ k ], out[ k ] ) );
+        }
+        // the screen space has no frame in the IR
+        const TText screen = TText( "{\n \"m_SGVersion\": 2,\n \"m_Type\": \"UnityEditor.ShaderGraph.TransformNode\",\n \"m_ObjectId\": \"ntf\", \"m_Conversion\": { \"from\": 2, \"to\": 5 }, \"m_ConversionType\": 0, " +
+                             SlotList( "ntfI", "ntfO" ) + "\n}\n\n" ) + Slot( "ntfI", 0, "Vector3MaterialSlot", "In", true, V3( 0, 0, 0 ) ) + Slot( "ntfO", 1, "Vector3MaterialSlot", "Out", false, TText() );
+        CContext context;
+        SResult refused = LowerText( Graph( screen, Edge( "ntf", 1, "bbc", 0 ) ), context );
+        ASSERT_FALSE( refused.lowered );
+        ASSERT_TRUE( (*refused.unsupported.begin()).HasSubstr( "screen space" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the Time node has the outputs Time, Sine Time, Cosine Time and Delta Time (the game seconds of the last frame) under the names of the file; Smooth Delta is refused by name" )
+    try
+    {
+        const TText node = Obj( "TimeNode", "ntm", SlotList( "ntm0", "ntm1", "ntm2", "ntm3", "ntm4" ) ) + Slot( "ntm0", 0, "Vector1MaterialSlot", "Time", false, TText() ) +
+                           Slot( "ntm1", 1, "Vector1MaterialSlot", "Sine Time", false, TText() ) + Slot( "ntm2", 2, "Vector1MaterialSlot", "Cosine Time", false, TText() ) +
+                           Slot( "ntm3", 3, "Vector1MaterialSlot", "Delta Time", false, TText() ) + Slot( "ntm4", 4, "Vector1MaterialSlot", "Smooth Delta", false, TText() );
+        const char* const expected[ 4 ] = { "time", "sin", "cos", "time" };
+        for ( int slot=0; slot<5; ++slot )
+        {
+            CContext context;
+            SResult result = LowerText( Graph( node, Edge( "ntm", slot, "bsm", 0 ) ), context );
+            if ( 4 == slot )
+            {
+                ASSERT_FALSE( result.lowered );
+                ASSERT_TRUE( (*result.unsupported.begin()).HasSubstr( "Smooth Delta" ) >= 0 && (*result.unsupported.begin()).HasSubstr( "smoothDeltaTime" ) >= 0 );
+                continue;
+            }
+            ASSERT_TRUE( result.lowered );
+            const Int32 smoothness = result.graph.outputs[ "roughness" ];
+            ASSERT_TRUE( smoothness >= 0 );
+            bool hasOp = false;
+            for ( size_t n=0; n<result.graph.nodes.size(); ++n )
+                if ( result.graph.nodes[ n ].op == expected[ slot ] )
+                    hasOp = true;
+            ASSERT_TRUE( hasOp );
+            if ( 3 == slot )
+            {
+                // roughness = 1 - smoothness = 1 - deltaTime: the delta of the game clock of the context
+                MATERIAL::CMaterialGraphEvaluator::SContext point;
+                point.time = 5.0f; point.gameTime = 4.0f; point.gameDelta = 0.25f;
+                Float32 out[ 4 ] = { 0, 0, 0, 0 };
+                ASSERT_TRUE( Evaluate( result, "roughness", point, out ) && Near( 0.75f, out[ 0 ] ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the HDRP double sided modes Enabled, Flipped normals and Mirrored normals give a back face the normal of ApplyDoubleSidedFlipOrMirror, GetNormalWS and GetNormalWS_SrcWS for a tangent space and a world space normal output" )
+    try
+    {
+        // the frame of the vertex in the engine: tangent ( 1, 0, 0 ), normal ( 0, 0, 1 ), bitangent cross( normal, tangent ) = ( 0, 1, 0 ); the Unity axes are the engine axes with z negated
+        const Float32 frameT[ 3 ] = { 1.0f, 0.0f, 0.0f }, frameB[ 3 ] = { 0.0f, 1.0f, 0.0f }, frameN[ 3 ] = { 0.0f, 0.0f, 1.0f };
+        struct SMode { int mode; const char* system; };
+        const SMode modes[ 3 ] =
+        {
+            { 1, "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 1, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" },
+            { 2, "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 2, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" },
+            { 3, "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 3, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2" }
+        };
+        // the values of the texts of Unity, literally: doubleSidedConstants of the mode (x = y, z), the normal of the fragment tangentToWorld[2] after ApplyDoubleSidedFlipOrMirror
+        // and the normal that GetNormalWS (tangent space: normalTS.xy * flipSign, then the normalised tangent to world transform) and GetNormalWS_SrcWS (world space) make
+        struct SHd
+        {
+            static void Constants( int mode, Float32& xy, Float32& z ) { xy = 2 == mode ? -1.0f : 1.0f; z = ( 2 == mode || 3 == mode ) ? -1.0f : 1.0f; }
+            static void Normalise( Float32 v[ 3 ] ) { const Float32 l = sqrtf( v[ 0 ] * v[ 0 ] + v[ 1 ] * v[ 1 ] + v[ 2 ] * v[ 2 ] ); for ( int k=0; k<3; ++k ) v[ k ] /= l; }
+            static void TangentSpace( int mode, bool front, const Float32 ts[ 3 ], const Float32 t[ 3 ], const Float32 b[ 3 ], const Float32 n[ 3 ], Float32 out[ 3 ] )
+            {
+                Float32 xy, z;
+                Constants( mode, xy, z );
+                const Float32 flipN = front ? 1.0f : z, flipXY = front ? 1.0f : xy;
+                for ( int k=0; k<3; ++k )
+                    out[ k ] = t[ k ] * ts[ 0 ] * flipXY + b[ k ] * ts[ 1 ] * flipXY + n[ k ] * flipN * ts[ 2 ];
+                Normalise( out );
+            }
+            static void WorldSpace( int mode, bool front, const Float32 src[ 3 ], const Float32 n[ 3 ], Float32 out[ 3 ] )
+            {
+                Float32 xy, z;
+                Constants( mode, xy, z );
+                Float32 nf[ 3 ], s[ 3 ];
+                for ( int k=0; k<3; ++k ) { nf[ k ] = n[ k ] * ( front ? 1.0f : z ); s[ k ] = src[ k ]; }
+                const bool backZ = !front && z < 0.0f, backX = !front && xy < 0.0f;
+                if ( backZ )
+                {
+                    const Float32 d = nf[ 0 ] * s[ 0 ] + nf[ 1 ] * s[ 1 ] + nf[ 2 ] * s[ 2 ];
+                    const Float32 m = -d > 0.0f ? -d : 0.0f;
+                    for ( int k=0; k<3; ++k ) s[ k ] = s[ k ] + 2.0f * nf[ k ] * m;
+                }
+                if ( backX )
+                {
+                    // reflect( -s, nf ) = -s - 2 nf dot( nf, -s )
+                    const Float32 d = -( nf[ 0 ] * s[ 0 ] + nf[ 1 ] * s[ 1 ] + nf[ 2 ] * s[ 2 ] );
+                    for ( int k=0; k<3; ++k ) out[ k ] = -s[ k ] - 2.0f * nf[ k ] * d;
+                }
+                else
+                    for ( int k=0; k<3; ++k ) out[ k ] = s[ k ];
+                Normalise( out );
+            }
+        };
+        // the runtime for a two sided graph (GUCEF_MG_SurfaceNormal): a back face flips the normal of the frame, the tangent and the bitangent stay
+        struct SRuntime
+        {
+            static void Normal( const Float32 outValue[ 3 ], bool front, bool tangentSpace, const Float32 t[ 3 ], const Float32 b[ 3 ], const Float32 n[ 3 ], Float32 result[ 3 ] )
+            {
+                const Float32 flip = front ? 1.0f : -1.0f;
+                if ( tangentSpace )
+                    for ( int k=0; k<3; ++k )
+                        result[ k ] = t[ k ] * outValue[ 0 ] + b[ k ] * outValue[ 1 ] + n[ k ] * flip * outValue[ 2 ];
+                else
+                    for ( int k=0; k<3; ++k )
+                        result[ k ] = outValue[ k ] * flip;
+                SHd::Normalise( result );
+            }
+        };
+
+        const Float32 tangentNormal[ 3 ] = { 0.36f, -0.48f, 0.8f };
+        const TText tangentBlock = Block( "bnt", "snt", "NormalTS", "NormalMaterialSlot", TText( "\"m_Space\": 3" ) ) + Vec3Node( "vtt", 0.36f, -0.48f, 0.8f );
+        // the world space normals in the axes of Unity: against the normal of the vertex ( 0, 0, -1 ) and along it
+        const Float32 worldNormals[ 2 ][ 3 ] = { { 0.6f, 0.0f, -0.8f }, { 0.6f, 0.0f, 0.8f } };
+        for ( UInt32 m=0; m<3; ++m )
+        {
+            for ( int front=0; front<2; ++front )
+            {
+                MATERIAL::CMaterialGraphEvaluator::SContext point;
+                point.normal[ 2 ] = 1.0f; point.tangent[ 0 ] = 1.0f;
+                point.twoSidedSign = front ? 1.0f : -1.0f;
+                CContext context;
+                SResult tangent = LowerText( HdrpGraph( tangentBlock, Edge( "vtt", 0, "bnt", 0 ), modes[ m ].system, TText( "\"m_MaterialType\": 0, \"m_RefractionModel\": 0" ), "bnt", 0 ), context );
+                ASSERT_TRUE( tangent.lowered && tangent.graph.twoSided && tangent.graph.tangentSpaceNormal );
+                Float32 out[ 4 ] = { 0, 0, 0, 0 }, expected[ 3 ], got[ 3 ];
+                ASSERT_TRUE( Evaluate( tangent, "normal", point, out ) );
+                SRuntime::Normal( out, 0 != front, true, frameT, frameB, frameN, got );
+                SHd::TangentSpace( modes[ m ].mode, 0 != front, tangentNormal, frameT, frameB, frameN, expected );
+                for ( int k=0; k<3; ++k )
+                    ASSERT_TRUE( Near( expected[ k ], got[ k ] ) );
+                for ( UInt32 w=0; w<2; ++w )
+                {
+                    const TText worldBlock = Block( "bnw", "snw", "NormalWS", "NormalMaterialSlot", TText( "\"m_Space\": 2" ) ) + Vec3Node( "vtw", worldNormals[ w ][ 0 ], worldNormals[ w ][ 1 ], worldNormals[ w ][ 2 ] );
+                    SResult world = LowerText( HdrpGraph( worldBlock, Edge( "vtw", 0, "bnw", 0 ), modes[ m ].system, TText( "\"m_MaterialType\": 0, \"m_RefractionModel\": 0" ), "bnw", 2 ), context );
+                    ASSERT_TRUE( world.lowered && world.graph.twoSided && !world.graph.tangentSpaceNormal );
+                    ASSERT_TRUE( Evaluate( world, "normal", point, out ) );
+                    SRuntime::Normal( out, 0 != front, false, frameT, frameB, frameN, got );
+                    // the normal of the vertex in the axes of Unity is ( 0, 0, -1 ); the result of HDRP in them goes to the axes of the engine by negating z
+                    const Float32 normalUnity[ 3 ] = { 0.0f, 0.0f, -1.0f };
+                    SHd::WorldSpace( modes[ m ].mode, 0 != front, worldNormals[ w ], normalUnity, expected );
+                    expected[ 2 ] = -expected[ 2 ];
+                    for ( int k=0; k<3; ++k )
+                        ASSERT_TRUE( Near( expected[ k ], got[ k ] ) );
+                }
+            }
+        }
+
+        // values of an independent computation by hand for the back face: tangent space ( 0.36, -0.48, 0.8 ) in the frame ( 1, 0, 0 ), ( 0, 1, 0 ), ( 0, 0, 1 ):
+        // flip -( 0.36, -0.48, 0.8 ), mirror ( 0.36, -0.48, -0.8 ), enabled ( 0.36, -0.48, 0.8 )
+        const Float32 byHand[ 3 ][ 3 ] = { { 0.36f, -0.48f, 0.8f }, { -0.36f, 0.48f, -0.8f }, { 0.36f, -0.48f, -0.8f } };
+        for ( UInt32 m=0; m<3; ++m )
+        {
+            MATERIAL::CMaterialGraphEvaluator::SContext point;
+            point.normal[ 2 ] = 1.0f; point.tangent[ 0 ] = 1.0f; point.twoSidedSign = -1.0f;
+            CContext context;
+            SResult tangent = LowerText( HdrpGraph( tangentBlock, Edge( "vtt", 0, "bnt", 0 ), modes[ m ].system, TText( "\"m_MaterialType\": 0, \"m_RefractionModel\": 0" ), "bnt", 0 ), context );
+            Float32 out[ 4 ] = { 0, 0, 0, 0 }, got[ 3 ];
+            ASSERT_TRUE( tangent.lowered && Evaluate( tangent, "normal", point, out ) );
+            SRuntime::Normal( out, false, true, frameT, frameB, frameN, got );
+            for ( int k=0; k<3; ++k )
+                ASSERT_TRUE( Near( byHand[ m ][ k ], got[ k ] ) );
+        }
+        // the world space normal ( 0.6, 0, -0.8 ) in the axes of Unity, along the normal of the vertex ( 0, 0, -1 ), on the back face, in the axes of the engine:
+        // enabled keeps it ( 0.6, 0, 0.8 ); mirrored reflects it to the other side of the surface ( 0.6, 0, -0.8 ); flipped gives ( -0.6, 0, -0.8 )
+        {
+            const TText worldBlock = Block( "bnw", "snw", "NormalWS", "NormalMaterialSlot", TText( "\"m_Space\": 2" ) ) + Vec3Node( "vtw", 0.6f, 0.0f, -0.8f );
+            const Float32 expectedWorld[ 3 ][ 3 ] = { { 0.6f, 0.0f, 0.8f }, { -0.6f, 0.0f, -0.8f }, { 0.6f, 0.0f, -0.8f } };
+            for ( UInt32 m=0; m<3; ++m )
+            {
+                MATERIAL::CMaterialGraphEvaluator::SContext point;
+                point.normal[ 2 ] = 1.0f; point.tangent[ 0 ] = 1.0f; point.twoSidedSign = -1.0f;
+                CContext context;
+                SResult world = LowerText( HdrpGraph( worldBlock, Edge( "vtw", 0, "bnw", 0 ), modes[ m ].system, TText( "\"m_MaterialType\": 0, \"m_RefractionModel\": 0" ), "bnw", 2 ), context );
+                Float32 out[ 4 ] = { 0, 0, 0, 0 }, got[ 3 ];
+                ASSERT_TRUE( world.lowered && Evaluate( world, "normal", point, out ) );
+                SRuntime::Normal( out, false, false, frameT, frameB, frameN, got );
+                for ( int k=0; k<3; ++k )
+                    ASSERT_TRUE( Near( expectedWorld[ m ][ k ], got[ k ] ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: HDRP flips the normal of the fragment and the third row of the tangent frame on a back face in the modes Flipped and Mirrored: the Normal Vector node and the Transform node read it, the vertex stage and the mode Enabled do not" )
+    try
+    {
+        const TText system[ 4 ] =
+        {
+            "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 0, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2",
+            "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 1, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2",
+            "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 2, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2",
+            "\"m_SurfaceType\": 0, \"m_BlendMode\": 0, \"m_AlphaTest\": false, \"m_DoubleSidedMode\": 3, \"m_OpaqueCullMode\": 2, \"m_TransparentCullMode\": 2"
+        };
+        const TText vector = Obj( "NormalVectorNode", "nnv", TText( "\"m_Space\": 2, " ) + SlotList( "nnvO" ) ) + Slot( "nnvO", 0, "Vector3MaterialSlot", "Out", false, TText() );
+        // the Transform of the tangent frame of the test of the node: tangent ( 1, 0, 0 ), bitangent ( 0, 0.8, 0 ), normal ( 0.6, 0, -0.8 ) in the axes of Unity; the direction ( 0.3, 0.5, 0.7 )
+        // of the tangent space gives ( 0.3, 0.625, -0.65 ) in the world; with the normal ( -0.6, 0, 0.8 ) the three conditions t.o = 0.3, b.o = 0.5, n.o = 0.7 give ( 0.3, 0.625, 1.1 )
+        const TText transform = TText( "{\n \"m_SGVersion\": 2,\n \"m_Type\": \"UnityEditor.ShaderGraph.TransformNode\",\n \"m_ObjectId\": \"ntf\", \"m_Normalize\": false, "
+                                       "\"m_Conversion\": { \"from\": 3, \"to\": 2 }, \"m_ConversionType\": 1, " ) + SlotList( "ntfI", "ntfO" ) + "\n}\n\n" +
+                                Slot( "ntfI", 0, "Vector3MaterialSlot", "In", true, V3( 0.3f, 0.5f, 0.7f ) ) + Slot( "ntfO", 1, "Vector3MaterialSlot", "Out", false, TText() );
+        for ( UInt32 m=0; m<4; ++m )
+        {
+            const bool flipsNormal = 2 == m || 3 == m;
+            for ( int front=0; front<2; ++front )
+            {
+                MATERIAL::CMaterialGraphEvaluator::SContext point;
+                point.normal[ 0 ] = 0.6f; point.normal[ 2 ] = 0.8f; point.tangent[ 0 ] = 1.0f;
+                point.twoSidedSign = front ? 1.0f : -1.0f;
+                const bool flipped = flipsNormal && !front;
+                CContext context;
+                Float32 out[ 4 ] = { 0, 0, 0, 0 };
+                SResult normalVector = LowerText( HdrpGraph( vector, Edge( "nnv", 0, "bbc", 0 ), system[ m ] ), context );
+                ASSERT_TRUE( normalVector.lowered && Evaluate( normalVector, "baseColor", point, out ) );
+                ASSERT_TRUE( Near( flipped ? -0.6f : 0.6f, out[ 0 ] ) && Near( 0.0f, out[ 1 ] ) && Near( flipped ? 0.8f : -0.8f, out[ 2 ] ) );
+                SResult frame = LowerText( HdrpGraph( transform, Edge( "ntf", 1, "bbc", 0 ), system[ m ] ), context );
+                ASSERT_TRUE( frame.lowered && Evaluate( frame, "baseColor", point, out ) );
+                ASSERT_TRUE( Near( 0.3f, out[ 0 ] ) && Near( 0.625f, out[ 1 ] ) && Near( flipped ? 1.1f : -0.65f, out[ 2 ] ) );
+            }
+        }
+        // the vertex stage has no face: the normal that the Position block reads is the plain normal of the vertex
+        CContext context;
+        SResult vertex = LowerText( HdrpGraph( vector, Edge( "nnv", 0, "bvp", 0 ), system[ 2 ] ), context );
+        ASSERT_TRUE( vertex.lowered );
+        CORE::CString problem;
+        GUCEF::vector< Int32 > order;
+        ASSERT_TRUE( vertex.graph.Validate( problem ) && vertex.graph.GetStageNodes( MATERIAL::CMaterialGraph::STAGE_VERTEX, order ) && !order.empty() );
+        for ( size_t n=0; n<order.size(); ++n )
+            ASSERT_TRUE( CORE::CString( "twoSidedSign" ) != vertex.graph.nodes[ (size_t) order[ n ] ].op );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: a sampler state is a value: a Sampler State node that feeds the sampler input of a sub graph reaches the texture sample inside it, an input without a connection is Linear Repeat, a sampler property has the members of TextureSamplerState" )
+    try
+    {
+        const TText mainTexture = Obj( "Internal.Texture2DShaderProperty", "pt2", "\"m_DefaultReferenceName\": \"_MainTex\", \"m_OverrideReferenceName\": \"\", \"m_DefaultType\": 0, \"m_Value\": { \"m_SerializedTexture\": \"{}\" }" ) +
+                                  Obj( "PropertyNode", "npt", TText( "\"m_Property\": " ) + Ref( "pt2" ) + ", " + SlotList( "npt0" ) ) + Slot( "npt0", 0, "Texture2DMaterialSlot", "Out", false, TText() );
+        const TText stateNode = Obj( "SamplerStateNode", "nss", "\"m_filter\": 1, \"m_wrap\": 1, \"m_aniso\": 0, " + SlotList( "nssO" ) ) + Slot( "nssO", 0, "SamplerStateMaterialSlot", "Out", false, TText() );
+        // the sub graph: the texture and the sampler are its two properties; it samples the texture with the sampler
+        const TText subText = TText( "{\n \"m_SGVersion\": 3,\n \"m_Type\": \"UnityEditor.ShaderGraph.GraphData\",\n \"m_ObjectId\": \"sroot\",\n \"m_Properties\": [ { \"m_Id\": \"spt\" }, { \"m_Id\": \"sps\" } ],\n"
+                              " \"m_Edges\": [ " ) + Edge( "snpt", 0, "ssm", 5 ) + ", " + Edge( "snps", 0, "ssm", 7 ) + ", " + Edge( "ssm", 0, "sout", 0 ) + " ]\n}\n\n" +
+                              Obj( "Internal.Texture2DShaderProperty", "spt", "\"m_DefaultReferenceName\": \"_T\", \"m_OverrideReferenceName\": \"\", \"m_DefaultType\": 0, \"m_Value\": { \"m_SerializedTexture\": \"{}\" }" ) +
+                              Obj( "SamplerStateShaderProperty", "sps", "\"m_DefaultReferenceName\": \"_S\", \"m_OverrideReferenceName\": \"\", \"m_Value\": { \"m_filter\": 2, \"m_wrap\": 2, \"m_anisotropic\": 3 }" ) +
+                              Obj( "PropertyNode", "snpt", TText( "\"m_Property\": " ) + Ref( "spt" ) + ", " + SlotList( "snpt0" ) ) + Slot( "snpt0", 0, "Texture2DMaterialSlot", "Out", false, TText() ) +
+                              Obj( "PropertyNode", "snps", TText( "\"m_Property\": " ) + Ref( "sps" ) + ", " + SlotList( "snps0" ) ) + Slot( "snps0", 0, "SamplerStateMaterialSlot", "Out", false, TText() ) +
+                              Obj( "SampleTexture2DNode", "ssm", TText( "\"m_TextureType\": 0, " ) + SlotList( "ssmRGBA", "ssmTex", "ssmUV", "ssmSam" ) ) + Slot( "ssmRGBA", 0, "Vector4MaterialSlot", "RGBA", false, TText() ) +
+                              Slot( "ssmTex", 5, "Texture2DInputMaterialSlot", "Texture", true, TText() ) + Slot( "ssmUV", 6, "UVMaterialSlot", "UV", true, TText( "\"m_Channel\": 0" ) ) +
+                              Slot( "ssmSam", 7, "SamplerStateMaterialSlot", "Sampler", true, TText() ) +
+                              Obj( "SubGraphOutputNode", "sout", SlotList( "soutS" ) ) + Slot( "soutS", 0, "Vector4MaterialSlot", "Out_1", true, TText() );
+        CUnityShaderGraph sub;
+        ASSERT_TRUE( Read( subText, sub, true ) );
+        const TText callMembers = "\"m_SerializedSubGraph\": \"{\\\"subGraph\\\":{\\\"fileID\\\":-5475051401550479605,\\\"guid\\\":\\\"aaaa\\\",\\\"type\\\":3}}\", ";
+        const TText call = Obj( "SubGraphNode", "ng", callMembers + SlotList( "ngT", "ngS", "ngO" ) ) + Slot( "ngT", 1, "Texture2DInputMaterialSlot", "Tex", true, TText() ) +
+                           Slot( "ngS", 2, "SamplerStateMaterialSlot", "Sam", true, TText() ) + Slot( "ngO", 0, "Vector4MaterialSlot", "Out_1", false, TText() );
+        CContext context;
+        context.subGraph = &sub;
+        context.textures.insert( "_MainTex" );
+
+        // the sampler of the node is Point and Clamp
+        SResult connected = LowerText( Graph( mainTexture + stateNode + call, Edge( "npt", 0, "ng", 1 ) + ", " + Edge( "nss", 0, "ng", 2 ) + ", " + Edge( "ng", 0, "bbc", 0 ) ), context );
+        ASSERT_TRUE( connected.lowered && 1 == connected.textures.size() && connected.textures.end() != connected.textures.find( "_MainTex#clamp_point" ) );
+        const CORE::CDataNode* entry = connected.graph.textures.GetFirstChild();
+        ASSERT_TRUE( GUCEF_NULL != entry && CORE::CString( "point" ) == entry->GetAttributeValueOrChildValueByName( "filter" ).AsString() );
+        CORE::CString::StringVector address;
+        ASSERT_TRUE( entry->GetValuesOfChildByName( "address", address ) && 2 == address.size() && "clamp" == address[ 0 ] && "clamp" == address[ 1 ] );
+
+        // without a connection the input is Linear Repeat: the variant is the texture with the filter linear and the address wrap
+        SResult unconnected = LowerText( Graph( mainTexture + call, Edge( "npt", 0, "ng", 1 ) + ", " + Edge( "ng", 0, "bbc", 0 ) ), context );
+        ASSERT_TRUE( unconnected.lowered && unconnected.textures.end() != unconnected.textures.find( "_MainTex#wrap_linear" ) );
+
+        // a sampler property of the graph itself, with the members of TextureSamplerState: Trilinear, Mirror, x8
+        const TText mainSampler = Obj( "SamplerStateShaderProperty", "pss", "\"m_DefaultReferenceName\": \"_S\", \"m_OverrideReferenceName\": \"\", \"m_Value\": { \"m_filter\": 2, \"m_wrap\": 2, \"m_anisotropic\": 3 }" ) +
+                                  Obj( "PropertyNode", "nps", TText( "\"m_Property\": " ) + Ref( "pss" ) + ", " + SlotList( "nps0" ) ) + Slot( "nps0", 0, "SamplerStateMaterialSlot", "Out", false, TText() );
+        SResult property = LowerText( Graph( mainTexture + mainSampler + call, Edge( "npt", 0, "ng", 1 ) + ", " + Edge( "nps", 0, "ng", 2 ) + ", " + Edge( "ng", 0, "bbc", 0 ) ), context );
+        ASSERT_TRUE( property.lowered && property.textures.end() != property.textures.find( "_MainTex#mirror_trilinear_aniso8" ) );
+
+        // the sample of the sub graph with the CPU evaluator gives the texel of the sampler
+        MATERIAL::CMaterialGraphEvaluator::SContext point;
+        Float32 out[ 4 ] = { 0, 0, 0, 0 };
+        CSampler sampler;
+        ASSERT_TRUE( Evaluate( connected, "baseColor", point, out, GUCEF_NULL, 0.0f, &sampler ) && Near( 0.2f, out[ 0 ] ) && Near( 0.4f, out[ 1 ] ) && Near( 0.6f, out[ 2 ] ) );
+
+        // a mode that the IR does not have is still refused when it comes through a sub graph input
+        const TText onceNode = Obj( "SamplerStateNode", "nss", "\"m_filter\": 0, \"m_wrap\": 3, \"m_aniso\": 0, " + SlotList( "nssO" ) ) + Slot( "nssO", 0, "SamplerStateMaterialSlot", "Out", false, TText() );
+        SResult once = LowerText( Graph( mainTexture + onceNode + call, Edge( "npt", 0, "ng", 1 ) + ", " + Edge( "nss", 0, "ng", 2 ) + ", " + Edge( "ng", 0, "bbc", 0 ) ), context );
+        ASSERT_FALSE( once.lowered );
+        ASSERT_TRUE( (*once.unsupported.begin()).HasSubstr( "MirrorOnce" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ShaderGraph: the node Screen Position gives the viewport position of the pixel in the modes Default, Center, Tiled and Pixel, the modes Raw and Clip are refused by name; the node Dither takes the 4 x 4 thresholds at the pixel of the position" )
+    try
+    {
+        CContext context;
+        MATERIAL::CMaterialGraphEvaluator::SContext point;
+        // a viewport of 200 x 100 pixels, the pixel ( 41, 9 ) with its centre at ( 41.5, 9.5 )
+        point.viewSize[ 0 ] = 200.0f; point.viewSize[ 1 ] = 100.0f;
+        point.pixelPosition[ 0 ] = 41.5f; point.pixelPosition[ 1 ] = 9.5f;
+        point.screenPosition[ 0 ] = 41.5f / 200.0f; point.screenPosition[ 1 ] = 9.5f / 100.0f;
+        // Default ( 0.2075, 0.095 ), Raw refused, Center ( -0.585, -0.81 ), Tiled frac( ( -0.585 * 200 / 100 ), -0.81 ) = ( 0.83, 0.19 ), Pixel ( 41.5, 9.5 ), Clip refused
+        const Float32 expected[ 6 ][ 2 ] = { { 0.2075f, 0.095f }, { 0, 0 }, { -0.585f, -0.81f }, { 0.83f, 0.19f }, { 41.5f, 9.5f }, { 0, 0 } };
+        for ( int type=0; type<6; ++type )
+        {
+            const TText node = Obj( "ScreenPositionNode", "nsp", TText( "\"m_ScreenSpaceType\": " ) + CORE::Int32ToString( type ) + ", " + SlotList( "nspO" ) ) + Slot( "nspO", 0, "Vector4MaterialSlot", "Out", false, TText() );
+            SResult result = LowerText( Graph( node, Edge( "nsp", 0, "bbc", 0 ) ), context );
+            if ( 1 == type || 5 == type )
+            {
+                ASSERT_FALSE( result.lowered );
+                ASSERT_TRUE( (*result.unsupported.begin()).HasSubstr( 1 == type ? "Raw" : "Clip" ) >= 0 );
+                continue;
+            }
+            ASSERT_TRUE( result.lowered );
+            Float32 out[ 4 ] = { 0, 0, 0, 0 };
+            ASSERT_TRUE( Evaluate( result, "baseColor", point, out ) && Near( expected[ type ][ 0 ], out[ 0 ], 1e-3f ) && Near( expected[ type ][ 1 ], out[ 1 ], 1e-3f ) );
+        }
+
+        // Dither with the default ScreenPosition: In - threshold[ ( 41 mod 4 ) * 4 + ( 9 mod 4 ) ] = threshold[ 1 * 4 + 1 ] = 5 / 17 of the table of the node
+        const TText dither = Obj( "DitherNode", "ndi", SlotList( "ndiI", "ndiP", "ndiO" ) ) + Slot( "ndiI", 0, "DynamicValueMaterialSlot", "In", true, Dyn( 0.9f ) ) +
+                             Slot( "ndiP", 1, "ScreenPositionMaterialSlot", "ScreenPosition", true, TText() ) + Slot( "ndiO", 2, "DynamicValueMaterialSlot", "Out", false, TText() );
+        SResult plain = LowerText( Graph( dither, Edge( "ndi", 2, "bsm", 0 ) ), context );
+        ASSERT_TRUE( plain.lowered );
+        Float32 out[ 4 ] = { 0, 0, 0, 0 };
+        ASSERT_TRUE( Evaluate( plain, "roughness", point, out ) && Near( 1.0f - ( 0.9f - 5.0f / 17.0f ), out[ 0 ] ) );
+        // a position that is connected: the Screen Position node in the mode Pixel is the pixel position, the mode Default times the size of the viewport is the same pixel
+        const TText pixelNode = Obj( "ScreenPositionNode", "nsp", TText( "\"m_ScreenSpaceType\": 0, " ) + SlotList( "nspO" ) ) + Slot( "nspO", 0, "Vector4MaterialSlot", "Out", false, TText() );
+        SResult connected = LowerText( Graph( dither + pixelNode, Edge( "nsp", 0, "ndi", 1 ) + ", " + Edge( "ndi", 2, "bsm", 0 ) ), context );
+        ASSERT_TRUE( connected.lowered );
+        ASSERT_TRUE( Evaluate( connected, "roughness", point, out ) && Near( 1.0f - ( 0.9f - 5.0f / 17.0f ), out[ 0 ] ) );
+        // the thresholds of the 16 pixels of the table in the order of the node: ( x mod 4 ) * 4 + ( y mod 4 )
+        const Float32 table[ 16 ] = { 1, 9, 3, 11, 13, 5, 15, 7, 4, 12, 2, 10, 16, 8, 14, 6 };
+        for ( int x=0; x<4; ++x )
+            for ( int y=0; y<4; ++y )
+            {
+                point.pixelPosition[ 0 ] = 8.5f + (Float32) x; point.pixelPosition[ 1 ] = 4.5f + (Float32) y;
+                ASSERT_TRUE( Evaluate( plain, "roughness", point, out ) && Near( 1.0f - ( 0.9f - table[ x * 4 + y ] / 17.0f ), out[ 0 ] ) );
+            }
     }
     catch ( ... )
     {

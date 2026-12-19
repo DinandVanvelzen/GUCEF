@@ -238,6 +238,34 @@ TrailPrefab( void )
     return text;
 }
 
+const char* const GuidMeshPrefab = "a1000000000000000000000000000011";
+
+/** A system of mesh particles: a cube and a quad (built-in meshes, the quad weighs three times the cube), aligned to the velocity, with a start rotation about X of 90 degrees and a rotation over the lifetime about separate axes */
+TText
+MeshParticlePrefab( int renderMode )
+{
+    const TText m = "    ";
+    TText system = "--- !u!198 &198000001\nParticleSystem:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100001}\n  serializedVersion: 5\n"
+                   "  lengthInSec: 1\n  simulationSpeed: 1\n  looping: 1\n  prewarm: 0\n  playOnAwake: 1\n  moveWithTransform: 0\n"
+                   "  InitialModule:\n    enabled: 1\n    rotation3D: 1\n" + MinMaxCurve( m, "startLifetime", 0, "1", "0", "" ) + MinMaxCurve( m, "startSpeed", 0, "1", "0", "" ) +
+                   MinMaxCurve( m, "startSize", 0, "0.5", "0", "" ) + MinMaxCurve( m, "startRotationX", 0, "1.5707964", "0", "" ) + "    maxNumParticles: 20\n"
+                   "  EmissionModule:\n    enabled: 1\n" + MinMaxCurve( m, "rateOverTime", 0, "10", "0", "" );
+    system += "  RotationModule:\n    enabled: 1\n" + MinMaxCurve( m, "curve", 0, "0.5", "0", "" ) + MinMaxCurve( m, "x", 0, "1", "0", "" ) + MinMaxCurve( m, "y", 0, "0", "0", "" ) +
+              "    separateAxes: 1\n";
+    const TText renderer = "--- !u!199 &199000001\nParticleSystemRenderer:\n  serializedVersion: 6\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100001}\n"
+                           "  m_Enabled: 1\n  m_Materials:\n  - {fileID: 2100000, guid: " + TText( GuidSparkMaterial ) + ", type: 2}\n  m_RenderMode: " + CORE::Int32ToString( renderMode ) + "\n"
+                           "  m_SortMode: 0\n  m_LengthScale: 3\n  m_VelocityScale: 0.1\n  m_CameraVelocityScale: 0\n  m_RenderAlignment: 4\n"
+                           "  m_Pivot: {x: 0, y: 0, z: 0}\n  m_Flip: {x: 0, y: 0, z: 0}\n  m_MeshDistribution: 1\n"
+                           "  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}\n"
+                           "  m_Mesh1: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}\n"
+                           "  m_Mesh2: {fileID: 0}\n  m_Mesh3: {fileID: 0}\n  m_MeshWeighting: 1\n  m_MeshWeighting1: 3\n  m_MeshWeighting2: 1\n  m_MeshWeighting3: 1\n";
+    TText text = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+    text += GameObject( "100001", "Debris", "400001", "198000001", "199000001" );
+    text += Transform( "400001", "100001", "0", "" );
+    text += system + renderer;
+    return text;
+}
+
 /** Imports the prefab of a project folder the way the pipeline does */
 bool
 ImportPrefab( const CORE::CString& folder, const CORE::CString& assetPath, CAssetScene& scene, CConversionReport& report )
@@ -496,6 +524,59 @@ PerformUnityParticleTests( void )
         const CAssetParticleSystem& ribbon = scene.particleSystems[ scene.nodes[ ribbonNode ].particleSystem ];
         ASSERT_TRUE( PARTICLERENDER_RIBBON == ribbon.renderer.mode && !ribbon.trails.enabled && ribbon.renderer.material >= 0 );
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION, "ribbon through the particles" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    GUCEF_TESTFW_TESTCASE( "Particles: render mode Mesh keeps the meshes m_Mesh to m_Mesh3 with their weights, the alignment to the velocity, the pivot, the start rotation about X and the rotation about separate axes; other render modes do not carry the 3D rotation" )
+    try
+    {
+        MakeWorkFolder( "unitymeshparticles" );
+        CTestUnityProject project;
+        project.AddText( "Assets/Materials/Spark.mat", GuidSparkMaterial,
+            "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!21 &2100000\nMaterial:\n  serializedVersion: 6\n  m_Name: Spark\n"
+            "  m_Shader: {fileID: 200, guid: 0000000000000000f000000000000000, type: 0}\n  m_ShaderKeywords: \n  m_SavedProperties:\n    serializedVersion: 3\n"
+            "    m_TexEnvs: []\n    m_Floats: []\n    m_Colors: []\n",
+            MakeMeta( GuidSparkMaterial, "NativeFormatImporter:\n  mainObjectFileID: 2100000\n  userData: \n" ) );
+        project.AddText( "Assets/Prefabs/Debris.prefab", GuidMeshPrefab, MeshParticlePrefab( 4 ), MakeMeta( GuidMeshPrefab, "PrefabImporter:\n  userData: \n" ) );
+        project.AddText( "Assets/Prefabs/Flat.prefab", GuidLegacyPrefab, MeshParticlePrefab( 0 ), MakeMeta( GuidLegacyPrefab, "PrefabImporter:\n  userData: \n" ) );
+        REQUIRE( project.WriteFolder( WorkDiskPath( "unitymeshparticles/project" ) ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportPrefab( "/work/unitymeshparticles/project", "Assets/Prefabs/Debris.prefab", scene, report ) );
+        REQUIRE( 1 == scene.particleSystems.size() );
+        const CAssetParticleSystem& debris = scene.particleSystems[ 0 ];
+        ASSERT_TRUE( PARTICLERENDER_MESH == debris.renderer.mode );
+        ASSERT_TRUE( 2 == debris.meshParticles.meshes.size() );
+        if ( 2 == debris.meshParticles.meshes.size() )
+        {
+            const CAssetParticleSystem::SMeshEntry& cube = debris.meshParticles.meshes[ 0 ];
+            const CAssetParticleSystem::SMeshEntry& quad = debris.meshParticles.meshes[ 1 ];
+            ASSERT_TRUE( cube.mesh >= 0 && quad.mesh >= 0 && cube.mesh != quad.mesh );
+            ASSERT_TRUE( cube.mesh == debris.renderer.mesh );
+            ASSERT_TRUE( Near( 1.0f, cube.weight ) && Near( 3.0f, quad.weight ) );
+            ASSERT_TRUE( cube.mesh < (Int32) scene.meshes.size() && quad.mesh < (Int32) scene.meshes.size() );
+            // a mesh of the system draws with the material of the renderer
+            ASSERT_TRUE( debris.renderer.material >= 0 && debris.meshParticles.overrideMaterials.size() == scene.meshes[ cube.mesh ].subMeshes.size() );
+        }
+        ASSERT_TRUE( PARTICLEMESHFACING_VELOCITY == debris.meshParticles.facing );
+        // the start rotation about X: 90 degrees (Unity stores radians); the rotation over the lifetime about X is 1 radian per second, about Y none
+        ASSERT_TRUE( debris.startRotation3D && Near( 90.0f, debris.startRotationX.GetAverage() ) );
+        ASSERT_TRUE( debris.angularVelocity3D && Near( 57.29578f, debris.angularVelocityX.GetAverage() ) && Near( 0.0f, debris.angularVelocityY.GetAverage() ) && Near( 28.64789f, debris.angularVelocity.GetAverage() ) );
+        // the facing is by Unity's mesh axes: +Z forward, +Y up
+        ASSERT_TRUE( Near( 1.0f, debris.meshParticles.facingAxis[ 2 ] ) && Near( 1.0f, debris.meshParticles.upAxis[ 1 ] ) );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION, "about separate axes is its rotation about the view axis" ) );
+
+        // the same system drawn as billboards has no axes of its own to rotate about
+        CAssetScene flatScene;
+        CConversionReport flatReport;
+        REQUIRE( ImportPrefab( "/work/unitymeshparticles/project", "Assets/Prefabs/Flat.prefab", flatScene, flatReport ) );
+        REQUIRE( 1 == flatScene.particleSystems.size() );
+        ASSERT_TRUE( PARTICLERENDER_MESH != flatScene.particleSystems[ 0 ].renderer.mode && !flatScene.particleSystems[ 0 ].angularVelocity3D );
+        ASSERT_TRUE( 1 == CountItems( flatReport, REPORTITEM_APPROXIMATION, "about separate axes is its rotation about the view axis" ) );
     }
     catch ( ... )
     {

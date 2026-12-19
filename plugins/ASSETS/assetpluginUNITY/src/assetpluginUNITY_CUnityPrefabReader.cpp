@@ -1935,7 +1935,25 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
             materials.push_back( scene.particleSystems[ system ].renderer.material );
             const ASSETCONVERTER::CAssetSkin* modelSkin = GUCEF_NULL;
             const CUnityModel* model = GUCEF_NULL;
-            scene.particleSystems[ system ].renderer.mesh = GetRenderMesh( meshReference, vfsPath, materials, fileSubject, scene.nodes[ node ].name, modelSkin, model );
+            ASSETCONVERTER::CAssetParticleSystem& meshSystem = scene.particleSystems[ system ];
+            meshSystem.renderer.mesh = GetRenderMesh( meshReference, vfsPath, materials, fileSubject, scene.nodes[ node ].name, modelSkin, model );
+            // the meshes of the mesh particles: the entries that have no mesh are left out
+            const CUnityParticleReader::TMeshReferenceVector& references = m_particles.GetMeshReferences();
+            ASSETCONVERTER::CAssetParticleSystem::TMeshEntryVector entries;
+            for ( size_t m=0; m<meshSystem.meshParticles.meshes.size() && m<references.size(); ++m )
+            {
+                ASSETCONVERTER::CAssetParticleSystem::SMeshEntry entry = meshSystem.meshParticles.meshes[ m ];
+                entry.mesh = 0 == m ? meshSystem.renderer.mesh : GetRenderMesh( references[ m ], vfsPath, materials, fileSubject, scene.nodes[ node ].name, modelSkin, model );
+                if ( entry.mesh >= 0 )
+                    entries.push_back( entry );
+            }
+            meshSystem.meshParticles.meshes = entries;
+            if ( !entries.empty() )
+            {
+                meshSystem.renderer.mesh = entries[ 0 ].mesh;
+                // every submesh of the first mesh with the material of the renderer
+                meshSystem.meshParticles.overrideMaterials.assign( scene.meshes[ (size_t) entries[ 0 ].mesh ].subMeshes.size(), meshSystem.renderer.material );
+            }
         }
     }
     for ( size_t s=0; s<subEmitterLists.size(); ++s )

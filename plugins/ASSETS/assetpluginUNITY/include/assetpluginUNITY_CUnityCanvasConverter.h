@@ -123,6 +123,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityCanvasConverter
 
     void ApplyCanvas( UInt32 node, CORE::CDataNode& widget );
 
+    bool BlocksRaycasts( UInt32 node ) const;
     void ApplyCommon( UInt32 node, CORE::CDataNode& widget, bool isRoot );
 
     void ApplyRenderTransform( UInt32 node, CORE::CDataNode& widget );
