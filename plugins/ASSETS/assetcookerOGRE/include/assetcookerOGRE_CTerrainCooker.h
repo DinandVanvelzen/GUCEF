@@ -75,25 +75,54 @@ namespace OGRE {
  *  Cooks one terrain of the intermediate (lengths in metres, as the normaliser leaves them) into the files the runtime
  *  builds an Ogre terrain from (PLUGINGLUE::OGRE::CTerrainDefinition):
  *
- *    - <stem>.<terrain>.gupterrain: the definition;
+ *    - <stem>.<terrain>.gupterrain.json: the definition (version 2);
  *    - a raw height file of the padded grid (16 bit little endian, row major): the grid is cut into square pages of
  *      pageQuads quads (a power of two of at most 512, see ComputePages()), the far edges repeat the last row and column;
  *    - per page and per layer after the first of the page a blend image (8 bit grey, pageQuads + 1 square);
  *    - per layer an albedo_specular and a normal_height texture (the layout of the Ogre terrain material: albedo in RGB
- *      and 1 - roughness in A; the normal in RGB and 1 in A, so no parallax).
+ *      and 1 - roughness in A; the normal in RGB, its x and y scaled by the normal scale of the material, and the height
+ *      picture of the layer in A, 1 without one) and, when the material has a metallic roughness or an occlusion texture
+ *      or a metallic factor, a surface texture (R metallic, G roughness, B occlusion);
+ *    - per page with holes a hole picture (8 bit, 255 hole, row 0 at the smallest z): pageQuads square for holes per quad,
+ *      pageQuads + 1 square for holes per vertex; the padded area has no holes;
+ *    - per detail layer whose grass type is a grass type of the foliage definition its density picture.
+ *
+ *  The textures of a material are read from their baked file when there is one, else from their first source when their
+ *  operations change no texels, else their operations are run first into "<base>_<layer>_<slot>_src.png" beside the
+ *  cooked files.
+ *
+ *  A grid whose spacing along the columns and the rows differs by more than 0.1 % is resampled to the smaller spacing:
+ *  the heights and weights bilinear, the holes nearest; the detail pictures keep the extent of the grid in metres.
  *
  *  The columns and rows of the terrain run along +X and +Z in the local space of its node after the normalisation. A
  *  terrain whose axes run the other way (a negative axis, or the columns along Z) is read mirrored or transposed into
  *  that layout; a mirrored terrain lies on the negative side of its node origin, which GetOffset() gives.
  *
- *  A page uses the layers that have weight in it, in the order of the terrain, at most the cook setting terrainMaxLayers
- *  (CAssetCook): the layers with the smallest weight are left out then, which is reported. The weights are converted
- *  to the sequential blend of Ogre (ConvertWeights()). Approximations are reported and kept in the definition: height
- *  blend layers are blended by weight, the holes are not cut, a layer rotation and an unequal repeat along the rows are
- *  not applied.
+ *  A page uses the layers that have weight in it, in the order of the terrain; with the cook setting terrainMaxLayers
+ *  (CAssetCook) other than 0 at most that many: the layers with the smallest weight are left out then, which is reported.
+ *  The weights of the layers that blend by weight, height or height transition are converted to the sequential blend of
+ *  Ogre (ConvertWeights()). The layers whose blend mode is alpha (or that have no weight blend) get the blend name "alpha"
+ *  and their painted weight as blend image unchanged: the runtime lerps them over the blend of the other layers in layer
+ *  order, they take nothing from the sequential conversion. The layer offset, rotation, repeat along the rows, blend mode and
+ *  height transition, the level of detail and the shadow setting are copied into the definition.
  *
  *  The grass types of a layer (extras "grassTypes") that name a grass type of the foliage definition are linked by that
  *  name.
+ *
+ *  The grass maps of the terrain (CAssetTerrain::grassMaps) are written as the "grassMaps" array of the definition, after the
+ *  keys that CTerrainDefinition writes: per map { "foliage", "grassType", "mode": "weight", "pages" }. 'foliage' is the foliage
+ *  definition of the grass type asset (CCookedAssetNames::FoliageOf() of the VFS path the map carries; a map without one links
+ *  to the grass types of the foliage definition of this asset by name, else it is reported and left out) and 'grassType' the
+ *  name of the grass type in it (the last part of the object path). 'pages' has one entry per page in the order of the pages
+ *  of the definition (row by row): the picture of the page ("pageQuads + 1 square, 8 bit grey, 255: weight 1, the vertices of the
+ *  cooked grid; 0 beyond the landscape"), "layer:<i>" for a map that is the weight of the layer i of the terrain (the page uses
+ *  the layer; the runtime reads the weights of the layer from the blend images of the page), or an empty entry for a page
+ *  without grass. The layers get the "grass" array { "foliage", "grassType" } of the grass types that grow on them, from the
+ *  grass types of their extras that carry a "vfsPath" and from the grass maps that name the layer.
+ *
+ *  The height of a layer comes from CAssetTerrainLayer::height, else from the extension "GUCEF_terrain_layer" of its material
+ *  { heightTexture (index into the textures of the scene), heightChannel (0..3, default 0), heightConstant (0..1) }: the texture
+ *  channel, or the constant when the extension has no texture, goes into the A channel of the normal_height texture.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
 {
@@ -105,7 +134,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     /** Reports a file that is on disk already (a texture, a blend image): the resource name and the resource names it references */
     typedef void ( *TReferenceCallback )( void* context, const CORE::CString& name, const CORE::CString::StringVector& references );
 
-    static const UInt32 DefaultMaxLayers = 5;
+    static const UInt32 DefaultMaxLayers = 0;   /**< no cap: a page uses every layer that has weight in it */
     static const UInt32 MaxPageQuads = 512;
 
     CTerrainCooker( COutputNames& names                         ,
@@ -113,8 +142,11 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
                     const CORE::CString& resourcePath           ,
                     ASSETCONVERTER::CConversionReport& report   );
 
-    /** The most layers one page uses (the cook setting terrainMaxLayers); at least 1 */
+    /** The most layers one page uses (the cook setting terrainMaxLayers); 0 is no limit */
     void SetMaxLayers( UInt32 maxLayers );
+
+    /** The texels along both sides of a slice of the layer texture arrays of the runtime (the cook setting terrainTextureArraySize), written as textureArraySize; 0 lets the runtime choose */
+    void SetTextureArraySize( UInt32 texels );
 
     /**
      *  Cooks the terrain. 'foliageFile' is the resource name of the foliage definition of the asset (empty for none) and
@@ -143,30 +175,93 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     /**
      *  The blend values of the layers of a page at one vertex from the weights (0..255) of its 'count' layers, the first
      *  being the base. 'alpha' holds per layer 1 when its weight is its own alpha, else 0. 'blend' receives count - 1 values for the layers
-     *  after the first. The weights of the other layers are normalised (all zero: the base shows) and converted from the top:
-     *  blend[ k ] = weight[ k ] / ( total - weights above k )
+     *  after the first: the weight itself for an alpha layer. The weights of the other layers are normalised (all zero: the base shows)
+     *  and converted from the top: blend[ k ] = weight[ k ] / ( total - weights above k ); the alpha layers take no part in it
      */
     static void ConvertWeights( const UInt8* weights, const UInt8* alpha, UInt32 count, UInt8* blend );
 
     /**
      *  Chooses the layers of a page from the weight sum of every layer of the terrain: the layers with a sum above zero, and when
-     *  there are more than 'maxLayers' of them without the layers with the smallest sums. 'kept' and 'dropped' hold layer indices in
+     *  there are more than 'maxLayers' (0: no limit) of them without the layers with the smallest sums. 'kept' and 'dropped' hold layer indices in
      *  ascending order; 'kept' is never empty when 'sums' is not (the first layer when none has weight)
      */
     static void SelectLayers( const GUCEF::vector< Float64 >& sums, UInt32 maxLayers, GUCEF::vector< UInt32 >& kept, GUCEF::vector< UInt32 >& dropped );
+
+    /**
+     *  The grid of equal spacing for a grid of 'columns' by 'rows' vertices with the spacings 'spacingX' and 'spacingZ': the smaller
+     *  spacing, and as many vertices as cover the same extent at it (rounded)
+     */
+    static void ComputeSquareGrid( UInt32 columns, UInt32 rows, Float32 spacingX, Float32 spacingZ, UInt32& outColumns, UInt32& outRows, Float32& spacing );
+
+    /**
+     *  Resamples a picture of 'width' by 'height' values (row 0 first) whose neighbours lie 'spacingX' and 'spacingZ' apart to
+     *  'outWidth' by 'outHeight' values 'spacing' apart. 'cells': the values are cells (texel centres at half a spacing), else
+     *  vertices (the first value at 0). 'nearest': the nearest value, else bilinear. Positions beyond the picture take its edge.
+     */
+    static void ResampleToSquare( const GUCEF::vector< Float32 >& source, UInt32 width, UInt32 height, Float32 spacingX, Float32 spacingZ,
+                                  UInt32 outWidth, UInt32 outHeight, Float32 spacing, bool cells, bool nearest, GUCEF::vector< Float32 >& out );
+
+    /**
+     *  The hole picture of page (pageX, pageZ) from the holes of the cooked grid ('width' by 'height' values, row 0 at z 0, 255 hole,
+     *  values of 128 and more are holes): per quad a picture of pageQuads square, else of pageQuads + 1 square; values beyond the
+     *  holes picture are no hole. Returns whether the page has a hole
+     */
+    static bool CutPageHoles( const GUCEF::vector< UInt8 >& holes, UInt32 width, UInt32 height, bool perQuad, UInt32 pageQuads,
+                              UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out );
+
+    /**
+     *  The grass weight picture of page (pageX, pageZ) from the weights of the vertices of the cooked grid ('width' by 'height' values,
+     *  row 0 at z 0): pageQuads + 1 square, values beyond the grid are 0. Returns whether the page has a weight above 0
+     */
+    static bool CutPageWeights( const GUCEF::vector< UInt8 >& weights, UInt32 width, UInt32 height, UInt32 pageQuads,
+                                UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out );
 
     private:
 
     struct SGrid;
     struct SLayerTextures;
+    struct SGrassLink;
+    struct SGrassMapEntry;
+
+    /** Where a grass type is: the foliage definition and the name of the grass type in it; false (reported) when the grass type of 'objectPath' cannot be linked */
+    bool MakeGrassLink( const CORE::CString& objectPath, const CORE::CString& vfsPath, const CORE::CString& foliageFile,
+                        const ASSETCONVERTER::CAssetGrassType::TGrassTypeVector& grassTypes, SGrassLink& link ) const;
+
+    /**
+     *  Cooks the grass maps of the terrain: the pictures of the pages are written and the entries made. 'pageLayers' holds per page
+     *  (row by row) the layers it uses. The maps that cannot be linked or read are reported and left out
+     */
+    bool CookGrassMaps( const ASSETCONVERTER::CAssetTerrain& terrain, const CORE::CString& subject, const SGrid& grid, bool resampled,
+                        Float32 spacingX, Float32 spacingZ, UInt32 nx, UInt32 nz, Float32 spacing, UInt32 quads, UInt32 pagesX, UInt32 pagesZ,
+                        const GUCEF::vector< GUCEF::vector< UInt32 > >& pageLayers, const CORE::CString& foliageFile,
+                        const ASSETCONVERTER::CAssetGrassType::TGrassTypeVector& grassTypes, GUCEF::vector< SGrassMapEntry >& entries,
+                        CORE::CString::StringVector& references, CORE::CString::StringVector& files );
+
+    /** Adds 'link' to 'links' unless it is there; whether it was added */
+    static bool AddUniqueLink( GUCEF::vector< SGrassLink >& links, const SGrassLink& link );
+
+    /** Adds the "grass" arrays of the layers and the "grassMaps" array to the serialized definition */
+    static bool AppendGrassNodes( CORE::CDataNode& document, const GUCEF::vector< GUCEF::vector< SGrassLink > >& layerLinks, const GUCEF::vector< SGrassMapEntry >& entries );
 
     bool MakeFlatTextures( const ASSETCONVERTER::CAssetMaterial* material, SLayerTextures& textures );
 
     bool CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& layer, const ASSETCONVERTER::CAssetScene& scene, SLayerTextures& textures );
 
-    CORE::CString WriteFlatTexture( const CORE::CString& stem, UInt8 r, UInt8 g, UInt8 b, UInt8 a );
+    bool CookSurface( const ASSETCONVERTER::CAssetTerrainLayer& layer, const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetMaterial& material, SLayerTextures& textures );
 
-    static bool LoadWeights( const ASSETCONVERTER::CAssetTerrainLayer& layer, UInt32 columns, UInt32 rows, GUCEF::vector< UInt8 >& weights );
+    /** The path of a plain picture of a texture: its baked file, its first source when its operations change no texels, else its operations run into a picture beside the cooked files */
+    bool ResolveTexture( const ASSETCONVERTER::CAssetTexture& texture, const CORE::CString& layerName, const CORE::CString& slot, CORE::CString& path );
+
+    /** The same for a texture of a material; false when the reference is not used */
+    bool ResolveReference( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetTextureReference& reference, const CORE::CString& layerName,
+                           const CORE::CString& slot, CORE::CString& path );
+
+    /** Reads the first channel of a picture into the cooked layout of the grid ('width' by 'height' values read through 'grid') */
+    static bool LoadGridPicture( const CORE::CString& path, const SGrid& grid, bool cells, GUCEF::vector< Float32 >& values, CORE::CString& problem );
+
+    bool WriteGreyPicture( const CORE::CString& name, const GUCEF::vector< UInt8 >& texels, UInt32 width, UInt32 height, TReferenceCallback addReference, void* context );
+
+    CORE::CString WriteFlatTexture( const CORE::CString& stem, UInt8 r, UInt8 g, UInt8 b, UInt8 a );
 
     CTerrainCooker( const CTerrainCooker& src );              /**< not implemented */
     CTerrainCooker& operator=( const CTerrainCooker& src );   /**< not implemented */
@@ -178,7 +273,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     CORE::CString m_resourcePath;
     ASSETCONVERTER::CConversionReport& m_report;
     UInt32 m_maxLayers;
+    UInt32 m_textureArraySize;
     Float32 m_offset[ 2 ];
+    CORE::CString m_base;                       /**< the stem of the files of the terrain of the last Cook() */
     CORE::CString::StringSet m_reported;        /**< the resource names of the textures reported already */
     TReferenceCallback m_addReference;
     void* m_context;

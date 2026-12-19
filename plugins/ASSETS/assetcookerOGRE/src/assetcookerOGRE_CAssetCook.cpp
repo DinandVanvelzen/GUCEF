@@ -56,10 +56,16 @@
 #include "assetcookerOGRE_CSkeletonCooker.h"
 #include "assetcookerOGRE_CMeshCooker.h"
 #include "assetcookerOGRE_CLodCooker.h"
+#include "assetcookerOGRE_CMeshLodDocument.h"
 #include "assetcookerOGRE_CDotSceneWriter.h"
 #include "assetcookerOGRE_CCollisionWriter.h"
 #include "assetcookerOGRE_CAudioCook.h"
 #include "assetcookerOGRE_CFoliageCook.h"
+#include "assetcookerOGRE_CInstanceExpansionCook.h"
+#include "assetcookerOGRE_CSequenceCook.h"
+#include "assetcookerOGRE_CSceneLookCook.h"
+#include "assetcookerOGRE_CMaterialGraphCook.h"
+#include "assetcookerOGRE_CWindSourceCook.h"
 #include "assetcookerOGRE_CDataObjectCook.h"
 #include "assetcookerOGRE_CTerrainCooker.h"
 #include "assetcookerOGRE_CParticleScriptWriter.h"
@@ -70,6 +76,12 @@
 #include "pluginglueOGRE_CEffectDefinition.h"
 #define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H
+#include "assetcookerOGRE_CLightProfileCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H ? */
+
 #include "assetcookerOGRE_CAssetCook.h"
 
 /*-------------------------------------------------------------------------//
@@ -283,6 +295,7 @@ CAssetCook::CAssetCook( const ASSETCONVERTER::CCookSettings& settings       ,
     , m_skeletons()
     , m_skeletonNames()
     , m_meshes()
+    , m_lodFacts()
     , m_ok( true )
 {GUCEF_TRACE;
 
@@ -381,7 +394,7 @@ CAssetCook::ReportFile( void* context, const CORE::CString& name, const CORE::CS
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const GUCEF::vector< Float32 >& manualLevelHeights )
+CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const GUCEF::vector< Float32 >& manualLevelHeights, const GUCEF::vector< Float32 >& manualLevelHysteresis, UInt32 droppedLevels )
 {GUCEF_TRACE;
 
     const ASSETCONVERTER::CAssetScene& scene = *m_scene;
@@ -410,7 +423,8 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
         }
         CLodCooker::SLevel level;
         level.screenRelativeHeight = manualLevelHeights[ l ];
-        level.manualMeshName = CookMesh( (UInt32) levelMesh, skin, TUInt32Vector(), GUCEF::vector< Float32 >() );
+        level.hysteresis = l < manualLevelHysteresis.size() ? manualLevelHysteresis[ l ] : 0.0f;
+        level.manualMeshName = CookMesh( (UInt32) levelMesh, skin, TUInt32Vector(), GUCEF::vector< Float32 >(), GUCEF::vector< Float32 >(), 0 );
         if ( level.manualMeshName.IsNULLOrEmpty() )
             continue;
         levels.push_back( level );
@@ -439,14 +453,51 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
         return CORE::CString::Empty;
     }
 
+    // the levels that the cooked levels of the mesh come from: the manual levels, the reduction table of the pack or the one of the LOD settings of the asset
     UInt32 lodLevels = 0;
+    CLodCooker::TLevelVector sourceLevels;
     if ( !levels.empty() )
+    {
+        sourceLevels = levels;
         lodLevels = CLodCooker::ApplyManualLevels( cooker.GetMesh(), levels, m_settings.profile.lodBias, m_report );
+    }
     else
     if ( m_settings.lodPolicy.Equals( "generate", false ) && manualLevelNodes.empty() )
-        lodLevels = CLodCooker::GenerateLevels( cooker.GetMesh(), m_settings.lodSettings, m_settings.profile.lodBias, m_report );
+    {
+        // the table of the pack, or the default; the reduction of the LOD settings of the asset takes the place of the default table
+        CORE::CString method;
+        CLodCooker::ReadReductionTable( m_settings.lodSettings, sourceLevels, method );
+        if ( m_lodFacts.IsPresent() && GUCEF_NULL == m_settings.lodSettings.FindChild( "levels" ) )
+        {
+            UInt32 vertices = 0, triangles = 0;
+            CLodCooker::CountGeometry( cooker.GetMesh(), vertices, triangles );
+            CORE::CString::StringVector notes;
+            const UInt32 firstLod = m_lodFacts.GetMinLod( m_settings.profile ) + 1;
+            CLodCooker::TLevelVector factLevels;
+            if ( m_lodFacts.BuildReductionTable( m_settings.profile, firstLod, vertices, triangles, factLevels, notes ) > 0 )
+            {
+                sourceLevels = factLevels;
+                for ( size_t n=0; n<notes.size(); ++n )
+                    m_report.AddApproximation( SourceName, scene.meshes[ mesh ].name, notes[ n ] );
+                if ( firstLod > 1 )
+                    m_report.AddApproximation( SourceName, scene.meshes[ mesh ].name, "MinLod " + CORE::UInt32ToString( firstLod - 1 ) + " of the LOD settings: the mesh has no source levels to leave out, so it keeps its full detail and the generated levels of the LODs up to the MinLod are not made" );
+            }
+        }
+        lodLevels = CLodCooker::GenerateLevels( cooker.GetMesh(), sourceLevels, method, m_settings.profile.lodBias, m_report );
+    }
     if ( lodLevels > 0 )
         m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, CORE::UInt32ToString( lodLevels ) + ( levels.empty() ? " generated" : " manual" ) + " level(s) of detail" );
+
+    // the side data of the levels: the hysteresis per level and the first source LOD that the mesh shows
+    CORE::CDataNode lodDocument;
+    CORE::CString lodDocumentName;
+    if ( lodLevels > 0 || droppedLevels > 0 )
+    {
+        CLodCooker::TLevelVector appliedLevels;
+        CLodCooker::SelectAppliedLevels( cooker.GetMesh(), sourceLevels, m_settings.profile.lodBias, appliedLevels );
+        if ( CMeshLodDocument::Build( droppedLevels, appliedLevels, lodDocument ) )
+            lodDocumentName = ( name.EndsWith( ".mesh" ) ? name.SubstrFromRange( 0, name.Length() - 5 ) : name ) + ".meshlod.json";
+    }
 
     if ( !cooker.Save( ToVfsPath( name ) ) )
     {
@@ -458,6 +509,23 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
     if ( skeleton && skin >= 0 && (size_t) skin < m_skeletonNames.size() )
         references.push_back( m_skeletonNames[ skin ] );
     AddFile( name, references );
+    if ( !lodDocumentName.IsNULLOrEmpty() )
+    {
+        VFS::CVFS& lodVfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        const CORE::CString lodPath = ToVfsPath( lodDocumentName );
+        lodVfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( lodPath ) );
+        if ( ASSETCONVERTER::CCanonicalJson::Store( lodPath, lodDocument ) )
+        {
+            CORE::CString::StringVector lodReferences;
+            lodReferences.push_back( name );
+            AddFile( lodDocumentName, lodReferences );
+        }
+        else
+        {
+            m_report.AddError( SourceName, lodDocumentName, "the LOD data of the mesh cannot be written" );
+            m_ok = false;
+        }
+    }
     return name;
 }
 
@@ -519,25 +587,43 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     m_ok = true;
     const CORE::CString stem = m_names.GetAssetStem();
 
-    // the levels of detail: per first level the nodes of the other levels; those nodes are not shown on their own
+    // the levels of detail: per first level the nodes of the other levels; those nodes are not shown on their own. The MinLod of the LOD
+    // settings of the asset leaves out the levels in front of it: the level at the MinLod is the first level then
     GUCEF::map< UInt32, TUInt32Vector > levelNodes;
     GUCEF::map< UInt32, GUCEF::vector< Float32 > > levelHeights;
+    GUCEF::map< UInt32, GUCEF::vector< Float32 > > levelHysteresis;
+    GUCEF::map< UInt32, UInt32 > droppedLevels;
     GUCEF::set< UInt32 > secondaryLevels;
     const bool noLod = m_settings.lodPolicy.Equals( "none", false );
+    m_lodFacts.Read( sidecar );
+    const UInt32 minLod = m_lodFacts.GetMinLod( m_settings.profile );
     for ( size_t g=0; g<scene.lodGroups.size(); ++g )
     {
         const ASSETCONVERTER::CAssetLodGroup& group = scene.lodGroups[ g ];
         if ( group.levels.size() < 2 || group.levels[ 0 ].node >= scene.nodes.size() )
             continue;
-        for ( size_t l=1; l<group.levels.size(); ++l )
+        size_t first = minLod < group.levels.size() - 1 ? (size_t) minLod : group.levels.size() - 1;
+        while ( first > 0 && group.levels[ first ].node >= scene.nodes.size() )
+            --first;
+        for ( size_t l=0; l<first; ++l )
+            if ( group.levels[ l ].node < scene.nodes.size() )
+                secondaryLevels.insert( group.levels[ l ].node );
+        const UInt32 firstNode = group.levels[ first ].node;
+        if ( first > 0 )
+        {
+            droppedLevels[ firstNode ] = (UInt32) first;
+            m_report.AddInfo( SourceName, group.name, "MinLod " + CORE::UInt32ToString( minLod ) + " of the LOD settings: the first " + CORE::UInt32ToString( (UInt32) first ) + " level(s) of the group are left out" );
+        }
+        for ( size_t l=first+1; l<group.levels.size(); ++l )
         {
             if ( group.levels[ l ].node >= scene.nodes.size() )
                 continue;
             secondaryLevels.insert( group.levels[ l ].node );
             if ( !noLod )
             {
-                levelNodes[ group.levels[ 0 ].node ].push_back( group.levels[ l ].node );
-                levelHeights[ group.levels[ 0 ].node ].push_back( group.levels[ l ].screenRelativeHeight );
+                levelNodes[ firstNode ].push_back( group.levels[ l ].node );
+                levelHeights[ firstNode ].push_back( group.levels[ l ].screenRelativeHeight );
+                levelHysteresis[ firstNode ].push_back( m_lodFacts.GetHysteresis( (UInt32) l ) );
             }
         }
         if ( noLod )
@@ -618,6 +704,17 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     {
         m_materialScript = m_names.MakeFileName( stem, "material", "asset" );
         CMaterialScriptWriter script( scene, m_textures, m_settings.profile, m_report );
+        // the graphs of the materials: .gupmatgraph and .gupmpc files in the codec of the cook setting
+        CMaterialGraphCook graphs( scene, m_names, m_textures, m_report );
+        graphs.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+        graphs.SetFileSink( &CAssetCook::WriteFoliageFile, this );
+        if ( scene.parameterCollections.empty() )
+        {
+            GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > collections;
+            if ( ASSETCONVERTER::CConversionSidecar::ReadParameterCollections( sidecar, collections ) )
+                graphs.SetParameterCollections( collections );
+        }
+        script.SetGraphCook( &graphs );
         for ( size_t m=0; m<scene.materials.size(); ++m )
             script.AddMaterial( m_materialNames[ m ], scene.materials[ m ] );
         if ( needsDefault )
@@ -663,6 +760,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 AddFile( relative, CORE::CString::StringVector() );
             }
         }
+        textureNames.insert( textureNames.end(), script.GetGraphFiles().begin(), script.GetGraphFiles().end() );
         if ( WriteText( m_materialScript, script.GetText() ) )
             AddFile( m_materialScript, textureNames );
     }
@@ -705,7 +803,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         for ( size_t s=0; s<scene.meshes[ node.mesh ].subMeshes.size(); ++s )
             skinnedMesh = skinnedMesh || scene.meshes[ node.mesh ].subMeshes[ s ].IsSkinned();
         const Int32 skin = ( skinnedMesh && node.skin >= 0 && (size_t) node.skin < scene.skins.size() ) ? node.skin : -1;
-        const CORE::CString meshName = CookMesh( (UInt32) node.mesh, skin, levelNodes[ (UInt32) n ], levelHeights[ (UInt32) n ] );
+        const CORE::CString meshName = CookMesh( (UInt32) node.mesh, skin, levelNodes[ (UInt32) n ], levelHeights[ (UInt32) n ], levelHysteresis[ (UInt32) n ], droppedLevels[ (UInt32) n ] );
         if ( !meshName.IsNULLOrEmpty() )
         {
             dotScene.SetEntity( (UInt32) n, meshName, skin >= 0 );
@@ -826,10 +924,10 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     if ( !ASSETCONVERTER::CConversionSidecar::ReadAudioEffects( sidecar, audioEffects ) ||
          !ASSETCONVERTER::CConversionSidecar::ReadSoundEmitters( sidecar, soundEmitters ) )
         m_report.AddWarning( SourceName, stem, "an audio effect or sound emitter of the sidecar cannot be read" );
+    TCookedAudioEffectVector cookedAudio;
     if ( !audioEffects.empty() )
     {
         CAudioCook audio( m_settings, m_profileDir, m_names, m_report );
-        TCookedAudioEffectVector cookedAudio;
         if ( !audio.CookEffects( audioEffects, cookedAudio ) )
             m_ok = false;
         if ( !soundEmitters.empty() )
@@ -843,6 +941,10 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     // the foliage: the placement rules and the instance batches, whose nodes name their batch in the scene
     CFoliageCook foliage( scene, m_names, m_settings.resourcePath, m_report );
     foliage.SetSidecar( sidecar );
+    CInstanceExpansionCook expansion( scene, m_names, m_settings.resourcePath, m_report );
+    expansion.SetSettings( m_settings.settings );
+    expansion.SetSidecar( sidecar );
+    foliage.SetBatchFileWanted( expansion.IsBatchFileWanted() );
     if ( !foliage.Cook( m_materialNames, dotScene, &CAssetCook::WriteFoliageFile, this ) )
         m_ok = false;
 
@@ -870,6 +972,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         {
             CTerrainCooker terrainCook( m_names, m_textures, m_settings.resourcePath, m_report );
             terrainCook.SetMaxLayers( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( CTerrainCooker::DefaultMaxLayers ) );
+            terrainCook.SetTextureArraySize( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainTextureArraySize" ).AsUInt32( 0 ) );
             for ( size_t t=0; t<terrains.size(); ++t )
             {
                 Int32 node = terrainNodes[ t ];
@@ -913,12 +1016,26 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
 
     // the level: the lights as the sidecar keeps them, the environment, the meshes of other assets, and the templates left out
     CORE::CString::StringVector skyFiles;
+    CORE::CString::StringVector notMeshAssets;
+    ASSETCONVERTER::CAssetEnvironment lookEnvironment;
+    bool skyTextureRegistered = false;
     {
         GUCEF::vector< ASSETCONVERTER::CAssetLight > sidecarLights;
         if ( ASSETCONVERTER::CConversionSidecar::ReadLights( sidecar, sidecarLights ) && sidecarLights.size() == scene.lights.size() )
             dotScene.SetLights( sidecarLights );
 
+        // the decals of the scene, else those of the sidecar (the glTF nodes hold their index)
+        ASSETCONVERTER::CAssetDecal::TDecalVector decals( scene.decals );
+        if ( decals.empty() && !ASSETCONVERTER::CConversionSidecar::ReadDecals( sidecar, decals ) )
+            m_report.AddWarning( SourceName, stem, "a decal of the sidecar cannot be read" );
+        dotScene.SetDecals( decals );
+        CWindSourceCook::Apply( scene, dotScene, m_report );
+
         ASSETCONVERTER::CAssetEnvironment environment;
+        GUCEF::vector< ASSETCONVERTER::CAssetCamera > sidecarCameras;
+        if ( ASSETCONVERTER::CConversionSidecar::ReadCameras( sidecar, sidecarCameras ) && sidecarCameras.size() == scene.cameras.size() )
+            dotScene.SetCameras( sidecarCameras );
+
         ASSETCONVERTER::CConversionSidecar::ReadEnvironment( sidecar, environment );
         if ( environment.IsEmpty() )
         {
@@ -952,10 +1069,11 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 }
             }
             dotScene.SetEnvironment( environment, skyName );
+            lookEnvironment = environment;
+            skyTextureRegistered = !skyName.IsNULLOrEmpty();
         }
 
         // an instance of an asset that is a nested prefab is no mesh
-        CORE::CString::StringVector notMeshAssets;
         ASSETCONVERTER::CAssetReference::TReferenceVector relations;
         if ( ASSETCONVERTER::CConversionSidecar::ReadRelations( sidecar, relations ) )
             for ( size_t r=0; r<relations.size(); ++r )
@@ -968,6 +1086,82 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 dotScene.ExcludeFromScene( scene.rootNodes[ r ] );
     }
 
+    // the light profiles: a .gupies file per profile and the "lightProfile" user data of the lights that use one (the scene file lists the files as references)
+    {
+        const bool hasLightProfiles = !scene.lightProfiles.empty() || GUCEF_NULL != sidecar.FindChild( "lightProfiles" );
+        if ( hasLightProfiles )
+        {
+            CLightProfileCook profiles( scene, m_names, m_report );
+            profiles.SetSidecar( sidecar );
+            profiles.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            if ( !profiles.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
+                m_ok = false;
+        }
+    }
+
+    // the instance expansion and the sequences name nodes of the scene file: the names the writer gives them are found first
+    CORE::CString::StringVector expansionFiles;
+    CORE::CString::StringVector sequenceFiles;
+    CORE::CString lookFile;
+    {
+        const bool expandBatches = expansion.IsExpansionWanted() && !scene.instanceBatches.empty();
+        const bool hasSequences = !scene.sequences.empty() || GUCEF_NULL != sidecar.FindChild( "sequences" );
+        const bool hasLook = !lookEnvironment.IsEmpty() || !scene.lookVolumes.empty() || GUCEF_NULL != sidecar.FindChild( "lookVolumes" );
+        if ( expandBatches || hasSequences || hasLook )
+        {
+            const CDotSceneWriter::TNameMap nodeNames = dotScene.PreviewNodeNames( scene.rootNodes, wholeAsset, -1 );
+
+            if ( expandBatches )
+            {
+                // the meshes of this scene that batches show: cooked now when no node shows them
+                // (the mesh of a batch is part of its sidecar data: the transforms of the glTF file carry no mesh)
+                CORE::CString::StringVector sceneMeshNames( scene.meshes.size() );
+                ASSETCONVERTER::CAssetInstanceBatch::TInstanceBatchVector batchMetadata;
+                ASSETCONVERTER::CConversionSidecar::ReadInstanceBatches( sidecar, batchMetadata );
+                for ( size_t b=0; b<batchMetadata.size() && b<scene.instanceBatches.size(); ++b )
+                {
+                    const Int32 mesh = batchMetadata[ b ].mesh;
+                    if ( mesh >= 0 && (size_t) mesh < scene.meshes.size() && sceneMeshNames[ mesh ].IsNULLOrEmpty() )
+                        sceneMeshNames[ mesh ] = CookMesh( (UInt32) mesh, -1, TUInt32Vector(), GUCEF::vector< Float32 >(), GUCEF::vector< Float32 >(), 0 );
+                }
+                expansion.SetSceneMeshNames( sceneMeshNames );
+                expansion.SetNotMeshAssets( notMeshAssets );
+                expansion.SetNodeNames( nodeNames );
+                if ( !expansion.Cook( m_materialNames, dotScene, &CAssetCook::WriteFoliageFile, this ) )
+                    m_ok = false;
+                expansionFiles = expansion.GetFiles();
+            }
+
+            if ( hasSequences )
+            {
+                CSequenceCook sequences( scene, m_names, m_settings.resourcePath, m_report );
+                sequences.SetSidecar( sidecar );
+                sequences.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+                sequences.SetNodeNames( nodeNames );
+                CORE::CString::StringVector effectFiles;
+                for ( size_t e=0; e<cookedAudio.size(); ++e )
+                    effectFiles.push_back( cookedAudio[ e ].fileName );
+                sequences.SetAudioEffectFiles( effectFiles );
+                if ( !sequences.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
+                    m_ok = false;
+                sequenceFiles = sequences.GetFiles();
+            }
+
+            if ( hasLook )
+            {
+                CSceneLookCook look( scene, m_names, m_textures, m_report );
+                look.SetSidecar( sidecar );
+                look.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+                look.SetEnvironment( lookEnvironment );
+                look.SetNodeNames( nodeNames );
+                look.SetSkyTextureRegistered( skyTextureRegistered );
+                if ( !look.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, &CAssetCook::ReportFile, this ) )
+                    m_ok = false;
+                lookFile = look.GetFile();
+            }
+        }
+    }
+
     const CORE::CString sceneName = m_names.MakeFileName( stem, "scene", "asset" );
     const CORE::CString sceneText = dotScene.Write( scene.rootNodes, wholeAsset, -1 );
     const CDotSceneWriter::TNameMap nodeNames = dotScene.GetNodeNames();
@@ -975,8 +1169,12 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     {
         CORE::CString::StringVector sceneReferences = dotScene.GetReferences();
         sceneReferences.insert( sceneReferences.end(), foliage.GetFiles().begin(), foliage.GetFiles().end() );
+        sceneReferences.insert( sceneReferences.end(), expansionFiles.begin(), expansionFiles.end() );
+        sceneReferences.insert( sceneReferences.end(), sequenceFiles.begin(), sequenceFiles.end() );
         sceneReferences.insert( sceneReferences.end(), terrainFiles.begin(), terrainFiles.end() );
         sceneReferences.insert( sceneReferences.end(), skyFiles.begin(), skyFiles.end() );
+        if ( !lookFile.IsNULLOrEmpty() )
+            sceneReferences.push_back( lookFile );
         AddFile( sceneName, sceneReferences );
     }
     for ( size_t p=0; p<prefabs.size(); ++p )

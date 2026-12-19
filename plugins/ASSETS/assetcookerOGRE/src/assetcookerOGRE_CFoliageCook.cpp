@@ -166,6 +166,7 @@ CFoliageCook::CFoliageCook( const ASSETCONVERTER::CAssetScene& scene     ,
     , m_files()
     , m_foliageFile()
     , m_batchFile()
+    , m_isBatchFileWanted( true )
 {GUCEF_TRACE;
 
     CollectSpawners( scene.extras, m_spawners );
@@ -190,6 +191,15 @@ CFoliageCook::SetSidecar( const CORE::CDataNode& sidecar )
         if ( GUCEF_NULL != extras )
             CollectSpawners( *extras, m_spawners );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CFoliageCook::SetBatchFileWanted( bool wanted )
+{GUCEF_TRACE;
+
+    m_isBatchFileWanted = wanted;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -347,11 +357,14 @@ CFoliageCook::WriteBatches( CDotSceneWriter& dotScene, const CORE::CString::Stri
         UInt32& seen = perNode[ own.node ];
         const CORE::CString suffix = seen > 0 ? "_" + CORE::UInt32ToString( seen + 1 ) : CORE::CString::Empty;
         ++seen;
-        dotScene.SetNodeProperty( own.node, "str", "instanceBatchFile" + suffix, file );
+        if ( m_isBatchFileWanted )
+            dotScene.SetNodeProperty( own.node, "str", "instanceBatchFile" + suffix, file );
         dotScene.SetNodeProperty( own.node, "int", "instanceBatch" + suffix, CORE::UInt32ToString( (UInt32) b ) );
         dotScene.SetNodeProperty( own.node, "int", "instanceCount" + suffix, CORE::UInt32ToString( count ) );
     }
 
+    if ( !m_isBatchFileWanted )
+        return true;
     CORE::CDynamicBuffer bytes;
     CORE::CDynamicBufferAccess access( bytes );
     if ( !batchFile.Save( access ) )

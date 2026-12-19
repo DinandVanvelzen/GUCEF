@@ -140,6 +140,14 @@ CCollisionWriter::Build( const ASSETCONVERTER::CAssetScene& scene      ,
     TMeshIndexMap meshRecords;
     CORE::CDataNode* meshes = GUCEF_NULL;
     CORE::CDataNode* colliders = document.AddChild( "colliders", GUCEF_DATATYPE_ARRAY );
+
+    // the physical materials that the colliders name by index
+    if ( !scene.physicalMaterials.empty() )
+    {
+        CORE::CDataNode* materials = document.AddChild( "physicalMaterials", GUCEF_DATATYPE_ARRAY );
+        for ( size_t p=0; p<scene.physicalMaterials.size(); ++p )
+            scene.physicalMaterials[ p ].Serialize( *materials->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
     UInt32 count = 0;
     for ( size_t n=0; n<scene.nodes.size(); ++n )
     {

@@ -44,6 +44,21 @@
 #define GUCEF_ASSETCOOKER_OGRE_COGRECOOKER_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_COGRECOOKER_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CINPUTCOOK_H
+#include "assetcookerOGRE_CInputCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CINPUTCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CINPUTCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CBEHAVECOOK_H
+#include "assetcookerOGRE_CBehaveCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CBEHAVECOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CBEHAVECOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CPHYSICALMATERIALCOOK_H
+#include "assetcookerOGRE_CPhysicalMaterialCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CPHYSICALMATERIALCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CPHYSICALMATERIALCOOK_H ? */
+
 #include "assetcookerOGRE.h"
 
 /*-------------------------------------------------------------------------//
@@ -62,6 +77,59 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The cook step of the input bindings, registered for the time the plugin is loaded */
+static CInputCook&
+GetInputCook( void )
+{GUCEF_TRACE;
+
+    static CInputCook inputCook;
+    return inputCook;
+}
+
+/*--------------------------------------------------------------------------*/
+
+/** The cook steps of the behavior trees, the blackboards and the environment queries, registered for the time the plugin is loaded */
+static CBehaveCook&
+GetBehaviorTreeCook( void )
+{GUCEF_TRACE;
+
+    static CBehaveCook behaviorTreeCook( ASSETCONVERTER::CAssetDataObject::KindBehaviorTree );
+    return behaviorTreeCook;
+}
+
+/*--------------------------------------------------------------------------*/
+
+static CBehaveCook&
+GetBlackboardCook( void )
+{GUCEF_TRACE;
+
+    static CBehaveCook blackboardCook( ASSETCONVERTER::CAssetDataObject::KindBlackboard );
+    return blackboardCook;
+}
+
+/*--------------------------------------------------------------------------*/
+
+static CBehaveCook&
+GetEnvQueryCook( void )
+{GUCEF_TRACE;
+
+    static CBehaveCook envQueryCook( ASSETCONVERTER::CAssetDataObject::KindEnvQuery );
+    return envQueryCook;
+}
+
+/*--------------------------------------------------------------------------*/
+
+/** The cook step of the physical materials, registered for the time the plugin is loaded */
+static CPhysicalMaterialCook&
+GetPhysicalMaterialCook( void )
+{GUCEF_TRACE;
+
+    static CPhysicalMaterialCook physicalMaterialCook;
+    return physicalMaterialCook;
+}
+
+/*--------------------------------------------------------------------------*/
+
 CORE::Int32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 GUCEFPlugin_Load( CORE::UInt32 argc, const char** argv ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
@@ -78,6 +146,11 @@ GUCEFPlugin_Load( CORE::UInt32 argc, const char** argv ) GUCEF_PLUGIN_CALLSPEC_S
     }
     // the cooked area of the asset store that the output of this cooker goes to has the name of the Ogre runtime files
     registry.RegisterCookerAlias( COgreCooker::CookedAreaName, COgreCooker::TargetName );
+    CDataObjectCookStepRegistry::GetGlobal().Register( &GetInputCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Register( &GetPhysicalMaterialCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Register( &GetBehaviorTreeCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Register( &GetBlackboardCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Register( &GetEnvQueryCook() );
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRE: Loaded, cooking for Ogre " << OGRE_VERSION_MAJOR << "." << OGRE_VERSION_MINOR << "." << OGRE_VERSION_PATCH );
     return 1;
 }
@@ -88,6 +161,11 @@ void GUCEF_PLUGIN_CALLSPEC_PREFIX
 GUCEFPlugin_Unload( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
+    CDataObjectCookStepRegistry::GetGlobal().Unregister( &GetInputCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Unregister( &GetPhysicalMaterialCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Unregister( &GetBehaviorTreeCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Unregister( &GetBlackboardCook() );
+    CDataObjectCookStepRegistry::GetGlobal().Unregister( &GetEnvQueryCook() );
     ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::InstanceIfCreated();
     if ( GUCEF_NULL != global )
     {

@@ -45,6 +45,11 @@
 #define GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H
+#include "assetcookerOGRE_CLodSettingsFacts.h"
+#define GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -134,8 +139,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAssetCook
     /** CTerrainCooker::TReferenceCallback: reports a file that is written already; 'context' is the CAssetCook */
     static void ReportFile( void* context, const CORE::CString& name, const CORE::CString::StringVector& references );
 
-    /** The cooked mesh of a mesh and skin, cooked when it is not cooked yet; empty when it fails */
-    CORE::CString CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const GUCEF::vector< Float32 >& manualLevelHeights );
+    /**
+     *  The cooked mesh of a mesh and skin, cooked when it is not cooked yet; empty when it fails.
+     *  @param manualLevelHysteresis per manual level the hysteresis (screen relative height) of the LOD settings, may be shorter than the levels
+     *  @param droppedLevels the number of source levels in front of the mesh that the MinLod of the LOD settings left out
+     */
+    CORE::CString CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const GUCEF::vector< Float32 >& manualLevelHeights, const GUCEF::vector< Float32 >& manualLevelHysteresis, UInt32 droppedLevels );
 
     void ReadPrefabs( const CORE::CDataNode& sidecar, GUCEF::vector< ASSETCONVERTER::CAssetPrefab >& prefabs ) const;
 
@@ -157,6 +166,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAssetCook
     GUCEF::vector< CSkeletonCooker* > m_skeletons;
     CORE::CString::StringVector m_skeletonNames;
     TCookedMeshVector m_meshes;
+    CLodSettingsFacts m_lodFacts;
     bool m_ok;
 };
 

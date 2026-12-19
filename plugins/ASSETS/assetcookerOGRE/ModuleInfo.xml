@@ -19,6 +19,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
@@ -28,6 +29,8 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreMeshLodGenerator" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -35,6 +38,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
@@ -42,6 +46,8 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreMeshLodGenerator" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ASSETCOOKER_OGRE_BUILD_MODULE" />

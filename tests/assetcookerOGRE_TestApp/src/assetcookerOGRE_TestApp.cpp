@@ -51,6 +51,9 @@
 #include "TestCookerTerrain.h"
 #include "TestCookExpansion.h"
 #include "TestCookSequence.h"
+#include "TestCookLook.h"
+#include "TestCookLightProfile.h"
+#include "TestCookMaterialGraph.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -117,6 +120,9 @@ GUCEF_OSMAIN_BEGIN
             PerformCookerTerrainTests();
             PerformCookExpansionTests();
             PerformCookSequenceTests();
+            PerformCookLookTests();
+            PerformCookLightProfileTests();
+            PerformCookMaterialGraphTests();
             PerformCookerPipelineTests();
         }
         TearDownCookerTests();

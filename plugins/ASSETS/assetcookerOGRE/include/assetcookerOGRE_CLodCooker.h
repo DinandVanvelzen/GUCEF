@@ -78,6 +78,10 @@ namespace OGRE {
  *    "method" is "proportional" (the part of the vertices removed, 0 to 1; the default), "constant" (the number of
  *    vertices removed) or "collapseCost" (reduce until the cost exceeds the value). Without "levels" the table above
  *    is used. Meshes that are a level of a LOD group of the source keep their source levels.
+ *  - LOD settings of the source asset (CLodSettingsFacts): the MinLod of the cook profile leaves out the levels of a LOD
+ *    group in front of it, and when the pack gives no "levels" table the reduction of the LOD groups of the settings is
+ *    the table of the policy "generate". The hysteresis per level goes into the "<mesh>.meshlod.json" document
+ *    (CMeshLodDocument) that the CLodHysteresisListener of pluginglueOGRE reads.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CLodCooker
 {
@@ -88,6 +92,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CLodCooker
         Float32 screenRelativeHeight;
         CORE::CString manualMeshName;   /**< manual levels: the resource name of the mesh of the level */
         Float32 reduction;              /**< generated levels: the value of the reduction method */
+        Float32 hysteresis;             /**< the screen relative height that the switch to this level is held back by on the way to a simpler level, 0 for none */
 
         SLevel( void );
     };
@@ -101,6 +106,15 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CLodCooker
 
     /** Generates the levels of the reduction table; the number of levels made */
     static UInt32 GenerateLevels( Ogre::MeshPtr& mesh, const CORE::CDataNode& lodSettings, Float32 lodBias, ASSETCONVERTER::CConversionReport& report );
+
+    /** The levels (in the order of the mesh, nearest first) that the levels of detail of the mesh come from: the entries of 'levels' whose strategy value the mesh holds */
+    static void SelectAppliedLevels( const Ogre::MeshPtr& mesh, const TLevelVector& levels, Float32 lodBias, TLevelVector& applied );
+
+    /** The number of vertices and triangles of the mesh (level 0) */
+    static void CountGeometry( const Ogre::MeshPtr& mesh, UInt32& vertices, UInt32& triangles );
+
+    /** Generates the levels of a given table (the levels with a reduction); the number of levels made */
+    static UInt32 GenerateLevels( Ogre::MeshPtr& mesh, const TLevelVector& levels, const CORE::CString& method, Float32 lodBias, ASSETCONVERTER::CConversionReport& report );
 
     /** The reduction table of the "lod" rules, or the default table */
     static void ReadReductionTable( const CORE::CDataNode& lodSettings, TLevelVector& levels, CORE::CString& method );

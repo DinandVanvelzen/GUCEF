@@ -72,6 +72,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CCookedAssetNames
      */
     static CORE::CString MeshOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath, const CORE::CString& meshName );
 
+    /**
+     *  The resource name of the foliage definition of an asset: <folder>/<stem>.gupfoliage, the name CFoliageCook gives the
+     *  definition of the grass types and foliage types of that asset; empty for an empty asset path. A grass map of a terrain
+     *  names the grass type asset it grows with this
+     */
+    static CORE::CString FoliageOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath );
+
     private:
 
     CCookedAssetNames( void );

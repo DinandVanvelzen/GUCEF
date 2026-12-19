@@ -561,6 +561,19 @@ BuildHouseScene( CAssetScene& scene, const CORE::CString& sourceTexture, const C
     doorCollision.subMeshes.push_back( front );
     scene.meshes.push_back( doorCollision );
 
+    // the physical materials of the colliders: the box and the convex shape name one, the trimesh none
+    CAssetPhysicalMaterial brick;
+    brick.name = "Brick";
+    brick.staticFriction = 0.8f;
+    brick.dynamicFriction = 0.6f;
+    brick.density = 1800.0f;
+    scene.physicalMaterials.push_back( brick );
+    CAssetPhysicalMaterial woodPhysics;
+    woodPhysics.name = "Wood";
+    woodPhysics.frictionCombine = "minimum";
+    woodPhysics.surfaceType = "SurfaceType1";
+    scene.physicalMaterials.push_back( woodPhysics );
+
     // 0 House, 1 Door, 2 Lamp, 3 Sign, 4 Fan
     const UInt32 house = scene.AddNode( "House" );
     SetPosition( scene.nodes[ house ], 1.0f, 0.0f, 2.0f );
@@ -570,6 +583,7 @@ BuildHouseScene( CAssetScene& scene, const CORE::CString& sourceTexture, const C
     box.shape = COLLIDERSHAPE_BOX;
     box.halfExtents[ 0 ] = 1.0f; box.halfExtents[ 1 ] = 2.0f; box.halfExtents[ 2 ] = 3.0f;
     box.transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 2.0f, 0.0f );
+    box.physicalMaterial = 0;
     scene.nodes[ house ].colliders.push_back( box );
 
     const UInt32 doorNode = scene.AddNode( "Door", (Int32) house );
@@ -580,6 +594,7 @@ BuildHouseScene( CAssetScene& scene, const CORE::CString& sourceTexture, const C
     hull.shape = COLLIDERSHAPE_CONVEX;
     hull.meshIndex = 1;
     hull.trigger = true;
+    hull.physicalMaterial = 1;
     scene.nodes[ doorNode ].colliders.push_back( hull );
     CAssetCollider soup;
     soup.name = "DoorSoup";

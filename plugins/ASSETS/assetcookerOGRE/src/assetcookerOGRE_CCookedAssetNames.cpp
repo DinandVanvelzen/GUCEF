@@ -27,6 +27,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
+#include "pluginglueOGRE_CFoliageDefinition.h"
+#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H
 #include "assetcookerOGRE_COutputNames.h"
 #define GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H
@@ -84,6 +89,19 @@ CCookedAssetNames::MeshOf( const CORE::CString& resourcePath, const CORE::CStrin
         return CORE::CString::Empty;
     const CORE::CString stem = COutputNames::Sanitize( meshName.IsNULLOrEmpty() ? ASSETCONVERTER::CVfsPaths::StemOf( assetVfsPath ) : meshName, "mesh" );
     return ASSETCONVERTER::CVfsPaths::Join( folder, stem + ".mesh" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCookedAssetNames::FoliageOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath )
+{GUCEF_TRACE;
+
+    const CORE::CString folder = MeshFolderOf( resourcePath, assetVfsPath );
+    if ( folder.IsNULLOrEmpty() )
+        return CORE::CString::Empty;
+    const CORE::CString stem = COutputNames::Sanitize( ASSETCONVERTER::CVfsPaths::StemOf( assetVfsPath ), "asset" );
+    return ASSETCONVERTER::CVfsPaths::Join( folder, stem + "." + PLUGINGLUE::OGRE::CFoliageDefinition::FileExtension );
 }
 
 /*-------------------------------------------------------------------------//

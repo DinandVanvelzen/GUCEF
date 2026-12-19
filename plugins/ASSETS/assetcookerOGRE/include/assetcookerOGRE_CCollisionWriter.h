@@ -72,7 +72,11 @@ namespace OGRE {
  *                         "name", "shape": "box|sphere|capsule|cylinder|convex|trimesh", "trigger",
  *                         "translation": [x, y, z], "rotation": [x, y, z, w], "scale": [x, y, z],
  *                         "halfExtents": [x, y, z] | "radius" | "radius" and "height",
- *                         "mesh": <index in "meshes"> }, ... ] }
+ *                         "mesh": <index in "meshes">, "physicalMaterial": <index in "physicalMaterials"> }, ... ],
+ *        "physicalMaterials": [ { "format": "gupphysmat", "version": 1, "name", "source", "staticFriction", "dynamicFriction",
+ *                                 "restitution", "density" (kg/m3), "frictionCombine", "restitutionCombine", "surfaceType" }, ... ] }
+ *
+ *  "physicalMaterials" is present when the scene has physical materials, "physicalMaterial" of a collider when it names one.
  *
  *  Shapes are in the space of their node, placed by their own transform; the mesh of a convex or trimesh shape is in the
  *  space of the shape, its submeshes joined and repeated positions welded to one vertex. "meshFile" and "meshes" are present when a collider has a mesh; a collider

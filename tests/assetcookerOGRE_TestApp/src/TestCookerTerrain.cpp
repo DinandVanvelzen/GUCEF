@@ -24,7 +24,9 @@
 
 #include "AssetConverterLib_CTextureBaker.h"
 #include "assetcookerOGRE_CTerrainCooker.h"
+#include "assetcookerOGRE_CCookedAssetNames.h"
 #include "pluginglueOGRE_CTerrainDefinition.h"
+#include "pluginglueOGRE_CGupTerrainSurface.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -43,6 +45,7 @@
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
 using GUCEF::ASSETCOOKER::OGRE::CTerrainCooker;
+using GUCEF::ASSETCOOKER::OGRE::CCookedAssetNames;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -211,6 +214,44 @@ UInt8 SevenLayerWeight( UInt32 layer, UInt32 /*column*/, UInt32 /*row*/ )
     return (UInt8) ( 70 - 10 * layer );
 }
 
+/** Writes an RGBA PNG of 2 by 2 texels through the VFS: 'texels' holds 16 bytes, row 0 first */
+bool
+WriteRgba2x2( const CORE::CString& vfsPath, const UInt8 texels[ 16 ] )
+{
+    const IMAGE::CPixelMap picture( texels, 2, 2, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+    return CTextureBaker::SavePng( vfsPath, picture );
+}
+
+/** The texels of a picture of the VFS as RGBA (missing channels: 0, alpha 255) */
+bool
+ReadRgba( const CORE::CString& vfsPath, UInt32& width, UInt32& height, GUCEF::vector< UInt8 >& rgba )
+{
+    IMAGE::TPixelMapPtr picture;
+    if ( !CTextureBaker::LoadPicture( vfsPath, picture ) || picture.IsNULL() )
+        return false;
+    width = picture->GetWidthInPixels();
+    height = picture->GetHeightInPixels();
+    const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
+    const UInt8* texels = static_cast< const UInt8* >( picture->GetDataPtr() );
+    rgba.assign( (size_t) width * height * 4, 0 );
+    for ( size_t t=0; t<(size_t) width * height; ++t )
+    {
+        rgba[ t * 4 + 3 ] = 255;
+        for ( UInt32 c=0; c<channels && c<4; ++c )
+            rgba[ t * 4 + c ] = texels[ t * channels + c ];
+        if ( 1 == channels )
+            rgba[ t * 4 + 1 ] = rgba[ t * 4 + 2 ] = rgba[ t * 4 ];
+    }
+    return true;
+}
+
+bool
+NearByte( UInt8 value, Int32 expected, Int32 tolerance )
+{
+    const Int32 difference = (Int32) value - expected;
+    return difference <= tolerance && difference >= -tolerance;
+}
+
 /** The cooked terrain definition of the case "terrain"; its resource name and VFS path */
 bool
 LoadCooked( const CORE::CString& caseFolder, const CORE::CString& sceneText, PLUGINGLUE::OGRE::CTerrainDefinition& definition, CORE::CString& name )
@@ -220,6 +261,149 @@ LoadCooked( const CORE::CString& caseFolder, const CORE::CString& sceneText, PLU
         return false;
     CORE::CString problem;
     return PLUGINGLUE::OGRE::CTerrainDefinition::Load( GetProfileDir( caseFolder ) + "/" + name, definition, problem );
+}
+
+/** Painted weights of the alpha round trip: a base of 255 - 28 c, a second weight layer 28 c, a third layer 16 c (c: the column, 0..8) */
+UInt8 AlphaScenePaint( UInt32 layer, UInt32 column, UInt32 /*row*/ )
+{
+    if ( 0 == layer )
+        return (UInt8) ( 255 - 28 * column );
+    if ( 1 == layer )
+        return (UInt8) ( 28 * column );
+    return (UInt8) ( 16 * column );
+}
+
+/**
+ *  Cooks a 3 layer terrain whose layer 'alphaLayer' is an alpha layer (blend mode alpha, or 'noWeightBlend') painted by
+ *  AlphaScenePaint(), loads the cooked definition and the blend images, and compares the shares that the runtime blend of
+ *  CGupTerrainSurface::GetLayerWeights() gives per vertex with the shares expected from the painted weights: the layers that
+ *  are not alpha layers normalised among themselves, then the alpha layer lerped over them with its painted value
+ */
+bool
+CheckAlphaRoundTrip( const CORE::CString& caseFolder, UInt32 alphaLayer, bool noWeightBlend, CORE::CString& problem )
+{
+    MakeWorkFolder( caseFolder );
+    CAssetScene scene;
+    BuildTerrainScene( scene, caseFolder, 3, &AlphaScenePaint, false, false );
+    if ( noWeightBlend )
+        scene.terrains[ 0 ].layers[ alphaLayer ].noWeightBlend = true;
+    else
+        scene.terrains[ 0 ].layers[ alphaLayer ].blendMode = TERRAINBLEND_ALPHA;
+    CCookSettings settings;
+    CCookSettings::SAsset asset;
+    if ( !MakeIntermediate( scene, caseFolder, "Fx/Level.tscn", asset ) )
+    {
+        problem = "the intermediate cannot be made";
+        return false;
+    }
+    settings.assets.push_back( asset );
+    CConversionReport report;
+    if ( !CookIntermediate( caseFolder, settings, report ) || report.HasFailures() )
+    {
+        problem = "the cook failed";
+        return false;
+    }
+    const CORE::CString sceneText = ReadVfsText( GetProfileDir( caseFolder ) + "/" + LevelFolder + "Level.scene" );
+    PLUGINGLUE::OGRE::CTerrainDefinition definition;
+    CORE::CString name;
+    if ( !LoadCooked( caseFolder, sceneText, definition, name ) || 3 != definition.layers.size() || 1 != definition.pages.size() ||
+         3 != definition.pages[ 0 ].layers.size() || 2 != definition.pages[ 0 ].blend.size() )
+    {
+        problem = "the cooked definition has no 3 layers on one page";
+        return false;
+    }
+    UInt32 modes[ 3 ];
+    Float32 heights[ 3 ] = { 1.0f, 1.0f, 1.0f };
+    Float32 transitions[ 3 ] = { 0.1f, 0.1f, 0.1f };
+    for ( UInt32 l=0; l<3; ++l )
+    {
+        const bool isAlpha = l == alphaLayer;
+        if ( isAlpha != ( PLUGINGLUE::OGRE::CTerrainDefinition::BlendAlpha == definition.layers[ l ].blend ) )
+        {
+            problem = "the blend name of layer " + CORE::UInt32ToString( l ) + " is " + definition.layers[ l ].blend;
+            return false;
+        }
+        modes[ l ] = PLUGINGLUE::OGRE::CGupTerrainSurface::GetBlendMode( definition.layers[ l ].blend );
+    }
+    for ( UInt32 row=0; row<9; ++row )
+    {
+        for ( UInt32 column=0; column<9; ++column )
+        {
+            Float32 blend[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            for ( UInt32 k=1; k<3; ++k )
+            {
+                UInt8 texel = 0;
+                if ( !ReadTexel( GetProfileDir( caseFolder ) + "/" + definition.pages[ 0 ].blend[ k - 1 ], 9, column, row, texel ) )
+                {
+                    problem = "a blend image cannot be read";
+                    return false;
+                }
+                blend[ k ] = texel / 255.0f;
+            }
+            Float32 shares[ 3 ];
+            PLUGINGLUE::OGRE::CGupTerrainSurface::GetLayerWeights( 3, blend, modes, heights, transitions, shares );
+
+            Float64 painted[ 3 ];
+            Float64 total = 0.0;
+            for ( UInt32 l=0; l<3; ++l )
+            {
+                painted[ l ] = AlphaScenePaint( l, column, row );
+                if ( l != alphaLayer )
+                    total += painted[ l ];
+            }
+            const Float64 alpha = painted[ alphaLayer ] / 255.0;
+            for ( UInt32 l=0; l<3; ++l )
+            {
+                const Float64 expected = l == alphaLayer ? alpha : ( total > 0.0 ? painted[ l ] / total : ( 0 == l ? 1.0 : 0.0 ) ) * ( 1.0 - alpha );
+                if ( fabs( expected - shares[ l ] ) > 0.01 )
+                {
+                    problem = "column " + CORE::UInt32ToString( column ) + " layer " + CORE::UInt32ToString( l ) + ": expected " + CORE::DoubleToString( expected ) + " got " + CORE::DoubleToString( shares[ l ] );
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+/** The cooked definition of the case "terrain" as the raw document: the keys that CTerrainDefinition does not read are in it */
+bool
+LoadCookedDocument( const CORE::CString& caseFolder, const CORE::CString& definitionName, CORE::CDataNode& document )
+{
+    return VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( document, GetProfileDir( caseFolder ) + "/" + definitionName, "json" );
+}
+
+/** The grass map entry of the document with the grass type name; GUCEF_NULL for none */
+const CORE::CDataNode*
+FindGrassMap( const CORE::CDataNode& document, const CORE::CString& grassType )
+{
+    const CORE::CDataNode* maps = document.FindChild( "grassMaps" );
+    if ( GUCEF_NULL == maps )
+        return GUCEF_NULL;
+    for ( const CORE::CDataNode* node = maps->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext() )
+        if ( node->GetAttributeValueOrChildValueByName( "grassType" ).AsString() == grassType )
+            return node;
+    return GUCEF_NULL;
+}
+
+/** The count of the children of a child node of the document */
+UInt32
+CountChildren( const CORE::CDataNode* node )
+{
+    UInt32 count = 0;
+    if ( GUCEF_NULL != node )
+        for ( const CORE::CDataNode* child = node->GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
+            ++count;
+    return count;
+}
+
+/** The grass density of the lerp test: 0.75 of the weight of layer 0 and 0.25 of the weight of layer 1 at a vertex, in 0..255 */
+UInt8
+LerpDensity( UInt32 column, UInt32 row )
+{
+    const Float32 a = TwoLayerWeight( 0, column, row ) / 255.0f;
+    const Float32 b = TwoLayerWeight( 1, column, row ) / 255.0f;
+    return (UInt8) ( ( 0.75f * a + 0.25f * b ) * 255.0f + 0.5f );
 }
 
 }
@@ -376,13 +560,14 @@ PerformCookerTerrainTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Terrain: seven layers on one page with the limit of five: the two smallest are left out and reported once" )
+    GUCEF_TESTFW_TESTCASE( "Terrain: seven layers on one page with the setting terrainMaxLayers 5: the two smallest are left out and reported once" )
     try
     {
         MakeWorkFolder( "terraincap" );
         CAssetScene scene;
         BuildTerrainScene( scene, "terraincap", 7, &SevenLayerWeight, false, false );
         CCookSettings settings;
+        settings.settings.SetAttribute( "terrainMaxLayers", (UInt32) 5 );
         CCookSettings::SAsset asset;
         ASSERT_TRUE( MakeIntermediate( scene, "terraincap", "Fx/Level.tscn", asset ) );
         settings.assets.push_back( asset );
@@ -410,6 +595,99 @@ PerformCookerTerrainTests( void )
         UInt8 first[ 4 ] = { 0, 0, 0, 0 };
         ASSERT_TRUE( ReadTestPicture( GetProfileDir( "terraincap" ) + "/" + definition.layers[ 0 ].normalHeight, width, height, first ) );
         ASSERT_TRUE( 128 == first[ 0 ] && 255 == first[ 2 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: without a setting there is no layer cap: seven layers stay on the page and no layer is reported as left out" )
+    try
+    {
+        MakeWorkFolder( "terrainnocap" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainnocap", 7, &SevenLayerWeight, false, false );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainnocap", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainnocap", settings, report ) );
+
+        const CORE::CString sceneText = ReadVfsText( GetProfileDir( "terrainnocap" ) + "/" + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name;
+        ASSERT_TRUE( LoadCooked( "terrainnocap", sceneText, definition, name ) );
+        ASSERT_TRUE( 7 == definition.layers.size() && 1 == definition.pages.size() );
+        ASSERT_TRUE( 7 == definition.pages[ 0 ].layers.size() && 6 == definition.pages[ 0 ].blend.size() );
+        ASSERT_TRUE( definition.approximations.empty() );
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "left out of pages" ) );
+        ASSERT_TRUE( 0 == definition.textureArraySize );
+
+        // no limit as the function argument as well
+        GUCEF::vector< Float64 > sums( 12, 1.0 );
+        GUCEF::vector< UInt32 > kept, dropped;
+        CTerrainCooker::SelectLayers( sums, 0, kept, dropped );
+        ASSERT_TRUE( 12 == kept.size() && dropped.empty() );
+        ASSERT_TRUE( 0 == CTerrainCooker::DefaultMaxLayers );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: an alpha layer is cooked as blend name alpha with its painted alpha as blend image, the other layers convert without it, textureArraySize is written" )
+    try
+    {
+        MakeWorkFolder( "terrainalpha" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainalpha", 3, &AlphaScenePaint, false, false );
+        scene.terrains[ 0 ].layers[ 2 ].blendMode = TERRAINBLEND_ALPHA;
+        scene.terrains[ 0 ].layers[ 1 ].blendMode = TERRAINBLEND_HEIGHT;
+        CCookSettings settings;
+        settings.settings.SetAttribute( "terrainTextureArraySize", (UInt32) 64 );
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainalpha", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainalpha", settings, report ) );
+
+        const CORE::CString sceneText = ReadVfsText( GetProfileDir( "terrainalpha" ) + "/" + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name;
+        ASSERT_TRUE( LoadCooked( "terrainalpha", sceneText, definition, name ) );
+        ASSERT_TRUE( 64 == definition.textureArraySize );
+        ASSERT_TRUE( 3 == definition.layers.size() && 3 == definition.pages[ 0 ].layers.size() );
+        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendWeight == definition.layers[ 0 ].blend );
+        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendHeight == definition.layers[ 1 ].blend );
+        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendAlpha == definition.layers[ 2 ].blend );
+
+        // the alpha layer: its painted value, 16 c; the second layer: 28 c over the two non alpha layers = 28 c / 255 of the sequential blend
+        UInt8 texel = 0;
+        const CORE::CString second = GetProfileDir( "terrainalpha" ) + "/" + definition.pages[ 0 ].blend[ 0 ];
+        const CORE::CString alphaImage = GetProfileDir( "terrainalpha" ) + "/" + definition.pages[ 0 ].blend[ 1 ];
+        ASSERT_TRUE( ReadTexel( alphaImage, 9, 5, 2, texel ) && 80 == texel );
+        ASSERT_TRUE( ReadTexel( alphaImage, 9, 0, 2, texel ) && 0 == texel );
+        ASSERT_TRUE( ReadTexel( alphaImage, 9, 8, 8, texel ) && 128 == texel );
+        ASSERT_TRUE( ReadTexel( second, 9, 5, 2, texel ) && 140 == texel );
+        ASSERT_TRUE( ReadTexel( second, 9, 8, 0, texel ) && 224 == texel );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: cooked alpha layer blends equal the runtime layer weights (CGupTerrainSurface::GetLayerWeights): alpha on top, alpha in the middle, no weight blend" )
+    try
+    {
+        CORE::CString problem;
+        ASSERT_TRUE( CheckAlphaRoundTrip( "terrainalphatop", 2, false, problem ) );
+        ASSERT_TRUE( problem.IsNULLOrEmpty() );
+        ASSERT_TRUE( CheckAlphaRoundTrip( "terrainalphamid", 1, false, problem ) );
+        ASSERT_TRUE( CheckAlphaRoundTrip( "terrainalphanowb", 2, true, problem ) );
     }
     catch ( ... )
     {
@@ -485,6 +763,580 @@ PerformCookerTerrainTests( void )
         CConversionReport report;
         ASSERT_TRUE( CookIntermediate( "terrainnone", settings, report ) );
         ASSERT_FALSE( ReportHas( report, REPORTITEM_INFO, "quads per page" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: a derived metallic roughness texture is baked before use: specular, surface, height and a flipped normal of the layer textures" )
+    try
+    {
+        MakeWorkFolder( "terrainsurface" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainsurface", 2, &TwoLayerWeight, true, false );
+        const CORE::CString data = "work/terrainsurface/data/";
+
+        // 2 by 2 pictures: base colour, a mask (R metallic, A smoothness), occlusion, a normal map, a height picture
+        WriteTestPng( data + "albedo1.png", 2, 2, 60, 100, 150, 255 );
+        const UInt8 mask[ 16 ] = { 0, 0, 0, 0,   100, 0, 0, 64,   200, 0, 0, 128,   255, 0, 0, 255 };
+        ASSERT_TRUE( WriteRgba2x2( data + "mask.png", mask ) );
+        WriteTestPng( data + "occlusion.png", 2, 2, 200, 200, 200, 255 );
+        WriteTestPng( data + "normal1.png", 2, 2, 200, 128, 255, 255 );
+        GUCEF::vector< UInt8 > heightTexels( 4, 77 );
+        ASSERT_TRUE( WriteGreyPng( data + "height1.png", 2, 2, heightTexels ) );
+
+        // metallic roughness of the mask: B = R (metallic), G = 1 - (0.2 + 0.4 A) (roughness of a remapped smoothness)
+        CAssetTexture packed;
+        packed.name = "mask metallic roughness";
+        packed.sources.push_back( data + "mask.png" );
+        packed.usage = TEXTUREUSAGE_MASK;
+        const Int32 packSources[ 4 ] = { -1, 0, 0, -1 };
+        const UInt32 packChannels[ 4 ] = { 0, 3, 0, 3 };
+        packed.operations.push_back( CTextureOperation::Pack( packSources, packChannels ) );
+        packed.operations.push_back( CTextureOperation::ScaleBias( 0x2, 0.4f, 0.2f ) );
+        packed.operations.push_back( CTextureOperation::Invert( 0x2 ) );
+        // the conversion bakes the texel operations before the intermediate is written: the intermediate references the baked picture
+        {
+            IMAGE::TPixelMapPtr maskPicture, bakedPicture;
+            CORE::CString problem;
+            ASSERT_TRUE( CTextureBaker::LoadPicture( packed.sources[ 0 ], maskPicture, problem ) );
+            CTextureBaker::TPixelMapVector bakeSources;
+            bakeSources.push_back( maskPicture );
+            ASSERT_TRUE( CTextureBaker::ApplyOperations( packed, bakeSources, bakedPicture, problem ) && !bakedPicture.IsNULL() );
+            if ( !bakedPicture.IsNULL() )
+                ASSERT_TRUE( CTextureBaker::SavePng( data + "mask_metallic_roughness.png", *bakedPicture ) );
+            packed.bakedPath = data + "mask_metallic_roughness.png";
+        }
+        CAssetTexture occlusion;
+        occlusion.name = "occlusion";
+        occlusion.sources.push_back( data + "occlusion.png" );
+        occlusion.usage = TEXTUREUSAGE_MASK;
+
+        scene.materials[ scene.terrains[ 0 ].layers[ 0 ].material ].metallicFactor = 0.0f;     // a dielectric without textures: no surface texture
+        CAssetMaterial& material = scene.materials[ scene.terrains[ 0 ].layers[ 1 ].material ];
+        material.roughnessFactor = 1.0f;
+        material.metallicFactor = 1.0f;
+        material.metallicRoughnessTexture = CAssetTextureReference( (Int32) scene.textures.size() );
+        scene.textures.push_back( packed );
+        material.occlusionTexture = CAssetTextureReference( (Int32) scene.textures.size() );
+        scene.textures.push_back( occlusion );
+        material.normalTexture.scale = -1.0f;
+        CAssetTerrainLayer& layer = scene.terrains[ 0 ].layers[ 1 ];
+        layer.height.name = "height1";
+        layer.height.sources.push_back( data + "height1.png" );
+        layer.height.usage = TEXTUREUSAGE_MASK;
+        layer.blendMode = TERRAINBLEND_HEIGHTTRANSITION;
+        layer.heightTransition = 0.2f;
+        layer.offset[ 0 ] = 1.5f;
+        layer.repeatLength[ 1 ] = 6.0f;
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainsurface", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainsurface", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        const CORE::CString profile = GetProfileDir( "terrainsurface" ) + "/";
+        const CORE::CString sceneText = ReadVfsText( profile + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name;
+        ASSERT_TRUE( LoadCooked( "terrainsurface", sceneText, definition, name ) );
+        ASSERT_TRUE( name.HasSubstr( ".gupterrain.json" ) > 0 );
+        ASSERT_TRUE( 2 == definition.layers.size() );
+        const PLUGINGLUE::OGRE::CTerrainDefinition::SLayer& cooked = definition.layers[ 1 ];
+        ASSERT_TRUE( cooked.blend == PLUGINGLUE::OGRE::CTerrainDefinition::BlendHeightTransition && Near( cooked.heightTransition, 0.2f ) );
+        ASSERT_TRUE( Near( cooked.offset[ 0 ], 1.5f ) && Near( cooked.repeat, 4.0f ) && Near( cooked.repeatZ, 6.0f ) );
+        ASSERT_TRUE( definition.layers[ 0 ].surface.IsNULLOrEmpty() );
+        ASSERT_FALSE( cooked.surface.IsNULLOrEmpty() );
+
+        // the specular of albedo_specular is 1 - roughness = the remapped smoothness of the mask
+        UInt32 width = 0, height = 0;
+        GUCEF::vector< UInt8 > rgba;
+        ASSERT_TRUE( ReadRgba( profile + cooked.albedoSpecular, width, height, rgba ) && 2 == width && 2 == height );
+        ASSERT_TRUE( NearByte( rgba[ 3 ], 51, 1 ) && NearByte( rgba[ 7 ], 77, 1 ) && NearByte( rgba[ 11 ], 102, 1 ) && NearByte( rgba[ 15 ], 153, 1 ) );
+        ASSERT_TRUE( 60 == rgba[ 0 ] && 100 == rgba[ 1 ] && 150 == rgba[ 2 ] );
+
+        // the surface: R metallic, G roughness, B occlusion
+        ASSERT_TRUE( ReadRgba( profile + cooked.surface, width, height, rgba ) && 2 == width && 2 == height );
+        ASSERT_TRUE( 0 == rgba[ 0 ] && 100 == rgba[ 4 ] && 200 == rgba[ 8 ] && 255 == rgba[ 12 ] );
+        ASSERT_TRUE( NearByte( rgba[ 1 ], 255 - 51, 1 ) && NearByte( rgba[ 13 ], 255 - 153, 1 ) );
+        ASSERT_TRUE( 200 == rgba[ 2 ] && 200 == rgba[ 14 ] );
+
+        // normal_height: x flipped by the normal scale -1, y and z kept, the height in A
+        ASSERT_TRUE( ReadRgba( profile + cooked.normalHeight, width, height, rgba ) && 2 == width && 2 == height );
+        ASSERT_TRUE( NearByte( rgba[ 0 ], 55, 1 ) && NearByte( rgba[ 1 ], 128, 1 ) && 77 == rgba[ 3 ] );
+        ASSERT_TRUE( rgba[ 2 ] > 200 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: a grid of unequal spacing is resampled to the smaller spacing" )
+    try
+    {
+        UInt32 columns = 0, rows = 0;
+        Float32 spacing = 0.0f;
+        CTerrainCooker::ComputeSquareGrid( 3, 2, 1.0f, 2.0f, columns, rows, spacing );
+        ASSERT_TRUE( 3 == columns && 3 == rows && Near( spacing, 1.0f ) );
+        GUCEF::vector< Float32 > source, out;
+        const Float32 values[ 6 ] = { 0.0f, 10.0f, 20.0f, 100.0f, 110.0f, 120.0f };
+        source.assign( values, values + 6 );
+        CTerrainCooker::ResampleToSquare( source, 3, 2, 1.0f, 2.0f, 3, 3, 1.0f, false, false, out );
+        ASSERT_TRUE( 9 == out.size() && Near( out[ 0 ], 0.0f ) && Near( out[ 3 ], 50.0f ) && Near( out[ 5 ], 70.0f ) && Near( out[ 8 ], 120.0f ) );
+        // nearest cells: 2 by 1 cells of 1 by 2 metres -> 2 by 2 cells of 1 metre
+        const Float32 cellValues[ 2 ] = { 0.0f, 255.0f };
+        source.assign( cellValues, cellValues + 2 );
+        CTerrainCooker::ResampleToSquare( source, 2, 1, 1.0f, 2.0f, 2, 2, 1.0f, true, true, out );
+        ASSERT_TRUE( 4 == out.size() && 0.0f == out[ 0 ] && 255.0f == out[ 1 ] && 0.0f == out[ 2 ] && 255.0f == out[ 3 ] );
+
+        // a cooked 3 by 2 terrain of spacing (1, 2)
+        MakeWorkFolder( "terrainaniso" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainaniso", 1, &TwoLayerWeight, false, false );
+        CAssetTerrain& terrain = scene.terrains[ 0 ];
+        GUCEF::vector< UInt16 > samples;
+        for ( UInt32 r=0; r<2; ++r )
+            for ( UInt32 c=0; c<3; ++c )
+                samples.push_back( (UInt16) ( 1000 * r + 10 * c ) );
+        terrain.columns = 3;
+        terrain.rows = 2;
+        terrain.spacing[ 0 ] = 1.0f;
+        terrain.spacing[ 1 ] = 2.0f;
+        terrain.heightFile = "work/terrainaniso/data/aniso.r16";
+        CAssetTerrain::WriteHeights( terrain.heightFile, samples );
+        terrain.layers[ 0 ].weights.sources.clear();
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainaniso", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainaniso", settings, report ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "is resampled to 3 by 3 vertices of spacing 1" ) );
+        const CORE::CString sceneText = ReadVfsText( GetProfileDir( "terrainaniso" ) + "/" + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name;
+        ASSERT_TRUE( LoadCooked( "terrainaniso", sceneText, definition, name ) );
+        ASSERT_TRUE( Near( definition.spacing, 1.0f ) && 3 == definition.columns && 3 == definition.rows );
+        UInt16 sample = 0;
+        ASSERT_TRUE( ReadSample( GetProfileDir( "terrainaniso" ) + "/" + definition.heightFile, 3, 3, 1, 1, sample ) && 510 == sample );
+        ASSERT_TRUE( ReadSample( GetProfileDir( "terrainaniso" ) + "/" + definition.heightFile, 3, 3, 2, 2, sample ) && 1020 == sample );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: holes are cut per page, per quad and per vertex" )
+    try
+    {
+        // a 5 by 5 grid in 2 by 2 pages of 2 quads: holes per quad (4 by 4 quads)
+        GUCEF::vector< UInt8 > quads( 16, 0 ), page;
+        quads[ 0 * 4 + 1 ] = 255;
+        quads[ 3 * 4 + 2 ] = 255;
+        ASSERT_TRUE( CTerrainCooker::CutPageHoles( quads, 4, 4, true, 2, 0, 0, page ) );
+        ASSERT_TRUE( 4 == page.size() && 0 == page[ 0 ] && 255 == page[ 1 ] && 0 == page[ 2 ] && 0 == page[ 3 ] );
+        ASSERT_TRUE( CTerrainCooker::CutPageHoles( quads, 4, 4, true, 2, 1, 1, page ) );
+        ASSERT_TRUE( 4 == page.size() && 0 == page[ 0 ] && 0 == page[ 1 ] && 255 == page[ 2 ] && 0 == page[ 3 ] );
+        ASSERT_FALSE( CTerrainCooker::CutPageHoles( quads, 4, 4, true, 2, 1, 0, page ) );
+        ASSERT_TRUE( 4 == page.size() && 0 == page[ 0 ] && 0 == page[ 3 ] );
+
+        // holes per vertex (5 by 5): the vertex on the page border is in both pages
+        GUCEF::vector< UInt8 > vertices( 25, 0 );
+        vertices[ 2 * 5 + 2 ] = 255;
+        ASSERT_TRUE( CTerrainCooker::CutPageHoles( vertices, 5, 5, false, 2, 0, 0, page ) );
+        ASSERT_TRUE( 9 == page.size() && 255 == page[ 8 ] && 0 == page[ 0 ] );
+        ASSERT_TRUE( CTerrainCooker::CutPageHoles( vertices, 5, 5, false, 2, 1, 1, page ) );
+        ASSERT_TRUE( 9 == page.size() && 255 == page[ 0 ] && 0 == page[ 8 ] );
+        ASSERT_TRUE( CTerrainCooker::CutPageHoles( vertices, 5, 5, false, 2, 1, 0, page ) );
+        ASSERT_TRUE( 255 == page[ 2 * 3 + 0 ] );
+        // a page beyond the holes (padding) has none
+        ASSERT_FALSE( CTerrainCooker::CutPageHoles( vertices, 5, 5, false, 2, 2, 2, page ) );
+
+        // a cooked 9 by 9 terrain with one hole quad and a detail layer
+        MakeWorkFolder( "terrainholes" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainholes", 2, &TwoLayerWeight, false, true );
+        CAssetTerrain& terrain = scene.terrains[ 0 ];
+        const CORE::CString data = "work/terrainholes/data/";
+        GUCEF::vector< UInt8 > holeTexels( 64, 0 );
+        holeTexels[ 5 * 8 + 3 ] = 255;
+        ASSERT_TRUE( WriteGreyPng( data + "holes.png", 8, 8, holeTexels ) );
+        terrain.holes.name = "holes";
+        terrain.holes.sources.push_back( data + "holes.png" );
+        terrain.holes.usage = TEXTUREUSAGE_MASK;
+        terrain.holesPerQuad = true;
+        terrain.castShadows = false;
+        terrain.maxPixelError = 5.0f;
+        terrain.baseMapDistance = 1000.0f;
+        GUCEF::vector< UInt8 > densityTexels( 16, 0 );
+        for ( UInt32 j=0; j<4; ++j )
+            for ( UInt32 i=0; i<4; ++i )
+                densityTexels[ j * 4 + i ] = (UInt8) ( 10 * j + i );
+        ASSERT_TRUE( WriteGreyPng( data + "density.png", 4, 4, densityTexels ) );
+        CAssetTerrainDetailLayer detail;
+        detail.name = "Meadow detail";
+        detail.grassType = 0;
+        detail.density.name = "density";
+        detail.density.sources.push_back( data + "density.png" );
+        detail.density.usage = TEXTUREUSAGE_MASK;
+        detail.resolution = 4;
+        detail.mode = CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE;
+        detail.densityScale = 0.5f;
+        detail.cullEnd = 50.0f;
+        terrain.details.push_back( detail );
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainholes", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainholes", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        const CORE::CString profile = GetProfileDir( "terrainholes" ) + "/";
+        const CORE::CString sceneText = ReadVfsText( profile + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name, problem;
+        ASSERT_TRUE( LoadCooked( "terrainholes", sceneText, definition, name ) );
+        ASSERT_TRUE( definition.Validate( problem ) );
+        ASSERT_TRUE( definition.holesPerQuad && !definition.castShadows && Near( definition.maxPixelError, 5.0f ) && Near( definition.compositeMapDistance, 1000.0f ) );
+        ASSERT_TRUE( 1 == definition.pages.size() && !definition.pages[ 0 ].holes.IsNULLOrEmpty() );
+        ASSERT_TRUE( ReportHasFile( report, profile + definition.pages[ 0 ].holes ) );
+        UInt8 texel = 0;
+        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].holes, 8, 3, 5, texel ) && 255 == texel );
+        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].holes, 8, 4, 5, texel ) && 0 == texel );
+
+        ASSERT_TRUE( 1 == definition.details.size() );
+        const PLUGINGLUE::OGRE::CTerrainDefinition::SDetail& cooked = definition.details[ 0 ];
+        ASSERT_TRUE( "GT_Meadow" == cooked.grassType && 4 == cooked.resolution && cooked.mode == PLUGINGLUE::OGRE::CTerrainDefinition::DensityCoverage );
+        ASSERT_TRUE( Near( cooked.extent[ 0 ], 16.0f ) && Near( cooked.extent[ 1 ], 16.0f ) && Near( cooked.densityScale, 0.5f ) && Near( cooked.visibleTo, 50.0f ) );
+        ASSERT_TRUE( ReportHasFile( report, profile + cooked.density ) );
+        ASSERT_TRUE( ReadTexel( profile + cooked.density, 4, 1, 2, texel ) && 21 == texel );
+        ASSERT_TRUE( ReadVfsText( profile + name ).HasSubstr( cooked.density ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: CutPageWeights cuts the vertices of a page, 0 beyond the grid; FoliageOf names the foliage definition of an asset" )
+    try
+    {
+        // a 5 by 5 grid in 2 by 2 pages of 2 quads: the value is 10 * row + column + 1
+        GUCEF::vector< UInt8 > weights( 25 ), page;
+        for ( UInt32 r=0; r<5; ++r )
+            for ( UInt32 c=0; c<5; ++c )
+                weights[ r * 5 + c ] = (UInt8) ( 10 * r + c + 1 );
+        ASSERT_TRUE( CTerrainCooker::CutPageWeights( weights, 5, 5, 2, 0, 0, page ) );
+        ASSERT_TRUE( 9 == page.size() && 1 == page[ 0 ] && 3 == page[ 2 ] && 21 == page[ 6 ] && 23 == page[ 8 ] );
+        // the vertices on the border of the pages belong to both
+        ASSERT_TRUE( CTerrainCooker::CutPageWeights( weights, 5, 5, 2, 1, 1, page ) );
+        ASSERT_TRUE( 23 == page[ 0 ] && 25 == page[ 2 ] && 43 == page[ 6 ] && 45 == page[ 8 ] );
+        ASSERT_TRUE( CTerrainCooker::CutPageWeights( weights, 5, 5, 2, 1, 0, page ) );
+        ASSERT_TRUE( 3 == page[ 0 ] && 5 == page[ 2 ] && 23 == page[ 6 ] );
+        // a page beyond the grid has no weight; a page over the edge has 0 beyond it
+        ASSERT_FALSE( CTerrainCooker::CutPageWeights( weights, 5, 5, 2, 3, 3, page ) );
+        ASSERT_TRUE( 9 == page.size() && 0 == page[ 0 ] && 0 == page[ 8 ] );
+        ASSERT_TRUE( CTerrainCooker::CutPageWeights( weights, 5, 5, 4, 1, 0, page ) );
+        ASSERT_TRUE( 25 == page.size() && 5 == page[ 0 ] && 0 == page[ 1 ] && 45 == page[ 20 ] && 0 == page[ 21 ] );
+        // all zero weights: no weight
+        GUCEF::vector< UInt8 > zero( 25, 0 );
+        ASSERT_FALSE( CTerrainCooker::CutPageWeights( zero, 5, 5, 2, 0, 0, page ) );
+
+        // the entries of the pages of a grass map keep their place through the data store: an empty entry is a page without grass
+        MakeWorkFolder( "terrainpagesempty" );
+        CORE::CDataNode tree( "grassMaps", GUCEF_DATATYPE_OBJECT );
+        CORE::CString::StringVector entries, loaded;
+        entries.push_back( "a.png" );
+        entries.push_back( CORE::CString::Empty );
+        entries.push_back( "layer:2" );
+        ASSERT_TRUE( tree.SetValuesOfChildByName( "pages", entries ) );
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( "work/terrainpagesempty/pages.json", tree, "json", true ) );
+        CORE::CDataNode reread;
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( reread, "work/terrainpagesempty/pages.json", "json" ) );
+        ASSERT_TRUE( reread.GetValuesOfChildByName( "pages", loaded ) && 3 == loaded.size() && "a.png" == loaded[ 0 ] && loaded[ 1 ].IsNULLOrEmpty() && "layer:2" == loaded[ 2 ] );
+
+        // the foliage definition of a grass type asset is the one CFoliageCook writes for that asset
+        const CORE::CString foliage = CCookedAssetNames::FoliageOf( "site/Pack", "Content/Grass/GT_Meadow.uasset" );
+        ASSERT_TRUE( "site/Pack/Content/Grass/GT_Meadow/GT_Meadow.gupfoliage" == foliage );
+        ASSERT_TRUE( CCookedAssetNames::FoliageOf( "site/Pack", CORE::CString::Empty ).IsNULLOrEmpty() );
+        ASSERT_TRUE( CCookedAssetNames::SceneOf( "site/Pack", "Content/Grass/GT_Meadow.uasset" ) == "site/Pack/Content/Grass/GT_Meadow/GT_Meadow.scene" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: grass maps are cooked into the grassMaps of the definition: a page picture per density map (a lerp of two layer weights), a layer reference, a link of a layer through the foliage of the grass type asset, unlinkable and empty maps are left out" )
+    try
+    {
+        MakeWorkFolder( "terrainmaps" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainmaps", 3, &TwoLayerWeight, false, true );
+        CAssetTerrain& terrain = scene.terrains[ 0 ];
+        const CORE::CString data = "work/terrainmaps/data/";
+
+        // a grass type of another asset of the pack, grown on the lerp of the weights of layer 0 and 1 at every vertex
+        GUCEF::vector< UInt8 > lerp;
+        for ( UInt32 r=0; r<9; ++r )
+            for ( UInt32 c=0; c<9; ++c )
+                lerp.push_back( LerpDensity( c, r ) );
+        ASSERT_TRUE( WriteGreyPng( data + "lerp.png", 9, 9, lerp ) );
+        CAssetTerrainGrassMap lerpMap;
+        lerpMap.grassType = "/Game/Grass/GT_Lerp.GT_Lerp";
+        lerpMap.grassTypeVfsPath = "Content/Grass/GT_Lerp.uasset";
+        lerpMap.input = "GrassTypes_0";
+        lerpMap.density.name = "lerp";
+        lerpMap.density.sources.push_back( data + "lerp.png" );
+        lerpMap.density.usage = TEXTUREUSAGE_MASK;
+        terrain.grassMaps.push_back( lerpMap );
+
+        // the weights of layer 1: a layer reference to a grass type of the pack
+        CAssetTerrainGrassMap layerMap;
+        layerMap.grassType = "/Game/Grass/GT_Clover.GT_Clover";
+        layerMap.grassTypeVfsPath = "Content/Grass/GT_Clover.uasset";
+        layerMap.input = "GrassTypes_1";
+        layerMap.layer = 1;
+        terrain.grassMaps.push_back( layerMap );
+
+        // a layer without weight on the terrain: no grass; a grass type that is not in the pack or the foliage: not cooked
+        CAssetTerrainGrassMap emptyMap = layerMap;
+        emptyMap.grassType = "/Game/Grass/GT_Empty.GT_Empty";
+        emptyMap.grassTypeVfsPath = "Content/Grass/GT_Empty.uasset";
+        emptyMap.layer = 2;
+        terrain.grassMaps.push_back( emptyMap );
+        CAssetTerrainGrassMap unlinked = layerMap;
+        unlinked.grassType = "/Game/Grass/GT_Lost.GT_Lost";
+        unlinked.grassTypeVfsPath.Clear();
+        terrain.grassMaps.push_back( unlinked );
+
+        // a grass type of the foliage of the level itself (no path in the pack) on the layer 0
+        CAssetTerrainGrassMap local = layerMap;
+        local.grassType = "/Game/Grass/GT_Meadow.GT_Meadow";
+        local.grassTypeVfsPath.Clear();
+        local.layer = 0;
+        terrain.grassMaps.push_back( local );
+
+        // the layer 0 lists a grass type of the pack in its extras
+        {
+            CORE::CDataNode* list = terrain.layers[ 0 ].extras.AddChild( "grassTypes" );
+            CORE::CDataNode* entry = list->AddChild( "0" );
+            entry->SetAttribute( "grassType", "/Game/Grass/GT_Lerp.GT_Lerp" );
+            entry->SetAttribute( "vfsPath", "Content/Grass/GT_Lerp.uasset" );
+        }
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainmaps", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainmaps", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "GT_Lost" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "has no weight on the terrain" ) );
+
+        const CORE::CString profile = GetProfileDir( "terrainmaps" ) + "/";
+        const CORE::CString sceneText = ReadVfsText( profile + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name, problem;
+        ASSERT_TRUE( LoadCooked( "terrainmaps", sceneText, definition, name ) );
+        ASSERT_TRUE( definition.Validate( problem ) );
+
+        // the runtime reads the definition as before: the grass keys it does not know do not disturb it
+        ASSERT_TRUE( 3 == definition.layers.size() && 1 == definition.pages.size() && 2 == definition.pages[ 0 ].layers.size() );
+        ASSERT_TRUE( 1 == definition.layers[ 1 ].grassTypes.size() && "GT_Meadow" == definition.layers[ 1 ].grassTypes[ 0 ] );
+
+        CORE::CDataNode document;
+        ASSERT_TRUE( LoadCookedDocument( "terrainmaps", name, document ) );
+        const CORE::CDataNode* maps = document.FindChild( "grassMaps" );
+        ASSERT_TRUE( 3 == CountChildren( maps ) );
+
+        // the lerp map: foliage of the grass type asset, mode weight, the picture of the only page is the intermediate map
+        const CORE::CDataNode* lerpNode = FindGrassMap( document, "GT_Lerp" );
+        ASSERT_TRUE( GUCEF_NULL != lerpNode );
+        ASSERT_TRUE( lerpNode->GetAttributeValueOrChildValueByName( "foliage" ).AsString().HasSubstr( "Content/Grass/GT_Lerp/GT_Lerp.gupfoliage" ) >= 0 );
+        ASSERT_TRUE( "weight" == lerpNode->GetAttributeValueOrChildValueByName( "mode" ).AsString() );
+        CORE::CString::StringVector pages;
+        ASSERT_TRUE( lerpNode->GetValuesOfChildByName( "pages", pages ) && 1 == pages.size() && !pages[ 0 ].IsNULLOrEmpty() );
+        ASSERT_TRUE( ReportHasFile( report, profile + pages[ 0 ] ) );
+        UInt8 texel = 0;
+        for ( UInt32 r=0; r<9; ++r )
+            for ( UInt32 c=0; c<9; ++c )
+            {
+                ASSERT_TRUE( ReadTexel( profile + pages[ 0 ], 9, c, r, texel ) );
+                ASSERT_TRUE( lerp[ r * 9 + c ] == texel );
+            }
+        // 0.75 of layer 0 (255 for column < 4) and 0.25 of layer 1 (255 from column 4)
+        ASSERT_TRUE( ReadTexel( profile + pages[ 0 ], 9, 0, 3, texel ) && NearByte( texel, 191, 1 ) );
+        ASSERT_TRUE( ReadTexel( profile + pages[ 0 ], 9, 5, 3, texel ) && NearByte( texel, 64, 1 ) );
+
+        // the layer reference: the page uses the layer
+        const CORE::CDataNode* cloverNode = FindGrassMap( document, "GT_Clover" );
+        ASSERT_TRUE( GUCEF_NULL != cloverNode );
+        ASSERT_TRUE( cloverNode->GetAttributeValueOrChildValueByName( "foliage" ).AsString().HasSubstr( "Content/Grass/GT_Clover/GT_Clover.gupfoliage" ) >= 0 );
+        ASSERT_TRUE( cloverNode->GetValuesOfChildByName( "pages", pages ) && 1 == pages.size() && "layer:1" == pages[ 0 ] );
+
+        // the grass type of the foliage of the level itself
+        const CORE::CDataNode* meadowNode = FindGrassMap( document, "GT_Meadow" );
+        ASSERT_TRUE( GUCEF_NULL != meadowNode );
+        ASSERT_TRUE( meadowNode->GetAttributeValueOrChildValueByName( "foliage" ).AsString().HasSubstr( "Level.gupfoliage" ) >= 0 );
+        ASSERT_TRUE( meadowNode->GetValuesOfChildByName( "pages", pages ) && 1 == pages.size() && "layer:0" == pages[ 0 ] );
+        ASSERT_TRUE( GUCEF_NULL == FindGrassMap( document, "GT_Empty" ) && GUCEF_NULL == FindGrassMap( document, "GT_Lost" ) );
+
+        // the links of the layers: layer 0: the grass type of its extras and of the map that names it, layer 1: the meadow of its extras and the clover
+        const CORE::CDataNode* layers = document.FindChild( "layers" );
+        ASSERT_TRUE( GUCEF_NULL != layers && 3 == CountChildren( layers ) );
+        const CORE::CDataNode* layer0 = layers->GetFirstChild();
+        const CORE::CDataNode* layer1 = layer0->GetNext();
+        const CORE::CDataNode* layer2 = layer1->GetNext();
+        const CORE::CDataNode* links0 = layer0->FindChild( "grass" );
+        ASSERT_TRUE( 2 == CountChildren( links0 ) );
+        ASSERT_TRUE( links0->GetFirstChild()->GetAttributeValueOrChildValueByName( "grassType" ).AsString() == "GT_Lerp" );
+        ASSERT_TRUE( links0->GetFirstChild()->GetAttributeValueOrChildValueByName( "foliage" ).AsString().HasSubstr( "Content/Grass/GT_Lerp/GT_Lerp.gupfoliage" ) >= 0 );
+        ASSERT_TRUE( links0->GetFirstChild()->GetNext()->GetAttributeValueOrChildValueByName( "grassType" ).AsString() == "GT_Meadow" );
+        const CORE::CDataNode* links1 = layer1->FindChild( "grass" );
+        ASSERT_TRUE( 2 == CountChildren( links1 ) );
+        ASSERT_TRUE( links1->GetFirstChild()->GetAttributeValueOrChildValueByName( "grassType" ).AsString() == "GT_Meadow" );
+        ASSERT_TRUE( links1->GetFirstChild()->GetNext()->GetAttributeValueOrChildValueByName( "grassType" ).AsString() == "GT_Clover" );
+        // a layer that has no weight on the terrain keeps the link of the grass type that grows on it
+        const CORE::CDataNode* links2 = layer2->FindChild( "grass" );
+        ASSERT_TRUE( 1 == CountChildren( links2 ) && links2->GetFirstChild()->GetAttributeValueOrChildValueByName( "grassType" ).AsString() == "GT_Empty" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: a grass map of a grid of unequal spacing is resampled with the grid" )
+    try
+    {
+        MakeWorkFolder( "terrainmapsaniso" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainmapsaniso", 1, &TwoLayerWeight, false, false );
+        CAssetTerrain& terrain = scene.terrains[ 0 ];
+        const CORE::CString data = "work/terrainmapsaniso/data/";
+        GUCEF::vector< UInt16 > samples;
+        for ( UInt32 r=0; r<2; ++r )
+            for ( UInt32 c=0; c<3; ++c )
+                samples.push_back( (UInt16) ( 1000 * r + 10 * c ) );
+        terrain.columns = 3;
+        terrain.rows = 2;
+        terrain.spacing[ 0 ] = 1.0f;
+        terrain.spacing[ 1 ] = 2.0f;
+        terrain.heightFile = data + "aniso.r16";
+        CAssetTerrain::WriteHeights( terrain.heightFile, samples );
+        terrain.layers[ 0 ].weights.sources.clear();
+        const UInt8 densityTexels[ 6 ] = { 0, 100, 200, 50, 150, 250 };
+        GUCEF::vector< UInt8 > density( densityTexels, densityTexels + 6 );
+        ASSERT_TRUE( WriteGreyPng( data + "density.png", 3, 2, density ) );
+        CAssetTerrainGrassMap map;
+        map.grassType = "/Game/Grass/GT_Meadow.GT_Meadow";
+        map.grassTypeVfsPath = "Content/Grass/GT_Meadow.uasset";
+        map.input = "GrassTypes_0";
+        map.density.name = "density";
+        map.density.sources.push_back( data + "density.png" );
+        map.density.usage = TEXTUREUSAGE_MASK;
+        terrain.grassMaps.push_back( map );
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainmapsaniso", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainmapsaniso", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        const CORE::CString profile = GetProfileDir( "terrainmapsaniso" ) + "/";
+        const CORE::CString sceneText = ReadVfsText( profile + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name;
+        ASSERT_TRUE( LoadCooked( "terrainmapsaniso", sceneText, definition, name ) );
+        ASSERT_TRUE( 3 == definition.columns && 3 == definition.rows && 2 == definition.pageQuads );
+        CORE::CDataNode document;
+        ASSERT_TRUE( LoadCookedDocument( "terrainmapsaniso", name, document ) );
+        const CORE::CDataNode* node = FindGrassMap( document, "GT_Meadow" );
+        CORE::CString::StringVector pages;
+        ASSERT_TRUE( GUCEF_NULL != node && node->GetValuesOfChildByName( "pages", pages ) && 1 == pages.size() && !pages[ 0 ].IsNULLOrEmpty() );
+        // the rows of the picture were 2 m apart, the grid is cooked at 1 m: row 1 is the mean of both rows
+        UInt8 texel = 0;
+        ASSERT_TRUE( ReadTexel( profile + pages[ 0 ], 3, 0, 0, texel ) && 0 == texel );
+        ASSERT_TRUE( ReadTexel( profile + pages[ 0 ], 3, 1, 1, texel ) && NearByte( texel, 125, 1 ) );
+        ASSERT_TRUE( ReadTexel( profile + pages[ 0 ], 3, 2, 2, texel ) && 250 == texel );
+        ASSERT_TRUE( ReadTexel( profile + pages[ 0 ], 3, 0, 1, texel ) && NearByte( texel, 25, 1 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: the height of a layer from the extension GUCEF_terrain_layer of its material goes into A of normal_height: a constant, a channel of a texture" )
+    try
+    {
+        MakeWorkFolder( "terrainheightext" );
+        CAssetScene scene;
+        BuildTerrainScene( scene, "terrainheightext", 3, &TwoLayerWeight, true, false );
+        const CORE::CString data = "work/terrainheightext/data/";
+
+        // layer 0: a constant of 0.3 beside its normal texture; layer 1: the G channel of a 2 by 2 picture; layer 2: a constant and no normal texture
+        {
+            CAssetMaterial& material = scene.materials[ scene.terrains[ 0 ].layers[ 0 ].material ];
+            CORE::CDataNode* extension = material.extensions.AddChild( "GUCEF_terrain_layer" );
+            extension->SetAttribute( "heightConstant", 0.3f );
+        }
+        {
+            const UInt8 height[ 16 ] = { 0, 10, 0, 255,   0, 100, 0, 255,   0, 200, 0, 255,   0, 250, 0, 255 };
+            ASSERT_TRUE( WriteRgba2x2( data + "heightmap.png", height ) );
+            CAssetTexture texture;
+            texture.name = "heightmap";
+            texture.sources.push_back( data + "heightmap.png" );
+            texture.usage = TEXTUREUSAGE_MASK;
+            CAssetMaterial& material = scene.materials[ scene.terrains[ 0 ].layers[ 1 ].material ];
+            material.normalTexture = CAssetTextureReference();
+            CORE::CDataNode* extension = material.extensions.AddChild( "GUCEF_terrain_layer" );
+            extension->SetAttribute( "heightTexture", (Int32) scene.textures.size() );
+            extension->SetAttribute( "heightChannel", (UInt32) 1 );
+            scene.textures.push_back( texture );
+        }
+        {
+            CAssetMaterial& material = scene.materials[ scene.terrains[ 0 ].layers[ 2 ].material ];
+            material.normalTexture = CAssetTextureReference();
+            CORE::CDataNode* extension = material.extensions.AddChild( "GUCEF_terrain_layer" );
+            extension->SetAttribute( "heightConstant", 0.5f );
+        }
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "terrainheightext", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "terrainheightext", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        const CORE::CString profile = GetProfileDir( "terrainheightext" ) + "/";
+        const CORE::CString sceneText = ReadVfsText( profile + LevelFolder + "Level.scene" );
+        PLUGINGLUE::OGRE::CTerrainDefinition definition;
+        CORE::CString name;
+        ASSERT_TRUE( LoadCooked( "terrainheightext", sceneText, definition, name ) );
+        ASSERT_TRUE( 3 == definition.layers.size() );
+        UInt32 width = 0, height = 0;
+        GUCEF::vector< UInt8 > rgba;
+        // the constant: 0.3 * 255 = 76.5, the normal of the texture stays
+        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 0 ].normalHeight, width, height, rgba ) && width > 0 && height > 0 );
+        ASSERT_TRUE( NearByte( rgba[ 3 ], 77, 1 ) && NearByte( rgba[ 0 ], 128, 1 ) && rgba[ 2 ] > 200 );
+        // the G channel of the picture: 10, 100, 200, 250 (texels read in the order of the picture); no normal texture: a flat normal
+        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 1 ].normalHeight, width, height, rgba ) && width > 0 && height > 0 );
+        ASSERT_TRUE( 2 == width && 2 == height && NearByte( rgba[ 3 ], 10, 1 ) && NearByte( rgba[ 7 ], 100, 1 ) && NearByte( rgba[ 11 ], 200, 1 ) && NearByte( rgba[ 15 ], 250, 1 ) );
+        // a constant without a normal texture: a flat normal with the constant height
+        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 2 ].normalHeight, width, height, rgba ) );
+        ASSERT_TRUE( NearByte( rgba[ 3 ], 128, 1 ) && NearByte( rgba[ 0 ], 128, 1 ) && rgba[ 2 ] > 250 );
     }
     catch ( ... )
     {

@@ -65,6 +65,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
+#include "assetcookerOGRE_CCookedAssetNames.h"
+#define GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H ? */
+
 #include "assetcookerOGRE_CTerrainCooker.h"
 
 /*-------------------------------------------------------------------------//
@@ -84,6 +89,9 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 static const char* const SourceName = "ogre";
+
+/** The extension of a material that holds the height of a terrain layer: heightTexture, heightChannel, heightConstant */
+static const char* const TerrainLayerExtensionName = "GUCEF_terrain_layer";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -120,12 +128,49 @@ struct CTerrainCooker::SGrid
         }
         return r * columns + c;
     }
+
+    /** The quad of the terrain at cooked quad (i, j) as an index of a picture of (columns - 1) by (rows - 1) quads */
+    UInt32 CellIndex( UInt32 i, UInt32 j ) const
+    {
+        const UInt32 cx = nx - 1;
+        const UInt32 cz = nz - 1;
+        if ( i >= cx ) i = cx - 1;
+        if ( j >= cz ) j = cz - 1;
+        UInt32 c, r;
+        if ( !transposed )
+        {
+            c = flipX ? columns - 2 - i : i;
+            r = flipZ ? rows - 2 - j : j;
+        }
+        else
+        {
+            r = flipX ? rows - 2 - i : i;
+            c = flipZ ? columns - 2 - j : j;
+        }
+        return r * ( columns - 1 ) + c;
+    }
 };
 
 struct CTerrainCooker::SLayerTextures
 {
     CORE::CString albedoSpecular;
     CORE::CString normalHeight;
+    CORE::CString surface;
+};
+
+/** A grass type as the runtime finds it: its foliage definition and its name in it */
+struct CTerrainCooker::SGrassLink
+{
+    CORE::CString foliage;
+    CORE::CString grassType;
+};
+
+/** A cooked grass map: the grass type, the mode and one entry per page (the picture of the page, "layer:<i>" or empty) */
+struct CTerrainCooker::SGrassMapEntry
+{
+    SGrassLink link;
+    CORE::CString mode;
+    CORE::CString::StringVector pages;
 };
 
 /*-------------------------------------------------------------------------//
@@ -181,22 +226,6 @@ ToByte( Float32 value )
 
 /*-------------------------------------------------------------------------*/
 
-/** The path of the first source of a texture of a material, when it is usable */
-static bool
-SourceOf( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& path )
-{GUCEF_TRACE;
-
-    if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= scene.textures.size() )
-        return false;
-    const ASSETCONVERTER::CAssetTexture& texture = scene.textures[ reference.textureIndex ];
-    if ( texture.missing || texture.sources.empty() || texture.sources[ 0 ].IsNULLOrEmpty() )
-        return false;
-    path = texture.sources[ 0 ];
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** The last part of a path or object name: after the last '/' and the last '.' */
 static CORE::CString
 LastPart( const CORE::CString& name )
@@ -208,6 +237,28 @@ LastPart( const CORE::CString& name )
         if ( '/' == text[ i ] || '.' == text[ i ] )
             start = i + 1;
     return GUCEF_NULL != text ? CORE::CString( text + start ) : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt8
+HoleByte( Float32 value )
+{GUCEF_TRACE;
+
+    return value >= 127.5f ? 255 : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt8
+TexelByte( Float32 value )
+{GUCEF_TRACE;
+
+    if ( !( value > 0.0f ) )
+        return 0;
+    if ( value >= 255.0f )
+        return 255;
+    return (UInt8) ( value + 0.5f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -245,6 +296,8 @@ CTerrainCooker::CTerrainCooker( COutputNames& names                         ,
     , m_resourcePath( resourcePath )
     , m_report( report )
     , m_maxLayers( DefaultMaxLayers )
+    , m_textureArraySize( 0 )
+    , m_base()
     , m_reported()
     , m_addReference( GUCEF_NULL )
     , m_context( GUCEF_NULL )
@@ -259,7 +312,16 @@ void
 CTerrainCooker::SetMaxLayers( UInt32 maxLayers )
 {GUCEF_TRACE;
 
-    m_maxLayers = maxLayers < 1 ? 1 : maxLayers;
+    m_maxLayers = maxLayers;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::SetTextureArraySize( UInt32 texels )
+{GUCEF_TRACE;
+
+    m_textureArraySize = texels;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -337,10 +399,8 @@ CTerrainCooker::SelectLayers( const GUCEF::vector< Float64 >& sums, UInt32 maxLa
             kept.push_back( 0 );
         return;
     }
-    if ( maxLayers < 1 )
-        maxLayers = 1;
     // the largest sums stay, the earlier layer among equal sums
-    while ( used.size() > maxLayers )
+    while ( maxLayers > 0 && used.size() > maxLayers )
     {
         size_t smallest = 0;
         for ( size_t u=1; u<used.size(); ++u )
@@ -355,25 +415,161 @@ CTerrainCooker::SelectLayers( const GUCEF::vector< Float64 >& sums, UInt32 maxLa
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CTerrainCooker::LoadWeights( const ASSETCONVERTER::CAssetTerrainLayer& layer, UInt32 columns, UInt32 rows, GUCEF::vector< UInt8 >& weights )
+void
+CTerrainCooker::ComputeSquareGrid( UInt32 columns, UInt32 rows, Float32 spacingX, Float32 spacingZ, UInt32& outColumns, UInt32& outRows, Float32& spacing )
 {GUCEF_TRACE;
 
-    weights.assign( (size_t) columns * rows, 0 );
-    const CORE::CString path = !layer.weights.bakedPath.IsNULLOrEmpty() ? layer.weights.bakedPath : ( layer.weights.sources.empty() ? CORE::CString::Empty : layer.weights.sources[ 0 ] );
-    if ( path.IsNULLOrEmpty() )
-        return true;        // a layer without weights is painted nowhere
+    spacing = spacingX < spacingZ ? spacingX : spacingZ;
+    if ( !( spacing > 0.0f ) )
+    {
+        outColumns = columns;
+        outRows = rows;
+        return;
+    }
+    const Float64 extentX = (Float64) ( columns > 1 ? columns - 1 : 0 ) * spacingX;
+    const Float64 extentZ = (Float64) ( rows > 1 ? rows - 1 : 0 ) * spacingZ;
+    outColumns = (UInt32) floor( extentX / spacing + 0.5 ) + 1;
+    outRows = (UInt32) floor( extentZ / spacing + 0.5 ) + 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::ResampleToSquare( const GUCEF::vector< Float32 >& source, UInt32 width, UInt32 height, Float32 spacingX, Float32 spacingZ,
+                                  UInt32 outWidth, UInt32 outHeight, Float32 spacing, bool cells, bool nearest, GUCEF::vector< Float32 >& out )
+{GUCEF_TRACE;
+
+    out.assign( (size_t) outWidth * outHeight, 0.0f );
+    if ( 0 == width || 0 == height || source.size() < (size_t) width * height || !( spacingX > 0.0f ) || !( spacingZ > 0.0f ) )
+        return;
+    const Float32 centre = cells ? 0.5f : 0.0f;
+    for ( UInt32 k=0; k<outHeight; ++k )
+    {
+        // the position in source texels, texel centres at whole numbers
+        Float32 fz = ( (Float32) k + centre ) * spacing / spacingZ - centre;
+        if ( fz < 0.0f ) fz = 0.0f;
+        if ( fz > (Float32) ( height - 1 ) ) fz = (Float32) ( height - 1 );
+        for ( UInt32 i=0; i<outWidth; ++i )
+        {
+            Float32 fx = ( (Float32) i + centre ) * spacing / spacingX - centre;
+            if ( fx < 0.0f ) fx = 0.0f;
+            if ( fx > (Float32) ( width - 1 ) ) fx = (Float32) ( width - 1 );
+            Float32 value = 0.0f;
+            if ( nearest )
+            {
+                const UInt32 x = (UInt32) ( fx + 0.5f ) < width ? (UInt32) ( fx + 0.5f ) : width - 1;
+                const UInt32 z = (UInt32) ( fz + 0.5f ) < height ? (UInt32) ( fz + 0.5f ) : height - 1;
+                value = source[ (size_t) z * width + x ];
+            }
+            else
+            {
+                const UInt32 x0 = (UInt32) fx;
+                const UInt32 z0 = (UInt32) fz;
+                const UInt32 x1 = x0 + 1 < width ? x0 + 1 : x0;
+                const UInt32 z1 = z0 + 1 < height ? z0 + 1 : z0;
+                const Float32 tx = fx - (Float32) x0;
+                const Float32 tz = fz - (Float32) z0;
+                const Float32 a = source[ (size_t) z0 * width + x0 ] * ( 1.0f - tx ) + source[ (size_t) z0 * width + x1 ] * tx;
+                const Float32 b = source[ (size_t) z1 * width + x0 ] * ( 1.0f - tx ) + source[ (size_t) z1 * width + x1 ] * tx;
+                value = a * ( 1.0f - tz ) + b * tz;
+            }
+            out[ (size_t) k * outWidth + i ] = value;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::CutPageHoles( const GUCEF::vector< UInt8 >& holes, UInt32 width, UInt32 height, bool perQuad, UInt32 pageQuads,
+                              UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out )
+{GUCEF_TRACE;
+
+    const UInt32 side = perQuad ? pageQuads : pageQuads + 1;
+    out.assign( (size_t) side * side, 0 );
+    bool any = false;
+    for ( UInt32 k=0; k<side; ++k )
+    {
+        const UInt64 z = (UInt64) pageZ * pageQuads + k;
+        if ( z >= height )
+            break;
+        for ( UInt32 i=0; i<side; ++i )
+        {
+            const UInt64 x = (UInt64) pageX * pageQuads + i;
+            if ( x >= width )
+                break;
+            const size_t index = (size_t) ( z * width + x );
+            if ( index < holes.size() && holes[ index ] >= 128 )
+            {
+                out[ (size_t) k * side + i ] = 255;
+                any = true;
+            }
+        }
+    }
+    return any;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::CutPageWeights( const GUCEF::vector< UInt8 >& weights, UInt32 width, UInt32 height, UInt32 pageQuads,
+                                UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out )
+{GUCEF_TRACE;
+
+    const UInt32 side = pageQuads + 1;
+    out.assign( (size_t) side * side, 0 );
+    bool any = false;
+    for ( UInt32 k=0; k<side; ++k )
+    {
+        const UInt64 z = (UInt64) pageZ * pageQuads + k;
+        if ( z >= height )
+            break;
+        for ( UInt32 i=0; i<side; ++i )
+        {
+            const UInt64 x = (UInt64) pageX * pageQuads + i;
+            if ( x >= width )
+                break;
+            const size_t index = (size_t) ( z * width + x );
+            if ( index < weights.size() && 0 != weights[ index ] )
+            {
+                out[ (size_t) k * side + i ] = weights[ index ];
+                any = true;
+            }
+        }
+    }
+    return any;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::LoadGridPicture( const CORE::CString& path, const SGrid& grid, bool cells, GUCEF::vector< Float32 >& values, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    const UInt32 width = cells ? grid.columns - 1 : grid.columns;
+    const UInt32 height = cells ? grid.rows - 1 : grid.rows;
+    const UInt32 outX = cells ? grid.nx - 1 : grid.nx;
+    const UInt32 outZ = cells ? grid.nz - 1 : grid.nz;
+    values.assign( (size_t) outX * outZ, 0.0f );
     IMAGE::TPixelMapPtr picture;
-    if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( path, picture ) || picture.IsNULL() )
+    if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( path, picture, problem ) || picture.IsNULL() )
         return false;
-    if ( picture->GetWidthInPixels() != columns || picture->GetHeightInPixels() != rows )
+    if ( picture->GetWidthInPixels() != width || picture->GetHeightInPixels() != height )
+    {
+        problem = "the picture " + path + " is " + CORE::UInt32ToString( picture->GetWidthInPixels() ) + " by " + CORE::UInt32ToString( picture->GetHeightInPixels() ) +
+                  " texels instead of " + CORE::UInt32ToString( width ) + " by " + CORE::UInt32ToString( height );
         return false;
+    }
     const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
     const UInt8* texels = static_cast< const UInt8* >( picture->GetDataPtr() );
-    if ( channels < 1 || GUCEF_NULL == texels )
+    if ( channels < 1 || GUCEF_NULL == texels || DATATYPE_UINT8 != picture->GetPixelComponentDataType() )
+    {
+        problem = "the picture " + path + " has no 8 bit channels";
         return false;
-    for ( size_t i=0; i<weights.size(); ++i )
-        weights[ i ] = texels[ i * channels ];
+    }
+    for ( UInt32 j=0; j<outZ; ++j )
+        for ( UInt32 i=0; i<outX; ++i )
+            values[ (size_t) j * outX + i ] = (Float32) texels[ (size_t) ( cells ? grid.CellIndex( i, j ) : grid.Index( i, j ) ) * channels ];
     return true;
 }
 
@@ -431,6 +627,162 @@ CTerrainCooker::MakeFlatTextures( const ASSETCONVERTER::CAssetMaterial* material
 /*-------------------------------------------------------------------------*/
 
 bool
+CTerrainCooker::ResolveTexture( const ASSETCONVERTER::CAssetTexture& texture, const CORE::CString& layerName, const CORE::CString& slot, CORE::CString& path )
+{GUCEF_TRACE;
+
+    path.Clear();
+    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CTerrainCooker: the " << slot << " texture " << texture.name << " of layer " << layerName << ": baked \"" << texture.bakedPath <<
+               "\", " << texture.sources.size() << " sources, " << texture.operations.size() << " operations, texel operations " << ( texture.HasTexelOperations() ? "yes" : "no" ) );
+    if ( !texture.bakedPath.IsNULLOrEmpty() )
+    {
+        path = texture.bakedPath;
+        return true;
+    }
+    if ( texture.missing || texture.sources.empty() || texture.sources[ 0 ].IsNULLOrEmpty() )
+        return false;
+    if ( !texture.HasTexelOperations() )
+    {
+        path = texture.sources[ 0 ];
+        return true;
+    }
+
+    // the operations change texels: run them into a plain picture beside the cooked files
+    ASSETCONVERTER::CTextureBaker::TPixelMapVector pictures;
+    CORE::CString problem;
+    for ( size_t i=0; i<texture.sources.size(); ++i )
+    {
+        IMAGE::TPixelMapPtr picture;
+        if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( texture.sources[ i ], picture, problem ) || picture.IsNULL() )
+        {
+            m_report.AddWarning( SourceName, layerName, "the " + slot + " texture " + texture.name + " cannot be read: " + problem );
+            return false;
+        }
+        pictures.push_back( picture );
+    }
+    IMAGE::TPixelMapPtr result;
+    if ( !ASSETCONVERTER::CTextureBaker::ApplyOperations( texture, pictures, result, problem ) || result.IsNULL() )
+    {
+        m_report.AddWarning( SourceName, layerName, "the operations of the " + slot + " texture " + texture.name + " cannot be applied: " + problem );
+        return false;
+    }
+    const CORE::CString name = m_names.MakeFileName( m_base + "_" + layerName + "_" + slot + "_src", "png", "src" );
+    const CORE::CString vfsPath = m_textures.ToVfsPath( name );
+    VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( vfsPath ) );
+    if ( !ASSETCONVERTER::CTextureBaker::SavePng( vfsPath, *result ) )
+    {
+        m_report.AddWarning( SourceName, layerName, "the " + slot + " texture " + texture.name + " cannot be written to " + vfsPath );
+        return false;
+    }
+    path = vfsPath;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::ResolveReference( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetTextureReference& reference, const CORE::CString& layerName,
+                                  const CORE::CString& slot, CORE::CString& path )
+{GUCEF_TRACE;
+
+    if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= scene.textures.size() )
+        return false;
+    return ResolveTexture( scene.textures[ reference.textureIndex ], layerName, slot, path );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::WriteGreyPicture( const CORE::CString& name, const GUCEF::vector< UInt8 >& texels, UInt32 width, UInt32 height, TReferenceCallback addReference, void* context )
+{GUCEF_TRACE;
+
+    const IMAGE::CPixelMap picture( &texels[ 0 ], width, height, IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE, GUCEF::DATATYPE_UINT8 );
+    const CORE::CString path = m_textures.ToVfsPath( name );
+    VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
+    if ( !ASSETCONVERTER::CTextureBaker::SavePng( path, picture ) )
+    {
+        m_report.AddError( SourceName, name, "the picture cannot be written to " + path );
+        return false;
+    }
+    if ( GUCEF_NULL != addReference )
+        addReference( context, name, CORE::CString::StringVector() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::CookSurface( const ASSETCONVERTER::CAssetTerrainLayer& layer, const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetMaterial& material, SLayerTextures& textures )
+{GUCEF_TRACE;
+
+    textures.surface.Clear();
+    CORE::CString metallicRoughness, occlusion;
+    const bool hasMetallicRoughness = ResolveReference( scene, material.metallicRoughnessTexture, layer.name, "metallicRoughness", metallicRoughness );
+    const bool hasOcclusion = ResolveReference( scene, material.occlusionTexture, layer.name, "occlusion", occlusion );
+    if ( !hasMetallicRoughness && !hasOcclusion )
+    {
+        if ( !( fabsf( material.metallicFactor ) > 1.0e-4f ) )
+            return true;        // a dielectric without textures: the runtime defaults serve
+        textures.surface = WriteFlatTexture( "terrain_flat_surface_" + Hex( ToByte( material.metallicFactor ) ) + Hex( ToByte( material.roughnessFactor ) ),
+                                             ToByte( material.metallicFactor ), ToByte( material.roughnessFactor ), 255, 255 );
+        return !textures.surface.IsNULLOrEmpty();
+    }
+
+    // R metallic (glTF B), G roughness (glTF G), B occlusion (R of the occlusion texture)
+    ASSETCONVERTER::CAssetTexture derived;
+    derived.name = layer.name + " surface";
+    derived.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+    Int32 sources[ 4 ] = { -1, -1, -1, -1 };
+    UInt32 channels[ 4 ] = { 2, 1, 0, 3 };
+    if ( hasMetallicRoughness )
+    {
+        derived.sources.push_back( metallicRoughness );
+        sources[ 0 ] = sources[ 1 ] = 0;
+    }
+    if ( hasOcclusion )
+    {
+        if ( hasMetallicRoughness && occlusion == metallicRoughness )
+            sources[ 2 ] = 0;
+        else
+        {
+            sources[ 2 ] = (Int32) derived.sources.size();
+            derived.sources.push_back( occlusion );
+        }
+    }
+    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
+    if ( hasMetallicRoughness )
+    {
+        if ( !NearOne( material.metallicFactor ) )
+            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, material.metallicFactor, 0.0f ) );
+        if ( !NearOne( material.roughnessFactor ) )
+            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, material.roughnessFactor, 0.0f ) );
+    }
+    else
+    {
+        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, 0.0f, material.metallicFactor ) );
+        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, 0.0f, material.roughnessFactor ) );
+    }
+    if ( hasOcclusion )
+    {
+        const Float32 strength = material.occlusionTexture.scale;
+        if ( !NearOne( strength ) )
+            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, strength, 1.0f - strength ) );
+    }
+    else
+    {
+        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 0.0f, 1.0f ) );
+    }
+    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+    if ( !m_textures.CookDerived( derived, textures.surface, m_report ) )
+    {
+        textures.surface.Clear();
+        m_report.AddWarning( SourceName, layer.name, "the surface texture of the terrain layer cannot be made: the layer is drawn without metallic, roughness and occlusion" );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& layer, const ASSETCONVERTER::CAssetScene& scene, SLayerTextures& textures )
 {GUCEF_TRACE;
 
@@ -449,10 +801,14 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
         m_report.AddWarning( SourceName, layer.name, "the terrain layer has no material: it gets a flat grey surface" );
         return MakeFlatTextures( GUCEF_NULL, textures );
     }
-    if ( !SourceOf( scene, material->baseColorTexture, baseSource ) )
+    if ( !ResolveReference( scene, material->baseColorTexture, layer.name, "baseColor", baseSource ) )
     {
         m_report.AddWarning( SourceName, layer.name, "the material " + material->name + " of the terrain layer has no usable base colour texture: the layer gets a flat colour" );
-        return MakeFlatTextures( material, textures );
+        if ( !MakeFlatTextures( material, textures ) || !CookSurface( layer, scene, *material, textures ) )
+            return false;
+        if ( !textures.surface.IsNULLOrEmpty() && m_reported.insert( textures.surface ).second && GUCEF_NULL != m_addReference )
+            m_addReference( m_context, textures.surface, CORE::CString::StringVector() );
+        return true;
     }
 
     // albedo in RGB, specular (1 - roughness) in A
@@ -463,7 +819,7 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
     Int32 sources[ 4 ] = { 0, 0, 0, -1 };
     UInt32 channels[ 4 ] = { 0, 1, 2, 3 };
     CORE::CString roughnessSource;
-    const bool hasRoughness = SourceOf( scene, material->metallicRoughnessTexture, roughnessSource );
+    const bool hasRoughness = ResolveReference( scene, material->metallicRoughnessTexture, layer.name, "metallicRoughness", roughnessSource );
     if ( hasRoughness )
     {
         if ( roughnessSource == baseSource )
@@ -493,20 +849,77 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
     if ( !m_textures.CookDerived( derived, textures.albedoSpecular, m_report ) )
     {
         m_report.AddWarning( SourceName, layer.name, "the albedo texture of the terrain layer cannot be made: the layer gets a flat colour" );
-        return MakeFlatTextures( material, textures );
+        if ( !MakeFlatTextures( material, textures ) || !CookSurface( layer, scene, *material, textures ) )
+            return false;
+        if ( !textures.surface.IsNULLOrEmpty() && m_reported.insert( textures.surface ).second && GUCEF_NULL != m_addReference )
+            m_addReference( m_context, textures.surface, CORE::CString::StringVector() );
+        return true;
     }
 
-    // the normal in RGB, 1 in A: no height texture
-    CORE::CString normalSource;
-    if ( SourceOf( scene, material->normalTexture, normalSource ) )
+    // the normal in RGB (scaled by the normal scale), the height of the layer in A (1 without one)
+    CORE::CString normalSource, heightSource;
+    const bool hasNormal = ResolveReference( scene, material->normalTexture, layer.name, "normal", normalSource );
+    bool hasHeight = ( !layer.height.sources.empty() || !layer.height.bakedPath.IsNULLOrEmpty() ) &&
+                     ResolveTexture( layer.height, layer.name, "height", heightSource );
+    UInt32 heightChannel = 0;
+    bool hasHeightConstant = false;
+    Float32 heightConstant = 1.0f;
+    const CORE::CDataNode* terrainLayer = hasHeight ? GUCEF_NULL : material->extensions.FindChild( TerrainLayerExtensionName );
+    if ( GUCEF_NULL != terrainLayer )
+    {
+        // the extension of the material: a channel of a texture of the scene, else a constant
+        const Int32 heightTexture = terrainLayer->GetAttributeValueOrChildValueByName( "heightTexture" ).AsInt32( -1 );
+        if ( heightTexture >= 0 && ResolveReference( scene, ASSETCONVERTER::CAssetTextureReference( heightTexture ), layer.name, "height", heightSource ) )
+        {
+            hasHeight = true;
+            heightChannel = terrainLayer->GetAttributeValueOrChildValueByName( "heightChannel" ).AsUInt32( 0 );
+            if ( heightChannel > 3 )
+                heightChannel = 0;
+        }
+        else
+        if ( terrainLayer->IsAttribute( "heightConstant" ) || GUCEF_NULL != terrainLayer->FindChild( "heightConstant" ) )
+        {
+            hasHeightConstant = true;
+            heightConstant = terrainLayer->GetAttributeValueOrChildValueByName( "heightConstant" ).AsFloat32( 1.0f );
+        }
+    }
+    if ( hasHeightConstant && !hasNormal )
+    {
+        // no normal texture: a flat normal with the constant height
+        textures.normalHeight = WriteFlatTexture( "terrain_flat_normal_h" + Hex( ToByte( heightConstant ) ), 128, 128, 255, ToByte( heightConstant ) );
+    }
+    else
+    if ( hasNormal || hasHeight || hasHeightConstant )
     {
         ASSETCONVERTER::CAssetTexture normal;
         normal.name = layer.name + " normal height";
         normal.usage = ASSETCONVERTER::TEXTUREUSAGE_NORMAL;
-        normal.sources.push_back( normalSource );
-        const Int32 normalSources[ 4 ] = { 0, 0, 0, -1 };
-        const UInt32 normalChannels[ 4 ] = { 0, 1, 2, 3 };
+        Int32 normalSources[ 4 ] = { -1, -1, -1, -1 };
+        const UInt32 normalChannels[ 4 ] = { 0, 1, 2, heightChannel };
+        if ( hasNormal )
+        {
+            normal.sources.push_back( normalSource );
+            normalSources[ 0 ] = normalSources[ 1 ] = normalSources[ 2 ] = 0;
+        }
+        if ( hasHeight )
+        {
+            normalSources[ 3 ] = (Int32) normal.sources.size();
+            normal.sources.push_back( heightSource );
+        }
         normal.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( normalSources, normalChannels ) );
+        if ( hasNormal )
+        {
+            const Float32 scale = material->normalTexture.scale;
+            if ( !NearOne( scale ) )
+                normal.operations.push_back( ASSETCONVERTER::CTextureOperation::NormalScale( scale ) );
+        }
+        else
+        {
+            normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x3, 0.0f, 128.0f / 255.0f ) );
+            normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 0.0f, 1.0f ) );
+        }
+        if ( hasHeightConstant )
+            normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x8, 0.0f, heightConstant ) );
         normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
         if ( !m_textures.CookDerived( normal, textures.normalHeight, m_report ) )
             textures.normalHeight.Clear();
@@ -514,11 +927,193 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
     if ( textures.normalHeight.IsNULLOrEmpty() )
         textures.normalHeight = WriteFlatTexture( "terrain_flat_normal", 128, 128, 255, 255 );
 
+    if ( !CookSurface( layer, scene, *material, textures ) )
+        return false;
+
     if ( m_reported.insert( textures.albedoSpecular ).second && GUCEF_NULL != m_addReference )
         m_addReference( m_context, textures.albedoSpecular, CORE::CString::StringVector() );
     if ( m_reported.insert( textures.normalHeight ).second && GUCEF_NULL != m_addReference )
         m_addReference( m_context, textures.normalHeight, CORE::CString::StringVector() );
+    if ( !textures.surface.IsNULLOrEmpty() && m_reported.insert( textures.surface ).second && GUCEF_NULL != m_addReference )
+        m_addReference( m_context, textures.surface, CORE::CString::StringVector() );
     return !textures.normalHeight.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::MakeGrassLink( const CORE::CString& objectPath, const CORE::CString& vfsPath, const CORE::CString& foliageFile,
+                               const ASSETCONVERTER::CAssetGrassType::TGrassTypeVector& grassTypes, SGrassLink& link ) const
+{GUCEF_TRACE;
+
+    if ( !vfsPath.IsNULLOrEmpty() )
+    {
+        // a grass type asset of the pack: the foliage definition of that asset
+        const CORE::CString foliage = CCookedAssetNames::FoliageOf( m_resourcePath, vfsPath );
+        if ( !foliage.IsNULLOrEmpty() )
+        {
+            link.foliage = foliage;
+            link.grassType = LastPart( objectPath );
+            return !link.grassType.IsNULLOrEmpty();
+        }
+    }
+    const Int32 grass = foliageFile.IsNULLOrEmpty() ? -1 : FindGrassType( grassTypes, objectPath );
+    if ( grass < 0 )
+        return false;
+    link.foliage = foliageFile;
+    link.grassType = grassTypes[ grass ].name;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::AddUniqueLink( GUCEF::vector< SGrassLink >& links, const SGrassLink& link )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<links.size(); ++i )
+        if ( links[ i ].foliage == link.foliage && links[ i ].grassType == link.grassType )
+            return false;
+    links.push_back( link );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::CookGrassMaps( const ASSETCONVERTER::CAssetTerrain& terrain, const CORE::CString& subject, const SGrid& grid, bool resampled,
+                               Float32 spacingX, Float32 spacingZ, UInt32 nx, UInt32 nz, Float32 spacing, UInt32 quads, UInt32 pagesX, UInt32 pagesZ,
+                               const GUCEF::vector< GUCEF::vector< UInt32 > >& pageLayers, const CORE::CString& foliageFile,
+                               const ASSETCONVERTER::CAssetGrassType::TGrassTypeVector& grassTypes, GUCEF::vector< SGrassMapEntry >& entries,
+                               CORE::CString::StringVector& references, CORE::CString::StringVector& files )
+{GUCEF_TRACE;
+
+    for ( size_t m=0; m<terrain.grassMaps.size(); ++m )
+    {
+        const ASSETCONVERTER::CAssetTerrainGrassMap& map = terrain.grassMaps[ m ];
+        const CORE::CString mapName = ( map.input.IsNULLOrEmpty() ? LastPart( map.grassType ) : map.input ) + " " + CORE::UInt32ToString( (UInt32) m );
+        if ( !map.IsValid() )
+        {
+            m_report.AddWarning( SourceName, subject, "the grass map " + mapName + " has neither a layer nor a density picture: not cooked" );
+            continue;
+        }
+        SGrassMapEntry entry;
+        if ( !MakeGrassLink( map.grassType, map.grassTypeVfsPath, foliageFile, grassTypes, entry.link ) )
+        {
+            m_report.AddWarning( SourceName, subject, "the grass type " + map.grassType + " of the grass map " + mapName +
+                                 " is neither an asset of the pack nor a grass type of the foliage of the asset: the grass map is not cooked" );
+            continue;
+        }
+        entry.mode = "weight";
+        entry.pages.assign( (size_t) pagesX * pagesZ, CORE::CString::Empty );
+        bool any = false;
+        if ( map.layer >= 0 )
+        {
+            if ( (size_t) map.layer >= terrain.layers.size() )
+            {
+                m_report.AddWarning( SourceName, subject, "the grass map " + mapName + " names the layer " + CORE::Int32ToString( map.layer ) + ", which the terrain does not have: not cooked" );
+                continue;
+            }
+            const CORE::CString reference = "layer:" + CORE::Int32ToString( map.layer );
+            for ( size_t p=0; p<pageLayers.size() && p<entry.pages.size(); ++p )
+            {
+                const GUCEF::vector< UInt32 >& used = pageLayers[ p ];
+                for ( size_t k=0; k<used.size(); ++k )
+                    if ( used[ k ] == (UInt32) map.layer )
+                    {
+                        entry.pages[ p ] = reference;
+                        any = true;
+                        break;
+                    }
+            }
+        }
+        else
+        {
+            CORE::CString path, problem;
+            GUCEF::vector< Float32 > values, out;
+            if ( !ResolveTexture( map.density, mapName, "grass", path ) || !LoadGridPicture( path, grid, false, values, problem ) )
+            {
+                m_report.AddWarning( SourceName, subject, "the density of the grass map " + mapName + " cannot be read as " + CORE::UInt32ToString( terrain.columns ) + " by " +
+                                     CORE::UInt32ToString( terrain.rows ) + " texels: the grass map is not cooked (" + problem + ")" );
+                continue;
+            }
+            if ( resampled )
+                ResampleToSquare( values, grid.nx, grid.nz, spacingX, spacingZ, nx, nz, spacing, false, false, out );
+            else
+                out.swap( values );
+            GUCEF::vector< UInt8 > weights( out.size() );
+            for ( size_t k=0; k<out.size(); ++k )
+                weights[ k ] = TexelByte( out[ k ] );
+            out.clear();
+            GUCEF::vector< UInt8 > page;
+            for ( UInt32 pz=0; pz<pagesZ; ++pz )
+            {
+                for ( UInt32 px=0; px<pagesX; ++px )
+                {
+                    if ( !CutPageWeights( weights, nx, nz, quads, px, pz, page ) )
+                        continue;
+                    const CORE::CString name = m_names.MakeFileName( m_base + ".p" + CORE::UInt32ToString( px ) + "_" + CORE::UInt32ToString( pz ) + "_grass" + CORE::UInt32ToString( (UInt32) m ), "png", "grass" );
+                    if ( !WriteGreyPicture( name, page, quads + 1, quads + 1, m_addReference, m_context ) )
+                        return false;
+                    entry.pages[ (size_t) pz * pagesX + px ] = name;
+                    references.push_back( name );
+                    files.push_back( name );
+                    any = true;
+                }
+            }
+        }
+        if ( !any )
+        {
+            m_report.AddInfo( SourceName, subject, "the grass map " + mapName + " has no weight on the terrain: no grass" );
+            continue;
+        }
+        references.push_back( entry.link.foliage );
+        entries.push_back( entry );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::AppendGrassNodes( CORE::CDataNode& document, const GUCEF::vector< GUCEF::vector< SGrassLink > >& layerLinks, const GUCEF::vector< SGrassMapEntry >& entries )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* layerList = document.FindChild( "layers" );
+    if ( GUCEF_NULL != layerList )
+    {
+        size_t l = 0;
+        for ( CORE::CDataNode* node = layerList->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext(), ++l )
+        {
+            if ( l >= layerLinks.size() || layerLinks[ l ].empty() )
+                continue;
+            CORE::CDataNode* links = node->AddChild( "grass", GUCEF_DATATYPE_ARRAY );
+            if ( GUCEF_NULL == links )
+                return false;
+            for ( size_t k=0; k<layerLinks[ l ].size(); ++k )
+            {
+                CORE::CDataNode* link = links->AddChild( "link", GUCEF_DATATYPE_OBJECT );
+                if ( GUCEF_NULL == link || !link->SetAttribute( "foliage", layerLinks[ l ][ k ].foliage ) || !link->SetAttribute( "grassType", layerLinks[ l ][ k ].grassType ) )
+                    return false;
+            }
+        }
+    }
+    if ( entries.empty() )
+        return true;
+    CORE::CDataNode* maps = document.AddChild( "grassMaps", GUCEF_DATATYPE_ARRAY );
+    if ( GUCEF_NULL == maps )
+        return false;
+    for ( size_t e=0; e<entries.size(); ++e )
+    {
+        CORE::CDataNode* node = maps->AddChild( "grassMap", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == node                                                 ||
+             !node->SetAttribute( "foliage", entries[ e ].link.foliage )        ||
+             !node->SetAttribute( "grassType", entries[ e ].link.grassType )    ||
+             !node->SetAttribute( "mode", entries[ e ].mode )                   ||
+             !node->SetValuesOfChildByName( "pages", entries[ e ].pages )       )
+            return false;
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -534,6 +1129,8 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                       TReferenceCallback addReference                                           ,
                       void* context                                                             )
 {GUCEF_TRACE;
+
+    typedef PLUGINGLUE::OGRE::CTerrainDefinition TDefinition;
 
     m_offset[ 0 ] = m_offset[ 1 ] = 0.0f;
     m_addReference = addReference;
@@ -584,36 +1181,71 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     }
     grid.nx = grid.transposed ? terrain.rows : terrain.columns;
     grid.nz = grid.transposed ? terrain.columns : terrain.rows;
-    const Float32 spacing = grid.transposed ? terrain.spacing[ 1 ] : terrain.spacing[ 0 ];
+    const Float32 spacingX = grid.transposed ? terrain.spacing[ 1 ] : terrain.spacing[ 0 ];
     const Float32 spacingZ = grid.transposed ? terrain.spacing[ 0 ] : terrain.spacing[ 1 ];
-    if ( !( spacing > 0.0f ) || fabsf( spacing - spacingZ ) > 0.001f * spacing )
+    if ( !( spacingX > 0.0f ) || !( spacingZ > 0.0f ) )
     {
-        m_report.AddError( SourceName, subject, "the spacing along the columns and the rows differs: the terrain is not resampled, not cooked" );
+        m_report.AddError( SourceName, subject, "the spacing of the terrain is not positive: not cooked" );
         return false;
     }
+    const Float32 extentX = (Float32) ( grid.nx - 1 ) * spacingX;
+    const Float32 extentZ = (Float32) ( grid.nz - 1 ) * spacingZ;
     if ( grid.flipX || grid.flipZ )
     {
         if ( grid.flipX )
-            m_offset[ 0 ] = - (Float32) ( grid.nx - 1 ) * spacing;
+            m_offset[ 0 ] = -extentX;
         if ( grid.flipZ )
-            m_offset[ 1 ] = - (Float32) ( grid.nz - 1 ) * spacing;
+            m_offset[ 1 ] = -extentZ;
         m_report.AddInfo( SourceName, subject, "the terrain is read mirrored or transposed into the layout of the runtime (columns along +X, rows along +Z)" );
     }
 
-    GUCEF::vector< UInt16 > samples;
-    if ( !ASSETCONVERTER::CAssetTerrain::ReadHeights( terrain.heightFile, terrain.columns, terrain.rows, samples ) )
+    // the grid of equal spacing that is cooked
+    const bool resampled = fabsf( spacingX - spacingZ ) > 0.001f * ( spacingX < spacingZ ? spacingX : spacingZ );
+    UInt32 nx = grid.nx, nz = grid.nz;
+    Float32 spacing = spacingX;
+    if ( resampled )
     {
-        m_report.AddError( SourceName, subject, "the heights " + terrain.heightFile + " cannot be read as " + CORE::UInt32ToString( terrain.columns ) + " by " + CORE::UInt32ToString( terrain.rows ) + " samples" );
-        return false;
+        ComputeSquareGrid( grid.nx, grid.nz, spacingX, spacingZ, nx, nz, spacing );
+        m_report.AddInfo( SourceName, subject, "the spacing along x (" + CORE::FloatToString( spacingX ) + ") and z (" + CORE::FloatToString( spacingZ ) +
+                          ") differs: the terrain is resampled to " + CORE::UInt32ToString( nx ) + " by " + CORE::UInt32ToString( nz ) + " vertices of spacing " + CORE::FloatToString( spacing ) );
+    }
+
+    GUCEF::vector< UInt16 > heights;
+    {
+        GUCEF::vector< UInt16 > samples;
+        if ( !ASSETCONVERTER::CAssetTerrain::ReadHeights( terrain.heightFile, terrain.columns, terrain.rows, samples ) )
+        {
+            m_report.AddError( SourceName, subject, "the heights " + terrain.heightFile + " cannot be read as " + CORE::UInt32ToString( terrain.columns ) + " by " + CORE::UInt32ToString( terrain.rows ) + " samples" );
+            return false;
+        }
+        heights.resize( (size_t) nx * nz );
+        if ( !resampled )
+        {
+            for ( UInt32 j=0; j<nz; ++j )
+                for ( UInt32 i=0; i<nx; ++i )
+                    heights[ (size_t) j * nx + i ] = samples[ grid.Index( i, j ) ];
+        }
+        else
+        {
+            GUCEF::vector< Float32 > values( (size_t) grid.nx * grid.nz ), out;
+            for ( UInt32 j=0; j<grid.nz; ++j )
+                for ( UInt32 i=0; i<grid.nx; ++i )
+                    values[ (size_t) j * grid.nx + i ] = (Float32) samples[ grid.Index( i, j ) ];
+            samples.clear();
+            ResampleToSquare( values, grid.nx, grid.nz, spacingX, spacingZ, nx, nz, spacing, false, false, out );
+            for ( size_t k=0; k<out.size(); ++k )
+                heights[ k ] = (UInt16) ( out[ k ] <= 0.0f ? 0 : ( out[ k ] >= 65535.0f ? 65535 : (UInt32) ( out[ k ] + 0.5f ) ) );
+        }
     }
 
     UInt32 quads = 0, pagesX = 0, pagesZ = 0;
-    ComputePages( grid.nx, grid.nz, quads, pagesX, pagesZ );
+    ComputePages( nx, nz, quads, pagesX, pagesZ );
     const UInt32 paddedX = pagesX * quads + 1;
     const UInt32 paddedZ = pagesZ * quads + 1;
 
-    PLUGINGLUE::OGRE::CTerrainDefinition definition;
-    const CORE::CString base = m_names.GetAssetStem() + "." + subject;
+    TDefinition definition;
+    m_base = m_names.GetAssetStem() + "." + subject;
+    const CORE::CString& base = m_base;
 
     // the heights of the padded grid
     {
@@ -624,7 +1256,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         for ( UInt32 j=0; j<paddedZ; ++j )
             for ( UInt32 i=0; i<paddedX; ++i )
             {
-                const UInt16 sample = samples[ grid.Index( i, j ) ];
+                const UInt16 sample = heights[ (size_t) ( j < nz ? j : nz - 1 ) * nx + ( i < nx ? i : nx - 1 ) ];
                 out[ at++ ] = (UInt8) ( sample & 0xFF );
                 out[ at++ ] = (UInt8) ( sample >> 8 );
             }
@@ -634,9 +1266,9 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
             return false;
         files.push_back( definition.heightFile );
     }
-    samples.clear();
-    if ( paddedX > grid.nx || paddedZ > grid.nz )
-        m_report.AddInfo( SourceName, subject, "the terrain extends " + CORE::UInt32ToString( ( paddedX - grid.nx ) > ( paddedZ - grid.nz ) ? paddedX - grid.nx : paddedZ - grid.nz ) +
+    heights.clear();
+    if ( paddedX > nx || paddedZ > nz )
+        m_report.AddInfo( SourceName, subject, "the terrain extends " + CORE::UInt32ToString( ( paddedX - nx ) > ( paddedZ - nz ) ? paddedX - nx : paddedZ - nz ) +
                           " quads beyond the landscape on the far edges: its last row and column repeat" );
 
     definition.name = subject;
@@ -649,20 +1281,22 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     definition.pageQuads = quads;
     definition.pagesX = pagesX;
     definition.pagesZ = pagesZ;
+    definition.castShadows = terrain.castShadows;
+    definition.maxPixelError = terrain.maxPixelError > 0.0f ? terrain.maxPixelError : 0.0f;
+    definition.compositeMapDistance = terrain.baseMapDistance > 0.0f ? terrain.baseMapDistance : 0.0f;
+    definition.textureArraySize = m_textureArraySize;
 
-    // the layers: textures, grass types and the weights
+    // the layers: textures, grass types and the weights (in the cooked layout, nx by nz)
     CORE::CString::StringVector references;
     references.push_back( definition.heightFile );
     const size_t layerCount = terrain.layers.size();
     GUCEF::vector< GUCEF::vector< UInt8 > > weights( layerCount );
     GUCEF::vector< bool > alpha( layerCount, false );
-    bool heightBlend = false;
-    bool rotated = false;
-    bool anisotropic = false;
+    GUCEF::vector< GUCEF::vector< SGrassLink > > layerLinks( layerCount );
     for ( size_t l=0; l<layerCount; ++l )
     {
         const ASSETCONVERTER::CAssetTerrainLayer& source = terrain.layers[ l ];
-        PLUGINGLUE::OGRE::CTerrainDefinition::SLayer layer;
+        TDefinition::SLayer layer;
         layer.name = source.name;
         SLayerTextures textures;
         if ( !CookLayerTextures( source, scene, textures ) )
@@ -672,19 +1306,39 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         }
         layer.albedoSpecular = textures.albedoSpecular;
         layer.normalHeight = textures.normalHeight;
+        layer.surface = textures.surface;
         references.push_back( layer.albedoSpecular );
         references.push_back( layer.normalHeight );
+        if ( !layer.surface.IsNULLOrEmpty() )
+            references.push_back( layer.surface );
         Float32 repeat = grid.transposed ? source.repeatLength[ 1 ] : source.repeatLength[ 0 ];
-        const Float32 repeatOther = grid.transposed ? source.repeatLength[ 0 ] : source.repeatLength[ 1 ];
+        Float32 repeatOther = grid.transposed ? source.repeatLength[ 0 ] : source.repeatLength[ 1 ];
         if ( !( repeat > 0.0f ) )
             repeat = spacing * 8.0f;
-        else
-        if ( repeatOther > 0.0f && fabsf( repeatOther - repeat ) > 0.001f * repeat )
-            anisotropic = true;
+        if ( !( repeatOther > 0.0f ) || fabsf( repeatOther - repeat ) <= 0.001f * repeat )
+            repeatOther = 0.0f;
         layer.repeat = repeat;
-        rotated = rotated || fabsf( source.rotation ) > 1.0e-4f;
-        heightBlend = heightBlend || ASSETCONVERTER::TERRAINBLEND_HEIGHT == source.blendMode;
+        layer.repeatZ = repeatOther;
+        layer.offset[ 0 ] = grid.transposed ? source.offset[ 1 ] : source.offset[ 0 ];
+        layer.offset[ 1 ] = grid.transposed ? source.offset[ 0 ] : source.offset[ 1 ];
+        // swapping the axes mirrors the plane: the rotation turns the other way
+        layer.rotation = grid.transposed ? -source.rotation : source.rotation;
+        // an alpha layer: its painted weight is its opacity, lerped over the other layers by the runtime
         alpha[ l ] = source.noWeightBlend || ASSETCONVERTER::TERRAINBLEND_ALPHA == source.blendMode;
+        if ( alpha[ l ] )
+        {
+            layer.blend = TDefinition::BlendAlpha;
+        }
+        else
+        {
+            switch ( source.blendMode )
+            {
+                case ASSETCONVERTER::TERRAINBLEND_HEIGHT: layer.blend = TDefinition::BlendHeight; break;
+                case ASSETCONVERTER::TERRAINBLEND_HEIGHTTRANSITION: layer.blend = TDefinition::BlendHeightTransition; break;
+                default: layer.blend = TDefinition::BlendWeight; break;
+            }
+        }
+        layer.heightTransition = source.heightTransition >= 0.0f ? source.heightTransition : 0.0f;
 
         const CORE::CDataNode* grassList = source.extras.FindChild( "grassTypes" );
         if ( GUCEF_NULL != grassList )
@@ -692,24 +1346,46 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
             for ( const CORE::CDataNode* entry = grassList->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
             {
                 const CORE::CString reference = entry->GetAttributeValueOrChildValueByName( "grassType" ).AsString();
+                const CORE::CString vfsPath = entry->GetAttributeValueOrChildValueByName( "vfsPath" ).AsString();
                 const Int32 grass = foliageFile.IsNULLOrEmpty() ? -1 : FindGrassType( grassTypes, reference );
                 if ( grass >= 0 )
                     layer.grassTypes.push_back( grassTypes[ grass ].name );
-                else
+                SGrassLink link;
+                const bool linked = MakeGrassLink( reference, vfsPath, foliageFile, grassTypes, link );
+                if ( linked )
+                    AddUniqueLink( layerLinks[ l ], link );
+                if ( grass < 0 && !linked )
                     m_report.AddWarning( SourceName, subject, "the grass type " + reference + " of the layer " + source.name + " is not a grass type of the foliage of the asset: not linked" );
             }
         }
         definition.layers.push_back( layer );
 
-        if ( !LoadWeights( source, terrain.columns, terrain.rows, weights[ l ] ) )
+        // the weights: a layer without a weights picture is painted nowhere
+        weights[ l ].assign( (size_t) nx * nz, 0 );
+        const CORE::CString path = !source.weights.bakedPath.IsNULLOrEmpty() ? source.weights.bakedPath : ( source.weights.sources.empty() ? CORE::CString::Empty : source.weights.sources[ 0 ] );
+        if ( !path.IsNULLOrEmpty() )
         {
-            weights[ l ].assign( (size_t) terrain.columns * terrain.rows, 0 );
-            m_report.AddWarning( SourceName, subject, "the weights of the layer " + source.name + " cannot be read as " + CORE::UInt32ToString( terrain.columns ) + " by " + CORE::UInt32ToString( terrain.rows ) + " texels: the layer is not painted" );
+            GUCEF::vector< Float32 > values, out;
+            CORE::CString problem;
+            if ( !LoadGridPicture( path, grid, false, values, problem ) )
+            {
+                m_report.AddWarning( SourceName, subject, "the weights of the layer " + source.name + " cannot be read as " + CORE::UInt32ToString( terrain.columns ) + " by " +
+                                     CORE::UInt32ToString( terrain.rows ) + " texels: the layer is not painted (" + problem + ")" );
+            }
+            else
+            {
+                if ( resampled )
+                    ResampleToSquare( values, grid.nx, grid.nz, spacingX, spacingZ, nx, nz, spacing, false, false, out );
+                else
+                    out.swap( values );
+                for ( size_t k=0; k<out.size(); ++k )
+                    weights[ l ][ k ] = TexelByte( out[ k ] );
+            }
         }
     }
     if ( definition.layers.empty() )
     {
-        PLUGINGLUE::OGRE::CTerrainDefinition::SLayer layer;
+        TDefinition::SLayer layer;
         layer.name = "default";
         SLayerTextures textures;
         if ( !MakeFlatTextures( GUCEF_NULL, textures ) )
@@ -720,10 +1396,44 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         references.push_back( layer.albedoSpecular );
         references.push_back( layer.normalHeight );
         definition.layers.push_back( layer );
-        weights.push_back( GUCEF::vector< UInt8 >() );
+        weights.push_back( GUCEF::vector< UInt8 >( (size_t) nx * nz, 0 ) );
         alpha.push_back( false );
         m_report.AddWarning( SourceName, subject, "the terrain has no layers: it gets one flat grey layer" );
     }
+
+    // the holes in the cooked layout: (nx - 1) by (nz - 1) per quad, nx by nz per vertex
+    GUCEF::vector< UInt8 > holes;
+    UInt32 holesWidth = 0, holesHeight = 0;
+    UInt32 holeCount = 0;
+    if ( !terrain.holes.sources.empty() || !terrain.holes.bakedPath.IsNULLOrEmpty() )
+    {
+        CORE::CString path, problem;
+        GUCEF::vector< Float32 > values, out;
+        const bool cells = terrain.holesPerQuad;
+        if ( !ResolveTexture( terrain.holes, subject, "holes", path ) || !LoadGridPicture( path, grid, cells, values, problem ) )
+        {
+            m_report.AddWarning( SourceName, subject, "the holes of the terrain cannot be read: the terrain has no holes (" + problem + ")" );
+        }
+        else
+        {
+            const UInt32 sourceWidth = cells ? grid.nx - 1 : grid.nx;
+            const UInt32 sourceHeight = cells ? grid.nz - 1 : grid.nz;
+            holesWidth = cells ? nx - 1 : nx;
+            holesHeight = cells ? nz - 1 : nz;
+            if ( resampled )
+                ResampleToSquare( values, sourceWidth, sourceHeight, spacingX, spacingZ, holesWidth, holesHeight, spacing, cells, true, out );
+            else
+                out.swap( values );
+            holes.resize( out.size() );
+            for ( size_t k=0; k<out.size(); ++k )
+            {
+                holes[ k ] = HoleByte( out[ k ] );
+                if ( 0 != holes[ k ] )
+                    ++holeCount;
+            }
+        }
+    }
+    definition.holesPerQuad = terrain.holesPerQuad;
 
     // the pages
     const UInt32 side = quads + 1;
@@ -731,18 +1441,22 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     GUCEF::vector< Float64 > dropped( usedLayers, 0.0 );
     GUCEF::vector< UInt32 > droppedPages( usedLayers, 0 );
     Float64 painted = 0.0;
+    GUCEF::vector< GUCEF::vector< UInt32 > > pageLayers;
     for ( UInt32 pz=0; pz<pagesZ; ++pz )
     {
         for ( UInt32 px=0; px<pagesX; ++px )
         {
-            // the vertices of the page as indices of the terrain, once
+            // the vertices of the page as indices of the cooked grid, once
             GUCEF::vector< UInt32 > cells( (size_t) side * side );
             for ( UInt32 k=0; k<side; ++k )
+            {
+                const UInt32 j = pz * quads + k < nz ? pz * quads + k : nz - 1;
                 for ( UInt32 i=0; i<side; ++i )
-                    cells[ (size_t) k * side + i ] = grid.Index( px * quads + i, pz * quads + k );
+                    cells[ (size_t) k * side + i ] = j * nx + ( px * quads + i < nx ? px * quads + i : nx - 1 );
+            }
 
             GUCEF::vector< Float64 > sums( usedLayers, 0.0 );
-            for ( size_t l=0; l<layerCount; ++l )
+            for ( size_t l=0; l<usedLayers; ++l )
             {
                 Float64 sum = 0.0;
                 const GUCEF::vector< UInt8 >& w = weights[ l ];
@@ -759,10 +1473,11 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                 ++droppedPages[ left[ d ] ];
             }
 
-            PLUGINGLUE::OGRE::CTerrainDefinition::SPage page;
+            TDefinition::SPage page;
             page.x = px;
             page.z = pz;
             page.layers = kept;
+            pageLayers.push_back( kept );
             const size_t n = kept.size();
             GUCEF::vector< GUCEF::vector< UInt8 > > images( n > 1 ? n - 1 : 0, GUCEF::vector< UInt8 >( cells.size() ) );
             if ( n > 1 )
@@ -781,25 +1496,97 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                         images[ k ][ c ] = blend[ k ];
                 }
             }
+            const CORE::CString pageStem = base + ".p" + CORE::UInt32ToString( px ) + "_" + CORE::UInt32ToString( pz );
             for ( size_t k=1; k<n; ++k )
             {
-                const CORE::CString name = m_names.MakeFileName( base + ".p" + CORE::UInt32ToString( px ) + "_" + CORE::UInt32ToString( pz ) + "_l" + CORE::UInt32ToString( kept[ k ] ), "png", "blend" );
-                const IMAGE::CPixelMap picture( &images[ k - 1 ][ 0 ], side, side, IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE, GUCEF::DATATYPE_UINT8 );
-                const CORE::CString path = m_textures.ToVfsPath( name );
-                VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
-                if ( !ASSETCONVERTER::CTextureBaker::SavePng( path, picture ) )
-                {
-                    m_report.AddError( SourceName, name, "the blend image cannot be written to " + path );
+                const CORE::CString name = m_names.MakeFileName( pageStem + "_l" + CORE::UInt32ToString( kept[ k ] ), "png", "blend" );
+                if ( !WriteGreyPicture( name, images[ k - 1 ], side, side, addReference, context ) )
                     return false;
-                }
-                if ( GUCEF_NULL != addReference )
-                    addReference( context, name, CORE::CString::StringVector() );
                 page.blend.push_back( name );
                 references.push_back( name );
                 files.push_back( name );
             }
+            if ( !holes.empty() )
+            {
+                GUCEF::vector< UInt8 > pageHoles;
+                if ( CutPageHoles( holes, holesWidth, holesHeight, terrain.holesPerQuad, quads, px, pz, pageHoles ) )
+                {
+                    const UInt32 holeSide = terrain.holesPerQuad ? quads : side;
+                    const CORE::CString name = m_names.MakeFileName( pageStem + "_holes", "png", "holes" );
+                    if ( !WriteGreyPicture( name, pageHoles, holeSide, holeSide, addReference, context ) )
+                        return false;
+                    page.holes = name;
+                    references.push_back( name );
+                    files.push_back( name );
+                }
+            }
             definition.pages.push_back( page );
         }
+    }
+    weights.clear();
+    holes.clear();
+
+    // the grass maps: a picture per page, or the weights of a layer
+    GUCEF::vector< SGrassMapEntry > grassEntries;
+    for ( size_t m=0; m<terrain.grassMaps.size(); ++m )
+    {
+        const ASSETCONVERTER::CAssetTerrainGrassMap& map = terrain.grassMaps[ m ];
+        SGrassLink link;
+        if ( map.layer >= 0 && (size_t) map.layer < layerLinks.size() && MakeGrassLink( map.grassType, map.grassTypeVfsPath, foliageFile, grassTypes, link ) )
+            AddUniqueLink( layerLinks[ map.layer ], link );
+    }
+    if ( !CookGrassMaps( terrain, subject, grid, resampled, spacingX, spacingZ, nx, nz, spacing, quads, pagesX, pagesZ, pageLayers, foliageFile, grassTypes, grassEntries, references, files ) )
+        return false;
+
+    // the detail layers: a density picture each, in the cooked layout, covering the grid
+    for ( size_t d=0; d<terrain.details.size(); ++d )
+    {
+        const ASSETCONVERTER::CAssetTerrainDetailLayer& source = terrain.details[ d ];
+        const CORE::CString detailName = source.name.IsNULLOrEmpty() ? "detail " + CORE::UInt32ToString( (UInt32) d ) : source.name;
+        CORE::CString grassName = source.grassTypeName;
+        if ( source.grassType >= 0 && (size_t) source.grassType < scene.grassTypes.size() )
+            grassName = scene.grassTypes[ source.grassType ].name;
+        const Int32 grass = foliageFile.IsNULLOrEmpty() || grassName.IsNULLOrEmpty() ? -1 : FindGrassType( grassTypes, grassName );
+        if ( grass < 0 )
+        {
+            m_report.AddWarning( SourceName, subject, "the grass type \"" + grassName + "\" of the detail layer " + detailName + " is not a grass type of the foliage of the asset: the detail layer is not cooked" );
+            continue;
+        }
+        const UInt32 resolution = source.resolution;
+        CORE::CString path, problem;
+        IMAGE::TPixelMapPtr picture;
+        if ( 0 == resolution || !ResolveTexture( source.density, detailName, "density", path ) ||
+             !ASSETCONVERTER::CTextureBaker::LoadPicture( path, picture, problem ) || picture.IsNULL() ||
+             picture->GetWidthInPixels() != resolution || picture->GetHeightInPixels() != resolution ||
+             DATATYPE_UINT8 != picture->GetPixelComponentDataType() || picture->GetNumberOfChannelsPerPixel() < 1 )
+        {
+            m_report.AddWarning( SourceName, subject, "the density of the detail layer " + detailName + " cannot be read as " + CORE::UInt32ToString( resolution ) + " square texels: the detail layer is not cooked " + problem );
+            continue;
+        }
+        // the cells of the picture read like the quads of a grid of resolution + 1 vertices
+        SGrid cellsGrid = grid;
+        cellsGrid.columns = cellsGrid.rows = cellsGrid.nx = cellsGrid.nz = resolution + 1;
+        const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
+        const UInt8* texels = static_cast< const UInt8* >( picture->GetDataPtr() );
+        GUCEF::vector< UInt8 > density( (size_t) resolution * resolution );
+        for ( UInt32 j=0; j<resolution; ++j )
+            for ( UInt32 i=0; i<resolution; ++i )
+                density[ (size_t) j * resolution + i ] = texels[ (size_t) cellsGrid.CellIndex( i, j ) * channels ];
+        TDefinition::SDetail detail;
+        detail.name = detailName;
+        detail.grassType = grassTypes[ grass ].name;
+        detail.resolution = resolution;
+        detail.mode = ASSETCONVERTER::CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE == source.mode ? TDefinition::DensityCoverage : TDefinition::DensityInstanceCount;
+        detail.densityScale = source.densityScale >= 0.0f ? source.densityScale : 0.0f;
+        detail.extent[ 0 ] = extentX;
+        detail.extent[ 1 ] = extentZ;
+        detail.visibleTo = source.cullEnd > 0.0f ? source.cullEnd : 0.0f;
+        detail.density = m_names.MakeFileName( base + "_detail_" + CORE::UInt32ToString( (UInt32) d ), "png", "detail" );
+        if ( !WriteGreyPicture( detail.density, density, resolution, resolution, addReference, context ) )
+            return false;
+        references.push_back( detail.density );
+        files.push_back( detail.density );
+        definition.details.push_back( detail );
     }
 
     // what is approximated
@@ -819,30 +1606,10 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         }
         if ( !names.IsNULLOrEmpty() )
             approximations.push_back( "the layers " + names + " are left out of pages (at most " + CORE::UInt32ToString( pagesAffected ) + " page(s) per layer) beyond the limit of " +
-                                      CORE::UInt32ToString( m_maxLayers ) + " layers per page; the remaining weights are renormalised (share of the painted weight of the terrain: " + shares + ")" );
+                                      CORE::UInt32ToString( m_maxLayers ) + " layers per page (cook setting terrainMaxLayers); the remaining weights are renormalised (share of the painted weight of the terrain: " + shares + ")" );
     }
-    if ( heightBlend )
-        approximations.push_back( "layers with a height blend are blended by weight: the height of their textures does not take part" );
-    if ( rotated )
-        approximations.push_back( "the rotation of layer textures is not applied" );
-    if ( anisotropic )
-        approximations.push_back( "a layer repeats with another length along the rows than along the columns: the length along the columns is used for both" );
-    if ( !terrain.holes.sources.empty() || !terrain.holes.bakedPath.IsNULLOrEmpty() )
-    {
-        UInt32 holes = 0;
-        IMAGE::TPixelMapPtr picture;
-        const CORE::CString path = !terrain.holes.bakedPath.IsNULLOrEmpty() ? terrain.holes.bakedPath : terrain.holes.sources[ 0 ];
-        if ( ASSETCONVERTER::CTextureBaker::LoadPicture( path, picture ) && !picture.IsNULL() && picture->GetNumberOfChannelsPerPixel() > 0 )
-        {
-            const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
-            const UInt8* texels = static_cast< const UInt8* >( picture->GetDataPtr() );
-            const size_t count = (size_t) picture->GetWidthInPixels() * picture->GetHeightInPixels();
-            for ( size_t t=0; t<count; ++t )
-                if ( texels[ t * channels ] >= 128 )
-                    ++holes;
-        }
-        approximations.push_back( CORE::UInt32ToString( holes ) + " hole vertices are drawn: the Ogre terrain has no holes" );
-    }
+    if ( holeCount > 0 )
+        m_report.AddInfo( SourceName, subject, CORE::UInt32ToString( holeCount ) + ( terrain.holesPerQuad ? " hole quads" : " hole vertices" ) + " are cut out of the terrain" );
     for ( size_t a=0; a<approximations.size(); ++a )
     {
         m_report.AddApproximation( SourceName, subject, approximations[ a ] );
@@ -850,10 +1617,10 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     }
 
     // the definition
-    definitionName = m_names.MakeFileName( base, PLUGINGLUE::OGRE::CTerrainDefinition::FileExtension, "terrain" );
+    definitionName = m_names.MakeFileName( base, CORE::CString( TDefinition::FileExtension ) + "." + TDefinition::DefaultCodec, "terrain" );
     CORE::CString problem;
     CORE::CDataNode document;
-    if ( !definition.Validate( problem ) || !definition.Serialize( document, CORE::CDataNodeSerializableSettings() ) )
+    if ( !definition.Validate( problem ) || !definition.Serialize( document, CORE::CDataNodeSerializableSettings() ) || !AppendGrassNodes( document, layerLinks, grassEntries ) )
     {
         m_report.AddError( SourceName, definitionName, "the terrain definition cannot be made: " + problem );
         definitionName.Clear();

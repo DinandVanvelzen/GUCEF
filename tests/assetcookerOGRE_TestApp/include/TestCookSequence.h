@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The scaffolding of the sequence cook: a scene without sequences writes no file */
+/** The cook of cameras and level sequences: <camera> elements, .gupseq files in the codec of the setting, the animation names with the stem */
 void PerformCookSequenceTests( void );
 
 /*-------------------------------------------------------------------------*/

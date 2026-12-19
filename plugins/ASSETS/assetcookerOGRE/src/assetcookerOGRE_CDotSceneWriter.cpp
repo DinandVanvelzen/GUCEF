@@ -27,6 +27,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_MATH_CTMATHCONSTANTS_H
+#include "gucefMATH_CTMathConstants.h"
+#define GUCEF_MATH_CTMATHCONSTANTS_H
+#endif /* GUCEF_MATH_CTMATHCONSTANTS_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
 #include "AssetConverterLib_CCanonicalJson.h"
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
@@ -55,6 +60,8 @@ namespace OGRE {
 
 static const char* const SourceName = "ogre";
 static const Float32 UnlimitedRange = 100000.0f;
+static const Float32 DefaultCameraAspect = 1.777778f;
+static const Float32 DefaultNearClip = 0.1f;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -88,12 +95,19 @@ CDotSceneWriter::CDotSceneWriter( const ASSETCONVERTER::CAssetScene& scene, ASSE
     , m_entities()
     , m_particles()
     , m_nodeProperties()
+    , m_nodeChildXml()
+    , m_sceneProperties()
+    , m_animationPrefixes()
+    , m_cameras()
+    , m_isPreview( false )
     , m_excluded()
     , m_sceneExcluded()
     , m_hasEnvironment( false )
     , m_environment()
     , m_skyTextureName()
     , m_lights()
+    , m_lightProfiles()
+    , m_decals()
     , m_referencedMeshes( false )
     , m_resourcePath()
     , m_notMeshAssets()
@@ -166,6 +180,82 @@ CDotSceneWriter::SetLights( const GUCEF::vector< ASSETCONVERTER::CAssetLight >& 
 {GUCEF_TRACE;
 
     m_lights = lights;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetLightProfile( UInt32 light, const CORE::CString& resourceName )
+{GUCEF_TRACE;
+
+    m_lightProfiles[ light ] = resourceName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetDecals( const ASSETCONVERTER::CAssetDecal::TDecalVector& decals )
+{GUCEF_TRACE;
+
+    m_decals = decals;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetCameras( const GUCEF::vector< ASSETCONVERTER::CAssetCamera >& cameras )
+{GUCEF_TRACE;
+
+    m_cameras = cameras;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetSceneProperty( const CORE::CString& type, const CORE::CString& name, const CORE::CString& value )
+{GUCEF_TRACE;
+
+    m_sceneProperties.push_back( "<property" + Attribute( "type", type ) + Attribute( "name", name ) + Attribute( "data", value ) + " />" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetNodeChildXml( UInt32 node, const CORE::CString& xml )
+{GUCEF_TRACE;
+
+    m_nodeChildXml[ node ] += xml;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetAnimationPrefix( UInt32 clip, const CORE::CString& prefix )
+{GUCEF_TRACE;
+
+    m_animationPrefixes[ clip ] = prefix;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDotSceneWriter::MakeAnimationName( const CORE::CString& prefix, const ASSETCONVERTER::CAssetAnimation& clip, UInt32 clipIndex, const CORE::CString& nodeName )
+{GUCEF_TRACE;
+
+    const CORE::CString clipName = clip.name.IsNULLOrEmpty() ? "clip" + CORE::UInt32ToString( clipIndex ) : clip.name;
+    return ( prefix.IsNULLOrEmpty() ? CORE::CString::Empty : prefix + "/" ) + clipName + "/" + nodeName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CDotSceneWriter::TNameMap&
+CDotSceneWriter::PreviewNodeNames( const TUInt32Vector& roots, const ASSETCONVERTER::CAssetPrefab* prefab, Int32 spaceRoot )
+{GUCEF_TRACE;
+
+    m_isPreview = true;
+    Write( roots, prefab, spaceRoot );
+    m_isPreview = false;
+    return m_names;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -309,20 +399,71 @@ CDotSceneWriter::WriteLight( UInt32 node, UInt32 depth )
     else
     if ( ASSETCONVERTER::LIGHTTYPE_RECT == light.type )
         type = "rect";
-    Line( depth, "<light" + Attribute( "name", GetName( node ) ) + Attribute( "type", type ) + Attribute( "powerScale", Number( light.intensity ) ) + ">" );
+
+    // the lighting units of the environment: physical lights are candela and lux, relative ones are multiplied by pi (see the class description)
+    const bool physical = m_hasEnvironment && m_environment.lightingUnits.Equals( "physical", false );
+    const bool relative = m_hasEnvironment && m_environment.lightingUnits.Equals( "relative", false );
+    const Float32 power = relative ? light.intensity * MATH::CTMathConstants< Float32 >::Pi() : light.intensity;
+    const char* constantAttenuation = physical || relative ? "0.0001" : "1";
+    Line( depth, "<light" + Attribute( "name", GetName( node ) ) + Attribute( "type", type ) + Attribute( "powerScale", Number( power ) ) + ">" );
     const CORE::CString colour = "r=\"" + Number( light.colour[ 0 ] ) + "\" g=\"" + Number( light.colour[ 1 ] ) + "\" b=\"" + Number( light.colour[ 2 ] ) + "\"";
     Line( depth+1, "<colourDiffuse " + colour + " />" );
     Line( depth+1, "<colourSpecular " + colour + " />" );
     if ( ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL != light.type )
     {
         const Float32 range = light.range > 0.0f ? light.range : UnlimitedRange;
-        Line( depth+1, "<lightAttenuation range=\"" + Number( range ) + "\" constant=\"1\" linear=\"0\" quadratic=\"1\" />" );
+        Line( depth+1, "<lightAttenuation range=\"" + Number( range ) + "\" constant=\"" + constantAttenuation + "\" linear=\"0\" quadratic=\"1\" />" );
     }
     if ( ASSETCONVERTER::LIGHTTYPE_SPOT == light.type )
         Line( depth+1, "<lightRange inner=\"" + Number( 2.0f * light.innerConeAngle ) + "\" outer=\"" + Number( 2.0f * light.outerConeAngle ) + "\" falloff=\"1\" />" );
     if ( ASSETCONVERTER::LIGHTTYPE_RECT == light.type )
         Line( depth+1, "<lightSourceSize width=\"" + Number( light.sourceWidth ) + "\" height=\"" + Number( light.sourceHeight ) + "\" />" );
+    GUCEF::map< UInt32, CORE::CString >::const_iterator profile = m_lightProfiles.find( (UInt32) index );
+    if ( profile != m_lightProfiles.end() && !(*profile).second.IsNULLOrEmpty() )
+    {
+        Line( depth+1, "<userData>" );
+        Line( depth+2, "<property type=\"str\" name=\"lightProfile\"" + Attribute( "data", (*profile).second ) + " />" );
+        Line( depth+1, "</userData>" );
+        AddReference( (*profile).second );
+    }
     Line( depth, "</light>" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::WriteCamera( UInt32 node, UInt32 depth )
+{GUCEF_TRACE;
+
+    const Int32 index = m_scene.nodes[ node ].camera;
+    if ( index < 0 || (size_t) index >= m_scene.cameras.size() )
+        return;
+    const ASSETCONVERTER::CAssetCamera& camera = m_cameras.size() == m_scene.cameras.size() ? m_cameras[ index ] : m_scene.cameras[ index ];
+    const bool orthographic = ASSETCONVERTER::CAssetCamera::PROJECTION_ORTHOGRAPHIC == camera.projection;
+    const Float32 aspect = camera.constrainAspectRatio && camera.aspectRatio > 0.0f ? camera.aspectRatio : DefaultCameraAspect;
+    Line( depth, "<camera" + Attribute( "name", GetName( node ) ) + Attribute( "projectionType", orthographic ? "orthographic" : "perspective" ) +
+                 Attribute( "aspectRatio", Number( aspect ) ) + Attribute( "fov", Number( camera.GetVerticalFov( aspect ) ) ) + ">" );
+    Line( depth+1, "<clipping" + Attribute( "near", Number( camera.nearClip > 0.0f ? camera.nearClip : DefaultNearClip ) ) +
+                   Attribute( "far", Number( camera.farClip > 0.0f ? camera.farClip : UnlimitedRange ) ) + " />" );
+    Line( depth+1, "<userData>" );
+    Line( depth+2, "<property type=\"float\" name=\"horizontalFov\"" + Attribute( "data", Number( camera.horizontalFov ) ) + " />" );
+    Line( depth+2, "<property type=\"bool\" name=\"constrainAspectRatio\" data=\"" + CORE::CString( camera.constrainAspectRatio ? "true" : "false" ) + "\" />" );
+    if ( orthographic )
+        Line( depth+2, "<property type=\"float\" name=\"orthoWidth\"" + Attribute( "data", Number( camera.orthoWidth ) ) + " />" );
+    if ( camera.focalLength > 0.0f )
+        Line( depth+2, "<property type=\"float\" name=\"focalLength\"" + Attribute( "data", Number( camera.focalLength ) ) + " />" );
+    if ( camera.sensorWidth > 0.0f )
+        Line( depth+2, "<property type=\"float\" name=\"sensorWidth\"" + Attribute( "data", Number( camera.sensorWidth ) ) + " />" );
+    if ( camera.sensorHeight > 0.0f )
+        Line( depth+2, "<property type=\"float\" name=\"sensorHeight\"" + Attribute( "data", Number( camera.sensorHeight ) ) + " />" );
+    if ( camera.aperture > 0.0f )
+        Line( depth+2, "<property type=\"float\" name=\"aperture\"" + Attribute( "data", Number( camera.aperture ) ) + " />" );
+    if ( camera.focusDistance > 0.0f )
+        Line( depth+2, "<property type=\"float\" name=\"focusDistance\"" + Attribute( "data", Number( camera.focusDistance ) ) + " />" );
+    if ( !camera.name.IsNULLOrEmpty() )
+        Line( depth+2, "<property type=\"str\" name=\"cameraName\"" + Attribute( "data", camera.name ) + " />" );
+    Line( depth+1, "</userData>" );
+    Line( depth, "</camera>" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -336,7 +477,7 @@ Clamp01( Float32 value )
 /*-------------------------------------------------------------------------*/
 
 void
-CDotSceneWriter::WriteEnvironment( UInt32 depth )
+CDotSceneWriter::WriteEnvironment( UInt32 depth, CORE::CString::StringVector& userData )
 {GUCEF_TRACE;
 
     const ASSETCONVERTER::CAssetEnvironment& env = m_environment;
@@ -362,7 +503,7 @@ CDotSceneWriter::WriteEnvironment( UInt32 depth )
     Line( depth, "</environment>" );
 
     // what the element cannot hold: the height fog, the sky and the sun
-    CORE::CString::StringVector lines;
+    CORE::CString::StringVector& lines = userData;
     if ( fog )
     {
         lines.push_back( "<property type=\"float\" name=\"fogHeight\"" + Attribute( "data", Number( env.fogHeight ) ) + " />" );
@@ -379,6 +520,16 @@ CDotSceneWriter::WriteEnvironment( UInt32 depth )
         if ( sun != m_names.end() )
             lines.push_back( "<property type=\"str\" name=\"sunNode\"" + Attribute( "data", (*sun).second ) + " />" );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::WriteSceneUserData( UInt32 depth, const CORE::CString::StringVector& environmentLines )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector lines( environmentLines );
+    lines.insert( lines.end(), m_sceneProperties.begin(), m_sceneProperties.end() );
     if ( lines.empty() )
         return;
     Line( depth, "<userData>" );
@@ -411,6 +562,36 @@ CDotSceneWriter::WriteParticleSystem( UInt32 node, UInt32 depth )
     if ( particles == m_particles.end() )
         return;
     Line( depth, "<particleSystem" + Attribute( "name", GetName( node ) ) + Attribute( "template", (*particles).second.templateName ) + " />" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::GetDecalProperties( UInt32 node, CORE::CString::StringVector& lines ) const
+{GUCEF_TRACE;
+
+    const Int32 index = m_scene.nodes[ node ].decal;
+    if ( index < 0 || (size_t) index >= m_decals.size() )
+        return;
+    const ASSETCONVERTER::CAssetDecal& decal = m_decals[ (size_t) index ];
+    if ( decal.material < 0 || (size_t) decal.material >= m_materialNames.size() )
+    {
+        m_report.AddWarning( SourceName, m_scene.nodes[ node ].name, "the decal has no material: the node is written without decal user data" );
+        return;
+    }
+    lines.push_back( "<property type=\"str\" name=\"decalMaterial\"" + Attribute( "data", m_materialNames[ (size_t) decal.material ] ) + " />" );
+    lines.push_back( "<property type=\"str\" name=\"decalSize\"" + Attribute( "data", Number( decal.size[ 0 ] ) + " " + Number( decal.size[ 1 ] ) + " " + Number( decal.size[ 2 ] ) ) + " />" );
+    lines.push_back( "<property type=\"str\" name=\"decalOffset\"" + Attribute( "data", Number( decal.offset[ 0 ] ) + " " + Number( decal.offset[ 1 ] ) + " " + Number( decal.offset[ 2 ] ) ) + " />" );
+    lines.push_back( "<property type=\"str\" name=\"decalUv\"" + Attribute( "data", Number( decal.uvScale[ 0 ] ) + " " + Number( decal.uvScale[ 1 ] ) + " " +
+                                                                    Number( decal.uvOffset[ 0 ] ) + " " + Number( decal.uvOffset[ 1 ] ) ) + " />" );
+    lines.push_back( "<property type=\"int\" name=\"decalSortOrder\"" + Attribute( "data", CORE::Int32ToString( decal.sortOrder ) ) + " />" );
+    lines.push_back( "<property type=\"float\" name=\"decalOpacity\"" + Attribute( "data", Number( decal.opacity ) ) + " />" );
+    lines.push_back( "<property type=\"str\" name=\"decalFade\"" + Attribute( "data", Number( decal.fadeScreenSize ) + " " + Number( decal.fadeStartDelay ) + " " + Number( decal.fadeDuration ) + " " +
+                                                                    Number( decal.drawDistance ) + " " + Number( decal.fadeScale ) ) + " />" );
+    lines.push_back( "<property type=\"str\" name=\"decalAngleFade\"" + Attribute( "data", Number( decal.startAngleFade ) + " " + Number( decal.endAngleFade ) ) + " />" );
+    lines.push_back( "<property type=\"int\" name=\"decalAffects\"" + Attribute( "data", CORE::UInt32ToString( decal.affects ) ) + " />" );
+    lines.push_back( "<property type=\"int\" name=\"decalLayerMask\"" + Attribute( "data", CORE::UInt32ToString( decal.layerMask ) ) + " />" );
+    lines.push_back( "<property type=\"bool\" name=\"decalAffectsTransparency\" data=\"" + CORE::CString( decal.affectsTransparency ? "true" : "false" ) + "\" />" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -462,6 +643,7 @@ CDotSceneWriter::WriteUserData( UInt32 node, UInt32 depth )
         lines.push_back( "<property" + Attribute( "type", type ) + Attribute( "name", (*a).first ) + Attribute( "data", data ) + " />" );
         ++a;
     }
+    GetDecalProperties( node, lines );
     GUCEF::map< UInt32, CORE::CString::StringVector >::const_iterator properties = m_nodeProperties.find( node );
     if ( properties != m_nodeProperties.end() )
         lines.insert( lines.end(), (*properties).second.begin(), (*properties).second.end() );
@@ -495,9 +677,9 @@ CDotSceneWriter::WriteAnimations( UInt32 node, UInt32 depth )
         if ( parts.empty() )
             Line( depth, "<animations>" );
         const Float32 length = clip.GetDuration() > 0.0f ? clip.GetDuration() : 0.0f;
-        const CORE::CString clipName = clip.name.IsNULLOrEmpty() ? "clip" + CORE::UInt32ToString( (UInt32) c ) : clip.name;
-        parts.push_back( clipName );
-        Line( depth+1, "<animation" + Attribute( "name", clipName + "/" + GetName( node ) ) + Attribute( "enable", "false" ) + Attribute( "loop", clip.loop ? "true" : "false" ) +
+        GUCEF::map< UInt32, CORE::CString >::const_iterator prefix = m_animationPrefixes.find( (UInt32) c );
+        parts.push_back( clip.name );
+        Line( depth+1, "<animation" + Attribute( "name", MakeAnimationName( prefix == m_animationPrefixes.end() ? CORE::CString::Empty : (*prefix).second, clip, (UInt32) c, GetName( node ) ) ) + Attribute( "enable", "false" ) + Attribute( "loop", clip.loop ? "true" : "false" ) +
                        Attribute( "interpolationMode", "linear" ) + Attribute( "rotationInterpolationMode", "spherical" ) + Attribute( "length", Number( length ) ) + ">" );
         CNodeAnimationSampler::TFloatVector times;
         sampler.GetKeyTimes( times );
@@ -518,6 +700,8 @@ CDotSceneWriter::WriteAnimations( UInt32 node, UInt32 depth )
     }
     if ( !parts.empty() )
         Line( depth, "</animations>" );
+    if ( m_isPreview )
+        return;
     if ( stepKeys )
         m_report.AddApproximation( SourceName, m_scene.nodes[ node ].name, "step keys of the node are played back linearly between their values" );
     if ( curveKeys > 0 )
@@ -611,11 +795,19 @@ CDotSceneWriter::WriteNode( UInt32 node, UInt32 depth )
         AddReference( shown->mesh );
     }
     WriteLight( node, depth+1 );
+    WriteCamera( node, depth+1 );
     WriteParticleSystem( node, depth+1 );
     WriteUserData( node, depth+1 );
     WriteAnimations( node, depth+1 );
     for ( size_t c=0; c<source.children.size(); ++c )
         WriteNode( source.children[ c ], depth+1 );
+    GUCEF::map< UInt32, CORE::CString >::const_iterator childXml = m_nodeChildXml.find( node );
+    if ( childXml != m_nodeChildXml.end() )
+    {
+        const CORE::CString::StringVector lines = (*childXml).second.ParseElements( '\n', false );
+        for ( size_t i=0; i<lines.size(); ++i )
+            Line( depth+1, lines[ i ] );
+    }
     Line( depth, "</node>" );
 }
 
@@ -671,8 +863,11 @@ CDotSceneWriter::Write( const TUInt32Vector& roots, const ASSETCONVERTER::CAsset
         ++e;
     }
     Line( 1, "</nodes>" );
+    CORE::CString::StringVector sceneLines;
     if ( m_writingScene && m_hasEnvironment )
-        WriteEnvironment( 1 );
+        WriteEnvironment( 1, sceneLines );
+    if ( m_writingScene )
+        WriteSceneUserData( 1, sceneLines );
     Line( 0, "</scene>" );
     m_prefab = GUCEF_NULL;
     m_writingScene = false;
