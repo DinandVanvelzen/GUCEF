@@ -34,6 +34,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYCLIPANIMATION_H
+#include "assetpluginUNITY_CUnityClipAnimation.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYCLIPANIMATION_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYCLIPANIMATION_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYYAMLREADER_H
 #include "assetpluginUNITY_CUnityYamlReader.h"
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYYAMLREADER_H
@@ -352,6 +357,11 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         animation.firstFrame = CUnityYamlReader::GetFloat( *settings, "m_StartTime", 0.0f ) * sampleRate;
         animation.lastFrame = CUnityYamlReader::GetFloat( *settings, "m_StopTime", 0.0f ) * sampleRate;
     }
+
+    // the animation events: m_Events holds the time in seconds
+    const UInt32 eventsLeftOut = CUnityClipAnimation::ReadEvents( clipObject.FindChild( "m_Events" ), animation.events );
+    if ( eventsLeftOut > 0 )
+        m_project.Warn( subject, CORE::UInt32ToString( eventsLeftOut ) + " animation event(s) have no function name and are left out" );
 
     CUnityYamlReader::TNodeList compressed;
     CUnityYamlReader::GetItems( clipObject.FindChild( "m_CompressedRotationCurves" ), compressed );

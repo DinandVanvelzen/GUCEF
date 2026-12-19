@@ -69,6 +69,7 @@ namespace UNITY {
 
 namespace {
 
+using ASSETCONVERTER::CAssetDecal;
 using ASSETCONVERTER::CAssetMaterial;
 using ASSETCONVERTER::CAssetTexture;
 using ASSETCONVERTER::CAssetTextureReference;
@@ -548,7 +549,36 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
         }
         default: MapByHeuristic( values, material ); break;
     }
+    MarkDecalDomain( values, material );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MarkDecalDomain( const SValues& values, CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    const bool known = CUnityBuiltins::SHADERKIND_RENDERPIPELINE == values.kind && values.shaderName.HasSubstr( "Decal" ) >= 0;
+    const bool marked = values.floats.find( "_DecalMeshBiasType" ) != values.floats.end() || values.floats.find( "_DecalMeshDepthBias" ) != values.floats.end() ||
+                        values.floats.find( "_AffectAlbedo" ) != values.floats.end();
+    if ( !known && !marked )
+        return;
+
+    material.domain = CAssetMaterial::DOMAIN_DECAL;
+    material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+    UInt32 affects = 0;
+    if ( GetFloat( values, "_AffectAlbedo", 1.0f ) > 0.5f ) affects |= CAssetDecal::AFFECTS_BASECOLOUR;
+    if ( GetFloat( values, "_AffectNormal", 1.0f ) > 0.5f ) affects |= CAssetDecal::AFFECTS_NORMAL;
+    if ( GetFloat( values, "_AffectAO", 0.0f ) > 0.5f ) affects |= CAssetDecal::AFFECTS_OCCLUSION;
+    if ( GetFloat( values, "_AffectMetal", 1.0f ) > 0.5f ) affects |= CAssetDecal::AFFECTS_METALLIC;
+    if ( GetFloat( values, "_AffectSmoothness", 1.0f ) > 0.5f ) affects |= CAssetDecal::AFFECTS_ROUGHNESS;
+    if ( GetFloat( values, "_AffectEmission", 0.0f ) > 0.5f ) affects |= CAssetDecal::AFFECTS_EMISSIVE;
+    material.decalAffects = affects;
+    material.decalBlend = CAssetDecal::AFFECTS_EMISSIVE == affects ? CAssetMaterial::DECALBLEND_EMISSIVE : CAssetMaterial::DECALBLEND_TRANSLUCENT;
+    if ( GUCEF_NULL != values.mapping )
+        values.mapping->SetAttribute( "domain", CORE::CString( "decal" ) );
+    m_project.Info( values.subject, "the material is a decal material (" + values.shaderName + "): it changes " + CORE::UInt32ToString( affects ) + " (the CAssetDecal affects bits) of the surface under it and is alpha blended" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1543,6 +1573,293 @@ CUnityMaterialReader::MapByHeuristic( SValues& values, CAssetMaterial& material 
         if ( used != slots.end() && values.mapping->GetAttribute( slotNames[ i ] ) == GUCEF_NULL )
             values.mapping->SetAttribute( slotNames[ i ], (*used).second );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityMaterialReader::STerrainSurface::STerrainSurface( void )
+    : heightBlend( false )
+    , heightTransition( 0.1f )
+    , shaderName()
+    , templateFound( false )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityMaterialReader::ReadTerrainTemplate( const CUnityReference& materialTemplate, STerrainSurface& surface )
+{GUCEF_TRACE;
+
+    surface = STerrainSurface();
+    if ( materialTemplate.IsNull() )
+        return false;
+
+    const CUnityBuiltins::SDefaultTerrainMaterial* known = CUnityBuiltins::FindDefaultTerrainMaterial( materialTemplate.guid );
+    if ( GUCEF_NULL != known )
+    {
+        surface.heightBlend = known->heightBlend;
+        surface.heightTransition = known->heightTransition;
+        surface.shaderName = known->name;
+        surface.templateFound = true;
+        return true;
+    }
+
+    CORE::CString path;
+    if ( !materialTemplate.IsBuiltin() && m_project.ResolveGuid( materialTemplate.guid, path ) )
+    {
+        const CUnityYamlFile* file = m_project.GetYaml( path );
+        const CUnityYamlDocument* document = GUCEF_NULL;
+        if ( GUCEF_NULL != file )
+        {
+            if ( 0 != materialTemplate.fileId )
+                document = file->FindDocument( materialTemplate.fileId );
+            if ( GUCEF_NULL == document || 21 != document->classId )
+                document = file->FindFirstOfClass( 21 );
+        }
+        if ( GUCEF_NULL != document )
+        {
+            SValues values;
+            ReadValues( document->body, values );
+            surface.heightBlend = 0.0f != GetFloat( values, "_EnableHeightBlend", 0.0f );
+            surface.heightTransition = GetFloat( values, "_HeightTransition", 0.1f );
+            const CUnityReference shader = CUnityReference::Get( document->body, "m_Shader" );
+            CORE::CString shaderName;
+            if ( CUnityBuiltins::SHADERKIND_MISSING != CUnityBuiltins::ClassifyPipelineShader( shader.guid, shaderName ) )
+                surface.shaderName = shaderName;
+            else
+                surface.shaderName = shader.ToString();
+            surface.templateFound = true;
+            m_project.AddDependency( path );
+            m_project.AddReference( ASSETCONVERTER::CAssetReference::KindDependsOn, path, materialTemplate.guid, true );
+            return true;
+        }
+    }
+
+    m_project.Info( "the terrain", "the material template " + materialTemplate.ToString() + " of the terrain is not in the package: its layers are blended by weight" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityMaterialReader::MapTerrainLayer( const CORE::CDataNode& layer, bool isLegacySplat, const CORE::CString& vfsPath, const STerrainSurface& surface,
+                                       CAssetMaterial& material, ASSETCONVERTER::CAssetTerrainLayer& terrainLayer )
+{GUCEF_TRACE;
+
+    material = CAssetMaterial();
+    terrainLayer = ASSETCONVERTER::CAssetTerrainLayer();
+
+    const CORE::CString stem = ASSETCONVERTER::CVfsPaths::StemOf( vfsPath );
+    SValues values;
+    values.name = CUnityYamlReader::GetString( layer, "m_Name", stem );
+    if ( values.name.IsNULLOrEmpty() )
+        values.name = stem;
+    values.subject = m_project.Describe( vfsPath ) + ", layer " + values.name;
+    values.kind = CUnityBuiltins::SHADERKIND_MISSING;
+    values.shaderName = "TerrainLayer";
+    values.shader = GUCEF_NULL;
+    material.name = values.name;
+    terrainLayer.name = values.name;
+
+    // the members of the two forms of a layer
+    const CORE::CString diffuseKey = isLegacySplat ? "texture" : "m_DiffuseTexture";
+    const CORE::CString normalKey = isLegacySplat ? "normalMap" : "m_NormalMapTexture";
+    const CORE::CString maskKey = "m_MaskMapTexture";
+    const CORE::CString sizeKey = isLegacySplat ? "tileSize" : "m_TileSize";
+    const CORE::CString offsetKey = isLegacySplat ? "tileOffset" : "m_TileOffset";
+    const CORE::CString smoothnessKey = isLegacySplat ? "smoothness" : "m_Smoothness";
+
+    const CORE::CString textureKeys[ 3 ] = { diffuseKey, normalKey, maskKey };
+    for ( UInt32 t=0; t<( isLegacySplat ? 2U : 3U ); ++t )
+    {
+        STexEnv env;
+        env.texture = CUnityReference::Get( layer, textureKeys[ t ] );
+        env.scale[ 0 ] = env.scale[ 1 ] = 1.0f;
+        env.offset[ 0 ] = env.offset[ 1 ] = 0.0f;
+        values.textures[ textureKeys[ t ] ] = env;
+    }
+
+    Float32 tileSize[ 2 ] = { 2.0f, 2.0f };
+    Float32 tileOffset[ 2 ] = { 0.0f, 0.0f };
+    CUnityYamlReader::GetComponents( layer, sizeKey, "xy", tileSize );
+    CUnityYamlReader::GetComponents( layer, offsetKey, "xy", tileOffset );
+    Float32 specularMetallic[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    if ( isLegacySplat )
+        CUnityYamlReader::GetComponents( layer, "specularMetallic", "xyzw", specularMetallic );
+    const Float32 metallic = isLegacySplat ? specularMetallic[ 3 ] : CUnityYamlReader::GetFloat( layer, "m_Metallic", 0.0f );
+    const Float32 smoothness = CUnityYamlReader::GetFloat( layer, smoothnessKey, 0.0f );
+    const Float32 normalScale = isLegacySplat ? 1.0f : CUnityYamlReader::GetFloat( layer, "m_NormalScale", 1.0f );
+    Float32 diffuseMin[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    Float32 diffuseMax[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    Float32 maskMin[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    Float32 maskMax[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    Float32 specular[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    if ( !isLegacySplat )
+    {
+        CUnityYamlReader::GetComponents( layer, "m_DiffuseRemapMin", "xyzw", diffuseMin );
+        CUnityYamlReader::GetComponents( layer, "m_DiffuseRemapMax", "xyzw", diffuseMax );
+        CUnityYamlReader::GetComponents( layer, "m_MaskMapRemapMin", "xyzw", maskMin );
+        CUnityYamlReader::GetComponents( layer, "m_MaskMapRemapMax", "xyzw", maskMax );
+        CUnityYamlReader::GetComponents( layer, "m_Specular", "rgba", specular );
+    }
+    else
+    {
+        for ( UInt32 c=0; c<3; ++c )
+            specular[ c ] = specularMetallic[ c ];
+    }
+
+    // the source: the values of the layer, what the mapping does not use
+    ASSETCONVERTER::CSourceMaterial& source = material.source;
+    source.shaderName = values.shaderName;
+    source.properties = CORE::CDataNode( "properties", GUCEF_DATATYPE_OBJECT );
+    source.textures = CORE::CDataNode( "textures", GUCEF_DATATYPE_OBJECT );
+    source.properties.SetAttribute( "shaderKind", "terrainLayer" );
+    source.properties.SetAttribute( "legacySplatPrototype", isLegacySplat );
+    CORE::CDataNode* floats = source.properties.AddChild( "floats", GUCEF_DATATYPE_OBJECT );
+    floats->SetAttribute( "metallic", metallic );
+    floats->SetAttribute( "smoothness", smoothness );
+    floats->SetAttribute( "normalScale", normalScale );
+    floats->SetAttribute( "diffuseRemapMaxW", diffuseMax[ 3 ] );
+    CORE::CDataNode* specularNode = source.properties.AddChild( "specular", GUCEF_DATATYPE_OBJECT );
+    specularNode->SetAttribute( "r", specular[ 0 ] );
+    specularNode->SetAttribute( "g", specular[ 1 ] );
+    specularNode->SetAttribute( "b", specular[ 2 ] );
+    specularNode->SetAttribute( "a", specular[ 3 ] );
+    values.mapping = source.properties.AddChild( "mapping", GUCEF_DATATYPE_OBJECT );
+    values.mapping->SetAttribute( "colourSpaceOfTextures", "by slot" );
+
+    // the colour: the diffuse map with the tint of the remap
+    for ( UInt32 c=0; c<3; ++c )
+        material.baseColorFactor[ c ] = diffuseMax[ c ] - diffuseMin[ c ];
+    material.baseColorFactor[ 3 ] = 1.0f;
+    CORE::CString diffusePath;
+    const bool hasDiffuse = ResolveTexture( values, diffuseKey, diffusePath );
+    if ( hasDiffuse )
+    {
+        CORE::CString::StringVector sources;
+        sources.push_back( diffusePath );
+        material.baseColorTexture.textureIndex = AddTexture( sources, CAssetTexture::TOperationVector(), ASSETCONVERTER::TEXTUREUSAGE_COLOUR,
+                                                             ASSETCONVERTER::CVfsPaths::StemOf( diffusePath ), "baseColorTexture", values.subject );
+        values.mapping->SetAttribute( "baseColorTexture", diffuseKey );
+        source.textures.SetAttribute( diffuseKey, diffusePath );
+    }
+    else
+    if ( HasTexture( values, diffuseKey ) )
+    {
+        m_project.Warn( values.subject, "the diffuse texture of the layer cannot be used: the layer is drawn in its tint" );
+    }
+    else
+    {
+        // a layer without diffuse texture is drawn grey
+        for ( UInt32 c=0; c<3; ++c )
+            material.baseColorFactor[ c ] *= 0.5f;
+    }
+
+    if ( HasTexture( values, normalKey ) )
+    {
+        material.normalTexture = UseTexture( values, normalKey, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, "normalTexture" );
+        if ( material.normalTexture.IsUsed() )
+            material.normalTexture.scale = normalScale;
+    }
+
+    CORE::CString maskPath;
+    const bool hasMask = !isLegacySplat && ResolveTexture( values, maskKey, maskPath );
+    bool hasHeight = false;
+    if ( hasMask )
+    {
+        CORE::CString::StringVector sources;
+        sources.push_back( maskPath );
+        const CORE::CString maskStem = ASSETCONVERTER::CVfsPaths::StemOf( maskPath );
+        source.textures.SetAttribute( maskKey, maskPath );
+
+        // R metallic, G occlusion, B height, A smoothness: the metallic goes to B, the smoothness to G as roughness
+        {
+            const Int32 packSources[ 4 ] = { -1, 0, 0, -1 };
+            const UInt32 packChannels[ 4 ] = { 0, 3, 0, 0 };
+            CAssetTexture::TOperationVector operations;
+            operations.push_back( CTextureOperation::Pack( packSources, packChannels ) );
+            if ( 1.0f != maskMax[ 0 ] - maskMin[ 0 ] || 0.0f != maskMin[ 0 ] )
+                operations.push_back( CTextureOperation::ScaleBias( 0x4, maskMax[ 0 ] - maskMin[ 0 ], maskMin[ 0 ] ) );
+            if ( 1.0f != maskMax[ 3 ] - maskMin[ 3 ] || 0.0f != maskMin[ 3 ] )
+                operations.push_back( CTextureOperation::ScaleBias( 0x2, maskMax[ 3 ] - maskMin[ 3 ], maskMin[ 3 ] ) );
+            operations.push_back( CTextureOperation::Invert( 0x2 ) );
+            material.metallicRoughnessTexture.textureIndex = AddTexture( sources, operations, ASSETCONVERTER::TEXTUREUSAGE_MASK, maskStem + "_metallicRoughness",
+                                                                         "metallicRoughnessTexture", values.subject );
+            values.mapping->SetAttribute( "metallicRoughnessTexture", maskKey + " R metallic, A smoothness" );
+        }
+        material.metallicFactor = 1.0f;
+        material.roughnessFactor = 1.0f;
+
+        {
+            const Int32 packSources[ 4 ] = { 0, -1, -1, -1 };
+            const UInt32 packChannels[ 4 ] = { 1, 0, 0, 0 };
+            CAssetTexture::TOperationVector operations;
+            operations.push_back( CTextureOperation::Pack( packSources, packChannels ) );
+            if ( 1.0f != maskMax[ 1 ] - maskMin[ 1 ] || 0.0f != maskMin[ 1 ] )
+                operations.push_back( CTextureOperation::ScaleBias( 0x1, maskMax[ 1 ] - maskMin[ 1 ], maskMin[ 1 ] ) );
+            material.occlusionTexture.textureIndex = AddTexture( sources, operations, ASSETCONVERTER::TEXTUREUSAGE_MASK, maskStem + "_occlusion",
+                                                                 "occlusionTexture", values.subject );
+            values.mapping->SetAttribute( "occlusionTexture", maskKey + " G" );
+        }
+
+        {
+            const Int32 packSources[ 4 ] = { 0, -1, -1, -1 };
+            const UInt32 packChannels[ 4 ] = { 2, 0, 0, 0 };
+            CAssetTexture height;
+            height.name = values.name + "_height";
+            height.sources = sources;
+            height.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+            height.wrapS = IMAGE::WRAPMODE_REPEAT;
+            height.wrapT = IMAGE::WRAPMODE_REPEAT;
+            height.operations.push_back( CTextureOperation::Pack( packSources, packChannels ) );
+            if ( 1.0f != maskMax[ 2 ] - maskMin[ 2 ] || 0.0f != maskMin[ 2 ] )
+                height.operations.push_back( CTextureOperation::ScaleBias( 0x1, maskMax[ 2 ] - maskMin[ 2 ], maskMin[ 2 ] ) );
+            terrainLayer.height = height;
+            hasHeight = true;
+            values.mapping->SetAttribute( "height", maskKey + " B" );
+        }
+    }
+    else
+    {
+        material.metallicFactor = metallic;
+        if ( hasDiffuse && 0.0f != smoothness )
+        {
+            // the smoothness is that of the layer times the alpha of the diffuse map
+            CORE::CString::StringVector sources;
+            sources.push_back( diffusePath );
+            const Int32 packSources[ 4 ] = { -1, 0, -1, -1 };
+            const UInt32 packChannels[ 4 ] = { 0, 3, 0, 0 };
+            CAssetTexture::TOperationVector operations;
+            operations.push_back( CTextureOperation::Pack( packSources, packChannels ) );
+            if ( 0.0f != metallic )
+                operations.push_back( CTextureOperation::ScaleBias( 0x4, 0.0f, 1.0f ) );
+            if ( 1.0f != smoothness )
+                operations.push_back( CTextureOperation::ScaleBias( 0x2, smoothness, 0.0f ) );
+            operations.push_back( CTextureOperation::Invert( 0x2 ) );
+            material.metallicRoughnessTexture.textureIndex = AddTexture( sources, operations, ASSETCONVERTER::TEXTUREUSAGE_MASK,
+                                                                         ASSETCONVERTER::CVfsPaths::StemOf( diffusePath ) + "_metallicRoughness", "metallicRoughnessTexture", values.subject );
+            material.roughnessFactor = 1.0f;
+            values.mapping->SetAttribute( "metallicRoughnessTexture", diffuseKey + " alpha times " + smoothnessKey );
+            m_project.Info( values.subject, "the layer has no mask map: the roughness is read from the alpha channel of the diffuse map, which Unity uses as smoothness" );
+        }
+        else
+        {
+            material.roughnessFactor = 1.0f - smoothness;
+            values.mapping->SetAttribute( "roughnessFactor", "1 - " + smoothnessKey );
+        }
+        values.mapping->SetAttribute( "metallicFactor", isLegacySplat ? "specularMetallic.w" : "m_Metallic" );
+    }
+
+    // the texturing of the terrain: repeat and offset in metres, the blend of the template
+    terrainLayer.repeatLength[ 0 ] = tileSize[ 0 ];
+    terrainLayer.repeatLength[ 1 ] = tileSize[ 1 ];
+    terrainLayer.offset[ 0 ] = tileOffset[ 0 ];
+    terrainLayer.offset[ 1 ] = tileOffset[ 1 ];
+    terrainLayer.heightTransition = surface.heightTransition;
+    terrainLayer.blendMode = surface.heightBlend && hasHeight ? ASSETCONVERTER::TERRAINBLEND_HEIGHTTRANSITION : ASSETCONVERTER::TERRAINBLEND_WEIGHT;
+    return true;
 }
 
 /*-------------------------------------------------------------------------//

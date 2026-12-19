@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -110,27 +110,47 @@ defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetplu
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestUnityBakedLighting.h",
+      "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
+      "include/TestUnityCloth.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
       "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
+      "include/TestUnityIndirectLighting.h",
+      "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
+      "include/TestUnitySerializedFile.h",
       "include/TestUnitySupport.h",
+      "include/TestUnityTerrain.h",
+      "include/TestUnityTerrainScene.h",
+      "include/TestUnityVolume.h",
       "include/TestUnityYaml.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
+      "src/TestUnityCloth.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
       "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
+      "src/TestUnityIndirectLighting.cpp",
+      "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
+      "src/TestUnitySerializedFile.cpp",
       "src/TestUnitySupport.cpp",
+      "src/TestUnityTerrain.cpp",
+      "src/TestUnityTerrainScene.cpp",
+      "src/TestUnityVolume.cpp",
       "src/TestUnityYaml.cpp",
       "src/assetpluginUNITY_TestApp.cpp"
     } )
@@ -140,27 +160,47 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestUnityBakedLighting.h",
+      "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
+      "include/TestUnityCloth.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
       "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
+      "include/TestUnityIndirectLighting.h",
+      "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
+      "include/TestUnitySerializedFile.h",
       "include/TestUnitySupport.h",
+      "include/TestUnityTerrain.h",
+      "include/TestUnityTerrainScene.h",
+      "include/TestUnityVolume.h",
       "include/TestUnityYaml.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
+      "src/TestUnityCloth.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
       "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
+      "src/TestUnityIndirectLighting.cpp",
+      "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
+      "src/TestUnitySerializedFile.cpp",
       "src/TestUnitySupport.cpp",
+      "src/TestUnityTerrain.cpp",
+      "src/TestUnityTerrainScene.cpp",
+      "src/TestUnityVolume.cpp",
       "src/TestUnityYaml.cpp",
       "src/assetpluginUNITY_TestApp.cpp"
     } )
@@ -170,27 +210,47 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestUnityBakedLighting.h",
+      "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
+      "include/TestUnityCloth.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
       "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
+      "include/TestUnityIndirectLighting.h",
+      "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
+      "include/TestUnitySerializedFile.h",
       "include/TestUnitySupport.h",
+      "include/TestUnityTerrain.h",
+      "include/TestUnityTerrainScene.h",
+      "include/TestUnityVolume.h",
       "include/TestUnityYaml.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
+      "src/TestUnityCloth.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
       "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
+      "src/TestUnityIndirectLighting.cpp",
+      "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
+      "src/TestUnitySerializedFile.cpp",
       "src/TestUnitySupport.cpp",
+      "src/TestUnityTerrain.cpp",
+      "src/TestUnityTerrainScene.cpp",
+      "src/TestUnityVolume.cpp",
       "src/TestUnityYaml.cpp",
       "src/assetpluginUNITY_TestApp.cpp"
     } )
@@ -200,34 +260,54 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestUnityBakedLighting.h",
+      "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
+      "include/TestUnityCloth.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
       "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
+      "include/TestUnityIndirectLighting.h",
+      "include/TestUnityOcclusionCulling.h",
       "include/TestUnityParticles.h",
+      "include/TestUnityRenderSettings.h",
       "include/TestUnityScenes.h",
+      "include/TestUnitySerializedFile.h",
       "include/TestUnitySupport.h",
+      "include/TestUnityTerrain.h",
+      "include/TestUnityTerrainScene.h",
+      "include/TestUnityVolume.h",
       "include/TestUnityYaml.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
+      "src/TestUnityCloth.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
       "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
+      "src/TestUnityIndirectLighting.cpp",
+      "src/TestUnityOcclusionCulling.cpp",
       "src/TestUnityParticles.cpp",
+      "src/TestUnityRenderSettings.cpp",
       "src/TestUnityScenes.cpp",
+      "src/TestUnitySerializedFile.cpp",
       "src/TestUnitySupport.cpp",
+      "src/TestUnityTerrain.cpp",
+      "src/TestUnityTerrainScene.cpp",
+      "src/TestUnityVolume.cpp",
       "src/TestUnityYaml.cpp",
       "src/assetpluginUNITY_TestApp.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

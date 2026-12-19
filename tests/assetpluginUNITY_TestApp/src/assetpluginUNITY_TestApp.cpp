@@ -44,7 +44,16 @@
 #include "TestUnityCli.h"
 #include "TestUnityParticles.h"
 #include "TestUnityScenes.h"
+#include "TestUnityBakedLighting.h"
+#include "TestUnityOcclusionCulling.h"
+#include "TestUnityIndirectLighting.h"
+#include "TestUnityVolume.h"
+#include "TestUnityRenderSettings.h"
+#include "TestUnityCloth.h"
+#include "TestUnityCanvas.h"
 #include "TestUnityHumanoid.h"
+#include "TestUnityTerrain.h"
+#include "TestUnityTerrainScene.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -103,8 +112,18 @@ GUCEF_OSMAIN_BEGIN
             PerformUnityYamlTests();
             PerformUnityImportTests();
             PerformUnityHumanoidTests();
+            PerformUnityTerrainDataTests();
+            PerformUnityTerrainLayerTests();
+            PerformUnityTerrainSceneTests();
             PerformUnityParticleTests();
             PerformUnitySceneTests();
+            PerformUnityBakedLightingTests();
+            PerformUnityOcclusionCullingTests();
+            PerformUnityIndirectLightingTests();
+            PerformUnityVolumeTests();
+            PerformUnityRenderSettingsTests();
+            PerformUnityClothTests();
+            PerformUnityCanvasTests();
             PerformUnityCliTests();
         }
         TearDownUnityTests();

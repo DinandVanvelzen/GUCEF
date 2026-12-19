@@ -143,6 +143,19 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityBuiltins
     /** Whether the material is a default lit material of a render pipeline package (URP Lit, URP Simple Lit, HDRP's default) */
     static bool IsPipelineDefaultMaterial( const CORE::CString& guid, CORE::CString& name );
 
+    /** A default terrain material of a render pipeline package, which the asset packages name by GUID without holding it */
+    class SDefaultTerrainMaterial
+    {
+        public:
+        const char* guid;
+        const char* name;               /**< the material and its shader */
+        bool heightBlend;               /**< _EnableHeightBlend of the material */
+        Float32 heightTransition;       /**< _HeightTransition of the material */
+    };
+
+    /** The default terrain material with the GUID (URP TerrainLit, HDRP default terrain material), GUCEF_NULL for another GUID */
+    static const SDefaultTerrainMaterial* FindDefaultTerrainMaterial( const CORE::CString& guid );
+
     /** The default particle material: white, unlit, alpha blended, without a texture (drawn as the soft round dot) */
     static void MakeDefaultParticleMaterial( ASSETCONVERTER::CAssetMaterial& material );
 

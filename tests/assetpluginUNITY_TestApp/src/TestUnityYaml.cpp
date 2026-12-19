@@ -24,7 +24,6 @@
 
 #include <math.h>
 #include <string.h>
-#include <string>
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -41,6 +40,7 @@
 #include "assetpluginUNITY_CUnitySerializedFileReader.h"
 
 #include "TestUnitySupport.h"
+#include "TestUnitySerializedFile.h"
 #include "TestUnityYaml.h"
 
 /*-------------------------------------------------------------------------//
@@ -69,198 +69,72 @@ using namespace GUCEF::ASSETPLUGIN::UNITY;
 //-------------------------------------------------------------------------*/
 
 
-/** Bytes of a synthetic SerializedFile, little endian unless told otherwise */
-class CTestBytes
+namespace {
+
+/** The synthetic value of element 'i' of the 16 bit arrays: both signs, the whole range */
+Int16
+TestNumber( UInt32 i )
 {
-    public:
-
-    std::string bytes;
-
-    void Unsigned( UInt64 value, UInt32 count, bool bigEndian = false )
-    {
-        for ( UInt32 i=0; i<count; ++i )
-            bytes += (char) ( ( value >> ( 8 * ( bigEndian ? count - 1 - i : i ) ) ) & 0xFF );
-    }
-    void Text( const char* text ) { bytes += text; bytes += '\0'; }
-    void String( const char* text ) { Unsigned( (UInt32) strlen( text ), 4 ); bytes += text; Align(); }
-    void Float( Float32 value ) { UInt32 bits = 0; memcpy( &bits, &value, 4 ); Unsigned( bits, 4 ); }
-    void Align( void ) { while ( 0 != ( bytes.size() & 3 ) ) bytes += '\0'; }
-};
-
-/** A node of a type tree of the blob form: its texts are offsets in the local buffer, or common strings (high bit) */
-void
-TreeNode( CTestBytes& out, UInt8 level, UInt8 flags, UInt32 typeOffset, UInt32 nameOffset, Int32 byteSize, Int32 metaFlags )
-{
-    out.Unsigned( 1, 2 );
-    out.Unsigned( level, 1 );
-    out.Unsigned( flags, 1 );
-    out.Unsigned( typeOffset, 4 );
-    out.Unsigned( nameOffset, 4 );
-    out.Unsigned( (UInt32) byteSize, 4 );
-    out.Unsigned( 0, 4 );
-    out.Unsigned( (UInt32) metaFlags, 4 );
-    out.Unsigned( 0, 8 );
+    return (Int16) ( (Int32) ( ( i * 37 ) % 65536 ) - 32768 );
 }
 
-/** A type tree of the strings 'texts' (separated by zeros) and the nodes */
-struct STestNode { UInt8 level; UInt8 flags; const char* type; const char* name; Int32 byteSize; Int32 metaFlags; };
-
-void
-TypeTree( CTestBytes& out, const STestNode* nodes, UInt32 count )
+/** A SerializedFile of one object with the arrays m_Values (SInt16), m_Floats (float), m_Flags (UInt8) and m_Words (UInt16) */
+GUCEF::vector< UInt8 >
+MakeNumberArraysFile( UInt32 valueCount, UInt32 floatCount )
 {
-    // the local strings, but "m_Name" and "int", which come from the common strings
-    std::string strings;
-    GUCEF::vector< UInt32 > typeOffsets, nameOffsets;
-    for ( UInt32 n=0; n<count; ++n )
-    {
-        const char* texts[ 2 ] = { nodes[ n ].type, nodes[ n ].name };
-        for ( UInt32 t=0; t<2; ++t )
-        {
-            UInt32 offset = 0;
-            if ( 0 == strcmp( texts[ t ], "m_Name" ) )
-                offset = 0x80000000u | 427;
-            else
-            if ( 0 == strcmp( texts[ t ], "int" ) )
-                offset = 0x80000000u | 222;
-            else
-            {
-                offset = (UInt32) strings.size();
-                strings += texts[ t ];
-                strings += '\0';
-            }
-            ( 0 == t ? typeOffsets : nameOffsets ).push_back( offset );
-        }
-    }
-    out.Unsigned( count, 4 );
-    out.Unsigned( (UInt32) strings.size(), 4 );
-    for ( UInt32 n=0; n<count; ++n )
-        TreeNode( out, nodes[ n ].level, nodes[ n ].flags, typeOffsets[ n ], nameOffsets[ n ], nodes[ n ].byteSize, nodes[ n ].metaFlags );
-    out.bytes += strings;
-    out.Unsigned( 0, 4 );       // the dependencies of the type
+    static const STestNode tree[] = {
+        { 0, 0, "NumberArrays", "Base", -1, 0 },
+        { 1, 0, "vector", "m_Values", -1, 0 },
+        { 2, 1, "Array", "Array", -1, 0x4000 },
+        { 3, 0, "int", "size", 4, 0 },
+        { 3, 0, "SInt16", "data", 2, 0 },
+        { 1, 0, "vector", "m_Floats", -1, 0 },
+        { 2, 1, "Array", "Array", -1, 0x4000 },
+        { 3, 0, "int", "size", 4, 0 },
+        { 3, 0, "float", "data", 4, 0 },
+        { 1, 0, "vector", "m_Flags", -1, 0 },
+        { 2, 1, "Array", "Array", -1, 0x4000 },
+        { 3, 0, "int", "size", 4, 0 },
+        { 3, 0, "UInt8", "data", 1, 0 },
+        { 1, 0, "vector", "m_Words", -1, 0 },
+        { 2, 1, "Array", "Array", -1, 0x4000 },
+        { 3, 0, "int", "size", 4, 0 },
+        { 3, 0, "UInt16", "data", 2, 0 }
+    };
+    CTestSerializedFileBuilder builder;
+    const UInt32 type = builder.AddType( 156, false, tree, sizeof( tree ) / sizeof( tree[ 0 ] ) );
+    CTestBytes data;
+    data.Unsigned( valueCount, 4 );
+    for ( UInt32 i=0; i<valueCount; ++i )
+        data.Unsigned( (UInt16) TestNumber( i ), 2 );
+    data.Align();
+    data.Unsigned( floatCount, 4 );
+    for ( UInt32 i=0; i<floatCount; ++i )
+        data.Float( (Float32) i * 0.25f - 3.0f );
+    data.Align();
+    data.Unsigned( 3, 4 );
+    data.Unsigned( 0, 1 );
+    data.Unsigned( 255, 1 );
+    data.Unsigned( 127, 1 );
+    data.Align();
+    data.Unsigned( 2, 4 );
+    data.Unsigned( 65535, 2 );
+    data.Unsigned( 258, 2 );
+    data.Align();
+    builder.AddObject( 7, type, data );
+    return builder.Build();
 }
 
-/** A SerializedFile of format 22 with a GameObject and a stripped Transform */
-std::string
-MakeTestSerializedFile( void )
+const CORE::CDataNode*
+ParseNumberArrays( const GUCEF::vector< UInt8 >& bytes, CUnityYamlFile& file )
 {
-    static const STestNode gameObject[] = {
-        { 0, 0, "GameObject", "Base", -1, 0 },
-        { 1, 0, "string", "m_Name", -1, 0x8000 },
-        { 2, 1, "Array", "Array", -1, 0x4000 },
-        { 3, 0, "int", "size", 4, 0 },
-        { 3, 0, "char", "data", 1, 0 },
-        { 1, 0, "UInt8", "m_IsActive", 1, 0x4000 },
-        { 1, 0, "vector", "m_Component", -1, 0 },
-        { 2, 1, "Array", "Array", -1, 0x4000 },
-        { 3, 0, "int", "size", 4, 0 },
-        { 3, 0, "ComponentPair", "data", 12, 0 },
-        { 4, 0, "PPtr<Component>", "component", 12, 0 },
-        { 5, 0, "int", "m_FileID", 4, 0 },
-        { 5, 0, "SInt64", "m_PathID", 8, 0 },
-        { 1, 0, "Vector3f", "m_Position", 12, 0 },
-        { 2, 0, "float", "x", 4, 0 },
-        { 2, 0, "float", "y", 4, 0 },
-        { 2, 0, "float", "z", 4, 0 },
-        { 1, 0, "map", "m_Floats", -1, 0 },
-        { 2, 1, "Array", "Array", -1, 0x4000 },
-        { 3, 0, "int", "size", 4, 0 },
-        { 3, 0, "pair", "data", -1, 0 },
-        { 4, 0, "string", "first", -1, 0x8000 },
-        { 5, 1, "Array", "Array", -1, 0x4000 },
-        { 6, 0, "int", "size", 4, 0 },
-        { 6, 0, "char", "data", 1, 0 },
-        { 4, 0, "float", "second", 4, 0 },
-        { 1, 0, "PPtr<Material>", "m_Material", 12, 0 },
-        { 2, 0, "int", "m_FileID", 4, 0 },
-        { 2, 0, "SInt64", "m_PathID", 8, 0 }
-    };
-    static const STestNode stripped[] = {
-        { 0, 0, "EditorExtension", "Base", -1, 0 },
-        { 1, 0, "PPtr<PrefabInstance>", "m_PrefabInstance", 12, 0 },
-        { 2, 0, "int", "m_FileID", 4, 0 },
-        { 2, 0, "SInt64", "m_PathID", 8, 0 }
-    };
+    CORE::CString problem;
+    if ( !CUnitySerializedFileReader::Parse( reinterpret_cast< const char* >( &bytes[ 0 ] ), (UInt32) bytes.size(), file, problem ) )
+        return GUCEF_NULL;
+    const CUnityYamlDocument* document = file.FindDocument( 7 );
+    return GUCEF_NULL != document ? &document->body : GUCEF_NULL;
+}
 
-    CTestBytes metadata;
-    metadata.Text( "2021.3.6f1" );
-    metadata.Unsigned( (UInt32) -2, 4 );
-    metadata.Unsigned( 1, 1 );                  // type trees
-    metadata.Unsigned( 2, 4 );
-    metadata.Unsigned( 1, 4 );                  // GameObject
-    metadata.Unsigned( 0, 1 );
-    metadata.Unsigned( 0xFFFF, 2 );
-    metadata.bytes += std::string( 16, '\0' );
-    TypeTree( metadata, gameObject, sizeof( gameObject ) / sizeof( gameObject[ 0 ] ) );
-    metadata.Unsigned( 4, 4 );                  // a stripped Transform
-    metadata.Unsigned( 1, 1 );
-    metadata.Unsigned( 0xFFFF, 2 );
-    metadata.bytes += std::string( 16, '\0' );
-    TypeTree( metadata, stripped, sizeof( stripped ) / sizeof( stripped[ 0 ] ) );
-
-    // the data of the objects
-    CTestBytes first;
-    first.String( "Box" );
-    first.Unsigned( 1, 1 );
-    first.Align();
-    first.Unsigned( 1, 4 );
-    first.Unsigned( 0, 4 );
-    first.Unsigned( 4000, 8 );
-    first.Float( 1.0f );
-    first.Float( -2.5f );
-    first.Float( 0.125f );
-    first.Unsigned( 1, 4 );
-    first.String( "_Glow" );
-    first.Float( 0.5f );
-    first.Unsigned( 1, 4 );
-    first.Unsigned( 2100000, 8 );
-    CTestBytes second;
-    second.Unsigned( 0, 4 );
-    second.Unsigned( 9000, 8 );
-
-    const UInt32 headerSize = 48;
-    metadata.Unsigned( 2, 4 );
-    // the objects: offsets in the data, which starts after the metadata
-    const UInt64 offsets[ 2 ] = { 0, ( first.bytes.size() + 7 ) & ~(size_t) 7 };
-    const UInt32 sizes[ 2 ] = { (UInt32) first.bytes.size(), (UInt32) second.bytes.size() };
-    const Int64 ids[ 2 ] = { 100, 200 };
-    for ( UInt32 o=0; o<2; ++o )
-    {
-        metadata.Align();
-        metadata.Unsigned( (UInt64) ids[ o ], 8 );
-        metadata.Unsigned( offsets[ o ], 8 );
-        metadata.Unsigned( sizes[ o ], 4 );
-        metadata.Unsigned( o, 4 );
-    }
-    metadata.Unsigned( 0, 4 );                  // scripts
-    metadata.Unsigned( 1, 4 );                  // an external file
-    metadata.Text( "" );
-    for ( UInt32 b=0; b<16; ++b )
-        metadata.Unsigned( 0x10 + b, 1 );
-    metadata.Unsigned( 3, 4 );
-    metadata.Text( "" );
-    metadata.Unsigned( 0, 4 );                  // reference types
-    metadata.Text( "" );
-
-    UInt64 dataOffset = headerSize + metadata.bytes.size();
-    dataOffset = ( dataOffset + 15 ) & ~(UInt64) 15;
-    std::string data = first.bytes;
-    data.resize( (size_t) offsets[ 1 ], '\0' );
-    data += second.bytes;
-
-    CTestBytes header;
-    header.Unsigned( 0, 4, true );
-    header.Unsigned( 0, 4, true );
-    header.Unsigned( 22, 4, true );
-    header.Unsigned( 0, 4, true );
-    header.Unsigned( 0, 1 );                    // little endian
-    header.bytes += std::string( 3, '\0' );
-    header.Unsigned( (UInt32) metadata.bytes.size(), 4, true );
-    header.Unsigned( dataOffset + data.size(), 8, true );
-    header.Unsigned( dataOffset, 8, true );
-    header.Unsigned( 0, 8, true );
-    std::string file = header.bytes + metadata.bytes;
-    file.resize( (size_t) dataOffset, '\0' );
-    return file + data;
 }
 
 void
@@ -694,12 +568,12 @@ PerformUnityYamlTests( void )
     GUCEF_TESTFW_TESTCASE( "Binary: a SerializedFile with type trees gives the documents the YAML reader gives its text form" )
     try
     {
-        const std::string bytes = MakeTestSerializedFile();
-        ASSERT_TRUE( CUnitySerializedFileReader::IsSerializedFile( bytes.data(), (UInt32) bytes.size() ) );
+        const GUCEF::vector< UInt8 > bytes = MakeTestSerializedFile();
+        ASSERT_TRUE( CUnitySerializedFileReader::IsSerializedFile( reinterpret_cast< const char* >( &bytes[ 0 ] ), (UInt32) bytes.size() ) );
         ASSERT_FALSE( CUnitySerializedFileReader::IsSerializedFile( "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n", 40 ) );
         CUnityYamlFile file;
         CORE::CString problem;
-        const bool parsed = CUnitySerializedFileReader::Parse( bytes.data(), (UInt32) bytes.size(), file, problem );
+        const bool parsed = CUnitySerializedFileReader::Parse( reinterpret_cast< const char* >( &bytes[ 0 ] ), (UInt32) bytes.size(), file, problem );
         if ( !problem.IsNULLOrEmpty() )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SerializedFile test: " + problem );
         ASSERT_TRUE( parsed && problem.IsNULLOrEmpty() );
@@ -728,7 +602,121 @@ PerformUnityYamlTests( void )
 
         // a file cut short: the objects that do not fit are the problem
         CUnityYamlFile cut;
-        ASSERT_FALSE( CUnitySerializedFileReader::Parse( bytes.data(), (UInt32) bytes.size() - 4, cut, problem ) );
+        ASSERT_FALSE( CUnitySerializedFileReader::Parse( reinterpret_cast< const char* >( &bytes[ 0 ] ), (UInt32) bytes.size() - 4, cut, problem ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Binary: a large array of numbers is one binary node, a small one stays a sequence, the helpers read both" )
+    try
+    {
+        const UInt32 large = CUnitySerializedFileReader::BlobArrayMinCount + 4464;
+        {
+            const GUCEF::vector< UInt8 > bytes = MakeNumberArraysFile( large, 70000 );
+            CUnityYamlFile file;
+            const CORE::CDataNode* body = ParseNumberArrays( bytes, file );
+            ASSERT_TRUE( GUCEF_NULL != body );
+            if ( GUCEF_NULL != body )
+            {
+                const CORE::CDataNode* values = body->FindChild( "m_Values" );
+                ASSERT_TRUE( GUCEF_NULL != values && GUCEF_DATATYPE_BINARY_BLOB == values->GetNodeType() && !values->HasChildren() );
+                if ( GUCEF_NULL != values )
+                    ASSERT_TRUE( "SInt16" == CUnityYamlReader::GetString( *values, "elementType" ) && large == (UInt32) CUnityYamlReader::GetInt32( *values, "count", 0 ) &&
+                                 large * 2 == values->GetValue().ByteSize( false ) );
+                GUCEF::vector< Int16 > numbers;
+                ASSERT_TRUE( CUnityYamlReader::GetInt16Array( *body, "m_Values", numbers ) && large == numbers.size() );
+                bool same = large == numbers.size();
+                for ( UInt32 i=0; same && i<large; ++i )
+                    same = numbers[ i ] == TestNumber( i );
+                ASSERT_TRUE( same );
+
+                // the unsigned view of the same elements, and a float array of 70,000 elements
+                GUCEF::vector< UInt16 > words;
+                ASSERT_TRUE( CUnityYamlReader::GetUInt16Array( *body, "m_Values", words ) && large == words.size() && (UInt16) TestNumber( 5 ) == words[ 5 ] );
+                GUCEF::vector< Float32 > floats;
+                ASSERT_TRUE( CUnityYamlReader::GetFloatArray( *body, "m_Floats", floats ) && 70000 == floats.size() && -3.0f == floats[ 0 ] && 69997.0f * 0.25f - 3.0f == floats[ 69997 ] );
+                // elements of another size are refused
+                GUCEF::vector< UInt8 > wrongSize;
+                ASSERT_FALSE( CUnityYamlReader::GetByteArray( *body, "m_Values", wrongSize ) );
+                ASSERT_FALSE( CUnityYamlReader::GetFloatArray( *body, "m_Values", floats ) );
+
+                // arrays of bytes keep their hexadecimal text, below the threshold the 16 bit array is a sequence
+                GUCEF::vector< UInt8 > flags;
+                ASSERT_TRUE( "00ff7f" == CUnityYamlReader::GetString( *body, "m_Flags" ) && CUnityYamlReader::GetByteArray( *body, "m_Flags", flags ) && 3 == flags.size() && 255 == flags[ 1 ] );
+                ASSERT_FALSE( CUnityYamlReader::GetByteArray( *body, "m_Missing", flags ) );
+                GUCEF::vector< UInt16 > smallWords;
+                ASSERT_TRUE( GUCEF_NULL != body->FindChild( "m_Words" ) && GUCEF_DATATYPE_ARRAY == body->FindChild( "m_Words" )->GetNodeType() );
+                ASSERT_TRUE( CUnityYamlReader::GetUInt16Array( *body, "m_Words", smallWords ) && 2 == smallWords.size() && 65535 == smallWords[ 0 ] && 258 == smallWords[ 1 ] );
+            }
+        }
+        {
+            const GUCEF::vector< UInt8 > bytes = MakeNumberArraysFile( 100, 100 );
+            CUnityYamlFile file;
+            const CORE::CDataNode* body = ParseNumberArrays( bytes, file );
+            ASSERT_TRUE( GUCEF_NULL != body );
+            if ( GUCEF_NULL != body )
+            {
+                const CORE::CDataNode* values = body->FindChild( "m_Values" );
+                ASSERT_TRUE( GUCEF_NULL != values && GUCEF_DATATYPE_ARRAY == values->GetNodeType() && 100 == values->GetNrOfDirectChildNodes() );
+                CUnityYamlReader::TNodeList items;
+                CUnityYamlReader::GetItems( values, items );
+                ASSERT_TRUE( 100 == items.size() && CORE::Int32ToString( TestNumber( 99 ) ) == CUnityYamlReader::GetItemText( *items[ 99 ] ) );
+                GUCEF::vector< Int16 > numbers;
+                ASSERT_TRUE( CUnityYamlReader::GetInt16Array( *body, "m_Values", numbers ) && 100 == numbers.size() );
+                bool same = 100 == numbers.size();
+                for ( UInt32 i=0; same && i<100; ++i )
+                    same = numbers[ i ] == TestNumber( i );
+                ASSERT_TRUE( same );
+                GUCEF::vector< Float32 > floats;
+                ASSERT_TRUE( CUnityYamlReader::GetFloatArray( *body, "m_Floats", floats ) && 100 == floats.size() && 24.75f - 3.0f == floats[ 99 ] );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "YAML: a number array as a sequence, as a flow sequence and as hexadecimal text gives the same values" )
+    try
+    {
+        const CORE::CString text = "--- !u!156 &7\nNumberArrays:\n"
+                                   "  m_Block:\n  - -32768\n  - 0\n  - 12\n  - 32767\n"
+                                   "  m_Flow: [-32768, 0, 12, 32767]\n"
+                                   "  m_Hex: 008000000c00ff7f\n"
+                                   "  m_FloatHex: 000080bf0000204100000000\n"
+                                   "  m_Floats: [-1.0, 10.0, 0, .5]\n"
+                                   "  m_Empty:\n"
+                                   "  m_Broken: 0080000\n"
+                                   "  m_NotNumbers: [a, b]\n";
+        CUnityYamlFile file;
+        CORE::CString problem;
+        ASSERT_TRUE( CUnityYamlReader::Parse( text, file, problem ) );
+        const CUnityYamlDocument* document = file.FindDocument( 7 );
+        ASSERT_TRUE( GUCEF_NULL != document );
+        if ( GUCEF_NULL != document )
+        {
+            GUCEF::vector< Int16 > block, flow, hex;
+            ASSERT_TRUE( CUnityYamlReader::GetInt16Array( document->body, "m_Block", block ) && 4 == block.size() );
+            ASSERT_TRUE( CUnityYamlReader::GetInt16Array( document->body, "m_Flow", flow ) && block == flow );
+            ASSERT_TRUE( CUnityYamlReader::GetInt16Array( document->body, "m_Hex", hex ) && 4 == hex.size() && -32768 == hex[ 0 ] && 0 == hex[ 1 ] && 12 == hex[ 2 ] && 32767 == hex[ 3 ] );
+            GUCEF::vector< UInt16 > unsignedBlock;
+            ASSERT_TRUE( CUnityYamlReader::GetUInt16Array( document->body, "m_Block", unsignedBlock ) && 32768 == unsignedBlock[ 0 ] && 32767 == unsignedBlock[ 3 ] );
+            GUCEF::vector< Float32 > floats, hexFloats;
+            ASSERT_TRUE( CUnityYamlReader::GetFloatArray( document->body, "m_Floats", floats ) && 4 == floats.size() && 0.5f == floats[ 3 ] );
+            ASSERT_TRUE( CUnityYamlReader::GetFloatArray( document->body, "m_FloatHex", hexFloats ) && 3 == hexFloats.size() && -1.0f == hexFloats[ 0 ] && 10.0f == hexFloats[ 1 ] && 0.0f == hexFloats[ 2 ] );
+            GUCEF::vector< Int16 > empty( 3, 1 );
+            ASSERT_TRUE( CUnityYamlReader::GetInt16Array( document->body, "m_Empty", empty ) && empty.empty() );
+            GUCEF::vector< Int16 > refused( 3, 1 );
+            ASSERT_FALSE( CUnityYamlReader::GetInt16Array( document->body, "m_Broken", refused ) );
+            ASSERT_TRUE( refused.empty() );
+            ASSERT_FALSE( CUnityYamlReader::GetInt16Array( document->body, "m_NotNumbers", refused ) );
+            ASSERT_FALSE( CUnityYamlReader::GetInt16Array( document->body, "m_Absent", refused ) );
+        }
     }
     catch ( ... )
     {

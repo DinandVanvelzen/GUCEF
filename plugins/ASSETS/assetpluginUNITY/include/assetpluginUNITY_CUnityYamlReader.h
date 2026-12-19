@@ -117,6 +117,18 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityYamlReader
     static CORE::CString GetItemText( const CORE::CDataNode& item );
 
     /**
+     *  The numbers of the array member 'key', in each of the forms Unity files have: a sequence of numbers (text files,
+     *  small arrays of binary files), one binary node of the elements little endian (large arrays of binary files, see
+     *  CUnitySerializedFileReader::BlobArrayMinCount) or a hexadecimal text of the elements little endian (two digits
+     *  per byte). An empty member is an empty array. False, with 'values' empty, when the member is missing, a number
+     *  cannot be read, the elements of a binary node have another size or a hexadecimal text has a broken length.
+     */
+    static bool GetUInt16Array( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< UInt16 >& values );
+    static bool GetInt16Array( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< Int16 >& values );
+    static bool GetByteArray( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< UInt8 >& values );
+    static bool GetFloatArray( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< Float32 >& values );
+
+    /**
      *  The entries of a member that Unity writes either as a sequence of single-key mappings ("- _MainTex: ...") or
      *  as a mapping: the key and the node of the value (a scalar value is in 'scalars').
      */

@@ -82,6 +82,7 @@ class CCursor
     UInt32 Position( void ) const { return m_position; }
     void Seek( UInt32 position ) { if ( position > m_size ) failed = true; else m_position = position; }
     void SetLittleEndian( bool little ) { m_little = little; }
+    bool IsLittleEndian( void ) const { return m_little; }
     void Align( void ) { const UInt32 aligned = ( m_position + 3 ) & ~3u; if ( aligned > m_size ) failed = true; else m_position = aligned; }
 
     UInt64 Unsigned( UInt32 count )
@@ -191,32 +192,15 @@ CommonString( UInt32 offset )
     return CORE::CString::Empty;
 }
 
-CORE::CString
-HexOf( const UInt8* bytes, UInt32 count )
-{
-    static const char digits[] = "0123456789abcdef";
-    std::string text;
-    text.resize( (size_t) count * 2 );
-    for ( UInt32 i=0; i<count; ++i )
-    {
-        text[ 2 * i ] = digits[ bytes[ i ] >> 4 ];
-        text[ 2 * i + 1 ] = digits[ bytes[ i ] & 15 ];
-    }
-    return CORE::CString( text );
-}
-
+/** The text of a Unity serialized float: the words NaN, Infinity and -Infinity, else the shortest text that reads back as the same number */
 CORE::CString
 FloatText( Float64 value, bool doublePrecision )
 {
     if ( value != value )
         return "NaN";
-    if ( value > 1e308 * 10.0 )
-        return "Infinity";
-    if ( value < -1e308 * 10.0 )
-        return "-Infinity";
-    char text[ 64 ];
-    snprintf( text, sizeof( text ), doublePrecision ? "%.17g" : "%.9g", value );
-    return text;
+    if ( value - value != 0.0 )
+        return value > 0.0 ? "Infinity" : "-Infinity";
+    return doublePrecision ? CORE::Float64ToRoundTripString( value ) : CORE::Float32ToRoundTripString( (Float32) value );
 }
 
 /** The size in bytes of a type that is a number, 0 for other types */
@@ -342,6 +326,33 @@ class CObjectReader
         return &m_tree[ first.children[ 1 ] ];
     }
 
+    /** The elements of an array of numbers as one binary node, little endian whatever the byte order of the file */
+    void ReadBlob( const STypeNode& element, UInt32 elementSize, UInt32 count, CORE::CDataNode& parent, const CORE::CString& key )
+    {
+        const UInt64 byteCount = (UInt64) count * elementSize;
+        if ( byteCount > m_cursor.Remaining() )
+        {
+            m_cursor.failed = true;
+            return;
+        }
+        const UInt8* bytes = m_cursor.Bytes( (UInt32) byteCount );
+        if ( GUCEF_NULL == bytes )
+            return;
+        CORE::CDataNode* blob = parent.AddChild( key, GUCEF_DATATYPE_BINARY_BLOB );
+        if ( m_cursor.IsLittleEndian() )
+            blob->SetValue( CORE::CVariant( bytes, (UInt32) byteCount, GUCEF_DATATYPE_BINARY_BLOB ) );
+        else
+        {
+            GUCEF::vector< UInt8 > swapped( (size_t) byteCount );
+            for ( UInt32 i=0; i<count; ++i )
+                for ( UInt32 b=0; b<elementSize; ++b )
+                    swapped[ (size_t) i * elementSize + b ] = bytes[ (size_t) i * elementSize + ( elementSize - 1 - b ) ];
+            blob->SetValue( CORE::CVariant( &swapped[ 0 ], (UInt32) byteCount, GUCEF_DATATYPE_BINARY_BLOB ) );
+        }
+        blob->SetAttribute( "elementType", element.type );
+        blob->SetAttribute( "count", CORE::UInt32ToString( count ) );
+    }
+
     void ReadValue( UInt32 index, CORE::CDataNode& parent, const CORE::CString& key, bool inSequence, UInt32 depth )
     {
         if ( depth > MaxDepth )
@@ -370,7 +381,7 @@ class CObjectReader
         {
             const UInt32 length = m_cursor.U32();
             const UInt8* bytes = m_cursor.Bytes( length );
-            SetScalar( parent, key, inSequence, GUCEF_NULL != bytes ? HexOf( bytes, length ) : CORE::CString::Empty );
+            SetScalar( parent, key, inSequence, GUCEF_NULL != bytes ? CORE::ConvertBytesToLowerHexString( bytes, length ) : CORE::CString::Empty );
             m_cursor.Align();
             return;
         }
@@ -406,7 +417,7 @@ class CObjectReader
                 {
                     // bytes, as the text form writes them: hexadecimal
                     const UInt8* bytes = m_cursor.Bytes( count );
-                    SetScalar( parent, key, inSequence, GUCEF_NULL != bytes ? HexOf( bytes, count ) : CORE::CString::Empty );
+                    SetScalar( parent, key, inSequence, GUCEF_NULL != bytes ? CORE::ConvertBytesToLowerHexString( bytes, count ) : CORE::CString::Empty );
                 }
                 else
                 {
@@ -414,6 +425,15 @@ class CObjectReader
                     if ( count > m_cursor.Remaining() )
                     {
                         m_cursor.failed = true;
+                        return;
+                    }
+                    if ( elementSize > 1 && count >= CUnitySerializedFileReader::BlobArrayMinCount )
+                    {
+                        ReadBlob( *element, elementSize, count, parent, inSequence ? CORE::CString::Empty : key );
+                        if ( 0 != ( arrayNode->metaFlags & AlignFlag ) )
+                            m_cursor.Align();
+                        if ( 0 != ( node.metaFlags & AlignFlag ) )
+                            m_cursor.Align();
                         return;
                     }
                     CORE::CDataNode* sequence = parent.AddChild( inSequence ? CORE::CString::Empty : key, GUCEF_DATATYPE_ARRAY );

@@ -30,6 +30,11 @@
 #define ASSETCONVERTERLIB_CASSETMATERIAL_H
 #endif /* ASSETCONVERTERLIB_CASSETMATERIAL_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETTERRAINLAYER_H
+#include "AssetConverterLib_CAssetTerrainLayer.h"
+#define ASSETCONVERTERLIB_CASSETTERRAINLAYER_H
+#endif /* ASSETCONVERTERLIB_CASSETTERRAINLAYER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYBUILTINS_H
 #include "assetpluginUNITY_CUnityBuiltins.h"
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYBUILTINS_H
@@ -111,6 +116,37 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
     /** Maps the object of a Material document; 'vfsPath' is its file */
     bool MapMaterial( const CORE::CDataNode& materialObject, const CORE::CString& vfsPath, ASSETCONVERTER::CAssetMaterial& material );
 
+    /** What the material template of a Terrain decides for its layers */
+    class STerrainSurface
+    {
+        public:
+        bool heightBlend;               /**< _EnableHeightBlend of the template */
+        Float32 heightTransition;       /**< _HeightTransition of the template */
+        CORE::CString shaderName;       /**< the shader of the template, empty when it is not known */
+        bool templateFound;             /**< the template is a .mat of the package or a known default */
+        STerrainSurface( void );
+    };
+
+    /**
+     *  Reads the material template of a Terrain: a .mat of the package (its _EnableHeightBlend and _HeightTransition) or a
+     *  default of the render pipeline packages (CUnityBuiltins::FindDefaultTerrainMaterial). A null reference gives the
+     *  defaults of Unity without a report; a template that is neither gives the defaults with an info. False when the
+     *  template is not found.
+     */
+    bool ReadTerrainTemplate( const CUnityReference& materialTemplate, STerrainSurface& surface );
+
+    /**
+     *  Maps a TerrainLayer (the mapping of a .terrainlayer, or a SplatPrototype of a TerrainData before 2018.3) to a
+     *  material and to the surface members of the terrain layer: repeatLength (m_TileSize), offset (m_TileOffset), the
+     *  height picture (B of the mask map) and the blend mode. The diffuse map is the base colour with the remap tint,
+     *  the normal map has m_NormalScale, a mask map (R metallic, G occlusion, B height, A smoothness) gives the
+     *  metallic-roughness texture, the occlusion texture and the height with its remap; without a mask map the metallic
+     *  is m_Metallic and the smoothness m_Smoothness times the alpha of the diffuse map. The blend mode is the height
+     *  transition when the template has height blend and the layer a height. 'vfsPath' is the file of the layer.
+     */
+    bool MapTerrainLayer( const CORE::CDataNode& layer, bool isLegacySplat, const CORE::CString& vfsPath, const STerrainSurface& surface,
+                          ASSETCONVERTER::CAssetMaterial& material, ASSETCONVERTER::CAssetTerrainLayer& terrainLayer );
+
     /** sRGB to linear for one colour component (values above 1 of HDR colours follow the same curve) */
     static Float32 SrgbToLinear( Float32 value );
 
@@ -157,6 +193,13 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
     /** A built-in shader of the table of CUnityBuiltins: the blend, colour and lighting the shader defines, whatever left-over properties the material holds */
     void MapBuiltinShader( SValues& values, ASSETCONVERTER::CAssetMaterial& material, const CUnityBuiltins::SBuiltinShader& shader );
     void MapByHeuristic( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
+    /**
+     *  A decal material (HDRP/Decal, or a shader whose properties are those of the decal shaders of the render pipelines:
+     *  _AffectAlbedo, _DecalMeshBiasType, _DecalMeshDepthBias) gets the domain decal, the alpha mode blend and the properties
+     *  it changes: _AffectAlbedo, _AffectNormal, _AffectAO, _AffectMetal, _AffectSmoothness and _AffectEmission (the defaults of
+     *  HDRP/Decal, not measured: 1, 1, 0, 1, 1, 0, for the ones a material does not hold). Only emission: an emissive decal
+     */
+    void MarkDecalDomain( const SValues& values, ASSETCONVERTER::CAssetMaterial& material );
 
     bool HasTexture( const SValues& values, const CORE::CString& property ) const;
     Float32 GetFloat( const SValues& values, const CORE::CString& property, Float32 defaultValue ) const;

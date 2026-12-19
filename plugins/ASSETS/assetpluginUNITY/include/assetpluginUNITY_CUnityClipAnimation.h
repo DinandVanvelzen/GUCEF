@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H
+#include "AssetConverterLib_CAssetAnimationEvent.h"
+#define ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H
+#endif /* ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_MACROS_H
 #include "assetpluginUNITY_macros.h"
 #define GUCEF_ASSETPLUGIN_UNITY_MACROS_H
@@ -54,7 +59,7 @@ namespace UNITY {
 /**
  *  One item of animations.clipAnimations of a model .meta file: a named clip cut from a take of the model file,
  *  from 'firstFrame' to 'lastFrame' (frames of the file's timeline at the frame rate of the file), with its loop
- *  settings. A value type.
+ *  settings and its animation events. A value type.
  */
 class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityClipAnimation
 {
@@ -70,12 +75,20 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityClipAnimation
     bool mirror;
     Float32 cycleOffset;
     UInt32 eventCount;
+    GUCEF::vector< ASSETCONVERTER::CAssetAnimationEvent > events;   /**< the animation events: 'time' is the stored value, which is a fraction of the clip (0..1) in a model .meta file */
     Int64 internalId;           /**< "internalID" of newer files, 0 when absent */
 
     CUnityClipAnimation( void );
 
     /** Reads a clipAnimations item */
     bool Read( const CORE::CDataNode& item );
+
+    /**
+     *  Reads the items of an events sequence of a .meta clip or of the m_Events of an AnimationClip: time, functionName (the name of
+     *  the event), data (the string parameter), floatParameter and intParameter. An item without a function name is left out.
+     *  'time' is the stored value. Returns the number of items that were left out.
+     */
+    static UInt32 ReadEvents( const CORE::CDataNode* events, GUCEF::vector< ASSETCONVERTER::CAssetAnimationEvent >& out );
 };
 
 /*-------------------------------------------------------------------------//

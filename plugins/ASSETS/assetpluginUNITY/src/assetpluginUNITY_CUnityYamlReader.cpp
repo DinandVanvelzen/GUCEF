@@ -1289,6 +1289,178 @@ CUnityYamlReader::GetItemText( const CORE::CDataNode& item )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+Int32
+HexDigitValue( char digit )
+{
+    if ( digit >= '0' && digit <= '9' )
+        return digit - '0';
+    if ( digit >= 'a' && digit <= 'f' )
+        return digit - 'a' + 10;
+    if ( digit >= 'A' && digit <= 'F' )
+        return digit - 'A' + 10;
+    return -1;
+}
+
+/**
+ *  The elements of an array member as bytes, little endian, 'elementSize' bytes each: from a binary node, a hexadecimal
+ *  text, or a sequence of numbers (integers or floats, as the element type needs)
+ */
+bool
+ReadArrayBytes( const CORE::CDataNode& mapping, const CORE::CString& key, UInt32 elementSize, bool isFloat, GUCEF::vector< UInt8 >& bytes )
+{GUCEF_TRACE;
+
+    bytes.clear();
+    const CORE::CDataNode* node = mapping.FindChild( key );
+    if ( GUCEF_NULL != node )
+    {
+        if ( GUCEF_DATATYPE_BINARY_BLOB == node->GetNodeType() )
+        {
+            const CORE::CVariant& value = node->GetValue();
+            const UInt32 byteCount = value.ByteSize( false );
+            const UInt32 count = node->GetAttributeValueOrChildValueByName( "count" ).AsUInt32( 0 );
+            if ( 0 == count || (UInt64) count * elementSize != byteCount )
+                return false;
+            const UInt8* data = static_cast< const UInt8* >( value.AsVoidPtr() );
+            if ( GUCEF_NULL == data )
+                return false;
+            bytes.assign( data, data + byteCount );
+            return true;
+        }
+        if ( GUCEF_DATATYPE_ARRAY != node->GetNodeType() )
+            return false;
+        bytes.reserve( (size_t) node->GetNrOfDirectChildNodes() * elementSize );
+        CORE::CDataNode::const_iterator i = node->ConstBegin();
+        while ( i != node->ConstEnd() )
+        {
+            const CORE::CString text = CUnityYamlReader::GetItemText( *(*i) );
+            UInt64 bits = 0;
+            if ( isFloat )
+            {
+                Float64 real = 0.0;
+                if ( !CUnityYamlReader::ParseFloat( text, real ) )
+                {
+                    bytes.clear();
+                    return false;
+                }
+                const Float32 single = (Float32) real;
+                UInt32 bits32 = 0;
+                memcpy( &bits32, &single, 4 );
+                bits = bits32;
+            }
+            else
+            {
+                Int64 integer = 0;
+                if ( !CUnityYamlReader::ParseInt64( text, integer ) )
+                {
+                    bytes.clear();
+                    return false;
+                }
+                bits = (UInt64) integer;
+            }
+            for ( UInt32 b=0; b<elementSize; ++b )
+                bytes.push_back( (UInt8) ( ( bits >> ( 8 * b ) ) & 0xFF ) );
+            ++i;
+        }
+        return true;
+    }
+
+    const CORE::CDataNode::TKeyValuePair* attribute = mapping.GetAttribute( key );
+    if ( GUCEF_NULL == attribute )
+        return false;
+    const CORE::CString text = attribute->second.AsString();
+    const UInt32 digits = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    if ( 0 != digits % ( 2 * elementSize ) )
+        return false;
+    const char* characters = text.C_String();
+    bytes.resize( digits / 2 );
+    for ( UInt32 i=0; i<bytes.size(); ++i )
+    {
+        const Int32 high = HexDigitValue( characters[ 2 * i ] );
+        const Int32 low = HexDigitValue( characters[ 2 * i + 1 ] );
+        if ( high < 0 || low < 0 )
+        {
+            bytes.clear();
+            return false;
+        }
+        bytes[ i ] = (UInt8) ( ( high << 4 ) | low );
+    }
+    return true;
+}
+
+template< typename T >
+bool
+ReadNumberArray( const CORE::CDataNode& mapping, const CORE::CString& key, bool isFloat, GUCEF::vector< T >& values )
+{GUCEF_TRACE;
+
+    values.clear();
+    GUCEF::vector< UInt8 > bytes;
+    if ( !ReadArrayBytes( mapping, key, sizeof( T ), isFloat, bytes ) )
+        return false;
+    values.resize( bytes.size() / sizeof( T ) );
+    for ( size_t i=0; i<values.size(); ++i )
+    {
+        // assembled from the little endian bytes: independent of the byte order of this machine
+        UInt64 bits = 0;
+        for ( UInt32 b=0; b<sizeof( T ); ++b )
+            bits |= (UInt64) bytes[ i * sizeof( T ) + b ] << ( 8 * b );
+        if ( isFloat )
+        {
+            const UInt32 bits32 = (UInt32) bits;
+            Float32 single = 0.0f;
+            memcpy( &single, &bits32, 4 );
+            memcpy( &values[ i ], &single, sizeof( T ) );
+        }
+        else
+        {
+            const T value = (T) bits;
+            values[ i ] = value;
+        }
+    }
+    return true;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityYamlReader::GetUInt16Array( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< UInt16 >& values )
+{GUCEF_TRACE;
+
+    return ReadNumberArray< UInt16 >( mapping, key, false, values );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityYamlReader::GetInt16Array( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< Int16 >& values )
+{GUCEF_TRACE;
+
+    return ReadNumberArray< Int16 >( mapping, key, false, values );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityYamlReader::GetByteArray( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< UInt8 >& values )
+{GUCEF_TRACE;
+
+    return ReadNumberArray< UInt8 >( mapping, key, false, values );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityYamlReader::GetFloatArray( const CORE::CDataNode& mapping, const CORE::CString& key, GUCEF::vector< Float32 >& values )
+{GUCEF_TRACE;
+
+    return ReadNumberArray< Float32 >( mapping, key, true, values );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CUnityYamlReader::GetKeyedEntries( const CORE::CDataNode* member, CORE::CString::StringMap& scalars, GUCEF::vector< std::pair< CORE::CString, const CORE::CDataNode* > >& nodes )
 {GUCEF_TRACE;

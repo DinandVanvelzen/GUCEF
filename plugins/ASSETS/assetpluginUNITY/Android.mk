@@ -26,20 +26,53 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNITY_CUnityAnimationClipReader.cpp \
   src/assetpluginUNITY_CUnityAnimatorController.cpp \
   src/assetpluginUNITY_CUnityAnimatorControllerReader.cpp \
+  src/assetpluginUNITY_CUnityBakedLightingConverter.cpp \
   src/assetpluginUNITY_CUnityBuiltins.cpp \
+  src/assetpluginUNITY_CUnityCanvasConverter.cpp \
   src/assetpluginUNITY_CUnityClipAnimation.cpp \
+  src/assetpluginUNITY_CUnityClothReader.cpp \
+  src/assetpluginUNITY_CUnityDecalReader.cpp \
   src/assetpluginUNITY_CUnityHumanoidFacts.cpp \
   src/assetpluginUNITY_CUnityImporter.cpp \
+  src/assetpluginUNITY_CUnityIndirectLightingConverter.cpp \
+  src/assetpluginUNITY_CUnityLightConverter.cpp \
+  src/assetpluginUNITY_CUnityLightProbes.cpp \
+  src/assetpluginUNITY_CUnityLightingData.cpp \
+  src/assetpluginUNITY_CUnityLightingDataReader.cpp \
   src/assetpluginUNITY_CUnityMaterialReader.cpp \
   src/assetpluginUNITY_CUnityMeshDecoder.cpp \
   src/assetpluginUNITY_CUnityMeta.cpp \
   src/assetpluginUNITY_CUnityModel.cpp \
+  src/assetpluginUNITY_CUnityOcclusionCullingReader.cpp \
   src/assetpluginUNITY_CUnityParticleReader.cpp \
+  src/assetpluginUNITY_CUnityPostProcessConverter.cpp \
   src/assetpluginUNITY_CUnityPrefabReader.cpp \
   src/assetpluginUNITY_CUnityProject.cpp \
+  src/assetpluginUNITY_CUnityRectTransform.cpp \
   src/assetpluginUNITY_CUnityReference.cpp \
+  src/assetpluginUNITY_CUnityRenderSettingsReader.cpp \
   src/assetpluginUNITY_CUnitySerializedFileReader.cpp \
   src/assetpluginUNITY_CUnityShaderInfo.cpp \
+  src/assetpluginUNITY_CUnityTerrainConverter.cpp \
+  src/assetpluginUNITY_CUnityTerrainData.cpp \
+  src/assetpluginUNITY_CUnityTerrainDataReader.cpp \
+  src/assetpluginUNITY_CUnityUiBuildContext.cpp \
+  src/assetpluginUNITY_CUnityUiBuiltinSprites.cpp \
+  src/assetpluginUNITY_CUnityUiComponent.cpp \
+  src/assetpluginUNITY_CUnityUiControlMapper.cpp \
+  src/assetpluginUNITY_CUnityUiEvents.cpp \
+  src/assetpluginUNITY_CUnityUiImageMapper.cpp \
+  src/assetpluginUNITY_CUnityUiLayoutMapper.cpp \
+  src/assetpluginUNITY_CUnityUiNodeInfo.cpp \
+  src/assetpluginUNITY_CUnityUiNumbers.cpp \
+  src/assetpluginUNITY_CUnityUiResources.cpp \
+  src/assetpluginUNITY_CUnityUiScriptTable.cpp \
+  src/assetpluginUNITY_CUnityUiSprite.cpp \
+  src/assetpluginUNITY_CUnityUiTextMapper.cpp \
+  src/assetpluginUNITY_CUnityUiTree.cpp \
+  src/assetpluginUNITY_CUnityVolumeEnvironmentConverter.cpp \
+  src/assetpluginUNITY_CUnityVolumeParameters.cpp \
+  src/assetpluginUNITY_CUnityVolumeReader.cpp \
   src/assetpluginUNITY_CUnityYamlDocument.cpp \
   src/assetpluginUNITY_CUnityYamlFile.cpp \
   src/assetpluginUNITY_CUnityYamlReader.cpp
@@ -50,15 +83,25 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefCOM/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefGUI/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefWEB/include \
   $(MY_MODULE_PATH)/../../../tools/AssetConverterLib/include
 
 LOCAL_CFLAGS := -DGUCEF_ASSETPLUGIN_UNITY_BUILD_MODULE -DMODULE_CONSENSUS_NAME=assetpluginUNITY -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=assetpluginUNITY -DMODULE_SEMVER=0_1_0_0
@@ -68,6 +111,7 @@ LOCAL_SHARED_LIBRARIES := \
   AssetConverterLib \
   gucefCORE \
   gucefGEOMETRY \
+  gucefGUI \
   gucefIMAGE \
   gucefMATH \
   gucefMT \
