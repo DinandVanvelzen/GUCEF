@@ -52,6 +52,8 @@
 #include "TestMaterialGraphStages.h"
 #include "TestMaterialGraphAxes.h"
 #include "TestMaterialParameterCollection.h"
+#include "TestSubsurfaceProfile.h"
+#include "TestLtcAreaLight.h"
 
 
 /*-------------------------------------------------------------------------//
@@ -92,6 +94,8 @@ GUCEF_OSMAIN_BEGIN
         PerformMaterialGraphStagesTests();
         PerformMaterialGraphAxesTests();
         PerformMaterialParameterCollectionTests();
+        PerformSubsurfaceProfileTests();
+        PerformLtcAreaLightTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

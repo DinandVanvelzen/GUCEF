@@ -250,6 +250,31 @@ UnityGradientDirection( Float32 px, Float32 py, Float32& dx, Float32& dy )
     }
 }
 
+/** The deterministic hash of the Unity nodes: an integer hash of the rounded cell coordinates to 0 .. 1 (Hash_Tchou_2_1 of the Core RP library) */
+Float32
+UnityIntegerHash( Float32 u, Float32 v )
+{
+    UInt32 x = (UInt32) (Int32) floorf( u + 0.5f );
+    UInt32 y = (UInt32) (Int32) floorf( v + 0.5f );
+    y ^= 1103515245U;
+    x += y;
+    x *= y;
+    x ^= x >> 5U;
+    x *= 0x27d4eb2dU;
+    return (Float32) ( x >> 8U ) * ( 1.0f / 16777215.0f );
+}
+
+void
+UnityIntegerGradientDirection( Float32 px, Float32 py, Float32& dx, Float32& dy )
+{
+    const Float32 x = UnityIntegerHash( px, py );
+    dx = x - floorf( x + 0.5f );
+    dy = fabsf( x ) - 0.5f;
+    const Float32 length = sqrtf( dx * dx + dy * dy );
+    dx /= length;
+    dy /= length;
+}
+
 Float32
 UnityRandomValue( Float32 u, Float32 v )
 {
@@ -304,6 +329,54 @@ CMaterialGraphIntrinsics::SNoiseParameters::SNoiseParameters( void )
     , repeatSize( 512.0f )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CMaterialGraphIntrinsics::UnityGradientNoiseDeterministic( Float32 u, Float32 v, Float32 scale )
+{GUCEF_TRACE;
+
+    const Float32 px = u * scale, py = v * scale;
+    const Float32 ipx = floorf( px ), ipy = floorf( py );
+    Float32 fx = px - ipx, fy = py - ipy;
+    Float32 gx, gy;
+    UnityIntegerGradientDirection( ipx, ipy, gx, gy );
+    const Float32 d00 = gx * fx + gy * fy;
+    UnityIntegerGradientDirection( ipx, ipy + 1.0f, gx, gy );
+    const Float32 d01 = gx * fx + gy * ( fy - 1.0f );
+    UnityIntegerGradientDirection( ipx + 1.0f, ipy, gx, gy );
+    const Float32 d10 = gx * ( fx - 1.0f ) + gy * fy;
+    UnityIntegerGradientDirection( ipx + 1.0f, ipy + 1.0f, gx, gy );
+    const Float32 d11 = gx * ( fx - 1.0f ) + gy * ( fy - 1.0f );
+    fx = fx * fx * fx * ( fx * ( fx * 6.0f - 15.0f ) + 10.0f );
+    fy = fy * fy * fy * ( fy * ( fy * 6.0f - 15.0f ) + 10.0f );
+    return MATH::Lerp< Float32 >( MATH::Lerp< Float32 >( d00, d01, fy ), MATH::Lerp< Float32 >( d10, d11, fy ), fx ) + 0.5f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CMaterialGraphIntrinsics::UnitySimpleNoiseDeterministic( Float32 u, Float32 v, Float32 scale )
+{GUCEF_TRACE;
+
+    Float32 t = 0.0f;
+    Float32 frequency = 1.0f;
+    Float32 amplitude = 0.125f;
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        const Float32 pu = u * ( scale / frequency ), pv = v * ( scale / frequency );
+        const Float32 iu = floorf( pu ), iv = floorf( pv );
+        Float32 fu = Frac( pu ), fv = Frac( pv );
+        fu = fu * fu * ( 3.0f - 2.0f * fu );
+        fv = fv * fv * ( 3.0f - 2.0f * fv );
+        const Float32 bottom = MATH::Lerp< Float32 >( UnityIntegerHash( iu, iv ), UnityIntegerHash( iu + 1.0f, iv ), fu );
+        const Float32 top = MATH::Lerp< Float32 >( UnityIntegerHash( iu, iv + 1.0f ), UnityIntegerHash( iu + 1.0f, iv + 1.0f ), fu );
+        t += MATH::Lerp< Float32 >( bottom, top, fv ) * amplitude;
+        frequency *= 2.0f;
+        amplitude *= 2.0f;
+    }
+    return t;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -95,8 +95,9 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphEvaluator
         Float32 cameraPosition[ 3 ];
         Float32 time;                       /**< seconds */
         Float32 gameTime;
-        Float32 screenPosition[ 2 ];        /**< viewport 0 .. 1 */
-        Float32 pixelPosition[ 2 ];
+        Float32 gameDelta;                  /**< seconds of game time of the last frame: the 'time' op with the kind delta */
+        Float32 screenPosition[ 2 ];        /**< viewport 0 .. 1: the centre of the pixel, the origin at the lower left corner of the viewport */
+        Float32 pixelPosition[ 2 ];         /**< the centre of the pixel in pixels (x + 0.5, y + 0.5 of the pixel at x, y), the origin at the lower left corner of the viewport */
         Float32 pixelDepth;
         Float32 sceneDepth;
         Float32 sceneColour[ 3 ];

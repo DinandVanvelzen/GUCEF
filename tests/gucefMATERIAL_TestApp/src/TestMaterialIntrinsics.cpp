@@ -142,6 +142,21 @@ PerformMaterialIntrinsicsTests( void )
             unityInside = unityInside && gradient >= 0.0f && gradient <= 1.0f && simple >= 0.0f && simple <= 1.0f && distance >= 0.0f && cell >= 0.0f && cell <= 1.0f;
         }
         ASSERT_TRUE( unityInside );
+
+        // the deterministic hash of the Unity nodes: the values of an independent implementation of Hash_Tchou_2_1 and of the two functions at UV ( 0.37, 0.62 ), scale 5,
+        // a negative cell, and the range
+        ASSERT_TRUE( Near( 0.69732078f, TI::UnityGradientNoiseDeterministic( 0.37f, 0.62f, 5.0f ), 1e-4f ) );
+        ASSERT_TRUE( Near( 0.39167793f, TI::UnitySimpleNoiseDeterministic( 0.37f, 0.62f, 5.0f ), 1e-4f ) );
+        ASSERT_TRUE( Near( 0.25225070f, TI::UnityGradientNoiseDeterministic( -0.8f, 0.3f, 4.0f ), 1e-4f ) );
+        ASSERT_FALSE( Near( TI::UnityGradientNoise( 0.37f, 0.62f, 5.0f ), TI::UnityGradientNoiseDeterministic( 0.37f, 0.62f, 5.0f ), 1e-3f ) );
+        bool deterministicInside = true;
+        for ( UInt32 i=0; i<60; ++i )
+        {
+            const Float32 gradient = TI::UnityGradientNoiseDeterministic( 0.13f * i - 3.0f, 0.29f * i - 5.0f, 7.0f );
+            const Float32 simple = TI::UnitySimpleNoiseDeterministic( 0.13f * i - 3.0f, 0.29f * i - 5.0f, 7.0f );
+            deterministicInside = deterministicInside && gradient >= -0.01f && gradient <= 1.01f && simple >= 0.0f && simple <= 1.0f;
+        }
+        ASSERT_TRUE( deterministicInside );
     }
     catch ( ... )
     {

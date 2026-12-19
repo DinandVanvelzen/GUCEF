@@ -74,6 +74,8 @@ namespace MATERIAL {
  *  - "domain": surface, decal, lightFunction, postProcess, volume or ui;
  *  - "shadingModel": defaultLit, unlit, subsurface, subsurfaceProfile, preintegratedSkin, clearCoat, twoSidedFoliage, cloth,
  *    thinTranslucent, singleLayerWater, hair, eye or perPixel (the output shadingModelId picks the model);
+ *  - "subsurfaceProfile": the resource name of the subsurface profile of the shading model subsurfaceProfile ("<name>.gupsss.<codec>", the
+ *    codec is the last extension; CSubsurfaceProfile). The shading model subsurfaceProfile needs it, no other model has one;
  *  - "blend": opaque, masked, translucent, additive, modulate, alphaComposite or alphaHoldout; "twoSided",
  *    "opacityMaskClip", "ditherOpacityMask", "tangentSpaceNormal";
  *  - "translucencyLighting": volumetricNonDirectional, volumetricDirectional, volumetricPerVertexNonDirectional,
@@ -81,7 +83,9 @@ namespace MATERIAL {
  *  - "decal": { "blendMode", "sortOrder", "affects" }: "affects" is the set of surface properties a decal domain graph changes
  *    under it, the bits of EDecalAffects (absent: all of them); the decal of a scene takes it from the material that holds the graph;
  *  - "parameters": [ { "name", "type" (float, float2, float3, float4 or bool), "default" } ], "textures": [ { "name", "kind"
- *    (2d, cube or 2dArray), "default" (a resource), "srgb", "address" (two of wrap, clamp, mirror), "filter" } ],
+ *    (2d, cube or 2dArray), "default" (a resource), "srgb", "address" (two of wrap, clamp, mirror), "filter" (point, linear
+ *    or trilinear: nearest texel and mip level, linear texels with the nearest mip level, linear texels and mip levels),
+ *    "anisotropy" (2, 4, 8 or 16: anisotropic filtering at most that level, with a linear or trilinear filter) } ],
  *    "collections": [ { "collection" (a resource), "parameter", "type" (float or float4), "default" } ];
  *  - "nodes": [ { "op", "in": [node ids], "width", and the attributes of the op } ]: the id of a node is its index;
  *  - "outputs": { output name: node id }.
@@ -96,11 +100,11 @@ namespace MATERIAL {
  *    textureObject (attribute "texture": a texture; it only feeds the sampling ops), collectionParam (attribute "index":
  *    an entry of "collections");
  *  - scene inputs, no operands: texCoord (attribute "set" 0..7, float2), vertexColor (4), time (1; attribute "kind": real,
- *    game or period with "period"), worldPosition (3; "kind": absolute, noOffsets or cameraRelative), objectPosition (3;
+ *    game, period with "period", or delta: the seconds of game time of the last frame), worldPosition (3; "kind": absolute, noOffsets or cameraRelative), objectPosition (3;
  *    "kind": pivot, the default, is the origin of the object, the translation of the instance when instanced; boundsCenter
  *    is the centre of the bounds), objectBounds, objectOrientation, cameraPosition, cameraVector (the unit vector to the camera), vertexNormalWS,
  *    vertexTangentWS, pixelNormalWS, reflectionVectorWS (all 3), objectRadius (1), screenPosition (2; "kind": viewport
- *    in 0..1 or pixel), pixelDepth (1), twoSidedSign (1: 1 front face, -1 back face), perInstanceRandom, perInstanceFade,
+ *    in 0..1 or pixel; the centre of the pixel, the origin at the lower left corner of the viewport, y up; the size of the viewport is viewSize), pixelDepth (1), twoSidedSign (1: 1 front face, -1 back face), perInstanceRandom, perInstanceFade,
  *    particleRandom, exposure (1), viewSize (2), sunDirection, sunIlluminance (3), lightVector, decalPosition (3),
  *    particleColor (4), dynamicParameter (4; attribute "group"); with an optional float2 uv operand: sceneDepth (1),
  *    sceneColor (3); sceneTexture (4; attribute "id", optional uv operand);
@@ -117,8 +121,9 @@ namespace MATERIAL {
  *    or level, with the level as third operand), textureSize (textureObject: float2);
  *  - intrinsics: noise (position, optional filter width: 1; attributes of CMaterialGraphIntrinsics::SNoiseParameters:
  *    "function" simplex, perlinGradient, fastGradient, gradient, value or voronoi, "quality", "levels", "scale",
- *    "turbulence", "outputMin", "outputMax", "levelScale", "tiling", "repeatSize"), unityGradientNoise (uv, scale: 1),
- *    unitySimpleNoise (uv, scale: 1), unityVoronoi (uv, angleOffset, cellDensity: float2 of the distance and the cell
+ *    "turbulence", "outputMin", "outputMax", "levelScale", "tiling", "repeatSize"), unityGradientNoise (uv, scale: 1; attribute "hash":
+ *    permutation, the default, or deterministic: the integer hash of the Unity nodes),
+ *    unitySimpleNoise (uv, scale: 1; attribute "hash": sine, the default, or deterministic), unityVoronoi (uv, angleOffset, cellDensity: float2 of the distance and the cell
  *    value), dither (value, pixel position: width of the value), blackBody (kelvin: 3), sphereMask (a, b, radius, hardness:
  *    1), fresnel (exponent, baseReflect, optional normal: 1), depthFade (opacity, fade distance: 1), pom (textureObject,
  *    uv, heightRatio, minSteps, maxSteps, referencePlane; attributes "channel" 0..3 and "outputs": uv (2),
@@ -126,6 +131,16 @@ namespace MATERIAL {
  *    "outputWidth"; the CPU cannot run it), hueShift (colour, turns: 3), colourSpace (colour: 3; attributes "from" and
  *    "to": rgb, linear or hsv), speedTreeWind (position, normal, wind direction and strength as float4, time, then one
  *    to eight float4 blocks with the wind constants of the mesh: 3, the offset of the position).
+ *
+ *  The scene textures (the opaque scene seen by a translucent surface): sceneDepth and sceneColor read it at the position of the
+ *  viewport of the optional uv operand (y up, 0 .. 1; the pixel itself without it), sceneTexture ids 0 (the colour, alpha 1) and 1 (the
+ *  depth in metres, red channel) are the same textures as the evaluator reserves them ("scene:colour", "scene:depth", "scene:<id>"); depth is the
+ *  distance along the view axis. depthFade is opacity * saturate( ( sceneDepth - pixelDepth ) / distance ). The output 'refraction' of a graph
+ *  with the blend translucent and the refraction mode indexOfRefraction is the index of refraction of the medium behind the surface (air outside,
+ *  1): the surface shows the opaque scene along the ray refracted by Snell's law at the pixel normal, followed to the depth of the
+ *  scene at the position of the pixel, blended with the lit colour by the opacity (the result of the pass is opaque). An index of 1 or
+ *  below, total internal reflection and a ray that does not go into the depth show the scene behind the pixel unrefracted. The mode
+ *  pixelNormalOffset has no definition in the runtime (the offset is defined by the engines that have it and not published).
  *
  *  Stages: the nodes that the vertex outputs (worldPositionOffset, positionOS, customizedUV0 .. customizedUV7) need may not
  *  use ddx, ddy, pixelNormalWS, pixelDepth, sceneDepth, sceneColor, sceneTexture, screenPosition, twoSidedSign, dither,
@@ -203,6 +218,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraph
     };
 
     CORE::CString name, source, domain, shadingModel, blend, translucencyLighting, refractionMode;
+    CORE::CString subsurfaceProfile;    /**< the resource of the subsurface profile ("<name>.gupsss.<codec>", CSubsurfaceProfile) of the shading model subsurfaceProfile; empty for the other models */
     Float32 unitsPerMetre;
     Float32 sourceAxes[ 9 ];    /**< x0 x1 x2 y0 y1 y2 z0 z1 z2: the axes of the source in engine axes; the identity by default */
     bool twoSided;

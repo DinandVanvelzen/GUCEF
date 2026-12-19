@@ -214,6 +214,70 @@ PerformMaterialGraphOpsTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialGraphOps: the time kinds, the screen position, the view size and the dither op take their values from the context" )
+    try
+    {
+        CTestSampler sampler;
+        CMaterialGraphEvaluator::SContext context;
+        context.time = 12.5f; context.gameTime = 7.25f; context.gameDelta = 0.03125f;
+        context.viewSize[ 0 ] = 640.0f; context.viewSize[ 1 ] = 480.0f;
+        context.pixelPosition[ 0 ] = 101.5f; context.pixelPosition[ 1 ] = 6.5f;
+        context.screenPosition[ 0 ] = 101.5f / 640.0f; context.screenPosition[ 1 ] = 6.5f / 480.0f;
+        Float32 out[ 4 ] = { 0, 0, 0, 0 };
+        UInt32 width = 0;
+        CORE::CString problem;
+
+        // the kinds of the time op: world time, game time, the frame delta and the period
+        const char* kinds[] = { "", "game", "delta", "period" };
+        const Float32 expectedTime[] = { 12.5f, 7.25f, 0.03125f, 2.5f };
+        for ( int k=0; k<4; ++k )
+        {
+            CMaterialGraph graph;
+            CORE::CDataNode attributes;
+            if ( k > 0 ) attributes.SetAttribute( "kind", kinds[ k ] );
+            if ( 3 == k ) attributes.SetAttribute( "period", "5" );
+            graph.outputs[ "roughness" ] = Op( graph, "time", TIds(), &attributes );
+            ASSERT_TRUE( graph.Validate( problem ) );
+            CMaterialGraphEvaluator evaluator( graph, sampler );
+            ASSERT_TRUE( evaluator.Evaluate( "roughness", context, out, width ) && 1 == width );
+            // 12.5 mod 5 = 2.5
+            ASSERT_TRUE( Near( expectedTime[ k ], out[ 0 ], 1e-6f ) );
+        }
+
+        // the screen position is the viewport fraction, the kind pixel is the pixel position, the view size is the size of the viewport
+        CMaterialGraph screen;
+        CORE::CDataNode pixel;
+        pixel.SetAttribute( "kind", "pixel" );
+        screen.outputs[ "emissive" ] = Swz( screen, Op( screen, "screenPosition", TIds() ), "xy0" );
+        ASSERT_TRUE( screen.Validate( problem ) );
+        CMaterialGraphEvaluator screenEvaluator( screen, sampler );
+        ASSERT_TRUE( screenEvaluator.Evaluate( "emissive", context, out, width ) && 3 == width );
+        ASSERT_TRUE( Near( 0.1586f, out[ 0 ], 1e-4f ) && Near( 0.01354f, out[ 1 ], 1e-4f ) );     // 101.5 / 640, 6.5 / 480
+        CMaterialGraph pixels;
+        pixels.outputs[ "emissive" ] = Swz( pixels, Op( pixels, "screenPosition", TIds(), &pixel ), "xy0" );
+        ASSERT_TRUE( pixels.Validate( problem ) );
+        CMaterialGraphEvaluator pixelEvaluator( pixels, sampler );
+        ASSERT_TRUE( pixelEvaluator.Evaluate( "emissive", context, out, width ) && Near( 101.5f, out[ 0 ] ) && Near( 6.5f, out[ 1 ] ) );
+        CMaterialGraph size;
+        size.outputs[ "emissive" ] = Swz( size, Op( size, "viewSize", TIds() ), "xy0" );
+        ASSERT_TRUE( size.Validate( problem ) );
+        CMaterialGraphEvaluator sizeEvaluator( size, sampler );
+        ASSERT_TRUE( sizeEvaluator.Evaluate( "emissive", context, out, width ) && Near( 640.0f, out[ 0 ] ) && Near( 480.0f, out[ 1 ] ) );
+
+        // dither: the value minus the threshold of the 4 x 4 table at ( x mod 4, y mod 4 ), thresholds n / 17 with n of the
+        // table 1 9 3 11 / 13 5 15 7 / 4 12 2 10 / 16 8 14 6 indexed ( x mod 4 ) * 4 + ( y mod 4 ): pixel ( 101, 6 ) is ( 1, 2 ): 15
+        CMaterialGraph dither;
+        dither.outputs[ "roughness" ] = Op( dither, "dither", Ids( K1( dither, 0.75f ), Op( dither, "screenPosition", TIds(), &pixel ) ) );
+        ASSERT_TRUE( dither.Validate( problem ) );
+        CMaterialGraphEvaluator ditherEvaluator( dither, sampler );
+        ASSERT_TRUE( ditherEvaluator.Evaluate( "roughness", context, out, width ) && Near( 0.75f - 15.0f / 17.0f, out[ 0 ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

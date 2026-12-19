@@ -103,8 +103,17 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphIntrinsics
      */
     static Float32 UnityGradientNoise( Float32 u, Float32 v, Float32 scale );
 
+    /**
+     *  The Gradient Noise with the deterministic hash of the node (Hash_Tchou_2_1: an integer hash of the cell, the hash type 0
+     *  of the node; UnityGradientNoise is the hash type 1, the permutation hash)
+     */
+    static Float32 UnityGradientNoiseDeterministic( Float32 u, Float32 v, Float32 scale );
+
     /** Unity Shader Graph Simple Noise: three octaves of value noise (amplitudes 0.125, 0.25, 0.5), 0 .. 1 */
     static Float32 UnitySimpleNoise( Float32 u, Float32 v, Float32 scale );
+
+    /** The Simple Noise with the deterministic hash of the node (Hash_Tchou_2_1; UnitySimpleNoise is the sine hash) */
+    static Float32 UnitySimpleNoiseDeterministic( Float32 u, Float32 v, Float32 scale );
 
     /** Unity Shader Graph Voronoi: 'out' the distance to the nearest cell point, 'cells' the random value of that cell */
     static void UnityVoronoi( Float32 u, Float32 v, Float32 angleOffset, Float32 cellDensity, Float32& out, Float32& cells );

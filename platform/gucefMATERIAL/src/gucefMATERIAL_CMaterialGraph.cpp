@@ -183,6 +183,7 @@ CMaterialGraph::CMaterialGraph( void )
     , blend( "opaque" )
     , translucencyLighting( "volumetricNonDirectional" )
     , refractionMode( "indexOfRefraction" )
+    , subsurfaceProfile()
     , unitsPerMetre( 1.0f )
     , twoSided( false )
     , opacityMaskClip( 0.3333f )
@@ -790,6 +791,10 @@ CMaterialGraph::Validate( CORE::CString& problem ) const
         { problem = "the refraction mode '" + refractionMode + "' is not known"; return false; }
     if ( !IsOneOf( source, Sources, ARRAYCOUNT( Sources ) ) )
         { problem = "the source '" + source + "' is not known"; return false; }
+    if ( "subsurfaceProfile" == shadingModel && subsurfaceProfile.IsNULLOrEmpty() )
+        { problem = "the shading model subsurfaceProfile needs the resource of a subsurface profile in 'subsurfaceProfile'"; return false; }
+    if ( "subsurfaceProfile" != shadingModel && !subsurfaceProfile.IsNULLOrEmpty() )
+        { problem = "the subsurface profile '" + subsurfaceProfile + "' belongs to the shading model subsurfaceProfile, not to " + shadingModel; return false; }
     if ( !( unitsPerMetre > 0.0f ) )
         { problem = "the units per metre are not above zero"; return false; }
     for ( UInt32 a=0; a<3; ++a )
@@ -951,6 +956,8 @@ CMaterialGraph::SerializeGraph( CORE::CDataNode& node, bool withName ) const
     node.SetAttribute( "tangentSpaceNormal", tangentSpaceNormal );
     node.SetAttribute( "translucencyLighting", translucencyLighting );
     node.SetAttribute( "refractionMode", refractionMode );
+    if ( !subsurfaceProfile.IsNULLOrEmpty() )
+        node.SetAttribute( "subsurfaceProfile", subsurfaceProfile );
     if ( decal.GetAttCount() > 0 || decal.HasChildren() )
         *node.AddChild( "decal", GUCEF_DATATYPE_OBJECT ) = decal;
 
@@ -1073,6 +1080,7 @@ CMaterialGraph::Deserialize( const CORE::CDataNode& node )
     tangentSpaceNormal = node.GetAttributeValueOrChildValueByName( "tangentSpaceNormal" ).AsBool( defaults.tangentSpaceNormal );
     translucencyLighting = ReadString( node, "translucencyLighting", defaults.translucencyLighting );
     refractionMode = ReadString( node, "refractionMode", defaults.refractionMode );
+    subsurfaceProfile = ReadString( node, "subsurfaceProfile", defaults.subsurfaceProfile );
 
     SetSourceAxes( defaults.sourceAxes );
     CORE::CDataNode::TVariantVector axes;

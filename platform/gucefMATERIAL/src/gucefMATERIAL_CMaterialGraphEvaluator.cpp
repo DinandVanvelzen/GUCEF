@@ -140,6 +140,7 @@ CMaterialGraphEvaluator::SContext::SContext( void )
     , objectRadius( 0.0f )
     , time( 0.0f )
     , gameTime( 0.0f )
+    , gameDelta( 0.0f )
     , pixelDepth( 0.0f )
     , sceneDepth( 0.0f )
     , twoSidedSign( 1.0f )
@@ -314,7 +315,7 @@ CMaterialGraphEvaluator::Compile( void )
             case CMaterialGraph::OP_TIME :
             {
                 const CORE::CString kind = a.GetAttributeValueOrChildValueByName( "kind" ).AsString();
-                node.i[ 0 ] = "game" == kind ? 1 : ( "period" == kind ? 2 : 0 );
+                node.i[ 0 ] = "game" == kind ? 1 : ( "period" == kind ? 2 : ( "delta" == kind ? 3 : 0 ) );
                 node.f[ 0 ] = a.GetAttributeValueOrChildValueByName( "period" ).AsFloat32( 0.0f );
                 break;
             }
@@ -345,6 +346,9 @@ CMaterialGraphEvaluator::Compile( void )
                 node.maskCount = count > 0 ? (UInt32) count : 0;
                 break;
             }
+            case CMaterialGraph::OP_UNITYGRADIENTNOISE : case CMaterialGraph::OP_UNITYSIMPLENOISE :
+                node.flag = "deterministic" == a.GetAttributeValueOrChildValueByName( "hash" ).AsString();
+                break;
             case CMaterialGraph::OP_TRANSFORM :
                 node.i[ 0 ] = ParseFrame( a.GetAttributeValueOrChildValueByName( "from" ).AsString() );
                 node.i[ 1 ] = ParseFrame( a.GetAttributeValueOrChildValueByName( "to" ).AsString() );
@@ -859,7 +863,7 @@ CMaterialGraphEvaluator::EvaluateNode( UInt32 index )
         }
         case CMaterialGraph::OP_VERTEXCOLOR : EACH( r.v[ c ] = ctx.vertexColour[ c ] ) break;
         case CMaterialGraph::OP_TIME :
-            r.v[ 0 ] = 1 == n.i[ 0 ] ? ctx.gameTime : ctx.time;
+            r.v[ 0 ] = 3 == n.i[ 0 ] ? ctx.gameDelta : ( 1 == n.i[ 0 ] ? ctx.gameTime : ctx.time );
             if ( 2 == n.i[ 0 ] && n.f[ 0 ] > 0.0f )
                 r.v[ 0 ] = fmodf( ctx.time, n.f[ 0 ] );
             break;
@@ -1084,8 +1088,14 @@ CMaterialGraphEvaluator::EvaluateNode( UInt32 index )
             r.v[ 0 ] = TIntrinsics::Noise( IN( 0 ).v, p );
             break;
         }
-        case CMaterialGraph::OP_UNITYGRADIENTNOISE : r.v[ 0 ] = TIntrinsics::UnityGradientNoise( IN( 0 ).v[ 0 ], IN( 0 ).v[ 1 ], IN( 1 ).v[ 0 ] ); break;
-        case CMaterialGraph::OP_UNITYSIMPLENOISE : r.v[ 0 ] = TIntrinsics::UnitySimpleNoise( IN( 0 ).v[ 0 ], IN( 0 ).v[ 1 ], IN( 1 ).v[ 0 ] ); break;
+        case CMaterialGraph::OP_UNITYGRADIENTNOISE :
+            r.v[ 0 ] = n.flag ? TIntrinsics::UnityGradientNoiseDeterministic( IN( 0 ).v[ 0 ], IN( 0 ).v[ 1 ], IN( 1 ).v[ 0 ] )
+                              : TIntrinsics::UnityGradientNoise( IN( 0 ).v[ 0 ], IN( 0 ).v[ 1 ], IN( 1 ).v[ 0 ] );
+            break;
+        case CMaterialGraph::OP_UNITYSIMPLENOISE :
+            r.v[ 0 ] = n.flag ? TIntrinsics::UnitySimpleNoiseDeterministic( IN( 0 ).v[ 0 ], IN( 0 ).v[ 1 ], IN( 1 ).v[ 0 ] )
+                              : TIntrinsics::UnitySimpleNoise( IN( 0 ).v[ 0 ], IN( 0 ).v[ 1 ], IN( 1 ).v[ 0 ] );
+            break;
         case CMaterialGraph::OP_UNITYVORONOI :
             TIntrinsics::UnityVoronoi( IN( 0 ).v[ 0 ], IN( 0 ).v[ 1 ], IN( 1 ).v[ 0 ], IN( 2 ).v[ 0 ], r.v[ 0 ], r.v[ 1 ] );
             break;
