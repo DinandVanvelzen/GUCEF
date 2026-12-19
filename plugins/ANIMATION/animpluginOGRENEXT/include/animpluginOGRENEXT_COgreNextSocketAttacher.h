@@ -40,6 +40,11 @@
 #define GUCEF_ANIMATION_CMODELSPACEPOSE_H
 #endif /* GUCEF_ANIMATION_CMODELSPACEPOSE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTTARGET_H
+#include "pluginglueOGRE_CEffectTarget.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEFFECTTARGET_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTTARGET_H ? */
+
 #ifndef GUCEF_ANIMPLUGIN_OGRENEXT_MACROS_H
 #include "animpluginOGRENEXT_macros.h"
 #define GUCEF_ANIMPLUGIN_OGRENEXT_MACROS_H
@@ -66,23 +71,22 @@ namespace ANIMPLUGINOGRENEXT {
 class COgreNextAnimatedItem;
 
 /**
- *  The sockets of a socket set on an animated Ogre-Next item: the world transform of a socket is the transform of the
- *  scene node of the item times the model-space transform of the socket in the pose last given to UpdatePose(). It
- *  reads no Ogre-Next bones, so sockets are current also while the item is not rendered, and it makes no scene nodes.
+ *  The sockets of a socket set on an animated Ogre-Next item, as a socket source for the effect player: the world
+ *  transform of a socket is the transform of the scene node of the item times the model-space transform of the socket in
+ *  the pose last given to UpdatePose(). It reads no Ogre-Next bones, so sockets are current also while the item is not
+ *  rendered, and it makes no scene nodes.
  *
- *  Per frame: apply the pose to the item, UpdatePose() with the same local pose, then read the socket transforms.
- *  Unbind(), or destroy it, before the item is destroyed.
+ *  Per frame: apply the pose to the item, UpdatePose() with the same local pose, then read the socket transforms or call
+ *  CEffectPlayer::Update(). MakeTarget() gives the description to register with the player. Unbind(), or destroy it, only
+ *  after the target is released in the player and before the item is destroyed.
  */
-class GUCEF_ANIMPLUGIN_OGRENEXT_EXPORT_CPP COgreNextSocketAttacher
+class GUCEF_ANIMPLUGIN_OGRENEXT_EXPORT_CPP COgreNextSocketAttacher : public SFX::CIEffectSocketSource
 {
     public:
 
-    /** The index that FindSocket() gives for a name that is not a socket */
-    static const UInt32 InvalidSocket;
-
     COgreNextSocketAttacher( void );
 
-    ~COgreNextSocketAttacher();
+    virtual ~COgreNextSocketAttacher() GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  Resolves the sockets for the bound item's skeleton definition (roles through 'mapping', which may be NULL) and
@@ -103,17 +107,20 @@ class GUCEF_ANIMPLUGIN_OGRENEXT_EXPORT_CPP COgreNextSocketAttacher
     /** Takes a local pose of the skeleton definition the item is bound with; allocation-free */
     void UpdatePose( const ANIMATION::CPose& localPose ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
+    /** The description of the item as an effect target: its scene node, the item, the bounding radius and this source */
+    PLUGINGLUE::OGRENEXT::CEffectTarget MakeTarget( void ) const;
+
     const ANIMATION::CSocketSet::TResolvedSocketVector& GetResolvedSockets( void ) const;
 
     Float32 GetBoundingRadius( void ) const;
 
     /** The index of a named socket, InvalidSocket when there is none */
-    UInt32 FindSocket( const CORE::CString& name ) const;
+    virtual UInt32 FindSocket( const CORE::CString& name ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    UInt32 GetSocketCount( void ) const;
+    virtual UInt32 GetSocketCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The world transform of a socket; false when unbound or the index is not a socket */
-    bool GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const;
+    virtual bool GetSocketWorldTransform( UInt32 socketIndex, MATH::TFloat32Vector3D& position, MATH::TFloat32Quaternion& orientation ) const GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 

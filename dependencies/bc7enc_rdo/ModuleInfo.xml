@@ -1,0 +1,13 @@
+<ModuleInfoEntry>
+    <Module Name="bc7enc_rdo" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>MIT OR Unlicense</License>
+            <DescriptionHeadline>bc7enc (Richard Geldreich, Jr.): BC7 block encoder</DescriptionHeadline>
+            <DescriptionDetails>The portable C++ BC7 encoder of bc7enc_rdo, see dependencies/README.txt. bc7enc.cpp and bc7enc.h are unmodified; the other encoders, the rate distortion optimisation and the command line tool of upstream are not part of this code base.</DescriptionDetails>
+        </ModuleMetaData>
+        <!-- no contraction into fused multiply-add: every CPU gives the same blocks. The encoder is optimised in debug builds too: unoptimised it is many times slower -->
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-O3 -ffp-contract=off -fvisibility=hidden -fvisibility-inlines-hidden" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

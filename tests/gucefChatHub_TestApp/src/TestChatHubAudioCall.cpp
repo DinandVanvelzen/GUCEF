@@ -678,6 +678,10 @@ PerformChatHubAudioCallTests( void )
             ASSERT_TRUE( 1 == client.closes );
             ASSERT_TRUE( 0 == c.backend->answered && 0 == c.backend->ended );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -730,6 +734,10 @@ PerformChatHubAudioCallTests( void )
             WAIT_FOR( 0 == c.server->GetSessionCount(), 5000 );
             ASSERT_TRUE( 0 == c.server->GetSessionCount() );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -774,6 +782,10 @@ PerformChatHubAudioCallTests( void )
             ASSERT_TRUE( good.Connect( 39897, TestToken ) );
             WAIT_FOR( 1 == good.connects, 5000 );
             ASSERT_TRUE( 1 == good.connects );
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -832,6 +844,10 @@ PerformChatHubAudioCallTests( void )
                 ASSERT_TRUE( 2 == c.server->GetSessionCount() );
             }
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -865,6 +881,10 @@ PerformChatHubAudioCallTests( void )
                 WAIT_FOR( client.Count( "started" ) > 0, 5000 );
                 ASSERT_TRUE( client.Count( "started" ) > 0 );
             }
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -929,6 +949,10 @@ PerformChatHubAudioCallTests( void )
             WAIT_FOR( c.services.ModelCalls() > lastCalls && Contains( c.services.LastModelBody(), "what did you say?" ), 15000 );
             ASSERT_FALSE( Contains( c.services.LastModelBody(), "zebra" ) );
             ASSERT_TRUE( Contains( c.services.LastModelBody(), CLlmBot::PrivateAnswerPlaceholder() ) );
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -1022,6 +1046,10 @@ PerformChatHubAudioCallTests( void )
                 thanked = thanked || Contains( replies[ i ].text, "1 of 6" );
             }
             ASSERT_TRUE( asked && thanked );
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {

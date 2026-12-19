@@ -475,7 +475,7 @@ PerformUsdImporterTests( void )
         // point 1 has the second texture coordinate (1, 1), turned over (1, 0); point 0 the first (0, 0) giving (0, 1)
         ASSERT_TRUE( Near( sub.uvSets[ 0 ][ 0 ], 0 ) && Near( sub.uvSets[ 0 ][ 1 ], 1 ) && Near( sub.uvSets[ 0 ][ 2 ], 1 ) && Near( sub.uvSets[ 0 ][ 3 ], 0 ) );
         ASSERT_TRUE( Near( sub.uvSets[ 1 ][ 0 ], 0.5 ) && Near( sub.uvSets[ 1 ][ 1 ], 0.75 ) && Near( sub.uvSets[ 1 ][ 14 ], 0.5 ) );
-        ASSERT_TRUE( -1 == sub.materialIndex && 32 == sub.colours.size() );
+        ASSERT_TRUE( -1 == sub.materialIndex && 32 == sub.colours.size() && sub.coloursAreBaseColour );
         ASSERT_TRUE( Near( sub.colours[ 0 ], 1 ) && Near( sub.colours[ 1 ], 0 ) && Near( sub.colours[ 3 ], 0.5 ) );
     }
     catch ( ... )

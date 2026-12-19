@@ -48,6 +48,11 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
+
 #ifndef GUCEF_GEOMETRY_CDEBUGDRAWLIST_H
 #include "gucefGEOMETRY_CDebugDrawList.h"
 #define GUCEF_GEOMETRY_CDEBUGDRAWLIST_H
@@ -80,6 +85,7 @@
 
 #include "TestOgreNextSupport.h"
 #include "TestOgreNextAllocationCounter.h"
+#include "TestOgreNextMaterialScene.h"
 #include "TestOgreNextDebugDraw.h"
 
 /*-------------------------------------------------------------------------//
@@ -842,6 +848,60 @@ TestParticleDeterminism( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The colours of a list on a target that keeps the values as the shaders write them */
+static void
+TestLinearLight( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "DebugDrawRenderer: the colours of a list are drawn as they are, and decoded to linear light for a target that encodes when SetLinearLight() is on, for the layers that there are and for new ones" )
+        try
+        {
+            CMaterialTestScene scene( false );
+            TRenderer debugDraw;
+            ASSERT_TRUE( debugDraw.Initialize( scene.GetSceneManager() ) );
+            ASSERT_FALSE( debugDraw.GetLinearLight() );
+
+            const Int32 shown[ 3 ] = { 0xBC, 0x80, 0x40 };
+            Int32 linear[ 3 ];
+            for ( UInt32 c=0; c<3; ++c )
+                linear[ c ] = (Int32) ( MATH::SrgbToLinear( (Float32) shown[ c ] / 255.0f ) * 255.0f + 0.5f );
+
+            TList list;
+            list.AddTriangle( TList::TPoint( -2.0f, -1.0f, 0.0f ), TList::TPoint( 0.0f, -1.0f, 0.0f ), TList::TPoint( -1.0f, 1.0f, 0.0f ), 0xBC8040FF, 0, 0 );
+            ASSERT_TRUE( debugDraw.Render( list ) );
+            scene.Draw();
+            ASSERT_TRUE( scene.Is( -1.0f, -0.5f, shown[ 0 ], shown[ 1 ], shown[ 2 ] ) );
+
+            // layer 0 is there, layer 1 is made after the switch
+            debugDraw.SetLinearLight( true );
+            ASSERT_TRUE( debugDraw.GetLinearLight() );
+            list.AddTriangle( TList::TPoint( 0.0f, -1.0f, 0.0f ), TList::TPoint( 2.0f, -1.0f, 0.0f ), TList::TPoint( 1.0f, 1.0f, 0.0f ), 0xBC8040FF, 1, 0 );
+            ASSERT_TRUE( debugDraw.Render( list ) );
+            scene.Draw();
+            ASSERT_TRUE( scene.Is( -1.0f, -0.5f, linear[ 0 ], linear[ 1 ], linear[ 2 ] ) );
+            ASSERT_TRUE( scene.Is( 1.0f, -0.5f, linear[ 0 ], linear[ 1 ], linear[ 2 ] ) );
+
+            debugDraw.SetLinearLight( false );
+            ASSERT_TRUE( debugDraw.Render( list ) );
+            scene.Draw();
+            ASSERT_TRUE( scene.Is( -1.0f, -0.5f, shown[ 0 ], shown[ 1 ], shown[ 2 ] ) );
+            ASSERT_TRUE( scene.Is( 1.0f, -0.5f, shown[ 0 ], shown[ 1 ], shown[ 2 ] ) );
+            debugDraw.Shutdown();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DebugDraw tests on " << renderer << ": " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformDebugDrawTests( void )
 {GUCEF_TRACE;
@@ -854,6 +914,7 @@ PerformDebugDrawTests( void )
     TestNoAllocationsOnceWarm();
     TestParticleStepping();
     TestParticleDeterminism();
+    RunOnMaterialTestRenderers( "DebugDraw", TestLinearLight );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -161,7 +161,7 @@ typedef PLUGINGLUE::OGRE::CMaterialGraphLibrary         TLibrary;
 typedef PLUGINGLUE::OGRE::CMaterialParameterCollectionRegistry TRegistry;
 typedef PLUGINGLUE::OGRE::CTransformSubRenderState      TTransform;
 typedef PLUGINGLUE::OGRE::CInstanceBatchBuilder         TBuilder;
-typedef PLUGINGLUE::OGRE::CInstanceBatchFile            TBatchFile;
+typedef SFX::CInstanceBatchFile            TBatchFile;
 typedef GUCEF::vector< Int32 >                          TIds;
 
 const char* const OgrePluginGroup = "ogrematerialgraphtests";

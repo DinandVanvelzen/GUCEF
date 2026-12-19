@@ -459,9 +459,9 @@ ReadPrimary( const CORE::CString& primaryPath        ,
         const CORE::CDataNode* format = FindChildByLocalName( node, "format" );
         if ( GUCEF_NULL != format )
         {
-            const CORE::CDataNode* requires = FindChildByLocalName( *format, "requires" );
-            if ( GUCEF_NULL != requires )
-                ReadEntries( *requires, true, package.dependencies );
+            const CORE::CDataNode* requiresNode = FindChildByLocalName( *format, "requires" );
+            if ( GUCEF_NULL != requiresNode )
+                ReadEntries( *requiresNode, true, package.dependencies );
 
             const CORE::CDataNode* provides = FindChildByLocalName( *format, "provides" );
             if ( GUCEF_NULL != provides )

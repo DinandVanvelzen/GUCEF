@@ -439,6 +439,10 @@ PerformChatHubMultiBackendTests( void )
             ASSERT_TRUE( Contains( problem, "server" ) );
             GUCEF_DELETE irc;
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -567,6 +571,10 @@ PerformChatHubMultiBackendTests( void )
             http.Stop();
             CORE::DeleteDir( dir, true );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -649,6 +657,10 @@ PerformChatHubMultiBackendTests( void )
             ASSERT_TRUE( ircBot.Stop( 15000 ) && webBot.Stop( 15000 ) );
             http.Stop();
             CORE::DeleteDir( dir, true );
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -830,6 +842,10 @@ PerformChatHubMultiBackendTests( void )
 
             ASSERT_TRUE( bot.Stop( 15000 ) );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {

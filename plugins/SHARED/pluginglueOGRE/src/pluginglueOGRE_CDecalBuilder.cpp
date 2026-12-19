@@ -248,7 +248,7 @@ CDecalBuilder::CollectTriangles( const CDecalClipper::SDecalBox& box, const Ogre
         for ( UInt32 b=0; b<instanceBuilder->GetBuiltBatchCount(); ++b )
         {
             Ogre::SceneNode* parent = GUCEF_NULL;
-            const CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
+            const SFX::CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
             if ( !instanceBuilder->GetBuiltBatch( b, parent, batch ) || GUCEF_NULL == parent || IsLeftOut( parent ) )
                 continue;
             const Ogre::Affine3 batchTransform = parent->_getFullTransform() *
@@ -270,7 +270,7 @@ CDecalBuilder::CollectTriangles( const CDecalClipper::SDecalBox& box, const Ogre
                 const Ogre::Real meshRadius = mesh->getBoundingSphereRadius();
                 for ( UInt32 i=0; i<batch->GetInstanceCount(); ++i )
                 {
-                    const Float32* t = &batch->transforms[ (size_t) i * CInstanceBatchFile::FloatsPerInstance ];
+                    const Float32* t = &batch->transforms[ (size_t) i * SFX::CInstanceBatchFile::FloatsPerInstance ];
                     Float32 instanceRows[ 12 ];
                     Float32 rows[ 12 ];
                     CInstanceCellPartition::MakeRows( t, t + 3, t + 7, instanceRows );

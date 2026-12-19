@@ -80,6 +80,17 @@ namespace Ogre {
         }
 
         rs->_unregisterContext(this);
+
+        // DV edit: destroying the native context left none current, also when another window has the
+        // current context of the render system
+        if (GLContext* current = rs->_getCurrentContext())
+        {
+            try {
+                current->setCurrent();
+            } catch(RenderingAPIException&) {
+                // logged already, and the next use of the context reports it again
+            }
+        }
     }
     
     void EGLContext::_createInternalResources(EGLDisplay eglDisplay, ::EGLConfig glconfig, ::EGLSurface drawable, ::EGLContext shareContext)

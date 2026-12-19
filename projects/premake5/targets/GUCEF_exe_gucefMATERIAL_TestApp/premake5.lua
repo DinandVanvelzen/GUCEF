@@ -22,154 +22,198 @@ workspace( "GUCEF_exe_gucefMATERIAL_TestApp" )
 
 filter "ALL"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "ANDROID"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "ANDROID32"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "ANDROID64"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "ARDUINO"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "EMSCRIPTEN"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "EMSCRIPTEN32"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "EMSCRIPTEN64"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "IOS"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "IPHONE"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "IPHONEOS"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "LINUX"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "LINUX32"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "LINUX64"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "MAC"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "MACOS"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "MACOSX"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "MSWIN"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "OSX"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "WIN32"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "WIN64"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )
 
 filter "WINDOWS"
   include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefVFS" )
   include( "tests/gucefMATERIAL_TestApp" )

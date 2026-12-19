@@ -49,20 +49,30 @@
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #endif /* ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMESHPREPARATION_H
+#include "AssetConverterLib_CMeshPreparation.h"
+#define ASSETCONVERTERLIB_CMESHPREPARATION_H
+#endif /* ASSETCONVERTERLIB_CMESHPREPARATION_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
 #include "AssetConverterLib_CCanonicalJson.h"
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H
-#include "assetcookerOGRE_CLodSettingsFacts.h"
-#define GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODSETTINGSFACTS_H
+#include "assetcookerOGRECOMMON_CLodSettingsFacts.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CLODSETTINGSFACTS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CLODSETTINGSFACTS_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CMESHLODDOCUMENT_H
-#include "assetcookerOGRE_CMeshLodDocument.h"
-#define GUCEF_ASSETCOOKER_OGRE_CMESHLODDOCUMENT_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CMESHLODDOCUMENT_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRE_CLODCOOKER_H
+#include "assetcookerOGRE_CLodCooker.h"
+#define GUCEF_ASSETCOOKER_OGRE_CLODCOOKER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CLODCOOKER_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMESHLODDOCUMENT_H
+#include "assetcookerOGRECOMMON_CMeshLodDocument.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMESHLODDOCUMENT_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMESHLODDOCUMENT_H ? */
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -81,7 +91,7 @@
 
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
-using namespace GUCEF::ASSETCOOKER::OGRE;
+using namespace GUCEF::ASSETCOOKER::OGRECOMMON;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -337,6 +347,29 @@ MakePoseSubMesh( UInt32 n, Float32 size, Int32 material, Float32 smileDefault )
     subMesh.morphTargets.push_back( smile );
     subMesh.morphTargets.push_back( blink );
     return subMesh;
+}
+
+void
+ReadPositions( const Ogre::VertexData& data, GUCEF::vector< Ogre::Vector3 >& positions )
+{
+    const Ogre::VertexElement* element = data.vertexDeclaration->findElementBySemantic( Ogre::VES_POSITION );
+    const Ogre::HardwareVertexBufferSharedPtr buffer = data.vertexBufferBinding->getBuffer( element->getSource() );
+    positions.resize( data.vertexCount );
+    for ( size_t v=0; v<data.vertexCount; ++v )
+    {
+        float position[ 3 ];
+        buffer->readData( v * buffer->getVertexSize() + element->getOffset(), sizeof( position ), position );
+        positions[ v ] = Ogre::Vector3( position[ 0 ], position[ 1 ], position[ 2 ] );
+    }
+}
+
+void
+ReadIndices( const Ogre::IndexData& data, GUCEF::vector< UInt32 >& indices )
+{
+    indices.assign( data.indexCount, 0 );
+    const size_t size = data.indexBuffer->getIndexSize();
+    for ( size_t i=0; i<data.indexCount; ++i )
+        data.indexBuffer->readData( ( data.indexStart + i ) * size, size, &indices[ i ] );
 }
 
 /** A clip "name" of one weights channel on 'node' for the two targets; 'values' is per key: 2 values, or in tangent, value and out tangent (6) when cubic */
@@ -757,6 +790,65 @@ LoadPlaybackScene( const Ogre::String& group = PlaybackGroup )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+static void
+TestInMemoryBuild( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "In memory: a scene is built twice as v1 meshes with their skeleton, and nothing is left after the release" )
+    try
+    {
+        TAssetCookerPtr cooker = GetOgreCooker();
+        ASSERT_FALSE( cooker.IsNULL() );
+        for ( UInt32 round=0; round<2 && !cooker.IsNULL(); ++round )
+        {
+            CAssetScene scene;
+            BuildCharacterScene( scene, "none" );
+            CORE::CDataNode options( "options" );
+            options.SetAttribute( "name", CORE::CString( "edit1" ) );
+            CORE::CDataNode built;
+            CConversionReport report;
+            ASSERT_TRUE( cooker->BuildInMemory( scene, options, built, report ) );
+            const Ogre::String group = built.GetAttributeValue( "resourceGroup" ).AsString().STL_String();
+
+            UInt32 meshCount = 0;
+            UInt32 skinnedCount = 0;
+            for ( const CORE::CDataNode* child = built.GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
+            {
+                if ( "mesh" != child->GetName() )
+                    continue;
+                ++meshCount;
+                ASSERT_TRUE( "v1" == child->GetAttributeValue( "meshApi" ).AsString() );
+                const Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( child->GetAttributeValue( "name" ).AsString().STL_String(), group );
+                ASSERT_TRUE( mesh && mesh->getNumSubMeshes() > 0 );
+                const CORE::CString skeleton = child->GetAttributeValue( "skeleton" ).AsString();
+                if ( !skeleton.IsNULLOrEmpty() )
+                {
+                    ++skinnedCount;
+                    ASSERT_TRUE( Ogre::SkeletonManager::getSingleton().resourceExists( skeleton.STL_String(), group ) );
+                }
+            }
+            ASSERT_TRUE( 2 == meshCount && 1 == skinnedCount );
+
+            cooker->ReleaseInMemory( built );
+            for ( const CORE::CDataNode* child = built.GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
+            {
+                const Ogre::String name = child->GetAttributeValue( "name" ).AsString().STL_String();
+                if ( "mesh" == child->GetName() )
+                    ASSERT_FALSE( Ogre::MeshManager::getSingleton().resourceExists( name, group ) );
+                if ( "skeleton" == child->GetName() )
+                    ASSERT_FALSE( Ogre::SkeletonManager::getSingleton().resourceExists( name, group ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformCookerMeshesTests( void )
 {GUCEF_TRACE;
@@ -785,8 +877,8 @@ PerformCookerMeshesTests( void )
             {
                 const Ogre::SubMesh* skin = mesh->getSubMesh( 0 );
                 const Ogre::SubMesh* armour = mesh->getSubMesh( 1 );
-                ASSERT_TRUE( "characters_hero_skin" == skin->getMaterialName() );
-                ASSERT_TRUE( "characters_hero_armour" == armour->getMaterialName() );
+                ASSERT_TRUE( "characters_hero_skin/hwskin=16x4" == skin->getMaterialName() );
+                ASSERT_TRUE( 0 == armour->getMaterialName().find( "characters_hero_armour/hwskin=16x" ) );
                 ASSERT_TRUE( !skin->useSharedVertices && 8 == skin->vertexData->vertexCount && 12 == skin->indexData->indexCount );
                 ASSERT_TRUE( 3 == armour->vertexData->vertexCount && 3 == armour->indexData->indexCount );
                 ASSERT_TRUE( Ogre::HardwareIndexBuffer::IT_16BIT == skin->indexData->indexBuffer->getType() );
@@ -797,7 +889,7 @@ PerformCookerMeshesTests( void )
                 ASSERT_TRUE( HasElement( armour, Ogre::VES_TANGENT ) );
                 if ( HasElement( armour, Ogre::VES_TANGENT ) )
                     ASSERT_TRUE( Ogre::VET_FLOAT4 == armour->vertexData->vertexDeclaration->findElementBySemantic( Ogre::VES_TANGENT )->getType() );
-                ASSERT_TRUE( ReportHas( characterReport, REPORTITEM_APPROXIMATION, "tangents of submesh" ) );
+                ASSERT_TRUE( ReportHas( characterReport, REPORTITEM_INFO, "tangents of submesh" ) );
                 // the masks of the vertices became the second colour (VES_SPECULAR), the first colour stays absent
                 ASSERT_FALSE( HasElement( skin, Ogre::VES_SPECULAR ) || HasElement( armour, Ogre::VES_DIFFUSE ) );
                 ASSERT_TRUE( HasElement( armour, Ogre::VES_SPECULAR ) );
@@ -872,6 +964,7 @@ PerformCookerMeshesTests( void )
         CCookSettings::SAsset asset;
         ASSERT_TRUE( MakeIntermediate( scene, "manybones", "Characters/Chain.fbx", asset ) );
         settings.assets.push_back( asset );
+        settings.profile.maxBonesPerSubMesh = CCookProfile::MaxBonesPerSubMesh;
         CConversionReport report;
         ASSERT_TRUE( CookIntermediate( "manybones", settings, report ) );
         ASSERT_FALSE( report.HasFailures() );
@@ -913,8 +1006,9 @@ PerformCookerMeshesTests( void )
                     position->baseVertexPointerToElement( const_cast< unsigned char* >( positionBase ) + v * positionBuffer->getVertexSize(), &p );
                     unsigned char* indexPointer = GUCEF_NULL;
                     blendIndices->baseVertexPointerToElement( const_cast< unsigned char* >( blendBase ) + v * blendBuffer->getVertexSize(), &indexPointer );
-                    float* weightPointer = GUCEF_NULL;
-                    blendWeights->baseVertexPointerToElement( const_cast< unsigned char* >( blendBase ) + v * blendBuffer->getVertexSize(), &weightPointer );
+                    // the weights are floats or bytes, as the mesh manager makes them
+                    const unsigned char* weightBase = blendBase + v * blendBuffer->getVertexSize() + blendWeights->getOffset();
+                    const bool hasByteWeights = Ogre::VET_UBYTE4_NORM == blendWeights->getType();
                     const UInt32 quad = (UInt32) ( p[ 0 ] / 0.1f + 0.5f );
                     const Float32 expected[ 4 ] = { 0.4f, 0.3f, 0.2f, 0.1f };
                     bool right = true;
@@ -927,7 +1021,12 @@ PerformCookerMeshesTests( void )
                         for ( UInt32 e=0; e<4; ++e )
                             if ( bone == ( quad + e ) % 400 )
                                 place = e;
-                        if ( 4 == place || !Near( weightPointer[ i ], expected[ place ] ) )
+                        Float32 weight = 0.0f;
+                        if ( hasByteWeights )
+                            weight = weightBase[ i ] / 255.0f;
+                        else
+                            memcpy( &weight, weightBase + i * sizeof( Float32 ), sizeof( Float32 ) );
+                        if ( 4 == place || fabsf( weight - expected[ place ] ) > 0.005f )
                             right = false;
                     }
                     if ( !right )
@@ -1500,9 +1599,15 @@ PerformCookerMeshesTests( void )
         ASSERT_TRUE( (bool) baked );
         if ( baked )
         {
-            float position[ 3 ] = { 0.0f, 0.0f, 0.0f };
-            ASSERT_TRUE( ReadVertexFloats( baked->getSubMesh( 0 ), Ogre::VES_POSITION, 3, position, 3 ) );
-            ASSERT_TRUE( Near( position[ 1 ], 1.0f ) );
+            // the cook orders the vertices: the moved one is the highest
+            float highest = 0.0f;
+            for ( size_t v=0; v<baked->getSubMesh( 0 )->vertexData->vertexCount; ++v )
+            {
+                float position[ 3 ] = { 0.0f, 0.0f, 0.0f };
+                ASSERT_TRUE( ReadVertexFloats( baked->getSubMesh( 0 ), Ogre::VES_POSITION, v, position, 3 ) );
+                highest = position[ 1 ] > highest ? position[ 1 ] : highest;
+            }
+            ASSERT_TRUE( Near( highest, 1.0f ) );
             ASSERT_TRUE( 2 == baked->getPoseCount() );
         }
         baked.reset();
@@ -1557,6 +1662,47 @@ PerformCookerMeshesTests( void )
         {
             ASSERT_TRUE( 2 == mesh->getNumLodLevels() );
             ASSERT_TRUE( 2 == mesh->getPoseCount() );
+
+            // without its full detail the mesh has the triangles of the level, and what belongs to a vertex goes with it
+            Ogre::SubMesh* subMesh = mesh->getSubMesh( 0 );
+            GUCEF::vector< Ogre::Vector3 > before, after;
+            GUCEF::vector< UInt32 > levelIndices, indices;
+            ReadPositions( *subMesh->vertexData, before );
+            ReadIndices( *subMesh->mLodFaceList[ 0 ], levelIndices );
+            const Ogre::Pose::VertexOffsetMap offsets = mesh->getPose( 0 )->getVertexOffsets();
+            for ( size_t v=0; v<before.size(); ++v )
+            {
+                Ogre::VertexBoneAssignment assignment;
+                assignment.vertexIndex = (unsigned int) v;
+                assignment.boneIndex = (unsigned short) v;
+                assignment.weight = 1.0f;
+                subMesh->addBoneAssignment( assignment );
+            }
+            ASSERT_TRUE( 1 == ASSETCOOKER::OGRE::CLodCooker::DropFirstLevels( *mesh, 5 ) );
+            ASSERT_TRUE( 1 == mesh->getNumLodLevels() && subMesh->mLodFaceList.empty() );
+            ReadPositions( *subMesh->vertexData, after );
+            ReadIndices( *subMesh->indexData, indices );
+            ASSERT_TRUE( after.size() < before.size() && after.size() == subMesh->getBoneAssignments().size() );
+            ASSERT_TRUE( indices.size() == levelIndices.size() );
+            GUCEF::vector< UInt32 > oldIndex( after.size(), 0 );
+            bool isSame = true;
+            for ( size_t i=0; i<indices.size() && indices.size() == levelIndices.size(); ++i )
+            {
+                isSame = isSame && indices[ i ] < after.size() && before[ levelIndices[ i ] ] == after[ indices[ i ] ];
+                if ( indices[ i ] < after.size() )
+                    oldIndex[ indices[ i ] ] = levelIndices[ i ];
+            }
+            const Ogre::SubMesh::VertexBoneAssignmentList& assignments = subMesh->getBoneAssignments();
+            for ( Ogre::SubMesh::VertexBoneAssignmentList::const_iterator a = assignments.begin(); a != assignments.end(); ++a )
+                isSame = isSame && (*a).second.vertexIndex < after.size() && (*a).second.boneIndex == oldIndex[ (*a).second.vertexIndex ];
+            const Ogre::Pose::VertexOffsetMap& moved = mesh->getPose( 0 )->getVertexOffsets();
+            for ( size_t v=0; v<oldIndex.size(); ++v )
+            {
+                const Ogre::Pose::VertexOffsetMap::const_iterator was = offsets.find( oldIndex[ v ] ), is = moved.find( (Ogre::uint32) v );
+                isSame = isSame && ( was == offsets.end() ) == ( is == moved.end() ) && ( is == moved.end() || (*is).second == (*was).second );
+            }
+            ASSERT_TRUE( isSame );
+            ASSERT_TRUE( 0 == ASSETCOOKER::OGRE::CLodCooker::DropFirstLevels( *mesh, 1 ) );
         }
         mesh.reset();
         DropOgreGroup( PoseGroup );
@@ -1597,6 +1743,42 @@ PerformCookerMeshesTests( void )
         const CORE::CString scene = ReadVfsText( folder + "Crate.scene" );
         ASSERT_TRUE( scene.HasSubstr( "Crate_LOD0" ) >= 0 && scene.HasSubstr( "Crate_LOD1" ) < 0 && scene.HasSubstr( "Crate_LOD2" ) < 0 );
         DropOgreGroup( LodGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LOD: a level that saves too little is left out, unless the settings keep it" )
+    try
+    {
+        for ( UInt32 run=0; run<2; ++run )
+        {
+            CORE::CDataNode lod( "lod", GUCEF_DATATYPE_OBJECT );
+            lod.SetAttribute( "policy", "generate" );
+            CORE::CDataNode* levels = lod.AddChild( "levels", GUCEF_DATATYPE_ARRAY );
+            const Float32 heights[ 3 ] = { 0.5f, 0.4f, 0.2f }, reductions[ 3 ] = { 0.4f, 0.47f, 0.8f };
+            for ( UInt32 l=0; l<3; ++l )
+            {
+                CORE::CDataNode* level = levels->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                level->SetAttribute( "screenRelativeHeight", heights[ l ] );
+                level->SetAttribute( "reduction", reductions[ l ] );
+            }
+            if ( 1 == run )
+                lod.AddChild( "generator", GUCEF_DATATYPE_OBJECT )->SetAttribute( "minimumSaving", 0.0f );
+            const CORE::CString folder = "lodsaving" + CORE::UInt32ToString( run );
+            CConversionReport report;
+            ASSERT_TRUE( CookLods( folder, "generate", &lod, report ) && !report.HasFailures() );
+            ASSERT_TRUE( ( 0 == run ) == ReportHas( report, REPORTITEM_INFO, "1 generated level(s) left out: they save less than 20 percent" ) );
+            ASSERT_TRUE( UseOgreGroup( LodGroup, GetProfileDir( folder ) ) );
+            Ogre::MeshPtr grid = Ogre::MeshManager::getSingleton().load( "pack/Props/Crate/GridMesh.mesh", LodGroup );
+            ASSERT_TRUE( grid && ( 0 == run ? 3 : 4 ) == grid->getNumLodLevels() );
+            if ( 0 == run && grid && 3 == grid->getNumLodLevels() )
+                ASSERT_TRUE( Near( (float) grid->getLodLevel( 1 ).userValue, QuarterPi * 0.25f ) && Near( (float) grid->getLodLevel( 2 ).userValue, QuarterPi * 0.04f ) );
+            grid.reset();
+            DropOgreGroup( LodGroup );
+        }
     }
     catch ( ... )
     {
@@ -1680,7 +1862,7 @@ PerformCookerMeshesTests( void )
         const CORE::CString folder = GetProfileDir( "lodminlod1", "android" ) + "/pack/Props/Crate/";
         ASSERT_FALSE( VfsFileExists( folder + "CrateHigh.mesh" ) );
         ASSERT_TRUE( VfsFileExists( folder + "CrateMid.mesh" ) && VfsFileExists( folder + "CrateLow.mesh" ) );
-        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "MinLod 1 of the LOD settings: the first 1 level(s) of the group are left out" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "MinLod 1 of the LOD settings or the profile: the first 1 level(s) of the group are left out" ) );
         const CORE::CString scene = ReadVfsText( folder + "Crate.scene" );
         ASSERT_TRUE( scene.HasSubstr( "Crate_LOD1" ) >= 0 && scene.HasSubstr( "Crate_LOD0" ) < 0 && scene.HasSubstr( "Crate_LOD2" ) < 0 );
         ASSERT_TRUE( UseOgreGroup( LodGroup, GetProfileDir( "lodminlod1", "android" ) ) );
@@ -1748,6 +1930,9 @@ PerformCookerMeshesTests( void )
             ASSERT_TRUE( Near( (float) grid->getLodLevel( 1 ).userValue, QuarterPi * 0.5f * 0.5f ) );
             ASSERT_TRUE( Near( (float) grid->getLodLevel( 2 ).userValue, QuarterPi * 0.2f * 0.2f ) );
         }
+        const size_t fullVertices = grid ? grid->getSubMesh( 0 )->vertexData->vertexCount : 0;
+        const size_t reducedIndices = grid && 3 == grid->getNumLodLevels() ? grid->getSubMesh( 0 )->mLodFaceList[ 0 ]->indexCount : 0;
+        grid.reset();
         DropOgreGroup( LodGroup );
 
         // the hysteresis of the LOD group of a level is in the document of the mesh, as a part of the LOD value
@@ -1765,18 +1950,28 @@ PerformCookerMeshesTests( void )
             ASSERT_TRUE( Near( second->GetAttributeValueOrChildValueByName( "hysteresis" ).AsFloat32( -1.0f ), CMeshLodDocument::ToValueFraction( 0.2f, 0.02f ) ) );
         }
 
-        // the profile with the platform "Android" has a MinLod of 1: the generated level of LOD 1 is not made and the mesh keeps its detail
+        // the profile with the platform "Android" has a MinLod of 1: the generated level of LOD 1 is the full detail of the mesh
         CCookProfile mobile( "mobile" );
         mobile.platform = "android";
+        mobile.lodBias = 0.0f;
         CConversionReport mobileReport;
         ASSERT_TRUE( CookLodsWithSettings( "lodreducemobile", "generate", fact, mobile, mobileReport ) );
         ASSERT_FALSE( mobileReport.HasFailures() );
-        ASSERT_TRUE( ReportHas( mobileReport, REPORTITEM_APPROXIMATION, "MinLod 1 of the LOD settings: the mesh has no source levels" ) );
+        ASSERT_TRUE( ReportHas( mobileReport, REPORTITEM_INFO, "MinLod 1 of the LOD settings or the profile: the first 1 level(s) are left out" ) );
         ASSERT_TRUE( UseOgreGroup( LodGroup, GetProfileDir( "lodreducemobile", "mobile" ) ) );
         Ogre::MeshPtr mobileGrid = Ogre::MeshManager::getSingleton().load( "pack/Props/Crate/GridMesh.mesh", LodGroup );
         ASSERT_TRUE( mobileGrid && 2 == mobileGrid->getNumLodLevels() );
         if ( mobileGrid && 2 == mobileGrid->getNumLodLevels() )
+        {
+            const Ogre::SubMesh* reduced = mobileGrid->getSubMesh( 0 );
             ASSERT_TRUE( Near( (float) mobileGrid->getLodLevel( 1 ).userValue, QuarterPi * 0.2f * 0.2f ) );
+            ASSERT_TRUE( 0 < reducedIndices && reducedIndices == reduced->indexData->indexCount && 1 == reduced->mLodFaceList.size() && reduced->mLodFaceList[ 0 ]->indexCount < reducedIndices );
+            ASSERT_TRUE( reduced->vertexData->vertexCount < fullVertices && reduced->vertexData->vertexCount * 3 >= fullVertices );
+        }
+        CORE::CDataNode mobileDocument;
+        ASSERT_TRUE( CCanonicalJson::Load( GetProfileDir( "lodreducemobile", "mobile" ) + "/pack/Props/Crate/GridMesh.meshlod.json", mobileDocument ) );
+        ASSERT_TRUE( 1 == mobileDocument.GetAttributeValueOrChildValueByName( "minLod" ).AsUInt32( 99 ) );
+        mobileGrid.reset();
         DropOgreGroup( LodGroup );
     }
     catch ( ... )
@@ -1824,17 +2019,17 @@ PerformCookerMeshesTests( void )
         ASSERT_TRUE( Near( facts.GetScreenSize( 9, desktop ), 0.0f ) );
 
         // the percentages that stay: triangles 0.5, vertices 0.25, the least reduction of both, and the maximums of a mesh of 1000 vertices and 1500 triangles
-        CLodCooker::TLevelVector levels;
+        CLodTable::TLevelVector levels;
         CORE::CString::StringVector notes;
         ASSERT_TRUE( 5 == facts.BuildReductionTable( desktop, 1, 1000, 1500, levels, notes ) );
         if ( 5 == levels.size() )
         {
-            ASSERT_TRUE( Near( levels[ 0 ].reduction, 0.5f ) );
-            ASSERT_TRUE( Near( levels[ 1 ].reduction, 0.75f ) );
-            ASSERT_TRUE( Near( levels[ 2 ].reduction, 0.5f ) );
-            ASSERT_TRUE( Near( levels[ 3 ].reduction, 0.9f ) );
-            ASSERT_TRUE( Near( levels[ 4 ].reduction, 0.8f ) );
-            ASSERT_TRUE( Near( levels[ 0 ].screenRelativeHeight, 0.9f ) && Near( levels[ 4 ].screenRelativeHeight, 0.5f ) );
+            ASSERT_TRUE( Near( levels[ 0 ].GetReduction(), 0.5f ) );
+            ASSERT_TRUE( Near( levels[ 1 ].GetReduction(), 0.75f ) );
+            ASSERT_TRUE( Near( levels[ 2 ].GetReduction(), 0.5f ) );
+            ASSERT_TRUE( Near( levels[ 3 ].GetReduction(), 0.9f ) );
+            ASSERT_TRUE( Near( levels[ 4 ].GetReduction(), 0.8f ) );
+            ASSERT_TRUE( Near( levels[ 0 ].GetScreenRelativeHeight(), 0.9f ) && Near( levels[ 4 ].GetScreenRelativeHeight(), 0.5f ) );
         }
         ASSERT_FALSE( notes.empty() );
 
@@ -1843,14 +2038,14 @@ PerformCookerMeshesTests( void )
         notes.clear();
         ASSERT_TRUE( 2 == facts.BuildReductionTable( mobile, 4, 1000, 1500, levels, notes ) );
         if ( 2 == levels.size() )
-            ASSERT_TRUE( Near( levels[ 0 ].screenRelativeHeight, 0.35f ) && Near( levels[ 1 ].screenRelativeHeight, 0.3f ) );
+            ASSERT_TRUE( Near( levels[ 0 ].GetScreenRelativeHeight(), 0.35f ) && Near( levels[ 1 ].GetScreenRelativeHeight(), 0.3f ) );
 
         // the hysteresis in screen height as a part of the LOD value, which grows with the square of the height
         ASSERT_TRUE( Near( CMeshLodDocument::ToValueFraction( 0.5f, 0.0f ), 0.0f ) );
         ASSERT_TRUE( Near( CMeshLodDocument::ToValueFraction( 0.5f, 0.1f ), 0.5625f ) );
         ASSERT_TRUE( CMeshLodDocument::ToValueFraction( 0.5f, 0.9f ) < 100.0f );
         CORE::CDataNode document;
-        CLodCooker::TLevelVector none;
+        CLodTable::TLevelVector none;
         ASSERT_FALSE( CMeshLodDocument::Build( 0, none, document ) );
         ASSERT_TRUE( CMeshLodDocument::Build( 2, none, document ) );
     }
@@ -1893,7 +2088,7 @@ PerformCookerMeshesTests( void )
         CConversionReport report;
         ASSERT_TRUE( CookIntermediate( "normalmap", settings, report ) );
         ASSERT_FALSE( report.HasFailures() );
-        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "tangents of submesh" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "tangents of submesh" ) );
         ASSERT_TRUE( UseOgreGroup( NormalMapGroup, GetProfileDir( "normalmap" ) ) );
 
         Ogre::MeshManager& meshes = Ogre::MeshManager::getSingleton();
@@ -1942,7 +2137,7 @@ PerformCookerMeshesTests( void )
         CConversionReport report;
         ASSERT_TRUE( CookIntermediate( "normalmappost", settings, report ) );
         ASSERT_FALSE( report.HasFailures() );
-        ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "tangents of submesh" ) );
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_INFO, "tangents of submesh" ) );
         ASSERT_TRUE( UseOgreGroup( NormalMapGroup, GetProfileDir( "normalmappost" ) ) );
         ASSERT_TRUE( 0 == CountWrongShadedVertices( Ogre::MeshManager::getSingleton().load( "pack/Props/Tile/PostProcessed.mesh", NormalMapGroup ), Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X ) );
         DropOgreGroup( NormalMapGroup );
@@ -2129,6 +2324,7 @@ PerformCookerMeshesTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+    TestInMemoryBuild();
 }
 
 /*-------------------------------------------------------------------------*/

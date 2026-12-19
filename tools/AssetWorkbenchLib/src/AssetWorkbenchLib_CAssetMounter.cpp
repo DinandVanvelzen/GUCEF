@@ -171,6 +171,15 @@ CAssetMounter::GetResourceLocations( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAssetMounter::SetResourceLocations( CIStageResourceLocations& locations )
+{GUCEF_TRACE;
+
+    m_locations = &locations;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetMounter::ParseSpec( const CORE::CString& text, CORE::CString& mountPoint, CORE::CString& source )
 {GUCEF_TRACE;

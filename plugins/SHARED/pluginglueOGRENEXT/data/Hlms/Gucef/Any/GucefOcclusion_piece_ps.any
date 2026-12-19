@@ -1,0 +1,114 @@
+//	The occlusion map of a datablock (COgreNextHlmsPbs of pluginglueOGRENEXT) or the output ambientOcclusion of its material graph: how
+//	much of the light from around reaches the surface. It lowers the light of the environment and its reflections, not that of light sources.
+//
+//	DoAmbientLighting is the last piece that adds light of the environment before BRDF_EnvMap applies it. The text between the two
+//	markers is that of the stock piece. The shading models of the graphs add their light of the environment at the end (GucefShadingModels_piece_ps.any).
+// the samplers of a material follow those of the pass
+@padd( gucef_occlusion_sampler_slot, gucef_occlusion_map_sampler, samplerStateStart )
+
+@property( gucef_occlusion_map || gucef_graph_occlusion || ( gucef_shading_model && gucef_shading_model != 5 ) || gucef_baked_light_map || gucef_baked_volume || gucef_baked_probes || gucef_sky_light || gucef_screen_ao || gucef_screen_history )
+	@undefpiece( DoAmbientLighting )
+	@piece( DoAmbientLighting )
+		@insertpiece( GucefBaked_ambientBefore )
+//	stock begin
+	@property( ambient_sh )
+		@property( vct_num_probes )
+			//Only use ambient lighting if object is outside any VCT probe
+			if( vctSpecular.w == 0 )
+			{
+		@end
+				float3 wsNormal = mul( passBuf.invViewMatCubemap, pixelData.normal );
+				wsNormal.x = -wsNormal.x;
+				pixelData.envColourD += irradianceSH( wsNormal PASSBUF_ARG );
+		@property( vct_num_probes )
+			}
+		@end
+	@end
+
+	@property( ambient_hemisphere )
+		@property( ambient_hemisphere_inverted )
+			float tmpAmbientWS = ambientWD;
+			float tmpAmbientWD = ambientWS;
+		@else
+			float tmpAmbientWS = ambientWS;
+			float tmpAmbientWD = ambientWD;
+		@end
+		@property( vct_num_probes )
+			//Only use ambient lighting if object is outside any VCT probe
+			if( vctSpecular.w == 0 )
+			{
+		@end
+				pixelData.envColourS += lerp( midf3_c( passBuf.ambientLowerHemi.xyz ),
+											  midf3_c( passBuf.ambientUpperHemi.xyz ), tmpAmbientWS );
+				pixelData.envColourD += lerp( midf3_c( passBuf.ambientLowerHemi.xyz ),
+											  midf3_c( passBuf.ambientUpperHemi.xyz ), tmpAmbientWD );
+		@property( vct_num_probes )
+			}
+		@end
+	@end
+
+	@property( ambient_fixed && vct_num_probes )
+		//Only use ambient lighting if object is outside any VCT probe
+		finalColour += vctSpecular.w == 0 ? float3( 0, 0, 0 ) :
+											(passBuf.ambientUpperHemi.xyz * pixelData.diffuse.xyz);
+	@end
+//	stock end
+
+		@insertpiece( GucefSkyLight_ambient )
+		@insertpiece( GucefBaked_ambient )
+		@insertpiece( GucefProbes_ambient )
+		@insertpiece( GucefScreen_reflection )
+
+		@property( gucef_occlusion_map || gucef_graph_occlusion || gucef_screen_ao )
+			@property( gucef_graph_occlusion )
+				midf gucefOcclusion = midf_c( saturate( gucefSurfaceOcclusion ) );
+			@end
+			@property( !gucef_graph_occlusion && !gucef_occlusion_map )
+				midf gucefOcclusion = _h( 1.0 );
+			@end
+			@property( !gucef_graph_occlusion && gucef_occlusion_map )
+				@property( syntax == metal )
+					ushort gucefOcclusionIdx = material.detailMapIdx3;
+				@else
+					ushort gucefOcclusionIdx = material.indices4_7.x & 0x0000FFFFu;
+				@end
+				midf gucefOcclusion = OGRE_SampleArray2DF16( textureMaps@value(gucef_occlusion_map_idx),
+															 samplerState@value(gucef_occlusion_sampler_slot),
+															 inPs.uv@value(uv_detail3).xy,
+															 gucefOcclusionIdx ).x;
+				gucefOcclusion = _h( 1.0 ) + ( gucefOcclusion - _h( 1.0 ) ) * midf_c( material.detailOffsetScale[3].x );
+			@end
+			@property( gucef_screen_ao )
+				gucefOcclusion *= @insertpiece( GucefScreen_occlusion );
+			@end
+
+			@property( ambient_fixed && !vct_num_probes && !gucef_baked_volume )
+				// the stock HLMS has added this ambient light with the lights
+				@property( gucef_baked_light_map )
+					finalColour -= gucefBakedIsLit ? midf3_c( 0.0, 0.0, 0.0 ) : midf3_c( midf3_c( passBuf.ambientUpperHemi.xyz ) * pixelData.diffuse.xyz * ( _h( 1.0 ) - gucefOcclusion ) );
+				@else
+					finalColour -= midf3_c( passBuf.ambientUpperHemi.xyz ) * pixelData.diffuse.xyz * ( _h( 1.0 ) - gucefOcclusion );
+				@end
+			@end
+
+			@property( gucef_baked_light_map || gucef_baked_volume )
+				finalColour -= pixelData.diffuse.xyz * midf3_c( gucefBakedIrradiance * 3.141592654 ) * ( _h( 1.0 ) - gucefOcclusion );
+			@end
+
+			@property( needs_env_brdf )
+				pixelData.envColourD *= gucefOcclusion;
+
+				// what of the cone of the reflection is free: that of a rough surface is like the diffuse light, a mirror seen from the front
+				// keeps its reflection
+				midf gucefReflectionOcclusion = saturate( pow( max( pixelData.NdotV + gucefOcclusion, _h( 0.0 ) ),
+															   exp2( _h( -16.0 ) * pixelData.roughness - _h( 1.0 ) ) ) - _h( 1.0 ) + gucefOcclusion );
+				pixelData.envColourS *= gucefReflectionOcclusion;
+				@property( clear_coat )
+					pixelData.clearCoatEnvColourS *= gucefReflectionOcclusion;
+				@end
+			@end
+		@end
+
+		@insertpiece( GucefModel_ambient )
+	@end
+@end

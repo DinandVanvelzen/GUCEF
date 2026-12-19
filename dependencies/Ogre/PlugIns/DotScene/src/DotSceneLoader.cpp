@@ -1139,13 +1139,25 @@ const Ogre::String& DotScenePlugin::getName() const {
 
 void DotScenePlugin::install()
 {
+    // DV edit: one codec for all installs
+    if (++mInstallCount > 1)
+        return;
+    if (Codec::isCodecRegistered("scene"))
+    {
+        LogManager::getSingleton().logWarning("DotScenePlugin - there is a codec for .scene files already: it is kept");
+        return;
+    }
     mCodec = new DotSceneCodec();
     Codec::registerCodec(mCodec);
 }
 
 void DotScenePlugin::uninstall() {
+    // DV edit: the codec goes with the last install
+    if (mInstallCount == 0 || --mInstallCount > 0 || !mCodec)
+        return;
     Codec::unregisterCodec(mCodec);
     delete mCodec;
+    mCodec = nullptr;
 }
 
 #ifndef OGRE_STATIC_LIB

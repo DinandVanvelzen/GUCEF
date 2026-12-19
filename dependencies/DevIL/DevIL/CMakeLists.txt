@@ -203,6 +203,7 @@ target_link_libraries( ${MODULE_NAME} PRIVATE zlib )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CMS_DLL;HAVE_CONFIG_H;JAS_DLL;MNG_DLL;MNG_USE_DLL;MODULE_CONSENSUS_NAME=DevIL2;MODULE_NAME=DevIL2" )
 if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-std=gnu++14> )
+  set_target_properties( ${MODULE_NAME} PROPERTIES CXX_STANDARD 14 )
 endif()
 
 GUCEF_dependency_include_directories( lcms2 ../../Little-CMS/include ../../Little-CMS/src )

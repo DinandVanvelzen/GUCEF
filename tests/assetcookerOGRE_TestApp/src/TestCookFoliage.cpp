@@ -23,8 +23,8 @@
 //-------------------------------------------------------------------------*/
 
 #include "AssetConverterLib_CCanonicalJson.h"
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#include "pluginglueOGRE_CInstanceBatchFile.h"
+#include "gucefSFX_CFoliageDefinition.h"
+#include "gucefSFX_CInstanceBatchFile.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -148,9 +148,9 @@ PerformCookFoliageTests( void )
         ASSERT_TRUE( VfsFileExists( definitionPath ) && ReportHasFile( report, definitionPath ) );
         ASSERT_TRUE( VfsFileExists( batchPath ) && ReportHasFile( report, batchPath ) );
 
-        PLUGINGLUE::OGRE::CFoliageDefinition definition;
+        SFX::CFoliageDefinition definition;
         CORE::CString problem;
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CFoliageDefinition::Load( definitionPath, definition, problem ) );
+        ASSERT_TRUE( SFX::CFoliageDefinition::Load( definitionPath, definition, problem ) );
         ASSERT_TRUE( 1 == definition.types.size() && "Pine" == definition.types[ 0 ].name );
         ASSERT_TRUE( Near( definition.types[ 0 ].densityPerSquareMetre, 0.25f, 1.0e-6f ) && Near( definition.types[ 0 ].visibleTo, 120.0f, 1.0e-6f ) );
         ASSERT_TRUE( definition.types[ 0 ].mesh == "pack/Content/F/SM_T/SM_T.scene" && definition.types[ 0 ].source == "Content/F/SM_T.uasset" );
@@ -159,16 +159,16 @@ PerformCookFoliageTests( void )
         const CORE::CDataNode* wind = definition.wind.GetFirstChild();
         ASSERT_TRUE( GUCEF_NULL != wind && wind->GetName().HasSubstr( "m_leaves" ) >= 0 && "simpleGrassWind" == wind->GetAttributeValue( "model" ).AsString() );
 
-        PLUGINGLUE::OGRE::CInstanceBatchFile batchFile;
+        SFX::CInstanceBatchFile batchFile;
         ASSERT_TRUE( batchFile.LoadFile( batchPath, problem ) );
         ASSERT_TRUE( 1 == batchFile.batches.size() );
-        const PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch& batch = batchFile.batches[ 0 ];
+        const SFX::CInstanceBatchFile::SBatch& batch = batchFile.batches[ 0 ];
         ASSERT_TRUE( batch.mesh == "pack/Content/F/SM_T/SM_T.scene" && batch.source == "Content/F/SM_T.uasset" && "PineBatch" == batch.name );
         ASSERT_TRUE( 2 == batch.GetInstanceCount() && 0 == batch.foliageType && !batch.castShadows && Near( batch.visibleTo, 120.0f, 1.0e-6f ) );
         const Float32 expected[ 2 ][ 3 ] = { { 1.0f, 2.0f, 3.0f }, { 4.0f, 5.0f, 6.0f } };
         for ( UInt32 i=0; i<2; ++i )
         {
-            const Float32* values = &batch.transforms[ i * PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance ];
+            const Float32* values = &batch.transforms[ i * SFX::CInstanceBatchFile::FloatsPerInstance ];
             for ( UInt32 a=0; a<3; ++a )
                 ASSERT_TRUE( Near( (Float32) batch.origin[ a ] + values[ a ], expected[ i ][ a ], 1.0e-6f ) );
             ASSERT_TRUE( Near( values[ 6 ], 1.0f, 1.0e-6f ) && Near( values[ 7 ], (Float32) ( i + 1 ), 1.0e-6f ) );
@@ -224,7 +224,7 @@ PerformCookFoliageTests( void )
         settings.assets.push_back( asset );
         CConversionReport report;
         ASSERT_TRUE( CookIntermediate( "foliagenomesh", settings, report ) );
-        PLUGINGLUE::OGRE::CInstanceBatchFile batchFile;
+        SFX::CInstanceBatchFile batchFile;
         CORE::CString problem;
         ASSERT_TRUE( batchFile.LoadFile( GetProfileDir( "foliagenomesh" ) + "/" + LevelFolder + "Level.gupinst", problem ) );
         ASSERT_TRUE( 1 == batchFile.batches.size() && batchFile.batches[ 0 ].mesh.IsNULLOrEmpty() && 2 == batchFile.batches[ 0 ].GetInstanceCount() );
@@ -264,7 +264,7 @@ PerformCookFoliageTests( void )
         ASSERT_TRUE( CookIntermediate( "foliageprefab", settings, report ) );
         ASSERT_FALSE( report.HasFailures() );
 
-        PLUGINGLUE::OGRE::CInstanceBatchFile batchFile;
+        SFX::CInstanceBatchFile batchFile;
         CORE::CString problem;
         ASSERT_TRUE( batchFile.LoadFile( GetProfileDir( "foliageprefab" ) + "/" + LevelFolder + "Level.gupinst", problem ) );
         ASSERT_TRUE( 1 == batchFile.batches.size() );
@@ -277,6 +277,52 @@ PerformCookFoliageTests( void )
         // a scene file without the batch of the level is not a prefab scene: the templates root is not part of the scene of the level
         const CORE::CString sceneText = ReadVfsText( GetProfileDir( "foliageprefab" ) + "/" + LevelFolder + "Level.scene" );
         ASSERT_TRUE( sceneText.HasSubstr( "name=\"templates\"" ) < 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Foliage: a batch that shows a mesh of its own scene names the mesh file, which is cooked although no node shows it" )
+    try
+    {
+        MakeWorkFolder( "foliageownmesh" );
+        CAssetScene scene;
+        BuildFoliageScene( scene, true );
+        const Float32 corners[ 9 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+        for ( UInt32 m=0; m<2; ++m )
+        {
+            CAssetMesh mesh;
+            mesh.name = 0 == m ? "Shown" : "Needle";
+            mesh.subMeshes.resize( 1 );
+            mesh.subMeshes[ 0 ].materialIndex = 0;
+            mesh.subMeshes[ 0 ].positions.assign( corners, corners + 9 );
+            for ( UInt32 i=0; i<3; ++i )
+                mesh.subMeshes[ 0 ].indices.push_back( i );
+            scene.meshes.push_back( mesh );
+        }
+        scene.nodes[ scene.rootNodes[ 0 ] ].mesh = 0;
+        scene.instanceBatches[ 0 ].source.Clear();
+        scene.instanceBatches[ 0 ].foliageType = -1;
+        scene.instanceBatches[ 0 ].mesh = 1;
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "foliageownmesh", "Fx/Level.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "foliageownmesh", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        SFX::CInstanceBatchFile batchFile;
+        CORE::CString problem;
+        ASSERT_TRUE( batchFile.LoadFile( GetProfileDir( "foliageownmesh" ) + "/" + LevelFolder + "Level.gupinst", problem ) );
+        ASSERT_TRUE( 1 == batchFile.batches.size() );
+        // the mesh of the batch and not the scene that holds the batch, which would instance itself
+        const CORE::CString meshFile = batchFile.batches[ 0 ].mesh;
+        ASSERT_TRUE( meshFile.HasSubstr( "needle" ) >= 0 || meshFile.HasSubstr( "Needle" ) >= 0 );
+        ASSERT_TRUE( meshFile.HasSubstr( ".mesh" ) > 0 );
+        ASSERT_TRUE( VfsFileExists( GetProfileDir( "foliageownmesh" ) + "/" + meshFile ) );
     }
     catch ( ... )
     {
@@ -300,6 +346,107 @@ PerformCookFoliageTests( void )
         ASSERT_TRUE( VfsFileExists( GetProfileDir( "foliagenone" ) + "/" + LevelFolder + "Level.scene" ) );
         ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliagenone" ) + "/" + LevelFolder + "Level.gupfoliage.json" ) );
         ASSERT_FALSE( VfsFileExists( GetProfileDir( "foliagenone" ) + "/" + LevelFolder + "Level.gupinst" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Static instances: objects that stand still and repeat a mesh become a batch; what moves, is blended, mirrored or marked keeps its entity" )
+    try
+    {
+        // 0: collected, 1: too few for the setting, 2: a scene for loaders that know no batches, 3: hardware of the basic tier
+        for ( UInt32 run=0; run<4; ++run )
+        {
+            const CORE::CString folder = "staticinstances" + CORE::UInt32ToString( run );
+            MakeWorkFolder( folder );
+            CAssetScene scene;
+            const UInt32 root = scene.AddNode( "Yard" );
+            scene.rootNodes.push_back( root );
+            CAssetMaterial solid, glass;
+            solid.name = "Solid";
+            glass.name = "Glass";
+            glass.alphaMode = ALPHAMODE_BLEND;
+            scene.materials.push_back( solid );
+            scene.materials.push_back( glass );
+            const Float32 corners[ 9 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+            CAssetMesh mesh;
+            mesh.subMeshes.resize( 1 );
+            mesh.subMeshes[ 0 ].positions.assign( corners, corners + 9 );
+            for ( UInt32 v=0; v<3; ++v )
+            {
+                const Float32 normal[ 3 ] = { 0.0f, 0.0f, 1.0f };
+                mesh.subMeshes[ 0 ].normals.insert( mesh.subMeshes[ 0 ].normals.end(), normal, normal + 3 );
+                mesh.subMeshes[ 0 ].indices.push_back( v );
+            }
+            mesh.name = "Post";
+            mesh.subMeshes[ 0 ].materialIndex = 0;
+            scene.meshes.push_back( mesh );
+            mesh.name = "Pane";
+            mesh.subMeshes[ 0 ].materialIndex = 1;
+            scene.meshes.push_back( mesh );
+            for ( UInt32 i=0; i<14; ++i )
+            {
+                const UInt32 post = scene.AddNode( "Post" + CORE::UInt32ToString( i ), (Int32) root );
+                scene.nodes[ post ].mesh = 0;
+                scene.nodes[ post ].transform.position.x = 2.0f * i;
+                const UInt32 pane = scene.AddNode( "Pane" + CORE::UInt32ToString( i ), (Int32) root );
+                scene.nodes[ pane ].mesh = 1;
+            }
+            const UInt32 firstPost = root + 1;
+            scene.nodes[ firstPost ].extras.SetAttribute( "mobility", "EComponentMobility::Movable" );
+            scene.nodes[ firstPost + 2 ].extras.AddChild( "rigidbody", GUCEF_DATATYPE_OBJECT )->SetAttribute( "mass", 2.0f );
+            scene.nodes[ firstPost + 4 ].transform.scale.x = -1.0f;
+            scene.nodes[ firstPost + 6 ].extras.SetAttribute( "visible", false );
+            CAssetAnimation clip;
+            clip.name = "Sway";
+            CAssetAnimationChannel channel;
+            channel.targetNode = firstPost + 8;
+            channel.path = ANIMATIONPATH_TRANSLATION;
+            for ( UInt32 k=0; k<2; ++k )
+            {
+                const Float32 place[ 3 ] = { 8.0f, (Float32) k, 0.0f };
+                channel.times.push_back( (Float32) k );
+                channel.values.insert( channel.values.end(), place, place + 3 );
+            }
+            clip.channels.push_back( channel );
+            scene.animations.push_back( clip );
+
+            CCookSettings settings;
+            if ( 1 == run )
+                settings.settings.SetAttribute( "staticInstanceMinimum", 10 );
+            if ( 2 == run )
+                settings.settings.SetAttribute( "instanceBatchOutput", "expanded" );
+            if ( 3 == run )
+                settings.profile = CCookProfile( "mobile-es2" );
+            CCookSettings::SAsset asset;
+            ASSERT_TRUE( MakeIntermediate( scene, folder, "Fx/Yard.fbx", asset ) );
+            settings.assets.push_back( asset );
+            CConversionReport report;
+            ASSERT_TRUE( CookIntermediate( folder, settings, report ) && !report.HasFailures() );
+
+            const CORE::CString profileDir = GetProfileDir( folder, settings.profile.name );
+            const CORE::CString batchPath = profileDir + "/pack/Fx/Yard/Yard.static.gupinst";
+            const CORE::CString text = ReadVfsText( profileDir + "/pack/Fx/Yard/Yard.scene" );
+            // every node is there, whatever draws it
+            ASSERT_TRUE( text.HasSubstr( "<node name=\"Post13\"" ) >= 0 && text.HasSubstr( "<entity name=\"Pane13\"" ) >= 0 );
+            ASSERT_TRUE( ( 0 == run ) == VfsFileExists( batchPath ) );
+            ASSERT_TRUE( ( 0 == run ) == ( text.HasSubstr( "<entity name=\"Post13\"" ) < 0 ) );
+            ASSERT_TRUE( ( 0 == run ) == ( text.HasSubstr( "instanceBatchStatic" ) >= 0 ) );
+            if ( 0 != run )
+                continue;
+            ASSERT_TRUE( ReportHasFile( report, batchPath ) );
+            const char* const kept[ 5 ] = { "Post0", "Post1", "Post2", "Post3", "Post4" };
+            for ( UInt32 k=0; k<5; ++k )
+                ASSERT_TRUE( text.HasSubstr( CORE::CString( "<entity name=\"" ) + kept[ k ] + "\"" ) >= 0 );
+            SFX::CInstanceBatchFile batchFile;
+            CORE::CString problem;
+            ASSERT_TRUE( batchFile.LoadFile( batchPath, problem ) );
+            ASSERT_TRUE( 1 == batchFile.batches.size() && "pack/Fx/Yard/Post.mesh" == batchFile.batches[ 0 ].mesh && 9 == batchFile.batches[ 0 ].GetInstanceCount() );
+            for ( UInt32 i=0; i<9; ++i )
+                ASSERT_TRUE( Near( (Float32) batchFile.batches[ 0 ].origin[ 0 ] + batchFile.batches[ 0 ].transforms[ i * SFX::CInstanceBatchFile::FloatsPerInstance ], 2.0f * ( i + 5 ), 1.0e-5f ) );
+        }
     }
     catch ( ... )
     {

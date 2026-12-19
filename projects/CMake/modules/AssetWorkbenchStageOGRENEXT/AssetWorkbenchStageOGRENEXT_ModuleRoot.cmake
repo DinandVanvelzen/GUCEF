@@ -12,16 +12,16 @@
 # Packages of the modules AssetWorkbenchStageOGRENEXT depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( WIN64 )
 
 # The minimum C++ standard of AssetWorkbenchStageOGRENEXT and the modules it depends on

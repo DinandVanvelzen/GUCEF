@@ -29,6 +29,7 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#include "pluginglueOGRE_CEffectLine.h"
 #include "pluginglueOGRE_CEffectTarget.h"
 
 /*-------------------------------------------------------------------------//
@@ -39,7 +40,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -86,7 +87,7 @@ Ogre::Vector3
 CEffectTarget::GetWorldPosition( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != baseNode ? baseNode->_getDerivedPosition() : worldPosition;
+    return GUCEF_NULL != baseNode ? CEffectLine::GetPosition( *baseNode ) : worldPosition;
 }
 
 /*-------------------------------------------------------------------------//
@@ -95,7 +96,7 @@ CEffectTarget::GetWorldPosition( void ) const
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

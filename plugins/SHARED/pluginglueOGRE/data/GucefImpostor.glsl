@@ -2,7 +2,7 @@
 // line for line copy of the engine neutral rules of CImpostorMath (frames, frame space, atlas layout, blend), which the
 // baker follows and the tests use as the reference. Directions are in the space of the mesh, +Y up, from the centre
 // towards the viewer. params: centre (xyz) and radius (w); frames: frames per side (x), mapping (y: 0 hemi-octahedral,
-// 1 octahedral), alpha cutoff (z). The program that the shader generator writes includes OgreUnifiedShader.h before
+// 1 octahedral), alpha cutoff (z), atlas texels per unit of length (w). The program that the shader generator writes includes OgreUnifiedShader.h before
 // its libraries.
 
 float GUCEF_Impostor_FoldSign(in float v)
@@ -115,6 +115,20 @@ vec3 GUCEF_Impostor_FrameUV(in vec4 params, in vec4 frames, in vec2 frame, in ve
     return vec3((frame.x + s) / n, (frame.y + 1.0 - t) / n, 1.0);
 }
 
+// The level of the atlases for the pixel, from the atlas texels it spans: frames.w is the number of atlas texels per unit of
+// length. The frames of the last level have 16 texels per side, as CImpostorBaker::GetLevelCount() makes them: below that the
+// frames would run into each other, also when a texture has more levels than it should. Without derivatives: the atlas
+float GUCEF_Impostor_Level(in vec4 params, in vec4 frames, in vec3 pointOS)
+{
+#if defined(OGRE_FRAGMENT_SHADER) && (defined(OGRE_HLSL) || !defined(OGRE_GLSLES) || OGRE_GLSLES > 100)
+    float texels = frames.w * max(length(dFdx(pointOS)), length(dFdy(pointOS)));
+    float last = floor(log2(max(0.125 * frames.w * params.w, 1.0)) + 0.001);
+    return clamp(log2(max(texels, 1.0)), 0.0, last);
+#else
+    return 0.0;
+#endif
+}
+
 // The blended colour (rgb) and coverage (a) of the impostor seen along the ray from the camera through pointOS
 void GUCEF_Impostor_Albedo(in sampler2D albedoAtlas, in vec4 params, in vec4 frames, in vec3 pointOS, in vec3 cameraOS, out vec4 colour)
 {
@@ -126,9 +140,10 @@ void GUCEF_Impostor_Albedo(in sampler2D albedoAtlas, in vec4 params, in vec4 fra
     vec3 uv0 = GUCEF_Impostor_FrameUV(params, frames, f01.xy, pointOS, ray);
     vec3 uv1 = GUCEF_Impostor_FrameUV(params, frames, f01.zw, pointOS, ray);
     vec3 uv2 = GUCEF_Impostor_FrameUV(params, frames, f2, pointOS, ray);
-    vec4 a0 = texture2DLod(albedoAtlas, uv0.xy, 0.0);
-    vec4 a1 = texture2DLod(albedoAtlas, uv1.xy, 0.0);
-    vec4 a2 = texture2DLod(albedoAtlas, uv2.xy, 0.0);
+    float level = GUCEF_Impostor_Level(params, frames, pointOS);
+    vec4 a0 = texture2DLod(albedoAtlas, uv0.xy, level);
+    vec4 a1 = texture2DLod(albedoAtlas, uv1.xy, level);
+    vec4 a2 = texture2DLod(albedoAtlas, uv2.xy, level);
     vec3 share = weight * vec3(uv0.z * a0.a, uv1.z * a1.a, uv2.z * a2.a);
     float coverage = share.x + share.y + share.z;
     vec3 sum = a0.rgb * share.x + a1.rgb * share.y + a2.rgb * share.z;
@@ -147,16 +162,17 @@ void GUCEF_Impostor_AlbedoNormal(in sampler2D albedoAtlas, in sampler2D normalAt
     vec3 uv0 = GUCEF_Impostor_FrameUV(params, frames, f01.xy, pointOS, ray);
     vec3 uv1 = GUCEF_Impostor_FrameUV(params, frames, f01.zw, pointOS, ray);
     vec3 uv2 = GUCEF_Impostor_FrameUV(params, frames, f2, pointOS, ray);
-    vec4 a0 = texture2DLod(albedoAtlas, uv0.xy, 0.0);
-    vec4 a1 = texture2DLod(albedoAtlas, uv1.xy, 0.0);
-    vec4 a2 = texture2DLod(albedoAtlas, uv2.xy, 0.0);
+    float level = GUCEF_Impostor_Level(params, frames, pointOS);
+    vec4 a0 = texture2DLod(albedoAtlas, uv0.xy, level);
+    vec4 a1 = texture2DLod(albedoAtlas, uv1.xy, level);
+    vec4 a2 = texture2DLod(albedoAtlas, uv2.xy, level);
     vec3 share = weight * vec3(uv0.z * a0.a, uv1.z * a1.a, uv2.z * a2.a);
     float coverage = share.x + share.y + share.z;
     vec3 sum = a0.rgb * share.x + a1.rgb * share.y + a2.rgb * share.z;
     colour = coverage > 0.0 ? vec4(sum / coverage, coverage) : vec4_splat(0.0);
-    vec3 n = (2.0 * texture2DLod(normalAtlas, uv0.xy, 0.0).rgb - vec3_splat(1.0)) * share.x +
-             (2.0 * texture2DLod(normalAtlas, uv1.xy, 0.0).rgb - vec3_splat(1.0)) * share.y +
-             (2.0 * texture2DLod(normalAtlas, uv2.xy, 0.0).rgb - vec3_splat(1.0)) * share.z;
+    vec3 n = (2.0 * texture2DLod(normalAtlas, uv0.xy, level).rgb - vec3_splat(1.0)) * share.x +
+             (2.0 * texture2DLod(normalAtlas, uv1.xy, level).rgb - vec3_splat(1.0)) * share.y +
+             (2.0 * texture2DLod(normalAtlas, uv2.xy, level).rgb - vec3_splat(1.0)) * share.z;
     normalOS = dot(n, n) > 0.0 ? normalize(n) : normalize(cameraOS - params.xyz);
 }
 

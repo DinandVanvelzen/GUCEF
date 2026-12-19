@@ -30,20 +30,20 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#include "pluginglueOGRE_CLookSettings.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H ? */
+#ifndef GUCEF_MATERIAL_CLOOKSETTINGS_H
+#include "gucefMATERIAL_CLookSettings.h"
+#define GUCEF_MATERIAL_CLOOKSETTINGS_H
+#endif /* GUCEF_MATERIAL_CLOOKSETTINGS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#include "pluginglueOGRE_CSceneLookDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#include "gucefMATERIAL_CSceneLookDefinition.h"
+#define GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#endif /* GUCEF_MATERIAL_CSCENELOOKDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H
-#include "pluginglueOGRE_CColourGradingLut.h"
-#define GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H ? */
+#ifndef GUCEF_MATERIAL_CCOLOURGRADINGLUT_H
+#include "gucefMATERIAL_CColourGradingLut.h"
+#define GUCEF_MATERIAL_CCOLOURGRADINGLUT_H
+#endif /* GUCEF_MATERIAL_CCOLOURGRADINGLUT_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWMAP_H
 #include "pluginglueOGRE_CCloudShadowMap.h"
@@ -142,19 +142,19 @@ namespace OGRE {
  *  settings; a scene in relative units multiplies by 2^compensation only), held by SetExposureOverride(), or automatic:
  *  the luminance chain of the last drawn frame is read back (the 1 x 1 average, or the 64 x 64 texels for the histogram
  *  mode, whose percentiles are taken on the CPU), divided by the exposure that frame was drawn with, metered to a target
- *  EV100 between the limits (CExposureMath::TargetEv100) and approached with the adaptation speeds. The exposure scale
+ *  EV100 between the limits (MATERIAL::CExposureMath::TargetEv100) and approached with the adaptation speeds. The exposure scale
  *  is written to the shared parameter set "GucefSceneLook" right before the scene of the viewport is drawn (the scene
  *  manager listener sees the viewport or the scene target of the compositor), so several looks on several viewports
  *  each draw with their own.
  *
- *  The grading table of the source (CLookSettings::gradingLutTexture) is read from the resource group of the look: a
+ *  The grading table of the source (MATERIAL::CLookSettings::gradingLutTexture) is read from the resource group of the look: a
  *  strip of N slices of N x N texels side by side (N^2 x N, red along a slice, green down it from the first row, blue
  *  from slice to slice, sRGB encoded), the layout of the Unreal colour grading strip; converters write other layouts in
  *  this one. When a compositor "GucefSceneLook/Bloom" exists it is put before the high dynamic range compositor (its
  *  output goes into the 16 bit scene texture) while bloom is enabled.
  *
- *  The screen space effects of the definition (CScreenSpaceSettings: ambient occlusion, reflections, depth of field, motion blur; one
- *  feature each) and the froxel volumetric fog (CVolumetricFogSettings, FEATURE_VOLUMETRIC_FOG) are compositors in front of the bloom
+ *  The screen space effects of the definition (MATERIAL::CScreenSpaceSettings: ambient occlusion, reflections, depth of field, motion blur; one
+ *  feature each) and the froxel volumetric fog (MATERIAL::CVolumetricFogSettings, FEATURE_VOLUMETRIC_FOG) are compositors in front of the bloom
  *  and high dynamic range compositors, in the order ambient occlusion, reflections, fog, depth of field, motion blur, behind a capture
  *  compositor at the front of the chain that makes the depth of the scene available (CScreenSpaceCompositor). They run when their
  *  feature is on and the definition has values that switch them on. While the froxel fog runs, the fog of the definition is written to
@@ -193,11 +193,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
         FEATURE_CLOUDS,
         FEATURE_SKY_LIGHT,
         FEATURE_SUBSURFACE,                         /**< the screen space subsurface scattering pass, CSubsurfaceCompositor */
-        FEATURE_AMBIENT_OCCLUSION,                  /**< the screen space effects of CSceneLookDefinition::screenSpace, CScreenSpaceCompositor */
+        FEATURE_AMBIENT_OCCLUSION,                  /**< the screen space effects of MATERIAL::CSceneLookDefinition::screenSpace, CScreenSpaceCompositor */
         FEATURE_REFLECTIONS,
         FEATURE_DEPTH_OF_FIELD,
         FEATURE_MOTION_BLUR,
-        FEATURE_VOLUMETRIC_FOG,                     /**< the froxel volumetric fog of CSceneLookDefinition::volumetricFog, CVolumetricFogCompositor */
+        FEATURE_VOLUMETRIC_FOG,                     /**< the froxel volumetric fog of MATERIAL::CSceneLookDefinition::volumetricFog, CVolumetricFogCompositor */
         FEATURE_COUNT
     };
 
@@ -211,7 +211,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
      *  'definition.sunNode'. Needs the run time shader system of COgreRootSetup. False with 'problem' when a part could not
      *  be made; nothing is left behind then.
      */
-    bool Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, const CSceneLookDefinition& definition,
+    bool Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, const MATERIAL::CSceneLookDefinition& definition,
                  const CORE::CString& resourceGroup, CORE::CString& problem );
 
     /** Per frame: 'deltaSeconds' since the last call, 'camera' for the volume blending and the sky position */
@@ -231,7 +231,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
 
     /**
      *  Puts the sun where it stands at a local solar time ('hours', 0..24), latitude in degrees and day of the year, with
-     *  the scene north at 'northAzimuth' radians from +Z about the up axis (CAtmosphereModel::SolarPosition).
+     *  the scene north at 'northAzimuth' radians from +Z about the up axis (MATERIAL::CAtmosphereModel::SolarPosition).
      */
     bool SetTimeOfDay( Float32 hours, Float32 latitudeDegrees, UInt32 dayOfYear, Float32 northAzimuth, CORE::CString& problem );
 
@@ -249,7 +249,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
     bool GetMeteredSceneLuminance( Float32& luminance ) const;
 
     /** The blended settings of the last Update() */
-    const CLookSettings& GetCurrentSettings( void ) const;
+    const MATERIAL::CLookSettings& GetCurrentSettings( void ) const;
 
     /** The material scheme of the viewport while the look exists */
     const CORE::CString& GetSchemeName( void ) const;
@@ -293,7 +293,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
      *  Makes 'definition' the new values of the screen space effects and the volumetric fog; false with 'problem' when they do not validate
      *  or the fog grid cannot be made. The rest of the look is not touched.
      */
-    bool SetScreenSpaceSettings( const CScreenSpaceSettings& screenSpace, const CVolumetricFogSettings& volumetricFog, CORE::CString& problem );
+    bool SetScreenSpaceSettings( const MATERIAL::CScreenSpaceSettings& screenSpace, const MATERIAL::CVolumetricFogSettings& volumetricFog, CORE::CString& problem );
 
     /** The sky of the look, NULL without one (no sky kind, FEATURE_SKY off at Create() or the sky could not be made) */
     const CSkyRenderable* GetSky( void ) const;
@@ -362,7 +362,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
     void CollectSkyMeshes( void );
 
     /** The sky of the definition as drawn with the current features: without clouds when FEATURE_CLOUDS is off */
-    CSceneLookDefinition::SSky GetDrawnSky( void ) const;
+    MATERIAL::CSceneLookDefinition::SSky GetDrawnSky( void ) const;
 
     /** Makes the sky light capture and, for a sky light cube, the sky that draws that cube into the capture */
     bool CreateSkyLight( CORE::CString& problem );
@@ -401,11 +401,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
     CORE::CString m_schemeName;
     CORE::CString m_previousScheme;
     CORE::CString::StringVector m_attachedSchemes;
-    CSceneLookDefinition m_definition;
-    CLookSettings m_currentSettings;
-    CLookSettings m_bakedSettings;
+    MATERIAL::CSceneLookDefinition m_definition;
+    MATERIAL::CLookSettings m_currentSettings;
+    MATERIAL::CLookSettings m_bakedSettings;
     CORE::CString m_sourceLutTexture;
-    CColourGradingLut m_gradingLut;
+    MATERIAL::CColourGradingLut m_gradingLut;
     CAtmosphereLuts m_atmosphereLuts;
     CSkyRenderable* m_sky;
     CCloudShadowMap m_cloudShadowMap;

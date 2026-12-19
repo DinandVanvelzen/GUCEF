@@ -59,6 +59,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTRENDERCONTEXTSCOPE_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTRENDERCONTEXTSCOPE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H
+#include "pluginglueOGRENEXT_COgreNextHlmsPbs.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H ? */
+
 #include "pluginglueOGRENEXT_COgreNextHlmsSetup.h"
 
 /*-------------------------------------------------------------------------//
@@ -80,6 +85,7 @@ namespace OGRENEXT {
 const CORE::CString COgreNextHlmsSetup::ModuleMain = "OgreNextMain";
 const CORE::CString COgreNextHlmsSetup::ModuleHlmsPbs = "OgreNextHlmsPbs";
 const CORE::CString COgreNextHlmsSetup::ModuleHlmsUnlit = "OgreNextHlmsUnlit";
+const CORE::CString COgreNextHlmsSetup::ModuleGlue = "pluginglueOGRENEXT";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -174,6 +180,9 @@ COgreNextHlmsSetup::AddInternalResourceLocations( const CORE::CString& languageF
     folders.push_back( main + "Compute/Tools/Any" );
     folders.push_back( main + "Compute/Tools/" + languageFolder );
     folders.push_back( main + "Compute/VR" );
+    folders.push_back( ModuleHlmsPbs + "/Hlms/Pbs/Any" );
+    folders.push_back( ModuleHlmsPbs + "/VCT" );
+    folders.push_back( ModuleHlmsPbs + "/Compute/Algorithms/IrradianceFields" );
 
     bool totalSuccess = true;
     Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
@@ -197,7 +206,7 @@ COgreNextHlmsSetup::AddInternalResourceLocations( const CORE::CString& languageF
 /*-------------------------------------------------------------------------*/
 
 bool
-COgreNextHlmsSetup::RegisterHlms( Ogre::Root& root, UInt32 textureBufferSize )
+COgreNextHlmsSetup::RegisterHlms( Ogre::Root& root, UInt32 textureBufferSize, bool occlusionMaps, bool gucefPbs )
 {GUCEF_TRACE;
 
     if ( IsRegistered( &root ) )
@@ -222,9 +231,9 @@ COgreNextHlmsSetup::RegisterHlms( Ogre::Root& root, UInt32 textureBufferSize )
     }
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    if ( !vfs.MountModuleData( ModuleMain ) || !vfs.MountModuleData( ModuleHlmsPbs ) || !vfs.MountModuleData( ModuleHlmsUnlit ) )
+    if ( !vfs.MountModuleData( ModuleMain ) || !vfs.MountModuleData( ModuleHlmsPbs ) || !vfs.MountModuleData( ModuleHlmsUnlit ) || !vfs.MountModuleData( ModuleGlue ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextHlmsSetup: The data files of the OgreNext modules cannot be mounted" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextHlmsSetup: The data files of the OgreNext modules and of " << ModuleGlue << " cannot be mounted" );
         return false;
     }
 
@@ -253,9 +262,21 @@ COgreNextHlmsSetup::RegisterHlms( Ogre::Root& root, UInt32 textureBufferSize )
         for ( size_t i=0; i<pbsLibraryFolders.size(); ++i )
             pbsLibraries.push_back( archiveManager.load( GetVfsPathOfHlmsPath( pbsLibraryFolders[ i ].c_str() ).C_String(), "GucefVFS", true ) );
 
+        // the pieces of GUCEF replace pieces of the libraries before them
+        if ( gucefPbs )
+            pbsLibraries.push_back( archiveManager.load( ( ModuleGlue + '/' + COgreNextHlmsPbs::LibraryFolder ).C_String(), "GucefVFS", true ) );
+
         Ogre::HlmsUnlit* hlmsUnlit = OGRE_NEW Ogre::HlmsUnlit( unlitData, &unlitLibraries );
         hlmsManager->registerHlms( hlmsUnlit );
-        Ogre::HlmsPbs* hlmsPbs = OGRE_NEW Ogre::HlmsPbs( pbsData, &pbsLibraries );
+        Ogre::HlmsPbs* hlmsPbs = GUCEF_NULL;
+        if ( gucefPbs )
+        {
+            COgreNextHlmsPbs* extendedPbs = OGRE_NEW COgreNextHlmsPbs( pbsData, &pbsLibraries );
+            extendedPbs->SetOcclusionEnabled( occlusionMaps );
+            hlmsPbs = extendedPbs;
+        }
+        else
+            hlmsPbs = OGRE_NEW Ogre::HlmsPbs( pbsData, &pbsLibraries );
         hlmsManager->registerHlms( hlmsPbs );
 
         const CORE::CString renderSystemName( renderSystem->getName().c_str() );

@@ -4,7 +4,7 @@
             <License>Apache 2.0</License>
             <SemVer>0.1.0.0</SemVer>
             <DescriptionHeadline>Ogre plugin with the particle affectors of GUCEF</DescriptionHeadline>
-            <DescriptionDetails>Registers the ParticleFX affectors GucefColourCurve (colour keys over the age with a random start colour), GucefSizeCurve (size keys over the age with a random start scale), GucefDrag (drag and a speed limit) and GucefVortex (acceleration around and away from an axis). The asset cooker for Ogre writes them for converted particle systems that Ogre's own affectors express only roughly.</DescriptionDetails>
+            <DescriptionDetails>Registers the ParticleFX affectors GucefColourCurve (colour keys over the age with a random start colour), GucefSizeCurve (size keys over the age with a random start scale), GucefDrag (drag and a speed limit), GucefVortex (acceleration around and away from an axis), GucefWind, GucefOrbit and GucefSpriteSheet (a texture animation with a frame curve, passes per life, start frames and random rows). The asset cooker for Ogre writes them for converted particle systems that Ogre's own affectors express only roughly.</DescriptionDetails>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>

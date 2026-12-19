@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
   src/TestMaterialGraphAxes.cpp \
   src/TestMaterialGraphDocument.cpp \
   src/TestMaterialGraphOps.cpp \
+  src/TestMaterialGraphStagePlan.cpp \
   src/TestMaterialGraphStages.cpp \
   src/TestMaterialIntrinsics.cpp \
   src/TestMaterialModule.cpp \
@@ -40,10 +41,12 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
-  $(MY_MODULE_PATH)/../../platform/gucefMT/include
+  $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVFS/include
 
 LOCAL_CFLAGS := -DGUCEF_MATERIAL_TESTAPP_BUILD_MODULE -DGUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT -DMODULE_CONSENSUS_NAME=gucefMATERIAL_TestApp -DMODULE_NAME=gucefMATERIAL_TestApp
 

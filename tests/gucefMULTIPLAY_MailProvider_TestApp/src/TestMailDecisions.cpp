@@ -1189,7 +1189,7 @@ PerformMailLobbyTests( void )
             MULTIPLAY::CMatchInfo seen;
             ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, seen ) );
             const MULTIPLAY::CMatchParticipant* watcher = seen.FindParticipant( table.P( 2 ).identity.userId );
-            ASSERT_TRUE( GUCEF_NULL != watcher && watcher->statusReason.ByteSize() <= 1 );
+            ASSERT_TRUE( GUCEF_NULL != watcher && watcher->statusReason.IsNULLOrEmpty() );
         }
         bool told = false;
         for ( size_t n=0; n<table.P( 1 ).recorder.lobby.size(); ++n )

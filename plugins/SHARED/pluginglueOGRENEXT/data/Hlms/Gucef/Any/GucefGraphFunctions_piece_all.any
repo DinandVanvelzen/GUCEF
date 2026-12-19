@@ -1,0 +1,579 @@
+//	The functions behind the nodes of a material graph (MATERIAL::CMaterialGraph, CMaterialGraphPieceWriter of pluginglueOGRENEXT). Each
+//	computes what CMaterialGraphEvaluator and CMaterialGraphIntrinsics of gucefMATERIAL compute, with the same formulas, so that a graph gives
+//	the same numbers on the CPU, on the GPU and with the shader library of the Ogre 1.x line (GucefMaterialGraph.glsl of pluginglueOGRE).
+//
+//	The groups besides the basic one are there only when a graph uses them.
+@property( gucef_graph )
+	@property( syntax == hlsl || syntax == metal )
+		@piece( GucefGraphAtan )atan2@end
+	@else
+		@piece( GucefGraphAtan )atan@end
+	@end
+
+	@piece( GucefGraphFunctionsBasic )
+		// pow of max( x, 0 ); fmod as the C function (the sign of x); sqrt and rsqrt of max( x, 0 ); log of max( x, FLT_MIN )
+		INLINE float GucefGraphPow(float a, float b) { return pow(max(a, 0.0), b); }
+		INLINE float2 GucefGraphPow(float2 a, float2 b) { return pow(max(a, 0.0), b); }
+		INLINE float3 GucefGraphPow(float3 a, float3 b) { return pow(max(a, 0.0), b); }
+		INLINE float4 GucefGraphPow(float4 a, float4 b) { return pow(max(a, 0.0), b); }
+
+		INLINE float GucefGraphFmod(float a, float b) { return a - b * trunc(a / b); }
+		INLINE float2 GucefGraphFmod(float2 a, float2 b) { return a - b * trunc(a / b); }
+		INLINE float3 GucefGraphFmod(float3 a, float3 b) { return a - b * trunc(a / b); }
+		INLINE float4 GucefGraphFmod(float4 a, float4 b) { return a - b * trunc(a / b); }
+
+		INLINE float GucefGraphAtan2(float a, float b) { return @insertpiece( GucefGraphAtan )(a, b); }
+		INLINE float2 GucefGraphAtan2(float2 a, float2 b) { return @insertpiece( GucefGraphAtan )(a, b); }
+		INLINE float3 GucefGraphAtan2(float3 a, float3 b) { return @insertpiece( GucefGraphAtan )(a, b); }
+		INLINE float4 GucefGraphAtan2(float4 a, float4 b) { return @insertpiece( GucefGraphAtan )(a, b); }
+
+		INLINE float GucefGraphRound(float a) { return floor(a + 0.5); }
+		INLINE float2 GucefGraphRound(float2 a) { return floor(a + 0.5); }
+		INLINE float3 GucefGraphRound(float3 a) { return floor(a + 0.5); }
+		INLINE float4 GucefGraphRound(float4 a) { return floor(a + 0.5); }
+
+		INLINE float GucefGraphFrac(float a) { return a - floor(a); }
+		INLINE float2 GucefGraphFrac(float2 a) { return a - floor(a); }
+		INLINE float3 GucefGraphFrac(float3 a) { return a - floor(a); }
+		INLINE float4 GucefGraphFrac(float4 a) { return a - floor(a); }
+
+		INLINE float GucefGraphSqrt(float a) { return sqrt(max(a, 0.0)); }
+		INLINE float2 GucefGraphSqrt(float2 a) { return sqrt(max(a, 0.0)); }
+		INLINE float3 GucefGraphSqrt(float3 a) { return sqrt(max(a, 0.0)); }
+		INLINE float4 GucefGraphSqrt(float4 a) { return sqrt(max(a, 0.0)); }
+
+		INLINE float GucefGraphRsqrt(float a) { return 1.0 / sqrt(max(a, 0.0)); }
+		INLINE float2 GucefGraphRsqrt(float2 a) { return 1.0 / sqrt(max(a, 0.0)); }
+		INLINE float3 GucefGraphRsqrt(float3 a) { return 1.0 / sqrt(max(a, 0.0)); }
+		INLINE float4 GucefGraphRsqrt(float4 a) { return 1.0 / sqrt(max(a, 0.0)); }
+
+		INLINE float GucefGraphLog(float a) { return log(max(a, 1.17549435e-38)); }
+		INLINE float2 GucefGraphLog(float2 a) { return log(max(a, 1.17549435e-38)); }
+		INLINE float3 GucefGraphLog(float3 a) { return log(max(a, 1.17549435e-38)); }
+		INLINE float4 GucefGraphLog(float4 a) { return log(max(a, 1.17549435e-38)); }
+
+		INLINE float GucefGraphLog2(float a) { return log2(max(a, 1.17549435e-38)); }
+		INLINE float2 GucefGraphLog2(float2 a) { return log2(max(a, 1.17549435e-38)); }
+		INLINE float3 GucefGraphLog2(float3 a) { return log2(max(a, 1.17549435e-38)); }
+		INLINE float4 GucefGraphLog2(float4 a) { return log2(max(a, 1.17549435e-38)); }
+
+		INLINE float GucefGraphAsin(float a) { return asin(clamp(a, -1.0, 1.0)); }
+		INLINE float2 GucefGraphAsin(float2 a) { return asin(clamp(a, -1.0, 1.0)); }
+		INLINE float3 GucefGraphAsin(float3 a) { return asin(clamp(a, -1.0, 1.0)); }
+		INLINE float4 GucefGraphAsin(float4 a) { return asin(clamp(a, -1.0, 1.0)); }
+
+		INLINE float GucefGraphAcos(float a) { return acos(clamp(a, -1.0, 1.0)); }
+		INLINE float2 GucefGraphAcos(float2 a) { return acos(clamp(a, -1.0, 1.0)); }
+		INLINE float3 GucefGraphAcos(float3 a) { return acos(clamp(a, -1.0, 1.0)); }
+		INLINE float4 GucefGraphAcos(float4 a) { return acos(clamp(a, -1.0, 1.0)); }
+
+		// clamp as max then min (no undefined result when min > max), lerp, remap
+		INLINE float GucefGraphClamp(float a, float b, float c) { return min(max(a, b), c); }
+		INLINE float2 GucefGraphClamp(float2 a, float2 b, float2 c) { return min(max(a, b), c); }
+		INLINE float3 GucefGraphClamp(float3 a, float3 b, float3 c) { return min(max(a, b), c); }
+		INLINE float4 GucefGraphClamp(float4 a, float4 b, float4 c) { return min(max(a, b), c); }
+
+		INLINE float GucefGraphSmoothStepScalar(float e0, float e1, float x)
+		{
+			if (e1 == e0)
+				return x >= e0 ? 1.0 : 0.0;
+			float t = min(max((x - e0) / (e1 - e0), 0.0), 1.0);
+			return t * t * (3.0 - 2.0 * t);
+		}
+
+		INLINE float GucefGraphSmoothStep(float a, float b, float c) { return GucefGraphSmoothStepScalar(a, b, c); }
+		INLINE float2 GucefGraphSmoothStep(float2 a, float2 b, float2 c) { return float2(GucefGraphSmoothStepScalar(a.x, b.x, c.x), GucefGraphSmoothStepScalar(a.y, b.y, c.y)); }
+		INLINE float3 GucefGraphSmoothStep(float3 a, float3 b, float3 c) { return float3(GucefGraphSmoothStepScalar(a.x, b.x, c.x), GucefGraphSmoothStepScalar(a.y, b.y, c.y), GucefGraphSmoothStepScalar(a.z, b.z, c.z)); }
+		INLINE float4 GucefGraphSmoothStep(float4 a, float4 b, float4 c) { return float4(GucefGraphSmoothStepScalar(a.x, b.x, c.x), GucefGraphSmoothStepScalar(a.y, b.y, c.y), GucefGraphSmoothStepScalar(a.z, b.z, c.z), GucefGraphSmoothStepScalar(a.w, b.w, c.w)); }
+
+		INLINE float GucefGraphRemap(float x, float i0, float i1, float o0, float o1) { return o0 + (x - i0) * (o1 - o0) / (i1 - i0); }
+		INLINE float2 GucefGraphRemap(float2 x, float2 i0, float2 i1, float2 o0, float2 o1) { return o0 + (x - i0) * (o1 - o0) / (i1 - i0); }
+		INLINE float3 GucefGraphRemap(float3 x, float3 i0, float3 i1, float3 o0, float3 o1) { return o0 + (x - i0) * (o1 - o0) / (i1 - i0); }
+		INLINE float4 GucefGraphRemap(float4 x, float4 i0, float4 i1, float4 o0, float4 o1) { return o0 + (x - i0) * (o1 - o0) / (i1 - i0); }
+
+		// 'if': the equal branch when |a - b| <= threshold, else the greater or the less branch
+		INLINE float GucefGraphIf(float a, float b, float t, float gt, float eq, float lt) { return abs(a - b) <= t ? eq : (a > b ? gt : lt); }
+		INLINE float2 GucefGraphIf(float a, float b, float t, float2 gt, float2 eq, float2 lt) { return abs(a - b) <= t ? eq : (a > b ? gt : lt); }
+		INLINE float3 GucefGraphIf(float a, float b, float t, float3 gt, float3 eq, float3 lt) { return abs(a - b) <= t ? eq : (a > b ? gt : lt); }
+		INLINE float4 GucefGraphIf(float a, float b, float t, float4 gt, float4 eq, float4 lt) { return abs(a - b) <= t ? eq : (a > b ? gt : lt); }
+
+		// normalize; a vector of length 0 stays 0
+		INLINE float GucefGraphNormalize(float a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
+		INLINE float2 GucefGraphNormalize(float2 a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
+		INLINE float3 GucefGraphNormalize(float3 a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
+		INLINE float4 GucefGraphNormalize(float4 a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
+
+		// The offset of the rotation of 'position' about the axis through 'pivot' (the axis is normalised first) by 'angle' radians
+		INLINE float3 GucefGraphRotateAboutAxis(float3 axisIn, float angle, float3 pivot, float3 position)
+		{
+			float3 axis = GucefGraphNormalize(axisIn);
+			float3 rel = position - pivot;
+			float3 u = rel - axis * dot(axis, rel);
+			float3 w = cross(axis, u);
+			return u * cos(angle) + w * sin(angle) - u;
+		}
+
+		INLINE float GucefGraphSphereMaskScalar(float d, float radius, float hardness)
+		{
+			return min(max((1.0 - d / radius) / max(1.0 - hardness, 1e-5), 0.0), 1.0);
+		}
+
+		INLINE float GucefGraphSphereMask(float a, float b, float r, float h) { return GucefGraphSphereMaskScalar(abs(a - b), r, h); }
+		INLINE float GucefGraphSphereMask(float2 a, float2 b, float r, float h) { return GucefGraphSphereMaskScalar(distance(a, b), r, h); }
+		INLINE float GucefGraphSphereMask(float3 a, float3 b, float r, float h) { return GucefGraphSphereMaskScalar(distance(a, b), r, h); }
+		INLINE float GucefGraphSphereMask(float4 a, float4 b, float r, float h) { return GucefGraphSphereMaskScalar(distance(a, b), r, h); }
+
+		// Fresnel with a normal operand (the vertex stage has no pixel normal); 'view' is the camera vector
+		INLINE float GucefGraphFresnel(float exponent, float baseReflect, float3 normal, float3 view)
+		{
+			float d = dot(GucefGraphNormalize(normal), view);
+			return baseReflect + (1.0 - baseReflect) * pow(1.0 - min(max(d, 0.0), 1.0), max(exponent, 0.0));
+		}
+
+		// The thresholds of the Dither node of Shader Graph (Unity_Dither): index = ( x mod 4 ) * 4 + ( y mod 4 ) of the pixel x, y
+		INLINE float GucefGraphDitherThreshold(float2 pixel)
+		{
+			float x = floor(max(pixel.x, 0.0));
+			float y = floor(max(pixel.y, 0.0));
+			float index = (x - 4.0 * floor(x * 0.25)) * 4.0 + (y - 4.0 * floor(y * 0.25));
+			float n;
+			if (index < 8.0)
+			{
+				if (index < 4.0)
+					n = index < 2.0 ? (index < 1.0 ? 1.0 : 9.0) : (index < 3.0 ? 3.0 : 11.0);
+				else
+					n = index < 6.0 ? (index < 5.0 ? 13.0 : 5.0) : (index < 7.0 ? 15.0 : 7.0);
+			}
+			else
+			{
+				if (index < 12.0)
+					n = index < 10.0 ? (index < 9.0 ? 4.0 : 12.0) : (index < 11.0 ? 2.0 : 10.0);
+				else
+					n = index < 14.0 ? (index < 13.0 ? 16.0 : 8.0) : (index < 15.0 ? 14.0 : 6.0);
+			}
+			return n / 17.0;
+		}
+
+		INLINE float GucefGraphDither(float v, float2 pixel) { return v - GucefGraphDitherThreshold(pixel); }
+		INLINE float2 GucefGraphDither(float2 v, float2 pixel) { return v - GucefGraphDitherThreshold(pixel); }
+		INLINE float3 GucefGraphDither(float3 v, float2 pixel) { return v - GucefGraphDitherThreshold(pixel); }
+		INLINE float4 GucefGraphDither(float4 v, float2 pixel) { return v - GucefGraphDitherThreshold(pixel); }
+
+		// The sum of three vectors: the product of the matrix with these columns
+		INLINE float3 GucefGraphMul(float3 c0, float3 c1, float3 c2, float3 v) { return c0 * v.x + c1 * v.y + c2 * v.z; }
+
+		// The solution x of c0 * x.x + c1 * x.y + c2 * x.z = v; the product when there is none
+		INLINE float3 GucefGraphSolve(float3 c0, float3 c1, float3 c2, float3 v)
+		{
+			float3 r0 = cross(c1, c2);
+			float det = dot(c0, r0);
+			if (abs(det) < 1e-20)
+				return GucefGraphMul(c0, c1, c2, v);
+			return float3(dot(r0, v), dot(cross(c2, c0), v), dot(cross(c0, c1), v)) / det;
+		}
+	@end
+@end
+@property( gucef_graph_noise )
+	@piece( GucefGraphFunctionsNoise )
+		// The 3D PCG hash of Jarzynski and Olano
+		INLINE uint3 GucefGraphPcg3d(int3 c)
+		{
+			uint3 v = uint3(uint(c.x), uint(c.y), uint(c.z)) * 1664525u + 1013904223u;
+			v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+			v.x ^= v.x >> 16u; v.y ^= v.y >> 16u; v.z ^= v.z >> 16u;
+			v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+			return v;
+		}
+
+		INLINE float GucefGraphHashUnit(uint h)
+		{
+			return float(h >> 8u) * (1.0 / 16777216.0);
+		}
+
+		INLINE int GucefGraphWrap(int i, int period)
+		{
+			if (period <= 0)
+				return i;
+			return i - period * int(floor(float(i) / float(period)));
+		}
+
+		INLINE int3 GucefGraphWrapCell(int3 c, int period)
+		{
+			return int3(GucefGraphWrap(c.x, period), GucefGraphWrap(c.y, period), GucefGraphWrap(c.z, period));
+		}
+
+		INLINE float GucefGraphFade(float t, bool quintic)
+		{
+			return quintic ? t * t * t * (t * (t * 6.0 - 15.0) + 10.0) : t * t * (3.0 - 2.0 * t);
+		}
+
+		// One of the twelve edge gradients, or a unit vector over the sphere
+		INLINE float3 GucefGraphGradient(int3 c, bool sphere)
+		{
+			uint3 h = GucefGraphPcg3d(c);
+			if (!sphere)
+			{
+				uint k = h.x % 12u;
+				if (k == 0u) return float3(1.0, 1.0, 0.0);
+				if (k == 1u) return float3(-1.0, 1.0, 0.0);
+				if (k == 2u) return float3(1.0, -1.0, 0.0);
+				if (k == 3u) return float3(-1.0, -1.0, 0.0);
+				if (k == 4u) return float3(1.0, 0.0, 1.0);
+				if (k == 5u) return float3(-1.0, 0.0, 1.0);
+				if (k == 6u) return float3(1.0, 0.0, -1.0);
+				if (k == 7u) return float3(-1.0, 0.0, -1.0);
+				if (k == 8u) return float3(0.0, 1.0, 1.0);
+				if (k == 9u) return float3(0.0, -1.0, 1.0);
+				if (k == 10u) return float3(0.0, 1.0, -1.0);
+				return float3(0.0, -1.0, -1.0);
+			}
+			float z = GucefGraphHashUnit(h.x) * 2.0 - 1.0;
+			float phi = GucefGraphHashUnit(h.y) * 2.0 * 3.14159265358979;
+			float r = sqrt(1.0 - z * z);
+			return float3(r * cos(phi), r * sin(phi), z);
+		}
+
+		INLINE float GucefGraphGradientNoise(float3 p, bool sphere, bool quintic, int period)
+		{
+			float3 f = floor(p);
+			int3 i = int3(int(f.x), int(f.y), int(f.z));
+			float3 x = p - f;
+			float3 u = float3(GucefGraphFade(x.x, quintic), GucefGraphFade(x.y, quintic), GucefGraphFade(x.z, quintic));
+			float corner[8];
+			for (int c = 0; c < 8; ++c)
+			{
+				int3 d = int3(c - 2 * (c / 2), (c / 2) - 2 * (c / 4), c / 4);
+				float3 g = GucefGraphGradient(GucefGraphWrapCell(i + d, period), sphere);
+				corner[c] = dot(g, x - float3(float(d.x), float(d.y), float(d.z)));
+			}
+			float x00 = lerp(corner[0], corner[1], u.x), x10 = lerp(corner[2], corner[3], u.x);
+			float x01 = lerp(corner[4], corner[5], u.x), x11 = lerp(corner[6], corner[7], u.x);
+			float r = lerp(lerp(x00, x10, u.y), lerp(x01, x11, u.y), u.z);
+			return clamp(r / (sphere ? 0.8660254 : 1.0), -1.0, 1.0);
+		}
+
+		INLINE float GucefGraphValueNoise(float3 p, bool quintic, int period)
+		{
+			float3 f = floor(p);
+			int3 i = int3(int(f.x), int(f.y), int(f.z));
+			float3 x = p - f;
+			float3 u = float3(GucefGraphFade(x.x, quintic), GucefGraphFade(x.y, quintic), GucefGraphFade(x.z, quintic));
+			float corner[8];
+			for (int c = 0; c < 8; ++c)
+			{
+				int3 d = int3(c - 2 * (c / 2), (c / 2) - 2 * (c / 4), c / 4);
+				corner[c] = GucefGraphHashUnit(GucefGraphPcg3d(GucefGraphWrapCell(i + d, period)).x) * 2.0 - 1.0;
+			}
+			float x00 = lerp(corner[0], corner[1], u.x), x10 = lerp(corner[2], corner[3], u.x);
+			float x01 = lerp(corner[4], corner[5], u.x), x11 = lerp(corner[6], corner[7], u.x);
+			return lerp(lerp(x00, x10, u.y), lerp(x01, x11, u.y), u.z);
+		}
+
+		INLINE float GucefGraphVoronoiNoise(float3 p, int period)
+		{
+			float3 f = floor(p);
+			int3 i = int3(int(f.x), int(f.y), int(f.z));
+			float3 x = p - f;
+			float best = 8.0;
+			for (int dz = -1; dz <= 1; ++dz)
+				for (int dy = -1; dy <= 1; ++dy)
+					for (int dx = -1; dx <= 1; ++dx)
+					{
+						uint3 h = GucefGraphPcg3d(GucefGraphWrapCell(i + int3(dx, dy, dz), period));
+						float3 o = float3(float(dx), float(dy), float(dz)) + float3(GucefGraphHashUnit(h.x), GucefGraphHashUnit(h.y), GucefGraphHashUnit(h.z)) - x;
+						best = min(best, dot(o, o));
+					}
+			return 1.0 - 2.0 * min(max(sqrt(best), 0.0), 1.0);
+		}
+
+		INLINE float GucefGraphSimplexNoise(float3 p)
+		{
+			const float F3 = 1.0 / 3.0;
+			const float G3 = 1.0 / 6.0;
+			float s = (p.x + p.y + p.z) * F3;
+			int3 i = int3(int(floor(p.x + s)), int(floor(p.y + s)), int(floor(p.z + s)));
+			float t = float(i.x + i.y + i.z) * G3;
+			float3 x0 = p - (float3(float(i.x), float(i.y), float(i.z)) - t);
+			int3 i1, i2;
+			if (x0.x >= x0.y)
+			{
+				if (x0.y >= x0.z)      { i1 = int3(1, 0, 0); i2 = int3(1, 1, 0); }
+				else if (x0.x >= x0.z) { i1 = int3(1, 0, 0); i2 = int3(1, 0, 1); }
+				else                   { i1 = int3(0, 0, 1); i2 = int3(1, 0, 1); }
+			}
+			else
+			{
+				if (x0.y < x0.z)       { i1 = int3(0, 0, 1); i2 = int3(0, 1, 1); }
+				else if (x0.x < x0.z)  { i1 = int3(0, 1, 0); i2 = int3(0, 1, 1); }
+				else                   { i1 = int3(0, 1, 0); i2 = int3(1, 1, 0); }
+			}
+			float3 d[4];
+			d[0] = x0;
+			d[1] = x0 - float3(float(i1.x), float(i1.y), float(i1.z)) + G3;
+			d[2] = x0 - float3(float(i2.x), float(i2.y), float(i2.z)) + 2.0 * G3;
+			d[3] = x0 - 1.0 + 3.0 * G3;
+			int3 o[4];
+			o[0] = int3(0, 0, 0); o[1] = i1; o[2] = i2; o[3] = int3(1, 1, 1);
+			float sum = 0.0;
+			for (int c = 0; c < 4; ++c)
+			{
+				float a = 0.6 - dot(d[c], d[c]);
+				if (a > 0.0)
+				{
+					float3 g = GucefGraphGradient(i + o[c], false);
+					a *= a;
+					sum += a * a * dot(g, d[c]);
+				}
+			}
+			return clamp(32.0 * sum, -1.0, 1.0);
+		}
+
+		// The 'noise' op: f.x function (0 simplex, 1 perlinGradient, 2 fastGradient, 3 gradient, 4 value, 5 voronoi), f.y quality,
+		// f.z levels, f.w turbulence (0 or 1); g.x scale, g.y outputMin, g.z outputMax, g.w levelScale; h.x tiling (0 or 1), h.y repeatSize
+		INLINE float GucefGraphNoise(float3 position, float4 f, float4 g, float4 h)
+		{
+			int noiseFunction = int(f.x + 0.5);
+			int levels = max(int(f.z + 0.5), 1);
+			bool quintic = f.y > 0.5 && noiseFunction != 2;
+			bool turbulence = f.w > 0.5;
+			int period = 0;
+			if (h.x > 0.5 && h.y >= 1.0)
+				period = int(h.y + 0.5);
+			float sum = 0.0;
+			float amplitude = 1.0;
+			float amplitudeSum = 0.0;
+			float frequency = g.x;
+			for (int level = 0; level < levels; ++level)
+			{
+				float3 p = position * frequency;
+				float n = 0.0;
+				if (noiseFunction == 0) n = GucefGraphSimplexNoise(p);
+				else if (noiseFunction == 1) n = GucefGraphGradientNoise(p, true, quintic, period);
+				else if (noiseFunction == 2) n = GucefGraphGradientNoise(p, false, false, period);
+				else if (noiseFunction == 3) n = GucefGraphGradientNoise(p, false, quintic, period);
+				else if (noiseFunction == 4) n = GucefGraphValueNoise(p, quintic, period);
+				else n = GucefGraphVoronoiNoise(p, period);
+				if (turbulence)
+					n = abs(n);
+				sum += n * amplitude;
+				amplitudeSum += amplitude;
+				amplitude *= 0.5;
+				frequency *= g.w;
+			}
+			sum /= amplitudeSum;
+			float t = turbulence ? sum : sum * 0.5 + 0.5;
+			return g.y + t * (g.z - g.y);
+		}
+	@end
+@end
+@property( gucef_graph_unity_noise )
+	@piece( GucefGraphFunctionsUnityNoise )
+		// Unity Shader Graph noises (CMaterialGraphIntrinsics::UnityGradientNoise, UnitySimpleNoise, UnityVoronoi)
+		INLINE float2 GucefGraphUnityGradientDirection(float2 p)
+		{
+			p = GucefGraphFmod(p, float2(289.0, 289.0));
+			float x = GucefGraphFmod((34.0 * p.x + 1.0) * p.x, 289.0) + p.y;
+			x = GucefGraphFmod((34.0 * x + 1.0) * x, 289.0);
+			x = GucefGraphFrac(x / 41.0) * 2.0 - 1.0;
+			float2 d = float2(x - floor(x + 0.5), abs(x) - 0.5);
+			float l = length(d);
+			return l > 0.0 ? d / l : d;
+		}
+
+		INLINE float GucefGraphUnityGradientNoise(float2 uv, float scale)
+		{
+			float2 p = uv * scale;
+			float2 ip = floor(p);
+			float2 fp = p - ip;
+			float d00 = dot(GucefGraphUnityGradientDirection(ip), fp);
+			float d01 = dot(GucefGraphUnityGradientDirection(ip + float2(0.0, 1.0)), fp - float2(0.0, 1.0));
+			float d10 = dot(GucefGraphUnityGradientDirection(ip + float2(1.0, 0.0)), fp - float2(1.0, 0.0));
+			float d11 = dot(GucefGraphUnityGradientDirection(ip + float2(1.0, 1.0)), fp - float2(1.0, 1.0));
+			fp = fp * fp * fp * (fp * (fp * 6.0 - 15.0) + 10.0);
+			return lerp(lerp(d00, d01, fp.y), lerp(d10, d11, fp.y), fp.x) + 0.5;
+		}
+
+		INLINE float GucefGraphUnityRandom(float2 uv)
+		{
+			return GucefGraphFrac(sin(uv.x * 12.9898 + uv.y * 78.233) * 43758.5453);
+		}
+
+		INLINE float GucefGraphUnityValueNoise(float2 uv)
+		{
+			float2 i = floor(uv);
+			float2 f = GucefGraphFrac(uv);
+			f = f * f * (3.0 - 2.0 * f);
+			float r0 = GucefGraphUnityRandom(i);
+			float r1 = GucefGraphUnityRandom(i + float2(1.0, 0.0));
+			float r2 = GucefGraphUnityRandom(i + float2(0.0, 1.0));
+			float r3 = GucefGraphUnityRandom(i + float2(1.0, 1.0));
+			float bottom = (1.0 - f.x) * r0 + f.x * r1;
+			float top = (1.0 - f.x) * r2 + f.x * r3;
+			return (1.0 - f.y) * bottom + f.y * top;
+		}
+
+		INLINE float GucefGraphUnitySimpleNoise(float2 uv, float scale)
+		{
+			float t = 0.0;
+			float frequency = 1.0;
+			float amplitude = 0.125;
+			for (int i = 0; i < 3; ++i)
+			{
+				t += GucefGraphUnityValueNoise(uv * scale / frequency) * amplitude;
+				frequency *= 2.0;
+				amplitude *= 2.0;
+			}
+			return t;
+		}
+
+		// The deterministic hash of the Unity noise nodes (Hash_Tchou_2_1 of the Core RP library; CMaterialGraphIntrinsics::UnityGradientNoiseDeterministic, UnitySimpleNoiseDeterministic)
+		INLINE float GucefGraphUnityIntegerHash(float2 cell)
+		{
+			uint x = uint(int(floor(cell.x + 0.5)));
+			uint y = uint(int(floor(cell.y + 0.5)));
+			y ^= 1103515245u;
+			x += y;
+			x *= y;
+			x ^= x >> 5u;
+			x *= 0x27d4eb2du;
+			return float(x >> 8u) * (1.0 / 16777215.0);
+		}
+
+		INLINE float2 GucefGraphUnityIntegerGradientDirection(float2 cell)
+		{
+			float x = GucefGraphUnityIntegerHash(cell);
+			return normalize(float2(x - floor(x + 0.5), abs(x) - 0.5));
+		}
+
+		INLINE float GucefGraphUnityGradientNoiseDeterministic(float2 uv, float scale)
+		{
+			float2 p = uv * scale;
+			float2 ip = floor(p);
+			float2 fp = p - ip;
+			float d00 = dot(GucefGraphUnityIntegerGradientDirection(ip), fp);
+			float d01 = dot(GucefGraphUnityIntegerGradientDirection(ip + float2(0.0, 1.0)), fp - float2(0.0, 1.0));
+			float d10 = dot(GucefGraphUnityIntegerGradientDirection(ip + float2(1.0, 0.0)), fp - float2(1.0, 0.0));
+			float d11 = dot(GucefGraphUnityIntegerGradientDirection(ip + float2(1.0, 1.0)), fp - float2(1.0, 1.0));
+			fp = fp * fp * fp * (fp * (fp * 6.0 - 15.0) + 10.0);
+			return lerp(lerp(d00, d01, fp.y), lerp(d10, d11, fp.y), fp.x) + 0.5;
+		}
+
+		INLINE float GucefGraphUnityIntegerValueNoise(float2 uv)
+		{
+			float2 i = floor(uv);
+			float2 f = GucefGraphFrac(uv);
+			f = f * f * (3.0 - 2.0 * f);
+			float r0 = GucefGraphUnityIntegerHash(i);
+			float r1 = GucefGraphUnityIntegerHash(i + float2(1.0, 0.0));
+			float r2 = GucefGraphUnityIntegerHash(i + float2(0.0, 1.0));
+			float r3 = GucefGraphUnityIntegerHash(i + float2(1.0, 1.0));
+			float bottom = lerp(r0, r1, f.x);
+			float top = lerp(r2, r3, f.x);
+			return lerp(bottom, top, f.y);
+		}
+
+		INLINE float GucefGraphUnitySimpleNoiseDeterministic(float2 uv, float scale)
+		{
+			float t = 0.0;
+			float frequency = 1.0;
+			float amplitude = 0.125;
+			for (int i = 0; i < 3; ++i)
+			{
+				t += GucefGraphUnityIntegerValueNoise(uv * (scale / frequency)) * amplitude;
+				frequency *= 2.0;
+				amplitude *= 2.0;
+			}
+			return t;
+		}
+
+		INLINE float2 GucefGraphUnityVoronoi(float2 uv, float angleOffset, float cellDensity)
+		{
+			float2 p = uv * cellDensity;
+			float2 g = floor(p);
+			float2 f = p - g;
+			float best = 8.0;
+			float2 result = float2(8.0, 0.0);
+			for (int y = -1; y <= 1; ++y)
+				for (int x = -1; x <= 1; ++x)
+				{
+					float2 c = float2(float(x), float(y)) + g;
+					float s0 = GucefGraphFrac(sin(c.x * 15.27 + c.y * 99.41) * 46839.32);
+					float s1 = GucefGraphFrac(sin(c.x * 47.63 + c.y * 89.98) * 46839.32);
+					float2 o = float2(sin(s1 * angleOffset) * 0.5 + 0.5, cos(s0 * angleOffset) * 0.5 + 0.5);
+					float d = length(float2(float(x), float(y)) + o - f);
+					if (d < best)
+					{
+						best = d;
+						result = float2(d, o.x);
+					}
+				}
+			return result;
+		}
+	@end
+@end
+@property( gucef_graph_colour )
+	@piece( GucefGraphFunctionsColour )
+		// Black body colour (Krystek), linear sRGB at luminance 1
+		INLINE float3 GucefGraphBlackBody(float kelvin)
+		{
+			float T = clamp(kelvin, 1000.0, 15000.0);
+			float u = (0.860117757 + 1.54118254e-4 * T + 1.28641212e-7 * T * T) / (1.0 + 8.42420235e-4 * T + 7.08145163e-7 * T * T);
+			float v = (0.317398726 + 4.22806245e-5 * T + 4.20481691e-8 * T * T) / (1.0 - 2.89741816e-5 * T + 1.61456053e-7 * T * T);
+			float d = 2.0 * u - 8.0 * v + 4.0;
+			float x = 3.0 * u / d;
+			float y = 2.0 * v / d;
+			float X = x / y;
+			float Z = (1.0 - x - y) / y;
+			float3 rgb = float3(3.2404542 * X - 1.5371385 - 0.4985314 * Z, -0.9692660 * X + 1.8760108 + 0.0415560 * Z, 0.0556434 * X - 0.2040259 + 1.0572252 * Z);
+			return max(rgb, 0.0);
+		}
+
+		INLINE float3 GucefGraphHueShift(float3 rgb, float turns)
+		{
+			float angle = turns * 2.0 * 3.14159265358979;
+			float c = cos(angle);
+			float s = sin(angle);
+			float k = 0.57735027;
+			float d = k * (rgb.x + rgb.y + rgb.z);
+			float3 kx = k * float3(rgb.z - rgb.y, rgb.x - rgb.z, rgb.y - rgb.x);
+			return rgb * c + kx * s + k * d * (1.0 - c);
+		}
+
+		// Unity Colorspace Conversion: from and to are 0 rgb, 1 linear, 2 hsv
+		INLINE float3 GucefGraphColourSpace(float3 cIn, float from, float to)
+		{
+			float3 c = cIn;
+			if (abs(from - to) < 0.5)
+				return c;
+			if (from > 0.5 && from < 1.5)
+			{
+				float3 lo = c * 12.92;
+				float3 hi = pow(max(abs(c), 1.192e-7), float3(1.0 / 2.4, 1.0 / 2.4, 1.0 / 2.4)) * 1.055 - 0.055;
+				c = float3(c.x <= 0.0031308 ? lo.x : hi.x, c.y <= 0.0031308 ? lo.y : hi.y, c.z <= 0.0031308 ? lo.z : hi.z);
+			}
+			else if (from > 1.5)
+			{
+				float3 K = float3(1.0, 2.0 / 3.0, 1.0 / 3.0);
+				float3 P = abs(GucefGraphFrac(c.xxx + K) * 6.0 - 3.0);
+				c = c.z * lerp(float3(1.0, 1.0, 1.0), min(max(P - 1.0, 0.0), 1.0), c.y);
+			}
+			if (to > 0.5 && to < 1.5)
+			{
+				float3 lo = c / 12.92;
+				float3 hi = pow(max(abs((c + 0.055) / 1.055), 1.192e-7), float3(2.4, 2.4, 2.4));
+				c = float3(c.x <= 0.04045 ? lo.x : hi.x, c.y <= 0.04045 ? lo.y : hi.y, c.z <= 0.04045 ? lo.z : hi.z);
+			}
+			else if (to > 1.5)
+			{
+				bool gb = c.y >= c.z;
+				float4 P = gb ? float4(c.y, c.z, 0.0, -1.0 / 3.0) : float4(c.z, c.y, -1.0, 2.0 / 3.0);
+				bool rp = c.x >= P.x;
+				float4 Q = rp ? float4(c.x, P.y, P.z, P.x) : float4(P.x, P.y, P.w, c.x);
+				float D = Q.x - min(Q.w, Q.y);
+				float E = 1e-10;
+				c = float3(abs(Q.z + (Q.w - Q.y) / (6.0 * D + E)), D / (Q.x + E), Q.x);
+			}
+			return c;
+		}
+	@end
+@end

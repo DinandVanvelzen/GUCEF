@@ -75,7 +75,7 @@ namespace PATCHER {
  *    others again: the fingerprint is updated.
  *  - An external baseline whose "current" is gone is forgotten.
  *
- *  The fingerprint is the SHA-256 of the sorted listing below "current" (path, size and modification time of
+ *  The fingerprint is the SHA-256 of the sorted listing below "current" (for a link its target; path, size and modification time of
  *  every file). All of it through the VFS; a link is seen with CORE::IsSymbolicLink() on the native path of the VFS
  *  path, and with the symbolic link flag of the file meta data where the path has no native path.
  */

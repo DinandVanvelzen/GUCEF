@@ -660,6 +660,10 @@ PerformChatHubVolatileTests( void )
             ASSERT_TRUE( 1 == listed.size() );
             CORE::DeleteDir( dir, true );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -780,6 +784,10 @@ PerformChatHubVolatileTests( void )
             http.Stop();
             CORE::DeleteDir( dir, true );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -885,6 +893,10 @@ PerformChatHubVolatileTests( void )
             ASSERT_TRUE( m.index.Flush() && ReadFile( indexFile, file ) && Contains( file, "$bob1" ) );
             CORE::DeleteDir( dir, true );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -951,6 +963,10 @@ PerformChatHubVolatileTests( void )
                 m.wipe->EndVolatileOnShutdown( 20000 );
                 ASSERT_TRUE( 2 == m.backend.GetTextsNow().size() );
             }
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -1019,6 +1035,10 @@ PerformChatHubVolatileTests( void )
                 memory.Record( Posted( "carol", "bot", "!fam:test.local", ( "$p" + CORE::UInt32ToString( i ) ).C_String(), "" ) );
             ASSERT_TRUE( 3 == memory.VolatileEntriesOf( "carol", true ).size() );
             ASSERT_TRUE( CMatrixEventIndex::MaxPerAccount == memory.VolatileEntriesOf( "carol", false ).size() );
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -1095,6 +1115,10 @@ PerformChatHubVolatileTests( void )
                 ASSERT_TRUE( WaitWhileRunning( *m.wipe, "alice", 20000 ) );
             }
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1170,6 +1194,10 @@ PerformChatHubVolatileTests( void )
             http.Stop();
             CORE::DeleteDir( dir, true );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1208,6 +1236,10 @@ PerformChatHubVolatileTests( void )
             ASSERT_TRUE( m.index.EntriesOf( "alice" ).empty() && m.index.VolatileEntriesOf( "alice", true ).empty() );
             // the mode is a setting of the account: it stays on
             ASSERT_TRUE( m.accounts->IsVolatile( "alice" ) );
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {

@@ -12,3 +12,6 @@ a `DV edit` comment:
    after the includes): `#undef min` and `#undef max`, the macros of the Windows headers, so that the code that follows
    compiles. The marker comment has no text and the history of this edit does not state more; that is what can be
    verified from the file. Marker: `// DV edit:`
+3. **Size of the pbuffer** (`cegui/src/RendererModules/OpenGL/GLXPBTextureTarget.cpp`, `initialisePBuffer`): the float
+   width and height are cast to int, since C++11 does not narrow them in an initializer list and clang refuses it.
+   Marker: `// DV edit: casts, a float is not narrowed to an int in a C++11 initializer list`

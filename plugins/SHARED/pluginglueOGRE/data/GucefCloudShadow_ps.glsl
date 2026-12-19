@@ -1,10 +1,10 @@
 // The cloud shadow map of the scene look (CCloudShadowMap): per texel the share of the sun light that the clouds of the
 // sky (CSkyRenderable) let through towards a point below the cloud layer whose ray to the sun enters the bottom of the
 // layer at the place B of the texel. B = the centre of the map + ( ( texel + 0.5 ) / size - 0.5 ) x extent in x and z,
-// at the bottom altitude. The value is that of CSkyRenderable::GetCloudTransmittance on the CPU, which for a point
+// at the bottom altitude. The value is that of CCloudField::GetTransmittance() on the CPU, which for a point
 // below the layer depends on B only: the volumetric layer exp( -optical depth ) of the cloud density without the detail
 // erosion over 64 steps from B along the sun ray to the top of the layer, the 2D layer 1 - density x opacity at B.
-// The density is that of CSkyRenderable::GetCloudDensity: the height above the planet surface is measured from the
+// The density is that of CCloudField::GetDensity(): the height above the planet surface is measured from the
 // planet centre below the camera, so the layer curves away from the camera as in the sky.
 //
 //   shadowLayer: kind (0 none, 1 volumetric, 2 2D layer), bottom altitude, thickness (metres), coverage
@@ -27,7 +27,7 @@ uniform vec4 shadowMap;
 uniform vec4 shadowWind;
 )
 
-// The cloud density (0..1) of the shape volume at the world position 'p' (metres), as CSkyRenderable::GetCloudDensity
+// The cloud density (0..1) of the shape volume at the world position 'p' (metres), as CCloudField::GetDensity()
 float GUCEF_shadowDensity(vec3 p, bool isLayer)
 {
     float dx = p.x - shadowCamera.x;

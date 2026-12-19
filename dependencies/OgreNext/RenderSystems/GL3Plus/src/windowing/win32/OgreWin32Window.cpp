@@ -41,6 +41,7 @@ THE SOFTWARE.
 #include "OgreStringConverter.h"
 #include "OgreTextureGpuListener.h"
 #include "OgreViewport.h"
+#include "OgreGL3PlusRenderSystem.h"
 #include "OgreWin32Context.h"
 #include "OgreWin32GLSupport.h"
 #include "OgreWindowEventUtilities.h"
@@ -559,7 +560,37 @@ namespace Ogre
         GLint contextMajor = 4;
         GLint contextMinor = 5;
 
+        // DV edit: the windows use one native context, made current with the device context of each.
+        // Contexts share buffers, textures and programs but not vertex array and framebuffer objects, of
+        // which the render system has one set for all windows. This needs the same pixel format
+        std::shared_ptr<HGLRC__> glrcOwner;
+        Win32Context *mainContext = 0;
         if( mOwnsGLContext )
+        {
+            mainContext = static_cast<Win32Context *>(
+                static_cast<GL3PlusRenderSystem *>( Root::getSingleton().getRenderSystem() )
+                    ->_getMainContext() );
+        }
+        if( mainContext )
+        {
+            if( mainContext->getGlrcOwner() && wglMakeCurrent( mHDC, mainContext->getHGLRC() ) )
+            {
+                glrcOwner = mainContext->getGlrcOwner();
+                mGlrc = mainContext->getHGLRC();
+                contextMajor = static_cast<GLint>( mainContext->getMajorVersion() );
+                contextMinor = static_cast<GLint>( mainContext->getMinorVersion() );
+            }
+            else
+            {
+                LogManager::getSingleton().logMessage(
+                    "WARNING: The window cannot use the main context, which is an external one or has "
+                    "another pixel format. It gets a context of its own, in which the vertex array "
+                    "objects of the render system do not exist",
+                    LML_CRITICAL );
+            }
+        }
+
+        if( mOwnsGLContext && !mGlrc )
         {
             int attribList[] = {
                 WGL_CONTEXT_MAJOR_VERSION_ARB,
@@ -605,6 +636,8 @@ namespace Ogre
                              "Win32Window::create" );
             }
 
+            glrcOwner.reset( mGlrc, []( HGLRC nativeContext ) { wglDeleteContext( nativeContext ); } );
+
             LogManager::getSingleton().logMessage(
                 "Created GL " + StringConverter::toString( contextMajor ) + "." +
                 StringConverter::toString( contextMinor ) + " context" );
@@ -626,7 +659,8 @@ namespace Ogre
                 _wglSwapIntervalEXT( mVSync ? mVSyncInterval : 0 );
         }
 
-        if( oldContext && oldContext != mGlrc )
+        // DV edit: windows can have the same native context, which is current for the other device context
+        if( oldContext && ( oldContext != mGlrc || oldHdc != mHDC ) )
         {
             // Restore old context
             if( !wglMakeCurrent( oldHdc, oldContext ) )
@@ -638,7 +672,10 @@ namespace Ogre
 
         // Create RenderSystem context
         mContext = new Win32Context( mHDC, mGlrc, static_cast<uint32>( contextMajor ),
-                                     static_cast<uint32>( contextMinor ) );
+                                     static_cast<uint32>( contextMinor ), glrcOwner );
+        if( glrcOwner && mainContext && mGlrc == mainContext->getHGLRC() &&
+            mainContext->getInitialized() )
+            mContext->setInitialized();
 
         mFullscreenMode = mRequestedFullscreenMode;
     }
@@ -709,11 +746,9 @@ namespace Ogre
         delete mContext;
         mContext = 0;
 
+        // DV edit: the context of the last window that uses the native context deletes it
         if( mOwnsGLContext )
-        {
-            wglDeleteContext( mGlrc );
             mGlrc = 0;
-        }
         if( !mIsExternal )
         {
             WindowEventUtilities::_removeRenderWindow( this );
@@ -1002,7 +1037,8 @@ namespace Ogre
                 _wglSwapIntervalEXT( mVSync ? mVSyncInterval : 0 );
         }
 
-        if( oldContext && oldContext != mGlrc )
+        // DV edit: windows can have the same native context, which is current for the other device context
+        if( oldContext && ( oldContext != mGlrc || oldHdc != mHDC ) )
         {
             // Restore old context
             if( !wglMakeCurrent( oldHdc, oldContext ) )

@@ -26,13 +26,18 @@
 
 #include "AssetConverterLib_CTextureBaker.h"
 #include "assetcookerOGRE_CTerrainCooker.h"
-#include "assetcookerOGRE_CCookedAssetNames.h"
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H
+#include "assetcookerOGRECOMMON_CCookedAssetNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H ? */
+
 #include "pluginglueOGRE_CTerrainDefinition.h"
 #include "pluginglueOGRE_CGupTerrainSurface.h"
 #include "pluginglueOGRE_CTerrainMeshBuilder.h"
 #include "pluginglueOGRE_CGrassField.h"
 #include "pluginglueOGRE_CGrassCellJob.h"
-#include "pluginglueOGRE_CFoliageDefinition.h"
+#include "gucefSFX_CFoliageDefinition.h"
 #include "AssetConverterLib_CAssetMaterialGraph.h"
 #include "AssetConverterLib_CMaterialGraphExporter.h"
 
@@ -53,7 +58,7 @@
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
 using GUCEF::ASSETCOOKER::OGRE::CTerrainCooker;
-using GUCEF::ASSETCOOKER::OGRE::CCookedAssetNames;
+using GUCEF::ASSETCOOKER::OGRECOMMON::CCookedAssetNames;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -453,17 +458,17 @@ ReadGreyBytes( const CORE::CString& vfsPath, GUCEF::vector< UInt8 >& bytes, UInt
 
 /** The foliage definition of a resource name of the cooked profile (the user is the profile path) */
 bool
-FindCookedFoliage( void* user, const CORE::CString& resourceName, PLUGINGLUE::OGRE::CFoliageDefinition& out, CORE::CString& problem )
+FindCookedFoliage( void* user, const CORE::CString& resourceName, SFX::CFoliageDefinition& out, CORE::CString& problem )
 {
-    return PLUGINGLUE::OGRE::CFoliageDefinition::Load( *static_cast< const CORE::CString* >( user ) + resourceName, out, problem );
+    return SFX::CFoliageDefinition::Load( *static_cast< const CORE::CString* >( user ) + resourceName, out, problem );
 }
 
 /** The number of instances of a batch inside the rectangle x0..x1, z0..z1 of the terrain, 'origin' is the origin of the batch */
 UInt32
-CountInstancesIn( const PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch& batch, Float32 x0, Float32 z0, Float32 x1, Float32 z1 )
+CountInstancesIn( const SFX::CInstanceBatchFile::SBatch& batch, Float32 x0, Float32 z0, Float32 x1, Float32 z1 )
 {
     UInt32 count = 0;
-    for ( size_t i=0; i<batch.transforms.size(); i+=PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance )
+    for ( size_t i=0; i<batch.transforms.size(); i+=SFX::CInstanceBatchFile::FloatsPerInstance )
     {
         const Float64 x = batch.origin[ 0 ] + batch.transforms[ i ];
         const Float64 z = batch.origin[ 2 ] + batch.transforms[ i + 2 ];
@@ -774,6 +779,60 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( ReadTexel( alphaImage, 9, 8, 8, texel ) && 128 == texel );
         ASSERT_TRUE( ReadTexel( second, 9, 5, 2, texel ) && 140 == texel );
         ASSERT_TRUE( ReadTexel( second, 9, 8, 0, texel ) && 224 == texel );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain: the pictures of the layers get compressed slices of one size with mipmaps; the setting terrainLayerSlices turns them off" )
+    try
+    {
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        const CORE::CString plugin( "$MODULEDIR$/imgcompresspluginSQUISH" ), group( "cookedrenderingcompressors" );
+        ASSERT_TRUE( pluginControl.AddPluginFromDir( plugin + "_d", group, true ) || pluginControl.AddPluginFromDir( plugin, group, true ) );
+        // the group of the rendering tests, which use the plugin after this and unload it: a plugin that is added to a group again is in it twice
+        for ( UInt32 run=0; run<2; ++run )
+        {
+            const CORE::CString folder = "terrainslices" + CORE::UInt32ToString( run );
+            MakeWorkFolder( folder );
+            CAssetScene scene;
+            BuildTerrainScene( scene, folder, 3, &TwoLayerWeight, true, false );
+            CCookSettings settings;
+            settings.profile = CCookProfile( "web" );
+            settings.profile.name = "desktop";      // the folder that LoadCooked() reads
+            settings.settings.SetAttribute( "terrainTextureArraySize", (UInt32) 32 );
+            settings.settings.SetAttribute( "terrainLayerSlices", 0 == run );
+            CCookSettings::SAsset asset;
+            ASSERT_TRUE( MakeIntermediate( scene, folder, "Fx/Level.tscn", asset ) );
+            settings.assets.push_back( asset );
+            CConversionReport report;
+            ASSERT_TRUE( CookIntermediate( folder, settings, report ) && !report.HasFailures() );
+            const CORE::CString profileDir = GetProfileDir( folder );
+            PLUGINGLUE::OGRE::CTerrainDefinition definition;
+            CORE::CString name;
+            ASSERT_TRUE( LoadCooked( folder, ReadVfsText( profileDir + "/" + LevelFolder + "Level.scene" ), definition, name ) && 3 == definition.layers.size() );
+            if ( 3 != definition.layers.size() )
+                continue;
+            for ( size_t l=0; l<definition.layers.size(); ++l )
+            {
+                const PLUGINGLUE::OGRE::CTerrainDefinition::SLayer& layer = definition.layers[ l ];
+                ASSERT_TRUE( ( 1 == run ) == layer.albedoSpecularSlice.IsNULLOrEmpty() && ( 1 == run ) == layer.normalHeightSlice.IsNULLOrEmpty() );
+                ASSERT_TRUE( ( 1 == run || layer.surface.IsNULLOrEmpty() ) == layer.surfaceSlice.IsNULLOrEmpty() && VfsFileExists( profileDir + "/" + layer.albedoSpecular ) );
+                if ( 1 == run )
+                    continue;
+                ASSERT_TRUE( ReportHasFile( report, profileDir + "/" + layer.albedoSpecularSlice ) );
+                CORE::CDynamicBuffer bytes;
+                ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, profileDir + "/" + layer.albedoSpecularSlice, "rb" ) );
+                CORE::CDynamicBufferAccess access( &bytes, false );
+                IMAGE::CDdsFile dds;
+                ASSERT_TRUE( dds.Load( access ) && 32 == dds.GetWidth() && 32 == dds.GetHeight() && 6 == dds.GetMipCount() );
+                ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_BC3_SRGB == dds.GetFormat() );
+            }
+            if ( 0 == run )
+                ASSERT_TRUE( definition.layers[ 0 ].albedoSpecularSlice != definition.layers[ 1 ].albedoSpecularSlice );
+        }
     }
     catch ( ... )
     {
@@ -1164,11 +1223,11 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( reread, "work/terrainpagesempty/pages.json", "json" ) );
         ASSERT_TRUE( reread.GetValuesOfChildByName( "pages", loaded ) && 3 == loaded.size() && "a.png" == loaded[ 0 ] && loaded[ 1 ].IsNULLOrEmpty() && "layer:2" == loaded[ 2 ] );
 
-        // the foliage definition of a grass type asset is the one CFoliageCook writes for that asset
-        const CORE::CString foliage = CCookedAssetNames::FoliageOf( "site/Pack", "Content/Grass/GT_Meadow.uasset", "json" );
+        // the foliage definition of a grass type asset is the one ASSETCOOKER::OGRECOMMON::CFoliageCook writes for that asset
+        const CORE::CString foliage = ASSETCOOKER::OGRECOMMON::CCookedAssetNames::DataFileOf( "site/Pack", "Content/Grass/GT_Meadow.uasset", SFX::CFoliageDefinition::FileExtension, "json" );
         ASSERT_TRUE( "site/Pack/Content/Grass/GT_Meadow/GT_Meadow.gupfoliage.json" == foliage );
-        ASSERT_TRUE( CCookedAssetNames::FoliageOf( "site/Pack", CORE::CString::Empty, "json" ).IsNULLOrEmpty() );
-        ASSERT_TRUE( CCookedAssetNames::SceneOf( "site/Pack", "Content/Grass/GT_Meadow.uasset" ) == "site/Pack/Content/Grass/GT_Meadow/GT_Meadow.scene" );
+        ASSERT_TRUE( ASSETCOOKER::OGRECOMMON::CCookedAssetNames::DataFileOf( "site/Pack", CORE::CString::Empty, SFX::CFoliageDefinition::FileExtension, "json" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( ASSETCOOKER::OGRECOMMON::CCookedAssetNames::SceneOf( "site/Pack", "Content/Grass/GT_Meadow.uasset" ) == "site/Pack/Content/Grass/GT_Meadow/GT_Meadow.scene" );
     }
     catch ( ... )
     {

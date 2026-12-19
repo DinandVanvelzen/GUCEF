@@ -52,6 +52,7 @@ files( {
   "include/TestMaterialGraphAxes.h",
   "include/TestMaterialGraphDocument.h",
   "include/TestMaterialGraphOps.h",
+  "include/TestMaterialGraphStagePlan.h",
   "include/TestMaterialGraphStages.h",
   "include/TestMaterialIntrinsics.h",
   "include/TestMaterialModule.h",
@@ -70,6 +71,7 @@ files( {
   "src/TestMaterialGraphAxes.cpp",
   "src/TestMaterialGraphDocument.cpp",
   "src/TestMaterialGraphOps.cpp",
+  "src/TestMaterialGraphStagePlan.cpp",
   "src/TestMaterialGraphStages.cpp",
   "src/TestMaterialIntrinsics.cpp",
   "src/TestMaterialModule.cpp",
@@ -81,7 +83,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

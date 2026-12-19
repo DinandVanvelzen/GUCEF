@@ -47,7 +47,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -59,7 +59,7 @@ namespace OGRE {
  *  A point light at the attach position. The diffuse (and specular) colour is the layer colour times the alpha curve,
  *  the fade and the flicker; the flicker is 1 - lightFlicker x (0.5 + 0.5 x noise), the noise seeded noise sampled at
  *  layer age x lightFlickerRate, so it is a function of the age alone. The range comes from lightRange
- *  (Ogre::Light::setAttenuation with the usual constant, linear and quadratic terms for it). A light counts 1 for the
+ *  (Ogre::Light::setAttenuation with the usual constant, linear and quadratic terms for it, CEffectLine::SetUpPointLight). A light counts 1 for the
  *  budget; one that is culled or beyond the LOD distance is off and counts 0, lights being the first thing LOD drops.
  */
 class CEffectLightLayer : public CIEffectLayerInstance
@@ -93,10 +93,8 @@ class CEffectLightLayer : public CIEffectLayerInstance
         m_light = static_cast< Ogre::Light* >( m_object->GetObject() );
         m_noise.Seed( frame.seed );
 
-        m_light->setType( Ogre::Light::LT_POINT );
-        m_light->setCastShadows( false );
-        const Float32 range = m_layer.lightRange > 0.001f ? m_layer.lightRange : 0.001f;
-        m_light->setAttenuation( range, 1.0f, 4.5f / range, 75.0f / ( range * range ) );
+        CEffectLine::PrepareLights( *services.scene->GetSceneManager() );
+        CEffectLine::SetUpPointLight( *m_light, m_layer.lightRange > 0.001f ? m_layer.lightRange : 0.001f );
         m_on = true;
         return true;
     }
@@ -175,7 +173,7 @@ CreateLightLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

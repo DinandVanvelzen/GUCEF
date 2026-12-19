@@ -363,6 +363,7 @@ CImportWorkspace::CImportWorkspace( CWorkbenchShell& shell )
     , m_reportLines()
     , m_page( PAGE_BROWSE )
     , m_lastRefreshMs( 0 )
+    , m_sourcesRevision( 0 )
     , m_runningJobs( 0 )
     , m_active( false )
 {GUCEF_TRACE;
@@ -931,14 +932,16 @@ void
 CImportWorkspace::Refresh( bool force )
 {GUCEF_TRACE;
 
+    CAssetSourcesPane* pane = m_shell.GetSources();
+    const UInt32 sourcesRevision = GUCEF_NULL != pane ? pane->GetStoreListRevision() : 0;
     const UInt64 now = NowInMs();
-    if ( !force && now - m_lastRefreshMs < (UInt64) RefreshIntervalInMs )
+    if ( !force && sourcesRevision == m_sourcesRevision && now - m_lastRefreshMs < (UInt64) RefreshIntervalInMs )
         return;
     m_lastRefreshMs = now;
+    m_sourcesRevision = sourcesRevision;
 
     // the count of the running jobs is the badge of the mode, also while it is not shown
     UInt32 running = 0;
-    CAssetSourcesPane* pane = m_shell.GetSources();
     CAssetStoreTransferModel* model = GUCEF_NULL != pane ? pane->GetTransferModel() : GUCEF_NULL;
     if ( GUCEF_NULL != model )
     {

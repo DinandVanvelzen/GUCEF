@@ -76,6 +76,11 @@ namespace MyGUI::detail
 	#define MYGUI_DEBUG_ASSERT(exp, dest) ((void)0)
 #endif
 
-#define MYGUI_OBSOLETE(text) /*! \deprecated text */ [[deprecated(text)]]
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ < 13
+	// DV edit: gcc before 13 cannot parse a [[...]] attribute next to an __attribute__ one, which is what MYGUI_EXPORT is
+	#define MYGUI_OBSOLETE(text) /*! \deprecated text */ __attribute__((deprecated(text)))
+#else
+	#define MYGUI_OBSOLETE(text) /*! \deprecated text */ [[deprecated(text)]]
+#endif
 
 #endif // MYGUI_DIAGNOSTIC_H_

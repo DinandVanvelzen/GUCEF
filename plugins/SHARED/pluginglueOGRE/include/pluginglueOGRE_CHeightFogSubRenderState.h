@@ -30,10 +30,10 @@
 #include "OgreGpuProgramParams.h"
 #include "OgreTexture.h"
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#include "pluginglueOGRE_CSceneLookDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#include "gucefMATERIAL_CSceneLookDefinition.h"
+#define GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#endif /* GUCEF_MATERIAL_CSCENELOOKDEFINITION_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #include "pluginglueOGRE_macros.h"
@@ -105,7 +105,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CHeightFogSubRenderState : public Ogre::R
     static Ogre::GpuSharedParametersPtr GetSharedParameters( void );
 
     /** Writes the fog of a look into the shared set; FOGMODE_NONE switches the fog off. False without a GPU program manager */
-    static bool SetSharedFog( const CSceneLookDefinition::SFog& fog );
+    static bool SetSharedFog( const MATERIAL::CSceneLookDefinition::SFog& fog );
 
     /**
      *  Writes the sun: the unit vector towards it (up is +Y), its illuminance above the atmosphere per colour channel (lux

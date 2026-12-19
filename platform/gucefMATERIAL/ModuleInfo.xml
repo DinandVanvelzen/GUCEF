@@ -3,8 +3,8 @@
         <ModuleMetaData>
             <License>APACHEv2</License>
             <SemVer>0.1.0.0</SemVer>
-            <DescriptionHeadline>GUCEF module providing the engine-neutral material graph: the IR, its CPU evaluator, the intrinsics and parameter collections</DescriptionHeadline>
-            <DescriptionDetails>The material graph that no engine owns (the .gupmatgraph file: SSA nodes of typed floats, parameters, textures, collections and outputs, with the source axes and units of the graph), its validation and stage split, the CPU evaluator that runs the same graph for GPU-less tests and bakes, the CPU twins of the intrinsic ops (noise, dither, colour spaces, black body) and the parameter collection document (.gupmpc). Converters write the graph, the runtime of an engine compiles it to a shader. Shared by the converters and the runtime like the .gupafx definition of gucefAUDIO.</DescriptionDetails>
+            <DescriptionHeadline>GUCEF module providing the engine-neutral material graph with its CPU evaluator, and the definitions of the look, the sky and the baked light of scenes</DescriptionHeadline>
+            <DescriptionDetails>The material graph that no engine owns (the .gupmatgraph file: SSA nodes of typed floats, parameters, textures, collections and outputs, with the source axes and units of the graph), its validation and stage split, the CPU evaluator that runs the same graph for GPU-less tests and bakes, the CPU twins of the intrinsic ops (noise, dither, colour spaces, black body) and the parameter collection document (.gupmpc). Converters write the graph, the runtime of an engine compiles it to a shader. The look of a scene (.guplook) with its exposure, grading, sky and cloud models, the baked light (.gupbake, .gupprobes) and light profiles (.gupies) are here too. Shared by the converters and the runtime like the .gupafx definition of gucefAUDIO.</DescriptionDetails>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>
@@ -17,11 +17,15 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefVFS" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" Scope="public" />
             <Dependency Name="gucefCORE" Scope="public" />
             <Dependency Name="gucefMATH" Scope="public" />
+            <Dependency Name="gucefGEOMETRY" Scope="public" />
+            <Dependency Name="gucefVFS" Scope="public" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_MATERIAL_BUILD_MODULE" />

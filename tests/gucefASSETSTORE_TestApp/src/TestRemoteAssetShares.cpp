@@ -1703,9 +1703,11 @@ PerformAssetStoreRemoteSharesTests( void )
             UInt64 lastSeen = 0;
             UInt32 distinct = 0;
             bool monotonic = true;
-            for ( UInt32 waited=0; waited<60000 && !first->IsEnded() && first->GetBytesDone() < 4ULL * BlockBytes; waited+=25 )
+            for ( UInt32 waited=0; waited<60000 && !first->IsEnded() && first->GetBytesDone() < 4ULL * BlockBytes; ++waited )
             {
-                SlowPump( 25 );
+                // looked at every millisecond: a fast machine moves the whole file in a few dozen of them
+                CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+                MT::ThreadDelay( 1 );
                 const UInt64 seen = first->GetBytesDone();
                 monotonic = monotonic && seen >= lastSeen;
                 if ( seen > lastSeen )

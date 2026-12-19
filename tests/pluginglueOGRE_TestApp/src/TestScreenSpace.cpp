@@ -93,7 +93,7 @@ using namespace GUCEF;
 namespace {
 
 typedef PLUGINGLUE::OGRE::CSceneLook TLook;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
 typedef PLUGINGLUE::OGRE::CScreenSpaceCompositor TScreenSpace;
 
 const UInt32 Size = RenderTargetSize;
@@ -211,10 +211,10 @@ TestRegistration( void )
                 ASSERT_TRUE( Ogre::CompositorChain::NPOS == bareChain->getCompositorPosition( "GucefScreenSpace/Capture" ) );
                 ASSERT_TRUE( Ogre::CompositorChain::NPOS == bareChain->getCompositorPosition( "GucefScreenSpace/Ao" ) );
                 CORE::CString bareProblem;
-                PLUGINGLUE::OGRE::CScreenSpaceSettings values;
+                MATERIAL::CScreenSpaceSettings values;
                 values.aoIntensity = 1.0f;
                 values.aoRadius = 1.0f;
-                ASSERT_TRUE( bare.look.SetScreenSpaceSettings( values, PLUGINGLUE::OGRE::CVolumetricFogSettings(), bareProblem ) );
+                ASSERT_TRUE( bare.look.SetScreenSpaceSettings( values, MATERIAL::CVolumetricFogSettings(), bareProblem ) );
                 bare.Draw();
                 ASSERT_TRUE( bare.look.GetScreenSpaceCompositor().IsCreated() );
                 ASSERT_TRUE( bare.look.IsScreenSpaceEffectActive( TScreenSpace::EFFECT_AMBIENT_OCCLUSION ) );
@@ -262,15 +262,15 @@ TestRegistration( void )
             ASSERT_FALSE( rig.look.GetScreenSpaceCompositor().IsDepthAvailable() );
             // the values arrive without making the look again; values that do not validate are refused
             CORE::CString problem;
-            PLUGINGLUE::OGRE::CScreenSpaceSettings values = definition.screenSpace;
+            MATERIAL::CScreenSpaceSettings values = definition.screenSpace;
             rig.look.Enable( TLook::FEATURE_AMBIENT_OCCLUSION, true );
             values.aoIntensity = 0.5f;
-            ASSERT_TRUE( rig.look.SetScreenSpaceSettings( values, PLUGINGLUE::OGRE::CVolumetricFogSettings(), problem ) );
+            ASSERT_TRUE( rig.look.SetScreenSpaceSettings( values, MATERIAL::CVolumetricFogSettings(), problem ) );
             rig.Draw();
             ASSERT_TRUE( rig.look.IsScreenSpaceEffectActive( TScreenSpace::EFFECT_AMBIENT_OCCLUSION ) );
             ASSERT_TRUE( 0.5f == rig.look.GetScreenSpaceCompositor().GetSettings().aoIntensity );
             values.aoRadius = 0.0f;
-            ASSERT_FALSE( rig.look.SetScreenSpaceSettings( values, PLUGINGLUE::OGRE::CVolumetricFogSettings(), problem ) );
+            ASSERT_FALSE( rig.look.SetScreenSpaceSettings( values, MATERIAL::CVolumetricFogSettings(), problem ) );
             ASSERT_TRUE( problem.HasSubstr( "radius" ) >= 0 );
             ASSERT_TRUE( 0.5f == rig.look.GetScreenSpaceCompositor().GetSettings().aoIntensity );
         }
@@ -628,7 +628,7 @@ FogDefinition( void )
 {GUCEF_TRACE;
 
     TDefinition definition;
-    PLUGINGLUE::OGRE::CVolumetricFogSettings& fog = definition.volumetricFog;
+    MATERIAL::CVolumetricFogSettings& fog = definition.volumetricFog;
     fog.scattering[ 0 ] = 0.08f; fog.scattering[ 1 ] = 0.06f; fog.scattering[ 2 ] = 0.04f;
     fog.absorption[ 0 ] = 0.02f; fog.absorption[ 1 ] = 0.0f; fog.absorption[ 2 ] = 0.06f;
     fog.ambient[ 0 ] = 0.5f; fog.ambient[ 1 ] = 0.4f; fog.ambient[ 2 ] = 0.3f;
@@ -656,7 +656,7 @@ TestFogSlab( void )
             const Float32 surface[ 3 ] = { 0.6f, 0.4f, 0.2f }, one[ 3 ] = { 1.0f, 1.0f, 1.0f };
             ASSERT_TRUE( MakeGraphUnlitMaterial( "SSE/Surface", RenderTestGroup, surface ) );
             const TDefinition definition = FogDefinition();
-            const PLUGINGLUE::OGRE::CVolumetricFogSettings& fog = definition.volumetricFog;
+            const MATERIAL::CVolumetricFogSettings& fog = definition.volumetricFog;
             {
                 SRig rig( "pluginglueOGRE_TestApp/ScreenSpace/FogSlab" );
                 rig.scene.AddOrientedSquare( "SSE/Surface", RenderTestGroup, 40.0f, Ogre::Vector3( 0, 0, 0 ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y, one );
@@ -800,7 +800,7 @@ TestFogPrecedence( void )
             Ogre::Vector3 hit;
             Float64 t = 0.0;
             ASSERT_TRUE( IntersectPlane( origin, rig.scene.PixelRay( 32, 32 ), Ogre::Vector3::ZERO, Ogre::Vector3::UNIT_Z, hit, t ) );
-            const PLUGINGLUE::OGRE::CVolumetricFogSettings& fog = definition.volumetricFog;
+            const MATERIAL::CVolumetricFogSettings& fog = definition.volumetricFog;
             const Float64 expectedRed = FogPixel( 0.6, t, fog.scattering[ 0 ] + fog.absorption[ 0 ], fog.scattering[ 0 ] * fog.ambient[ 0 ] );
             ASSERT_TRUE( fabs( rig.scene.Hdr( 32, 32, 0 ) - expectedRed ) < 0.006 );
             rig.look.Enable( TLook::FEATURE_VOLUMETRIC_FOG, false );

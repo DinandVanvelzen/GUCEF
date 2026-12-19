@@ -171,6 +171,10 @@ class GUCEF_CORE_PUBLIC_CPP CPluginControl : public CTSGNotifier          ,
 
     void ClearMetaDataFromGroup( const CString& groupName );
 
+    /**
+     *  Adds a plugin to the group. A group has a plugin, named by its module file name, once: metadata that the group kept of a plugin that is
+     *  not loaded is replaced, in its place in the load order, and a plugin that is loaded stays as it is.
+     */
     bool AddPluginMetaData( const CIPluginMetaData& pluginMetaData ,
                             const CString& groupName               ,
                             bool loadImmediately                   ,
@@ -265,7 +269,10 @@ class GUCEF_CORE_PUBLIC_CPP CPluginControl : public CTSGNotifier          ,
      *  "GroupPriority" and a plugin with "PriorityInGroup" (1 and up) take that place instead: lower places load first,
      *  the place implied by the config is the position of the group in the config (1 for the first) and the position
      *  of the plugin in its group (after what the group had already, when the group was there before). Groups with the
-     *  same place load by name, plugins with the same place in the order they were added.
+     *  same place load by name, plugins with the same place in the order they were added. A plugin that its group knows
+     *  already is not added again: it keeps its place unless it has a "PriorityInGroup".
+     *
+     *  Plugins that were unloaded or unregistered stay so, unless the config lists them.
      *
      *  @param treeroot pointer to the node that is to act as root of the data tree
      *  @return whether building the tree from the given file was successfull.
@@ -353,7 +360,7 @@ class GUCEF_CORE_PUBLIC_CPP CPluginControl : public CTSGNotifier          ,
 
     TPluginGroupPtr GetOrCreatePluginGroup( const CString& groupName, UInt32 priorityIfNotExist = GUCEF_UINT32MAX );
 
-    /** priorityInGroup 0 places the plugin after what the group has (see LoadConfig()) */
+    /** priorityInGroup 0 places the plugin after what the group has, or where the group has it already (see LoadConfig()) */
     bool AddPluginMetaDataImpl( TPluginMetaDataStoragePtr pluginMetaData ,
                                 const CString& groupName                 ,
                                 bool loadImmediately                     ,

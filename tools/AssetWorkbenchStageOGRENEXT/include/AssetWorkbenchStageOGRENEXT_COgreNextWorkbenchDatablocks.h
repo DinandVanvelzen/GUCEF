@@ -41,6 +41,8 @@ namespace Ogre
     class HlmsDatablock;
 }
 
+#include <OgreColourValue.h>
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                         //
@@ -85,7 +87,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchDatablocks
      */
     static Ogre::HlmsDatablock* EnsureHidden( void );
 
-    /** A datablock of the unlit HLMS that draws the colour stream of the vertices as it is, made once; NULL without the unlit HLMS */
+    /** A datablock of the unlit HLMS that draws the colour stream of the vertices (linear light) as it is, made once; NULL without the unlit HLMS */
     static Ogre::HlmsDatablock* EnsureVertexColour( void );
 
     /**
@@ -96,6 +98,12 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchDatablocks
 
     /** Removes a datablock made by MakeWireframeCopy(); the caller has no renderable that uses it any more */
     static void Destroy( const CORE::CString& name );
+
+    /**
+     *  A colour as the display shows it (sRGB encoded), as the linear light that the shaders and the clears of the stage work with:
+     *  the surfaces of the stage have an sRGB format, which encodes what is written
+     */
+    static Ogre::ColourValue FromDisplay( Float32 red, Float32 green, Float32 blue, Float32 alpha = 1.0f );
 
     private:
 

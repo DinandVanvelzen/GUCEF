@@ -251,3 +251,215 @@ Build settings header (`include/OgreBuildSettings.h`)
     wrong line. `OgreConfig.h` (and so `OgrePrerequisites.h`) includes `OgreBuildSettings.h`, so the guard fires for any
     module that mixes the two lines.
     Marker: `/* DV edit: Ogre 1.x headers are compiled without the define Ogre. The OgreNext line is compiled with Ogre=OgreNext, which`
+
+Skinning (OgreMain and Components/RTShaderSystem)
+-------------------------------------------------
+
+21. **Skinning and vertex animation decided apart** (`OgreMain/include/OgreEntity.h`, `OgreMain/src/OgreEntity.cpp`,
+    `OgreMain/src/OgreSubEntity.cpp`): `Entity::calcVertexProcessing()` gives a `VertexProcessing` instead of a bool. An
+    entity with morphs or poses whose programs skin and do not blend poses has the poses blended by the CPU and the bones
+    by the GPU; upstream put all of it on the CPU. A program that skins and is used while the CPU skins (another
+    material of the entity does not skin) gets the transform of the node for every bone it can address; upstream passed
+    one matrix, so the others were those of the renderable drawn before. A sub mesh without bone assignments gets the
+    transform of the node, and its program is not asked whether it skins.
+    Markers: `// DV edit: where the bones and the morphs or poses are blended, see calcVertexProcessing()`,
+    `/// DV edit: the vertex processing of the current active scheme`, the `// DV edit` ends of lines and
+    `// DV edit: the vertex programs can skip the morphs or poses and still skin` in `Entity::updateAnimation()`,
+    `// DV edit: skinning and morph or pose animation are counted apart, upstream had one answer for both, so a program`,
+    `// DV edit: the program of a sub mesh without bone assignments has nothing to skin; upstream asked it to`,
+    `// hardware morph animation, or DV edit: morphs of the CPU that the vertex program skins`,
+    `// DV edit: a sub mesh without bone assignments has no bones to pass; upstream passed nothing then, so its`,
+    `// DV edit: the vertices are skinned already, a program that skins must not move them again: every bone it` and
+    `// DV edit: see getWorldTransforms()`
+22. **Normals of overlapping poses** (`OgreMain/src/OgreEntity.cpp`, `finalisePoseNormals()`): where the weights of the poses
+    of a vertex add up to more than one, the surplus of the normal of the mesh is taken away, so the changes of the
+    poses add up as their position offsets do. Upstream only normalised the sum, which averaged the poses.
+    Marker: `// DV edit: poses whose weights add up to more than one take the surplus of the base normal away again, so that`
+23. **Normalised blend weights on the CPU** (`OgreMain/src/OgreMesh.cpp`, `softwareVertexBlend()`): weights of the types
+    `VET_UBYTE4_NORM` and `VET_USHORT4_NORM` or `VET_USHORT2_NORM`, which `MeshManager::setBlendWeightsBaseElementType()`
+    selects, are converted to floats in blocks; upstream read their bytes as floats.
+    Markers: `// DV edit: the skinning functions read floats, normalised integers (MeshManager::setBlendWeightsBaseElementType())`
+    and `// DV edit: see above; in blocks, so the converted weights need no buffer of the size of the mesh`
+24. **256 bones and skinned tangents in the shader generator** (`Components/RTShaderSystem/src/OgreShaderExHardwareSkinning.cpp`,
+    `OgreShaderExHardwareSkinningTechnique.h`, `OgreShaderExHardwareSkinningTechnique.cpp`, `OgreShaderExLinearSkinning.h`,
+    `OgreShaderExLinearSkinning.cpp`, `OgreShaderExDualQuaternionSkinning.h`, `OgreShaderExDualQuaternionSkinning.cpp`):
+    `hardware_skinning` takes 256 bones, upstream refused the limit itself. The tangents turn with the bones when the pass has a normal
+    map stage, or with the word `tangents` after the type; upstream left them in the binding pose.
+    Markers: `// DV edit: the limit itself is allowed, 8 bit indices address 256 bones`,
+    `// DV edit: a normal map of the pass reads the tangents`,
+    `// DV edit: "tangents" after the type: the tangents are skinned without a normal map stage`,
+    `// DV edit: a stage other than the normal map reads the tangent`, `// DV edit: the tangent of a normal map turns with the bones`,
+    `/// DV edit: whether the tangents are skinned: the parameter "tangents" asks for it, a normal map needs it`,
+    `/** DV edit: adds the calculations for the tangent, the handedness in w stays as it is */`,
+    `/// DV edit: whether the script asked for the tangents`, `// DV edit: as the normal`,
+    `// DV edit: the tangent lies in the surface, it follows the rotation` and the `// DV edit` ends of lines
+
+Compressed textures (RenderSystems/GL3Plus and RenderSystems/GLES2)
+-------------------------------------------------------------------
+
+25. **Upload of compressed sRGB textures** (`RenderSystems/GL3Plus/src/OgreGL3PlusTextureBuffer.cpp`,
+    `RenderSystems/GLES2/src/OgreGLES2HardwarePixelBuffer.cpp`, `RenderSystems/GLES2/src/OgreGLES2Texture.cpp`): the format of the
+    upload is the one that the texture was made with. Upstream passed the linear format, so OpenGL refused the data of a
+    BC7 texture with hardware gamma and the texture stayed empty.
+    Markers: `// DV edit: the format the texture was made with. Upstream left the sRGB of the texture out: with` and
+    `// DV edit: the internal format, with the sRGB of the texture, as for the other types`
+26. **sRGB formats of compressed textures** (`RenderSystems/GL3Plus/src/OgreGL3PlusPixelFormat.cpp`,
+    `RenderSystems/GLES2/src/OgreGLES2PixelFormat.cpp`, `RenderSystems/Vulkan/src/OgreVulkanMappings.cpp`): ETC2 (all three), S3TC
+    (GLES2, where the driver has the extension) and BC7 and ASTC (Vulkan) take their sRGB format for a texture with hardware
+    gamma. Upstream gave the linear format, so the colours of such a texture were too light. The edit of
+    Vulkan is not covered by a test.
+    Markers: `// DV edit: ETC2 with its sRGB formats, upstream left them out`,
+    `// DV edit: S3TC with its sRGB formats, which are an extension of their own; upstream left them out`, `// DV edit: S3TC, as above`,
+    `// DV edit: the sRGB formats of S3TC are an extension` and
+    `// DV edit: BC7, ETC2 and ASTC with their sRGB formats, upstream gave the linear ones`
+27. **ETC2 as a capability of OpenGL ES** (`RenderSystems/GLES2/src/OgreGLES2RenderSystem.cpp`): OpenGL ES 3 has ETC2 without any
+    extension, and WebGL has it only with one. Upstream looked for it after it had found another compression extension, and
+    took it for granted in WebGL 2. The case of WebGL is not covered by a test.
+    Markers: `// DV edit: ETC2 is part of OpenGL ES 3, also where none of the extensions exists; in WebGL it is an extension` and
+    `// DV edit: see above`
+31. **Hardware gamma of BGRA textures in OpenGL ES** (`RenderSystems/GLES2/src/OgreGLES2Texture.cpp`): a texture with pixels in
+    the BGRA order and hardware gamma is made as RGBA. Upstream made it in the linear BGRA format, because there is no sRGB one,
+    so its colours were too light.
+    Marker: `// DV edit: OpenGL ES has no sRGB format in the BGRA order`
+
+Normal maps of two channels (Components/RTShaderSystem)
+-------------------------------------------------------
+
+28. **Normal maps with x and y only** (`Components/RTShaderSystem/src/OgreShaderExNormalMapLighting.h`,
+    `Components/RTShaderSystem/src/OgreShaderExNormalMapLighting.cpp`, `Components/RTShaderSystem/data/SGXLib_NormalMap.glsl`):
+    `normal_map tangent_space two_channel true` computes z from x and y, which BC5 textures need. Upstream reads the blue
+    channel, which is 0 in them.
+    Markers: `// DV edit: textures with x and y only`, `// DV edit: a texture with x and y only has no z to read`,
+    `/** DV edit: whether the texture holds x and y only (BC5): z is computed from them */`, `/// DV edit: see isTwoChannel()` and
+    `// DV edit: a texture that holds x and y only (BC5), z is computed from them`
+29. **Parameters of a normal map stage** (`Components/RTShaderSystem/src/OgreShaderExNormalMapLighting.cpp`): the name and the
+    value of a parameter of `normal_map` are read one after the other. Upstream read both in the arguments of one call, whose
+    order is not specified: the value was taken for the name with GCC, and every parameter was refused.
+    Marker: `// DV edit: the order in which the arguments of a call are evaluated is not specified`
+30. **BC1, BC2 and BC3 in DDS files with the DX10 header** (`OgreMain/src/OgreDDSCodec.cpp`): upstream knew their DXGI codes
+    only from the older FourCC header and refused the file. As with BC7 the sRGB code is read as the linear one: hardware
+    gamma comes from the material.
+    Marker: `// DV edit: BC1, BC2 and BC3 with the DX10 header`
+
+Packed vertices (OgreMain)
+--------------------------
+
+32. **Static geometry of packed meshes** (`OgreMain/src/OgreStaticGeometry.cpp`): normals and tangents of the type
+    `VET_INT_10_10_10_2_NORM`, which the asset cooker and the MeshUpgrader of Ogre write, are turned with the geometry in that type.
+    Upstream read three floats from the 4 bytes of the element, and wrote as many.
+    Marker: `// DV edit: normals and tangents with 10 bits per component`
+
+Lighting with metalness and roughness (RT Shader System)
+--------------------------------------------------------
+
+33. **Emissive and ambient colour** (`Components/RTShaderSystem/src/OgreShaderCookTorranceLighting.cpp`): upstream multiplied
+    the derived scene colour, emissive included, by the diffuse colour of the surface, so a black surface did not glow, and
+    wrote black when the render state has no light. The emissive colour is added as it is and the ambient light falls on the
+    surface with and without lights. Test: `tests/AssetWorkbenchStageConformance_TestApp`
+    (`TestAssetWorkbenchRenderComparison.cpp`).
+    Marker: `// DV edit: the emissive colour is added as it is`
+
+34. **The map of the metal and roughness lighting in a texture unit** (`Components/RTShaderSystem/src/OgreShaderCookTorranceLighting.h`
+    and `.cpp`): `lighting_stage metal_roughness texture_unit <name> [occlusion]` reads the map from the texture unit of that name of
+    the pass, with its texture coordinate set and its transform; with `occlusion` the red channel weakens the ambient light.
+    Upstream has `lighting_stage metal_roughness texture <file>` only, which always reads the first set without a transform.
+    Test: `tests/assetcookerOGRE_TestApp` (`TestCookedRendering.cpp`).
+    Markers: `// DV edit: the map in a texture unit of the pass`, `// DV edit: transformed coordinates are not those of the set`,
+    `// DV edit: the transform of the texture unit`
+
+Texture units and alpha test (RT Shader System)
+-----------------------------------------------
+
+35. **The transform of the normal map** (`Components/RTShaderSystem/src/OgreShaderExNormalMapLighting.h` and `.cpp`): the
+    normal map stage reads its coordinates with the scale, scroll and rotation of its texture unit. Upstream left them out, so the
+    normals did not follow the base colour. Test: `tests/assetcookerOGRE_TestApp` (`TestCookedRendering.cpp`).
+    Markers: `// DV edit: the transform of the texture unit`,
+    `// DV edit: the coordinates with the transform of the texture unit are not those of the set`
+
+36. **Alpha to coverage** (`Components/RTShaderSystem/src/OgreShaderFFPAlphaTest.h` and `.cpp`,
+    `data/FFPLib_AlphaTest.glsl`): for a pass with `alpha_to_coverage` on a target with samples the alpha is spread to a ramp
+    of one pixel around the alpha test value, so that the samples follow the edge. Without samples, and for functions that do not keep the
+    larger alpha, the test cuts off as upstream does. Test: `tests/assetcookerOGRE_TestApp` (`TestCookedRendering.cpp`).
+    Markers: `// DV edit: the edge of the mask in the samples of the pixel`,
+    `// DV edit: without samples the mask is cut off as without alpha to coverage`
+
+37. **The filter of a clamped texture unit** (`OgreMain/src/OgreTextureUnitState.cpp`): a unit that sets its addressing mode and no
+    filter keeps the filter of the default sampler. Upstream gave it a sampler of its own with the filter of a new sampler,
+    whatever the default of the application was. Test: `tests/pluginglueOGRE_TestApp` (`TestTextureSampling.cpp`).
+    Marker: `// DV edit: the filter of the default sampler stays until the unit sets one`
+
+38. **Linear colours without the metal and roughness lighting** (`Components/RTShaderSystem/src/OgreShaderFFPColour.h` and `.cpp`):
+    `colour_stage ffp linear` makes the programs of a pass work with linear colours and encode the result for a target that does not
+    take linear ones. Upstream only does so with `lighting_stage metal_roughness`, so an unlit pass with a `gamma` texture is
+    drawn too dark. Test: `tests/assetcookerOGRE_TestApp` (`TestCookedRendering.cpp`).
+    Markers: `// DV edit: linear colours`, `// DV edit: 'colour_stage ffp linear'`
+
+39. **Anisotropy only with the anisotropic filter** (`RenderSystems/GL3Plus/src/OgreGL3PlusTextureManager.cpp`,
+    `RenderSystems/GL/src/OgreGLRenderSystem.cpp`, `RenderSystems/GLES2/src/OgreGLES2RenderSystem.cpp`,
+    `RenderSystems/Vulkan/src/OgreVulkanTextureGpuManager.cpp`): a sampler with a point, bilinear or trilinear filter sets an anisotropy
+    of 1, as the Direct3D 11 render system does. Upstream passes the default anisotropy on, so a unit that asks for the bilinear filter
+    is sampled with it. The software rasteriser of Mesa then blurs a texture with a point filter, and takes minutes for the clouds of
+    the sky: it walks the whole footprint of a sample, which has no bound inside a loop of a shader, where the texture coordinates of
+    neighbour pixels are unrelated. Tests: `tests/pluginglueOGRE_TestApp` (`TestMaterialGraphPixelStage.cpp`, `TestSky.cpp`),
+    `tests/AssetWorkbenchStageOGRE_TestApp`.
+    Marker: `// DV edit: anisotropy only with the anisotropic filter`
+
+40. **EGL display shared with other users** (`RenderSystems/GLSupport/include/EGL/OgreEGLSupport.h`,
+    `RenderSystems/GLSupport/src/EGL/OgreEGLSupport.cpp`): `eglTerminate()` ends the display of an EGL device for every user of it in
+    the process (OgreNext on the same device, or the driver itself). The support asks for a display that counts its users
+    (`EGL_TRACK_REFERENCES_KHR`). Drivers without this give the ordinary display, which stays initialised; the EGL library then
+    stays loaded too, because threads of the driver can still run its code after the module of the render system is gone.
+    Markers: `// DV edit: prefer a display that counts its users`, `// DV edit: a display that counts its users`,
+    `// DV edit: a device display that does not count its users`, `// DV edit: a display that stays initialised`
+
+41. **The DotScene plugin installed more than once** (`PlugIns/DotScene/include/OgreDotSceneLoader.h`,
+    `PlugIns/DotScene/src/DotSceneLoader.cpp`): the module has one plugin object, and loading the module under a second name
+    installs that object again. Upstream then makes a second codec, fails to register it, and deletes it twice when the plugin is
+    taken out. The installs are counted: the first registers the codec and the last removes it. Test: `tests/OgreTools_TestApp`
+    (`TestDotScene.cpp`).
+    Markers: `// DV edit: the module has one plugin object`, `// DV edit: one codec for all installs`,
+    `// DV edit: the codec goes with the last install`
+
+42. **Debug groups with several windows** (`RenderSystems/GL3Plus/include/OgreGL3PlusRenderSystem.h`,
+    `RenderSystems/GL3Plus/src/OgreGL3PlusRenderSystem.cpp`): the debug groups of OpenGL belong to a context. A render target opens
+    its group before its own context is current, so upstream leaves the group open in the context of the window before and closes
+    one that the new context does not have (`GL_STACK_UNDERFLOW`). The open groups move along with a change of the context.
+    Markers: `/// DV edit: the names of the open debug groups`, `// DV edit: debug groups belong to a context`,
+    `// DV edit: see _switchContext`
+
+43. **Programs deleted while another window is current** (`RenderSystems/GL3Plus`: `OgreGL3PlusRenderSystem.h` / `.cpp`,
+    `OgreGL3PlusStateCacheManager.h` / `.cpp`, `src/GLSL/src/OgreGLSLShader.cpp`, `src/GLSL/src/OgreGLSLMonolithicProgram.cpp`):
+    with a driver that has shaders per context (the software rasteriser), Mesa frees the shaders that a context has of a program
+    deleted in another context at the next flush of the context and unbinds its shaders for it, but its cache takes the shader
+    that was drawn with last for bound. The next draw with that shader has none and crashes (seen with Mesa 22.3 and 23.2, not
+    with 26.2). Every context is told of deletions elsewhere; when it is current again it flushes and draws a discarded point
+    with another program first. Only with Mesa. Test: `tests/AssetWorkbenchStageConformance_TestApp`
+    (`TestAssetWorkbenchCrossTarget.cpp`) with such a Mesa.
+    Markers: `/// DV edit: a program was deleted while another context was current`, `// DV edit: added, see the header`,
+    `// DV edit: see GL3PlusRenderSystem::_rebindDriverShaders`
+
+44. **The ambient light in linear programs** (`OgreMain/src/OgreGpuProgramParams.cpp`): programs with linear colours decode the colours
+    of the pass, and upstream decodes the ambient light of the scene with them, while the colours of the lights are taken as they are.
+    An ambient light of 0.5 then gives less than half of the light of a directional light of 0.5. The ambient light is linear as the
+    other lights are, and only the colours of the pass are decoded.
+    Test: `tests/AssetWorkbenchStageConformance_TestApp` (`TestAssetWorkbenchRenderComparison.cpp`).
+    Marker: `// DV edit: the ambient light is linear as the other lights are`
+
+45. **Values of any type across plugins** (`OgreMain/include/OgreAny.h`, `PlugIns/Assimp/src/AssimpLoader.cpp`): `any_cast()` compares the names of the types.
+    Upstream uses `type_info::operator==`, which clang 14 reduces to a comparison of the addresses in C++23 (`if consteval` in the
+    standard library), and a plugin that is loaded with symbols of its own has `type_info` objects of its own: every value that
+    crosses into a codec or loader plugin then throws `std::bad_cast`.
+    Tests: `tests/OgreTools_TestApp` (`TestAssimpCodec.cpp`), `tests/assetcookerOGRE_TestApp`.
+    Marker: `// DV edit: types are compared by name`
+
+46. **The platform of the EGL display** (`RenderSystems/GLSupport/include/EGL/OgreEGLSupport.h`,
+    `RenderSystems/GLSupport/src/EGL/OgreEGLSupport.cpp`, `RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLSupport.cpp`,
+    `RenderSystems/GLSupport/src/EGL/Wayland/OgreWaylandEGLSupport.cpp`): upstream passes the connection to `eglGetDisplay()`, which
+    takes it for one of the platform that the environment variable `EGL_PLATFORM` names. Desktops of Wayland can set it to `wayland`:
+    the driver then uses an X11 connection as one of Wayland and crashes. `eglGetPlatformDisplay()` is told the platform.
+    Markers: `// DV edit: the platform that mNativeDisplay is of`, `// DV edit: eglGetDisplay() takes the native display`,
+    `// DV edit: EGL_PLATFORM_X11_KHR`, `// DV edit: EGL_PLATFORM_WAYLAND_KHR`
+
+Tests: `tests/pluginglueOGRE_TestApp` (`TestHardwareSkinning.cpp`, `TestTextureSampling.cpp`) and
+`tests/assetcookerOGRE_TestApp` (`TestCookedRendering.cpp`; with `GUCEF_TEST_OGRE_GLES2=1` and the plugin `OgreRenderSystem_GLES2`
+beside the others it draws with OpenGL ES, without a display as well).

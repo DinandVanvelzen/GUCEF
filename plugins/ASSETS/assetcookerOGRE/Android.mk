@@ -24,52 +24,22 @@ LOCAL_MODULE_FILENAME := libassetcookerOGRE
 LOCAL_SRC_FILES := \
   src/assetcookerOGRE.cpp \
   src/assetcookerOGRE_CAssetCook.cpp \
-  src/assetcookerOGRE_CAudioCook.cpp \
-  src/assetcookerOGRE_CBakedLightingCook.cpp \
-  src/assetcookerOGRE_CBehaveCook.cpp \
-  src/assetcookerOGRE_CBoneSubsetSplitter.cpp \
   src/assetcookerOGRE_CBufferDataStream.cpp \
-  src/assetcookerOGRE_CClothCook.cpp \
-  src/assetcookerOGRE_CCollisionWriter.cpp \
-  src/assetcookerOGRE_CCookedAssetNames.cpp \
-  src/assetcookerOGRE_CDataObjectCook.cpp \
-  src/assetcookerOGRE_CDataObjectCookContext.cpp \
-  src/assetcookerOGRE_CDataObjectCookStepRegistry.cpp \
   src/assetcookerOGRE_CDotSceneWriter.cpp \
-  src/assetcookerOGRE_CFoliageCook.cpp \
-  src/assetcookerOGRE_CHairCook.cpp \
-  src/assetcookerOGRE_CIDataObjectCookStep.cpp \
-  src/assetcookerOGRE_CImpostorBaker.cpp \
   src/assetcookerOGRE_CImpostorCook.cpp \
-  src/assetcookerOGRE_CInputCook.cpp \
   src/assetcookerOGRE_CInstanceExpansionCook.cpp \
-  src/assetcookerOGRE_CLightProfileCook.cpp \
   src/assetcookerOGRE_CLodCooker.cpp \
-  src/assetcookerOGRE_CLodSettingsFacts.cpp \
-  src/assetcookerOGRE_CMaterialGraphCook.cpp \
-  src/assetcookerOGRE_CMaterialNameRegistry.cpp \
+  src/assetcookerOGRE_CMaterialGraphChecker.cpp \
   src/assetcookerOGRE_CMaterialScriptWriter.cpp \
   src/assetcookerOGRE_CMeshCooker.cpp \
   src/assetcookerOGRE_CMeshDeviation.cpp \
-  src/assetcookerOGRE_CMeshLodDocument.cpp \
-  src/assetcookerOGRE_CNodeAnimationSampler.cpp \
   src/assetcookerOGRE_COgreCookEnvironment.cpp \
   src/assetcookerOGRE_COgreCooker.cpp \
-  src/assetcookerOGRE_COutputNames.cpp \
-  src/assetcookerOGRE_CParticleScriptWriter.cpp \
-  src/assetcookerOGRE_CPhysicalMaterialCook.cpp \
-  src/assetcookerOGRE_CReflectionCubeCook.cpp \
-  src/assetcookerOGRE_CRigLogicCook.cpp \
   src/assetcookerOGRE_CRuntimeVirtualTextureCook.cpp \
-  src/assetcookerOGRE_CSceneLookCook.cpp \
-  src/assetcookerOGRE_CSceneMath.cpp \
-  src/assetcookerOGRE_CSceneNodeFinder.cpp \
-  src/assetcookerOGRE_CSequenceCook.cpp \
   src/assetcookerOGRE_CSkeletonCooker.cpp \
+  src/assetcookerOGRE_CStaticInstanceCollector.cpp \
   src/assetcookerOGRE_CTerrainCooker.cpp \
-  src/assetcookerOGRE_CTextureCooker.cpp \
-  src/assetcookerOGRE_CWeightChannelSampler.cpp \
-  src/assetcookerOGRE_CWindSourceCook.cpp
+  src/assetcookerOGRE_CVertexPacker.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -103,7 +73,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../tools/AssetConverterLib/include \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRE/include \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRECOMMON \
-  $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRECOMMON/include
+  $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRECOMMON/include \
+  $(MY_MODULE_PATH)/../assetcookerOGRECOMMON/include
 
 LOCAL_CFLAGS := -DGUCEF_ASSETCOOKER_OGRE_BUILD_MODULE -DMODULE_CONSENSUS_NAME=assetcookerOGRE -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=assetcookerOGRE -DMODULE_SEMVER=0_1_0_0
 
@@ -125,6 +96,10 @@ LOCAL_SHARED_LIBRARIES := \
   gucefSFX \
   gucefVFS \
   pluginglueOGRE
+
+
+LOCAL_STATIC_LIBRARIES := \
+  assetcookerOGRECOMMON
 
 include $(BUILD_SHARED_LIBRARY)
 

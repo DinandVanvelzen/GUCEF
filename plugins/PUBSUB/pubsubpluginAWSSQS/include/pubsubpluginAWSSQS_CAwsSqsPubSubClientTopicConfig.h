@@ -51,7 +51,7 @@ namespace AWSSQS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CAwsSqsPubSubClient;
+class PUBSUBPLUGIN_AWSSQS_PLUGIN_PRIVATE_CPP CAwsSqsPubSubClient;
 
 /**
  *  Standard pub-sub client config with some custom specifcs added for this

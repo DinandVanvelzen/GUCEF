@@ -4,7 +4,7 @@
             <License>Apache 2.0</License>
             <SemVer>0.1.0.0</SemVer>
             <DescriptionHeadline>GUCEF plugin joining gucefANIMATION and Ogre-Next</DescriptionHeadline>
-            <DescriptionDetails>The glue of gucefANIMATION for Ogre-Next: Ogre skeleton files, read through the Ogre 1.x skeleton classes that Ogre-Next keeps, become skeleton definitions and clips. The codec is registered as "ogrenext-skeleton" with the extension "skeleton", beside the "ogre-skeleton" codec of the plugin of Ogre 1.x, so both plugins load in one process. The skeleton codec and the importers are the sources of animpluginOGRE, compiled into this module under the namespace of the Ogre-Next line.</DescriptionDetails>
+            <DescriptionDetails>The glue of gucefANIMATION for Ogre-Next: Ogre skeleton files, read through the Ogre 1.x skeleton classes that Ogre-Next keeps, become skeleton definitions and clips. The codec is registered as "ogrenext-skeleton" with the extension "skeleton", beside the "ogre-skeleton" codec of the plugin of Ogre 1.x, so both plugins load in one process. It also applies poses to items, gives the sockets of items to the effect player of pluginglueOGRENEXT, turns animation events into effects and plays the pose weight clips of cooked scenes. The skeleton codec, the importers and the bridge from events to effects are the sources of animpluginOGRE, compiled into this module under the namespace of the Ogre-Next line.</DescriptionDetails>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>
@@ -19,6 +19,8 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRENEXT" />
@@ -31,6 +33,8 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextMain" />

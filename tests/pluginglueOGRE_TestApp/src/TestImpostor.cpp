@@ -60,8 +60,8 @@
 #include "pluginglueOGRE_pluginAPI.h"
 #include "pluginglueOGRE_COgreRootSetup.h"
 #include "pluginglueOGRE_COgreGlobal.h"
-#include "pluginglueOGRE_CImpostorMath.h"
-#include "pluginglueOGRE_CImpostorDefinition.h"
+#include "gucefSFX_CImpostorMath.h"
+#include "gucefSFX_CImpostorDefinition.h"
 #include "pluginglueOGRE_CImpostorSubRenderState.h"
 
 #include "TestSupport.h"
@@ -93,9 +93,9 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CImpostorMath             TMath;
-typedef PLUGINGLUE::OGRE::CImpostorMath::TVector3   TVector3;
-typedef PLUGINGLUE::OGRE::CImpostorDefinition       TDefinition;
+typedef SFX::CImpostorMath             TMath;
+typedef SFX::CImpostorMath::TVector3   TVector3;
+typedef SFX::CImpostorDefinition       TDefinition;
 typedef PLUGINGLUE::OGRE::CImpostorSubRenderState   TState;
 
 const char* const OgrePluginGroup = "ogreimpostortests";
@@ -163,7 +163,7 @@ class CAtlas
     }
 
     /**
-     *  Bakes the box by casting a ray along -d through the centre of every texel of every frame (CImpostorMath frame
+     *  Bakes the box by casting a ray along -d through the centre of every texel of every frame (SFX::CImpostorMath frame
      *  space and atlas layout): the colour and the normal of the face it hits, coverage 1; coverage 0 where it misses
      */
     void Bake( TMath::TMapping mapping )
@@ -656,7 +656,7 @@ class CImpostorScene
 
     /**
      *  The CPU reference of a pixel: covered by the square (and not within 'edge' of its border), the blended colour and
-     *  coverage and the normal in the world (CImpostorMath::EvaluateRay on the synthetic atlas)
+     *  coverage and the normal in the world (SFX::CImpostorMath::EvaluateRay on the synthetic atlas)
      */
     bool Reference( CAtlas& atlas, UInt32 x, UInt32 y, bool& isNearEdge, Float32 rgba[ 4 ], Ogre::Vector3& worldNormal ) const
     {
@@ -813,7 +813,7 @@ TestImpostorDrawing( CAtlas& atlas )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Impostor: unlit, a turned, moved and scaled impostor seen between frames: every pixel vs CImpostorMath::EvaluateRay" )
+    GUCEF_TESTFW_TESTCASE( "Impostor: unlit, a turned, moved and scaled impostor seen between frames: every pixel vs SFX::CImpostorMath::EvaluateRay" )
         try
         {
             const Ogre::Quaternion turn( Ogre::Degree( 40 ), Ogre::Vector3::UNIT_Y );

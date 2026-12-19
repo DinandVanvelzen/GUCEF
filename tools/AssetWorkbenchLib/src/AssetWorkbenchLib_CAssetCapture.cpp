@@ -65,6 +65,11 @@
 #define ASSETWORKBENCHLIB_CSCENEVIEW_H
 #endif /* ASSETWORKBENCHLIB_CSCENEVIEW_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#include "AssetWorkbenchLib_CSourceModelReader.h"
+#define ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#endif /* ASSETWORKBENCHLIB_CSOURCEMODELREADER_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CSTAGECAPTUREEFFECTSSCOPE_H
 #include "AssetWorkbenchLib_CStageCaptureEffectsScope.h"
 #define ASSETWORKBENCHLIB_CSTAGECAPTUREEFFECTSSCOPE_H
@@ -216,7 +221,7 @@ CAssetCapture::SetPreferCookedFlag( const bool* preferCooked )
 CAssetCapture::~CAssetCapture()
 {GUCEF_TRACE;
 
-    Shutdown();
+    // the backend takes its features off the stage first, while the scene of the stage is there: the stage shuts down after that
     if ( GUCEF_NULL != m_stage )
     {
         m_backend.DestroyStage( m_stage );
@@ -500,7 +505,7 @@ CAssetCapture::ResolveModelSource( CAssetMounter& mounter, CIWorkbenchStageBacke
     const CORE::CString group = meshGroup;
     const CORE::CString relative = meshRelative;
     const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath ).Lowercase();
-    if ( preferCooked && !CCookedOutputResolver::IsCookedMainExtension( extension ) )
+    if ( preferCooked && !CCookedOutputResolver::IsCookedMainFile( vfsPath ) )
     {
         CCookedOutputResolver::SOptions options;
         if ( !cookTarget.IsNULLOrEmpty() )
@@ -522,6 +527,24 @@ CAssetCapture::ResolveModelSource( CAssetMounter& mounter, CIWorkbenchStageBacke
     if ( meshGroup == group && "mesh" == extension )
         backend.GetResourceLocations().LoadMaterialScriptsNear( meshGroup, meshRelative );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetCapture::LoadModelSource( CModelView& view, CIWorkbenchStageBackend& backend, const CORE::CString& vfsPath, const CORE::CString& meshGroup,
+                                const CORE::CString& meshRelative, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !CSourceModelReader::IsNeeded( backend, meshRelative ) )
+    {
+        if ( view.LoadMesh( meshGroup, meshRelative ) )
+            return true;
+        problem = "the model cannot be loaded";
+        return false;
+    }
+    ASSETCONVERTER::CAssetScene scene;
+    return CSourceModelReader::Read( vfsPath, backend.GetCookTarget(), GUCEF_NULL, scene, problem ) && view.LoadBuilt( scene, meshRelative, problem );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -558,8 +581,12 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
             CORE::CString meshGroup, meshRelative;
             if ( !ResolveModelSource( mounter, m_backend, vfsPath, m_backend.GetCookTarget(), GUCEF_NULL == m_preferCooked || *m_preferCooked, meshGroup, meshRelative ) )
                 return false;
-            if ( !model.LoadMesh( meshGroup, meshRelative ) )
+            CORE::CString problem;
+            if ( !LoadModelSource( model, m_backend, vfsPath, meshGroup, meshRelative, problem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetCapture: " << vfsPath << " cannot be shown: " << problem );
                 return false;
+            }
             if ( GUCEF_NULL != m_sheetInfo && model.IsLoaded() )
             {
                 m_sheetInfo->statistics = model.GetStatistics();

@@ -25,20 +25,25 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#include "pluginglueOGRE_CInstanceBatchFile.h"
-#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
+#ifndef GUCEF_SFX_CINSTANCEBATCHFILE_H
+#include "gucefSFX_CInstanceBatchFile.h"
+#define GUCEF_SFX_CINSTANCEBATCHFILE_H
+#endif /* GUCEF_SFX_CINSTANCEBATCHFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINHEIGHTSAMPLER_H
 #include "pluginglueOGRE_CTerrainHeightSampler.h"
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINHEIGHTSAMPLER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINHEIGHTSAMPLER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#include "pluginglueOGRE_macros.h"
+#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
 namespace GUCEF {
 namespace PLUGINGLUE {
@@ -74,7 +79,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassCellJob
     CORE::CString seedTerrain;                      /**< the terrain name of CGrassScatter::CellSeed() */
     CORE::CString seedGrassType;                    /**< the grass type name of CGrassScatter::CellSeed() */
     UInt32 varietyIndex;
-    CFoliageDefinition::SType variety;
+    SFX::CFoliageDefinition::SType variety;
     Int32 cellX;
     Int32 cellZ;
     Float32 cellSize;
@@ -94,7 +99,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassCellJob
     UInt32 maxInstances;                            /**< the most instances the cell keeps; 0: no limit */
 
     // the output
-    CInstanceBatchFile::SBatch batch;               /**< the instances; the owner sets its name, mesh and range */
+    SFX::CInstanceBatchFile::SBatch batch;               /**< the instances; the owner sets its name, mesh and range */
     UInt32 instanceCount;
     bool isDone;                                    /**< set at the end of Run() */
 

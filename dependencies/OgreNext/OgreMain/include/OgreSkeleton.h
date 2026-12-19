@@ -60,6 +60,11 @@ namespace Ogre
 
 #define OGRE_MAX_NUM_BONES 256
 
+// DV edit: the limit of the bones of a skeleton. The 256 above is what the blend indices of one submesh can address: it
+// indexes the bones it uses through its blend index to bone index map. A skeleton can have more bones than that, a mesh
+// with such a rig splits its submeshes by bone subsets
+#define OGRE_MAX_SKELETON_BONES 1024
+
         struct LinkedSkeletonAnimationSource;
 
         /** A collection of OldBone objects used to animate a skinned mesh.

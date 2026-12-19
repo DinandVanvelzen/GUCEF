@@ -41,6 +41,16 @@ void SGX_FetchNormal(in sampler2D s,
 }
 
 //-----------------------------------------------------------------------------
+// DV edit: a texture that holds x and y only (BC5), z is computed from them
+void SGX_FetchNormalXY(in sampler2D s,
+				   in vec2 uv,
+				   out vec3 vOut)
+{
+	vec2 xy = 2.0 * texture2D(s, uv).xy - 1.0;
+	vOut = vec3(xy, sqrt(clamp(1.0 - dot(xy, xy), 0.0, 1.0)));
+}
+
+//-----------------------------------------------------------------------------
 void SGX_CalculateTBN(in vec3 vNormal,
 					  in vec4 vTangent,
 					  out mat3 TBN)

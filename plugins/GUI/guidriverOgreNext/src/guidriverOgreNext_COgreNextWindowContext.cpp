@@ -842,6 +842,30 @@ COgreNextWindowContext::RemoveFrameWorkspace( Ogre::CompositorWorkspace* workspa
 
 /*-------------------------------------------------------------------------*/
 
+COgreNextWindowContext*
+COgreNextWindowContext::GetWindowInFrame( void )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<g_windowContexts.size(); ++i )
+    {
+        if ( g_windowContexts[ i ]->m_inFrame )
+            return g_windowContexts[ i ];
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWindowContext::RemoveFrameWorkspaceFromAllWindows( Ogre::CompositorWorkspace* workspace )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<g_windowContexts.size(); ++i )
+        g_windowContexts[ i ]->RemoveFrameWorkspace( workspace );
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 COgreNextWindowContext::GetFrameWorkspaceCount( void ) const
 {GUCEF_TRACE;

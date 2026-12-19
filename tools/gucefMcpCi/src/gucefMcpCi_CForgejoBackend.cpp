@@ -861,15 +861,6 @@ CForgejoBackend::LoadRun( const CCiDefinition& ci, const CORE::CString& runId, C
     status.state = MapState( run.GetAttributeValue( "status" ).AsString() );
     status.commit = run.GetAttributeValue( "commit_sha" ).AsString();
     status.title = run.GetAttributeValue( "title" ).AsString();
-    Int64 start = 0;
-    Int64 stop = 0;
-    if ( TimeAttribute( run, "started", start ) || TimeAttribute( run, "created", start ) )
-    {
-        if ( !TimeAttribute( run, "stopped", stop ) || stop < start || !CCiRunStatus::IsFinal( status.state ) )
-            stop = CCiUtils::NowUnixEpochSeconds();
-        status.elapsedSecs = stop > start ? (UInt64) ( stop - start ) : 0;
-    }
-
     const Int64 runNumber = run.GetAttributeValue( "index_in_repo" ).AsInt64( 0 );
     status.jobs.clear();
     if ( runNumber > 0 )
@@ -889,6 +880,19 @@ CForgejoBackend::LoadRun( const CCiDefinition& ci, const CORE::CString& runId, C
         }
         status.state = allFinal ? ( anyFailed ? CCiRunStatus::STATE_FAILED : CCiRunStatus::STATE_SUCCEEDED ) : CCiRunStatus::STATE_RUNNING;
     }
+    // the CI gives a run as failed from its first failed job on, while its other jobs go on: it is finished when they are
+    if ( CCiRunStatus::STATE_FAILED == status.state && status.CountJobs( CCiRunStatus::STATE_RUNNING ) + status.CountJobs( CCiRunStatus::STATE_QUEUED ) > 0 )
+        status.state = CCiRunStatus::STATE_RUNNING;
+
+    Int64 start = 0;
+    Int64 stop = 0;
+    if ( TimeAttribute( run, "started", start ) || TimeAttribute( run, "created", start ) )
+    {
+        if ( !TimeAttribute( run, "stopped", stop ) || stop < start || !CCiRunStatus::IsFinal( status.state ) )
+            stop = CCiUtils::NowUnixEpochSeconds();
+        status.elapsedSecs = stop > start ? (UInt64) ( stop - start ) : 0;
+    }
+
     return true;
 }
 

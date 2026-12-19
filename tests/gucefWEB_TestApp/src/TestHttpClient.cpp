@@ -169,6 +169,12 @@ using namespace GUCEF;
 // the scripted servers listen on a port the system picks, see PerformHttpClientTests(); nothing listens on the
 // third, which is free when the tests start
 static UInt16 g_scriptedServerPort = 0;
+/** Another host than 127.0.0.1 that reaches the same server: the loopback interface of macOS has no other address than that one */
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+static const char* const g_otherHostName = "localhost";
+#else
+static const char* const g_otherHostName = "127.0.0.2";
+#endif
 static UInt16 g_otherOriginPort = 0;
 static UInt16 g_nothingListensPort = 0;
 
@@ -543,7 +549,7 @@ class CScriptedHttpServer : public CORE::CObserver
             p.push_back( Response( 307, "Location: http://127.0.0.1:" + CORE::ToString( g_otherOriginPort ) + "/headers\r\n", "" ) );
         else
         if ( path == "/to-other-host" )
-            p.push_back( Response( 302, "Location: http://127.0.0.2:" + CORE::ToString( g_scriptedServerPort ) + "/headers\r\n", "" ) );
+            p.push_back( Response( 302, "Location: http://" + CORE::CString( g_otherHostName ) + ":" + CORE::ToString( g_scriptedServerPort ) + "/headers\r\n", "" ) );
         else
         if ( path == "/to-other-origin-and-back" )
             p.push_back( Response( 302, "Location: http://127.0.0.1:" + CORE::ToString( g_otherOriginPort ) + "/back\r\n", "" ) );
@@ -958,7 +964,7 @@ PerformRedirectCredentialTests( WEB::CHTTPClient& client         ,
             ASSERT_TRUE( client.Execute( MakeRequest( "/setcookie" ), response ) );
             ASSERT_TRUE( 2 == jar->GetCookieCount() );
 
-            // 127.0.0.2 is another host, nothing which belongs to 127.0.0.1 may arrive there
+            // the other host: nothing which belongs to 127.0.0.1 may arrive there
             WEB::CHttpRequestData request = MakeRequest( "/to-other-host" );
             request.otherHeaders[ "Cookie" ] = "own=SECRET-COOKIE";
             ASSERT_TRUE( client.Execute( request, client.GetDefaultOptions(), response, &info ) );
@@ -2755,6 +2761,12 @@ PerformHttpClientTests( void )
 
     // The curl backend comes from a plugin, when it is available the same tests run with it
     client.SetPreferredBackends( WEB::CHttpClientBackendSelection::GetDefaultPreferredBackends() );
+    // The curl of macOS is built without a TLS library
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    const bool curlHasTls = false;
+    #else
+    const bool curlHasTls = true;
+    #endif
     bool curlPluginLoaded = LoadHttpClientPlugin( "httpclientpluginCURL" ) && WEB::CWebGlobal::Instance()->GetHttpClientBackendFactory().IsConstructible( "curl" );
 
     GUCEF_TESTFW_TESTCASE( "Test: The curl backend plugin provides https and is preferred by default" )
@@ -2762,10 +2774,13 @@ PerformHttpClientTests( void )
         {
             ASSERT_TRUE( curlPluginLoaded );
             ASSERT_TRUE( client.GetBackendNameForScheme( "http" ) == "curl" );
-            ASSERT_TRUE( client.GetBackendNameForScheme( "https" ) == "curl" );
-            ASSERT_TRUE( WEB::CHTTPClient::IsSchemeSupported( "https" ) );
-            ASSERT_TRUE( WEB::CHTTPClient::IsSchemeSupported( "HTTPS" ) );
-            ASSERT_TRUE( WEB::CHTTPClient::DescribeAvailableBackends().HasSubstr( "curl (https)", true ) >= 0 );
+            ASSERT_TRUE( curlHasTls == ( client.GetBackendNameForScheme( "https" ) == "curl" ) );
+            if ( curlHasTls )
+            {
+                ASSERT_TRUE( WEB::CHTTPClient::IsSchemeSupported( "https" ) );
+                ASSERT_TRUE( WEB::CHTTPClient::IsSchemeSupported( "HTTPS" ) );
+            }
+            ASSERT_TRUE( curlHasTls == ( WEB::CHTTPClient::DescribeAvailableBackends().HasSubstr( "curl (https)", true ) >= 0 ) );
             ASSERT_TRUE( WEB::CHTTPClient::DescribeAvailableBackends().HasSubstr( "native", true ) >= 0 );
         }
         catch ( ... )
@@ -2778,7 +2793,8 @@ PerformHttpClientTests( void )
     {
         PerformBackendTests( client, "curl", server, otherOrigin );
 
-        PerformLocalHttpsTests( client, "curl" );
+        if ( curlHasTls )
+            PerformLocalHttpsTests( client, "curl" );
 
         // The backend object of the plugin has to be gone before its code is unloaded
         CORE::CString::StringVector nativeOnly;

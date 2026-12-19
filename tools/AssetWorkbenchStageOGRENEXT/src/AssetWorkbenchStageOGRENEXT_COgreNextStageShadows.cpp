@@ -30,6 +30,8 @@
 #include <OgreRenderSystem.h>
 #include <Compositor/OgreCompositorManager2.h>
 #include <Compositor/OgreCompositorShadowNode.h>
+#include <Compositor/OgreCompositorShadowNodeDef.h>
+#include <OgrePixelFormatGpuUtils.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -71,6 +73,18 @@ NextShadowNodeSerial( void )
     return ++serial;
 }
 
+/* the settings of the shadow maps of every stage; the serial tells the definitions that were made with others */
+Ogre::PixelFormatGpu g_format = Ogre::PFG_D32_FLOAT;
+Float32 g_constantBias = -1.0f;
+Float32 g_slopeScaleBias = -4.0f;
+UInt32 g_settingsSerial = 1;
+
+/* what the default bias stands for: the scale of the constant bias and the normal offset that OgreNext starts a shadow map with */
+const Float32 DefaultConstantBias = -1.0f;
+const Float32 DefaultSlopeScaleBias = -4.0f;
+const Float32 DefaultConstantBiasScale = 1.0f;
+const Float32 DefaultNormalOffsetBias = 168.0f;
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -84,6 +98,7 @@ COgreNextStageShadows::COgreNextStageShadows( void )
     , m_directionalCount( 0 )
     , m_spotCount( 0 )
     , m_mapSize( 0 )
+    , m_settingsSerial( 0 )
 {GUCEF_TRACE;
 
 }
@@ -171,6 +186,41 @@ COgreNextStageShadows::GetLayout( const CStageLightRig& rig, bool allowed, UInt3
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreNextStageShadows::SetTextureFormat( EStageShadowTextureFormat format )
+{GUCEF_TRACE;
+
+    const Ogre::PixelFormatGpu depthFormat = STAGESHADOWFORMAT_DEPTH32F == format || STAGESHADOWFORMAT_FLOAT32_R == format ? Ogre::PFG_D32_FLOAT : Ogre::PFG_D16_UNORM;
+    if ( depthFormat == g_format )
+        return;
+    g_format = depthFormat;
+    ++g_settingsSerial;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreNextStageShadows::GetDepthBits( void )
+{GUCEF_TRACE;
+
+    return Ogre::PFG_D16_UNORM == g_format ? 16 : 32;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageShadows::SetDepthBias( Float32 constantBias, Float32 slopeScaleBias )
+{GUCEF_TRACE;
+
+    if ( constantBias == g_constantBias && slopeScaleBias == g_slopeScaleBias )
+        return;
+    g_constantBias = constantBias;
+    g_slopeScaleBias = slopeScaleBias;
+    ++g_settingsSerial;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreNextStageShadows::NeedsUpdate( const CStageLightRig& rig, bool allowed ) const
 {GUCEF_TRACE;
@@ -179,7 +229,7 @@ COgreNextStageShadows::NeedsUpdate( const CStageLightRig& rig, bool allowed ) co
     UInt32 spotCount = 0;
     UInt32 mapSize = 0;
     GetLayout( rig, allowed, directionalCount, spotCount, mapSize );
-    return directionalCount != m_directionalCount || spotCount != m_spotCount || mapSize != m_mapSize;
+    return directionalCount != m_directionalCount || spotCount != m_spotCount || mapSize != m_mapSize || ( mapSize > 0 && m_settingsSerial != g_settingsSerial );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -220,6 +270,10 @@ COgreNextStageShadows::Update( const CStageLightRig& rig, bool allowed )
         const CORE::CString nodeName = "AssetWorkbench/StageShadows/" + CORE::ToString( NextShadowNodeSerial() );
         Ogre::ShadowNodeHelper::createShadowNodeWithSettings( root->getCompositorManager2(), root->getRenderSystem()->getCapabilities(), nodeName.STL_String(), params, false );
         m_nodeName = nodeName;
+        // a new definition cannot be looked up before it is validated
+        root->getCompositorManager2()->validateAllNodes();
+        ApplySettings( *root->getCompositorManager2()->getShadowNodeDefinitionNonConst( nodeName.STL_String() ) );
+        m_settingsSerial = g_settingsSerial;
         m_directionalCount = directionalCount;
         m_spotCount = spotCount;
         m_mapSize = mapSize;
@@ -228,6 +282,29 @@ COgreNextStageShadows::Update( const CStageLightRig& rig, bool allowed )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageShadows: The shadow node of the rig " << rig.name << " cannot be made, the stage draws without shadows: " << e.getFullDescription() );
         Release();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageShadows::ApplySettings( Ogre::CompositorShadowNodeDef& definition )
+{GUCEF_TRACE;
+
+    Ogre::TextureDefinitionBase::TextureDefinitionVec& textures = definition.getLocalTextureDefinitionsNonConst();
+    for ( size_t i=0; i<textures.size(); ++i )
+    {
+        if ( !Ogre::PixelFormatGpuUtils::isDepth( textures[ i ].format ) )
+            continue;
+        textures[ i ].format = g_format;
+        textures[ i ].depthBufferFormat = g_format;
+    }
+    for ( size_t i=0; i<definition.getNumShadowTextureDefinitions(); ++i )
+    {
+        Ogre::ShadowTextureDefinition* texture = definition.getShadowTextureDefinitionNonConst( i );
+        // OgreNext pushes the casters away from the light itself: the size of the bias counts, not its sign
+        texture->constantBiasScale = DefaultConstantBiasScale * fabsf( g_constantBias / DefaultConstantBias );
+        texture->normalOffsetBias = DefaultNormalOffsetBias * fabsf( g_slopeScaleBias / DefaultSlopeScaleBias );
     }
 }
 

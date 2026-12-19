@@ -32,10 +32,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#include "animpluginOGRE_macros.h"
-#define GUCEF_ANIMPLUGIN_OGRE_MACROS_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_MACROS_H ? */
+#ifndef GUCEF_ANIMPLUGIN_OGRE_OGRELINE_H
+#include "animpluginOGRE_ogreline.h"
+#define GUCEF_ANIMPLUGIN_OGRE_OGRELINE_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -45,7 +45,7 @@
 
 namespace GUCEF {
 namespace ANIMATION { class CAnimationEventBuffer; class CAnimationClip; }
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,7 +71,7 @@ namespace ANIMPLUGINOGRE {
  *  bridge's effects and replays the clip's "fx.play" and "fx.stop" events before the time in order, with ages and
  *  seeds from the clip and event index, so a scrub shows what continuous play shows (world-space history excepted).
  */
-class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP CAnimationEffectBridge
+class GUCEF_ANIMPLUGINOGRE_LINE_EXPORT_CPP CAnimationEffectBridge
 {
     public:
 
@@ -81,11 +81,11 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP CAnimationEffectBridge
     CAnimationEffectBridge( void );
     ~CAnimationEffectBridge();
 
-    void SetPlayer( PLUGINGLUE::OGRE::CEffectPlayer* player );
-    PLUGINGLUE::OGRE::CEffectPlayer* GetPlayer( void ) const;
+    void SetPlayer( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer* player );
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer* GetPlayer( void ) const;
 
-    void SetTarget( PLUGINGLUE::OGRE::TEffectTargetId target );
-    PLUGINGLUE::OGRE::TEffectTargetId GetTarget( void ) const;
+    void SetTarget( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId target );
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId GetTarget( void ) const;
 
     /** Records with a lower weight start nothing; default 0.5 */
     void SetMinimumWeight( Float32 weight );
@@ -117,16 +117,16 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP CAnimationEffectBridge
     CAnimationEffectBridge( const CAnimationEffectBridge& src );              /**< not implemented */
     CAnimationEffectBridge& operator=( const CAnimationEffectBridge& src );   /**< not implemented */
 
-    PLUGINGLUE::OGRE::TEffectHandle PlayFromPayload( const CORE::CString& payload, Int32 source, Int32 slot, Float32 startAge, UInt32 seed );
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectHandle PlayFromPayload( const CORE::CString& payload, Int32 source, Int32 slot, Float32 startAge, UInt32 seed );
     void StopSlot( Int32 source, Int32 slot, bool immediate );
     void Prune( void );
 
     typedef std::pair< Int32, Int32 > TSlotKey;                                     /**< source, slot */
-    typedef GUCEF::map< TSlotKey, PLUGINGLUE::OGRE::TEffectHandle > TSlotMap;
-    typedef GUCEF::vector< PLUGINGLUE::OGRE::TEffectHandle > THandleVector;
+    typedef GUCEF::map< TSlotKey, PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectHandle > TSlotMap;
+    typedef GUCEF::vector< PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectHandle > THandleVector;
 
-    PLUGINGLUE::OGRE::CEffectPlayer* m_player;
-    PLUGINGLUE::OGRE::TEffectTargetId m_target;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer* m_player;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId m_target;
     Float32 m_minimumWeight;
     TSlotMap m_slots;
     THandleVector m_started;                    /**< pruned of ended effects on every Consume() and SeekTo() */
@@ -138,7 +138,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP CAnimationEffectBridge
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

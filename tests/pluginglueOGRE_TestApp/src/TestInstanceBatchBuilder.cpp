@@ -137,7 +137,7 @@ using PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive;
 namespace {
 
 typedef PLUGINGLUE::OGRE::CInstanceCellPartition    TPartition;
-typedef PLUGINGLUE::OGRE::CInstanceBatchFile        TBatchFile;
+typedef SFX::CInstanceBatchFile        TBatchFile;
 typedef PLUGINGLUE::OGRE::CInstanceBatchBuilder     TBuilder;
 typedef PLUGINGLUE::OGRE::CInstancedCellRenderable  TCellObject;
 typedef PLUGINGLUE::OGRE::CTransformSubRenderState  TTransform;
@@ -1169,6 +1169,63 @@ TestPerInstanceLod( void )
 /*-------------------------------------------------------------------------*/
 
 void
+TestManualLevel( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Manual level of detail: a cell draws the level before a level that is another mesh, also where the other mesh would be drawn; with entities allowed the instances become entities, which have it" )
+        try
+        {
+            CTestScene scene( "pluginglueOGRE_TestApp/InstanceManualLod", 320, 240 );
+            Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( QuadMesh, TestGroup )->clone( LodQuadMesh, TestGroup );
+            mesh->_setLodInfo( 2 );
+            Ogre::MeshLodUsage usage;
+            usage.userValue = 1.0e9f;
+            usage.manualName = QuadMesh;
+            mesh->_setLodUsage( 1, usage );
+            mesh->setLodStrategy( Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
+
+            TBatchFile::SBatch batch;
+            batch.name = "manual";
+            batch.mesh = LodQuadMesh;
+            AddInstance( batch, 1.5f, 0.0f, 0.0f );
+            AddInstance( batch, 5.0f, 0.0f, 0.0f );
+            for ( UInt32 run=0; run<2; ++run )
+            {
+                TBuilder builder;
+                builder.SetCellSize( 256.0f );
+                CORE::CString problem;
+                ASSERT_TRUE( builder.Build( *scene.sceneManager, *scene.batchNode, batch, TestGroup, problem, 1 == run ) );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "InstanceBatchBuilder tests: a mesh with a manual level: " << builder.GetObjectCount() << " object(s), " << builder.GetPlacedEntityCount() << " entities" );
+                ASSERT_TRUE( ( 0 == run ? 1 : 0 ) == builder.GetObjectCount() && ( 0 == run ? 0 : 2 ) == builder.GetPlacedEntityCount() );
+                scene.Draw();
+                ASSERT_TRUE( scene.SeesRed( 1.5f, 0.0f ) && scene.SeesRed( 5.0f, 0.0f ) && !scene.SeesRed( 3.25f, 0.0f ) );
+                if ( 0 == run )
+                {
+                    const PLUGINGLUE::OGRE::CInstanceCellPartition::TIndexVector* instances = GUCEF_NULL;
+                    TCellObject* object = builder.GetBuiltObject( 0, 0, instances );
+                    ASSERT_TRUE( GUCEF_NULL != object && 1 == object->GetLodCount() );
+                }
+                builder.Clear();
+                ASSERT_TRUE( 0 == builder.GetPlacedEntityCount() && 0 == scene.sceneManager->getMovableObjects( "Entity" ).size() );
+            }
+            mesh.reset();
+            Ogre::MeshManager::getSingleton().remove( LodQuadMesh, TestGroup );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "InstanceBatchBuilder tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 TestLodDither( void )
 {GUCEF_TRACE;
 
@@ -1277,6 +1334,7 @@ PerformInstanceBatchBuilderTests( void )
         TestTransformScriptAndPlainTransform();
         TestInstanceAttributes();
         TestPerInstanceLod();
+        TestManualLevel();
         TestLodDither();
     }
     TearDownOgre();

@@ -1,0 +1,245 @@
+//	The runtime virtual textures (COgreNextRuntimeVirtualTexture of pluginglueOGRENEXT): the output of the passes that draw them, and the
+//	sampling at the place of a pixel.
+//
+//		gucef_rvt					the passes with volumes: the number of the vectors of their data, 9 for each
+//		gucef_rvt_output			the passes that draw one: 1 base colour and coverage, 2 normal, roughness and metalness, 3 height and coverage
+//		gucef_rvt_output_first		the first vector of the volume that is drawn
+//		gucef_rvt0_surface, gucef_rvt0_height, gucef_rvt1_surface, gucef_rvt1_height	what the volumes have
+//		gucef_rvt_sample			the datablocks that sample one: its index + 1
+//		gucef_rvt_first				the first vector of that volume
+//		gucef_rvt_apply_colour, gucef_rvt_apply_normal, gucef_rvt_apply_pbr		what the texture does to the surface
+//
+//	The data of a volume: three rows from the world to metres in the box, the size of the box and the number of levels, the side of the first
+//	level, the size of a texel in a level, the band in which two levels are blended, and the first texel of each level, two levels per vector. A texel of a
+//	level is in its layer at its number modulo the resolution, so the sampler wraps.
+@property( gucef_rvt )
+	@piece( GucefRvt_passBuffer )
+		float4 gucefRvt[@value( gucef_rvt )];
+	@end
+@end
+
+@property( gucef_rvt && !gucef_rvt_output && !hlms_shadowcaster )
+	@piece( GucefRvt_ps_uniformDeclaration )
+		@foreach( 2, n )
+			@property( gucef_rvt@n_surface )
+				@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+					vulkan_layout( ogre_t@value(gucefRvtColour@n) ) uniform texture2DArray gucefRvtColour@n;
+					vulkan( layout( ogre_s@value(gucefRvtColour@n) ) uniform sampler gucefRvtColour@nSampler );
+					vulkan_layout( ogre_t@value(gucefRvtNormals@n) ) uniform texture2DArray gucefRvtNormals@n;
+					vulkan( layout( ogre_s@value(gucefRvtNormals@n) ) uniform sampler gucefRvtNormals@nSampler );
+				@end
+				@property( syntax == hlsl )
+					Texture2DArray gucefRvtColour@n			: register(t@value(gucefRvtColour@n));
+					SamplerState gucefRvtColour@nSampler	: register(s@value(gucefRvtColour@n));
+					Texture2DArray gucefRvtNormals@n		: register(t@value(gucefRvtNormals@n));
+					SamplerState gucefRvtNormals@nSampler	: register(s@value(gucefRvtNormals@n));
+				@end
+				@property( syntax == metal )
+					, texture2d_array<float> gucefRvtColour@n	[[texture(@value(gucefRvtColour@n))]]
+					, sampler gucefRvtColour@nSampler			[[sampler(@value(gucefRvtColour@n))]]
+					, texture2d_array<float> gucefRvtNormals@n	[[texture(@value(gucefRvtNormals@n))]]
+					, sampler gucefRvtNormals@nSampler			[[sampler(@value(gucefRvtNormals@n))]]
+				@end
+			@end
+			@property( gucef_rvt@n_height )
+				@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+					vulkan_layout( ogre_t@value(gucefRvtHeights@n) ) uniform texture2DArray gucefRvtHeights@n;
+					vulkan( layout( ogre_s@value(gucefRvtHeights@n) ) uniform sampler gucefRvtHeights@nSampler );
+				@end
+				@property( syntax == hlsl )
+					Texture2DArray gucefRvtHeights@n		: register(t@value(gucefRvtHeights@n));
+					SamplerState gucefRvtHeights@nSampler	: register(s@value(gucefRvtHeights@n));
+				@end
+				@property( syntax == metal )
+					, texture2d_array<float> gucefRvtHeights@n	[[texture(@value(gucefRvtHeights@n))]]
+					, sampler gucefRvtHeights@nSampler			[[sampler(@value(gucefRvtHeights@n))]]
+				@end
+			@end
+		@end
+	@end
+@end
+
+// the metalness of the surface and what a surface that is no metal reflects
+@property( gucef_graph_ps && gucef_shading_model != 5 )
+	@piece( GucefRvt_metalness )float( saturate( gucefSurfaceMetallic ) )@end
+	@piece( GucefRvt_dielectric )float( gucefSurfaceSpecular * 0.08 )@end
+@end
+@property( !gucef_graph_ps && metallic_workflow )
+	@piece( GucefRvt_metalness )float( metalness )@end
+	@piece( GucefRvt_dielectric )0.04@end
+@end
+@property( !( ( gucef_graph_ps && gucef_shading_model != 5 ) || ( !gucef_graph_ps && metallic_workflow ) ) )
+	@piece( GucefRvt_metalness )0.0@end
+@end
+
+@property( gucef_rvt_output && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+	@piece( GucefRvt_ps_posExecution )
+		@property( ( hlms_normal || hlms_qtangent ) && !gucef_rvt_sample && !hlms_alphablend )
+			{
+				@property( gucef_rvt_output == 1 )
+					// the parts of the diffuse and the specular light together are the base colour
+					float3 gucefRvtBase = float3( pixelData.diffuse.xyz ) * 3.14159265;
+					@property( ( ( gucef_graph_ps && gucef_shading_model != 5 ) || ( !gucef_graph_ps && metallic_workflow ) ) )
+						gucefRvtBase += max( float3( pixelData.F0 ) - @insertpiece( GucefRvt_dielectric ) * ( 1.0 - @insertpiece( GucefRvt_metalness ) ), float3( 0.0, 0.0, 0.0 ) );
+					@end
+					outPs_colour0 = midf4_c( gucefRvtBase, 1.0 );
+				@end
+				@property( gucef_rvt_output == 2 )
+					float3 gucefRvtNormalVs = float3( pixelData.normal );
+					float3 gucefRvtNormalWs = float3( dot( passBuf.gucefGraphInvView0.xyz, gucefRvtNormalVs ), dot( passBuf.gucefGraphInvView1.xyz, gucefRvtNormalVs ), dot( passBuf.gucefGraphInvView2.xyz, gucefRvtNormalVs ) );
+					outPs_colour0 = midf4_c( dot( passBuf.gucefRvt[@value( gucef_rvt_output_first )].xyz, gucefRvtNormalWs ) * 0.5 + 0.5,
+											 dot( passBuf.gucefRvt[@value( gucef_rvt_output_first ) + 2].xyz, gucefRvtNormalWs ) * 0.5 + 0.5,
+											 float( pixelData.perceptualRoughness ), @insertpiece( GucefRvt_metalness ) );
+				@end
+				@property( gucef_rvt_output == 3 )
+					float4 gucefRvtView = float4( inPs.pos.xyz, 1.0 );
+					float4 gucefRvtWorld = float4( dot( passBuf.gucefGraphInvView0, gucefRvtView ), dot( passBuf.gucefGraphInvView1, gucefRvtView ), dot( passBuf.gucefGraphInvView2, gucefRvtView ), 1.0 );
+					outPs_colour0 = midf4_c( dot( passBuf.gucefRvt[@value( gucef_rvt_output_first ) + 1], gucefRvtWorld ) / passBuf.gucefRvt[@value( gucef_rvt_output_first ) + 3].y, 1.0, 0.0, 0.0 );
+				@end
+			}
+		@else
+			discard;
+		@end
+	@end
+@end
+
+@property( gucef_rvt_sample == 1 )
+	@piece( GucefRvt_volume )0@end
+@end
+@property( gucef_rvt_sample == 2 )
+	@piece( GucefRvt_volume )1@end
+@end
+
+@property( gucef_rvt_sample && !hlms_shadowcaster && !hlms_prepass && ( hlms_normal || hlms_qtangent ) )
+	@piece( GucefRvt_ps_posSampleNormal )
+		float4 gucefRvtBaseColour = float4( 0.0, 0.0, 0.0, 0.0 );
+		float3 gucefRvtNormal = float3( 0.0, 1.0, 0.0 );
+		float2 gucefRvtRoughnessMetallic = float2( 1.0, 0.0 );
+		float2 gucefRvtHeight = float2( 0.0, 0.0 );
+		@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_surface ) || ( gucef_rvt_sample == 2 && gucef_rvt1_surface ) ) || ( ( gucef_rvt_sample == 1 && gucef_rvt0_height ) || ( gucef_rvt_sample == 2 && gucef_rvt1_height ) ) )
+		{
+			#define GUCEF_RVT( i ) passBuf.gucefRvt[@value( gucef_rvt_first ) + ( i )]
+			float4 gucefRvtView = float4( inPs.pos.xyz, 1.0 );
+			float4 gucefRvtWorld = float4( dot( passBuf.gucefGraphInvView0, gucefRvtView ), dot( passBuf.gucefGraphInvView1, gucefRvtView ), dot( passBuf.gucefGraphInvView2, gucefRvtView ), 1.0 );
+			float2 gucefRvtPlace = float2( dot( GUCEF_RVT( 0 ), gucefRvtWorld ), dot( GUCEF_RVT( 2 ), gucefRvtWorld ) );
+			float4 gucefRvtBox = GUCEF_RVT( 3 );
+			float4 gucefRvtInfo = GUCEF_RVT( 4 );
+			float gucefRvtBlend = 0.0;
+			// xy the coordinates in the layer z, for the level and the next one
+			float3 gucefRvtUv = float3( 0.0, 0.0, -1.0 );
+			float3 gucefRvtNextUv = float3( 0.0, 0.0, -1.0 );
+			if( gucefRvtPlace.x >= 0.0 && gucefRvtPlace.y >= 0.0 && gucefRvtPlace.x <= gucefRvtBox.x && gucefRvtPlace.y <= gucefRvtBox.z )
+			{
+				float2 gucefRvtScaled = gucefRvtPlace / gucefRvtInfo.x;
+				int gucefRvtLevels = int( gucefRvtBox.w );
+				for( int l=0; l<gucefRvtLevels && gucefRvtNextUv.z < 0.0; ++l )
+				{
+					float4 origins = GUCEF_RVT( 5 + ( l >> 1 ) );
+					float2 origin = ( ( l & 1 ) == 0 ? origins.xy : origins.zw ) * gucefRvtInfo.y;
+					float2 place = gucefRvtScaled - origin;
+					float2 away = abs( place - 0.5 ) * 2.0;
+					float edge = max( away.x, away.y );
+					bool isLast = l + 1 == gucefRvtLevels;
+					if( gucefRvtUv.z >= 0.0 || edge <= ( isLast ? 1.0 : 1.0 - 2.0 * gucefRvtInfo.y ) )
+					{
+						// half a texel inside, for the texels beyond the border are those of the other side
+						float3 uv = float3( clamp( place, 0.5 * gucefRvtInfo.y, 1.0 - 0.5 * gucefRvtInfo.y ) + fract( origin ), float( l ) );
+						if( gucefRvtUv.z < 0.0 )
+						{
+							gucefRvtUv = uv;
+							gucefRvtBlend = isLast ? 0.0 : saturate( ( edge - ( 1.0 - 2.0 * gucefRvtInfo.y - gucefRvtInfo.z ) ) / gucefRvtInfo.z );
+							if( gucefRvtBlend <= 0.0 )
+								gucefRvtNextUv = uv;
+						}
+						else
+						{
+							gucefRvtNextUv = uv;
+							gucefRvtBlend = edge <= 1.0 ? gucefRvtBlend : 0.0;
+						}
+					}
+					gucefRvtScaled *= 0.5;
+				}
+				gucefRvtBlend = gucefRvtNextUv.z < 0.0 ? 0.0 : gucefRvtBlend;
+			}
+			if( gucefRvtUv.z >= 0.0 )
+			{
+				@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_surface ) || ( gucef_rvt_sample == 2 && gucef_rvt1_surface ) ) )
+				{
+					float4 colour = OGRE_SampleArray2DLevel( gucefRvtColour@insertpiece( GucefRvt_volume ), gucefRvtColour@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv.xy, gucefRvtUv.z, 0.0 );
+					float4 normals = OGRE_SampleArray2DLevel( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv.xy, gucefRvtUv.z, 0.0 );
+					if( gucefRvtBlend > 0.0 )
+					{
+						colour = lerp( colour, OGRE_SampleArray2DLevel( gucefRvtColour@insertpiece( GucefRvt_volume ), gucefRvtColour@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv.xy, gucefRvtNextUv.z, 0.0 ), gucefRvtBlend );
+						normals = lerp( normals, OGRE_SampleArray2DLevel( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv.xy, gucefRvtNextUv.z, 0.0 ), gucefRvtBlend );
+					}
+					// texels without a surface are 0 in all channels, so the coverage takes their share out of the mean
+					if( colour.w > 0.0 )
+					{
+						gucefRvtBaseColour = float4( colour.xyz / colour.w, colour.w );
+						normals /= colour.w;
+						float2 across = normals.xy * 2.0 - 1.0;
+						gucefRvtNormal = normalize( GUCEF_RVT( 0 ).xyz * across.x + GUCEF_RVT( 1 ).xyz * sqrt( max( 1.0 - dot( across, across ), 0.0 ) ) + GUCEF_RVT( 2 ).xyz * across.y );
+						gucefRvtRoughnessMetallic = normals.zw;
+					}
+				}
+				@end
+				@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_height ) || ( gucef_rvt_sample == 2 && gucef_rvt1_height ) ) )
+				{
+					float2 height = OGRE_SampleArray2DLevel( gucefRvtHeights@insertpiece( GucefRvt_volume ), gucefRvtHeights@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv.xy, gucefRvtUv.z, 0.0 ).xy;
+					if( gucefRvtBlend > 0.0 )
+						height = lerp( height, OGRE_SampleArray2DLevel( gucefRvtHeights@insertpiece( GucefRvt_volume ), gucefRvtHeights@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv.xy, gucefRvtNextUv.z, 0.0 ).xy, gucefRvtBlend );
+					if( height.y > 0.0 )
+						gucefRvtHeight = float2( ( gucefRvtPlace.x - GUCEF_RVT( 0 ).w ) * GUCEF_RVT( 0 ).y + ( height.x / height.y * gucefRvtBox.y - GUCEF_RVT( 1 ).w ) * GUCEF_RVT( 1 ).y +
+												 ( gucefRvtPlace.y - GUCEF_RVT( 2 ).w ) * GUCEF_RVT( 2 ).y, height.y );
+				}
+				@end
+			}
+			#undef GUCEF_RVT
+		}
+		@end
+
+		@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_surface ) || ( gucef_rvt_sample == 2 && gucef_rvt1_surface ) ) && ( gucef_rvt_apply_colour || gucef_rvt_apply_pbr ) )
+		{
+			float3 factor = float3( 1.0, 1.0, 1.0 );
+			@property( gucef_rvt_apply_colour )
+				factor = lerp( factor, gucefRvtBaseColour.xyz, gucefRvtBaseColour.w );
+			@end
+			@property( ( ( gucef_graph_ps && gucef_shading_model != 5 ) || ( !gucef_graph_ps && metallic_workflow ) ) && !hlms_alphablend )
+				float metal = @insertpiece( GucefRvt_metalness );
+				float3 dielectric = float3( 1.0, 1.0, 1.0 ) * ( @insertpiece( GucefRvt_dielectric ) );
+				float3 base = ( float3( pixelData.diffuse.xyz ) * 3.14159265 + max( float3( pixelData.F0 ) - dielectric * ( 1.0 - metal ), float3( 0.0, 0.0, 0.0 ) ) ) * factor;
+				@property( gucef_rvt_apply_pbr )
+					metal = lerp( metal, gucefRvtRoughnessMetallic.y, gucefRvtBaseColour.w );
+				@end
+				pixelData.F0 = midf3_c( lerp( dielectric, base, metal ) );
+				pixelData.diffuse.xyz = midf3_c( base * ( 1.0 - metal ) * 0.318309886 );
+			@else
+				pixelData.diffuse.xyz *= midf3_c( factor );
+			@end
+			@property( gucef_rvt_apply_pbr )
+				pixelData.perceptualRoughness = lerp( pixelData.perceptualRoughness, midf_c( gucefRvtRoughnessMetallic.x ), midf_c( gucefRvtBaseColour.w ) );
+				@property( perceptual_roughness )
+					pixelData.roughness = max( pixelData.perceptualRoughness * pixelData.perceptualRoughness, _h( 0.001 ) );
+				@else
+					pixelData.roughness = max( pixelData.perceptualRoughness, _h( 0.001 ) );
+				@end
+			@end
+		}
+		@end
+
+		@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_surface ) || ( gucef_rvt_sample == 2 && gucef_rvt1_surface ) ) && gucef_rvt_apply_normal )
+		{
+			float3 normal = float3( dot( passBuf.gucefGraphView0.xyz, gucefRvtNormal ), dot( passBuf.gucefGraphView1.xyz, gucefRvtNormal ), dot( passBuf.gucefGraphView2.xyz, gucefRvtNormal ) );
+			@property( normal_map )
+				// the normal goes through the tangent frame behind this
+				float3 t = float3( vTangent );
+				float3 b = float3( vBinormal );
+				float3 n = float3( pixelData.geomNormal );
+				float det = dot( t, cross( b, n ) );
+				normal = float3( dot( cross( b, n ), normal ), dot( cross( n, t ), normal ), dot( cross( t, b ), normal ) ) * ( det < 0.0 ? -1.0 : 1.0 );
+			@end
+			pixelData.normal = midf3_c( normalize( lerp( normalize( float3( pixelData.normal ) ), normalize( normal ), gucefRvtBaseColour.w ) ) );
+		}
+		@end
+	@end
+@end

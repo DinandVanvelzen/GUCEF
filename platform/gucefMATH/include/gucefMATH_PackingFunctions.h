@@ -211,6 +211,45 @@ UnpackR11G11B10Float( UInt32 word, T rgb[ 3 ] ) GUCEF_MATH_REALTIME_CONTEXT
     rgb[ 2 ] = UnpackUnsignedSmallFloat< T >( ( word >> 22 ) & 0x3FF, 5 );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The code of the unsigned small float nearest to 'value', with 5 exponent bits and the given number of mantissa bits.
+ *  Values below 0 and not a number give 0, values beyond the range the largest finite code
+ */
+template< typename T >
+GUCEF_MATH_FORCE_INLINE UInt32
+PackUnsignedSmallFloat( T value, UInt32 mantissaBits ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    const UInt32 steps = (UInt32) 1 << mantissaBits;
+    const UInt32 largest = ( (UInt32) 30 << mantissaBits ) | ( steps - 1 );
+    if ( !( value > (T) 0 ) )
+        return 0;
+    Float64 scaled = (Float64) value;
+    if ( scaled >= 65536.0 )
+        return largest;
+    if ( scaled * 16384.0 < 1.0 )
+        return (UInt32) ( scaled * 16384.0 * (Float64) steps + 0.5 );             /* a mantissa that rounds up gives exponent 1 */
+    UInt32 exponent = 15;
+    for ( ; scaled >= 2.0; ++exponent )
+        scaled *= 0.5;
+    for ( ; scaled < 1.0; --exponent )
+        scaled *= 2.0;
+    const UInt32 code = ( exponent << mantissaBits ) + (UInt32) ( ( scaled - 1.0 ) * (Float64) steps + 0.5 );
+    return code > largest ? largest : code;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The packed 32 bit R11G11B10 float word nearest to a red, green and blue, see UnpackR11G11B10Float() and PackUnsignedSmallFloat() */
+template< typename T >
+GUCEF_MATH_FORCE_INLINE UInt32
+PackR11G11B10Float( const T rgb[ 3 ] ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    return PackUnsignedSmallFloat< T >( rgb[ 0 ], 6 ) | ( PackUnsignedSmallFloat< T >( rgb[ 1 ], 6 ) << 11 ) |
+           ( PackUnsignedSmallFloat< T >( rgb[ 2 ], 5 ) << 22 );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

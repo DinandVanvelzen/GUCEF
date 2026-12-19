@@ -39,6 +39,11 @@
 #include <OgreMaterial.h>
 #include <OgreAnimationState.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -147,12 +152,16 @@ COgreSkinWeightDisplay::COgreSkinWeightDisplay( void )
     , m_sceneVertices()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreSkinWeightDisplay::~COgreSkinWeightDisplay()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Detach();
 }
@@ -362,6 +371,8 @@ void
 COgreSkinWeightDisplay::Detach( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
     {
         try
@@ -502,6 +513,8 @@ void
 COgreSkinWeightDisplay::SetInfluences( UInt32 vertex, const UInt16* bones, const Float32* weights )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( vertex >= (UInt32) m_dirtyVertex.size() )
         return;
     const size_t at = (size_t) vertex * Influences;
@@ -571,6 +584,8 @@ void
 COgreSkinWeightDisplay::SetHighlighted( UInt32 vertex, bool highlighted )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( vertex >= (UInt32) m_highlighted.size() || ( 0 != m_highlighted[ vertex ] ) == highlighted )
         return;
     m_highlighted[ vertex ] = highlighted ? 1 : 0;
@@ -597,6 +612,8 @@ void
 COgreSkinWeightDisplay::SetSceneVertexHighlighted( UInt32 sceneVertex, bool highlighted )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !m_bound || (size_t) sceneVertex + 1 >= m_sceneStart.size() )
         return;
     for ( UInt32 i=m_sceneStart[ sceneVertex ]; i<m_sceneStart[ sceneVertex + 1 ]; ++i )
@@ -608,6 +625,8 @@ COgreSkinWeightDisplay::SetSceneVertexHighlighted( UInt32 sceneVertex, bool high
 void
 COgreSkinWeightDisplay::ClearHighlights( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     for ( UInt32 v=0; v<(UInt32) m_highlighted.size() && m_highlightedCount > 0; ++v )
         SetHighlighted( v, false );
@@ -627,6 +646,8 @@ COgreSkinWeightDisplay::GetHighlightedCount( void ) const
 void
 COgreSkinWeightDisplay::SetHighlightsShown( bool shown )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( shown == m_highlightsShown )
         return;
@@ -669,6 +690,8 @@ void
 COgreSkinWeightDisplay::SetShownBones( const CORE::CString::StringVector& names )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_shownNames = names;
     if ( !IsAttached() )
         return;
@@ -703,6 +726,8 @@ COgreSkinWeightDisplay::GetShownBones( void ) const
 UInt32
 COgreSkinWeightDisplay::Flush( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( 0 == m_dirtyCount || GUCEF_NULL == m_source )
         return 0;
@@ -791,6 +816,8 @@ COgreSkinWeightDisplay::Flush( void )
 bool
 COgreSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UInt32 mesh, UInt32 skin, CORE::CString& problem )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_bound = false;
     if ( !IsAttached() || mesh >= (UInt32) scene.meshes.size() || skin >= (UInt32) scene.skins.size() )
@@ -897,6 +924,8 @@ void
 COgreSkinWeightDisplay::SetSceneVertex( UInt32 sceneVertex, const UInt16* joints, const Float32* weights )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !m_bound || (size_t) sceneVertex + 1 >= m_sceneStart.size() )
         return;
     UInt16 bones[ Influences ];
@@ -951,6 +980,8 @@ COgreSkinWeightDisplay::ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& su
 UInt32
 COgreSkinWeightDisplay::SyncFromScene( const ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !m_bound || m_boundMesh >= (UInt32) scene.meshes.size() )
         return 0;

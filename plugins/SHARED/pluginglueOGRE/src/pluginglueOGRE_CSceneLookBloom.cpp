@@ -83,7 +83,7 @@ CSceneLookBloom::~CSceneLookBloom()
 /*-------------------------------------------------------------------------*/
 
 void
-CSceneLookBloom::Attach( Ogre::CompositorInstance* instance, const CLookSettings* settings )
+CSceneLookBloom::Attach( Ogre::CompositorInstance* instance, const MATERIAL::CLookSettings* settings )
 {GUCEF_TRACE;
 
     m_instance = instance;

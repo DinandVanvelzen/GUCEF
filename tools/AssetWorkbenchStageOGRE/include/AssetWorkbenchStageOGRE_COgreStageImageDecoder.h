@@ -54,8 +54,8 @@ namespace ASSETWORKBENCHSTAGEOGRE {
 
 /**
  *  Reads pictures of the VFS with the image codecs of Ogre 1.x by the extension of the file (DDS, KTX, PNG, JPEG and what its
- *  codec plugins add), and with the codecs of gucefIMAGE when Ogre has none for it. Block compressed data of the formats BC1 to
- *  BC5 is decoded with CBlockDecoder into 8 bit RGBA pictures; the other compressed formats give the facts and no picture
+ *  codec plugins add), and with the codecs of gucefIMAGE when Ogre has none for it. Block compressed data of the formats
+ *  CBlockDecoder knows is decoded into 8 bit RGBA pictures; the other compressed formats give the facts and no picture
  *  (the block format is STAGEBLOCKFORMAT_OTHER). It holds no state and can be used from any thread.
  */
 class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageImageDecoder : public ASSETWORKBENCH::CIStageImageDecoder

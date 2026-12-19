@@ -82,6 +82,7 @@ static CORE::CDynamicBuffer
 MakeBinaryContent( UInt32 size, UInt8 seed )
 {
     CORE::CDynamicBuffer content;
+    content.SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
     for ( UInt32 i=0; i<size; ++i )
     {
         UInt8 value = (UInt8) ( seed + i * 7 + ( i >> 8 ) + ( i >> 13 ) * 3 );

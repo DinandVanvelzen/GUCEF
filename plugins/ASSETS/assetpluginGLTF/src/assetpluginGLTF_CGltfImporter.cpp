@@ -96,7 +96,8 @@ CGltfImporter::GetVersion( void ) const
     // 4: records the normalized relations: external buffers (usesFile) and images (usesTexture), unresolved uris kept
     // 5: reads the arrays of cloths, grooms, rig logics and baked lighting (GUCEF_cloth, GUCEF_groom, GUCEF_rig_logic, GUCEF_baked_lighting)
     //    and the lightmap facts of meshes and nodes
-    return 5;
+    // 6: marks the colours of COLOR_0 as those of the base colour, reads the other ones (_COLOR_0)
+    return 6;
 }
 
 /*-------------------------------------------------------------------------*/

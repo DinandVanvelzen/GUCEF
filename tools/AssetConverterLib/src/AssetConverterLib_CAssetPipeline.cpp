@@ -206,6 +206,11 @@
 #define ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H
 #endif /* ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#include "AssetConverterLib_CTextureEncoder.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #include "AssetConverterLib_CRigMappingLookup.h"
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
@@ -459,7 +464,7 @@ ResolvePlugins( const CAssetPackManifest& manifest, const CAssetPipelineOptions&
         // a target that was asked for by an alias is the cooker's own name from here on
         setup.targets[ i ] = cooker->GetTargetName();
         setup.cookers.push_back( cooker );
-        setup.cookerVersions[ "cooker:" + cooker->GetTargetName() ] = cooker->GetVersion();
+        setup.cookerVersions[ "cooker:" + cooker->GetTargetName() ] = CTextureEncoder::GetCacheVersion( cooker->GetVersion() );
         const UInt32 limit = cooker->GetMaxBonesPerSubMesh();
         if ( limit > 0 && ( 0 == setup.maxBones || limit < setup.maxBones ) )
             setup.maxBones = limit;
@@ -735,9 +740,20 @@ HasCookTarget( const CORE::CString::StringVector& targets, const CORE::CString& 
     return targets.end() != std::find( targets.begin(), targets.end(), target );
 }
 
+/** Whether the list has a file of this path and cook profile */
+bool
+HasFile( const CAssetCacheEntry::TFileVector& files, const CConversionReportFile& file )
+{
+    for ( size_t i=0; i<files.size(); ++i )
+        if ( files[ i ].path == file.path && files[ i ].profile == file.profile )
+            return true;
+    return false;
+}
+
 /**
  *  Writes the cache entry of an asset that converted without errors, with the files its report entry lists. The cooked files
- *  that the stored entry holds for cook targets this run did not cook ('cookerVersions' names those it did) stay in it.
+ *  that the stored entry holds for cook targets this run did not cook ('cookerVersions' names those it did) stay in it;
+ *  those of the targets of the run that are not listed are kept as superseded ones for RemoveSupersededFiles().
  */
 void
 SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, bool cookPending, const CORE::CString& intermediateDir )
@@ -749,18 +765,19 @@ SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, b
     CAssetCacheEntry previous;
     if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( entryPath ) && previous.Load( entryPath ) )
     {
+        for ( size_t f=0; f<previous.superseded.size(); ++f )
+            if ( !HasFile( job.cacheEntry.superseded, previous.superseded[ f ] ) )
+                job.cacheEntry.superseded.push_back( previous.superseded[ f ] );
         for ( size_t f=0; f<previous.files.size(); ++f )
         {
             const CConversionReportFile& old = previous.files[ f ];
-            if ( !old.IsCooked() || old.target.IsNULLOrEmpty() )
+            if ( !old.IsCooked() || old.target.IsNULLOrEmpty() || HasFile( job.cacheEntry.files, old ) )
                 continue;
-            if ( job.cookerVersions.end() != job.cookerVersions.find( "cooker:" + old.target ) )
-                continue;
-            bool present = false;
-            for ( size_t n=0; n<job.cacheEntry.files.size() && !present; ++n )
-                present = job.cacheEntry.files[ n ].path == old.path && job.cacheEntry.files[ n ].profile == old.profile;
-            if ( !present )
+            if ( job.cookerVersions.end() == job.cookerVersions.find( "cooker:" + old.target ) )
                 job.cacheEntry.files.push_back( old );
+            else
+            if ( !HasFile( job.cacheEntry.superseded, old ) )
+                job.cacheEntry.superseded.push_back( old );
         }
     }
     // the cookers that made the cooked files of this run; the stored versions of the other targets stay
@@ -1298,6 +1315,147 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
 
 /*-------------------------------------------------------------------------*/
 
+/** The paths a file and its references name, as the keys RemoveSupersededFiles() compares (without case: two names that
+ *  differ in case alone are one file on some platforms) */
+void
+AddNamedPaths( const CAssetCacheEntry::TFileVector& files, CORE::CString::StringSet& paths )
+{
+    for ( size_t f=0; f<files.size(); ++f )
+    {
+        paths.insert( CVfsPaths::Normalize( files[ f ].path ).Lowercase() );
+        for ( size_t r=0; r<files[ f ].references.size(); ++r )
+            paths.insert( CVfsPaths::Normalize( files[ f ].references[ r ] ).Lowercase() );
+    }
+}
+
+/**
+ *  Removes the cooked files that an earlier cook of the assets of the run wrote and this one did not: only files that the
+ *  cache entry of the asset records, of a target that was cooked for it without errors, inside the output folder of that
+ *  target and profile, in a folder that this run cooked files of the target and profile into (a run with another folder
+ *  layout, such as one target of two, leaves the other layout), and that no asset of the pack and nothing of this run lists
+ *  or references.
+ */
+void
+RemoveSupersededFiles( const CAssetPackManifest& manifest, const CAssetPipelineOptions& options, const SRunSetup& setup,
+                       const GUCEF::vector< CAssetConversionJob >& jobs, const CConversionReport& report )
+{
+    const CORE::CString intermediateDir = manifest.GetIntermediatePath();
+    const CORE::CString outputDir = options.outputDir.IsNULLOrEmpty() ? manifest.GetOutputPath() : options.outputDir;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
+    CAssetCacheEntry::TFileVector candidates;
+    GUCEF::vector< CAssetCacheEntry > changed;
+    for ( size_t j=0; j<jobs.size(); ++j )
+    {
+        const CAssetConversionJob& job = jobs[ j ];
+        const CConversionReportEntry* entry = report.FindEntry( job.assetPath );
+        if ( !( job.converted || job.cookPending ) || !job.cookAllowed || GUCEF_NULL == entry || entry->HasErrors() )
+            continue;
+        CAssetCacheEntry stored;
+        const CORE::CString entryPath = CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath );
+        if ( !vfs.FileExists( entryPath ) || !stored.Load( entryPath ) || stored.cookPending || stored.superseded.empty() )
+            continue;
+        CAssetCacheEntry::TFileVector kept;
+        for ( size_t f=0; f<stored.superseded.size(); ++f )
+        {
+            if ( HasCookTarget( job.cookTargets, stored.superseded[ f ].target ) )
+                candidates.push_back( stored.superseded[ f ] );
+            else
+                kept.push_back( stored.superseded[ f ] );
+        }
+        if ( kept.size() == stored.superseded.size() )
+            continue;
+        stored.superseded = kept;
+        changed.push_back( stored );
+    }
+    if ( candidates.empty() )
+        return;
+
+    // what the pack still names
+    CORE::CString::StringSet named;
+    CORE::CString::StringSet writtenFolders;
+    const CConversionReport::TEntryVector& reportEntries = report.GetEntries();
+    for ( size_t e=0; e<reportEntries.size(); ++e )
+    {
+        AddNamedPaths( reportEntries[ e ].files, named );
+        for ( size_t f=0; f<reportEntries[ e ].files.size(); ++f )
+        {
+            const CConversionReportFile& file = reportEntries[ e ].files[ f ];
+            if ( file.IsCooked() )
+                writtenFolders.insert( file.target + "|" + file.profile + "|" + CVfsPaths::FolderOf( CVfsPaths::Normalize( file.path ) ) );
+        }
+    }
+    static const CORE::CString suffix = ".cache.json";
+    const CORE::CString cacheDir = CVfsPaths::Join( intermediateDir, ".cache" );
+    VFS::CVFS::TStringVector listed;
+    vfs.GetFileList( listed, cacheDir, true, true, CORE::CString::Empty, GUCEF_UINT32MAX );
+    for ( size_t i=0; i<listed.size(); ++i )
+    {
+        CORE::CString relative;
+        const CORE::CString path = CVfsPaths::Normalize( listed[ i ] );
+        if ( !CVfsPaths::MakeRelative( cacheDir, path, relative ) )
+            relative = path;
+        if ( !relative.EndsWith( suffix ) )
+            continue;
+        CAssetCacheEntry stored;
+        if ( !stored.Load( CVfsPaths::Join( cacheDir, relative ) ) )
+        {
+            // what this asset names is not known, so nothing is removed
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry " << relative << " cannot be read: files of earlier cooks are not removed" );
+            return;
+        }
+        AddNamedPaths( stored.files, named );
+        // an entry can record the folders a run made its files in before they were put in place
+        for ( size_t c=0; c<setup.cookers.size(); ++c )
+        {
+            const CORE::CString targetName = setup.cookers[ c ]->GetTargetName();
+            const bool ownOutput = GUCEF_NULL != manifest.FindTargetOutput( targetName );
+            for ( size_t p=0; p<setup.profiles.size(); ++p )
+            {
+                const CORE::CString profileDir = CVfsPaths::Join( manifest.GetTargetOutputPath( targetName, outputDir ),
+                    GetTargetVariantFolder( manifest, targetName, setup.profiles[ p ].name, (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() ) );
+                CAssetCacheEntry moved = stored;
+                if ( RelocateEntry( moved, intermediateDir, setup.profiles[ p ].name, profileDir, manifest.id,
+                                    setup.cookers.size() > 1 && !ownOutput ? targetName : CORE::CString::Empty, targetName ) )
+                    AddNamedPaths( moved.files, named );
+            }
+        }
+    }
+
+    UInt32 removed = 0;
+    for ( size_t i=0; i<candidates.size(); ++i )
+    {
+        const CConversionReportFile& file = candidates[ i ];
+        const CORE::CString path = CVfsPaths::Normalize( file.path );
+        if ( named.end() != named.find( path.Lowercase() ) ||
+             writtenFolders.end() == writtenFolders.find( file.target + "|" + file.profile + "|" + CVfsPaths::FolderOf( path ) ) )
+            continue;
+        for ( size_t p=0; p<setup.profiles.size(); ++p )
+        {
+            if ( setup.profiles[ p ].name != file.profile )
+                continue;
+            const CORE::CString profileDir = CVfsPaths::Join( manifest.GetTargetOutputPath( file.target, outputDir ),
+                GetTargetVariantFolder( manifest, file.target, file.profile, (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() ) );
+            CORE::CString relative;
+            if ( CVfsPaths::MakeRelative( profileDir, path, relative ) && ( "/" + relative + "/" ).HasSubstr( "/../", true ) < 0 &&
+                 vfs.FileExists( path ) && vfs.DeleteFile( path, true ) )
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Removed " << path << ", which an earlier cook wrote and this one did not" );
+                ++removed;
+            }
+        }
+    }
+    for ( size_t i=0; i<changed.size(); ++i )
+        if ( !changed[ i ].Save( CAssetCacheEntry::GetEntryPath( intermediateDir, changed[ i ].assetPath ) ) )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << changed[ i ].assetPath << " cannot be written" );
+    if ( removed > 0 )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << ": " << removed << " files of earlier cooks removed" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The run of the cook-only mode: cooks what the intermediate holds for the assets of the run */
 bool
 CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& options, CAssetPackContext& context,
@@ -1371,6 +1529,7 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
                 observer->OnAssetReport( *entry, done, withIntermediate );
         }
     }
+    RemoveSupersededFiles( manifest, options, setup, jobs, report );
     report.SaveJson( reportPath );
     report.SaveSummary( CVfsPaths::WithoutExtension( reportPath ) + ".txt" );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << " cooked from its intermediate: " << withIntermediate << " of " << (UInt32) jobs.size() << " assets" );
@@ -2663,6 +2822,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
         if ( jobs[ j ].converted || jobs[ j ].cookPending )
             SaveCacheEntry( jobs[ j ], report.FindEntry( jobs[ j ].assetPath ), false, intermediateDir );
     }
+    RemoveSupersededFiles( manifest, options, setup, jobs, report );
 
     if ( writesActivity )
         CImportActivityLog::AppendRun( CImportActivityLog::GetLogPath( intermediateDir ), m_lastRun );

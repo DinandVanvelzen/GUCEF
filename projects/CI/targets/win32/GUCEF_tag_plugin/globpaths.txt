@@ -12,6 +12,7 @@ dependencies/OgreNext/Components/Hlms/Common/include//*
 dependencies/OgreNext/Components/Hlms/Common/src//*
 dependencies/OgreNext/Components/Hlms/Pbs/*
 dependencies/OgreNext/Components/Hlms/Unlit/*
+dependencies/OgreNext/Components/MeshLodGenerator/*
 dependencies/OgreNext/Components/PlanarReflections/*
 dependencies/OgreNext/Components/SceneFormat/*
 dependencies/OgreNext/OgreMain/*
@@ -41,8 +42,11 @@ dependencies/Ogre/include/*
 dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
 dependencies/Vulkan-Headers/include/*
+dependencies/astc-encoder/*
+dependencies/bc7enc_rdo/*
 dependencies/cegui/cegui/include/*
 dependencies/cegui/cegui/src/RendererModules/OpenGL/*
+dependencies/etcpak/*
 dependencies/external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include/*
 dependencies/freetype/include/*
 dependencies/freetype/src/*
@@ -75,6 +79,7 @@ platform/gucefASSETSTORE/*
 platform/gucefAUDIO/include/*
 platform/gucefAUTHGUI/*
 platform/gucefAUTH/include/*
+platform/gucefBEHAVETREE/include/*
 platform/gucefCOMCORE/include/*
 platform/gucefCOM/include/*
 platform/gucefCORE/include/*
@@ -98,6 +103,8 @@ platform/gucefWEB/include/*
 plugins/ANIMATION/animpluginOGRENEXT/*
 plugins/ANIMATION/animpluginOGRE/include/*
 plugins/ANIMATION/animpluginOGRE/src//*
+plugins/ASSETS/assetcookerOGRECOMMON/include/*
+plugins/ASSETS/assetcookerOGRENEXT/*
 plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverWASAPI/*
 plugins/AUDIO/audiovoicecodecOPUS/*
@@ -112,6 +119,10 @@ plugins/GUI/guidriverRmlUI/include/*
 plugins/GUI/guidriverWin32/*
 plugins/GUI/guidriverWin32D3D9/*
 plugins/GUI/guidriverWin32GL/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgupscalepluginNCNN/*
@@ -127,6 +138,7 @@ plugins/PUBSUB/pubsubpluginMSMQ/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include/*
+plugins/SHARED/pluginglueOGRE/src//*
 plugins/VIDEO/videocodecpluginWEBM/*
 tools/AssetConverterLib/include/*
 tools/AssetStoreConverterHook/*

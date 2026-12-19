@@ -4,7 +4,7 @@
             <License>APACHEv2</License>
             <SemVer>0.1.0.0</SemVer>
             <DescriptionHeadline>GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use</DescriptionHeadline>
-            <DescriptionDetails>The data model of special effects as the umbrella over visual effects (.gupvfx: layers of particles, beams, trails, decals, icons, tints, shells and lights), audio effects (.gupafx, gucefAUDIO) and combined special effects (.gupsfx): definitions with validation and serialization to DataNode and JSON, a library that reads and writes them through the VFS, and the interfaces by which a player asks the host for socket transforms and ground heights. No rendering and no playing: players live in the renderer and audio modules.</DescriptionDetails>
+            <DescriptionDetails>The data model of special effects as the umbrella over visual effects (.gupvfx: layers of particles, beams, trails, decals, icons, tints, shells and lights), audio effects (.gupafx, gucefAUDIO) and combined special effects (.gupsfx): definitions with validation and serialization to DataNode and JSON, a library that reads and writes them through the VFS, the definitions of foliage, impostors, instance batches and level sequences, and the interfaces by which a player asks the host for socket transforms and ground heights. No rendering and no playing: players live in the renderer and audio modules.</DescriptionDetails>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>

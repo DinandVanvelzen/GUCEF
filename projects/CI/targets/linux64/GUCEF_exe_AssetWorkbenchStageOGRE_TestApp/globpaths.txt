@@ -15,12 +15,16 @@ dependencies/Ogre/RenderSystems/Vulkan/*
 dependencies/Ogre/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/assimp/*
+dependencies/astc-encoder/*
+dependencies/bc7enc_rdo/*
+dependencies/etcpak/*
 dependencies/freetype/*
 dependencies/glslang/*
 dependencies/imgui/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+dependencies/libsquish/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/pugixml/*
@@ -59,6 +63,10 @@ plugins/GUI/guidriverImGui/*
 plugins/GUI/guidriverImGuiOgre/*
 plugins/GUI/guidriverOgre/*
 plugins/GUI/guidriverXWinGL/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/INPUT/inputdriverXWINMSG/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*

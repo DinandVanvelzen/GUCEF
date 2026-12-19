@@ -45,6 +45,11 @@
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CRUNTIMEVIRTUALTEXTUREVOLUME_H
+#include "assetcookerOGRECOMMON_CRuntimeVirtualTextureVolume.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CRUNTIMEVIRTUALTEXTUREVOLUME_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CRUNTIMEVIRTUALTEXTUREVOLUME_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H
 #include "assetcookerOGRE_CDotSceneWriter.h"
 #define GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H
@@ -101,8 +106,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CRuntimeVirtualTextureCook
     /** Adds the corner nodes to 'dotScene' (before it writes). The number of volumes cooked; the others are in the report */
     UInt32 Cook( CDotSceneWriter& dotScene );
 
-    /** The text of the user data "rvt": the name, the size in metres, the terrain node name (empty for none) and the settings of the volume */
-    static CORE::CString MakeText( const CORE::CString& name, const Float32 size[ 3 ], const CORE::CString& terrainNodeName, const ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume& volume, bool hasWorldHeight, bool hasSurface );
+    /** The text of the user data "rvt": the name, the size in metres, the terrain node name and the settings of the volume */
+    static CORE::CString MakeText( const OGRECOMMON::CRuntimeVirtualTextureVolume& volume );
 
     private:
 

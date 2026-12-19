@@ -1099,6 +1099,184 @@ PerformHookRevisionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    // the cooker is code of the plugin: no reference may outlive the unload
+    ogre.Unlink();
     CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( RevisionPluginGroup );
     UnmountDirectory( "hookrevisions" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformHookOgreNextRevisionTests( void )
+{
+    GUCEF_TESTFW_SUITE_SCOPE( "ConverterHook.OgreNextRevisions" );
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    ASSETCONVERTER::CAssetPluginRegistry& plugins = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    ASSETCONVERTER::TAssetCookerPtr ogre;
+    if ( !plugins.TryGetCooker( "ogre", ogre ) )
+        LoadPlugin( "assetcookerOGRE" );
+    ASSETCONVERTER::TAssetCookerPtr ogreNext;
+    if ( !plugins.TryGetCooker( "ogrenext", ogreNext ) )
+        LoadPlugin( "assetcookerOGRENEXT" );
+    const bool cookers = plugins.TryGetCooker( "ogre", ogre ) && plugins.TryGetCooker( "ogrenext", ogreNext );
+    ogre.Unlink();
+    ogreNext.Unlink();
+    MountFreshDirectory( "hooknext", "hooknext" );
+
+    {
+        CPipelineConverterHook hook;
+        CConverterHookSettings hookSettings = hook.GetSettings();
+        hookSettings.cookTargets.push_back( "ogre" );
+        hookSettings.cookTargets.push_back( "ogrenext" );
+        hook.SetSettings( hookSettings );
+        CAssetStoreServiceConfig config;
+        config.implementationId = CAssetStoreServiceConfig::LocalImplementationId;
+        config.primaryStore.locations.clear();
+        CAssetStorageLocation main;
+        main.locationId = "main";
+        main.name = "Main";
+        main.vfsRoot = "hooknext/main";
+        config.primaryStore.locations.push_back( main );
+        config.primaryStore.defaultLocationId = "main";
+        config.primaryStore.database.backendName = "vfstables";
+        config.primaryStore.database.database = "hooknext/catalogue/db";
+        config.primaryStore.database.backendOptions.SetAllowMultipleValues( false );
+        config.primaryStore.database.backendOptions.Set( "syncWrites", CVariant( "false" ) );
+        config.loadDownloadQueue = false;
+        config.startDownloads = false;
+        config.converterHook = &hook;
+        CDataNode* target = config.revisions.AddChild( "targets", GUCEF_DATATYPE_ARRAY )->AddChild( CString::Empty, GUCEF_DATATYPE_OBJECT );
+        target->SetAttribute( "targetId", "ogrenext" );
+        target->SetAttribute( "enabled", true );
+        CLocalAssetStoreService service( config );
+
+        GUCEF_TESTFW_TESTCASE( "Both areas of the real cookers: an ogrenext-hlms overlay on the cooked datablocks of OgreNext, applied again by every regeneration, a regeneration of one target leaves the other, and a changed base withholds the entry" )
+            try
+            {
+                ASSERT_TRUE( cookers );
+                ASSERT_TRUE( WriteGltfPack( "hooknext/source/Lines", "Lines Pack", "{ \"name\": \"CC BY 4.0\" }", 1 ) );
+                ASSERT_TRUE( vfs.CreateDir( "hooknext/main" ) || vfs.DirExists( "hooknext/main" ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Open() );
+                CPrimaryAssetStore& store = *service.GetPrimaryStore();
+                CAssetIngestRequest ingest;
+                ingest.sourceId = "disk";
+                ingest.contentPath = "hooknext/source/Lines";
+                ingest.keep = "both";
+                CAssetIngestResult ingested;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( ingest, ingested ) && ASSETPACK_STATE_INGESTED == ingested.state );
+                const CString packId = ingested.packId;
+                CAssetPackRecord pack;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
+                const CPackStorageLayout layout( pack.rootPath );
+                const CString root = store.GetLocationRoot( pack.locationId );
+                const CString cooked = layout.GetCookedFolder( root, CString::Empty );
+                const CString cookedNext = layout.GetCookedFolder( root, CString::Empty, "ogrenext" );
+                ASSERT_TRUE( !cookedNext.IsNULLOrEmpty() && cookedNext != cooked );
+                TAssetRecordVector assets;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
+                CString assetId;
+                for ( size_t a=0; a<assets.size(); ++a )
+                    if ( "SM_Tri_01" == assets[ a ].name )
+                        assetId = assets[ a ].assetId;
+                ASSERT_TRUE( !assetId.IsNULLOrEmpty() );
+
+                const CString mesh = cooked + "/Models/SM_Tri_01/mesh0.mesh";
+                const CString meshNext = cookedNext + "/Models/SM_Tri_01/mesh0.mesh";
+                const CString datablocks = cookedNext + "/Models/SM_Tri_01/SM_Tri_01.material.json";
+                const CString script = cooked + "/Models/SM_Tri_01/SM_Tri_01.material";
+                ASSERT_TRUE( vfs.FileExists( mesh ) && vfs.FileExists( meshNext ) && vfs.FileExists( datablocks ) && vfs.FileExists( script ) );
+                ASSERT_TRUE( vfs.FileExists( cooked + "/references.json" ) && vfs.FileExists( cookedNext + "/references.json" ) );
+                const CString scriptText = ReadText( script );
+
+                // the overlay: the cooked datablocks with a line added, the file stays the same JSON document
+                const CString work = "hooknext/work";
+                CString baseDigest;
+                ASSERT_TRUE( CAssetDigest::ComputeVfsFileDigest( datablocks, CAssetDigest::Sha256, baseDigest ) );
+                const CString overlaid = ReadText( datablocks ) + "\n\n";
+                CDynamicBuffer bytes;
+                bytes.Append( overlaid.C_String(), overlaid.ByteSize() - 1 );
+                CString sha256;
+                ASSERT_TRUE( WriteVfsFile( work + "/entry.json", bytes ) && CAssetDigest::ComputeVfsFileDigest( work + "/entry.json", CAssetDigest::Sha256, sha256 ) && WriteVfsFile( work + "/" + sha256, bytes ) );
+                CAssetRevisionEntry entry;
+                entry.kind = "ogrenext-hlms";
+                entry.tier = CAssetRevisionEntry::TierTarget;
+                entry.targetId = "ogrenext";
+                entry.cookerId = "assetcookerOGRENEXT";
+                entry.cookerVersion = 4;
+                entry.relativePath = "SM_Tri_01.material.json";
+                entry.sha256 = sha256;
+                entry.sizeBytes = bytes.GetDataSize();
+                entry.baseDigest = baseDigest;
+                CAssetRevisionRequest request;
+                request.packId = packId;
+                request.notes = "datablocks tuned by hand";
+                request.sourceVfsFolder = work;
+                CAssetRevision item;
+                item.assetId = assetId;
+                item.parentRevision = 0;
+                item.entries.push_back( entry );
+                request.assets.push_back( item );
+                ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false ) );
+                ASSERT_TRUE( overlaid == ReadText( datablocks ) && scriptText == ReadText( script ) );
+                ASSERT_TRUE( 1 == CurrentRevision( service, assetId ) && !NeedsReview( service, assetId ) );
+
+                // a regeneration cooks both areas again and applies the entry to the OgreNext area
+                const char* const operations[] = { "pack_regenerate_target", "pack_regenerate_intermediate", "asset_regenerate_target", "asset_regenerate_intermediate" };
+                for ( UInt32 o=0; o<4; ++o )
+                {
+                    CAssetJobEntry job;
+                    ASSERT_TRUE( RunReprocess( service, operations[ o ], packId, 2 <= o ? CString( "Models/SM_Tri_01.gltf" ) : CString::Empty, job ) );
+                    if ( ASSETJOB_STATE_DONE != job.state )
+                        GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "HookOgreNextRevisions: " << operations[ o ] << " ended: " << job.message );
+                    ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+                    const CString now = layout.GetCookedFolder( root, CString::Empty, "ogrenext" );
+                    ASSERT_TRUE( overlaid == ReadText( datablocks ) && vfs.FileExists( meshNext ) && vfs.FileExists( mesh ) && scriptText == ReadText( script ) );
+                    ASSERT_TRUE( now == cookedNext && !NeedsReview( service, assetId ) );
+                }
+
+                // a regeneration of the OgreNext target alone leaves the files of the other target as they are
+                const CString marker = cooked + "/Models/SM_Tri_01/untouched.txt";
+                const CString markerNext = cookedNext + "/Models/SM_Tri_01/untouched.txt";
+                ASSERT_TRUE( WriteVfsFile( marker, "ogre" ) && WriteVfsFile( markerNext, "ogrenext" ) && vfs.DeleteFile( meshNext, false ) );
+                CAssetReprocessRequest one;
+                one.operation = "pack_regenerate_target";
+                one.packId = packId;
+                one.caller = "test-owner";
+                one.targets.push_back( "ogrenext" );
+                CAssetPipelineRequest oneRequest;
+                one.ToRequest( oneRequest );
+                CAssetServiceResult started;
+                CAssetJobEntry job;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, oneRequest, started ) && WaitForEnd( service, started.id, job ) && ASSETJOB_STATE_DONE == job.state );
+                ASSERT_TRUE( vfs.FileExists( meshNext ) && !vfs.FileExists( markerNext ) && overlaid == ReadText( datablocks ) );
+                ASSERT_TRUE( vfs.FileExists( marker ) && vfs.FileExists( mesh ) && scriptText == ReadText( script ) );
+
+                // the original changes: the cooked datablocks are another base, the entry is withheld
+                const CString original = layout.Resolve( root, "original/Models/SM_Tri_01.gltf" );
+                const CString originalText = ReadText( original );
+                ASSERT_TRUE( originalText.HasSubstr( "\"Painted\"" ) >= 0 && WriteVfsFile( original, originalText.ReplaceSubstr( "\"Painted\"", "\"Lacquered\"" ) ) );
+                CAssetJobEntry changed;
+                ASSERT_TRUE( RunReprocess( service, "pack_regenerate_intermediate", packId, CString::Empty, changed ) && ASSETJOB_STATE_DONE == changed.state );
+                ASSERT_TRUE( overlaid != ReadText( datablocks ) && ReadText( datablocks ).HasSubstr( "lacquered" ) >= 0 && NeedsReview( service, assetId ) );
+
+                ASSERT_TRUE( WriteVfsFile( original, originalText ) );
+                CAssetJobEntry restored;
+                ASSERT_TRUE( RunReprocess( service, "pack_regenerate_intermediate", packId, CString::Empty, restored ) && ASSETJOB_STATE_DONE == restored.state );
+                ASSERT_TRUE( overlaid == ReadText( datablocks ) && !NeedsReview( service, assetId ) );
+                service.Close();
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
+    }
+
+    // the built-in targets again, for the tests that follow
+    CString problem;
+    CAssetStoreGlobal::Instance()->ApplyRevisionConfiguration( CDataNode( "revisions", GUCEF_DATATYPE_OBJECT ), problem );
+    CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( RevisionPluginGroup );
+    UnmountDirectory( "hooknext" );
 }

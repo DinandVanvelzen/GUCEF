@@ -3307,7 +3307,12 @@ public:
 	~TaskScheduler()
 	{
 		for (uint32_t i = 0; i < m_groups.size(); i++)
-			destroyGroup({ i });
+		{
+			// DV edit: in C++11 a struct with a default member initializer is no aggregate, so { i } does not compile
+			TaskGroupHandle handle;
+			handle.value = i;
+			destroyGroup(handle);
+		}
 	}
 
 	uint32_t threadCount() const

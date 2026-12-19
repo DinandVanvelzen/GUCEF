@@ -143,6 +143,7 @@ void
 FillNoise( CORE::CDynamicBuffer& buffer, UInt32 size, UInt32 seed )
 {
     buffer.SetDataSize( 0 );
+    buffer.SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
     UInt32 state = seed * 2654435761u + 12345u;
     for ( UInt32 i=0; i<size; ++i )
     {

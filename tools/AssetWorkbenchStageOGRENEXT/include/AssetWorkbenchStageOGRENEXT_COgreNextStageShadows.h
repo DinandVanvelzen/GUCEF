@@ -35,12 +35,18 @@
 #define ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H
 #endif /* ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H ? */
 
+#ifndef ASSETWORKBENCHLIB_ESTAGESHADOWTEXTUREFORMAT_H
+#include "AssetWorkbenchLib_EStageShadowTextureFormat.h"
+#define ASSETWORKBENCHLIB_ESTAGESHADOWTEXTUREFORMAT_H
+#endif /* ASSETWORKBENCHLIB_ESTAGESHADOWTEXTUREFORMAT_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #include "AssetWorkbenchStageOGRENEXT_macros.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #endif /* ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H ? */
 
 #include "OgrePrerequisites.h"   /* forward declares the classes of OgreNext in the namespace of the build */
+#include "Compositor/OgreCompositorCommon.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -66,7 +72,7 @@ namespace ASSETWORKBENCHSTAGEOGRENEXT {
  *  position of the camera. Point lights do not cast shadows.
  *
  *  The definition is kept while the layout (the number of directional and spot lights that cast, the size of the maps) stays the
- *  same. NeedsUpdate() tells that the layout changed, so that the workspaces that name the definition can go before Update() makes it again.
+ *  same and neither the format nor the bias of the maps (process-wide, SetTextureFormat() and SetDepthBias()) changed. NeedsUpdate() tells that the layout changed, so that the workspaces that name the definition can go before Update() makes it again.
  */
 class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageShadows
 {
@@ -94,7 +100,22 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageShadows
      */
     static Float32 FarDistanceFor( const Float32 cameraPosition[ 3 ], const Float32 centre[ 3 ], Float32 radius );
 
-    /** Whether Update() with these arguments would make the definition again or take it away: the layout is not the one that is made */
+    /**
+     *  The format of the shadow maps of every stage from the next Update() on, 32 bit float at first. OgreNext compares in the sampler and
+     *  takes depth formats only: the two formats of 32 bits give a 32 bit float depth map, those of 16 bits a 16 bit one
+     */
+    static void SetTextureFormat( ASSETWORKBENCH::EStageShadowTextureFormat format );
+
+    /** The bits of a texel of the shadow maps: 16 or 32 */
+    static UInt32 GetDepthBits( void );
+
+    /**
+     *  The bias of the shadow maps of every stage from the next Update() on. -1 and -4, the values at first, are the bias that OgreNext gives a
+     *  shadow map; others scale it: the constant bias its depth bias, the slope scaled one its offset along the normals of the receivers
+     */
+    static void SetDepthBias( Float32 constantBias, Float32 slopeScaleBias );
+
+    /** Whether Update() with these arguments would make the definition again or take it away: the layout, the format or the bias is not the one it was made with */
     bool NeedsUpdate( const ASSETWORKBENCH::CStageLightRig& rig, bool allowed ) const;
 
     /**
@@ -118,6 +139,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageShadows
     /** The number of directional and of spot lights that cast and the size of their maps; all 0 when not allowed or none casts */
     static void GetLayout( const ASSETWORKBENCH::CStageLightRig& rig, bool allowed, UInt32& directionalCount, UInt32& spotCount, UInt32& mapSize );
 
+    /** Gives the maps of a definition the format and the bias */
+    static void ApplySettings( Ogre::CompositorShadowNodeDef& definition );
+
     COgreNextStageShadows( const COgreNextStageShadows& src );
     COgreNextStageShadows& operator=( const COgreNextStageShadows& src );
 
@@ -127,6 +151,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageShadows
     UInt32 m_directionalCount;
     UInt32 m_spotCount;
     UInt32 m_mapSize;
+    UInt32 m_settingsSerial;    /**< the format and bias that the definition was made with */
 };
 
 /*-------------------------------------------------------------------------//

@@ -37,6 +37,11 @@
 #define GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H
 #endif /* GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
 
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CSPRITESHEETANIMATION_H
+#include "OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CSPRITESHEETANIMATION_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CSPRITESHEETANIMATION_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -68,6 +73,12 @@ namespace OGRENEXT {
  *  - duration: the seconds that one pass over the cells takes, 0 for the life of the particle, below 0 to play no
  *    animation and keep the cell of the start phase (default 0)
  *  - random_offset: whether every particle starts at a random cell of the animation (default false)
+ *  - cycles: the passes over the cells per life with the duration 0 (default 1)
+ *  - start_phase <low high>: the range of the start of the particles, in passes over the cells (default 0 0)
+ *  - random_row: whether every particle picks a row of the sheet; the first cell and the count are within the row
+ *    (default false)
+ *  - frame_curve <t low high>...: the position in the cells, 0 to 1, over the age; a particle has a curve between the
+ *    low and the high one (default: the age)
  *
  *  Without parameters the cells play forward once over the life of the particle.
  */
@@ -107,6 +118,10 @@ class GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COgreNextSpriteSheetRender
 
     bool GetRandomOffset( void ) const;
 
+    /** The texture animation with all of its settings */
+    CSpriteSheetAnimation& GetAnimation( void );
+    const CSpriteSheetAnimation& GetAnimation( void ) const;
+
     /**
      *  The cell of a particle.
      *  @param timeToLive the remaining life of the particle in seconds
@@ -127,17 +142,14 @@ class GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COgreNextSpriteSheetRender
     COgreNextSpriteSheetRenderer( const COgreNextSpriteSheetRenderer& src );              /**< not implemented */
     COgreNextSpriteSheetRenderer& operator=( const COgreNextSpriteSheetRenderer& src );   /**< not implemented */
 
-    /** The start phase of a particle, new when the particle was born again since the last update */
-    float GetPhaseOf( const Ogre::Particle* particle );
+    /** The random value of a particle from 0 to below 1, new when the particle was born again since the last update */
+    float GetRandomOf( const Ogre::Particle* particle );
 
     private:
 
-    Ogre::uint32 m_texcoordStart;
-    Ogre::uint32 m_texcoordCount;
-    float m_duration;
-    bool m_randomOffset;
+    CSpriteSheetAnimation m_animation;
     GUCEF::map< const Ogre::Particle*, float > m_lastTimeToLive;
-    GUCEF::map< const Ogre::Particle*, float > m_phases;
+    GUCEF::map< const Ogre::Particle*, float > m_randomValues;
     GUCEF::vector< Ogre::uint32 > m_frames;
 };
 

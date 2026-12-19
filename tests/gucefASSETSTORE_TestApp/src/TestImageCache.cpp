@@ -727,6 +727,46 @@ PerformImageCacheTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( "Image cache KTX: a cooked texture with ETC2 blocks is recognised by its bytes and gives its pixels" )
+        try
+        {
+            // 8x4 texels in two ETC2 blocks: base colour 136 and the intensity offset 2 for every texel
+            const UInt8 file[ 76 ] = {
+                0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A,
+                0x01, 0x02, 0x03, 0x04,     // endianness
+                0, 0, 0, 0,                 // glType: compressed
+                1, 0, 0, 0,                 // glTypeSize
+                0, 0, 0, 0,                 // glFormat: compressed
+                0x74, 0x92, 0, 0,           // glInternalFormat: COMPRESSED_RGB8_ETC2
+                0x07, 0x19, 0, 0,           // glBaseInternalFormat: RGB
+                8, 0, 0, 0,  4, 0, 0, 0,  0, 0, 0, 0,
+                0, 0, 0, 0,  1, 0, 0, 0,  1, 0, 0, 0,
+                0, 0, 0, 0,                 // no key values
+                16, 0, 0, 0,
+                0x88, 0x88, 0x88, 0,  0, 0, 0, 0
+            };
+            CDynamicBuffer ktx;
+            ktx.Append( file, 76 );
+            ktx.Append( file + 68, 8 );
+            ASSERT_TRUE( 84 == ktx.GetDataSize() );
+
+            world.server.SetFileContent( "img-ktx", ktx );
+            CAssetStoreImageCache cache;
+            CImageObserver observer;
+            observer.Observe( cache );
+            cache.RequestImage( UrlOf( world, "img-ktx" ), 0 );
+            ASSERT_TRUE( WaitForImages( observer, 1, 20000 ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == observer.events[ 0 ].status && IsRgba8( observer.events[ 0 ].pixels, 8, 4 ) );
+            const UInt8* texels = static_cast< const UInt8* >( observer.events[ 0 ].pixels->GetDataPtr() );
+            for ( UInt32 t=0; t<32; ++t )
+                ASSERT_TRUE( 138 == texels[ t*4 ] && 138 == texels[ t*4+1 ] && 138 == texels[ t*4+2 ] && 255 == texels[ t*4+3 ] );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     world.server.Stop();
     UnmountDirectory( "imagecache" );
     codecs.Unregister( CPlainPictureCodec::TypeName );

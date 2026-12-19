@@ -451,6 +451,9 @@ CCatalogWorkspace::Build( GUI::CGUIContext& context, GUI::CWidget& root )
     viewer.toggleIds.push_back( CWorkbenchStageView::ToggleBounds );
     viewer.toggleIds.push_back( CWorkbenchStageView::ToggleBloom );
     viewer.toggleIds.push_back( CWorkbenchStageView::ToggleBones );
+    viewer.toggleIds.push_back( CWorkbenchStageView::ToggleCloth );
+    viewer.toggleIds.push_back( CWorkbenchStageView::ToggleHair );
+    viewer.toggleIds.push_back( CWorkbenchStageView::ToggleRigLogic );
     viewer.toggleIds.push_back( CWorkbenchStageView::ToggleUv );
     viewer.toggleIds.push_back( CWorkbenchStageView::ToggleShape );
     viewer.toggleIds.push_back( CWorkbenchStageView::ToggleUpAxis );

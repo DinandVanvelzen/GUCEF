@@ -40,6 +40,7 @@
 #include "OgreGLUniformCache.h"
 
 #include "OgreGL3PlusHardwareBufferManager.h"
+#include "OgreGL3PlusStateCacheManager.h" // DV edit
 
 namespace Ogre {
 
@@ -484,6 +485,8 @@ namespace Ogre {
         if (mGLProgramHandle)
         {
             OGRE_CHECK_GL_ERROR(glDeleteProgram(mGLProgramHandle));
+            // DV edit: see GL3PlusRenderSystem::_rebindDriverShaders
+            GL3PlusStateCacheManager::notifyProgramDeleted(GLSLProgramManager::getSingleton().getStateCacheManager());
         }
 
         // destroy all programs using this shader

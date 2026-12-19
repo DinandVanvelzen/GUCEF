@@ -90,7 +90,9 @@ class _OgreDotScenePluginExport DotScenePlugin : public Plugin
     void uninstall() override;
     void shutdown() override {}
 private:
-    Codec* mCodec;
+    // DV edit: the module has one plugin object, which is installed again when the module is loaded under a second name
+    Codec* mCodec = nullptr;
+    unsigned int mInstallCount = 0;
 };
 /** @} */
 /** @} */

@@ -24,10 +24,6 @@
 
 #include "OgreNode.h"
 #include "OgreSceneNode.h"
-#include "OgreEntity.h"
-#include "OgreSkeletonInstance.h"
-#include "OgreBone.h"
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -38,7 +34,19 @@
 #define GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H ? */
 
+#include "pluginglueOGRE_CEffectLine.h"
 #include "pluginglueOGRE_CEffectNodeSocketSource.h"
+
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #include "OgreItem.h"
+  #include "Animation/OgreSkeletonInstance.h"
+  #include "Animation/OgreBone.h"
+  #include "OgreMatrix4.h"
+#else
+  #include "OgreEntity.h"
+  #include "OgreSkeletonInstance.h"
+  #include "OgreBone.h"
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -48,7 +56,33 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The transform of a bone in the space of its skeleton, as of the last update of the skeleton */
+void
+GetBoneTransform( const Ogre::Bone& bone, Ogre::Vector3& position, Ogre::Quaternion& orientation, Ogre::Vector3& scale )
+{GUCEF_TRACE;
+
+    #if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+    Ogre::Matrix4 transform;
+    bone._getLocalSpaceTransform().store( &transform );
+    transform.decomposition( position, scale, orientation );
+    #else
+    position = bone._getDerivedPosition();
+    orientation = bone._getDerivedOrientation();
+    scale = bone._getDerivedScale();
+    #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
+}
+
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -79,6 +113,7 @@ CEffectNodeSocketSource::SetNodeSocket( const CORE::CString& name, Ogre::Node* n
     SSocket socket;
     socket.name = name;
     socket.node = node;
+    socket.bone = GUCEF_NULL;
     socket.entity = GUCEF_NULL;
     socket.offsetPosition = offsetPosition;
     socket.offsetOrientation = offsetOrientation;
@@ -96,18 +131,23 @@ CEffectNodeSocketSource::SetNodeSocket( const CORE::CString& name, Ogre::Node* n
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectNodeSocketSource::SetBoneSocket( const CORE::CString& name, Ogre::Entity* entity, const CORE::CString& bone, const Ogre::Vector3& offsetPosition, const Ogre::Quaternion& offsetOrientation )
+CEffectNodeSocketSource::SetBoneSocket( const CORE::CString& name, TEffectEntity* entity, const CORE::CString& bone, const Ogre::Vector3& offsetPosition, const Ogre::Quaternion& offsetOrientation )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == entity || !entity->hasSkeleton() )
         return false;
+    #if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+    Ogre::SkeletonInstance* skeleton = entity->getSkeletonInstance();
+    #else
     Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
+    #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
     if ( GUCEF_NULL == skeleton || !skeleton->hasBone( bone.STL_String() ) )
         return false;
 
     SSocket socket;
     socket.name = name;
-    socket.node = skeleton->getBone( bone.STL_String() );
+    socket.node = GUCEF_NULL;
+    socket.bone = skeleton->getBone( bone.STL_String() );
     socket.entity = entity;
     socket.offsetPosition = offsetPosition;
     socket.offsetOrientation = offsetOrientation;
@@ -159,13 +199,23 @@ CEffectNodeSocketSource::GetSocketWorldTransform( UInt32 socketIndex, MATH::TFlo
     if ( socketIndex >= m_sockets.size() )
         return false;
     const SSocket& socket = m_sockets[ socketIndex ];
-    if ( GUCEF_NULL == socket.node )
+    if ( GUCEF_NULL == socket.node && GUCEF_NULL == socket.bone )
         return false;
 
     // the transform of the node, or of the bone relative to the entity, times the offset
-    const Ogre::Quaternion nodeOrientation = socket.node->_getDerivedOrientation();
-    const Ogre::Vector3 localPosition = socket.node->_getDerivedPosition() + nodeOrientation * ( socket.node->_getDerivedScale() * socket.offsetPosition );
-    const Ogre::Quaternion localOrientation = nodeOrientation * socket.offsetOrientation;
+    Ogre::Vector3 basePosition;
+    Ogre::Quaternion baseOrientation;
+    Ogre::Vector3 baseScale;
+    if ( GUCEF_NULL != socket.node )
+    {
+        basePosition = CEffectLine::GetPosition( *socket.node );
+        baseOrientation = CEffectLine::GetOrientation( *socket.node );
+        baseScale = CEffectLine::GetScale( *socket.node );
+    }
+    else
+        GetBoneTransform( *socket.bone, basePosition, baseOrientation, baseScale );
+    const Ogre::Vector3 localPosition = basePosition + baseOrientation * ( baseScale * socket.offsetPosition );
+    const Ogre::Quaternion localOrientation = baseOrientation * socket.offsetOrientation;
 
     if ( GUCEF_NULL == socket.entity )
     {
@@ -177,8 +227,8 @@ CEffectNodeSocketSource::GetSocketWorldTransform( UInt32 socketIndex, MATH::TFlo
     Ogre::Node* parent = socket.entity->getParentNode();
     if ( GUCEF_NULL == parent )
         return false;
-    const Ogre::Quaternion parentOrientation = parent->_getDerivedOrientation();
-    GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( parent->_getDerivedPosition() + parentOrientation * ( parent->_getDerivedScale() * localPosition ), position );
+    const Ogre::Quaternion parentOrientation = CEffectLine::GetOrientation( *parent );
+    GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( CEffectLine::GetPosition( *parent ) + parentOrientation * ( CEffectLine::GetScale( *parent ) * localPosition ), position );
     GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( parentOrientation * localOrientation, orientation );
     return true;
 }
@@ -189,7 +239,7 @@ CEffectNodeSocketSource::GetSocketWorldTransform( UInt32 socketIndex, MATH::TFlo
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

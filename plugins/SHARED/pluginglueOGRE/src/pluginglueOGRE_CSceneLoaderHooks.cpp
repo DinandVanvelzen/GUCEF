@@ -87,15 +87,15 @@
 #define GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILEBINDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILEBINDER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H
-#include "pluginglueOGRE_CLevelSequenceDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#include "gucefSFX_CLevelSequenceDefinition.h"
+#define GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#endif /* GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H
 #include "pluginglueOGRE_CTerrainBuilder.h"
@@ -159,8 +159,8 @@ struct CSceneLoaderHooks::STerrain
 struct CSceneLoaderHooks::SSequence
 {
     CORE::CString file;
-    CLevelSequenceDefinition definition;
-    GUCEF::map< CORE::CString, CLevelSequenceDefinition > subSequences;
+    SFX::CLevelSequenceDefinition definition;
+    GUCEF::map< CORE::CString, SFX::CLevelSequenceDefinition > subSequences;
     CLevelSequencePlayer player;
 
     SSequence( void ) : file(), definition(), subSequences(), player() {}
@@ -374,10 +374,10 @@ HasLight( Ogre::SceneNode* node )
 
 /** Whether a page holds shadow maps: those are the shadow map pages of bindings, not their lightmap pages */
 bool
-IsShadowEncoding( CBakedLightingDefinition::ELightmapEncoding encoding )
+IsShadowEncoding( MATERIAL::CBakedLightingDefinition::ELightmapEncoding encoding )
 {GUCEF_TRACE;
 
-    return CBakedLightingDefinition::LIGHTMAPENCODING_SHADOW_DISTANCE_FIELD == encoding || CBakedLightingDefinition::LIGHTMAPENCODING_SHADOWMASK == encoding;
+    return MATERIAL::CBakedLightingDefinition::LIGHTMAPENCODING_SHADOW_DISTANCE_FIELD == encoding || MATERIAL::CBakedLightingDefinition::LIGHTMAPENCODING_SHADOWMASK == encoding;
 }
 
 /** The number words of a key=value word: "a,b,c" */
@@ -461,6 +461,7 @@ CSceneLoaderHooks::CSceneLoaderHooks( void )
     , m_wantedTerrains()
     , m_viewport( GUCEF_NULL )
     , m_batches( GUCEF_NULL )
+    , m_ownBatches( GUCEF_NULL )
     , m_bakedLighting( GUCEF_NULL )
     , m_bakedLightingFile()
     , m_bakedBindingCount( 0 )
@@ -812,7 +813,7 @@ CSceneLoaderHooks::LoadExpansionChunks( Ogre::SceneManager& sceneManager, Ogre::
 /*-------------------------------------------------------------------------*/
 
 void
-CSceneLoaderHooks::CollectSubSequences( const CLevelSequenceDefinition& definition, const CORE::CString& group, UInt32 depth, SSequence& sequence )
+CSceneLoaderHooks::CollectSubSequences( const SFX::CLevelSequenceDefinition& definition, const CORE::CString& group, UInt32 depth, SSequence& sequence )
 {GUCEF_TRACE;
 
     for ( size_t s=0; s<definition.subSequences.size(); ++s )
@@ -825,7 +826,7 @@ CSceneLoaderHooks::CollectSubSequences( const CLevelSequenceDefinition& definiti
             AddProblem( "The sub sequence " + file + " of the sequence " + sequence.file + " is nested too deep and is left out" );
             continue;
         }
-        CLevelSequenceDefinition sub;
+        SFX::CLevelSequenceDefinition sub;
         CORE::CString problem;
         if ( !ReadSequence( file, group, sub, problem ) )
         {
@@ -840,13 +841,13 @@ CSceneLoaderHooks::CollectSubSequences( const CLevelSequenceDefinition& definiti
 /*-------------------------------------------------------------------------*/
 
 bool
-CSceneLoaderHooks::ReadSequence( const CORE::CString& resourceName, const CORE::CString& group, CLevelSequenceDefinition& definition, CORE::CString& problem )
+CSceneLoaderHooks::ReadSequence( const CORE::CString& resourceName, const CORE::CString& group, SFX::CLevelSequenceDefinition& definition, CORE::CString& problem )
 {GUCEF_TRACE;
 
     CORE::CDataNode document;
     if ( !ReadDocument( resourceName, group, CORE::ExtractFileExtention( resourceName ), document, problem ) )
         return false;
-    CLevelSequenceDefinition parsed;
+    SFX::CLevelSequenceDefinition parsed;
     const CORE::CDataNodeSerializableSettings settings;
     if ( !parsed.Deserialize( UnwrapDocument( document ), settings ) )
     {
@@ -881,7 +882,7 @@ CSceneLoaderHooks::LoadSequences( Ogre::SceneManager& sceneManager, Ogre::SceneN
             continue;
         }
         CollectSubSequences( sequence->definition, group, 1, *sequence );
-        for ( GUCEF::map< CORE::CString, CLevelSequenceDefinition >::const_iterator s = sequence->subSequences.begin(); s != sequence->subSequences.end(); ++s )
+        for ( GUCEF::map< CORE::CString, SFX::CLevelSequenceDefinition >::const_iterator s = sequence->subSequences.begin(); s != sequence->subSequences.end(); ++s )
             sequence->player.SetSubSequenceDefinition( (*s).first, (*s).second );
         if ( !sequence->player.Bind( sceneManager, sequence->definition, namePrefix ) )
         {
@@ -970,10 +971,10 @@ CSceneLoaderHooks::GetLookFile( void ) const
 
 void
 CSceneLoaderHooks::SelectBakedLighting( Ogre::SceneManager& sceneManager, const CORE::CString& file, const CORE::CString& group, const CORE::CString& namePrefix,
-                                        const CBakedLightingData* data, CBakedLightingDefinition& definition )
+                                        const MATERIAL::CBakedLightingData* data, MATERIAL::CBakedLightingDefinition& definition )
 {GUCEF_TRACE;
 
-    typedef CBakedLightingDefinition TDefinition;
+    typedef MATERIAL::CBakedLightingDefinition TDefinition;
     const CORE::CString subject = "The baked lighting " + file + ": ";
 
     // the probes: the runtime samples one field
@@ -1101,7 +1102,7 @@ CSceneLoaderHooks::SelectBakedLighting( Ogre::SceneManager& sceneManager, const 
             {
                 const Int32 block = GUCEF_NULL == data ? -1 : data->FindInstanceBiasesAt( binding.instanceBiasesOffset );
                 Ogre::SceneNode* parent = GUCEF_NULL;
-                const CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
+                const SFX::CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
                 if ( block < 0 )
                     reason = "its instance biases are not in the probes file";
                 else
@@ -1151,14 +1152,14 @@ CSceneLoaderHooks::ApplyBakedLighting( Ogre::SceneManager& sceneManager, Ogre::S
     }
     CORE::CDynamicBuffer buffer( content.c_str(), (UInt32) content.size(), true );
     CORE::CDynamicBufferAccess access( buffer );
-    CBakedLightingDefinition definition;
-    if ( !CBakedLightingDefinition::Load( access, file, definition, problem ) || !definition.Validate( problem ) )
+    MATERIAL::CBakedLightingDefinition definition;
+    if ( !MATERIAL::CBakedLightingDefinition::Load( access, file, definition, problem ) || !definition.Validate( problem ) )
     {
         AddProblem( subject + " is left out: " + problem );
         return;
     }
 
-    CBakedLightingData data;
+    MATERIAL::CBakedLightingData data;
     bool hasData = false;
     if ( !definition.probesFile.IsNULLOrEmpty() )
     {
@@ -1200,6 +1201,27 @@ CSceneLoaderHooks::ApplyBakedLighting( Ogre::SceneManager& sceneManager, Ogre::S
 /*-------------------------------------------------------------------------*/
 
 void
+CSceneLoaderHooks::BuildInstanceBatches( Ogre::SceneManager& sceneManager, Ogre::SceneNode& root, const CORE::CString& group )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_batches && m_batches != m_ownBatches )
+        return;
+    GUCEF::vector< Ogre::SceneNode* > nodes;
+    FindNodesWithUserData( root, "instanceBatchFile", nodes );
+    if ( nodes.empty() )
+        return;
+    if ( GUCEF_NULL == m_ownBatches )
+        m_ownBatches = GUCEF_NEW CInstanceBatchBuilder();
+    m_batches = m_ownBatches;
+    CORE::CString problem;
+    m_ownBatches->BuildFromSceneNodes( sceneManager, root, group, problem );
+    if ( !problem.IsNULLOrEmpty() )
+        AddProblem( "An instance batch of the scene is left out: " + problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CSceneLoaderHooks::ApplyLook( Ogre::SceneManager& sceneManager, Ogre::SceneNode& root, const CORE::CString& group, const CORE::CString& namePrefix )
 {GUCEF_TRACE;
 
@@ -1231,7 +1253,7 @@ CSceneLoaderHooks::ApplyLook( Ogre::SceneManager& sceneManager, Ogre::SceneNode&
         AddProblem( subject + problem );
         return;
     }
-    CSceneLookDefinition definition;
+    MATERIAL::CSceneLookDefinition definition;
     const CORE::CDataNodeSerializableSettings settings;
     if ( !definition.Deserialize( UnwrapDocument( document ), settings ) )
     {
@@ -1375,6 +1397,7 @@ CSceneLoaderHooks::ApplyScene( Ogre::SceneManager& sceneManager, Ogre::SceneNode
     ResetWind();
 
     LoadParameterCollections( group, sceneName );
+    BuildInstanceBatches( sceneManager, root, group );
     ApplyWind( root );
     ApplyLightProfiles( root, group );
     LoadExpansionChunks( sceneManager, root, group, namePrefix );
@@ -1493,12 +1516,12 @@ CSceneLoaderHooks::LoadFoliage( const CTerrainDefinition& definition, const CORE
 
     for ( size_t n=0; n<names.size(); ++n )
     {
-        // the data store codec of a foliage definition is the last extension of its name, as CFoliageDefinition::Load() has it
+        // the data store codec of a foliage definition is the last extension of its name, as SFX::CFoliageDefinition::Load() has it
         CORE::CDataNode document;
         CORE::CString problem;
-        CFoliageDefinition foliage;
+        SFX::CFoliageDefinition foliage;
         const CORE::CDataNodeSerializableSettings settings;
-        if ( !ReadDocument( names[ n ], group, CFoliageDefinition::GetCodecOfFileName( names[ n ] ), document, problem ) )
+        if ( !ReadDocument( names[ n ], group, SFX::CFoliageDefinition::GetCodecOfFileName( names[ n ] ), document, problem ) )
             AddProblem( "The foliage definition " + names[ n ] + " of the terrain " + definition.name + " cannot be read: " + problem );
         else
         if ( !foliage.Deserialize( UnwrapDocument( document ), settings ) )
@@ -1693,6 +1716,15 @@ CSceneLoaderHooks::Clear( void )
     }
     m_bakedLightingFile.Clear();
     m_bakedBindingCount = 0;
+    if ( GUCEF_NULL != m_ownBatches )
+    {
+        // without the scene manager the batches are only memory: the builder would touch the scene when it goes
+        if ( live )
+            GUCEF_DELETE m_ownBatches;
+        if ( m_batches == m_ownBatches )
+            m_batches = GUCEF_NULL;
+        m_ownBatches = GUCEF_NULL;
+    }
 
     for ( size_t s=0; s<m_sequences.size(); ++s )
     {

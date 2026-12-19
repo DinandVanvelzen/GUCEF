@@ -215,7 +215,7 @@ StartAllocationCounting( const void* moduleCode )
     #ifdef GUCEF_RPCTEST_COUNT_ALLOCATIONS
     g_rpcTestModuleBase = RpcTestModuleBaseOf( moduleCode );
     g_rpcTestSkippedBases[ 0 ] = RpcTestModuleBaseOf( (const void*) &memcpy );
-    g_rpcTestSkippedBases[ 1 ] = RpcTestModuleBaseOf( (const void*) &__cxa_begin_catch );
+    g_rpcTestSkippedBases[ 1 ] = RpcTestModuleBaseOf( (const void*) &abi::__cxa_begin_catch );
     g_rpcTestSkippedBases[ 2 ] = RpcTestModuleBaseOf( (const void*) &GUCEF::CORE::CCoreGlobal::Instance );
     g_rpcTestSkippedBases[ 3 ] = RpcTestModuleBaseOf( (const void*) &GUCEF::MT::PrecisionTickCount );
     g_rpcTestSkippedBases[ 4 ] = RpcTestModuleBaseOf( (const void*) &RpcTestModuleBaseOf );

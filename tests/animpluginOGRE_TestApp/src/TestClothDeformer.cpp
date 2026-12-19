@@ -229,7 +229,8 @@ PerformClothDeformerTests( void )
         ASSERT_TRUE( !skeleton.IsNULL() && TestBoneCount == skeleton->GetBoneCount() );
         const UInt16 hipHandle = creatureSkeleton->getBone( "Hip" )->getHandle();
 
-        const CClothDefinition::SContent sheet = MakeSheet( ClothMeshName );
+        // the cooked document has the name of the mesh, without the extension of its file
+        const CClothDefinition::SContent sheet = MakeSheet( "gucefTestClothSheet" );
         CClothDefinition definition;
         definition.SetContent( sheet );
         Ogre::MeshPtr mesh = MakeSheetMesh( ClothMeshName, sheet, hipHandle, true, false );

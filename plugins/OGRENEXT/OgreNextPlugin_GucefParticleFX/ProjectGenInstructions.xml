@@ -4,5 +4,8 @@
     <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h" TYPE="FILE" />
     <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h" TYPE="FILE" />
     <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp" TYPE="FILE" />
+    <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h" TYPE="FILE" />
+    <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h" TYPE="FILE" />
+    <ITEM NAME="../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp" TYPE="FILE" />
   </INCLUDES>
 </PROJECTGENERATOR>

@@ -9,6 +9,10 @@
 //     mean transmittance (a) from the camera to the end of each slice, the layout of GucefHeightFog.glsl
 // The texel is taken from the window position of the fragment, so the table does not depend on how the render system
 // orients a render texture. Lengths are kilometres.
+// GLSL before 1.30 has the texture functions with an explicit level in a fragment program from an extension only
+#if defined(OGRE_GLSL) && __VERSION__ < 130
+#extension GL_ARB_shader_texture_lod : require
+#endif
 #include <OgreUnifiedShader.h>
 
 SAMPLER2D(transmittanceLut, 0);

@@ -13,6 +13,10 @@
 // with the limb darkening I( mu ) = 1 - 0.6 ( 1 - mu ) normalised to it; the stars (skyHorizon.w brightness) show when
 // the sun is below the horizon. The clouds (GucefCloud.glsl) cover the sky and the stars: the sky times the
 // transmittance of the clouds plus their light. The colour is multiplied by the exposure (skyParams.w).
+// GLSL before 1.30 has the texture functions with an explicit level in a fragment program from an extension only
+#if defined(OGRE_GLSL) && __VERSION__ < 130
+#extension GL_ARB_shader_texture_lod : require
+#endif
 #include <OgreUnifiedShader.h>
 
 SAMPLER2D(transmittanceLut, 0);

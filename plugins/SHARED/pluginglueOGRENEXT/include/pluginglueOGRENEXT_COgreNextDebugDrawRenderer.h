@@ -149,6 +149,14 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextDebugDrawRenderer
 
     bool GetVisible( void ) const;
 
+    /**
+     *  Whether the target encodes what is written to it (an sRGB format): the colours of the list, which are those of the display,
+     *  are then decoded to linear light. Off by default; it takes effect with the next Render()
+     */
+    void SetLinearLight( bool linear );
+
+    bool GetLinearLight( void ) const;
+
     /** The first of the three consecutive render queue groups, at most 252 */
     void SetRenderQueueGroup( UInt8 queueGroup );
 
@@ -219,6 +227,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextDebugDrawRenderer
     UInt8 m_queueGroup;
     bool m_xrayEnabled;
     bool m_visible;
+    bool m_linearLight;
 };
 
 /*-------------------------------------------------------------------------//

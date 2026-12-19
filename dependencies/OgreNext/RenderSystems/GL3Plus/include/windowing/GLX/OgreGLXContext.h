@@ -31,6 +31,8 @@ THE SOFTWARE.
 #include "OgreGL3PlusContext.h"
 #include "OgreGLXGLSupport.h"
 
+#include <memory>
+
 namespace Ogre
 {
     class _OgrePrivate GLXContext final : public GL3PlusContext
@@ -38,6 +40,10 @@ namespace Ogre
     public:
         GLXContext( GLXGLSupport *glsupport, ::GLXFBConfig fbconfig, ::GLXDrawable drawable,
                     ::GLXContext context = 0 );
+
+        /// DV edit: whether a drawable with this configuration can use the native context of the
+        /// other one
+        bool isCompatible( ::GLXFBConfig fbconfig ) const;
 
         ~GLXContext() override;
 
@@ -59,6 +65,14 @@ namespace Ogre
         ::GLXFBConfig mFBConfig;
         GLXGLSupport *mGLSupport;
         bool          mExternalContext;
+
+        /// DV edit: makes a native context of its own that shares its objects with the given one
+        explicit GLXContext( const GLXContext *shareWith );
+
+        /// DV edit: the owner of mContext, which the contexts of the windows share. The last one that
+        /// lets go destroys the native context. Null for an external context
+        std::shared_ptr<__GLXcontextRec> mContextOwner;
+        void createNativeContext( ::GLXContext shareContext );
     };
 }  // namespace Ogre
 

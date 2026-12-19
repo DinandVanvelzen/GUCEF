@@ -421,6 +421,10 @@ CInstancedCellRenderable::Initialize( const Ogre::MeshPtr& mesh, const TMaterial
     }
 
     UInt32 lodCount = mesh->getNumLodLevels() > 0 ? (UInt32) mesh->getNumLodLevels() : 1;
+    // a level that is a mesh of its own has no triangles here: the level before it goes on in its place
+    for ( UInt32 lod=1; lod<lodCount; ++lod )
+        if ( !mesh->getLodLevel( (unsigned short) lod ).manualName.empty() )
+            lodCount = lod;
     for ( size_t s=0; s<mesh->getNumSubMeshes(); ++s )
     {
         const UInt32 levels = (UInt32) mesh->getSubMesh( s )->mLodFaceList.size() + 1;

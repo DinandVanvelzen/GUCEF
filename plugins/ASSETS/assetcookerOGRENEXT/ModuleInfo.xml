@@ -1,0 +1,64 @@
+<ModuleInfoEntry>
+    <Module Name="assetcookerOGRENEXT" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF asset converter plugin: the cooker for OgreNext</DescriptionHeadline>
+            <DescriptionDetails>The cooker "ogrenext" of the asset converter, with the alias "gucef-ogrenext", the name of its cooked area in an asset store. It prepares OgreNext without a window and without a graphics driver: the Root of the process or a Root of its own with the NULL render system, with buffer managers of its own whose buffers are in memory. It writes v2 meshes, skeletons with their clips, HLMS material documents, particle scripts, effects and sounds, material graphs, scenes in the SceneFormat of OgreNext with a document beside each for what that format cannot express, the look, the baked light, the sequences, the decals and the foliage of a scene, and colliders; what it does not cook is reported as skipped. It is built with the define Ogre=OgreNext, so it loads in one process with the cooker of Ogre 1.x.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetcookerOGRECOMMON" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+            <Dependency Name="OgreNextMeshLodGenerator" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetcookerOGRECOMMON" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+            <Dependency Name="OgreNextMeshLodGenerator" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ASSETCOOKER_OGRENEXT_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

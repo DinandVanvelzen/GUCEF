@@ -26,7 +26,6 @@
 
 #include "OgreSceneNode.h"
 #include "OgreSceneManager.h"
-#include "OgreLight.h"
 #include "OgreQuaternion.h"
 #include "OgreResourceGroupManager.h"
 
@@ -42,10 +41,17 @@
 #define GUCEF_PLUGINGLUE_OGRE_CGASGRIDSOLVER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CGASGRIDSOLVER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CGASVOLUMERENDERABLE_H
-#include "pluginglueOGRE_CGasVolumeRenderable.h"
-#define GUCEF_PLUGINGLUE_OGRE_CGASVOLUMERENDERABLE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CGASVOLUMERENDERABLE_H ? */
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGASVOLUME_H
+  #include "pluginglueOGRENEXT_COgreNextGasVolume.h"
+  #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGASVOLUME_H
+  #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGASVOLUME_H ? */
+#else
+  #ifndef GUCEF_PLUGINGLUE_OGRE_CGASVOLUMERENDERABLE_H
+  #include "pluginglueOGRE_CGasVolumeRenderable.h"
+  #define GUCEF_PLUGINGLUE_OGRE_CGASVOLUMERENDERABLE_H
+  #endif /* GUCEF_PLUGINGLUE_OGRE_CGASVOLUMERENDERABLE_H ? */
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -55,7 +61,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -139,9 +145,9 @@ class CEffectGasLayer : public CIEffectLayerInstance
         Ogre::SceneNode* parent = m_scene->GetWorldParent();
         if ( GUCEF_NULL == parent )
             parent = m_scene->GetSceneManager()->getRootSceneNode();
-        m_node = parent->createChildSceneNode( m_scene->MakeName( "gasnode" ).STL_String() );
-        m_volume = GUCEF_NEW CGasVolumeRenderable( m_scene->MakeName( "gas" ) );
-        if ( !m_volume->Create( Ogre::RGN_DEFAULT, gas, grid.nx, grid.ny, grid.nz, problem ) )
+        m_node = CEffectLine::CreateNode( *parent, m_scene->MakeName( "gasnode" ) );
+        m_volume = CEffectLine::NewGasVolume( *m_scene->GetSceneManager(), m_scene->MakeName( "gas" ) );
+        if ( !m_volume->Create( Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, gas, grid.nx, grid.ny, grid.nz, problem ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectGasLayer: The volume of the layer \"" << m_layer.name << "\" cannot be made: " << problem );
             ReleaseObjects();
@@ -307,27 +313,6 @@ class CEffectGasLayer : public CIEffectLayerInstance
         }
     }
 
-    /** The first directional light of the scene: the direction toward it and its colour; false without one */
-    bool FindSceneLight( Ogre::Vector3& toLight, Ogre::ColourValue& colour ) const
-    {GUCEF_TRACE;
-
-        Ogre::SceneManager* manager = m_scene->GetSceneManager();
-        if ( GUCEF_NULL == manager )
-            return false;
-        const Ogre::SceneManager::MovableObjectMap& lights = manager->getMovableObjects( Ogre::MOT_LIGHT );
-        for ( Ogre::SceneManager::MovableObjectMap::const_iterator i = lights.begin(); i != lights.end(); ++i )
-        {
-            Ogre::Light* light = static_cast< Ogre::Light* >( (*i).second );
-            if ( Ogre::Light::LT_DIRECTIONAL == light->getType() && light->isVisible() )
-            {
-                toLight = -light->getDerivedDirection();
-                colour = light->getDiffuseColour();
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** Bakes the transmittance grids of the enabled lights (every few updates) and sets their colours */
     void UpdateLighting( const SEffectLayerFrame& frame )
     {GUCEF_TRACE;
@@ -355,7 +340,7 @@ class CEffectGasLayer : public CIEffectLayerInstance
             {
                 Ogre::Vector3 toLight;
                 Ogre::ColourValue sceneColour;
-                if ( FindSceneLight( toLight, sceneColour ) )
+                if ( CEffectLine::FindDirectionalLight( *m_scene->GetSceneManager(), toLight, sceneColour ) )
                 {
                     direction = inverse * toLight;
                     colour[ 0 ] = sceneColour.r;
@@ -379,7 +364,8 @@ class CEffectGasLayer : public CIEffectLayerInstance
         const bool alive = !m_scene.IsNULL() && m_scene->IsAlive();
         if ( GUCEF_NULL != m_node && alive )
         {
-            if ( GUCEF_NULL != m_volume )
+            // a volume that could not be made was not attached
+            if ( GUCEF_NULL != m_volume && m_volume->getParentSceneNode() == m_node )
                 m_node->detachObject( m_volume );
             m_scene->GetSceneManager()->destroySceneNode( m_node );
         }
@@ -394,7 +380,7 @@ class CEffectGasLayer : public CIEffectLayerInstance
     }
 
     CGasGridSolver m_solver;
-    CGasVolumeRenderable* m_volume;
+    TEffectGasVolume* m_volume;
     Ogre::SceneNode* m_node;
     TEffectSceneContextPtr m_scene;
     GUCEF::vector< CIEffectLayerInstance* > m_sources;
@@ -424,7 +410,7 @@ CreateGasLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

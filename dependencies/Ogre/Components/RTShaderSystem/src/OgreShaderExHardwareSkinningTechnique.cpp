@@ -43,6 +43,9 @@ HardwareSkinningTechnique::HardwareSkinningTechnique() :
     mCorrectAntipodalityHandling(false),
     mScalingShearingSupport(false),
     mDoBoneCalculations(false),
+    mDoLightCalculations(false), // DV edit
+    mTangentsRequested(false), // DV edit
+    mSkinTangents(false), // DV edit
     mObjSpaceBones(MeshManager::getBonesUseObjectSpace())
 {
 }
@@ -68,7 +71,7 @@ bool HardwareSkinningTechnique::setParameter(const String& name, const String& v
         uint num = 0;
         StringConverter::parse(value, num);
         mBoneCount = std::min<ushort>(num, OGRE_MAX_NUM_BONES);
-        return num && num < OGRE_MAX_NUM_BONES;
+        return num && num <= OGRE_MAX_NUM_BONES; // DV edit: the limit itself is allowed, 8 bit indices address 256 bones
     }
     else if(name == "weight_count")
     {
@@ -76,6 +79,10 @@ bool HardwareSkinningTechnique::setParameter(const String& name, const String& v
         StringConverter::parse(value, num);
         mWeightCount = std::min<ushort>(num, 4);
         return num && num < 5;
+    }
+    else if(name == "tangents") // DV edit: a stage other than the normal map reads the tangent
+    {
+        return StringConverter::parse(value, mTangentsRequested);
     }
     else if(name == "correct_antipodality")
     {
@@ -159,7 +166,9 @@ bool HardwareSkinningTechnique::resolveParameters(ProgramSet* programSet)
     if(mDoLightCalculations)
         mParamInNormal = vsMain->resolveInputParameter(Parameter::SPC_NORMAL_OBJECT_SPACE);
     //mParamInBiNormal = vsMain->resolveInputParameter(Parameter::SPS_BINORMAL, 0, Parameter::SPC_BINORMAL_OBJECT_SPACE, GCT_FLOAT3);
-    //mParamInTangent = vsMain->resolveInputParameter(Parameter::SPS_TANGENT, 0, Parameter::SPC_TANGENT_OBJECT_SPACE, GCT_FLOAT3);
+    // DV edit: the tangent of a normal map turns with the bones
+    if(mDoBoneCalculations && mDoLightCalculations && mSkinTangents)
+        mParamInTangent = vsMain->resolveInputParameter(Parameter::SPC_TANGENT_OBJECT_SPACE);
 
     //output param
     mParamOutPositionProj = vsMain->resolveOutputParameter(Parameter::SPC_POSITION_PROJECTIVE_SPACE);
@@ -211,8 +220,16 @@ bool HardwareSkinningTechnique::addFunctionInvocations(ProgramSet* programSet)
         // update back the original position relative to the object
         if (!mObjSpaceBones)
             stage.callFunction(FFP_FUNC_TRANSFORM, mParamInInvWorldMatrix, mParamInNormal, mParamInNormal);
+
+        // DV edit: the tangent of a normal map turns with the bones
+        if (mSkinTangents)
+        {
+            addTangentCalculations(stage);
+            if (!mObjSpaceBones)
+                stage.callFunction(FFP_FUNC_TRANSFORM, mParamInInvWorldMatrix, In(mParamInTangent).xyz(),
+                                   Out(mParamInTangent).xyz());
+        }
     }
-    //addNormalRelatedCalculations(vsMain, mParamInTangent, mParamLocalTangentWorld, internalCounter);
     //addNormalRelatedCalculations(vsMain, mParamInBiNormal, mParamLocalBinormalWorld, internalCounter);
     return true;
 }
@@ -225,6 +242,8 @@ void HardwareSkinningTechnique::copyFrom(const HardwareSkinningTechnique* hardSk
     mCorrectAntipodalityHandling = hardSkin->mCorrectAntipodalityHandling;
     mScalingShearingSupport = hardSkin->mScalingShearingSupport;
     mObjSpaceBones = hardSkin->mObjSpaceBones;
+    mTangentsRequested = hardSkin->mTangentsRequested; // DV edit
+    mSkinTangents = hardSkin->mSkinTangents; // DV edit
 }
 
 }

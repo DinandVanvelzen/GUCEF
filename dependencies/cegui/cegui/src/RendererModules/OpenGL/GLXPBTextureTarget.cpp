@@ -155,10 +155,11 @@ void OpenGLGLXPBTextureTarget::declareRenderSize(const Sizef& sz)
 //----------------------------------------------------------------------------//
 void OpenGLGLXPBTextureTarget::initialisePBuffer()
 {
+    // DV edit: casts, a float is not narrowed to an int in a C++11 initializer list
     int creation_attrs[] =
     {
-        GLX_PBUFFER_WIDTH, d_area.getWidth(),
-        GLX_PBUFFER_HEIGHT, d_area.getHeight(),
+        GLX_PBUFFER_WIDTH, static_cast<int>(d_area.getWidth()),
+        GLX_PBUFFER_HEIGHT, static_cast<int>(d_area.getHeight()),
         GLX_LARGEST_PBUFFER, True,
         GLX_PRESERVED_CONTENTS, True,
         None

@@ -63,6 +63,7 @@ namespace ASSETCONVERTER {
 
 class CModule;
 class CAssetPluginRegistry;
+class CEncodedTextureLedger;
 
 /*-------------------------------------------------------------------------*/
 
@@ -87,6 +88,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
     /** The factory of the methods of CSkinWeightSolver, by type name; holds the built-in "envelopeVisibility" and "geodesic" */
     TSkinWeightMethodFactory& GetSkinWeightMethodFactory( void );
 
+    /** The block compressed texture files that the cooks of this process have written */
+    CEncodedTextureLedger& GetEncodedTextureLedger( void );
+
     /** The version of the converter library: raised whenever its output for the same input changes; part of every cache key */
     static UInt32 GetConverterVersion( void );
 
@@ -109,6 +113,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
     private:
 
     CAssetPluginRegistry* m_pluginRegistry;
+    CEncodedTextureLedger* m_encodedTextureLedger;
     CORE::CTaskManager::TTaskConsumerFactory* m_taskFactory;
     TSkinWeightMethodFactory* m_skinWeightMethodFactory;
     TEnvelopeVisibilitySkinWeightMethodFactory* m_envelopeVisibilityFactory;

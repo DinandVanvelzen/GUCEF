@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The baked lighting definition (".gupbake.<codec>"), the probes file (".gupprobes"), CLightProbeSampler and CReflectionProbeSelector: data only, no render system needed */
+/** The baked lighting definition (".gupbake.<codec>"), the probes file (".gupprobes"), MATERIAL::CLightProbeSampler and MATERIAL::CReflectionProbeSelector: data only, no render system needed */
 void PerformBakedLightingFormatTests( void );
 
 /*-------------------------------------------------------------------------*/

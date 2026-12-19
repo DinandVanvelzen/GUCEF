@@ -31,15 +31,23 @@ THE SOFTWARE.
 #include "OgreGL3PlusContext.h"
 #include "OgreWin32Prerequisites.h"
 
+#include <memory>
+
 namespace Ogre
 {
     class _OgreGL3PlusExport Win32Context : public GL3PlusContext
     {
     public:
-        Win32Context( HDC hdc, HGLRC glrc, uint32 contexMajorVersion, uint32 contexMinorVersion );
+        Win32Context( HDC hdc, HGLRC glrc, uint32 contexMajorVersion, uint32 contexMinorVersion,
+                      const std::shared_ptr<HGLRC__> &glrcOwner = std::shared_ptr<HGLRC__>() );
         virtual ~Win32Context();
 
         HGLRC getHGLRC() { return mGlrc; }
+
+        /// DV edit: the owner of the native context, which the contexts of the windows share
+        const std::shared_ptr<HGLRC__> &getGlrcOwner() const { return mGlrcOwner; }
+        uint32                          getMajorVersion() const { return mContexMajorVersion; }
+        uint32                          getMinorVersion() const { return mContexMinorVersion; }
 
         /** See GL3PlusContext */
         virtual void setCurrent();
@@ -55,6 +63,10 @@ namespace Ogre
         HGLRC  mGlrc;
         uint32 mContexMajorVersion;
         uint32 mContexMinorVersion;
+
+        /// DV edit: the last context that lets go deletes the native one. Null for an external context
+        /// and for the context of a thread, which releaseContext deletes
+        std::shared_ptr<HGLRC__> mGlrcOwner;
     };
 }  // namespace Ogre
 

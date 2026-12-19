@@ -520,6 +520,8 @@ PerformDataTableSchemaTests( void )
             ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "X." ) == "X%2E" );
             ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "." ) == "%2E" );
             ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "AUX" ) == "%41UX" );
+            ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "_TABLES" ) == "%5FTABLES" );
+            ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "_TABLES2" ) == "_TABLES2" );
             ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "CON" ) == "%43ON" );
             ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "NUL.B" ) == "%4EUL.B" );
             ASSERT_TRUE( CDataTablePartitionSpec::EscapeSegmentValue( "COM1" ) == "%43OM1" );

@@ -8,6 +8,9 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextCodec_GucefIMAGE" />
@@ -25,6 +28,9 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextCodec_GucefIMAGE" />
             <Dependency Name="OgreNextPlugin_GucefParticleFX" />
@@ -37,6 +43,8 @@
         <Compiler MinCppStandard="14" />
         <RuntimeDependencies>
             <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
             <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
             <RuntimeDependency Name="OgreNextPlugin_GucefParticleFX" />

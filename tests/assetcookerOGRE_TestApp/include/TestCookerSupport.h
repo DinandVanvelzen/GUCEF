@@ -73,6 +73,9 @@ GUCEF::CORE::CString MakeWorkFolder( const GUCEF::CORE::CString& name );
 /** The disk path of a path below the work folder */
 GUCEF::CORE::CString WorkDiskPath( const GUCEF::CORE::CString& relativePath );
 
+/** Removes the folder of the tests from the disk: the last thing the program does with it */
+void RemoveWorkRoot( void );
+
 bool WriteWorkText( const GUCEF::CORE::CString& relativePath, const GUCEF::CORE::CString& text );
 
 GUCEF::CORE::CString ReadVfsText( const GUCEF::CORE::CString& vfsPath );

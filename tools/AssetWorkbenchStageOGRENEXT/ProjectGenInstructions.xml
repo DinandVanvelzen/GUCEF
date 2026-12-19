@@ -4,5 +4,16 @@
         <ITEM NAME="../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h" TYPE="FILE" />
         <ITEM NAME="../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h" TYPE="FILE" />
         <ITEM NAME="../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.inl" TYPE="FILE" />
+        <!-- the preview of effects and particle scripts has one source for both lines of Ogre; what the lines do differently is in CStageEffectLine, which each module has a source of -->
+        <ITEM NAME="../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp" TYPE="FILE" />
+        <ITEM NAME="../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

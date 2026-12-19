@@ -4,6 +4,10 @@
 // square of the perceptual roughness of the level; 0 copies the source), y the sample count (at most 64).
 // lowerHemisphere: rgb the radiance below the horizon, w 1 when it replaces the sky there; the horizon is y = 0 of
 // texel space, which is y = 0 of the world.
+// GLSL before 1.30 has the texture functions with an explicit level in a fragment program from an extension only
+#if defined(OGRE_GLSL) && __VERSION__ < 130
+#extension GL_ARB_shader_texture_lod : require
+#endif
 #include <OgreUnifiedShader.h>
 
 SAMPLERCUBE(sourceCube, 0);

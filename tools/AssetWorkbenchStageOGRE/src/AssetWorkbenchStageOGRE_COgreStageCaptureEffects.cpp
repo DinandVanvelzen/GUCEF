@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchStageOGRE: the particles and effects of the Ogre 1.x line in a capture
+ *  AssetWorkbenchStageOGRE: the particles and effects of an Ogre line in a capture
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -31,20 +31,15 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#include "AssetWorkbenchStageOGRE_COgreWorkbenchStage.h"
-#define ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#include "AssetWorkbenchStageOGRE_CStageEffectLine.h"
+#define ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSCENEVIEW_H
 #include "AssetWorkbenchLib_CSceneView.h"
 #define ASSETWORKBENCHLIB_CSCENEVIEW_H
 #endif /* ASSETWORKBENCHLIB_CSCENEVIEW_H ? */
-
-#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGESCENE_H
-#include "AssetWorkbenchStageOGRE_COgreStageScene.h"
-#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGESCENE_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGESCENE_H ? */
 
 #ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H
 #include "AssetWorkbenchStageOGRE_COgreStageParticlePreview.h"
@@ -75,7 +70,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
 using namespace ASSETWORKBENCH;
 
@@ -104,21 +99,21 @@ GetParticleBounds( Ogre::SceneManager* sceneManager, COrbitController::SVector3&
 
     CParticleFraming framing;
     Ogre::AxisAlignedBox box;
-    for ( const auto& object : sceneManager->getMovableObjects( "ParticleSystem" ) )
+    CStageEffectLine::TParticleSystemVector systems;
+    CStageEffectLine::GetPlacedSystems( *sceneManager, systems );
+    for ( size_t s=0; s<systems.size(); ++s )
     {
-        Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( object.second );
-        if ( !system->isInScene() || !system->isVisible() || 0 == system->getNumParticles() )
+        Ogre::ParticleSystem* system = systems[ s ];
+        if ( 0 == system->getNumParticles() )
             continue;
 
         // world space particles are placed by the system itself, local space ones by the node of the system
         const Ogre::Node* node = system->getParentNode();
         const bool inLocalSpace = system->getKeepParticlesInLocalSpace() && GUCEF_NULL != node;
-        Ogre::Affine3 transform = Ogre::Affine3::IDENTITY;
         Float32 scale = 1.0f;
         if ( inLocalSpace )
         {
-            transform = node->_getFullTransform();
-            const Ogre::Vector3 nodeScale = node->_getDerivedScale();
+            const Ogre::Vector3 nodeScale = CStageEffectLine::GetWorldScale( *node );
             scale = std::max( std::abs( nodeScale.x ), std::max( std::abs( nodeScale.y ), std::abs( nodeScale.z ) ) );
         }
         const Float32 defaultSize = std::max( (Float32) system->getDefaultWidth(), (Float32) system->getDefaultHeight() );
@@ -128,13 +123,13 @@ GetParticleBounds( Ogre::SceneManager* sceneManager, COrbitController::SVector3&
             const Ogre::Particle* particle = system->getParticle( i );
             if ( GUCEF_NULL == particle )
                 continue;
-            const Ogre::Vector3 position = inLocalSpace ? transform * particle->mPosition : particle->mPosition;
+            const Ogre::Vector3 position = inLocalSpace ? CStageEffectLine::ToWorld( *node, particle->mPosition ) : particle->mPosition;
             const Float32 size = std::max( particle->getOwnWidth(), particle->getOwnHeight() );
             framing.Add( position.x, position.y, position.z, ( size > 0.0f ? size : defaultSize ) * scale );
         }
 
-        const Ogre::AxisAlignedBox& bounds = system->getWorldBoundingBox( true );
-        if ( bounds.isFinite() )
+        Ogre::AxisAlignedBox bounds;
+        if ( CStageEffectLine::GetWorldBox( *system, bounds ) )
             box.merge( bounds );
     }
     Float32 x = 0.0f, y = 0.0f, z = 0.0f, framedRadius = 0.0f;
@@ -146,7 +141,7 @@ GetParticleBounds( Ogre::SceneManager* sceneManager, COrbitController::SVector3&
         radius = framedRadius;
         return true;
     }
-    if ( !box.isFinite() )
+    if ( !box.isFinite() || box.isNull() )
         return false;
     const Ogre::Vector3 middle = box.getCenter();
     center.x = middle.x;
@@ -171,12 +166,16 @@ COgreStageCaptureEffects::COgreStageCaptureEffects( CIWorkbenchStage& stage )
     , m_effect( GUCEF_NULL )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageCaptureEffects::~COgreStageCaptureEffects()
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     // the effect first: it stops its sounds when it goes
     GUCEF_DELETE m_effect;
@@ -190,7 +189,9 @@ bool
 COgreStageCaptureEffects::RunSceneParticles( CSceneView& scene )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == dynamic_cast< COgreWorkbenchStage* >( &m_stage ) || GUCEF_NULL == COgreStageScene::From( &scene.GetScene() ) )
+    TStageLineRenderContextScope contextScope;
+
+    if ( GUCEF_NULL == dynamic_cast< TStageLineWorkbenchStage* >( &m_stage ) || GUCEF_NULL == TStageLineScene::From( &scene.GetScene() ) )
         return false;
     if ( GUCEF_NULL == m_particles )
         m_particles = GUCEF_NEW COgreStageParticlePreview( &m_stage );
@@ -207,7 +208,9 @@ bool
 COgreStageCaptureEffects::ShowParticleScript( const CORE::CString& group, const CORE::CString& relativePath, COrbitController& controller )
 {GUCEF_TRACE;
 
-    COgreWorkbenchStage* stage = dynamic_cast< COgreWorkbenchStage* >( &m_stage );
+    TStageLineRenderContextScope contextScope;
+
+    TStageLineWorkbenchStage* stage = dynamic_cast< TStageLineWorkbenchStage* >( &m_stage );
     if ( GUCEF_NULL == stage )
         return false;
     CORE::CString::StringVector templates;
@@ -230,7 +233,9 @@ bool
 COgreStageCaptureEffects::ShowEffect( const CORE::CString& group, const CORE::CString& relativePath, const CORE::CString& vfsPath, bool withSound, COrbitController& controller )
 {GUCEF_TRACE;
 
-    COgreWorkbenchStage* stage = dynamic_cast< COgreWorkbenchStage* >( &m_stage );
+    TStageLineRenderContextScope contextScope;
+
+    TStageLineWorkbenchStage* stage = dynamic_cast< TStageLineWorkbenchStage* >( &m_stage );
     if ( GUCEF_NULL == stage )
         return false;
 
@@ -287,7 +292,7 @@ COgreStageCaptureEffects::ShowEffect( const CORE::CString& group, const CORE::CS
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

@@ -810,7 +810,8 @@ PerformThreadPoolLockStressTests( void )
             // the pool is still usable and drains
             CORE::CFutureResult last = pool->QueueTask( CStressTask::TaskType );
             ASSERT_TRUE( last.HasAFuture() );
-            ASSERT_TRUE( pool->WaitForAllTasksToFinish( 20000 ) );
+            // thousands of short tasks can be queued by then for a single worker thread, on a machine that is busy with a build
+            ASSERT_TRUE( pool->WaitForAllTasksToFinish( 120000 ) );
             ASSERT_TRUE( GetStressTasksRun() > 0 );
             pool->UnregisterTaskDataFactory( CStressTaskData::TaskType );
             taskManager.UnregisterThreadPool( "LockStressPool" );

@@ -31,6 +31,7 @@
 #include "OgreGLSLShader.h"
 #include "OgreGLSLProgramManager.h"
 #include "OgreGL3PlusRenderSystem.h"
+#include "OgreGL3PlusStateCacheManager.h" // DV edit
 #include "OgreStringVector.h"
 #include "OgreLogManager.h"
 #include "OgreGpuProgramManager.h"
@@ -47,6 +48,8 @@ namespace Ogre {
     GLSLMonolithicProgram::~GLSLMonolithicProgram(void)
     {
         OGRE_CHECK_GL_ERROR(glDeleteProgram(mGLProgramHandle));
+        // DV edit: see GL3PlusRenderSystem::_rebindDriverShaders
+        GL3PlusStateCacheManager::notifyProgramDeleted(GLSLProgramManager::getSingleton().getStateCacheManager());
     }
 
     void GLSLMonolithicProgram::activate(void)

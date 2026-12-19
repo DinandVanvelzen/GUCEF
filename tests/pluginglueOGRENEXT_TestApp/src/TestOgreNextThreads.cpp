@@ -23,7 +23,12 @@
 //-------------------------------------------------------------------------*/
 
 #include "OgreRoot.h"
+#include "OgreLogManager.h"
+#include "OgreRenderSystem.h"
+#include "OgreResourceGroupManager.h"
 #include "OgreSceneManager.h"
+#include "OgreTextureGpu.h"
+#include "OgreTextureGpuManager.h"
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -583,6 +588,152 @@ TestConcurrentArchiveAndCodec( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** Counts the messages about pictures that cannot be loaded, which the streaming thread logs */
+class CFailedLoadCounter : public Ogre::LogListener
+{
+    public:
+
+    CFailedLoadCounter( void )
+        : Ogre::LogListener()
+        , m_count( 0 )
+    {GUCEF_TRACE;
+    }
+
+    virtual ~CFailedLoadCounter()
+    {GUCEF_TRACE;
+    }
+
+    virtual void messageLogged( const Ogre::String& message, Ogre::LogMessageLevel lml, bool maskDebug, const Ogre::String& logName, bool& skipThisMessage ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( Ogre::String::npos != message.find( "OGRE EXCEPTION" ) )
+            ++m_count;
+    }
+
+    UInt32 GetCount( void ) const { return m_count.Load(); }
+
+    private:
+
+    MT::CTAtomic< UInt32 > m_count;
+};
+
+/** Keeps the exceptions that the listeners of a texture get */
+class CFailedLoadListener : public Ogre::TextureGpuListener
+{
+    public:
+
+    CFailedLoadListener( void )
+        : Ogre::TextureGpuListener()
+        , m_count( 0 )
+        , m_message()
+    {GUCEF_TRACE;
+    }
+
+    virtual ~CFailedLoadListener()
+    {GUCEF_TRACE;
+    }
+
+    virtual void notifyTextureChanged( Ogre::TextureGpu* texture, Reason reason, void* extraData ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( Ogre::TextureGpuListener::ExceptionThrown != reason || GUCEF_NULL == extraData )
+            return;
+        ++m_count;
+        m_message = static_cast< Ogre::Exception* >( extraData )->getDescription();
+    }
+
+    UInt32 GetCount( void ) const { return m_count; }
+
+    const Ogre::String& GetMessage( void ) const { return m_message; }
+
+    private:
+
+    UInt32 m_count;
+    Ogre::String m_message;
+};
+
+const UInt32 FailingTextureCount = 32;
+const UInt32 QueuedFailureCount = 4;
+const CORE::CString FailingTextureGroup = "OgreNextFailingTextures";
+const char* const FailingTextureMount = "/ogn_failing_textures";
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestFailedTextureLoads( bool handled )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( handled ? "Streaming threads: the listener of every texture whose picture cannot be loaded gets its exception, and the Root ends" :
+                                     "Streaming threads: a Root ends with the messages about pictures that cannot be loaded still queued for the main thread" )
+        CFailedLoadCounter counter;
+        CFailedLoadListener listener;
+        try
+        {
+            const CORE::CString dir = MakeCleanTestDir( "failingtextures" );
+            for ( UInt32 i=0; i<FailingTextureCount; ++i )
+                ASSERT_TRUE( WriteTestFile( CORE::CombinePath( dir, "broken" + CORE::UInt32ToString( i ) + ".png" ), "this is no picture" ) );
+            ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().AddRoot( dir, "ogn_failing_textures", false, false, FailingTextureMount ) );
+
+            ASSERT_TRUE( LoadSystems() );
+            TRootSetup& setup = PLUGINGLUE::OGRENEXT::COgreNextGlobal::Instance()->GetRootSetup();
+            ASSERT_TRUE( setup.InitialiseRoot( "Null" ) );
+            Ogre::Root* root = Ogre::Root::getSingletonPtr();
+            ASSERT_TRUE( GUCEF_NULL != root );
+            if ( GUCEF_NULL == root )
+                throw std::exception();
+            ASSERT_TRUE( GUCEF_NULL != root->createRenderWindow( "FailingTexturesWindow", 64, 64, false ) );
+            Ogre::ResourceGroupManager::getSingleton().addResourceLocation( FailingTextureMount, "GucefVFS", FailingTextureGroup.STL_String() );
+            Ogre::ResourceGroupManager::getSingleton().initialiseResourceGroup( FailingTextureGroup.STL_String(), false );
+
+            Ogre::LogManager::getSingleton().getDefaultLog()->addListener( &counter );
+            Ogre::TextureGpuManager* textures = root->getRenderSystem()->getTextureGpuManager();
+            for ( UInt32 i=0; i<FailingTextureCount; ++i )
+            {
+                Ogre::TextureGpu* texture = textures->createTexture( ( "broken" + CORE::UInt32ToString( i ) + ".png" ).STL_String()  ,
+                                                                     Ogre::GpuPageOutStrategy::Discard                             ,
+                                                                     0                                                             ,
+                                                                     Ogre::TextureTypes::Type2D                                    ,
+                                                                     FailingTextureGroup.STL_String()                              );
+                if ( handled )
+                    texture->addListener( &listener );
+                texture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+            }
+
+            if ( handled )
+            {
+                textures->waitForStreamingCompletion();
+                ASSERT_TRUE( FailingTextureCount == listener.GetCount() );
+                ASSERT_FALSE( listener.GetMessage().empty() );
+                for ( UInt32 i=0; i<FailingTextureCount; ++i )
+                    textures->findTextureNoThrow( ( "broken" + CORE::UInt32ToString( i ) + ".png" ).STL_String() )->removeListener( &listener );
+            }
+            else
+            {
+                // hands requests to the streaming thread; without another update what it queues stays queued, and it stops when it has queued enough
+                textures->_update( true );
+                for ( UInt32 waited=0; waited<10000 && counter.GetCount() < QueuedFailureCount; waited+=5 )
+                    MT::ThreadDelay( 5 );
+                ASSERT_TRUE( counter.GetCount() >= QueuedFailureCount );
+            }
+            Ogre::LogManager::getSingleton().getDefaultLog()->removeListener( &counter );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        UnloadSystems();
+        ASSERT_TRUE( GUCEF_NULL == Ogre::Root::getSingletonPtr() );
+        VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( "ogn_failing_textures" );
+        RemoveTestWorkDir();
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformThreadTests( void )
 {GUCEF_TRACE;
@@ -593,6 +744,8 @@ PerformThreadTests( void )
     TestListenerOfAnotherOwner();
     TestSceneManagerWorkers();
     TestConcurrentArchiveAndCodec();
+    TestFailedTextureLoads( false );
+    TestFailedTextureLoads( true );
 }
 
 /*-------------------------------------------------------------------------*/

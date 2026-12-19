@@ -632,6 +632,10 @@ PerformChatHubMatrixTests( void )
             ASSERT_FALSE( backend.IsReady() );
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -664,6 +668,10 @@ PerformChatHubMatrixTests( void )
             ASSERT_TRUE( matrix.loginCount >= 1 );
             backend.Disconnect( "test done" );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {

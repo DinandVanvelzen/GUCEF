@@ -82,6 +82,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPreviewPostProcessor : public ASSETCONVE
      */
     static bool MergeStaticMeshes( ASSETCONVERTER::CAssetScene& scene, UInt32 minimumMeshNodes, UInt32& submeshesBefore, UInt32& submeshesAfter );
 
+    /**
+     *  Adds the vertices and triangles of a submesh to another one, transformed: positions, normals, tangents, texture coordinates and
+     *  colours; a transform that mirrors turns the triangles over. The target gets the material. A target that is not empty has to have
+     *  the same streams
+     */
+    static void AppendTransformed( const ASSETCONVERTER::CAssetSubMesh& sub, const MATH::TFloat32Matrix4D& world, ASSETCONVERTER::CAssetSubMesh& target );
+
     private:
 
     bool m_merge;

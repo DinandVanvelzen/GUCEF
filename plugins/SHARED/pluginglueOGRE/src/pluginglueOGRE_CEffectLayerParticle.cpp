@@ -26,14 +26,12 @@
 #include "OgreParticleSystem.h"
 #include "OgreParticleSystemManager.h"
 #include "OgreParticle.h"
-#include "OgreParticle.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#include "pluginglueOGRE_COgreParticleStepping.h"
 #include "pluginglueOGRE_CEffectPlayerImpl.h"
 
 /*-------------------------------------------------------------------------//
@@ -44,7 +42,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -57,7 +55,7 @@ namespace OGRE {
  *  particle objects, so a younger particle in the same object is a new one. Births are kept, with the time they
  *  happened, until they are taken.
  */
-class CParticleTracker : public CIParticleStepObserver
+class CParticleTracker : public TEffectParticleStepObserver
 {
     public:
 
@@ -190,7 +188,7 @@ class CParticleTracker : public CIParticleStepObserver
 
         if ( !system.getKeepParticlesInLocalSpace() || GUCEF_NULL == m_node )
             return position;
-        return m_node->_getFullTransform() * position;
+        return CEffectLine::ToWorld( *m_node, position );
     }
 
     /** The direction of a particle (metres per second, in the frame of its system) in world space */
@@ -199,7 +197,7 @@ class CParticleTracker : public CIParticleStepObserver
 
         if ( !system.getKeepParticlesInLocalSpace() || GUCEF_NULL == m_node )
             return direction;
-        return m_node->_getDerivedOrientation() * ( direction * m_node->_getDerivedScale() );
+        return CEffectLine::GetOrientation( *m_node ) * ( direction * CEffectLine::GetScale( *m_node ) );
     }
 
     const Ogre::SceneNode* m_node;
@@ -212,7 +210,7 @@ class CParticleTracker : public CIParticleStepObserver
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A particle system of a template, pooled per template and stepped by COgreParticleStepping on the age of the effect.
+ *  A particle system of a template, pooled per template and stepped by TEffectParticleStepping on the age of the effect.
  *
  *  What a layer can do with ParticleFX: the node is placed and scaled (the scale moves the emitters and, for a system
  *  that is not in world space, scales the billboards with the node); a system in world space has its particle size
@@ -254,7 +252,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
         m_system = static_cast< Ogre::ParticleSystem* >( m_object->GetObject() );
         m_node = m_object->GetNode();
 
-        COgreParticleStepping::TakeOver( *m_system );
+        TEffectParticleStepping::TakeOver( *m_system );
         m_system->setKeepParticlesInLocalSpace( !m_layer.worldSpace );
         // the template holds the size the pooled system had before a layer scaled it
         m_baseWidth = m_system->getDefaultWidth();
@@ -274,7 +272,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
         // placed before it starts: the particles of a world space system are made where the node is
         Place( frame );
         m_tracker.Reset( m_node );
-        COgreParticleStepping::Restart( *m_system, m_state, frame.seed, m_layer.particlePrewarm > 0.0f ? m_layer.particlePrewarm : COgreParticleStepping::GetPrewarm( m_node ),
+        TEffectParticleStepping::Restart( *m_system, m_state, frame.seed, m_layer.particlePrewarm > 0.0f ? m_layer.particlePrewarm : TEffectParticleStepping::GetPrewarm( m_node ),
                                         m_tracking ? &m_tracker : GUCEF_NULL );
         return true;
     }
@@ -285,7 +283,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
         if ( GUCEF_NULL == m_system )
             return;
         Place( frame );
-        COgreParticleStepping::Advance( *m_system, m_state, frame.deltaSeconds, m_tracking ? &m_tracker : GUCEF_NULL );
+        TEffectParticleStepping::Advance( *m_system, m_state, frame.deltaSeconds, m_tracking ? &m_tracker : GUCEF_NULL );
     }
 
     virtual void BeginFadeOut( SEffectLayerServices& /*services*/ ) GUCEF_VIRTUAL_OVERRIDE
@@ -293,7 +291,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
 
         m_fading = true;
         if ( GUCEF_NULL != m_system )
-            COgreParticleStepping::StopEmitting( *m_system );
+            TEffectParticleStepping::StopEmitting( *m_system );
     }
 
     virtual bool IsDone( void ) const GUCEF_VIRTUAL_OVERRIDE
@@ -383,7 +381,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
     TEffectPooledObjectPtr m_object;
     Ogre::ParticleSystem* m_system;
     Ogre::SceneNode* m_node;
-    COgreParticleStepping::SState m_state;
+    TEffectParticleStepping::SState m_state;
     Float32 m_baseWidth;
     Float32 m_baseHeight;
     bool m_fading;
@@ -411,7 +409,7 @@ CreateParticleLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

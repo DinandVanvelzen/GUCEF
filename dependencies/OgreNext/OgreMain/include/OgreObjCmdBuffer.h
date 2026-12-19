@@ -63,6 +63,8 @@ namespace Ogre
         };
 
     protected:
+        // <- DV edit: the commands move in memory with a plain copy of their bytes when the allocator grows,
+        // so a command has no member that points into itself, such as a string
         FastArray<uint8> mCommandAllocator;
         FastArray<Cmd *> mCommandBuffer;
 
@@ -93,6 +95,7 @@ namespace Ogre
         public:
             TransitionToLoaded( TextureGpu *_texture, void *_sysRamCopy,
                                 GpuResidency::GpuResidency _targetResidency );
+            ~TransitionToLoaded() override;  // <- DV edit
             void execute() override;
         };
 
@@ -109,10 +112,11 @@ namespace Ogre
         class ExceptionThrown : public Cmd
         {
             TextureGpu *texture;
-            Exception   exception;
+            Exception  *exception;  // <- DV edit: owned, not a member; its strings may point into themselves
 
         public:
             ExceptionThrown( TextureGpu *_texture, const Exception &_exception );
+            ~ExceptionThrown() override;  // <- DV edit
             void execute() override;
         };
 
@@ -137,6 +141,7 @@ namespace Ogre
 
         public:
             NotifyDataIsReady( TextureGpu *_textureGpu, FilterBaseArray &inOutFilters );
+            ~NotifyDataIsReady() override;  // <- DV edit
             void execute() override;
         };
 

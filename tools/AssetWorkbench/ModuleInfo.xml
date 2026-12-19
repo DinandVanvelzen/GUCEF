@@ -67,6 +67,10 @@
             <RuntimeDependency Name="vfspluginDRN" />
             <RuntimeDependency Name="fontpluginFREETYPE" />
             <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" />
             <RuntimeDependency Name="assetpluginGLTF" />
             <RuntimeDependency Name="assetpluginFBX" />
             <RuntimeDependency Name="assetpluginBLEND" />

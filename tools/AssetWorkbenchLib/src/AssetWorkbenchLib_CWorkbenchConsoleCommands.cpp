@@ -631,7 +631,7 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "resourceview", "resourceview [on | off | files | resources]", "tells or sets whether a pack that is opened starts in the resource view; files or resources switches the content browser now", &CWorkbenchConsoleCommands::CommandResourceView },
         { "presentation", "presentation [on | off | reset | <portrait | effect | scene | grid | animation | material | images | summary> | more]", "switches the presentation of packs that are opened, or shows another presentation of the pack that is shown", &CWorkbenchConsoleCommands::CommandPresentation },
         { "thumbnails", "thumbnails [on | off | clear]", "switches the automatic thumbnails, or deletes them", &CWorkbenchConsoleCommands::CommandThumbnails },
-        { "rig", "rig [skeleton on|off | xray on|off | names none|selected|all | mode model|joints | select <joint> ... | size <0.25 .. 4> | joints | where <joint> | edit off|pose|bind | move <joint> <dx> <dy> <dz> | rotate <joint> <ax> <ay> <az> <degrees> | place <joint> <x> <y> <z> | reset | undo | redo | save | discard | cook | children keep|follow | gizmo move|rotate|off | frame [<joint> [<distance> [<yaw> <pitch>]]] | edits | "
+        { "rig", "rig [cloth on|off | hair on|off | logic on|off | control <name> <value> | control reset | skeleton on|off | xray on|off | names none|selected|all | mode model|joints | select <joint> ... | size <0.25 .. 4> | joints | where <joint> | edit off|pose|bind | move <joint> <dx> <dy> <dz> | rotate <joint> <ax> <ay> <az> <degrees> | place <joint> <x> <y> <z> | reset | undo | redo | save | discard | cook | children keep|follow | gizmo move|rotate|off | frame [<joint> [<distance> [<yaw> <pitch>]]] | edits | "
                  "addbone [<parent>|root] [name=<name>] | addchain [<attach>] [bones=<n>] [spacing=tapered|even] [replace=on|off] [weights=on|off] [name=<chain>] | chain <option>=<value> ... | pick <x> <y> | pickat <x> <y> <z> | accept [weights=on|off] | cancel | tool | "
                  "insert <bone> | delete <bone> ... | rename <from> <to> | reparent <bone> <parent>|none | mirror <bone> ... | weights [<bone> ...] | refit <joint> <bones> | "
                  "paint on|off | brush <setting> <value> ... | bone <joint> | dab <x> <y> <z> | stroke <x> <y> <z> ... [shift] [ctrl] | dabat <px> <py> | strokeat <px> <py> ... | hover <x> <y> <z> | pickbone <x> <y> <z> | weight <x> <y> <z> | "
@@ -2915,6 +2915,32 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
             m_shell.GetModelView().SetSkeletonVisible( shown );
     }
     else
+    if ( ( "cloth" == verb || "hair" == verb || "logic" == verb ) && ( "on" == value || "off" == value ) )
+    {
+        const CModelRigFeatures::EFeature feature = "cloth" == verb ? CModelRigFeatures::FEATURE_CLOTH : ( "hair" == verb ? CModelRigFeatures::FEATURE_HAIR : CModelRigFeatures::FEATURE_RIG_LOGIC );
+        if ( !m_shell.GetModelView().GetRigFeatures().Has( feature ) )
+        {
+            m_console.AppendLine( "The model that is shown has no " + CORE::CString( CModelRigFeatures::GetFeatureName( feature ) ).Lowercase() );
+            return true;
+        }
+        const CORE::CString& toggleId = "cloth" == verb ? CWorkbenchStageView::ToggleCloth : ( "hair" == verb ? CWorkbenchStageView::ToggleHair : CWorkbenchStageView::ToggleRigLogic );
+        if ( GUCEF_NULL == viewport || !viewport->SetToggleChecked( toggleId, "on" == value ) )
+            m_shell.GetModelView().SetRigFeatureEnabled( feature, "on" == value );
+    }
+    else
+    if ( "control" == verb && words.size() > 1 )
+    {
+        // the names of the controls are taken as they are written
+        if ( "reset" == value && 2 == words.size() )
+            m_shell.GetModelView().ResetRigControls();
+        else
+        if ( words.size() < 3 || !m_shell.GetModelView().SetRigControl( words[ 1 ], CORE::StringToFloat( words[ 2 ], 0.0f ) ) )
+        {
+            m_console.AppendLine( "The rig logic of the model that is shown has no control " + words[ 1 ] );
+            return true;
+        }
+    }
+    else
     if ( "names" == verb && ( "none" == value || "selected" == value || "all" == value ) )
     {
         const Int32 mode = "none" == value ? (Int32) CSkeletonOverlay::NAMES_NONE : ( "selected" == value ? (Int32) CSkeletonOverlay::NAMES_SELECTED : (Int32) CSkeletonOverlay::NAMES_ALL );
@@ -3108,7 +3134,7 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
     else
     if ( !verb.IsNULLOrEmpty() )
     {
-        m_console.AppendLine( "Usage: rig [skeleton on|off | xray on|off | names none|selected|all | mode model|joints | select <joint> ... | size <0.25 .. 4> | joints | where <joint> | edit off|pose|bind | "
+        m_console.AppendLine( "Usage: rig [cloth on|off | hair on|off | logic on|off | control <name> <value> | control reset | skeleton on|off | xray on|off | names none|selected|all | mode model|joints | select <joint> ... | size <0.25 .. 4> | joints | where <joint> | edit off|pose|bind | "
                               "move <joint> <dx> <dy> <dz> | rotate <joint> <ax> <ay> <az> <degrees> | place <joint> <x> <y> <z> | reset | undo | redo | save | discard | cook | children keep|follow | gizmo move|rotate|off | edits]" );
         return true;
     }

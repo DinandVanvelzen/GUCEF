@@ -31,6 +31,7 @@
 #include "OgreGLXContext.h"
 #include "OgreGLXGLSupport.h"
 #include "OgreGLXUtils.h"
+#include "OgreLogManager.h"
 #include "OgreRoot.h"
 
 namespace Ogre
@@ -46,21 +47,33 @@ namespace Ogre
         GL3PlusRenderSystem *renderSystem =
             static_cast<GL3PlusRenderSystem *>( Root::getSingleton().getRenderSystem() );
         GLXContext *mainContext = static_cast<GLXContext *>( renderSystem->_getMainContext() );
-        ::GLXContext shareContext = 0;
-
-        if( mainContext )
-        {
-            shareContext = mainContext->mContext;
-        }
 
         if( context )
         {
             mContext = context;
             mExternalContext = true;
         }
+        else if( mainContext && mainContext->mContextOwner && mainContext->isCompatible( mFBConfig ) )
+        {
+            // DV edit: the windows use one native context, made current with the drawable of each.
+            // Contexts share buffers, textures and programs but not vertex array and framebuffer
+            // objects, of which the render system has one set for all windows
+            mContextOwner = mainContext->mContextOwner;
+            mContext = mContextOwner.get();
+            if( mainContext->getInitialized() )
+                setInitialized();
+        }
         else
         {
-            mContext = mGLSupport->createNewContext( mFBConfig, GLX_RGBA_TYPE, shareContext, GL_TRUE );
+            if( mainContext )
+            {
+                LogManager::getSingleton().logMessage(
+                    "WARNING: The window cannot use the main context, which is an external one or has "
+                    "another framebuffer configuration. It gets a context of its own, in which the vertex "
+                    "array objects of the render system do not exist",
+                    LML_CRITICAL );
+            }
+            createNativeContext( mainContext ? mainContext->mContext : 0 );
         }
 
         if( !mContext )
@@ -70,13 +83,45 @@ namespace Ogre
         }
     }
 
+    GLXContext::GLXContext( const GLXContext *shareWith ) :
+        mDrawable( shareWith->mDrawable ),
+        mContext( 0 ),
+        mFBConfig( shareWith->mFBConfig ),
+        mGLSupport( shareWith->mGLSupport ),
+        mExternalContext( false )
+    {
+        createNativeContext( shareWith->mContext );
+        if( !mContext )
+        {
+            OGRE_EXCEPT( Exception::ERR_RENDERINGAPI_ERROR, "Unable to create a suitable GLXContext",
+                         "GLXContext::GLXContext" );
+        }
+    }
+
+    void GLXContext::createNativeContext( ::GLXContext shareContext )
+    {
+        mContext = mGLSupport->createNewContext( mFBConfig, GLX_RGBA_TYPE, shareContext, GL_TRUE );
+        if( mContext )
+        {
+            Display *display = mGLSupport->getGLDisplay();
+            mContextOwner.reset( mContext, [display]( ::GLXContext nativeContext ) {
+                glXDestroyContext( display, nativeContext );
+            } );
+        }
+    }
+
+    bool GLXContext::isCompatible( ::GLXFBConfig fbconfig ) const
+    {
+        int configId = 0, otherConfigId = 0;
+        mGLSupport->getFBConfigAttrib( mFBConfig, GLX_FBCONFIG_ID, &configId );
+        mGLSupport->getFBConfigAttrib( fbconfig, GLX_FBCONFIG_ID, &otherConfigId );
+        return configId == otherConfigId;
+    }
+
     GLXContext::~GLXContext()
     {
         GL3PlusRenderSystem *rs =
             static_cast<GL3PlusRenderSystem *>( Root::getSingleton().getRenderSystem() );
-
-        if( !mExternalContext )
-            glXDestroyContext( mGLSupport->getGLDisplay(), mContext );
 
         rs->_unregisterContext( this );
     }
@@ -87,6 +132,7 @@ namespace Ogre
 
     GL3PlusContext *GLXContext::clone() const
     {
-        return new GLXContext( mGLSupport, mFBConfig, mDrawable );
+        // DV edit: a thread needs a native context of its own
+        return new GLXContext( this );
     }
 }  // namespace Ogre

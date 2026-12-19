@@ -76,7 +76,22 @@
 #define ASSETWORKBENCHLIB_CMODELVIEW_H
 #endif /* ASSETWORKBENCHLIB_CMODELVIEW_H ? */
 
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchStageOGRE_COgreStageResourceLocations.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGERESOURCELOCATIONS_H ? */
+
+#ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESKINNEDSUBMESH_H
+#include "animpluginOGRE_COgreSkinnedSubMesh.h"
+#define GUCEF_ANIMPLUGIN_OGRE_COGRESKINNEDSUBMESH_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_COGRESKINNEDSUBMESH_H ? */
+
 #include "AssetWorkbenchStageOGRE_COgreStageModel.h"
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -174,6 +189,7 @@ COgreStageModel::COgreStageModel( COgreWorkbenchStage& stage )
     , m_skeletonDefinition()
     , m_animated()
     , m_morph( *this )
+    , m_surface( *this )
     , m_sockets( *this )
     , m_forcedLod( -1 )
     , m_baseMaterials()
@@ -193,12 +209,16 @@ COgreStageModel::COgreStageModel( COgreWorkbenchStage& stage )
     , m_heldTextures()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageModel::~COgreStageModel()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_holdNext = false;
     Unload();
@@ -238,6 +258,8 @@ COgreStageMorphWeights&
 COgreStageModel::GetMorphWeights( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return m_morph;
 }
 
@@ -247,6 +269,8 @@ COgreStageSocketAttachment&
 COgreStageModel::GetSocketAttachment( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return m_sockets;
 }
 
@@ -255,6 +279,8 @@ COgreStageModel::GetSocketAttachment( void )
 void
 COgreStageModel::SetTransform( const MATH::CTTransform3D< Float32 >& transform )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Ogre::SceneNode* content = m_stage.GetContentNode();
     if ( GUCEF_NULL == content )
@@ -270,6 +296,8 @@ void
 COgreStageModel::SetOwnTransform( const MATH::CTTransform3D< Float32 >& transform, Float32 scale )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_node )
         return;
     m_node->setOrientation( Ogre::Quaternion( transform.rotation.w, transform.rotation.x, transform.rotation.y, transform.rotation.z ) );
@@ -284,11 +312,16 @@ void
 COgreStageModel::SetVisible( bool visible )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_visible = visible;
     if ( GUCEF_NULL == m_entity )
         return;
     Ogre::Entity* shown = m_weights.IsAttached() ? m_weights.GetEntity() : m_entity;
     shown->setVisible( visible );
+    // the deformed surface stands in for its sub meshes, unless the weight display stands in for the whole model
+    if ( m_surface.IsAttached() )
+        m_surface.GetEntity()->setVisible( visible && !m_weights.IsAttached() );
     m_stage.MarkDirty();
 }
 
@@ -313,6 +346,8 @@ COgreStageModel::GetWorldBounds( GEOMETRY::CTAxisAlignedBox3D< Float32 >& bounds
 bool
 COgreStageModel::Load( const CORE::CString& group, const CORE::CString& name, CIStagePreparedModel* prepared, CORE::CString& problem )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Unload();
     if ( !m_stage.IsInitialized() )
@@ -461,6 +496,8 @@ bool
 COgreStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     problem = "the Ogre 1.x stage shows a built model as a mesh of its resource system: it has no loader for a built scene";
     return false;
 }
@@ -470,6 +507,8 @@ COgreStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const CORE
 void
 COgreStageModel::HoldOnUnload( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_holdNext = true;
 }
@@ -488,6 +527,8 @@ COgreStageModel::HasHeld( void ) const
 void
 COgreStageModel::ReleaseHeld( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !m_heldMesh )
         return;
@@ -529,6 +570,8 @@ void
 COgreStageModel::ApplySourceColourSpace( const CORE::CString& meshName, const CORE::CString::StringVector& baseMaterials, const CORE::CString::StringVector& baseMaterialGroups )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     static const char* const AppliedBinding = "AssetWorkbench.GammaEncodedFactors";
 
     const CORE::CString name = meshName.Lowercase();
@@ -567,6 +610,8 @@ void
 COgreStageModel::ApplySourceColourSpace( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     ApplySourceColourSpace( m_meshName, m_baseMaterials, m_baseMaterialGroups );
 }
 
@@ -585,6 +630,8 @@ void
 COgreStageModel::RemoveMissingTextures( CORE::CString::StringVector& removed )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     removed.clear();
     RemoveMissingTexturesOfModel();
 }
@@ -594,6 +641,8 @@ COgreStageModel::RemoveMissingTextures( CORE::CString::StringVector& removed )
 void
 COgreStageModel::RemoveMissingTextures( const CORE::CString::StringVector& baseMaterials, const CORE::CString::StringVector& baseMaterialGroups, const CORE::CString& groupName )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     // a source model names the pictures its author had on the disk: what is not in the mount is taken off the material, which then
     // shows its own colours, instead of a layer that Ogre fills with its blank texture
@@ -670,10 +719,13 @@ void
 COgreStageModel::Unload( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() && m_stage.IsInitialized() )
     {
         try
         {
+            m_surface.Detach();
             m_weights.Detach();
             if ( m_animated.IsBound() )
                 m_animated.Unbind( false );
@@ -800,6 +852,8 @@ void
 COgreStageModel::RefreshMaterialStatistics( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_entity )
         return;
     CORE::CString::StringVector groups( m_baseMaterialGroups );
@@ -834,6 +888,46 @@ COgreStageModel::GetGeometryBounds( GEOMETRY::CTAxisAlignedBox3D< Float32 >& bou
 
 /*-------------------------------------------------------------------------*/
 
+COgreStageDeformedSurface&
+COgreStageModel::GetDeformedSurface( void )
+{GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
+    return m_surface;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreStageModel::OnSurfaceChanged( void )
+{GUCEF_TRACE;
+
+    ApplyMaterials();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreStageModel::ListResources( const CORE::CString& pattern, CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    names.clear();
+    if ( !m_groupName.IsNULLOrEmpty() )
+        COgreStageResourceLocations().List( m_groupName, pattern, names );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreStageModel::OpenResource( const CORE::CString& name, CORE::CDynamicBuffer& content ) const
+{GUCEF_TRACE;
+
+    return !m_groupName.IsNULLOrEmpty() && COgreStageResourceLocations().Open( m_groupName, name, content );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreStageModel::ReadSubMesh( UInt32 subMeshIndex, SSubMeshGeometry& geometry ) const
 {GUCEF_TRACE;
@@ -858,7 +952,20 @@ COgreStageModel::ReadBoneAssignments( UInt32 subMeshIndex, CStageBoneAssignments
     GetSkeletonDefinition();
     const Ogre::Mesh::VertexBoneAssignmentList& list = subMesh->useSharedVertices ? m_mesh->getBoneAssignments() : subMesh->getBoneAssignments();
     if ( list.empty() )
-        return false;
+    {
+        // a cooked mesh in the layout of GUCEF_Skinning has its influences in the vertices only
+        ANIMPLUGINOGRE::COgreSkinnedSubMesh skin;
+        CORE::CString problem;
+        if ( !skin.Read( *m_mesh, subMeshIndex, problem ) || !skin.IsSkinned() )
+            return false;
+        const UInt32 influences = skin.GetInfluenceCount();
+        assignments.Reset( skin.GetVertexCount(), influences );
+        for ( UInt32 v=0; v<skin.GetVertexCount(); ++v )
+            for ( UInt32 k=0; k<influences; ++k )
+                if ( skin.GetWeight( v, k ) > 0.0f )
+                    assignments.SetInfluence( v, k, ToJoint( skin.GetBoneHandle( v, k ) ), skin.GetWeight( v, k ) );
+        return true;
+    }
 
     // the influences per vertex are the most any vertex has
     UInt32 most = 0;
@@ -900,6 +1007,8 @@ void
 COgreStageModel::SetSubMeshVisible( UInt32 index, bool visible )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( index >= m_subMeshVisible.size() )
         return;
     m_subMeshVisible[ index ] = visible;
@@ -929,6 +1038,8 @@ COgreStageModel::GetSubMeshMaterialGroup( UInt32 index ) const
 bool
 COgreStageModel::SetSubMeshMaterial( UInt32 index, const CORE::CString& materialName, const CORE::CString& groupName )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( index >= m_baseMaterials.size() || materialName.IsNULLOrEmpty() )
         return false;
@@ -1032,6 +1143,21 @@ COgreStageModel::ApplyMaterials( void )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: Sub mesh " << i << " cannot take the material " << material << ": " << e.getDescription() );
         }
     }
+    if ( m_surface.IsAttached() )
+    {
+        // the copy looks as the sub meshes do, which are not drawn themselves
+        Ogre::Entity* copy = m_surface.GetEntity();
+        const COgreStageDeformedSurface::TUInt32Vector& covered = m_surface.GetSubMeshes();
+        for ( UInt32 c=0; c<(UInt32) covered.size() && c<(UInt32) copy->getNumSubEntities(); ++c )
+        {
+            Ogre::SubEntity* original = m_entity->getSubEntity( covered[ c ] );
+            if ( !m_weights.IsAttached() && original->getMaterial() )
+                copy->getSubEntity( c )->setMaterial( original->getMaterial() );
+            copy->getSubEntity( c )->setVisible( covered[ c ] < m_subMeshVisible.size() ? m_subMeshVisible[ covered[ c ] ] : true );
+            original->setVisible( false );
+        }
+        copy->setVisible( m_visible && !m_weights.IsAttached() );
+    }
     m_stage.MarkDirty();
 }
 
@@ -1040,6 +1166,8 @@ COgreStageModel::ApplyMaterials( void )
 bool
 COgreStageModel::SetDisplayMode( EStageDisplayMode mode, CORE::CString& problem )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( (Int32) mode < 0 || (Int32) mode >= (Int32) STAGEDISPLAYMODE_COUNT )
     {
@@ -1063,6 +1191,8 @@ bool
 COgreStageModel::SetWeightColours( const CStageVertexColours& colours, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     problem = "the weight display of the Ogre 1.x stage computes its colours itself from the weights of the skin";
     return false;
 }
@@ -1073,6 +1203,8 @@ void
 COgreStageModel::SetDominantBoneColours( bool dominant )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_dominantBoneColours = dominant;
 }
 
@@ -1081,6 +1213,8 @@ COgreStageModel::SetDominantBoneColours( bool dominant )
 bool
 COgreStageModel::EnsureWeightDisplay( CORE::CString& problem )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( m_weights.IsAttached() )
         return true;
@@ -1104,8 +1238,14 @@ void
 COgreStageModel::DetachWeightDisplay( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() && m_stage.IsInitialized() )
-        m_weights.Detach();
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
+    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() || !m_stage.IsInitialized() )
+        return;
+    const bool wasAttached = m_weights.IsAttached();
+    m_weights.Detach();
+    if ( wasAttached && m_surface.IsAttached() )
+        ApplyMaterials();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1113,6 +1253,8 @@ COgreStageModel::DetachWeightDisplay( void )
 COgreSkinWeightDisplay&
 COgreStageModel::GetWeightDisplay( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     return m_weights;
 }
@@ -1140,6 +1282,8 @@ COgreStageModel::GetLodLevelCount( void ) const
 void
 COgreStageModel::SetForcedLod( Int32 level )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_entity )
         return;
@@ -1230,6 +1374,8 @@ bool
 COgreStageModel::BindPose( CORE::CString& problem )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     const ANIMATION::TSkeletonDefinitionPtr definition = GetSkeletonDefinition();
     if ( definition.IsNULL() )
     {
@@ -1252,6 +1398,8 @@ void
 COgreStageModel::UnbindPose( bool resetJoints )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( m_animated.IsBound() )
         m_animated.Unbind( resetJoints );
 }
@@ -1261,6 +1409,8 @@ COgreStageModel::UnbindPose( bool resetJoints )
 bool
 COgreStageModel::ApplyPose( const ANIMATION::CPose& pose )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     return m_animated.IsBound() && m_animated.ApplyPose( pose );
 }
@@ -1421,6 +1571,8 @@ bool
 COgreStageModel::SetJointTransform( UInt32 joint, EStageJointSpace space, const MATH::CTTransform3D< Float32 >& transform )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Ogre::Bone* bone = GetBone( joint );
     if ( GUCEF_NULL == bone )
         return false;
@@ -1466,6 +1618,8 @@ void
 COgreStageModel::SetJointPosedByHand( UInt32 joint, bool byHand )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Ogre::Bone* bone = GetBone( joint );
     if ( GUCEF_NULL == bone )
         return;
@@ -1480,6 +1634,8 @@ COgreStageModel::SetJointPosedByHand( UInt32 joint, bool byHand )
 void
 COgreStageModel::ResetJoints( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_entity || !m_entity->hasSkeleton() )
         return;
@@ -1498,6 +1654,8 @@ COgreStageModel::ResetJoints( void )
 void
 COgreStageModel::RefreshJoints( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_entity || !m_entity->hasSkeleton() )
         return;
@@ -1541,6 +1699,8 @@ COgreStageModel::GetSkinningMatrices( GUCEF::vector< MATH::CTMatrix4D< Float32 >
 bool
 COgreStageModel::AttachToJoint( const CORE::CString& joint, CIStageObject& object, const MATH::CTTransform3D< Float32 >& offset )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     return false;
 }

@@ -56,7 +56,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Finds the cooked Ogre output (the "gucef-ogre3d" runtime files: .mesh, .skeleton, .material and .scene) of an asset, and says
+ *  Finds the cooked Ogre output (the "gucef-ogre3d" runtime files: .mesh, .skeleton, .material and .scene, of OgreNext .material.json and .scene.json) of an asset, and says
  *  whether it is current. The cooked files are the converted result for Ogre 1.x; the Assimp codec of Ogre is only the quick look
  *  that the workbench falls back on when nothing was cooked, or the cooked output is stale.
  *
@@ -188,8 +188,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
     /** What the state is in words, with the reason: "cooked output: current", "cooked output: stale (the source changed)", "cooked output: none (not converted yet)" */
     static CORE::CString Describe( const SCookedOutput& output );
 
-    /** Whether a file name is a runtime file of Ogre that the views read as it is ("mesh", "scene") */
-    static bool IsCookedMainExtension( const CORE::CString& extension );
+    /** Whether a file is a runtime file of Ogre that the views read as it is: a .mesh, a .scene or a .scene.json */
+    static bool IsCookedMainFile( const CORE::CString& path );
 
     private:
 

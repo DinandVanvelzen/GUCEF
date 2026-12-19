@@ -52,6 +52,7 @@
 
 #include "OgreLineCoexistenceTestSupport.h"
 #include "OgreLineFixtureModule.h"
+#include "OgreLineLogRecorder.h"
 #include "TestOgreLineWindows.h"
 
 /*-------------------------------------------------------------------------//
@@ -241,6 +242,20 @@ class CLineSide
 
         return GetFixture()->SetClearColour( windowId, m_clear[ 0 ], m_clear[ 1 ], m_clear[ 2 ] ) &&
                GetFixture()->SetQuad( windowId, 10, 10, 60, 40, m_quad[ 0 ], m_quad[ 1 ], m_quad[ 2 ] );
+    }
+
+    /** Another window with the same picture takes the place of the window of the line, which is closed after both have drawn a frame */
+    bool ReplaceWindow( void )
+    {GUCEF_TRACE;
+
+        const UInt32 oldWindowId = m_windowId;
+        const UInt32 newWindowId = GetFixture()->MakeWindow( m_width, m_height, m_platformBackend );
+        if ( 0 == newWindowId || !MakePicture( newWindowId ) || !DrawAndCheck() )
+            return false;
+        const CORE::CString oldName = m_textureName;
+        m_textureName.Clear();
+        m_windowId = newWindowId;
+        return DrawAndCheck() && GetFixture()->CloseWindow( oldWindowId ) && ( oldName.IsNULLOrEmpty() || GetFixture()->DropTexture( oldName ) );
     }
 
     /** Stops the line, in the order of an application, and unloads its support library and its fixture */
@@ -576,9 +591,8 @@ RunFrameOrder( CPairRig& rig, const char* order )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A second window of 'resized' that shows a clear colour is made, resized and closed, and the first window of 'resized' gets a new size,
- *  while the window of 'other' keeps drawing; every frame has the right pixels. The second windows show no quads: a vertex array of a line
- *  belongs to the OpenGL context of its window, so the second window of a line draws clear colours only.
+ *  A second window of 'resized' with a clear colour and a quad is made, resized and closed, and the first window of 'resized' gets a new size,
+ *  while the window of 'other' keeps drawing; every frame has the right pixels. The windows of one line draw geometry in turns
  */
 bool
 RunResizeAndClose( CLineSide& resized, CLineSide& other )
@@ -586,18 +600,23 @@ RunResizeAndClose( CLineSide& resized, CLineSide& other )
 
     IOgreLineFixture* fixture = resized.GetFixture();
     const UInt32 windowId = fixture->MakeWindow( 100, 80, GetPlatformWindowBackendName() );
-    if ( 0 == windowId || !fixture->SetClearColour( windowId, 255, 0, 0 ) )
+    if ( 0 == windowId || !fixture->SetClearColour( windowId, 255, 0, 0 ) || !fixture->SetQuad( windowId, 10, 10, 60, 40, 0, 255, 255 ) )
         return false;
     COgreLineFixturePixels pixels;
-    if ( !fixture->RenderFrame( windowId, &pixels ) || 100 != pixels.GetWidth() || 80 != pixels.GetHeight() || !pixels.PixelIs( 90, 70, 255, 0, 0 ) )
-        return false;
-    if ( !other.DrawAndCheck() )
-        return false;
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        if ( !fixture->RenderFrame( windowId, &pixels ) || 100 != pixels.GetWidth() || 80 != pixels.GetHeight() ||
+             !pixels.PixelIs( 90, 70, 255, 0, 0 ) || !pixels.PixelIs( 40, 30, 0, 255, 255 ) )
+            return false;
+        if ( !resized.DrawAndCheck() || !other.DrawAndCheck() )
+            return false;
+    }
 
     // a new size of the second window of one line while the other line draws
     if ( !fixture->ResizeWindow( windowId, 200, 150 ) || !other.DrawAndCheck() )
         return false;
-    if ( !fixture->RenderFrame( windowId, &pixels ) || 200 != pixels.GetWidth() || 150 != pixels.GetHeight() || !pixels.PixelIs( 190, 140, 255, 0, 0 ) )
+    if ( !fixture->RenderFrame( windowId, &pixels ) || 200 != pixels.GetWidth() || 150 != pixels.GetHeight() ||
+         !pixels.PixelIs( 190, 140, 255, 0, 0 ) || !pixels.PixelIs( 40, 30, 0, 255, 255 ) )
         return false;
 
     // and of the first window, which keeps its quads
@@ -664,6 +683,24 @@ TestRendererPair( const CRendererPair& pair )
             ASSERT_TRUE( RunResizeAndClose( rig.GetOgre(), rig.GetNext() ) );
             ASSERT_TRUE( RunResizeAndClose( rig.GetNext(), rig.GetOgre() ) );
             ASSERT_TRUE( RunFrameOrder( rig, "ABBA" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( "T9 " + label + ": the first window of a line is closed while a later one of the line and the other line keep drawing, in both directions" ).C_String() )
+        if ( !ready )
+            GUCEF_TESTFW_SKIP( reason.C_String() );
+        try
+        {
+            ASSERT_TRUE( rig.GetOgre().ReplaceWindow() );
+            ASSERT_TRUE( RunFrameOrder( rig, "ABBA" ) );
+            ASSERT_TRUE( rig.GetNext().ReplaceWindow() );
+            ASSERT_TRUE( RunFrameOrder( rig, "ABBA" ) );
+            ASSERT_TRUE( RunResizeAndClose( rig.GetOgre(), rig.GetNext() ) );
+            ASSERT_TRUE( RunResizeAndClose( rig.GetNext(), rig.GetOgre() ) );
         }
         catch ( ... )
         {
@@ -756,12 +793,13 @@ GetHeadlessPairs( void )
 /**
  *  One run of a headless pair: both lines start in the order that 'ogreFirst' says, each draws offscreen pixels in the frame orders
  *  with texture work of the other line between the frames, and the pair is taken down with the line that 'ogreFirst' says unloaded
- *  first. The two lines can share one EGLDisplay, so no frame of the remaining line is drawn between the two unloads.
+ *  first. The two lines can use the same EGL device: the line that is left has to draw on after the first unload.
  */
 bool
 RunHeadlessPair( const CRendererPair& pair, bool ogreFirst, CORE::CString& reason )
 {GUCEF_TRACE;
 
+    COgreLineLogRecorder recorder;
     CPairRig rig( true );
     if ( !rig.SetUp( pair.GetRendererOgre(), pair.GetRendererNext(), ogreFirst, reason ) )
         return false;
@@ -769,7 +807,18 @@ RunHeadlessPair( const CRendererPair& pair, bool ogreFirst, CORE::CString& reaso
                 RunFrameOrder( rig, "ABAB" ) && RunFrameOrder( rig, "AABB" ) && RunFrameOrder( rig, "BBAA" );
     if ( !good )
         reason = "the offscreen pixels of a line are not the ones drawn";
-    rig.TearDown( ogreFirst, GUCEF_NULL );
+    bool otherStillDraws = false;
+    rig.TearDown( ogreFirst, &otherStillDraws );
+    if ( good && !otherStillDraws )
+    {
+        reason = "the line that is left does not draw after the unload of the other line";
+        good = false;
+    }
+    if ( good && 0 != recorder.Count( "failed to make its context current" ) )
+    {
+        reason = "a render system lost its context";
+        good = false;
+    }
     return good;
 }
 
@@ -788,7 +837,13 @@ TestHeadlessPair( const CRendererPair& pair )
             const bool good = RunHeadlessPair( pair, true, reason );
             if ( !good && reason.HasSubstr( "is not available to" ) >= 0 )
                 GUCEF_TESTFW_SKIP( reason.C_String() );
+            if ( !good )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RunHeadlessPair: " << reason );
             ASSERT_TRUE( good );
+        }
+        catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;
         }
         catch ( ... )
         {
@@ -804,7 +859,13 @@ TestHeadlessPair( const CRendererPair& pair )
             const bool good = RunHeadlessPair( pair, false, reason );
             if ( !good && reason.HasSubstr( "is not available to" ) >= 0 )
                 GUCEF_TESTFW_SKIP( reason.C_String() );
+            if ( !good )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RunHeadlessPair: " << reason );
             ASSERT_TRUE( good );
+        }
+        catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;
         }
         catch ( ... )
         {

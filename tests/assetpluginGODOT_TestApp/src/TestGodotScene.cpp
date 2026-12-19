@@ -237,7 +237,7 @@ PerformGodotSceneTests( void )
         REQUIRE( ImportGodot( "work/meshfull", "m.tscn", scene, report ) );
         REQUIRE( 2 == scene.meshes.size() && 3 == scene.meshes[ 0 ].subMeshes.size() );
         const CAssetSubMesh& withColour = scene.meshes[ 0 ].subMeshes[ 0 ];
-        ASSERT_TRUE( 12 == withColour.colours.size() && Near( withColour.colours[ 1 ], 128.0f / 255.0f ) && 4 == withColour.tangents.size() / 3 );
+        ASSERT_TRUE( 12 == withColour.colours.size() && withColour.coloursAreBaseColour && Near( withColour.colours[ 1 ], 128.0f / 255.0f ) && 4 == withColour.tangents.size() / 3 );
         ASSERT_TRUE( Near( withColour.tangents[ 0 ], 1.0f, 2e-3f ) && Near( withColour.tangents[ 3 ], -1.0f ) && Near( withColour.tangents[ 7 ], 1.0f ) );
         ASSERT_TRUE( 6 == withColour.uvSets[ 1 ].size() && Near( withColour.uvSets[ 1 ][ 2 ], 0.25f ) );
         ASSERT_TRUE( scene.meshes[ 0 ].subMeshes[ 1 ].colours.empty() );

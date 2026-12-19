@@ -468,6 +468,7 @@ CCatmullClarkSubdivider::Subdivide( const CAssetSubMesh& source, const TUInt32Ve
     // the result: a vertex per corner attribute set and normal
     result = CAssetSubMesh();
     result.materialIndex = source.materialIndex;
+    result.coloursAreBaseColour = source.coloursAreBaseColour;
     result.hiddenBy = source.hiddenBy;
     const UInt32 faceCount = current.GetFaceCount();
     const UInt32 resultVertices = (UInt32) current.positions.size() / 3;

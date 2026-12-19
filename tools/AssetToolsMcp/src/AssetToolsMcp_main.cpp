@@ -886,6 +886,11 @@ GUCEF_OSMAIN_BEGIN
             vfs.UnmountArchiveByName( mounts[ m ] );
     }
 
+    // The plugins go here, in order, while everything they use is alive: the paths that never ran the application (help,
+    // a refused setting) leave them loaded, and unloading left to the exit handlers releases providers such as an asset
+    // cooker after their code is gone
+    CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadAll();
+
     CORE::CLogStreamScope::FlushLogs();
     if ( GUCEF_NULL != fileLogger )
     {

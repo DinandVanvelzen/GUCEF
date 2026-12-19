@@ -476,6 +476,7 @@ PerformLibArchiveTests( void )
                 CORE::CDynamicBuffer textContent;
                 textContent.CopyFrom( text.ByteSize()-1, text.C_String() );
                 CORE::CDynamicBuffer numbers;
+                numbers.SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
                 for ( UInt32 i=0; i<1024*1024; ++i )
                 {
                     UInt8 value = (UInt8) ( i % 251 );

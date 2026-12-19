@@ -1,5 +1,41 @@
 <PROJECTGENERATOR>
   <INCLUDES PLATFORM="ALL">
     <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_ogreline.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CEffectTarget.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CEffectNodeSocketSource.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CEffectLine.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CEffectPlayer.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CGasGrid.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CGasGridSolver.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceEventData.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceAudioEventData.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceClipEventData.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceFadeEventData.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h" TYPE="FILE" />
   </INCLUDES>
 </PROJECTGENERATOR>

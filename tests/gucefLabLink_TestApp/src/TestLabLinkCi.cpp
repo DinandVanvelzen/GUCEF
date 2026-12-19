@@ -350,7 +350,7 @@ class CCiLab
         settings.useBroadcast = false;
         settings.report = false;
         settings.mcpDir = Path( ( CORE::CString( name ) + "-mcp" ).C_String() );
-        settings.claudeUser = CORE::GetEnv( "USER" );       // the files are given to the user that runs the test: itself
+        settings.claudeUser = CORE::GetCurrentUserName();       // the files are given to the user that runs the test: itself
         CORE::CString problem;
         CORE::CString::StringVector ranges;
         ranges.push_back( "127.0.0.0/8" );
@@ -688,7 +688,7 @@ PerformLabLinkCiTests( void )
 
             // the default place, given to the gateway user: here the user that runs the test, the one user an
             // unprivileged process can give a file to
-            const CORE::CString user = CORE::GetEnv( "USER" );
+            const CORE::CString user = CORE::GetCurrentUserName();
             CCiGatewayTokens tokens( store, CORE::CString::Empty, user );
             ASSERT_TRUE( tokens.GetHashFilePath() == CORE::CombinePath( CORE::CombinePath( stateDir, "ci" ), "gateway-tokens" ) );
             ASSERT_TRUE( tokens.GetOrMake( a, tokenA, made, full, problem ) && made );
@@ -700,7 +700,7 @@ PerformLabLinkCiTests( void )
             ASSERT_TRUE( CORE::ReadOwnerOnlyFile( path, content, problem ) );
             const UInt64 inode = InfoOf( path ).inode;
             #endif
-            ASSERT_TRUE( CORE::CString( static_cast< const char* >( content.GetConstBufferPtr() ), content.GetDataSize() ) ==
+            ASSERT_TRUE( ReadText( path ) ==
                          CCiGatewayTokens::HashFileContent( CCiGatewayTokens::TTokenMap() ) + Sha256Hex( tokenA ) + "\t" + a + "\tbuild\n" );
 
             // rewritten for a new token, the same again for a request that changes nothing, after a revoke
@@ -872,7 +872,7 @@ PerformLabLinkCiTests( void )
         {
             TESTFW::CScopedTestDir dir( "gucefLabLink_TestApp_CiFiles" );
             const CORE::CString ciDir = CORE::CombinePath( dir.GetPath(), "mcp/ci" );
-            CCiFiles files( ciDir, CORE::GetEnv( "USER" ) );
+            CCiFiles files( ciDir, CORE::GetCurrentUserName() );
             const CORE::CString token = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
             bool changed = false, removed = false;
             CORE::CString problem;

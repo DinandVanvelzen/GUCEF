@@ -103,8 +103,8 @@ AlignUp( const Float32 n[ 3 ], Float32 maxAngle )
 
 /** Appends the instance at (x, z) when the surface there suits the variety; the draws give its scale, rotation and offset */
 bool
-PlaceInstance( const CFoliageDefinition::SType& variety, Float32 x, Float32 z, Float32 yawDraw, Float32 pitchDraw, Float32 pitchAxisDraw, Float32 offsetDraw,
-               const Float32 scaleDraw[ 3 ], CGrassScatter::THeightSampler height, void* heightUser, CInstanceBatchFile::SBatch& out )
+PlaceInstance( const SFX::CFoliageDefinition::SType& variety, Float32 x, Float32 z, Float32 yawDraw, Float32 pitchDraw, Float32 pitchAxisDraw, Float32 offsetDraw,
+               const Float32 scaleDraw[ 3 ], CGrassScatter::THeightSampler height, void* heightUser, SFX::CInstanceBatchFile::SBatch& out )
 {
     const Float32 toRadians = Pi / 180.0f;
     Float32 surface = 0.0f;
@@ -122,13 +122,13 @@ PlaceInstance( const CFoliageDefinition::SType& variety, Float32 x, Float32 z, F
         scale[ a ] = variety.scaleMin[ a ] + ( variety.scaleMax[ a ] - variety.scaleMin[ a ] ) * scaleDraw[ a ];
     switch ( variety.scaling )
     {
-        case FOLIAGESCALING_UNIFORM:
+        case SFX::FOLIAGESCALING_UNIFORM:
             scale[ 0 ] = variety.scaleMin[ 0 ] + ( variety.scaleMax[ 0 ] - variety.scaleMin[ 0 ] ) * scaleDraw[ 0 ];
             scale[ 1 ] = scale[ 2 ] = scale[ 0 ];
             break;
-        case FOLIAGESCALING_LOCKXY: scale[ 1 ] = scale[ 0 ]; break;
-        case FOLIAGESCALING_LOCKXZ: scale[ 2 ] = scale[ 0 ]; break;
-        case FOLIAGESCALING_LOCKYZ: scale[ 2 ] = scale[ 1 ]; break;
+        case SFX::FOLIAGESCALING_LOCKXY: scale[ 1 ] = scale[ 0 ]; break;
+        case SFX::FOLIAGESCALING_LOCKXZ: scale[ 2 ] = scale[ 0 ]; break;
+        case SFX::FOLIAGESCALING_LOCKYZ: scale[ 2 ] = scale[ 1 ]; break;
         default: break;
     }
 
@@ -176,7 +176,7 @@ CGrassScatter::CellSeed( const CORE::CString& terrain, const CORE::CString& gras
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CGrassScatter::ScatterCell( const CFoliageDefinition::SType& variety  ,
+CGrassScatter::ScatterCell( const SFX::CFoliageDefinition::SType& variety  ,
                             UInt32 seed                               ,
                             Float32 cellMinX                          ,
                             Float32 cellMinZ                          ,
@@ -185,7 +185,7 @@ CGrassScatter::ScatterCell( const CFoliageDefinition::SType& variety  ,
                             void* weightUser                          ,
                             THeightSampler height                     ,
                             void* heightUser                          ,
-                            CInstanceBatchFile::SBatch& out           )
+                            SFX::CInstanceBatchFile::SBatch& out           )
 {GUCEF_TRACE;
 
     if ( !( cellSize > 0.0f ) || !( variety.densityPerSquareMetre > 0.0f ) || GUCEF_NULL == height )
@@ -247,7 +247,7 @@ CGrassScatter::ScatterCell( const CFoliageDefinition::SType& variety  ,
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CGrassScatter::ScatterCountCell( const CFoliageDefinition::SType& variety  ,
+CGrassScatter::ScatterCountCell( const SFX::CFoliageDefinition::SType& variety  ,
                                  UInt32 seed                               ,
                                  Float32 cellMinX                          ,
                                  Float32 cellMinZ                          ,
@@ -262,7 +262,7 @@ CGrassScatter::ScatterCountCell( const CFoliageDefinition::SType& variety  ,
                                  void* maskUser                            ,
                                  THeightSampler height                     ,
                                  void* heightUser                          ,
-                                 CInstanceBatchFile::SBatch& out           )
+                                 SFX::CInstanceBatchFile::SBatch& out           )
 {GUCEF_TRACE;
 
     if ( !( cellSize > 0.0f ) || !( countCellSizeX > 0.0f ) || !( countCellSizeZ > 0.0f ) || 0 == countX || 0 == countZ || GUCEF_NULL == counts || GUCEF_NULL == height )

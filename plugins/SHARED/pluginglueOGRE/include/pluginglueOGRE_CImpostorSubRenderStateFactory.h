@@ -67,7 +67,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CImpostorSubRenderStateFactory : public O
      *  value as CImpostorSubRenderState::setParameter() takes them, for example "gucef_impostor frames 8 radius 2.5
      *  centre \"0 2 0\" albedo tree_albedo.png normal tree_normal.png cutoff 0.5" or "gucef_impostor definition
      *  tree.gupimpostor.json". NULL (and a logged error) for an odd number of values, a parameter the state refuses or
-     *  refuses by name (depth_offset), or values that are not valid together (CImpostorDefinition::IsValid).
+     *  refuses by name (depth_offset), or values that are not valid together (SFX::CImpostorDefinition::IsValid).
      */
     virtual Ogre::RTShader::SubRenderState* createInstance( const Ogre::ScriptProperty& prop               ,
                                                             Ogre::Pass* pass                                ,

@@ -772,7 +772,7 @@ PerformReleaseTests( void )
         for ( UInt32 i=0; i<5000 && !ended.IsReady(); ++i )
         {
             NullDevice( engine )->Render( 64 );
-            MT::ThreadDelay( 0 );
+            MT::ThreadDelay( i < 500 ? 0 : 1 );
         }
         ASSERT_TRUE( ended.IsReady() );
         ASSERT_TRUE( destroyedBefore + 2 == CTestAudioEffect::DestroyedCount().Load() );

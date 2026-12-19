@@ -40,10 +40,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
 #include "pluginglueOGRE_CInstanceBatchBuilder.h"
@@ -54,6 +54,11 @@
 #include "pluginglueOGRE_CGrassCellJob.h"
 #define GUCEF_PLUGINGLUE_OGRE_CGRASSCELLJOB_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CGRASSCELLJOB_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#include "pluginglueOGRE_macros.h"
+#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
 #include "OgreVector.h"
 
@@ -99,7 +104,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
     typedef bool ( *TImageReader )( void* user, const CORE::CString& resourceName, const CORE::CString& resourceGroup, GUCEF::vector< UInt8 >& bytes, UInt32& size, CORE::CString& problem );
 
     /** Gives the foliage definition of a resource name; false with a text in 'problem' */
-    typedef bool ( *TFoliageLookup )( void* user, const CORE::CString& resourceName, CFoliageDefinition& out, CORE::CString& problem );
+    typedef bool ( *TFoliageLookup )( void* user, const CORE::CString& resourceName, SFX::CFoliageDefinition& out, CORE::CString& problem );
 
     struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSettings
     {
@@ -129,7 +134,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
         CORE::CString foliage;                              /**< resource name of the foliage definition */
         CORE::CString grassType;
         CORE::CString seedName;                             /**< the grass type name of CGrassScatter::CellSeed(): the grass type, with "#<n>" for the n-th source of the same grass type after the first */
-        CFoliageDefinition::TTypeVector varieties;
+        SFX::CFoliageDefinition::TTypeVector varieties;
         CORE::CString::StringVector pageWeights;            /**< per page of the grid (pageZ * pagesX + pageX): a picture, "layer:<i>" or empty */
         Int32 detail;                                       /**< the index of the detail layer of the definition that this source is; -1: a grass map or layer link, with page weights */
         CORE::CString detailDensity;                        /**< resource name of the density picture of the detail layer */
@@ -163,7 +168,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
     const SSettings& GetSettings( void ) const;
 
     /** Makes a foliage definition known by its resource name (the 'foliage' of the links and the foliageFile of the definition) */
-    void AddFoliage( const CORE::CString& resourceName, const CFoliageDefinition& definition );
+    void AddFoliage( const CORE::CString& resourceName, const SFX::CFoliageDefinition& definition );
 
     /**
      *  Starts the grass of a terrain: reads the sources, copies the heights, takes the thread pool. 'terrainNode' is the node of the grid
@@ -261,7 +266,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
     CGrassField( const CGrassField& src );              /**< not implemented */
     CGrassField& operator=( const CGrassField& src );   /**< not implemented */
 
-    Float32 GetRange( const SSource& source, const CFoliageDefinition::SType& variety ) const;
+    Float32 GetRange( const SSource& source, const SFX::CFoliageDefinition::SType& variety ) const;
     SPageData* GetDetailPicture( UInt32 source );
     bool IsWanted( const SCellKey& key, Float32 cameraX, Float32 cameraZ, Float32 margin ) const;
     bool HasWeightOn( const SSource& source, Int32 cellX, Int32 cellZ ) const;
@@ -281,7 +286,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
 
     SSettings m_settings;
     CORE::CString::StringVector m_foliageNames;
-    GUCEF::vector< CFoliageDefinition > m_foliage;
+    GUCEF::vector< SFX::CFoliageDefinition > m_foliage;
     Ogre::SceneManager* m_scene;
     Ogre::SceneNode* m_node;
     CORE::CString m_resourceGroup;

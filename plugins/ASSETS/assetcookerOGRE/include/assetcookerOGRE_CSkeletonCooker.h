@@ -32,10 +32,15 @@
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CSCENEMATH_H
-#include "assetcookerOGRE_CSceneMath.h"
-#define GUCEF_ASSETCOOKER_OGRE_CSCENEMATH_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CSCENEMATH_H ? */
+#ifndef ASSETCONVERTERLIB_CASSETSCENE_H
+#include "AssetConverterLib_CAssetScene.h"
+#define ASSETCONVERTERLIB_CASSETSCENE_H
+#endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#include "assetcookerOGRE_macros.h"
+#define GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -54,24 +59,8 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Builds the Ogre skeleton of a skin of the intermediate and writes it as .skeleton (SkeletonSerializer, the newest
- *  version of 14.6.3, little endian).
- *
- *  - Bones: one per joint of the skin, its handle the index of the joint in the skin, which is the index the joints of
- *    the vertices use; the parent of a bone is the nearest ancestor node that is a joint of the same skin.
- *  - Skeleton space is the space of the scene: the world bind transform of a joint is the inverse of its inverse bind
- *    matrix (the world transform of its node at rest without inverse bind matrices), and the binding pose of a bone
- *    is that transform relative to the one of its parent bone, so a skinned vertex is in scene space as in glTF.
- *  - Clips: every clip of the scene that animates at least one joint of the skin becomes an animation of the length of
- *    the clip. A joint that the clip animates gets a track with a key per key time of its channels; Ogre applies keys
- *    on top of the binding pose, so a key holds the offset from the binding pose (translation added, rotation and scale
- *    multiplied). A joint whose rest transform differs from its binding pose and that the clip does not animate gets a
- *    track with one key at its rest transform, as glTF leaves such joints at rest. Nodes between a joint and its parent
- *    joint, and above the root joints, contribute their rest transforms.
- *  - Playback: Ogre 14 holds the first key of a track before it and the last one after it, as glTF does, so a track
- *    needs no keys at the start and the end of the clip. A .skeleton file stores no interpolation modes and Ogre plays
- *    its rotations with nlerp: keys on the spherical arc are added where two keys turn a joint so far that nlerp would
- *    leave the arc by 0.1 degrees or more.
+ *  Builds the Ogre skeleton of a skin of the intermediate (OGRECOMMON::CSkeletonPlan gives its bones and clips) and writes it
+ *  as .skeleton (SkeletonSerializer, the newest version of 14.6.3, little endian)
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSkeletonCooker
 {
@@ -81,8 +70,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSkeletonCooker
 
     ~CSkeletonCooker();
 
-    /** The names of the bones of a skin, in the order of its joints, as Build() gives them */
-    static void GetBoneNames( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex, CORE::CString::StringVector& names );
+    /** The key tolerance of the plan, before Build(): 0, the default, keeps every key (OGRECOMMON::CSkeletonPlan::SetKeyTolerance()) */
+    void SetKeyTolerance( Float32 tolerance );
 
     /** Builds the skeleton of the skin under the resource name, in the resource group of the cooker */
     bool Build( UInt32 skinIndex, const CORE::CString& resourceName );
@@ -107,6 +96,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSkeletonCooker
     const ASSETCONVERTER::CAssetScene& m_scene;
     ASSETCONVERTER::CConversionReport& m_report;
     Ogre::SkeletonPtr m_skeleton;
+    Float32 m_keyTolerance;
 };
 
 /*-------------------------------------------------------------------------//

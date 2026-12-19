@@ -755,6 +755,8 @@ TestWindowCases( const char* rendererName, const char* renderSystemPlugin, EWind
                 ASSERT_TRUE( 150 == context->GetOgreNextWindow()->getHeight() );
             }
 
+            // the context is looked at after it closed, so it is kept
+            const GUI::TWindowContextPtr closedWindow = window;
             DestroyWindow( window );
             ASSERT_TRUE( GUCEF_NULL == context->GetOgreNextWindow() );
             ASSERT_FALSE( context->RenderFrame() );

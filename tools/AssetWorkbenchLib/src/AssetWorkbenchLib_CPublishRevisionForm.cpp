@@ -577,7 +577,8 @@ CPublishRevisionForm::AreNotesTooLong( void ) const
 {GUCEF_TRACE;
 
     // the service counts the bytes of the UTF-8 text
-    return GetNotes().ByteSize() - 1 > ASSETSTORE::CAssetRevisionSet::MaxNotesBytes;
+    const CORE::CString notes = GetNotes();
+    return !notes.IsNULLOrEmpty() && notes.ByteSize() - 1 > ASSETSTORE::CAssetRevisionSet::MaxNotesBytes;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -34,6 +34,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
+
 #include "AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.h"
 
 /*-------------------------------------------------------------------------//
@@ -53,6 +58,15 @@ namespace ASSETWORKBENCHSTAGEOGRENEXT {
 
 const CORE::CString COgreNextWorkbenchDatablocks::HiddenDatablockName = "AssetWorkbench/Hidden";
 const CORE::CString COgreNextWorkbenchDatablocks::VertexColourDatablockName = "AssetWorkbench/VertexColour";
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::ColourValue
+COgreNextWorkbenchDatablocks::FromDisplay( Float32 red, Float32 green, Float32 blue, Float32 alpha )
+{GUCEF_TRACE;
+
+    return Ogre::ColourValue( MATH::SrgbToLinear( red ), MATH::SrgbToLinear( green ), MATH::SrgbToLinear( blue ), alpha );
+}
 
 /*-------------------------------------------------------------------------*/
 

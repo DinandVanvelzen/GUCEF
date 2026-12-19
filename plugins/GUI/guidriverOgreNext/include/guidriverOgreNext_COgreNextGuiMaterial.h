@@ -173,7 +173,10 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiMaterial
     /** Writes the colour channels or not (drawing only into the stencil buffer for a clip mask); BeginDrawing() turns them on */
     void SetColourWriteEnabled( bool enabled );
 
-    /** Binds the texture for the next draw calls; a NULL texture binds a white texture */
+    /**
+     *  Binds the texture for the next draw calls; a NULL texture binds a white texture. A texture of an sRGB format shows its stored
+     *  values: its texels are encoded again when the target is not of an sRGB format
+     */
     void SetTexture( Ogre::TextureGpu* texture );
 
     /**
@@ -195,7 +198,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiMaterial
     /**
      *  Draws with 'program' as the fragment program, in place of the one of the material, until ClearFragmentProgram().
      *  'parameters' are the parameters of the program: they are bound to the render system at every draw call. The program
-     *  reads the varyings of the vertex program of the material ( guiColour, guiUv ). The pipeline state objects made for
+     *  reads the varyings of the vertex program of the material ( guiColour, guiUv, guiEncode ). The pipeline state objects made for
      *  it are kept until ReleasePipelineStateObjects() is called with the program.
      */
     void SetFragmentProgram( const Ogre::HighLevelGpuProgramPtr& program, const Ogre::GpuProgramParametersSharedPtr& parameters );

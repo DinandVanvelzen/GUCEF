@@ -146,17 +146,29 @@ namespace Ogre {
     //-----------------------------------------------------------------------
     void SubEntity::getWorldTransforms(Matrix4* xform) const
     {
-        if (!mParentEntity->mNumBoneMatrices ||
-            !mParentEntity->isHardwareAnimationEnabled())
+        const Mesh::IndexMap& indexMap = mSubMesh->useSharedVertices ?
+            mSubMesh->parent->sharedBlendIndexToBoneIndexMap : mSubMesh->blendIndexToBoneIndexMap;
+        Entity::VertexProcessing processing =
+            mParentEntity->mNumBoneMatrices ? mParentEntity->getVertexProcessing() : Entity::VP_SOFTWARE;
+        // DV edit: a sub mesh without bone assignments has no bones to pass; upstream passed nothing then, so its
+        // program used the matrices that the renderable drawn before left
+        if (processing == Entity::VP_SOFTWARE || indexMap.empty())
         {
             // No skeletal animation, or software skinning
             *xform = mParentEntity->_getParentNodeFullTransform();
         }
+        else if (processing == Entity::VP_SOFTWARE_WITH_SKINNING_PROGRAMS)
+        {
+            // DV edit: the vertices are skinned already, a program that skins must not move them again: every bone it
+            // can address has the transform of the node. Upstream passed one matrix, the others were left overs
+            *xform++ = mParentEntity->_getParentNodeFullTransform();
+            const Affine3& value = MeshManager::getBonesUseObjectSpace() ? Affine3::IDENTITY
+                                                                         : mParentEntity->_getParentNodeFullTransform();
+            std::fill_n(xform, getNumWorldTransforms() - 1, value);
+        }
         else
         {
             // Hardware skinning, pass all actually used matrices
-            const Mesh::IndexMap& indexMap = mSubMesh->useSharedVertices ?
-                mSubMesh->parent->sharedBlendIndexToBoneIndexMap : mSubMesh->blendIndexToBoneIndexMap;
             assert(indexMap.size() <= mParentEntity->mNumBoneMatrices);
 
             if (MeshManager::getBonesUseObjectSpace())
@@ -188,8 +200,11 @@ namespace Ogre {
     //-----------------------------------------------------------------------
     unsigned short SubEntity::getNumWorldTransforms(void) const
     {
-        if (!mParentEntity->mNumBoneMatrices ||
-            !mParentEntity->isHardwareAnimationEnabled())
+        const Mesh::IndexMap& indexMap = mSubMesh->useSharedVertices ?
+            mSubMesh->parent->sharedBlendIndexToBoneIndexMap : mSubMesh->blendIndexToBoneIndexMap;
+        // DV edit: see getWorldTransforms()
+        if (!mParentEntity->mNumBoneMatrices || indexMap.empty() ||
+            mParentEntity->getVertexProcessing() == Entity::VP_SOFTWARE)
         {
             // No skeletal animation, or software skinning
             return 1;
@@ -197,8 +212,6 @@ namespace Ogre {
         else
         {
             // Hardware skinning, pass all actually used matrices
-            const Mesh::IndexMap& indexMap = mSubMesh->useSharedVertices ?
-                mSubMesh->parent->sharedBlendIndexToBoneIndexMap : mSubMesh->blendIndexToBoneIndexMap;
             assert(indexMap.size() <= mParentEntity->mNumBoneMatrices);
 
             return uint16(indexMap.size()) + uint16(MeshManager::getBonesUseObjectSpace());

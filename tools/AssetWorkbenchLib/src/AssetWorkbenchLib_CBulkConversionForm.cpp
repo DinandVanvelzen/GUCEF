@@ -198,7 +198,7 @@ CBulkConversionForm::BuildLayout( CORE::CDataNode& layout )
     const SLabel labels[] =
     {
         { "ScopeLabel", "Scope", "0,8 0,10", "0,50 0,24" }, { "PackLabel", "Pack", "0,212 0,10", "0,44 0,24" },
-        { "DetailLabel", "Folder", "0,470 0,10", "0,70 0,24" }, { "ProfileLabel", "Profile", "0,462 0,46", "0,56 0,24" },
+        { "DetailLabel", "Folder", "0,470 0,10", "0,70 0,24" }, { "ProfileLabel", "Profile", "0,490 0,46", "0,56 0,24" },
         { "FilterLabel", "Filter", "0,530 0,82", "0,44 0,24" }, { "TemplateLabel", "Template", "0,8 0,118", "0,80 0,24" }
     };
     for ( UInt32 i=0; i<6; ++i )
@@ -209,14 +209,14 @@ CBulkConversionForm::BuildLayout( CORE::CDataNode& layout )
     GUI::CFormLayout::AddWidgetNode( *c, "Combobox", "ScopeKind", "0,60 0,6", "0,140 0,28" );
     GUI::CFormLayout::AddWidgetNode( *c, "Editbox", "Pack", "0,260 0,6", "0,200 0,28" );
     GUI::CFormLayout::AddWidgetNode( *c, "Editbox", "ScopeDetail", "0,544 0,6", "1,-554 0,28" );
-    GUI::CFormLayout::AddWidgetNode( *c, "Editbox", "CookProfile", "0,520 0,42", "1,-530 0,28" );
+    GUI::CFormLayout::AddWidgetNode( *c, "Editbox", "CookProfile", "0,548 0,42", "1,-558 0,28" );
     GUI::CFormLayout::AddWidgetNode( *c, "Editbox", "AssetFilter", "0,576 0,78", "1,-586 0,28" );
 
     struct SCheck { const char* name; const char* text; const char* position; const char* size; bool checked; };
     const SCheck checks[] =
     {
         { "Intermediate", "Intermediate glTF", "0,8 0,42", "0,150 0,28", true }, { "OgreRuntime", "Ogre runtime files", "0,162 0,42", "0,140 0,28", true },
-        { "OgreNextRuntime", "OgreNext runtime files", "0,306 0,42", "0,150 0,28", false },
+        { "OgreNextRuntime", "OgreNext runtime files", "0,306 0,42", "0,180 0,28", false },
         { "Force", "Force reimport", "0,8 0,78", "0,150 0,28", false }, { "ValidateOnly", "Validate only", "0,162 0,78", "0,140 0,28", false },
         { "CookOnly", "Cook only", "0,306 0,78", "0,110 0,28", false }, { "Analyse", "Analyse", "0,420 0,78", "0,100 0,28", false }
     };

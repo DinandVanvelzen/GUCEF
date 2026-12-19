@@ -1,0 +1,68 @@
+//	The light of a sky (COgreNextSkyLight of pluginglueOGRENEXT) in place of the ambient light: the diffuse light from the spherical harmonics as a
+//	polynomial of the normal in the world, and the reflections from the prefiltered cube. The formulas are those of GucefSkyLight.glsl of
+//	pluginglueOGRE; the PBS applies the two with its own table of the environment.
+//
+//		gucef_sky_light		the passes that have it. Shadow maps have none
+//
+//	GucefOcclusion_piece_ps.any inserts GucefSkyLight_ambient behind the ambient light of the stock HLMS. A material with an environment map has
+//	its reflections from that.
+@property( gucef_sky_light )
+	@piece( GucefSkyLight_passBuffer )
+		float4 gucefSkyLinear0;			// per colour the factors of x, y, z and 1
+		float4 gucefSkyLinear1;
+		float4 gucefSkyLinear2;
+		float4 gucefSkyMixed0;			// per colour the factors of x y, y z, z z and z x
+		float4 gucefSkyMixed1;
+		float4 gucefSkyMixed2;
+		float4 gucefSkySquare;			// the factors of x x - y y
+		float4 gucefSkyReflection;		// the factor on the reflections, the last level of the cube
+	@end
+@end
+
+@property( gucef_sky_light && !hlms_shadowcaster )
+	@piece( GucefSkyLight_ps_uniformDeclaration )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefSkyCube) ) uniform textureCube gucefSkyCube;
+			vulkan( layout( ogre_s@value(gucefSkyCube) ) uniform sampler gucefSkyCubeSampler );
+		@end
+		@property( syntax == hlsl )
+			TextureCube gucefSkyCube				: register(t@value(gucefSkyCube));
+			SamplerState gucefSkyCubeSampler	: register(s@value(gucefSkyCube));
+		@end
+		@property( syntax == metal )
+			, texturecube<float> gucefSkyCube	[[texture(@value(gucefSkyCube))]]
+			, sampler gucefSkyCubeSampler	[[sampler(@value(gucefSkyCube))]]
+		@end
+	@end
+@end
+
+@property( gucef_sky_light && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && needs_env_brdf )
+	@piece( GucefSkyLight_ambient )
+		{
+			float3 gucefSkyNormal = float3( pixelData.normal );
+			gucefSkyNormal = normalize( float3( dot( passBuf.gucefGraphInvView0.xyz, gucefSkyNormal ), dot( passBuf.gucefGraphInvView1.xyz, gucefSkyNormal ), dot( passBuf.gucefGraphInvView2.xyz, gucefSkyNormal ) ) );
+			float4 gucefSkyOne = float4( gucefSkyNormal, 1.0 );
+			float4 gucefSkyTwo = float4( gucefSkyNormal.x * gucefSkyNormal.y, gucefSkyNormal.y * gucefSkyNormal.z, gucefSkyNormal.z * gucefSkyNormal.z, gucefSkyNormal.z * gucefSkyNormal.x );
+			float3 gucefSkyDiffuse = float3( dot( passBuf.gucefSkyLinear0, gucefSkyOne ) + dot( passBuf.gucefSkyMixed0, gucefSkyTwo ),
+											 dot( passBuf.gucefSkyLinear1, gucefSkyOne ) + dot( passBuf.gucefSkyMixed1, gucefSkyTwo ),
+											 dot( passBuf.gucefSkyLinear2, gucefSkyOne ) + dot( passBuf.gucefSkyMixed2, gucefSkyTwo ) ) +
+									 passBuf.gucefSkySquare.xyz * ( gucefSkyNormal.x * gucefSkyNormal.x - gucefSkyNormal.y * gucefSkyNormal.y );
+			// the end of the series can be negative beside a sharp edge of the sky
+			pixelData.envColourD += midf3_c( max( gucefSkyDiffuse, float3( 0.0, 0.0, 0.0 ) ) );
+
+			@property( ( !use_envprobe_map || gucef_graph_cube ) && !hlms_enable_cubemaps_auto )
+				float3 gucefSkyRay = float3( pixelData.reflDir );
+				gucefSkyRay = float3( dot( passBuf.gucefGraphInvView0.xyz, gucefSkyRay ), dot( passBuf.gucefGraphInvView1.xyz, gucefSkyRay ), dot( passBuf.gucefGraphInvView2.xyz, gucefSkyRay ) );
+				float gucefSkyRough = saturate( float( pixelData.perceptualRoughness ) );
+				pixelData.envColourS += midf3_c( OGRE_SampleLevel( gucefSkyCube, gucefSkyCubeSampler, gucefSkyRay, passBuf.gucefSkyReflection.y * gucefSkyRough * ( 2.0 - gucefSkyRough ) ).xyz * passBuf.gucefSkyReflection.x );
+				@property( clear_coat )
+					// the coat lies on the geometry
+					float3 gucefSkyCoat = float3( reflect( -pixelData.viewDir, pixelData.geomNormal ) );
+					gucefSkyCoat = float3( dot( passBuf.gucefGraphInvView0.xyz, gucefSkyCoat ), dot( passBuf.gucefGraphInvView1.xyz, gucefSkyCoat ), dot( passBuf.gucefGraphInvView2.xyz, gucefSkyCoat ) );
+					float gucefSkyCoatRough = saturate( float( pixelData.clearCoatPerceptualRoughness ) );
+					pixelData.clearCoatEnvColourS += midf3_c( OGRE_SampleLevel( gucefSkyCube, gucefSkyCubeSampler, gucefSkyCoat, passBuf.gucefSkyReflection.y * gucefSkyCoatRough * ( 2.0 - gucefSkyCoatRough ) ).xyz * passBuf.gucefSkyReflection.x );
+				@end
+			@end
+		}
+	@end
+@end

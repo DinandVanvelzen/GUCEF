@@ -322,6 +322,7 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerConnection : public CTCPConnection
     struct STCPServerConData* _data;
     bool _blocking;  
     MT::CTAtomic< bool > _active;           /**< written under the lock, read without it by IsActive() */
+    MT::CTAtomic< UInt32 > m_closeCount;    /**< how often this object lost its client: tells the clients it serves one after another apart */
     CORE::CDynamicBuffer m_readbuffer;
     CORE::CCyclicDynamicBuffer m_sendBuffer;
     CORE::CDynamicBuffer m_sendOpBuffer;

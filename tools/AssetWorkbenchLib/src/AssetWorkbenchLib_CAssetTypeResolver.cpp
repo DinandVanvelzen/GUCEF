@@ -153,6 +153,16 @@ CAssetTypeResolver::GetTypeName( const CORE::CString& path, bool isDirectory )
 /*-------------------------------------------------------------------------*/
 
 bool
+CAssetTypeResolver::IsCookedScene( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = path.Lowercase();
+    return lower.EndsWith( ".scene" ) || lower.EndsWith( ".scene.json" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CAssetTypeResolver::HasViewForExtension( EAssetKind kind, const CORE::CString& extension )
 {GUCEF_TRACE;
 
@@ -167,10 +177,10 @@ CAssetTypeResolver::HasViewForExtension( EAssetKind kind, const CORE::CString& e
         case ASSETKIND_SPECIAL_EFFECT: return true; // played by the effect preview, in the Effects mode
         case ASSETKIND_AUDIO_EFFECT:
         case ASSETKIND_AUDIO:       return true;    // heard through the audio preview, over what is shown
-        // the views read the scripts of Ogre: the .material of a material kind, the .scene of a scene kind. A Wavefront
+        // the views read the scripts of Ogre: the .material of a material kind, the cooked scene of a scene kind. A Wavefront
         // material library (.mtl) is shown through the material script it is translated to
         case ASSETKIND_MATERIAL:    return "material" == extension.Lowercase() || "mtl" == extension.Lowercase();
-        case ASSETKIND_SCENE:       return "scene" == extension.Lowercase();
+        case ASSETKIND_SCENE:       return "scene" == extension.Lowercase() || "scene.json" == extension.Lowercase();
         default:                    return false;
     }
 }
@@ -181,7 +191,8 @@ bool
 CAssetTypeResolver::HasView( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    return HasViewForExtension( GetKind( path ), GetExtension( path ) );
+    const EAssetKind kind = GetKind( path );
+    return ASSETKIND_SCENE == kind ? IsCookedScene( path ) : HasViewForExtension( kind, GetExtension( path ) );
 }
 
 /*-------------------------------------------------------------------------*/

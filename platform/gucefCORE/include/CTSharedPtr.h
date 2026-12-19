@@ -159,11 +159,20 @@ class CTSharedPtr : public CTBasicSharedPtr< T, LockType >
 
     inline bool operator==( int other ) const;
 
+    #ifdef GUCEF_NULLPTR_IS_SUPPORTED
+    /** for GUCEF_NULL: C++20 also considers the overloads with the pointer on the right hand side with their operands swapped */
+    inline bool operator==( std::nullptr_t ) const;
+    #endif
+
     inline bool operator==( const void* other ) const;
 
     inline bool operator==( const CTSharedPtr& other ) const;
 
     inline bool operator!=( int other ) const;
+
+    #ifdef GUCEF_NULLPTR_IS_SUPPORTED
+    inline bool operator!=( std::nullptr_t ) const;
+    #endif
 
     inline bool operator!=( const void* other ) const;
 
@@ -609,6 +618,26 @@ operator!=( const Int64 ptr, const CTSharedPtr< T, LockType >& other )
 /*-------------------------------------------------------------------------*/
 
 #ifdef GUCEF_NULLPTR_IS_SUPPORTED
+
+template< typename T, class LockType >
+inline bool
+CTSharedPtr< T, LockType >::operator==( std::nullptr_t ) const
+{GUCEF_TRACE;
+
+    return this->IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename T, class LockType >
+inline bool
+CTSharedPtr< T, LockType >::operator!=( std::nullptr_t ) const
+{GUCEF_TRACE;
+
+    return !this->IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
 
 /*
  *  GUCEF_NULL on the left hand side: without these overloads the nullptr_t overloads of the CTBasicSharedPtr base

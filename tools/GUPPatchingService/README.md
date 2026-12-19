@@ -12,8 +12,8 @@ settings, as a console program, a Windows service or a systemd unit, and offers 
 * A repository that cannot be mounted (offline, unreachable, refused) is not fatal: its targets are unavailable, the mount is
   tried again with a doubling delay, and the targets run their policy once it is mounted. A mounted repository is refreshed at
   an interval, so a newer release is noticed without a restart.
-* Services are stopped and started through systemd (`systemctl`, system or user scope) or the Windows service control
-  manager; a target that depends on another stops after it and starts before it.
+* Services are stopped and started through systemd (`systemctl`, system or user scope), launchd (`launchctl`, macOS) or the Windows
+  service control manager; a target that depends on another stops after it and starts before it.
 
 ## Environment
 
@@ -147,7 +147,7 @@ the default (no targets).
 | `Pools` | `maxParallelPrepares` (2), `cpuPool`, `cpuThreads`, `ioPool`, `ioThreads`, `jobPool`: the thread pools of the engine for every target |
 | `Repositories` | a list: `id` (UTF-8 allowed, no spaces or slashes), `type` (`patcher`), `source` (`uri`, the default, or `hubShare`, see [The share of the hub as a repository](#the-share-of-the-hub-as-a-repository)), `share` (`hubShare`: the share at the hub, default `releases`), `mountPath` (`repositories/<id>`), `retryInitialMs` (5000), `retryMaxMs` (300000), `refreshIntervalMs` (300000, 0 for never), and the mount settings of vfspluginPATCHER: `pointerUri` or `manifestUri` (not for `hubShare`), `trustedKeys` and/or `trustedKeysFile`, `product` with `channel` (required for `hubShare`), `blobBase`, `minimumSequence` and the cache and fetch settings of its README |
 | `Targets` | a list: the settings of `PRODMAN::CUpdateTargetSettings` (`id`, `product`, `channel`, `kind` `service`/`process`/`stdioClient`/`none`, `serviceName`, `dependsOn`, timeouts, `healthType` `none`/`file`/`process`/`external` with `healthParams`, `scheduleCron`, `windowStartUtc`/`windowEndUtc`, `policy`, `forcePush`, `applyMode`, `selfUpdate` (the target is this service: see Self update), `installLockPath` (the lock file; default `<installPath>/.update.lock`), `engine`) plus `installPath` (a directory of the file system), `repositories` (ids, in order of preference), `updateOnStart` and `installLock` (default true: take the lock of the install, see below). The product and channel default to those of the first repository; the install root defaults to `installs/<id>` |
-| `ServiceControl` | `command` (the systemctl program, default `systemctl`), `scope` (`system` or `user`); ignored on Windows |
+| `ServiceControl` | `command` (the systemctl or launchctl program, default `systemctl`, `launchctl` on macOS), `scope` (`system` or `user`); ignored on Windows |
 | `SelfUpdate` | how the helper of a self update is started: `launchCommand` (empty: `systemd-run` on Linux, none elsewhere; `none`: start the helper directly, detached), `launchOptions` (a list of options of the command before the unit name; with the scope `user` and none given, `--user`), `copyToHelperDirectory` (true), `keepCopies` (1) |
 | `Health` | `httpEnabled` (false), `bindAddress` (`127.0.0.1`), `port` (47820, 0 for a free one), `checkDetails` (`automatic`, `included`, `omitted`), `checkIntervalMs`, `stalenessMs` |
 | `Hub` | the link to a fleet hub (below): `enabled` (false), `discovery` (`mdns`: also look for the paired hub on the local network; `explicit`: only the addresses), `addresses` (`host:port` of the hub's session listener, tried before what the pairing gave), `key` (64 hex digits: the hub must have this key at pairing and later), `service` (`gucef.patch`) and `session` (`gucef-lab`): the DRN service and session of the hub, `credentials` (`hub`: the slot of the device credentials), `credentialDirectory` (the encrypted credential store; empty: `$APPDATADIR$/GUPPatchingService/Auth`), `name` (what the node announces and pairs with; empty: the host name), `discoveryServiceType` (`_gucef-patch._tcp`), `pollIntervalMs` (60000), `reconnectBaseMs` (500), `reconnectMaxMs` (30000), `refusedRetryMs` (3600000), `unsupportedRetryMs` (3600000), `discoveryIntervalMs` (60000) |
@@ -237,7 +237,8 @@ itself, so `GUPPatchingService update self` also installs it the first time.
   8.5), so the service reads `GUPPatchingService.json` and the bootstrap file beside the executable; `configPath=` works in
   console mode (`--console`) and for the verbs. Services are controlled through the service control manager. The tests of the
   tool use a fake `systemctl` and the termination signal and run on POSIX systems.
-* **macOS**: compiles; launchd control is a later addition behind the same service control interface.
+* **macOS**: the jobs of launchd are controlled with `launchctl` (`print`, `kickstart`, `stop`). `stop` ends a job as it
+  runs: launchd starts one again whose definition keeps it alive.
 
 ## The fleet hub (force push)
 

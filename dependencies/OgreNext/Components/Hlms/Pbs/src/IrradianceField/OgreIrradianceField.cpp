@@ -242,6 +242,12 @@ namespace Ogre
             mIfGenParamsBuffer->unmap( UO_UNMAP_ALL );
         vaoManager->destroyConstBuffer( mIfGenParamsBuffer );
         mIfGenParamsBuffer = 0;
+
+        // DV edit: the buffers of the border jobs go with the field
+        vaoManager->destroyConstBuffer( mIfdDepthBorderMirrorParamsBuffer );
+        mIfdDepthBorderMirrorParamsBuffer = 0;
+        vaoManager->destroyConstBuffer( mIfdColourBorderMirrorParamsBuffer );
+        mIfdColourBorderMirrorParamsBuffer = 0;
     }
     //-------------------------------------------------------------------------
     void IrradianceField::fillDirections( float *RESTRICT_ALIAS outBuffer )
@@ -768,7 +774,8 @@ namespace Ogre
     //-------------------------------------------------------------------------
     size_t IrradianceField::getConstBufferSize() const
     {
-        return sizeof( float ) * ( 4u * 3u + 4u + 4u );
+        // DV edit: the three rows and the three vectors that fillConstBufferData() writes
+        return sizeof( float ) * ( 4u * 3u + 4u + 4u + 4u );
     }
     //-------------------------------------------------------------------------
     void IrradianceField::fillConstBufferData( const Matrix4 &viewMatrix,

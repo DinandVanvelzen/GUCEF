@@ -35,8 +35,8 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The block compressed formats of the picture decoder: every format is 4 x 4 blocks of 8 or 16 bytes. DXT2 and DXT3 are
- *  BC2, DXT4 and DXT5 are BC3
+ *  The block compressed formats of the picture decoder, linear and sRGB alike. DXT2 and DXT3 are BC2, DXT4 and DXT5 are BC3.
+ *  The blocks have 4 x 4 pixels, those of ASTC the size in their name, and take 8 or 16 bytes
  */
 enum EStageBlockFormat
 {
@@ -48,7 +48,26 @@ enum EStageBlockFormat
     STAGEBLOCKFORMAT_BC4_SNORM  ,
     STAGEBLOCKFORMAT_BC5_UNORM  ,
     STAGEBLOCKFORMAT_BC5_SNORM  ,
-    STAGEBLOCKFORMAT_OTHER      ,   /**< another compressed format (BC6H, BC7, ETC, ASTC, PVRTC): the facts are known, the blocks are not decoded */
+    STAGEBLOCKFORMAT_BC7        ,
+    STAGEBLOCKFORMAT_ETC1       ,
+    STAGEBLOCKFORMAT_ETC2_RGB   ,
+    STAGEBLOCKFORMAT_ETC2_RGB_A1,
+    STAGEBLOCKFORMAT_ETC2_RGBA  ,
+    STAGEBLOCKFORMAT_ASTC_4X4  ,
+    STAGEBLOCKFORMAT_ASTC_5X4  ,
+    STAGEBLOCKFORMAT_ASTC_5X5  ,
+    STAGEBLOCKFORMAT_ASTC_6X5  ,
+    STAGEBLOCKFORMAT_ASTC_6X6  ,
+    STAGEBLOCKFORMAT_ASTC_8X5  ,
+    STAGEBLOCKFORMAT_ASTC_8X6  ,
+    STAGEBLOCKFORMAT_ASTC_8X8  ,
+    STAGEBLOCKFORMAT_ASTC_10X5 ,
+    STAGEBLOCKFORMAT_ASTC_10X6 ,
+    STAGEBLOCKFORMAT_ASTC_10X8 ,
+    STAGEBLOCKFORMAT_ASTC_10X10,
+    STAGEBLOCKFORMAT_ASTC_12X10,
+    STAGEBLOCKFORMAT_ASTC_12X12,
+    STAGEBLOCKFORMAT_OTHER      ,   /**< another compressed format (BC6H, EAC, PVRTC): the facts are known, the blocks are not decoded */
     STAGEBLOCKFORMAT_COUNT
 };
 

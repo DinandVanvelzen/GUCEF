@@ -32,7 +32,7 @@ void PerformSkyTests( void );
 
 /**
  *  The drawing of the sky, with the Ogre systems of PerformSceneLookRenderTests: the atmosphere tables against
- *  CAtmosphereModel, the sky kinds and the sky light capture
+ *  MATERIAL::CAtmosphereModel, the sky kinds and the sky light capture
  */
 void PerformSkyRenderTests( void );
 

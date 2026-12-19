@@ -1,0 +1,77 @@
+//	The aerial perspective of the atmosphere (COgreNextAerialPerspective of pluginglueOGRENEXT) for all materials of a pass, before the fog. The
+//	formulas and the place in the table are those of GucefHeightFog.glsl of pluginglueOGRE.
+//
+//		gucef_aerial_perspective	the passes that have it. Shadow maps and passes of depth or normals have none
+//
+//	The table has 32 slices of 32 x 32 texels side by side: u is the angle about the up axis between the ray and the sun over pi, v the elevation
+//	of the ray as 0.5 + 0.5 sign( y ) sqrt( |y| ), the slice s has the ray up to ( s + 1 ) / 32 of the distance of the table.
+@property( gucef_aerial_perspective )
+	@piece( GucefAerial_passBuffer )
+		float4 gucefAerial;				// the distance of the table, the distance where it starts, the scale of the distances
+		float4 gucefAerialSun;			// the illuminance of the sun above the atmosphere, the share that the clouds let through
+	@end
+@end
+
+@property( gucef_aerial_perspective && !hlms_shadowcaster )
+	@piece( GucefAerial_ps_uniformDeclaration )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefAerialTable) ) uniform texture2D gucefAerialTable;
+			vulkan( layout( ogre_s@value(gucefAerialTable) ) uniform sampler gucefAerialTableSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefAerialTable				: register(t@value(gucefAerialTable));
+			SamplerState gucefAerialTableSampler	: register(s@value(gucefAerialTable));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefAerialTable	[[texture(@value(gucefAerialTable))]]
+			, sampler gucefAerialTableSampler	[[sampler(@value(gucefAerialTable))]]
+		@end
+	@end
+@end
+
+@property( gucef_aerial_perspective && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+	@piece( GucefAerial_ps_posExecution )
+		{
+			float gucefAerialRay = length( inPs.pos.xyz );
+			if( gucefAerialRay >= 1.0e-4 )
+			{
+				float3 gucefAerialView = inPs.pos.xyz / gucefAerialRay;
+				float3 gucefAerialDirection = float3( dot( passBuf.gucefGraphInvView0.xyz, gucefAerialView ),
+													  dot( passBuf.gucefGraphInvView1.xyz, gucefAerialView ),
+													  dot( passBuf.gucefGraphInvView2.xyz, gucefAerialView ) );
+				float gucefAerialLengths = length( gucefAerialDirection.xz ) * length( passBuf.gucefGraphSun.xz );
+				float gucefAerialAzimuth = gucefAerialLengths > 1.0e-6 ? clamp( dot( gucefAerialDirection.xz, passBuf.gucefGraphSun.xz ) / gucefAerialLengths, -1.0, 1.0 ) : 1.0;
+				float gucefAerialX = acos( gucefAerialAzimuth ) / 3.14159265 * 31.0 + 0.5;
+				float gucefAerialV = 0.5 + 0.5 * sign( gucefAerialDirection.y ) * sqrt( abs( gucefAerialDirection.y ) );
+				float gucefAerialY = ( gucefAerialV * 31.0 + 0.5 ) / 32.0;
+				float gucefAerialPlace = saturate( max( gucefAerialRay - passBuf.gucefAerial.y, 0.0 ) * passBuf.gucefAerial.z / passBuf.gucefAerial.x ) * 32.0 - 1.0;
+				float gucefAerialSlice = floor( gucefAerialPlace );
+				// nothing at the camera, before the first slice
+				float4 gucefAerialNear = float4( 0.0, 0.0, 0.0, 1.0 );
+				if( gucefAerialSlice >= 0.0 )
+					gucefAerialNear = OGRE_SampleLevel( gucefAerialTable, gucefAerialTableSampler, float2( ( gucefAerialSlice * 32.0 + gucefAerialX ) / 1024.0, gucefAerialY ), 0.0 );
+				float4 gucefAerialFar = OGRE_SampleLevel( gucefAerialTable, gucefAerialTableSampler, float2( ( min( gucefAerialSlice + 1.0, 31.0 ) * 32.0 + gucefAerialX ) / 1024.0, gucefAerialY ), 0.0 );
+				float4 gucefAerialAir = lerp( gucefAerialNear, gucefAerialFar, gucefAerialPlace - gucefAerialSlice );
+
+				float3 gucefAerialLight = gucefAerialAir.xyz * passBuf.gucefAerialSun.xyz;
+				@property( gucef_cloud_shadow )
+					gucefAerialLight *= gucefCloudSunShare;
+				@else
+					gucefAerialLight *= passBuf.gucefAerialSun.w;
+				@end
+				float3 gucefAerialColour = float3( outPs_colour0.xyz );
+				@property( !hw_gamma_write )
+					gucefAerialColour *= gucefAerialColour;
+				@end
+				@property( gucef_premultiplied )
+					gucefAerialLight *= float( outPs_colour0.w );
+				@end
+				gucefAerialColour = gucefAerialColour * gucefAerialAir.w + gucefAerialLight;
+				@property( !hw_gamma_write )
+					gucefAerialColour = sqrt( gucefAerialColour );
+				@end
+				outPs_colour0.xyz = midf3_c( gucefAerialColour );
+			}
+		}
+	@end
+@end

@@ -976,6 +976,18 @@ PerformMcpCiTests( void )
             ASSERT_TRUE( ( MT::PrecisionTickCount() - start ) * 1000 / MT::PrecisionTimerResolution() < 10000 );
             ASSERT_TRUE( Contains( text, ": failed" ) && Contains( text, "Failed: gcc-cxx17" ) && Contains( text, "Next: ci_report" ) );
 
+            // a run with a failed job of which other jobs still run, which the CI gives as failed already, is not finished
+            CFakeForgejo::TStageVector early;
+            early.push_back( CFakeForgejo::CStage( "failure", 1 ).AddJob( "plan", "success" ).AddJob( "gcc-cxx17", "failure" ).AddJob( "clang-cxx17", "running" ) );
+            early.push_back( CFakeForgejo::CStage( "failure", 1 ).AddJob( "plan", "success" ).AddJob( "gcc-cxx17", "failure" ).AddJob( "clang-cxx17", "success" ) );
+            fake.ScriptNextRun( early );
+            const CORE::CString earlyRun = Submit( server, fixture, CORE::CString::Empty, text );
+            ASSERT_FALSE( earlyRun.IsNULLOrEmpty() );
+            ASSERT_TRUE( server.Call( "ci_status", "{\"run_id\":" + Json( earlyRun ) + "}", text, isError ) );
+            ASSERT_TRUE( Contains( text, ": running" ) && Contains( text, "Failed: gcc-cxx17" ) && Contains( text, "Not finished" ) );
+            ASSERT_TRUE( server.Call( "ci_status", "{\"run_id\":" + Json( earlyRun ) + ",\"wait_seconds\":20}", text, isError ) );
+            ASSERT_TRUE( Contains( text, ": failed" ) && Contains( text, "Failed: gcc-cxx17" ) && Contains( text, "Finished." ) );
+
             // a run that does not finish: the wait ends at its bound
             CFakeForgejo::TStageVector stuck;
             stuck.push_back( CFakeForgejo::CStage( "running", 1000000 ).AddJob( "plan", "running" ) );

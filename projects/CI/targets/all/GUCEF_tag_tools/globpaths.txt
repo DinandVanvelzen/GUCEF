@@ -60,6 +60,7 @@ platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
 plugins/ASSETS/assetcookerOGRE/*
+plugins/ASSETS/assetcookerOGRECOMMON/*
 plugins/ASSETS/assetpluginABC/*
 plugins/ASSETS/assetpluginASSIMP/*
 plugins/ASSETS/assetpluginBLEND/*

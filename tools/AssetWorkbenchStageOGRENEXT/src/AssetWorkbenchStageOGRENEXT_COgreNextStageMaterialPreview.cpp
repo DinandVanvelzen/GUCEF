@@ -22,12 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/*
- *  The interfaces of AssetWorkbenchLib name the effect classes of the Ogre 1.x line (the effect definitions are Ogre free): this
- *  translation unit reads them under that name although the module is compiled for the OgreNext line
- */
-#define GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE OGRE
-
 #include <math.h>
 
 #include <OgreRoot.h>

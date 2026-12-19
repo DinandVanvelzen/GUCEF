@@ -48,7 +48,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -94,7 +94,7 @@ class CEffectBeamLayer : public CIEffectLayerInstance
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectBeamLayer: The chain of the layer \"" << m_layer.name << "\" cannot be made" );
             return false;
         }
-        m_chain = static_cast< Ogre::BillboardChain* >( m_object->GetObject() );
+        m_chain = static_cast< OgreV1::BillboardChain* >( m_object->GetObject() );
         m_noise.Seed( frame.seed );
 
         const size_t elements = (size_t) ( GetSegments() + 1 ) * (size_t) GetMaxHops();
@@ -160,9 +160,10 @@ class CEffectBeamLayer : public CIEffectLayerInstance
                     const Float32 sideB = m_noise.Noise3D( index, cell * 0.93f + 0.5f, 17.5f );
                     position += ( first * sideA + second * sideB ) * m_layer.beamJitter;
                 }
-                m_chain->addChainElement( 0, Ogre::BillboardChain::Element( position, width, t, colour, Ogre::Quaternion::IDENTITY ) );
+                m_chain->addChainElement( 0, OgreV1::BillboardChain::Element( position, width, t, colour, Ogre::Quaternion::IDENTITY ) );
             }
         }
+        CEffectLine::UpdateBounds( *m_chain );
         m_chain->setVisible( true );
     }
 
@@ -201,7 +202,7 @@ class CEffectBeamLayer : public CIEffectLayerInstance
     }
 
     TEffectPooledObjectPtr m_object;
-    Ogre::BillboardChain* m_chain;
+    OgreV1::BillboardChain* m_chain;
     MATH::COpenSimplex2Noise m_noise;
     GUCEF::vector< Ogre::Vector3 > m_points;
     SEffectLayerFade m_fade;
@@ -226,7 +227,7 @@ CreateBeamLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

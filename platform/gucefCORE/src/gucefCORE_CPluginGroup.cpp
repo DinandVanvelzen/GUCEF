@@ -228,6 +228,42 @@ CPluginGroup::RemovePluginMetaData( const TPluginMetaDataStoragePtr& metaData )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CPluginGroup::ReplacePluginMetaData( const TPluginMetaDataStoragePtr& oldMetaData ,
+                                     const TPluginMetaDataStoragePtr& newMetaData ,
+                                     UInt32 priorityInGroup                       )
+{GUCEF_TRACE;
+
+    for ( TEntryList::iterator i = m_pluginMetaData.begin(); i != m_pluginMetaData.end(); ++i )
+    {
+        if ( (*i).metaData == oldMetaData )
+        {
+            SEntry entry = (*i);
+            m_pluginMetaData.erase( i );
+            entry.metaData = newMetaData;
+            if ( priorityInGroup > 0 )
+                entry.priorityInGroup = priorityInGroup;
+            InsertInLoadOrder( m_pluginMetaData, entry );
+            return true;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TPluginMetaDataStoragePtr
+CPluginGroup::GetPluginMetaDataWithModuleName( const CString& moduleName ) const
+{GUCEF_TRACE;
+
+    for ( TEntryList::const_iterator i = m_pluginMetaData.begin(); i != m_pluginMetaData.end(); ++i )
+        if ( !(*i).metaData.IsNULL() && moduleName == (*i).metaData->GetModuleFilename() )
+            return (*i).metaData;
+    return TPluginMetaDataStoragePtr();
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CPluginGroup::ClearPluginMetaData( void )
 {GUCEF_TRACE;

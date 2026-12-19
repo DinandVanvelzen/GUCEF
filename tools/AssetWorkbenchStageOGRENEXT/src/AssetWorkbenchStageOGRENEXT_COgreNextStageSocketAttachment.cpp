@@ -29,13 +29,16 @@
 
 #include <OgreItem.h>
 #include <OgreSceneNode.h>
-#include <OgreVector3.h>
-#include <OgreQuaternion.h>
 
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEMODEL_H
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageModel.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEMODEL_H
 #endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEMODEL_H ? */
+
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEEFFECTPREVIEW_H
+#include "AssetWorkbenchStageOGRE_COgreStageEffectPreview.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEEFFECTPREVIEW_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEEFFECTPREVIEW_H ? */
 
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageSocketAttachment.h"
 
@@ -61,6 +64,8 @@ COgreNextStageSocketAttachment::COgreNextStageSocketAttachment( COgreNextStageMo
     , m_model( model )
     , m_effects( GUCEF_NULL )
     , m_sockets()
+    , m_fx()
+    , m_target( 0 )
     , m_onBones( false )
 {GUCEF_TRACE;
 
@@ -75,11 +80,22 @@ COgreNextStageSocketAttachment::~COgreNextStageSocketAttachment()
 
 /*-------------------------------------------------------------------------*/
 
+PLUGINGLUE::OGRENEXT::CEffectPlayer*
+COgreNextStageSocketAttachment::GetPlayer( void ) const
+{GUCEF_TRACE;
+
+    COgreStageEffectPreview* preview = dynamic_cast< COgreStageEffectPreview* >( m_effects );
+    return GUCEF_NULL != preview ? &preview->GetPlayer() : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 COgreNextStageSocketAttachment::SetEffects( CIStageEffectPreview* effects )
 {GUCEF_TRACE;
 
     m_effects = effects;
+    m_fx.SetPlayer( GetPlayer() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -97,7 +113,7 @@ UInt32
 COgreNextStageSocketAttachment::GetEffectTarget( void ) const
 {GUCEF_TRACE;
 
-    return 0;
+    return m_target;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -106,7 +122,7 @@ bool
 COgreNextStageSocketAttachment::HasEffectTarget( void ) const
 {GUCEF_TRACE;
 
-    return false;
+    return GUCEF_NULL != GetPlayer() && 0 != m_target;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -115,7 +131,7 @@ UInt32
 COgreNextStageSocketAttachment::SeekEffects( const ANIMATION::CAnimationClip& clip, Float32 clipTime )
 {GUCEF_TRACE;
 
-    return 0;
+    return m_fx.SeekTo( clip, clipTime );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -124,7 +140,7 @@ UInt32
 COgreNextStageSocketAttachment::ConsumeEffects( const ANIMATION::CAnimationEventBuffer& events, Float32 time )
 {GUCEF_TRACE;
 
-    return 0;
+    return m_fx.Consume( events, time );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -133,6 +149,7 @@ void
 COgreNextStageSocketAttachment::ResetEffects( bool immediate )
 {GUCEF_TRACE;
 
+    m_fx.Reset( immediate );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -141,6 +158,7 @@ void
 COgreNextStageSocketAttachment::OnClipEnded( Int32 source, bool immediate )
 {GUCEF_TRACE;
 
+    m_fx.OnClipEnded( source, immediate );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -166,7 +184,26 @@ COgreNextStageSocketAttachment::Bind( const ANIMATION::CSocketSet& sockets, cons
     }
     if ( !bound )
         bound = m_sockets.BindStatic( *item, sockets, 0.0f );
-    return bound;
+
+    PLUGINGLUE::OGRENEXT::CEffectPlayer* player = GetPlayer();
+    if ( GUCEF_NULL == player || !player->IsInitialized() )
+        return bound;
+    PLUGINGLUE::OGRENEXT::CEffectTarget target;
+    if ( bound )
+        target = m_sockets.MakeTarget();
+    else
+    {
+        const Float32 radius = item->getWorldRadius();
+        target = PLUGINGLUE::OGRENEXT::CEffectTarget( item->getParentSceneNode(), radius > 0.0f ? radius : 1.0f );
+        target.entities.push_back( item );
+    }
+    if ( 0 != m_target && player->IsTarget( m_target ) )
+        player->UpdateTarget( m_target, target );
+    else
+        m_target = player->RegisterTarget( target );
+    m_fx.SetPlayer( player );
+    m_fx.SetTarget( m_target );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -175,6 +212,12 @@ void
 COgreNextStageSocketAttachment::Unbind( void )
 {GUCEF_TRACE;
 
+    m_fx.Reset( true );
+    PLUGINGLUE::OGRENEXT::CEffectPlayer* player = GetPlayer();
+    if ( GUCEF_NULL != player && 0 != m_target )
+        player->ReleaseTarget( m_target );
+    m_target = 0;
+    m_fx.SetTarget( 0 );
     m_sockets.Unbind();
     m_onBones = false;
 }
@@ -244,13 +287,7 @@ bool
 COgreNextStageSocketAttachment::GetSocketWorldTransform( UInt32 socketIndex, MATH::CTVector3D< Float32 >& position, MATH::CTQuaternion< Float32 >& orientation ) const
 {GUCEF_TRACE;
 
-    Ogre::Vector3 ogrePosition;
-    Ogre::Quaternion ogreOrientation;
-    if ( !m_sockets.GetSocketWorldTransform( socketIndex, ogrePosition, ogreOrientation ) )
-        return false;
-    position = MATH::CTVector3D< Float32 >( ogrePosition.x, ogrePosition.y, ogrePosition.z );
-    orientation = MATH::CTQuaternion< Float32 >::FromWXYZ( ogreOrientation.w, ogreOrientation.x, ogreOrientation.y, ogreOrientation.z );
-    return true;
+    return m_sockets.GetSocketWorldTransform( socketIndex, position, orientation );
 }
 
 /*-------------------------------------------------------------------------*/

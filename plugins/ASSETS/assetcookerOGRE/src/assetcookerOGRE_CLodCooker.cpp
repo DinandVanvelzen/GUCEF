@@ -22,8 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <algorithm>
-#include <math.h>
+#include <string.h>
 
 #include "Ogre.h"
 #include "OgreRenderOperation.h"
@@ -35,6 +34,16 @@
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODREDUCTIONPLAN_H
+#include "assetcookerOGRECOMMON_CLodReductionPlan.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CLODREDUCTIONPLAN_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CLODREDUCTIONPLAN_H ? */
+
+#ifndef ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
+#include "AssetConverterLib_CIndexOrderOptimiser.h"
+#define ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
+#endif /* ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H ? */
 
 #include "assetcookerOGRE_CLodCooker.h"
 #include "assetcookerOGRE_CMeshDeviation.h"
@@ -56,7 +65,6 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 static const char* const SourceName = "ogre";
-static const Float64 QuarterPi = 0.78539816339744830962;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -64,16 +72,100 @@ static const Float64 QuarterPi = 0.78539816339744830962;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static bool
-IsNearer( const CLodCooker::SLevel& a, const CLodCooker::SLevel& b )
-{
-    return a.screenRelativeHeight > b.screenRelativeHeight;
+/** The strategy values of the levels of a mesh without manual levels, from level 1 */
+static void
+GetStrategyValues( const Ogre::Mesh& mesh, OGRECOMMON::CLodTable::TFloatVector& values )
+{GUCEF_TRACE;
+
+    values.clear();
+    for ( Ogre::ushort l=1; l<mesh.getNumLodLevels(); ++l )
+        values.push_back( (Float32) mesh.getLodLevel( l ).userValue );
 }
 
-static bool
-HasLowerLodIndex( const ASSETCONVERTER::CAssetLodGroup::SGeneratedLevel& a, const ASSETCONVERTER::CAssetLodGroup::SGeneratedLevel& b )
+/*-------------------------------------------------------------------------*/
+
+/** Generates the levels of a table in the place of those the mesh has */
+static void
+GenerateTable( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable::TLevelVector& levels, Ogre::LodLevel::VertexReductionMethod reduction, const OGRECOMMON::CLodGeneratorSettings& settings, Float32 lodBias )
+{GUCEF_TRACE;
+
+    mesh->removeLodLevels();
+    if ( levels.empty() )
+        return;
+    Ogre::LodConfig config( mesh, Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
+    config.advanced.useBackgroundQueue = false;
+    settings.ApplyTo( config.advanced );
+    config.advanced.preventPunchingHoles = settings.PreventsHoles();
+    config.advanced.preventBreakingLines = settings.PreventsBreakingLines();
+    for ( size_t l=0; l<levels.size(); ++l )
+        config.createGeneratedLodLevel( OGRECOMMON::CLodTable::ToStrategyValue( levels[ l ].GetScreenRelativeHeight(), lodBias ), levels[ l ].GetReduction(), reduction );
+    Ogre::MeshLodGenerator::getSingleton().generateLodLevels( config );
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** An Ogre mesh whose levels are generated */
+class CReducibleMesh : public OGRECOMMON::CIReducibleMesh
 {
-    return a.lodIndex < b.lodIndex;
+    public:
+
+    CReducibleMesh( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodGeneratorSettings& settings, ASSETCONVERTER::CConversionReport& report )
+        : m_mesh( mesh )
+        , m_settings( settings )
+        , m_report( report )
+    {GUCEF_TRACE;
+
+    }
+
+    virtual ~CReducibleMesh()
+    {GUCEF_TRACE;
+
+    }
+
+    virtual bool GenerateLevels( const OGRECOMMON::CLodReductionPlan& plan ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        try
+        {
+            m_mesh->removeLodLevels();
+            Ogre::LodConfig config( m_mesh, Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
+            config.advanced.useBackgroundQueue = false;
+            m_settings.ApplyTo( config.advanced );
+            config.advanced.preventPunchingHoles = m_settings.PreventsHoles();
+            config.advanced.preventBreakingLines = m_settings.PreventsBreakingLines();
+            for ( UInt32 l=0; l<plan.GetLevels().size(); ++l )
+                config.createGeneratedLodLevel( plan.GetStrategyValue( l ), plan.GetReduction( l ), Ogre::LodLevel::VRM_PROPORTIONAL );
+            Ogre::MeshLodGenerator::getSingleton().generateLodLevels( config );
+            return true;
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            m_report.AddError( SourceName, CORE::CString( m_mesh->getName() ), "the levels of detail cannot be generated: " + CORE::CString( e.getDescription() ) );
+        }
+        return false;
+    }
+
+    virtual void GetStrategyValues( TFloatVector& values ) const GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        OGRE::GetStrategyValues( *m_mesh, values );
+    }
+
+    virtual bool CollectLevel( UInt32 level, TFloatVector& positions, TUInt32Vector& indices ) const GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return CMeshDeviation::CollectLevel( *m_mesh, level, positions, indices );
+    }
+
+    private:
+
+    Ogre::MeshPtr& m_mesh;
+    const OGRECOMMON::CLodGeneratorSettings& m_settings;
+    ASSETCONVERTER::CConversionReport& m_report;
+};
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -82,77 +174,19 @@ HasLowerLodIndex( const ASSETCONVERTER::CAssetLodGroup::SGeneratedLevel& a, cons
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CLodCooker::SLevel::SLevel( void )
-    : screenRelativeHeight( 0.0f )
-    , manualMeshName()
-    , reduction( 0.0f )
-    , hysteresis( 0.0f )
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-Float32
-CLodCooker::ToStrategyValue( Float32 screenRelativeHeight, Float32 lodBias )
-{GUCEF_TRACE;
-
-    const Float64 height = (Float64) screenRelativeHeight * pow( 2.0, -(Float64) lodBias );
-    return (Float32) ( QuarterPi * height * height );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CLodCooker::ReadReductionTable( const CORE::CDataNode& lodSettings, TLevelVector& levels, CORE::CString& method )
-{GUCEF_TRACE;
-
-    levels.clear();
-    method = lodSettings.GetAttributeValueOrChildValueByName( "method" ).AsString();
-    if ( method.IsNULLOrEmpty() )
-        method = "proportional";
-    const CORE::CDataNode* table = lodSettings.FindChild( "levels" );
-    if ( GUCEF_NULL != table )
-    {
-        CORE::CDataNode::const_iterator i = table->ConstBegin();
-        while ( i != table->ConstEnd() )
-        {
-            SLevel level;
-            level.screenRelativeHeight = (*i)->GetAttributeValueOrChildValueByName( "screenRelativeHeight" ).AsFloat32( 0.0f );
-            level.reduction = (*i)->GetAttributeValueOrChildValueByName( "reduction" ).AsFloat32( 0.0f );
-            if ( level.screenRelativeHeight > 0.0f && level.reduction > 0.0f )
-                levels.push_back( level );
-            ++i;
-        }
-    }
-    if ( levels.empty() )
-    {
-        SLevel level;
-        level.screenRelativeHeight = 0.25f;
-        level.reduction = 0.5f;
-        levels.push_back( level );
-        level.screenRelativeHeight = 0.1f;
-        level.reduction = 0.8f;
-        levels.push_back( level );
-    }
-    std::stable_sort( levels.begin(), levels.end(), IsNearer );
-}
-
-/*-------------------------------------------------------------------------*/
-
 UInt32
-CLodCooker::ApplyManualLevels( Ogre::MeshPtr& mesh, const TLevelVector& sourceLevels, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
+CLodCooker::ApplyManualLevels( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable::TLevelVector& sourceLevels, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
     if ( !mesh || sourceLevels.empty() )
         return 0;
-    TLevelVector levels( sourceLevels );
-    std::stable_sort( levels.begin(), levels.end(), IsNearer );
+    OGRECOMMON::CLodTable::TLevelVector levels( sourceLevels );
+    OGRECOMMON::CLodTable::SortByHeight( levels );
     try
     {
         Ogre::LodConfig config( mesh, Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
         for ( size_t l=0; l<levels.size(); ++l )
-            config.createManualLodLevel( ToStrategyValue( levels[ l ].screenRelativeHeight, lodBias ), levels[ l ].manualMeshName.STL_String() );
+            config.createManualLodLevel( OGRECOMMON::CLodTable::ToStrategyValue( levels[ l ].GetScreenRelativeHeight(), lodBias ), levels[ l ].GetManualMeshName().STL_String() );
         Ogre::MeshLodGenerator::getSingleton().generateLodLevels( config );
         return (UInt32) mesh->getNumLodLevels() - 1;
     }
@@ -166,20 +200,20 @@ CLodCooker::ApplyManualLevels( Ogre::MeshPtr& mesh, const TLevelVector& sourceLe
 /*-------------------------------------------------------------------------*/
 
 bool
-CLodCooker::AppendManualLevel( Ogre::MeshPtr& mesh, const SLevel& level, Float32 lastLevelHeight, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
+CLodCooker::AppendManualLevel( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodLevel& level, Float32 lastLevelHeight, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( !mesh || level.manualMeshName.IsNULLOrEmpty() )
+    if ( !mesh || level.GetManualMeshName().IsNULLOrEmpty() )
         return false;
     const Ogre::ushort count = mesh->getNumLodLevels();
     if ( count <= 1 )
     {
-        TLevelVector only( 1, level );
+        OGRECOMMON::CLodTable::TLevelVector only( 1, level );
         return 1 == ApplyManualLevels( mesh, only, lodBias, report );
     }
-    if ( !( ToStrategyValue( level.screenRelativeHeight, lodBias ) < ToStrategyValue( lastLevelHeight, lodBias ) ) )
+    if ( !( OGRECOMMON::CLodTable::ToStrategyValue( level.GetScreenRelativeHeight(), lodBias ) < OGRECOMMON::CLodTable::ToStrategyValue( lastLevelHeight, lodBias ) ) )
     {
-        report.AddError( SourceName, CORE::CString( mesh->getName() ), "the manual level " + level.manualMeshName + " does not switch in below the level before it" );
+        report.AddError( SourceName, CORE::CString( mesh->getName() ), "the manual level " + level.GetManualMeshName() + " does not switch in below the level before it" );
         return false;
     }
     try
@@ -187,10 +221,10 @@ CLodCooker::AppendManualLevel( Ogre::MeshPtr& mesh, const SLevel& level, Float32
         // the usage of a manual level holds its name, the submeshes hold an empty face list in its place (as MeshLodGenerator makes them)
         mesh->_setLodInfo( (Ogre::ushort) ( count + 1 ) );
         Ogre::MeshLodUsage usage;
-        usage.userValue = ToStrategyValue( level.screenRelativeHeight, lodBias );
+        usage.userValue = OGRECOMMON::CLodTable::ToStrategyValue( level.GetScreenRelativeHeight(), lodBias );
         usage.value = mesh->getLodStrategy()->transformUserValue( usage.userValue );
         usage.edgeData = GUCEF_NULL;
-        usage.manualName = level.manualMeshName.STL_String();
+        usage.manualName = level.GetManualMeshName().STL_String();
         mesh->_setLodUsage( count, usage );
         for ( Ogre::ushort s=0; s<mesh->getNumSubMeshes(); ++s )
             mesh->getSubMesh( s )->mLodFaceList[ count - 1 ] = OGRE_NEW Ogre::IndexData();
@@ -198,7 +232,7 @@ CLodCooker::AppendManualLevel( Ogre::MeshPtr& mesh, const SLevel& level, Float32
     }
     catch ( const Ogre::Exception& e )
     {
-        report.AddError( SourceName, CORE::CString( mesh->getName() ), "the manual level " + level.manualMeshName + " cannot be set: " + CORE::CString( e.getDescription() ) );
+        report.AddError( SourceName, CORE::CString( mesh->getName() ), "the manual level " + level.GetManualMeshName() + " cannot be set: " + CORE::CString( e.getDescription() ) );
     }
     return false;
 }
@@ -206,27 +240,13 @@ CLodCooker::AppendManualLevel( Ogre::MeshPtr& mesh, const SLevel& level, Float32
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CLodCooker::GenerateLevels( Ogre::MeshPtr& mesh, const CORE::CDataNode& lodSettings, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
+CLodCooker::GenerateLevels( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable::TLevelVector& sourceLevels, const CORE::CString& method, const OGRECOMMON::CLodGeneratorSettings& settings, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
     if ( !mesh )
         return 0;
-    TLevelVector levels;
-    CORE::CString method;
-    ReadReductionTable( lodSettings, levels, method );
-    return GenerateLevels( mesh, levels, method, lodBias, report );
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CLodCooker::GenerateLevels( Ogre::MeshPtr& mesh, const TLevelVector& sourceLevels, const CORE::CString& method, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
-{GUCEF_TRACE;
-
-    if ( !mesh )
-        return 0;
-    TLevelVector levels( sourceLevels );
-    std::stable_sort( levels.begin(), levels.end(), IsNearer );
+    OGRECOMMON::CLodTable::TLevelVector levels( sourceLevels );
+    OGRECOMMON::CLodTable::SortByHeight( levels );
     Ogre::LodLevel::VertexReductionMethod reduction = Ogre::LodLevel::VRM_PROPORTIONAL;
     if ( method.Equals( "constant", false ) )
         reduction = Ogre::LodLevel::VRM_CONSTANT;
@@ -239,94 +259,29 @@ CLodCooker::GenerateLevels( Ogre::MeshPtr& mesh, const TLevelVector& sourceLevel
 
     try
     {
-        Ogre::LodConfig config( mesh, Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
-        config.advanced.useBackgroundQueue = false;
-        for ( size_t l=0; l<levels.size(); ++l )
-            config.createGeneratedLodLevel( ToStrategyValue( levels[ l ].screenRelativeHeight, lodBias ), levels[ l ].reduction, reduction );
-        Ogre::MeshLodGenerator::getSingleton().generateLodLevels( config );
-        const UInt32 made = (UInt32) mesh->getNumLodLevels() - 1;
-        if ( made < levels.size() )
-            report.AddInfo( SourceName, CORE::CString( mesh->getName() ), CORE::UInt32ToString( (UInt32) levels.size() - made ) + " generated level(s) skipped: they would not have fewer vertices" );
-        return made;
+        GenerateTable( mesh, levels, reduction, settings, lodBias );
+        OGRECOMMON::CLodTable::TLevelVector made, kept;
+        SelectAppliedLevels( mesh, levels, lodBias, made );
+        if ( made.size() < levels.size() )
+            report.AddInfo( SourceName, CORE::CString( mesh->getName() ), CORE::UInt32ToString( (UInt32) ( levels.size() - made.size() ) ) + " generated level(s) skipped: they would not have fewer vertices" );
+        OGRECOMMON::CLodTable::TUInt32Vector triangles( made.size() + 1, 0 );
+        UInt32 vertices = 0;
+        for ( size_t l=0; l<triangles.size(); ++l )
+            CountLevel( mesh, (UInt32) l, vertices, triangles[ l ] );
+        settings.SelectLevels( made, triangles, kept );
+        if ( kept.size() < made.size() )
+        {
+            GenerateTable( mesh, kept, reduction, settings, lodBias );
+            report.AddInfo( SourceName, CORE::CString( mesh->getName() ), CORE::UInt32ToString( (UInt32) ( made.size() - kept.size() ) ) + " generated level(s) left out: they save less than " +
+                                                                          CORE::UInt32ToString( (UInt32) ( settings.GetMinimumSaving() * 100.0f + 0.5f ) ) + " percent of the triangles of the level before (minimumSaving)" );
+        }
+        return (UInt32) mesh->getNumLodLevels() - 1;
     }
     catch ( const Ogre::Exception& e )
     {
         report.AddError( SourceName, CORE::CString( mesh->getName() ), "the levels of detail cannot be generated: " + CORE::CString( e.getDescription() ) );
     }
     return 0;
-}
-
-/*-------------------------------------------------------------------------*/
-
-Float32
-CLodCooker::UnrealAutoScreenSize( Float32 maxDeviation, Float32 pixelError, Float32 sphereRadius )
-{GUCEF_TRACE;
-
-    if ( maxDeviation <= 0.0f || pixelError <= 0.0f || sphereRadius <= 0.0f )
-        return 1.0f;
-    const Float64 viewDistance = (Float64) maxDeviation * 960.0 / (Float64) pixelError;
-    const Float64 projection00 = 1.0 / tan( 0.78539816339744830962 );
-    const Float64 projection11 = projection00 * 1920.0 / 1080.0;
-    const Float64 multiple = std::max( 0.5 * projection00, 0.5 * projection11 );
-    const Float64 distance = viewDistance + (Float64) sphereRadius;
-    const Float64 size = 2.0 * multiple * (Float64) sphereRadius / std::max( 1.0, distance );
-    return (Float32) std::min( 1.0, size );
-}
-
-/*-------------------------------------------------------------------------*/
-
-Float32
-CLodCooker::AuthoredLevelHeight( const ASSETCONVERTER::CAssetMesh& first, const ASSETCONVERTER::CAssetMesh& level, Float32 pixelError, Float32 unitsToCentimetres )
-{GUCEF_TRACE;
-
-    GUCEF::vector< Float32 > referencePositions, surfacePositions;
-    GUCEF::vector< UInt32 > surfaceIndices;
-    for ( size_t s=0; s<first.subMeshes.size(); ++s )
-        referencePositions.insert( referencePositions.end(), first.subMeshes[ s ].positions.begin(), first.subMeshes[ s ].positions.end() );
-    for ( size_t s=0; s<level.subMeshes.size(); ++s )
-    {
-        const UInt32 offset = (UInt32) ( surfacePositions.size() / 3 );
-        surfacePositions.insert( surfacePositions.end(), level.subMeshes[ s ].positions.begin(), level.subMeshes[ s ].positions.end() );
-        for ( size_t i=0; i<level.subMeshes[ s ].indices.size(); ++i )
-            surfaceIndices.push_back( offset + level.subMeshes[ s ].indices[ i ] );
-    }
-    if ( referencePositions.size() < 3 || surfacePositions.size() < 3 || surfaceIndices.size() < 3 )
-        return 1.0f;
-    const Float32 deviation = CMeshDeviation::Compute( &referencePositions[ 0 ], (UInt32) ( referencePositions.size() / 3 ), &surfacePositions[ 0 ], (UInt32) ( surfacePositions.size() / 3 ), &surfaceIndices[ 0 ], (UInt32) surfaceIndices.size() );
-    if ( deviation < 0.0f )
-        return 1.0f;
-    Float32 minimum[ 3 ] = { referencePositions[ 0 ], referencePositions[ 1 ], referencePositions[ 2 ] };
-    Float32 maximum[ 3 ] = { minimum[ 0 ], minimum[ 1 ], minimum[ 2 ] };
-    for ( size_t v=1; v<referencePositions.size() / 3; ++v )
-        for ( UInt32 c=0; c<3; ++c )
-        {
-            minimum[ c ] = std::min( minimum[ c ], referencePositions[ v*3+c ] );
-            maximum[ c ] = std::max( maximum[ c ], referencePositions[ v*3+c ] );
-        }
-    const Float32 radius = 0.5f * sqrtf( ( maximum[ 0 ] - minimum[ 0 ] ) * ( maximum[ 0 ] - minimum[ 0 ] ) + ( maximum[ 1 ] - minimum[ 1 ] ) * ( maximum[ 1 ] - minimum[ 1 ] ) + ( maximum[ 2 ] - minimum[ 2 ] ) * ( maximum[ 2 ] - minimum[ 2 ] ) );
-    return UnrealAutoScreenSize( deviation * unitsToCentimetres, pixelError, radius * unitsToCentimetres );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CLodCooker::NaniteChain( UInt32 triangleCount, Float32 pixelError, UInt32 minTriangles, UInt32 maxLevels, ASSETCONVERTER::CAssetLodGroup::TGeneratedVector& chain )
-{GUCEF_TRACE;
-
-    chain.clear();
-    Float64 triangles = (Float64) triangleCount;
-    for ( UInt32 level=1; level<=maxLevels && triangles >= (Float64) minTriangles; ++level )
-    {
-        ASSETCONVERTER::CAssetLodGroup::SGeneratedLevel entry;
-        entry.lodIndex = level;
-        entry.baseLevel = level - 1;
-        entry.percentTriangles = 0.5f;
-        entry.percentVertices = 1.0f;
-        entry.pixelError = pixelError;
-        entry.criterion = "triangles";
-        chain.push_back( entry );
-        triangles *= 0.5;
-    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -349,285 +304,237 @@ CLodCooker::CountLevel( const Ogre::MeshPtr& mesh, UInt32 lod, UInt32& vertices,
 
 /*-------------------------------------------------------------------------*/
 
-namespace {
-
-struct SLodPlan
-{
-    UInt32 lodIndex;
-    Float32 target;             /**< the share of the measured quantity that stays, of level 0 */
-    bool useVertices;           /**< the measured quantity is the vertex count, else the triangle count */
-    Float32 remaining;          /**< the share of the vertices that stays in the reduction of the generator */
-    Float32 height;             /**< the screen relative height, 0 while not known */
-    Float32 pixelError;
-    Float32 maxDeviation;
-    bool stated;                /**< the height is stated by the source */
-    UInt32 requested;           /**< position in the requests of the last generation */
-};
-
-}
-
-/*-------------------------------------------------------------------------*/
-
 UInt32
-CLodCooker::GenerateFromSettings( Ogre::MeshPtr& mesh, const ASSETCONVERTER::CAssetLodGroup::TGeneratedVector& generated, bool autoScreenSize, Float32 unitsToCentimetres, Float32 lodBias, TLevelVector& levels, ASSETCONVERTER::CConversionReport& report )
+CLodCooker::GenerateFromSettings( Ogre::MeshPtr& mesh, const ASSETCONVERTER::CAssetLodGroup::TGeneratedVector& generated, const OGRECOMMON::CLodGeneratorSettings& settings, Float32 unitsToCentimetres, Float32 lodBias, OGRECOMMON::CLodTable::TLevelVector& levels, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
     levels.clear();
     if ( !mesh || generated.empty() )
         return 0;
     const CORE::CString subject( mesh->getName() );
-    UInt32 baseVertices = 0, baseTriangles = 0;
-    CountLevel( mesh, 0, baseVertices, baseTriangles );
-    if ( 0 == baseTriangles )
+    CReducibleMesh reducible( mesh, settings, report );
+    OGRECOMMON::CLodReductionPlan plan;
+    if ( !plan.Build( generated, lodBias, SourceName, subject, report ) ||
+         !plan.Apply( reducible, unitsToCentimetres, (Float32) mesh->getBounds().getHalfSize().length(), SourceName, subject, report ) )
         return 0;
-
-    // the plans: the share of the original that each level keeps, by the chain of base levels
-    ASSETCONVERTER::CAssetLodGroup::TGeneratedVector sorted( generated );
-    std::stable_sort( sorted.begin(), sorted.end(), HasLowerLodIndex );
-    GUCEF::map< UInt32, std::pair< Float32, Float32 > > shares;       // lodIndex -> triangle share, vertex share of the original
-    shares[ 0 ] = std::pair< Float32, Float32 >( 1.0f, 1.0f );
-    GUCEF::vector< SLodPlan > plans;
-    for ( size_t g=0; g<sorted.size(); ++g )
-    {
-        const ASSETCONVERTER::CAssetLodGroup::SGeneratedLevel& level = sorted[ g ];
-        const CORE::CString name = "LOD " + CORE::UInt32ToString( level.lodIndex );
-        GUCEF::map< UInt32, std::pair< Float32, Float32 > >::const_iterator base = shares.find( level.baseLevel );
-        if ( base == shares.end() )
-        {
-            report.AddSkipped( SourceName, subject, name + " is generated from LOD " + CORE::UInt32ToString( level.baseLevel ) + ", which this mesh does not make: the level is not made" );
-            continue;
-        }
-        const bool trianglesReduce = level.percentTriangles < 1.0f;
-        const bool verticesReduce = level.percentVertices < 1.0f;
-        const bool useTriangles = level.criterion.Equals( "vertices", false ) ? false : trianglesReduce;
-        const bool useVertices = level.criterion.Equals( "triangles", false ) ? false : verticesReduce;
-        if ( !useTriangles && !useVertices )
-        {
-            if ( level.maxDeviation > 0.0f )
-                report.AddSkipped( SourceName, subject, name + " is reduced to a maximum deviation of " + CORE::FloatToString( level.maxDeviation ) + " alone, with no share of triangles or vertices that stays (criterion " + level.criterion + "): a deviation target is not reachable with the edge collapse of the cooker, the level is not made" );
-            else
-                report.AddInfo( SourceName, subject, name + " keeps all triangles and vertices of its base level: no level is made" );
-            continue;
-        }
-        const Float32 triangleShare = level.percentTriangles * (*base).second.first;
-        const Float32 vertexShare = level.percentVertices * (*base).second.second;
-        SLodPlan plan;
-        plan.lodIndex = level.lodIndex;
-        // 'any' ends the reduction when either share is met: the share of the smaller reduction
-        if ( useTriangles && useVertices )
-            plan.useVertices = vertexShare > triangleShare;
-        else
-            plan.useVertices = useVertices;
-        plan.target = plan.useVertices ? vertexShare : triangleShare;
-        plan.remaining = plan.target;
-        plan.height = 0.0f;
-        plan.pixelError = level.pixelError;
-        plan.maxDeviation = level.maxDeviation;
-        plan.stated = !autoScreenSize && level.screenRelativeHeight > 0.0f;
-        if ( plan.stated )
-            plan.height = level.screenRelativeHeight;
-        plan.requested = 0;
-        plans.push_back( plan );
-        shares[ level.lodIndex ] = std::pair< Float32, Float32 >( useTriangles ? triangleShare : (*base).second.first * level.percentVertices, useVertices ? vertexShare : (*base).second.second );
-        if ( autoScreenSize && level.screenRelativeHeight > 0.0f )
-        {
-            // the engine computes the size again; the stored value is what it computed when it saved the mesh
-            plans.back().height = level.screenRelativeHeight;
-            plans.back().stated = true;
-        }
-    }
-    if ( plans.empty() )
-        return 0;
-
-    // the heights that are not stated come from the deviation; before the first generation the levels get placeholder heights in the order of the reduction
-    GUCEF::vector< Float32 > heights( plans.size(), 0.0f );
-    for ( size_t p=0; p<plans.size(); ++p )
-        heights[ p ] = plans[ p ].stated ? plans[ p ].height : (Float32) ( 0.5 / ( (Float64) p + 1.0 ) );
-    // placeholder heights must fall; stated heights that do not fall are held below the level before
-    for ( size_t p=1; p<plans.size(); ++p )
-        if ( heights[ p ] >= heights[ p - 1 ] )
-            heights[ p ] = heights[ p - 1 ] * 0.999f;
-
-    const Float32 tolerance = 0.05f;
-    UInt32 made = 0;
-    GUCEF::vector< UInt32 > lodOfPlan;
-    for ( UInt32 pass=0; pass<8; ++pass )
-    {
-        try
-        {
-            mesh->removeLodLevels();
-            Ogre::LodConfig config( mesh, Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
-            config.advanced.useBackgroundQueue = false;
-            for ( size_t p=0; p<plans.size(); ++p )
-                config.createGeneratedLodLevel( ToStrategyValue( heights[ p ], lodBias ), 1.0f - plans[ p ].remaining, Ogre::LodLevel::VRM_PROPORTIONAL );
-            Ogre::MeshLodGenerator::getSingleton().generateLodLevels( config );
-        }
-        catch ( const Ogre::Exception& e )
-        {
-            report.AddError( SourceName, subject, "the levels of detail cannot be generated: " + CORE::CString( e.getDescription() ) );
-            return 0;
-        }
-        made = (UInt32) mesh->getNumLodLevels() - 1;
-
-        // the level of the mesh that each plan became: by the value of the level
-        lodOfPlan.assign( plans.size(), 0 );
-        GUCEF::vector< UInt8 > used( plans.size(), 0 );
-        for ( UInt32 lod=1; lod<=made; ++lod )
-        {
-            const Float64 value = (Float64) mesh->getLodLevel( (Ogre::ushort) lod ).userValue;
-            size_t best = plans.size();
-            Float64 bestDistance = 0.0;
-            for ( size_t p=0; p<plans.size(); ++p )
-            {
-                if ( used[ p ] )
-                    continue;
-                const Float64 expected = (Float64) ToStrategyValue( heights[ p ], lodBias );
-                const Float64 distance = fabs( expected - value ) / ( expected > 1.0e-12 ? expected : 1.0e-12 );
-                if ( best == plans.size() || distance < bestDistance )
-                {
-                    best = p;
-                    bestDistance = distance;
-                }
-            }
-            if ( best < plans.size() )
-            {
-                used[ best ] = 1;
-                lodOfPlan[ best ] = lod;
-            }
-        }
-
-        // measure the shares and correct the reductions that are off
-        bool converged = true;
-        for ( size_t p=0; p<plans.size(); ++p )
-        {
-            if ( 0 == lodOfPlan[ p ] )
-                continue;
-            UInt32 vertices = 0, triangles = 0;
-            CountLevel( mesh, lodOfPlan[ p ], vertices, triangles );
-            const Float32 measured = plans[ p ].useVertices ? (Float32) vertices / (Float32) baseVertices : (Float32) triangles / (Float32) baseTriangles;
-            if ( fabs( measured - plans[ p ].target ) > tolerance * std::max( plans[ p ].target, 0.05f ) && measured > 0.0f )
-            {
-                const Float32 next = std::min( 0.999f, std::max( 0.005f, plans[ p ].remaining * plans[ p ].target / measured ) );
-                if ( fabs( next - plans[ p ].remaining ) > 1.0e-4f )
-                {
-                    plans[ p ].remaining = next;
-                    converged = false;
-                }
-            }
-        }
-        if ( converged )
-            break;
-    }
-
-    // the heights from the deviation, for the levels that state none
-    bool heightsChanged = false;
-    const Float32 radius = (Float32) mesh->getBounds().getHalfSize().length() * unitsToCentimetres;
-    Float32 previous = 1.0f;
-    for ( size_t p=0; p<plans.size(); ++p )
-    {
-        Float32 height = heights[ p ];
-        if ( !plans[ p ].stated && lodOfPlan[ p ] > 0 )
-        {
-            const Float32 deviation = CMeshDeviation::Compute( *mesh, 0, lodOfPlan[ p ] );
-            if ( deviation >= 0.0f )
-                height = CLodCooker::UnrealAutoScreenSize( deviation * unitsToCentimetres, plans[ p ].pixelError, radius );
-            else
-                report.AddWarning( SourceName, subject, "LOD " + CORE::UInt32ToString( plans[ p ].lodIndex ) + ": the deviation of the level cannot be measured, the level keeps a placeholder screen size" );
-        }
-        if ( height >= previous )
-            height = previous * 0.999f;
-        if ( fabs( height - heights[ p ] ) > 1.0e-6f )
-            heightsChanged = true;
-        heights[ p ] = height;
-        previous = height;
-    }
-    if ( heightsChanged )
-    {
-        try
-        {
-            mesh->removeLodLevels();
-            Ogre::LodConfig config( mesh, Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
-            config.advanced.useBackgroundQueue = false;
-            for ( size_t p=0; p<plans.size(); ++p )
-                config.createGeneratedLodLevel( ToStrategyValue( heights[ p ], lodBias ), 1.0f - plans[ p ].remaining, Ogre::LodLevel::VRM_PROPORTIONAL );
-            Ogre::MeshLodGenerator::getSingleton().generateLodLevels( config );
-            made = (UInt32) mesh->getNumLodLevels() - 1;
-        }
-        catch ( const Ogre::Exception& e )
-        {
-            report.AddError( SourceName, subject, "the levels of detail cannot be generated: " + CORE::CString( e.getDescription() ) );
-            return 0;
-        }
-    }
-
-    // the table of what was made, and what is not as the source states it
-    for ( size_t p=0; p<plans.size(); ++p )
-    {
-        SLevel level;
-        level.screenRelativeHeight = heights[ p ];
-        level.reduction = 1.0f - plans[ p ].remaining;
-        levels.push_back( level );
-        if ( 0 == lodOfPlan[ p ] )
-        {
-            report.AddInfo( SourceName, subject, "LOD " + CORE::UInt32ToString( plans[ p ].lodIndex ) + " would not have fewer vertices: no level is made" );
-            continue;
-        }
-        UInt32 vertices = 0, triangles = 0;
-        CountLevel( mesh, lodOfPlan[ p ], vertices, triangles );
-        const Float32 measured = plans[ p ].useVertices ? (Float32) vertices / (Float32) baseVertices : (Float32) triangles / (Float32) baseTriangles;
-        if ( fabs( measured - plans[ p ].target ) > 2.0f * tolerance * std::max( plans[ p ].target, 0.05f ) )
-            report.AddApproximation( SourceName, subject, "LOD " + CORE::UInt32ToString( plans[ p ].lodIndex ) + " keeps " + CORE::FloatToString( measured * 100.0f ) + " percent of the " + ( plans[ p ].useVertices ? "vertices" : "triangles" ) + " instead of " + CORE::FloatToString( plans[ p ].target * 100.0f ) + ": the edge collapse has no further candidates" );
-        if ( plans[ p ].maxDeviation > 0.0f )
-        {
-            const Float32 deviation = CMeshDeviation::Compute( *mesh, 0, lodOfPlan[ p ] ) * unitsToCentimetres;
-            if ( deviation > plans[ p ].maxDeviation )
-                report.AddApproximation( SourceName, subject, "LOD " + CORE::UInt32ToString( plans[ p ].lodIndex ) + " deviates " + CORE::FloatToString( deviation ) + " from LOD 0 where the source limits it to " + CORE::FloatToString( plans[ p ].maxDeviation ) + ": the share of the triangles is met, the limit of the deviation is not" );
-        }
-    }
-    return made;
+    plan.GetTable( levels );
+    return (UInt32) mesh->getNumLodLevels() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CLodCooker::SelectAppliedLevels( const Ogre::MeshPtr& mesh, const TLevelVector& sourceLevels, Float32 lodBias, TLevelVector& applied )
+CLodCooker::SelectAppliedLevels( const Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable::TLevelVector& sourceLevels, Float32 lodBias, OGRECOMMON::CLodTable::TLevelVector& applied )
 {GUCEF_TRACE;
 
     applied.clear();
     if ( !mesh )
         return;
-    TLevelVector levels( sourceLevels );
-    std::stable_sort( levels.begin(), levels.end(), IsNearer );
     // manual levels are all applied; reading their usage would load the manual meshes into the mesh manager
     if ( mesh->hasManualLodLevel() )
     {
-        applied = levels;
+        applied = sourceLevels;
+        OGRECOMMON::CLodTable::SortByHeight( applied );
         return;
     }
-    GUCEF::vector< UInt8 > used( levels.size(), 0 );
-    for ( Ogre::ushort i=1; i<mesh->getNumLodLevels(); ++i )
+    OGRECOMMON::CLodTable::TFloatVector values;
+    GetStrategyValues( *mesh, values );
+    OGRECOMMON::CLodTable::SelectLevels( sourceLevels, values, lodBias, applied );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLodCooker::OrderLevels( Ogre::Mesh& mesh, UInt32 subMeshIndex )
+{GUCEF_TRACE;
+
+    Ogre::SubMesh* subMesh = mesh.getSubMesh( subMeshIndex );
+    const Ogre::VertexData* vertexData = subMesh->useSharedVertices ? mesh.sharedVertexData : subMesh->vertexData;
+    if ( GUCEF_NULL == vertexData )
+        return;
+    // two levels can share a range of a buffer: an ordered one gets a buffer of its own
+    for ( size_t l=0; l<subMesh->mLodFaceList.size(); ++l )
     {
-        const Float64 value = (Float64) mesh->getLodLevel( i ).userValue;
-        size_t best = levels.size();
-        Float64 bestDistance = 0.0;
-        for ( size_t l=0; l<levels.size(); ++l )
+        Ogre::IndexData* level = subMesh->mLodFaceList[ l ];
+        if ( GUCEF_NULL == level || !level->indexBuffer || level->indexCount < 3 )
+            continue;
+        const Ogre::HardwareIndexBuffer::IndexType type = level->indexBuffer->getType();
+        const size_t indexSize = level->indexBuffer->getIndexSize();
+        GUCEF::vector< UInt32 > indices( ( level->indexCount / 3 ) * 3 );
+        if ( Ogre::HardwareIndexBuffer::IT_32BIT == type )
         {
-            if ( used[ l ] )
-                continue;
-            const Float64 expected = (Float64) ToStrategyValue( levels[ l ].screenRelativeHeight, lodBias );
-            const Float64 distance = fabs( expected - value ) / ( expected > 1.0e-12 ? expected : 1.0e-12 );
-            if ( best == levels.size() || distance < bestDistance )
+            level->indexBuffer->readData( level->indexStart * indexSize, indices.size() * indexSize, &indices[ 0 ] );
+        }
+        else
+        {
+            GUCEF::vector< UInt16 > narrow( indices.size() );
+            level->indexBuffer->readData( level->indexStart * indexSize, narrow.size() * indexSize, &narrow[ 0 ] );
+            for ( size_t i=0; i<narrow.size(); ++i )
+                indices[ i ] = narrow[ i ];
+        }
+        if ( !ASSETCONVERTER::CIndexOrderOptimiser::OrderTriangles( indices, (UInt32) vertexData->vertexCount ) )
+            continue;
+        level->indexBuffer = mesh.getHardwareBufferManager()->createIndexBuffer( type, indices.size(), Ogre::HBU_GPU_ONLY, true );
+        level->indexStart = 0;
+        level->indexCount = indices.size();
+        if ( Ogre::HardwareIndexBuffer::IT_32BIT == type )
+        {
+            level->indexBuffer->writeData( 0, indices.size() * indexSize, &indices[ 0 ], true );
+            continue;
+        }
+        const GUCEF::vector< UInt16 > narrow( indices.begin(), indices.end() );
+        level->indexBuffer->writeData( 0, narrow.size() * indexSize, &narrow[ 0 ], true );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CLodCooker::DropFirstLevels( Ogre::Mesh& mesh, UInt32 count )
+{GUCEF_TRACE;
+
+    const UInt32 levels = mesh.getNumLodLevels();
+    if ( 0 == count || levels < 2 || mesh.hasManualLodLevel() || GUCEF_NULL != mesh.sharedVertexData )
+        return 0;
+    if ( count > levels - 1 )
+        count = levels - 1;
+    for ( Ogre::ushort s=0; s<mesh.getNumSubMeshes(); ++s )
+    {
+        const Ogre::SubMesh* subMesh = mesh.getSubMesh( s );
+        if ( subMesh->useSharedVertices || GUCEF_NULL == subMesh->vertexData || 0 != subMesh->vertexData->vertexStart || subMesh->mLodFaceList.size() + 1 != levels )
+            return 0;
+        while ( count > 0 && ( GUCEF_NULL == subMesh->mLodFaceList[ count - 1 ] || subMesh->mLodFaceList[ count - 1 ]->indexCount < 3 ) )
+            --count;
+    }
+    if ( 0 == count )
+        return 0;
+
+    GUCEF::vector< Ogre::MeshLodUsage > usages;
+    for ( UInt32 l=count+1; l<levels; ++l )
+        usages.push_back( mesh.getLodLevel( (Ogre::ushort) l ) );
+    for ( Ogre::ushort s=0; s<mesh.getNumSubMeshes(); ++s )
+    {
+        Ogre::SubMesh* subMesh = mesh.getSubMesh( s );
+        OGRE_DELETE subMesh->indexData;
+        subMesh->indexData = subMesh->mLodFaceList[ count - 1 ];
+        for ( UInt32 l=0; l+1<count; ++l )
+            OGRE_DELETE subMesh->mLodFaceList[ l ];
+        subMesh->mLodFaceList.erase( subMesh->mLodFaceList.begin(), subMesh->mLodFaceList.begin() + count );
+    }
+    mesh._setLodInfo( (Ogre::ushort) ( levels - count ) );
+    for ( size_t u=0; u<usages.size(); ++u )
+        mesh._setLodUsage( (Ogre::ushort) ( u + 1 ), usages[ u ] );
+    for ( Ogre::ushort s=0; s<mesh.getNumSubMeshes(); ++s )
+        CompactVertices( mesh, s );
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLodCooker::CompactVertices( Ogre::Mesh& mesh, UInt32 subMeshIndex )
+{GUCEF_TRACE;
+
+    Ogre::SubMesh* subMesh = mesh.getSubMesh( subMeshIndex );
+    Ogre::VertexData* data = subMesh->vertexData;
+    const UInt32 unused = GUCEF_UINT32MAX;
+    GUCEF::vector< UInt32 > renumbered( data->vertexCount, unused );
+    GUCEF::vector< UInt32 > kept;
+
+    // two levels can share a range of a buffer: each gets a buffer of its own
+    for ( size_t l=0; l<=subMesh->mLodFaceList.size(); ++l )
+    {
+        Ogre::IndexData* level = 0 == l ? subMesh->indexData : subMesh->mLodFaceList[ l - 1 ];
+        if ( GUCEF_NULL == level || !level->indexBuffer || 0 == level->indexCount )
+            continue;
+        const size_t indexSize = level->indexBuffer->getIndexSize();
+        GUCEF::vector< UInt8 > bytes( level->indexCount * indexSize );
+        level->indexBuffer->readData( level->indexStart * indexSize, bytes.size(), &bytes[ 0 ] );
+        const bool isWide = Ogre::HardwareIndexBuffer::IT_32BIT == level->indexBuffer->getType();
+        for ( size_t i=0; i<level->indexCount; ++i )
+        {
+            UInt32 index = 0;
+            if ( isWide )
             {
-                best = l;
-                bestDistance = distance;
+                memcpy( &index, &bytes[ i * 4 ], 4 );
+            }
+            else
+            {
+                UInt16 narrow = 0;
+                memcpy( &narrow, &bytes[ i * 2 ], 2 );
+                index = narrow;
+            }
+            if ( unused == renumbered[ index ] )
+            {
+                renumbered[ index ] = (UInt32) kept.size();
+                kept.push_back( index );
+            }
+            index = renumbered[ index ];
+            if ( isWide )
+            {
+                memcpy( &bytes[ i * 4 ], &index, 4 );
+            }
+            else
+            {
+                const UInt16 narrow = (UInt16) index;
+                memcpy( &bytes[ i * 2 ], &narrow, 2 );
             }
         }
-        if ( best < levels.size() )
+        level->indexBuffer = mesh.getHardwareBufferManager()->createIndexBuffer( level->indexBuffer->getType(), level->indexCount, Ogre::HBU_GPU_ONLY, true );
+        level->indexStart = 0;
+        level->indexBuffer->writeData( 0, bytes.size(), &bytes[ 0 ], true );
+    }
+    if ( kept.empty() )
+        return;
+
+    const Ogre::VertexBufferBinding::VertexBufferBindingMap bindings = data->vertexBufferBinding->getBindings();
+    for ( Ogre::VertexBufferBinding::VertexBufferBindingMap::const_iterator b = bindings.begin(); b != bindings.end(); ++b )
+    {
+        const Ogre::HardwareVertexBufferSharedPtr buffer = (*b).second;
+        const size_t stride = buffer->getVertexSize();
+        GUCEF::vector< UInt8 > from( stride * data->vertexCount ), to( stride * kept.size() );
+        buffer->readData( 0, from.size(), &from[ 0 ] );
+        for ( size_t v=0; v<kept.size(); ++v )
+            memcpy( &to[ v * stride ], &from[ kept[ v ] * stride ], stride );
+        Ogre::HardwareVertexBufferSharedPtr target = buffer->getManager()->createVertexBuffer( stride, kept.size(), buffer->getUsage(), buffer->hasShadowBuffer() );
+        target->writeData( 0, to.size(), &to[ 0 ], true );
+        data->vertexBufferBinding->setBinding( (*b).first, target );
+    }
+
+    const Ogre::SubMesh::VertexBoneAssignmentList assignments = subMesh->getBoneAssignments();
+    if ( !assignments.empty() )
+    {
+        subMesh->clearBoneAssignments();
+        for ( Ogre::SubMesh::VertexBoneAssignmentList::const_iterator a = assignments.begin(); a != assignments.end(); ++a )
         {
-            used[ best ] = 1;
-            applied.push_back( levels[ best ] );
+            Ogre::VertexBoneAssignment assignment = (*a).second;
+            if ( assignment.vertexIndex >= renumbered.size() || unused == renumbered[ assignment.vertexIndex ] )
+                continue;
+            assignment.vertexIndex = renumbered[ assignment.vertexIndex ];
+            subMesh->addBoneAssignment( assignment );
         }
     }
+    for ( size_t p=0; p<mesh.getPoseCount(); ++p )
+    {
+        Ogre::Pose* pose = mesh.getPose( p );
+        if ( subMeshIndex + 1 != pose->getTarget() )
+            continue;
+        const Ogre::Pose::VertexOffsetMap offsets = pose->getVertexOffsets();
+        const Ogre::Pose::NormalsMap normals = pose->getNormals();
+        pose->clearVertices();
+        for ( Ogre::Pose::VertexOffsetMap::const_iterator o = offsets.begin(); o != offsets.end(); ++o )
+        {
+            const size_t vertex = (*o).first;
+            if ( vertex >= renumbered.size() || unused == renumbered[ vertex ] )
+                continue;
+            Ogre::Pose::NormalsMap::const_iterator normal = normals.find( (*o).first );
+            if ( normal == normals.end() )
+                pose->addVertex( renumbered[ vertex ], (*o).second );
+            else
+                pose->addVertex( renumbered[ vertex ], (*o).second, (*normal).second );
+        }
+    }
+    data->vertexCount = kept.size();
 }
 
 /*-------------------------------------------------------------------------*/

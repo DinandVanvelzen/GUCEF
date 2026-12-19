@@ -1080,6 +1080,17 @@ GroundPointOnSurface( const COgreWorkbenchStage& stage, Float32 x, Float32 z, UI
 
 /*-------------------------------------------------------------------------*/
 
+/** The model that is selected in the showcase of the data of an inspector, null without one */
+static const CORE::CDataNode*
+SelectedOf( const CORE::CDataNode& data )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* showcase = data.FindChild( "Showcase" );
+    return GUCEF_NULL == showcase ? GUCEF_NULL : showcase->FindChild( "Selected" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestShellGrid( void )
 {GUCEF_TRACE;
@@ -1145,7 +1156,7 @@ TestShellGrid( void )
         ASSERT_TRUE( 0 == shell.GetShowcase().FindModelAtGroundPoint( 1.0e6f, 1.0e6f ) + 1 );
 
         // a click on the ground picks the model of that cell, through the ray of the camera, and the inspector says which it is
-        ASSERT_TRUE( -1 == showcase.GetSelectedModel() && GUCEF_NULL == shell.GetInspector()->GetData().FindChild( "Showcase" )->FindChild( "Selected" ) );
+        ASSERT_TRUE( -1 == showcase.GetSelectedModel() && GUCEF_NULL == SelectedOf( shell.GetInspector()->GetData() ) );
         UInt32 surfaceWidth = 0, surfaceHeight = 0;
         shell.GetViewport()->GetSurfaceSize( surfaceWidth, surfaceHeight );
         ASSERT_TRUE( surfaceWidth > 0 && surfaceHeight > 0 );
@@ -1164,7 +1175,7 @@ TestShellGrid( void )
             input->OnPointerButton( sx, sy, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
             input->OnPointerButton( sx, sy, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
             ASSERT_TRUE( expected == showcase.GetSelectedModel() );
-            const CORE::CDataNode* selected = shell.GetInspector()->GetData().FindChild( "Showcase" )->FindChild( "Selected" );
+            const CORE::CDataNode* selected = SelectedOf( shell.GetInspector()->GetData() );
             ASSERT_TRUE( GUCEF_NULL != selected && showcase.GetModelPath( (UInt32) expected ) == selected->GetAttributeValue( "Path" ).AsString() );
             ++clicked;
         }
@@ -1180,7 +1191,7 @@ TestShellGrid( void )
         shell.GetController().SetAngles( 0.0f, 0.0f );
         shell.GetStage().ApplyController( shell.GetController() );
         ASSERT_TRUE( -1 == shell.PickShowcaseModel( (Int32) surfaceWidth / 2, 0 ) && -1 == showcase.GetSelectedModel() );
-        ASSERT_TRUE( GUCEF_NULL == shell.GetInspector()->GetData().FindChild( "Showcase" )->FindChild( "Selected" ) );
+        ASSERT_TRUE( GUCEF_NULL == SelectedOf( shell.GetInspector()->GetData() ) );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {

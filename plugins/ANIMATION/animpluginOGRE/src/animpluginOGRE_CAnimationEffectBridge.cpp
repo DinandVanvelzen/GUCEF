@@ -54,10 +54,10 @@
 #define GUCEF_SFX_CEFFECTLIBRARY_H
 #endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
-#include "pluginglueOGRE_COgreParticleStepping.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLINE_H
+#include "pluginglueOGRE_CEffectLine.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLINE_H ? */
 
 #include "animpluginOGRE_CAnimationEffectBridge.h"
 
@@ -68,7 +68,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ANIMPLUGINOGRE {
+namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -146,7 +146,7 @@ CAnimationEffectBridge::~CAnimationEffectBridge()
 /*-------------------------------------------------------------------------*/
 
 void
-CAnimationEffectBridge::SetPlayer( PLUGINGLUE::OGRE::CEffectPlayer* player )
+CAnimationEffectBridge::SetPlayer( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer* player )
 {GUCEF_TRACE;
 
     // the effects stay with the player they were started on, which may be gone already: they are only forgotten
@@ -159,7 +159,7 @@ CAnimationEffectBridge::SetPlayer( PLUGINGLUE::OGRE::CEffectPlayer* player )
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::CEffectPlayer*
+PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer*
 CAnimationEffectBridge::GetPlayer( void ) const
 {GUCEF_TRACE;
 
@@ -169,7 +169,7 @@ CAnimationEffectBridge::GetPlayer( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CAnimationEffectBridge::SetTarget( PLUGINGLUE::OGRE::TEffectTargetId target )
+CAnimationEffectBridge::SetTarget( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId target )
 {GUCEF_TRACE;
 
     // the effects stay on the target they were started on (ReleaseTarget() stops them): they are only forgotten
@@ -182,7 +182,7 @@ CAnimationEffectBridge::SetTarget( PLUGINGLUE::OGRE::TEffectTargetId target )
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::TEffectTargetId
+PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId
 CAnimationEffectBridge::GetTarget( void ) const
 {GUCEF_TRACE;
 
@@ -249,7 +249,7 @@ CAnimationEffectBridge::MakeSeed( const CORE::CString& clipName, UInt32 eventInd
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::TEffectHandle
+PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectHandle
 CAnimationEffectBridge::PlayFromPayload( const CORE::CString& payload, Int32 source, Int32 slot, Float32 startAge, UInt32 seed )
 {GUCEF_TRACE;
 
@@ -267,7 +267,7 @@ CAnimationEffectBridge::PlayFromPayload( const CORE::CString& payload, Int32 sou
     if ( 0 != slot )
         StopSlot( source, slot, false );
 
-    PLUGINGLUE::OGRE::CEffectPlayer::SPlayParams params;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer::SPlayParams params;
     params.startAge = startAge > 0.0f ? startAge : 0.0f;
     params.seed = seed;
     params.socketOverride = socket.IsNULLOrEmpty() ? GUCEF_NULL : socket.C_String();
@@ -280,12 +280,12 @@ CAnimationEffectBridge::PlayFromPayload( const CORE::CString& payload, Int32 sou
             return 0;
         // GetLength() excludes the particle tail: allow the longest particle lifetime the stepping supports past it
         if ( !definition->looping && definition->duration > 0.0f &&
-             params.startAge >= definition->GetLength() + PLUGINGLUE::OGRE::COgreParticleStepping::MaxLengthInSeconds )
+             params.startAge >= definition->GetLength() + PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectParticleStepping::MaxLengthInSeconds )
             return 0;
     }
 
     // an effect played past its duration has faded and ended like in continuous play: then it is not playing
-    PLUGINGLUE::OGRE::TEffectHandle handle = m_player->Play( effectId, m_target, params );
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectHandle handle = m_player->Play( effectId, m_target, params );
     if ( 0 == handle || !m_player->IsPlaying( handle ) )
         return 0;
 
@@ -466,7 +466,7 @@ CAnimationEffectBridge::Reset( bool immediate )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace ANIMPLUGINOGRE */
+}  /* namespace GUCEF_ANIMPLUGINOGRE_LINE_NAMESPACE */
 }  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

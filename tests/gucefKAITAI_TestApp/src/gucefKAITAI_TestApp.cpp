@@ -272,12 +272,8 @@ GUCEF_OSMAIN_BEGIN
         PerformKaitaiTest_FieldNameValidation();
         PerformKaitaiTest_ConfigDrivenCodecSpecification();
 
-        CORE::CGUCEFApplication& app = CORE::CCoreGlobal::Instance()->GetApplication();
-        app.GetPulseGenerator()->RequestPulseInterval( 10 );
-        int appReturnValue = app.main( argc, argv, true );
-
         CORE::CCoreGlobal::Instance()->GetLogManager().ClearLoggers();
-        return appReturnValue;
+        return 0;
     }
     catch ( ... )
     {

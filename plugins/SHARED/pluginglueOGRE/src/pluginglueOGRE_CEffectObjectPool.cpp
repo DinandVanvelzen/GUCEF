@@ -29,7 +29,6 @@
 #include "OgreBillboardSet.h"
 #include "OgreBillboardChain.h"
 #include "OgreRibbonTrail.h"
-#include "OgreEntity.h"
 #include "OgreLight.h"
 #include "OgreException.h"
 
@@ -43,6 +42,7 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#include "pluginglueOGRE_CEffectLine.h"
 #include "pluginglueOGRE_CEffectObjectPool.h"
 
 /*-------------------------------------------------------------------------//
@@ -53,7 +53,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -123,7 +123,7 @@ CEffectSceneContext::Initialize( Ogre::SceneManager* sceneManager, Ogre::SceneNo
     {
         m_sceneManager = sceneManager;
         m_worldParent = GUCEF_NULL != worldParent ? worldParent : sceneManager->getRootSceneNode();
-        m_poolNode = sceneManager->getRootSceneNode()->createChildSceneNode( MakeName( "pool" ).STL_String() );
+        m_poolNode = CEffectLine::CreateNode( *sceneManager->getRootSceneNode(), MakeName( "pool" ) );
         m_poolNode->setVisible( false, false );
     }
     catch ( const Ogre::Exception& e )
@@ -295,52 +295,19 @@ CEffectPooledObject::GetObject( void )
     Ogre::SceneNode* node = GUCEF_NULL;
     try
     {
-        const Ogre::String name = m_context->MakeName( PooledKindName( m_kind ) ).STL_String();
+        const CORE::CString name = m_context->MakeName( PooledKindName( m_kind ) );
         switch ( m_kind )
         {
-            case EFFECTPOOLEDKIND_PARTICLESYSTEM:
-            {
-                object = sceneManager->createParticleSystem( name, m_resource.STL_String() );
-                break;
-            }
-            case EFFECTPOOLEDKIND_BILLBOARDSET:
-            {
-                Ogre::BillboardSet* set = sceneManager->createBillboardSet( name );
-                object = set;
-                set->setMaterialName( m_resource.STL_String() );
-                break;
-            }
-            case EFFECTPOOLEDKIND_BILLBOARDCHAIN:
-            {
-                Ogre::BillboardChain* chain = sceneManager->createBillboardChain( name );
-                object = chain;
-                chain->setMaterialName( m_resource.STL_String() );
-                break;
-            }
-            case EFFECTPOOLEDKIND_RIBBONTRAIL:
-            {
-                Ogre::RibbonTrail* trail = sceneManager->createRibbonTrail( name );
-                object = trail;
-                trail->setMaterialName( m_resource.STL_String() );
-                break;
-            }
-            case EFFECTPOOLEDKIND_ENTITY:
-            {
-                object = sceneManager->createEntity( name, m_resource.STL_String() );
-                break;
-            }
-            case EFFECTPOOLEDKIND_LIGHT:
-            {
-                object = sceneManager->createLight( name );
-                break;
-            }
-            default:
-            {
-                return GUCEF_NULL;
-            }
+            case EFFECTPOOLEDKIND_PARTICLESYSTEM:   { object = CEffectLine::CreateParticleSystem( *sceneManager, name, m_resource ); break; }
+            case EFFECTPOOLEDKIND_BILLBOARDSET:     { object = CEffectLine::CreateBillboardSet( *sceneManager, name, m_resource ); break; }
+            case EFFECTPOOLEDKIND_BILLBOARDCHAIN:   { object = CEffectLine::CreateBillboardChain( *sceneManager, name, m_resource ); break; }
+            case EFFECTPOOLEDKIND_RIBBONTRAIL:      { object = CEffectLine::CreateRibbonTrail( *sceneManager, name, m_resource ); break; }
+            case EFFECTPOOLEDKIND_ENTITY:           { object = CEffectLine::CreateEntity( *sceneManager, name, m_resource ); break; }
+            case EFFECTPOOLEDKIND_LIGHT:            { object = CEffectLine::CreateLight( *sceneManager, name ); break; }
+            default:                                { return GUCEF_NULL; }
         }
         object->setVisible( false );
-        node = m_context->GetPoolNode()->createChildSceneNode( name );
+        node = CEffectLine::CreateNode( *m_context->GetPoolNode(), name );
         node->attachObject( object );
         node->setVisible( false, false );
     }
@@ -425,13 +392,13 @@ CEffectPooledObject::Clear( void )
             }
             case EFFECTPOOLEDKIND_BILLBOARDSET:
             {
-                static_cast< Ogre::BillboardSet* >( m_object )->clear();
+                static_cast< OgreV1::BillboardSet* >( m_object )->clear();
                 break;
             }
             case EFFECTPOOLEDKIND_BILLBOARDCHAIN:
             case EFFECTPOOLEDKIND_RIBBONTRAIL:
             {
-                static_cast< Ogre::BillboardChain* >( m_object )->clearAllChains();
+                static_cast< OgreV1::BillboardChain* >( m_object )->clearAllChains();
                 break;
             }
             default:
@@ -625,7 +592,7 @@ CEffectObjectPools::Clear( void )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

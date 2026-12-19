@@ -30,6 +30,8 @@ LOCAL_SRC_FILES := \
   src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp \
   src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp \
   src/OgrePlugin_GucefParticleFX_CRibbonRenderer.cpp \
+  src/OgrePlugin_GucefParticleFX_CSpriteSheetAffector.cpp \
+  src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp \
   src/OgrePlugin_GucefParticleFX_CTrailRenderer.cpp
 
 LOCAL_C_INCLUDES := \

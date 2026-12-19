@@ -30,6 +30,7 @@ platform/gucefSFX/*
 platform/gucefVFS/*
 plugins/ANIMATION/animpluginOGRE/*
 plugins/ASSETS/assetcookerOGRE/*
+plugins/ASSETS/assetcookerOGRECOMMON/*
 plugins/ASSETS/assetpluginGLTF/*
 plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*

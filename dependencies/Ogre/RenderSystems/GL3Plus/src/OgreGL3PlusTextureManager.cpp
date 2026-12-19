@@ -128,10 +128,11 @@ namespace Ogre {
         OGRE_CHECK_GL_ERROR(glSamplerParameterf(mSamplerId, GL_TEXTURE_LOD_BIAS, mMipmapBias));
 
         auto caps = Root::getSingleton().getRenderSystem()->getCapabilities();
+        // DV edit: anisotropy only with the anisotropic filter, as Direct3D 11: a material that asks for another filter gets that one
         if (caps->hasCapability(RSC_ANISOTROPY))
             OGRE_CHECK_GL_ERROR(
                 glSamplerParameteri(mSamplerId, GL_TEXTURE_MAX_ANISOTROPY_EXT,
-                                    std::min<uint>(caps->getMaxSupportedAnisotropy(), mMaxAniso)));
+                                    mMinFilter != FO_ANISOTROPIC ? 1u : std::min<uint>(caps->getMaxSupportedAnisotropy(), mMaxAniso)));
 
         OGRE_CHECK_GL_ERROR(
             glSamplerParameteri(mSamplerId, GL_TEXTURE_COMPARE_MODE,

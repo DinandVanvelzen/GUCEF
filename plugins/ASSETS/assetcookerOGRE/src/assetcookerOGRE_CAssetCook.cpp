@@ -58,22 +58,61 @@
 #include "assetcookerOGRE_CMeshCooker.h"
 #include "assetcookerOGRE_CLodCooker.h"
 #include "assetcookerOGRE_CImpostorCook.h"
-#include "assetcookerOGRE_CMeshLodDocument.h"
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMESHLODDOCUMENT_H
+#include "assetcookerOGRECOMMON_CMeshLodDocument.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMESHLODDOCUMENT_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMESHLODDOCUMENT_H ? */
+
 #include "assetcookerOGRE_CDotSceneWriter.h"
-#include "assetcookerOGRE_CCollisionWriter.h"
-#include "assetcookerOGRE_CAudioCook.h"
-#include "assetcookerOGRE_CFoliageCook.h"
+
+#ifndef ASSETCONVERTERLIB_CCOLLISIONWRITER_H
+#include "AssetConverterLib_CCollisionWriter.h"
+#define ASSETCONVERTERLIB_CCOLLISIONWRITER_H
+#endif /* ASSETCONVERTERLIB_CCOLLISIONWRITER_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPREFABREADER_H
+#include "assetcookerOGRECOMMON_CPrefabReader.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPREFABREADER_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPREFABREADER_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H
+#include "assetcookerOGRECOMMON_CHiddenFaceNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CAUDIOCOOK_H
+#include "assetcookerOGRECOMMON_CAudioCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CAUDIOCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CAUDIOCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CASSETEFFECTBUILDER_H
+#include "assetcookerOGRECOMMON_CAssetEffectBuilder.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CASSETEFFECTBUILDER_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CASSETEFFECTBUILDER_H ? */
+
+#include "assetcookerOGRECOMMON_CFoliageCook.h"
 #include "assetcookerOGRE_CRuntimeVirtualTextureCook.h"
 #include "assetcookerOGRE_CInstanceExpansionCook.h"
-#include "assetcookerOGRE_CSequenceCook.h"
-#include "assetcookerOGRE_CSceneLookCook.h"
-#include "assetcookerOGRE_CBakedLightingCook.h"
-#include "assetcookerOGRE_CMaterialGraphCook.h"
-#include "assetcookerOGRE_CWindSourceCook.h"
-#include "assetcookerOGRE_CDataObjectCook.h"
+#include "assetcookerOGRECOMMON_CSequenceCook.h"
+#include "assetcookerOGRE_CStaticInstanceCollector.h"
+#include "assetcookerOGRECOMMON_CSceneLookCook.h"
+#include "assetcookerOGRECOMMON_CBakedLightingCook.h"
+#include "assetcookerOGRECOMMON_CMaterialGraphCook.h"
+#include "assetcookerOGRECOMMON_CWindSourceCook.h"
+#include "assetcookerOGRECOMMON_CDataObjectCook.h"
 #include "assetcookerOGRE_CTerrainCooker.h"
-#include "assetcookerOGRE_CParticleScriptWriter.h"
-#include "assetcookerOGRE_CSceneMath.h"
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H
+#include "assetcookerOGRECOMMON_CParticleScriptWriter.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSCENEMATH_H
+#include "AssetConverterLib_CSceneMath.h"
+#define ASSETCONVERTERLIB_CSCENEMATH_H
+#endif /* ASSETCONVERTERLIB_CSCENEMATH_H ? */
+
 #include "AssetConverterLib_CConversionSidecar.h"
 
 #ifndef GUCEF_SFX_CEFFECTDEFINITION_H
@@ -81,25 +120,35 @@
 #define GUCEF_SFX_CEFFECTDEFINITION_H
 #endif /* GUCEF_SFX_CEFFECTDEFINITION_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H
-#include "assetcookerOGRE_CLightProfileCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLIGHTPROFILECOOK_H
+#include "assetcookerOGRECOMMON_CLightProfileCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CLIGHTPROFILECOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CLIGHTPROFILECOOK_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H
-#include "assetcookerOGRE_CRigLogicCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CRIGLOGICCOOK_H
+#include "assetcookerOGRECOMMON_CRigLogicCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CRIGLOGICCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CRIGLOGICCOOK_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CCLOTHCOOK_H
-#include "assetcookerOGRE_CClothCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CCLOTHCOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CCLOTHCOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CCLOTHCOOK_H
+#include "assetcookerOGRECOMMON_CClothCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CCLOTHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CCLOTHCOOK_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CHAIRCOOK_H
-#include "assetcookerOGRE_CHairCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CHAIRCOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CHAIRCOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CHAIRCOOK_H
+#include "assetcookerOGRECOMMON_CHairCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CHAIRCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CHAIRCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_H
+#include "assetcookerOGRE.h"
+#define GUCEF_ASSETCOOKER_OGRE_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
+#include "assetcookerOGRE_CMaterialGraphChecker.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H ? */
 
 #include "assetcookerOGRE_CAssetCook.h"
 
@@ -121,22 +170,6 @@ namespace OGRE {
 
 static const char* const SourceName = "ogre";
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      UTILITIES                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-/** Seconds of a particle system in seconds of play: its simulation speed applied */
-static Float32
-PlaySeconds( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 seconds )
-{GUCEF_TRACE;
-
-    return seconds / ( system.simulationSpeed > 0.0f ? system.simulationSpeed : 1.0f );
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** Degrees of an angle, with rounding noise near 0 written as 0 */
 static Float32
 CleanDegrees( const Ogre::Radian& angle )
@@ -148,292 +181,16 @@ CleanDegrees( const Ogre::Radian& angle )
 
 /*-------------------------------------------------------------------------*/
 
-/**
- *  The particle layer of a system on a node of the scene: on the base of the target (the scene root), placed and turned
- *  as the node is below the root, starting after the start delay of the system, for its duration unless it loops
- */
-static SFX::SEffectLayer
-MakeParticleLayer( const ASSETCONVERTER::CAssetScene& scene                     ,
-                   UInt32 node                                                  ,
-                   const ASSETCONVERTER::CAssetParticleSystem& system           ,
-                   const CORE::CString& templateName                            ,
-                   ASSETCONVERTER::CConversionReport& report                    )
+/** The angles of the rotation of a node for a layer of the visual effect */
+static void
+NodeRotationDegrees( const MATH::TFloat32Transform3D& transform, MATH::TFloat32Vector3D& degrees )
 {GUCEF_TRACE;
 
-    SFX::SEffectLayer layer;
-    layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
-    layer.attach = SFX::EFFECTATTACH_SOCKET;
-    layer.orient = SFX::EFFECTORIENT_ATTACH;
-    layer.particleTemplate = templateName;
-    layer.worldSpace = ASSETCONVERTER::PARTICLESPACE_WORLD == system.simulationSpace;
-    layer.startTime = PlaySeconds( system, system.startDelay.GetAverage() );
-    layer.duration = system.looping ? 0.0f : PlaySeconds( system, system.duration );
-    layer.particlePrewarm = PlaySeconds( system, system.prewarm );
-
-    const CSceneMath::STrs trs = CSceneMath::Decompose( CSceneMath::GetWorld( scene, (Int32) node ) );
-    layer.offset = MATH::TFloat32Vector3D( trs.position.x, trs.position.y, trs.position.z );
     Ogre::Matrix3 rotation;
-    trs.rotation.ToRotationMatrix( rotation );
+    Ogre::Quaternion( transform.rotation.w, transform.rotation.x, transform.rotation.y, transform.rotation.z ).ToRotationMatrix( rotation );
     Ogre::Radian yaw, pitch, roll;
     rotation.ToEulerAnglesYXZ( yaw, pitch, roll );
-    layer.rotation = MATH::TFloat32Vector3D( CleanDegrees( pitch ), CleanDegrees( yaw ), CleanDegrees( roll ) );
-
-    const Float32 scale = ( fabsf( trs.scale.x ) + fabsf( trs.scale.y ) + fabsf( trs.scale.z ) ) / 3.0f;
-    layer.size = scale > 0.0f ? scale : 1.0f;
-    if ( fabsf( fabsf( trs.scale.x ) - scale ) > 1.0e-3f * scale || fabsf( fabsf( trs.scale.y ) - scale ) > 1.0e-3f * scale ||
-         fabsf( fabsf( trs.scale.z ) - scale ) > 1.0e-3f * scale )
-        report.AddApproximation( SourceName, system.name, "the effect scales the system by the mean of the non-uniform scale of its node" );
-    return layer;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/**
- *  The gas layer of a gas simulation on a node: the values of the simulation as the gas definition of the runtime, placed and
- *  turned as the node is below the root, for as long as the effect plays. A source that names a particle system is a source of
- *  the layer of that system ('systemLayers' holds the layer name of every system, empty when it has none: the source is then
- *  dropped, with a report line).
- */
-static SFX::SEffectLayer
-MakeGasLayer( const ASSETCONVERTER::CAssetScene& scene                      ,
-              UInt32 node                                                   ,
-              const ASSETCONVERTER::CAssetGasSimulation& gas                ,
-              const CORE::CString::StringVector& systemLayers               ,
-              ASSETCONVERTER::CConversionReport& report                     )
-{GUCEF_TRACE;
-
-    SFX::SEffectLayer layer;
-    layer.kind = SFX::EFFECTLAYERKIND_GAS;
-    layer.attach = SFX::EFFECTATTACH_SOCKET;
-    layer.orient = SFX::EFFECTORIENT_ATTACH;
-    layer.startTime = 0.0f;
-    layer.duration = 0.0f;
-
-    const CSceneMath::STrs trs = CSceneMath::Decompose( CSceneMath::GetWorld( scene, (Int32) node ) );
-    layer.offset = MATH::TFloat32Vector3D( trs.position.x, trs.position.y, trs.position.z );
-    Ogre::Matrix3 rotation;
-    trs.rotation.ToRotationMatrix( rotation );
-    Ogre::Radian yaw, pitch, roll;
-    rotation.ToEulerAnglesYXZ( yaw, pitch, roll );
-    layer.rotation = MATH::TFloat32Vector3D( CleanDegrees( pitch ), CleanDegrees( yaw ), CleanDegrees( roll ) );
-
-    SFX::CGasDefinition& out = layer.gas;
-    for ( UInt32 i=0; i<3; ++i )
-    {
-        out.extents[ i ] = gas.extents[ i ];
-        out.pivot[ i ] = gas.pivot[ i ];
-        out.gravity[ i ] = gas.gravity[ i ];
-    }
-    out.resolutionMaxAxis = gas.resolutionMaxAxis;
-    out.lightingResMult = gas.lightingResMult;
-    out.deltaTimeScale = gas.deltaTimeScale;
-    out.overrideDeltaTime = gas.overrideDeltaTime;
-    out.staticDeltaTime = gas.staticDeltaTime;
-    out.densityBuoyancy = gas.densityBuoyancy;
-    out.temperatureBuoyancy = gas.temperatureBuoyancy;
-    out.vorticityConfinement = gas.vorticityConfinement;
-    out.velocityDissipation = gas.velocityDissipation;
-    out.densityDissipation = gas.densityDissipation;
-    out.temperatureDissipation = gas.temperatureDissipation;
-    if ( !SFX::CGasDefinition::StringToDissipationModel( gas.dissipationModel, out.dissipationModel ) )
-        report.AddWarning( SourceName, gas.name, "the dissipation model \"" + gas.dissipationModel + "\" is not one of the runtime: the exponential model is used" );
-    out.pressureIterations = gas.pressureIterations;
-    out.pressureRelaxation = gas.pressureRelaxation;
-    for ( UInt32 i=0; i<6; ++i )
-        out.openBoundary[ i ] = gas.openBoundary[ i ];
-    for ( UInt32 t=0; t<2; ++t )
-    {
-        const ASSETCONVERTER::CAssetGasSimulation::STurbulence& from = gas.turbulence[ t ];
-        SFX::CGasDefinition::STurbulence& to = out.turbulence[ t ];
-        to.enabled = from.enabled;
-        to.frequency = from.frequency;
-        to.speed = from.speed;
-        to.densityGain = from.densityGain;
-        to.temperatureGain = from.temperatureGain;
-        for ( UInt32 i=0; i<2; ++i )
-        {
-            to.densityBand[ i ] = from.densityBand[ i ];
-            to.temperatureBand[ i ] = from.temperatureBand[ i ];
-        }
-        for ( UInt32 i=0; i<3; ++i )
-            to.bias[ i ] = from.bias[ i ];
-    }
-    for ( size_t s=0; s<gas.sources.size(); ++s )
-    {
-        const ASSETCONVERTER::CAssetGasSimulation::SSource& from = gas.sources[ s ];
-        SFX::CGasDefinition::SSource to;
-        if ( from.sourceParticleSystem >= 0 )
-        {
-            if ( (size_t) from.sourceParticleSystem >= systemLayers.size() || systemLayers[ (size_t) from.sourceParticleSystem ].IsNULLOrEmpty() )
-            {
-                report.AddApproximation( SourceName, gas.name, "the gas source of the particle system " + CORE::Int32ToString( from.sourceParticleSystem ) +
-                                         " is dropped: the system has no layer in the effect" );
-                continue;
-            }
-            to.particleLayer = systemLayers[ (size_t) from.sourceParticleSystem ];
-        }
-        for ( UInt32 i=0; i<3; ++i )
-        {
-            to.position[ i ] = from.position[ i ];
-            to.velocity[ i ] = from.velocity[ i ];
-        }
-        to.radius = from.radius;
-        to.density = from.density;
-        to.temperature = from.temperature;
-        to.velocityMult = from.velocityMult;
-        to.splatCellsDensity = from.splatCellsDensity;
-        to.splatCellsTemperature = from.splatCellsTemperature;
-        to.splatCellsVelocity = from.splatCellsVelocity;
-        to.falloff = from.falloff;
-        to.scaleByDt = from.scaleByDt;
-        for ( UInt32 i=0; i<2; ++i )
-        {
-            to.noiseFrequency[ i ] = from.noiseFrequency[ i ];
-            to.noiseSpeed[ i ] = from.noiseSpeed[ i ];
-            to.noiseExponent[ i ] = from.noiseExponent[ i ];
-        }
-        to.startTime = from.startTime;
-        to.duration = from.duration;
-        out.sources.push_back( to );
-    }
-    for ( UInt32 i=0; i<2; ++i )
-    {
-        out.densityRange[ i ] = gas.densityRange[ i ];
-        out.temperatureRange[ i ] = gas.temperatureRange[ i ];
-    }
-    out.densityGain = gas.densityGain;
-    out.densityAlbedo = gas.densityAlbedo;
-    out.temperatureColourGain = gas.temperatureColourGain;
-    out.temperatureOpacityGain = gas.temperatureOpacityGain;
-    out.stepSizeMult = gas.stepSizeMult;
-    out.temperatureRamp.clear();
-    for ( size_t k=0; k<gas.temperatureRamp.size(); ++k )
-        out.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( gas.temperatureRamp[ k ].t, gas.temperatureRamp[ k ].colour[ 0 ],
-                                                                                     gas.temperatureRamp[ k ].colour[ 1 ], gas.temperatureRamp[ k ].colour[ 2 ] ) );
-    for ( UInt32 i=0; i<4; ++i )
-        out.colourTint[ i ] = gas.colourTint[ i ];
-    for ( UInt32 l=0; l<2; ++l )
-    {
-        const ASSETCONVERTER::CAssetGasSimulation::SLight& from = gas.lights[ l ];
-        SFX::CGasDefinition::SLight& to = out.lights[ l ];
-        to.enabled = from.enabled;
-        to.fromScene = from.fromScene;
-        for ( UInt32 i=0; i<3; ++i )
-        {
-            to.direction[ i ] = from.direction[ i ];
-            to.colour[ i ] = from.colour[ i ];
-        }
-        to.intensity = from.intensity;
-        to.shadowDensity = from.shadowDensity;
-        to.maxSteps = from.maxSteps;
-    }
-
-    report.AddApproximation( SourceName, gas.name, "gas simulated on the CPU at " + CORE::UInt32ToString( SFX::CGasDefinition::DefaultMaxCellsPerAxis ) +
-                             " cells per axis by default (the source resolution is " + CORE::UInt32ToString( gas.resolutionMaxAxis ) + "); scene collisions are not part of the gas" );
-    return layer;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** Whether a system draws itself as particles (a template of the particle script), not as a light or a decal of the effect */
-static bool
-DrawsParticles( const ASSETCONVERTER::CAssetParticleSystem& system )
-{GUCEF_TRACE;
-
-    return ASSETCONVERTER::PARTICLERENDER_LIGHT != system.renderer.mode && ASSETCONVERTER::PARTICLERENDER_DECAL != system.renderer.mode;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The mean size of the particles of a system over their life, in the units of the system */
-static Float32
-MeanParticleSize( const ASSETCONVERTER::CAssetParticleSystem& system )
-{GUCEF_TRACE;
-
-    Float32 size = system.startSize.GetAverage();
-    if ( system.sizeOverLifetimeEnabled )
-    {
-        Float32 factor = 0.0f;
-        for ( UInt32 i=0; i<8; ++i )
-            factor += system.sizeOverLifetime.GetAverageAt( ( (Float32) i + 0.5f ) / 8.0f );
-        size *= factor / 8.0f;
-    }
-    return size > 0.0f ? size : 0.0f;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The mean colour of the particles of a system over their life */
-static MATH::TFloat32LinearColour
-MeanParticleColour( const ASSETCONVERTER::CAssetParticleSystem& system )
-{GUCEF_TRACE;
-
-    Float32 start[ 4 ];
-    system.startColour.GetAverageAt( 0.0f, start );
-    Float32 overLife[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    if ( system.colourOverLifetimeEnabled )
-    {
-        overLife[ 0 ] = overLife[ 1 ] = overLife[ 2 ] = overLife[ 3 ] = 0.0f;
-        for ( UInt32 i=0; i<8; ++i )
-        {
-            Float32 rgba[ 4 ];
-            system.colourOverLifetime.GetAverageAt( ( (Float32) i + 0.5f ) / 8.0f, rgba );
-            for ( UInt32 c=0; c<4; ++c )
-                overLife[ c ] += rgba[ c ] / 8.0f;
-        }
-    }
-    return MATH::TFloat32LinearColour( start[ 0 ] * overLife[ 0 ], start[ 1 ] * overLife[ 1 ], start[ 2 ] * overLife[ 2 ], start[ 3 ] * overLife[ 3 ] );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/**
- *  The layer of a system that draws lights or decals: one light at the node, or one decal on the ground below it, for as
- *  long as the system emits plus the mean life of its particles. The light has the mean colour of the particles and the
- *  light radius of the system as its range; the decal a radius of half their mean size and the material of
- *  the system.
- */
-static SFX::SEffectLayer
-MakeLightOrDecalLayer( const ASSETCONVERTER::CAssetScene& scene                 ,
-                       UInt32 node                                              ,
-                       const ASSETCONVERTER::CAssetParticleSystem& system       ,
-                       const CORE::CString& materialName                        ,
-                       ASSETCONVERTER::CConversionReport& report                )
-{GUCEF_TRACE;
-
-    SFX::SEffectLayer layer = MakeParticleLayer( scene, node, system, CORE::CString::Empty, report );
-    layer.particleTemplate.Clear();
-    layer.particlePrewarm = 0.0f;
-    layer.worldSpace = false;
-    if ( !system.looping )
-        layer.duration = PlaySeconds( system, system.duration + system.startLifetime.GetAverage() );
-    const Float32 nodeScale = layer.size;
-    const Float32 size = MeanParticleSize( system ) * nodeScale;
-    layer.colour = MeanParticleColour( system );
-    if ( ASSETCONVERTER::PARTICLERENDER_LIGHT == system.renderer.mode )
-    {
-        layer.kind = SFX::EFFECTLAYERKIND_LIGHT;
-        layer.size = 1.0f;
-        layer.lightRange = system.renderer.lightRadius * nodeScale;
-        if ( layer.lightRange <= 0.0f )
-        {
-            layer.lightRange = 1.0f;
-            report.AddApproximation( SourceName, system.name, "the light has no radius: it reaches 1 unit" );
-        }
-    }
-    else
-    {
-        layer.kind = SFX::EFFECTLAYERKIND_GROUNDDECAL;
-        layer.attach = SFX::EFFECTATTACH_GROUND;
-        layer.material = materialName;
-        layer.size = 0.5f * size;
-        if ( layer.size <= 0.0f )
-        {
-            layer.size = 0.5f;
-            report.AddApproximation( SourceName, system.name, "the particles of the decal have no size: the decal has a radius of 0.5 units" );
-        }
-    }
-    return layer;
+    degrees = MATH::TFloat32Vector3D( CleanDegrees( pitch ), CleanDegrees( yaw ), CleanDegrees( roll ) );
 }
 
 /*-------------------------------------------------------------------------//
@@ -445,8 +202,8 @@ MakeLightOrDecalLayer( const ASSETCONVERTER::CAssetScene& scene                 
 CAssetCook::CAssetCook( const ASSETCONVERTER::CCookSettings& settings       ,
                         const ASSETCONVERTER::CCookSettings::SAsset& asset  ,
                         const CORE::CString& profileDir                     ,
-                        CTextureCooker& textures                            ,
-                        CMaterialNameRegistry* materialNames                ,
+                        ASSETCONVERTER::CTextureCooker& textures                            ,
+                        OGRECOMMON::CMaterialNameRegistry* materialNames                ,
                         ASSETCONVERTER::CConversionReport& report           )
     : m_settings( settings )
     , m_asset( asset )
@@ -461,7 +218,7 @@ CAssetCook::CAssetCook( const ASSETCONVERTER::CCookSettings& settings       ,
     , m_skeletons()
     , m_skeletonNames()
     , m_meshes()
-    , m_lodFacts()
+    , m_lodPlan( settings, SourceName, report )
     , m_impostor( GUCEF_NULL )
     , m_ok( true )
 {GUCEF_TRACE;
@@ -486,7 +243,7 @@ CORE::CString
 CAssetCook::ToVfsPath( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
-    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, COutputNames::ToOutputPath( name, m_settings.resourcePath ) );
+    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, OGRECOMMON::COutputNames::ToOutputPath( name, m_settings.resourcePath ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -562,75 +319,8 @@ CAssetCook::ReportFile( void* context, const CORE::CString& name, const CORE::CS
 
 /*-------------------------------------------------------------------------*/
 
-GUCEF::vector< ASSETCONVERTER::CAssetLodGroup >
-CAssetCook::MergeLodGroups( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& sidecar ) const
-{GUCEF_TRACE;
-
-    // the groups of the scene; the generated levels and settings come from the sidecar when the scene (read from glTF) holds none
-    GUCEF::vector< ASSETCONVERTER::CAssetLodGroup > groups( scene.lodGroups );
-    GUCEF::vector< ASSETCONVERTER::CAssetLodGroup > fromSidecar;
-    if ( !ASSETCONVERTER::CConversionSidecar::ReadLodGroups( sidecar, scene, fromSidecar ) )
-        return groups;
-    for ( size_t s=0; s<fromSidecar.size(); ++s )
-    {
-        if ( !fromSidecar[ s ].HasGeneration() )
-            continue;
-        bool merged = false;
-        for ( size_t g=0; g<groups.size() && !merged; ++g )
-            if ( !groups[ g ].levels.empty() && groups[ g ].levels[ 0 ].node == fromSidecar[ s ].levels[ 0 ].node )
-            {
-                merged = true;
-                if ( !groups[ g ].HasGeneration() )
-                {
-                    groups[ g ].generated = fromSidecar[ s ].generated;
-                    groups[ g ].autoScreenSize = fromSidecar[ s ].autoScreenSize;
-                    groups[ g ].sourceGroup = fromSidecar[ s ].sourceGroup;
-                    groups[ g ].nanite = fromSidecar[ s ].nanite;
-                    groups[ g ].extras = fromSidecar[ s ].extras;
-                }
-            }
-        if ( !merged )
-            groups.push_back( fromSidecar[ s ] );
-    }
-    return groups;
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CAssetCook::GenerateAutoLevels( UInt32 mesh, Ogre::MeshPtr& cooked, CLodCooker::TLevelVector& table )
-{GUCEF_TRACE;
-
-    const ASSETCONVERTER::CAssetScene& scene = *m_scene;
-    ASSETCONVERTER::CAssetLodGroup::TGeneratedVector generated;
-    bool autoScreenSize = true;
-    GUCEF::map< UInt32, ASSETCONVERTER::CAssetLodGroup >::const_iterator group = m_generatedLodOfMesh.find( mesh );
-    if ( group != m_generatedLodOfMesh.end() )
-    {
-        generated = (*group).second.generated;
-        autoScreenSize = (*group).second.autoScreenSize;
-    }
-    if ( generated.empty() )
-    {
-        // no levels at all: a mesh with continuous detail in the source, or one that is heavy enough, gets a chain
-        UInt32 vertices = 0, triangles = 0;
-        CLodCooker::CountGeometry( cooked, vertices, triangles );
-        const UInt32 minTriangles = m_settings.settings.GetAttributeValueOrChildValueByName( "autoLodMinTriangles" ).AsUInt32( 2000 );
-        const bool nanite = group != m_generatedLodOfMesh.end() && (*group).second.nanite;
-        if ( !nanite && triangles <= minTriangles )
-            return 0;
-        CLodCooker::NaniteChain( triangles, 8.0f, 500, 6, generated );
-        autoScreenSize = true;
-    }
-    if ( generated.empty() )
-        return 0;
-    return CLodCooker::GenerateFromSettings( cooked, generated, autoScreenSize, 100.0f, m_settings.profile.lodBias, table, m_report );
-}
-
-/*-------------------------------------------------------------------------*/
-
 CORE::CString
-CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const GUCEF::vector< Float32 >& manualLevelHeights, const GUCEF::vector< Float32 >& manualLevelHysteresis, UInt32 droppedLevels )
+CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const OGRECOMMON::CLodTable::TLevelVector& manualLevels, UInt32 droppedLevels )
 {GUCEF_TRACE;
 
     const ASSETCONVERTER::CAssetScene& scene = *m_scene;
@@ -647,7 +337,7 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
     m_meshes.push_back( cooked );
 
     // the manual levels: the meshes of the other levels, cooked first
-    CLodCooker::TLevelVector levels;
+    OGRECOMMON::CLodTable::TLevelVector levels;
     CORE::CString::StringVector references;
     for ( size_t l=0; l<manualLevelNodes.size(); ++l )
     {
@@ -657,14 +347,12 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
             m_report.AddInfo( SourceName, scene.nodes[ manualLevelNodes[ l ] ].name, "the LOD level shows no other mesh than the first level: left out" );
             continue;
         }
-        CLodCooker::SLevel level;
-        level.screenRelativeHeight = manualLevelHeights[ l ];
-        level.hysteresis = l < manualLevelHysteresis.size() ? manualLevelHysteresis[ l ] : 0.0f;
-        level.manualMeshName = CookMesh( (UInt32) levelMesh, skin, TUInt32Vector(), GUCEF::vector< Float32 >(), GUCEF::vector< Float32 >(), 0 );
-        if ( level.manualMeshName.IsNULLOrEmpty() )
+        OGRECOMMON::CLodLevel level( manualLevels[ l ] );
+        level.SetManualMeshName( CookMesh( (UInt32) levelMesh, skin, TUInt32Vector(), OGRECOMMON::CLodTable::TLevelVector(), 0 ) );
+        if ( level.GetManualMeshName().IsNULLOrEmpty() )
             continue;
         levels.push_back( level );
-        references.push_back( level.manualMeshName );
+        references.push_back( level.GetManualMeshName() );
     }
 
     // the nodes that show the mesh, whose weight channels animate its poses
@@ -690,6 +378,7 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
     Ogre::DefaultHardwareBufferManagerBase buffers;
     CMeshCooker cooker( scene, m_report );
     cooker.SetBufferManager( &buffers );
+    cooker.SetProfile( m_settings.profile );
     if ( !cooker.Build( mesh, name, m_materialNames, m_defaultMaterialName, skeleton ? skin : -1, skeleton, users ) )
     {
         m_ok = false;
@@ -697,46 +386,43 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
         return CORE::CString::Empty;
     }
 
-    // the levels that the cooked levels of the mesh come from: the manual levels, the reduction table of the pack or the one of the LOD settings of the asset
+    // the levels that the cooked levels of the mesh come from: the manual levels or those that are generated
     UInt32 lodLevels = 0;
-    CLodCooker::TLevelVector sourceLevels;
+    OGRECOMMON::CLodTable::TLevelVector sourceLevels;
     if ( !levels.empty() )
     {
         sourceLevels = levels;
         lodLevels = CLodCooker::ApplyManualLevels( cooker.GetMesh(), levels, m_settings.profile.lodBias, m_report );
     }
     else
-    if ( m_settings.lodPolicy.Equals( "generate", false ) && manualLevelNodes.empty() )
     {
-        // the table of the pack, or the default; the reduction of the LOD settings of the asset takes the place of the default table
+        UInt32 vertices = 0, triangles = 0;
+        CLodCooker::CountGeometry( cooker.GetMesh(), vertices, triangles );
         CORE::CString method;
-        CLodCooker::ReadReductionTable( m_settings.lodSettings, sourceLevels, method );
-        if ( m_lodFacts.IsPresent() && GUCEF_NULL == m_settings.lodSettings.FindChild( "levels" ) )
+        ASSETCONVERTER::CAssetLodGroup::TGeneratedVector generated;
+        const OGRECOMMON::CAssetLodPlan::TGeneration generation = m_lodPlan.GetGeneration( mesh, scene.meshes[ mesh ].name, !manualLevelNodes.empty(), vertices, triangles, sourceLevels, method, generated );
+        const OGRECOMMON::CLodGeneratorSettings generatorSettings( m_settings.lodSettings, scene, scene.meshes[ mesh ] );
+        if ( OGRECOMMON::CAssetLodPlan::GENERATION_TABLE == generation )
+            lodLevels = CLodCooker::GenerateLevels( cooker.GetMesh(), sourceLevels, method, generatorSettings, m_settings.profile.lodBias, m_report );
+        else
+        if ( OGRECOMMON::CAssetLodPlan::GENERATION_SETTINGS == generation )
+            lodLevels = CLodCooker::GenerateFromSettings( cooker.GetMesh(), generated, generatorSettings, 100.0f, m_settings.profile.lodBias, sourceLevels, m_report );
+        const UInt32 startLevel = lodLevels > 0 ? m_lodPlan.GetGeneratedStartLevel() : 0;
+        if ( startLevel > 0 )
         {
-            UInt32 vertices = 0, triangles = 0;
-            CLodCooker::CountGeometry( cooker.GetMesh(), vertices, triangles );
-            CORE::CString::StringVector notes;
-            const UInt32 firstLod = m_lodFacts.GetMinLod( m_settings.profile ) + 1;
-            CLodCooker::TLevelVector factLevels;
-            if ( m_lodFacts.BuildReductionTable( m_settings.profile, firstLod, vertices, triangles, factLevels, notes ) > 0 )
-            {
-                sourceLevels = factLevels;
-                for ( size_t n=0; n<notes.size(); ++n )
-                    m_report.AddApproximation( SourceName, scene.meshes[ mesh ].name, notes[ n ] );
-                if ( firstLod > 1 )
-                    m_report.AddApproximation( SourceName, scene.meshes[ mesh ].name, "MinLod " + CORE::UInt32ToString( firstLod - 1 ) + " of the LOD settings: the mesh has no source levels to leave out, so it keeps its full detail and the generated levels of the LODs up to the MinLod are not made" );
-            }
+            droppedLevels = CLodCooker::DropFirstLevels( *cooker.GetMesh(), startLevel );
+            lodLevels -= droppedLevels;
+            UInt32 verticesLeft = 0, trianglesLeft = 0;
+            CLodCooker::CountGeometry( cooker.GetMesh(), verticesLeft, trianglesLeft );
+            m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, "MinLod " + CORE::UInt32ToString( startLevel ) + " of the LOD settings or the profile: the first " + CORE::UInt32ToString( droppedLevels ) + " level(s) are left out, " +
+                                                                     CORE::UInt32ToString( verticesLeft ) + " of " + CORE::UInt32ToString( vertices ) + " vertices stay" );
         }
-        lodLevels = CLodCooker::GenerateLevels( cooker.GetMesh(), sourceLevels, method, m_settings.profile.lodBias, m_report );
     }
-    else
-    if ( m_settings.lodPolicy.Equals( "auto", false ) && manualLevelNodes.empty() && m_secondaryLevelMeshes.find( mesh ) == m_secondaryLevelMeshes.end() )
-        lodLevels = GenerateAutoLevels( mesh, cooker.GetMesh(), sourceLevels );
     if ( lodLevels > 0 )
         m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, CORE::UInt32ToString( lodLevels ) + ( levels.empty() ? " generated" : " manual" ) + " level(s) of detail" );
 
     // the impostor: the last manual level of the mesh, below the levels it has. The meshes that are a level of another mesh get none, nor do skinned meshes
-    if ( GUCEF_NULL != m_impostor && m_impostor->GetSettings().enabled && skin < 0 && m_secondaryLevelMeshes.find( mesh ) == m_secondaryLevelMeshes.end() )
+    if ( GUCEF_NULL != m_impostor && m_impostor->GetSettings().enabled && skin < 0 && !m_lodPlan.IsSecondaryMesh( mesh ) )
     {
         CORE::CString impostorMesh;
         const CImpostorCook::EOutcome outcome = m_impostor->Cook( mesh, name, impostorMesh );
@@ -747,17 +433,17 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
         else
         if ( CImpostorCook::OUTCOME_MADE == outcome )
         {
-            CLodCooker::TLevelVector applied;
+            OGRECOMMON::CLodTable::TLevelVector applied;
             CLodCooker::SelectAppliedLevels( cooker.GetMesh(), sourceLevels, m_settings.profile.lodBias, applied );
-            const Float32 lastHeight = applied.empty() ? 0.0f : applied.back().screenRelativeHeight;
-            CLodCooker::SLevel level;
-            level.screenRelativeHeight = m_impostor->GetSettings().screenRelativeHeight;
-            if ( !applied.empty() && !( level.screenRelativeHeight < lastHeight ) )
+            const Float32 lastHeight = applied.empty() ? 0.0f : applied.back().GetScreenRelativeHeight();
+            OGRECOMMON::CLodLevel level;
+            level.SetScreenRelativeHeight( m_impostor->GetSettings().screenRelativeHeight );
+            if ( !applied.empty() && !( level.GetScreenRelativeHeight() < lastHeight ) )
             {
-                level.screenRelativeHeight = 0.5f * lastHeight;
-                m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, "the impostor takes over below the last level of detail, at the screen relative height " + CORE::FloatToString( level.screenRelativeHeight ) + " (the setting is not below that level)" );
+                level.SetScreenRelativeHeight( 0.5f * lastHeight );
+                m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, "the impostor takes over below the last level of detail, at the screen relative height " + CORE::FloatToString( level.GetScreenRelativeHeight() ) + " (the setting is not below that level)" );
             }
-            level.manualMeshName = impostorMesh;
+            level.SetManualMeshName( impostorMesh );
             if ( CLodCooker::AppendManualLevel( cooker.GetMesh(), level, lastHeight, m_settings.profile.lodBias, m_report ) )
             {
                 sourceLevels = applied;
@@ -777,12 +463,13 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
     CORE::CString lodDocumentName;
     if ( lodLevels > 0 || droppedLevels > 0 )
     {
-        CLodCooker::TLevelVector appliedLevels;
+        OGRECOMMON::CLodTable::TLevelVector appliedLevels;
         CLodCooker::SelectAppliedLevels( cooker.GetMesh(), sourceLevels, m_settings.profile.lodBias, appliedLevels );
-        if ( CMeshLodDocument::Build( droppedLevels, appliedLevels, lodDocument ) )
+        if ( OGRECOMMON::CMeshLodDocument::Build( droppedLevels, appliedLevels, lodDocument ) )
             lodDocumentName = ( name.EndsWith( ".mesh" ) ? name.SubstrFromRange( 0, name.Length() - 5 ) : name ) + ".meshlod.json";
     }
 
+    cooker.Finish();
     if ( !cooker.Save( ToVfsPath( name ) ) )
     {
         m_ok = false;
@@ -815,63 +502,88 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** A material of the cooked script besides those of the scene: for skinned submeshes, for those with vertex colours that belong to
+ *  the base colour and for the triangles that hidden face sets hide */
+class CMaterialVariant
+{
+    public:
+
+    /**
+     *  @param material index of the material of the scene, -1 for the default material
+     *  @param skinning the line of the script that asks for the skinning, empty for none
+     *  @param hasVertexTint the base colour is multiplied with the vertex colours
+     */
+    CMaterialVariant( const CORE::CString& name, Int32 material, const CORE::CString& skinning, bool hasVertexTint )
+        : m_name( name )
+        , m_material( material )
+        , m_skinning( skinning )
+        , m_hasVertexTint( hasVertexTint )
+        , m_hiddenBy( 0 )
+        , m_shownName( name )
+    {GUCEF_TRACE;
+
+    }
+
+    /** Makes this the variant of the triangles that the hidden face sets hide */
+    void SetHiddenBy( const CORE::CString& name, UInt32 hiddenBy )
+    {GUCEF_TRACE;
+
+        m_name = name;
+        m_hiddenBy = hiddenBy;
+    }
+
+    const CORE::CString& GetName( void ) const { return m_name; }
+
+    Int32 GetMaterial( void ) const { return m_material; }
+
+    const CORE::CString& GetSkinning( void ) const { return m_skinning; }
+
+    bool HasVertexTint( void ) const { return m_hasVertexTint; }
+
+    UInt32 GetHiddenBy( void ) const { return m_hiddenBy; }
+
+    /** The material that shows the triangles */
+    const CORE::CString& GetShownName( void ) const { return m_shownName; }
+
+    private:
+
+    CORE::CString m_name;
+    Int32 m_material;
+    CORE::CString m_skinning;
+    bool m_hasVertexTint;
+    UInt32 m_hiddenBy;
+    CORE::CString m_shownName;
+};
+typedef GUCEF::vector< CMaterialVariant > TVariantVector;
+
+/** Adds a variant under a name that is not there yet */
 void
-CAssetCook::ReadPrefabs( const CORE::CDataNode& sidecar, GUCEF::vector< ASSETCONVERTER::CAssetPrefab >& prefabs ) const
+AddVariant( TVariantVector& variants, const CMaterialVariant& variant )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetScene& scene = *m_scene;
-    const CORE::CDataNode* list = sidecar.FindChild( "prefabs" );
-    if ( GUCEF_NULL == list )
-        return;
-    CORE::CDataNode::const_iterator i = list->ConstBegin();
-    while ( i != list->ConstEnd() )
-    {
-        const CORE::CDataNode& entry = *(*i);
-        ++i;
-        const Int32 root = scene.FindNode( entry.GetAttributeValueOrChildValueByName( "root" ).AsString() );
-        if ( root < 0 )
-        {
-            m_report.AddWarning( SourceName, entry.GetAttributeValueOrChildValueByName( "name" ).AsString(), "the root node of the prefab is not in the intermediate: no DotScene for it" );
-            continue;
-        }
-        ASSETCONVERTER::CAssetPrefab prefab;
-        prefab.name = entry.GetAttributeValueOrChildValueByName( "name" ).AsString();
-        prefab.rootNode = (UInt32) root;
-        const CORE::CDataNode* instances = entry.FindChild( "instances" );
-        if ( GUCEF_NULL != instances )
-        {
-            CORE::CDataNode::const_iterator k = instances->ConstBegin();
-            while ( k != instances->ConstEnd() )
-            {
-                const Int32 node = scene.FindNode( (*k)->GetAttributeValueOrChildValueByName( "node" ).AsString() );
-                if ( node >= 0 )
-                {
-                    ASSETCONVERTER::CAssetPrefabInstance instance;
-                    instance.node = (UInt32) node;
-                    instance.sourcePrefab = (*k)->GetAttributeValueOrChildValueByName( "sourcePrefab" ).AsString();
-                    const CORE::CDataNode* overrides = (*k)->FindChild( "overrides" );
-                    if ( GUCEF_NULL != overrides )
-                        instance.overrides = *overrides;
-                    prefab.instances.push_back( instance );
-                }
-                ++k;
-            }
-        }
-        prefabs.push_back( prefab );
-    }
+    for ( size_t v=0; v<variants.size(); ++v )
+        if ( variants[ v ].GetName() == variant.GetName() )
+            return;
+    variants.push_back( variant );
+}
 }
 
 /*-------------------------------------------------------------------------*/
 
-namespace {
+Int32
+CAssetCook::GetSkinOf( UInt32 node ) const
+{GUCEF_TRACE;
 
-/** A material of the cooked script for the submeshes of a mesh with the GUCEF skinning */
-struct SSkinnedVariant
-{
-    CORE::CString name;
-    Int32 material;
-    CMeshCooker::SSkinningPlan plan;
-};
+    const ASSETCONVERTER::CAssetNode& source = m_scene->nodes[ node ];
+    if ( source.mesh < 0 || (size_t) source.mesh >= m_scene->meshes.size() || source.skin < 0 || (size_t) source.skin >= m_scene->skins.size() )
+        return -1;
+    const ASSETCONVERTER::CAssetMesh::TSubMeshVector& subMeshes = m_scene->meshes[ (size_t) source.mesh ].subMeshes;
+    for ( size_t s=0; s<subMeshes.size(); ++s )
+        if ( subMeshes[ s ].IsSkinned() )
+            return source.skin;
+    return -1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -884,15 +596,6 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     m_ok = true;
     const CORE::CString stem = m_names.GetAssetStem();
 
-    // the levels of detail: per first level the nodes of the other levels; those nodes are not shown on their own. The MinLod of the LOD
-    // settings of the asset leaves out the levels in front of it: the level at the MinLod is the first level then
-    GUCEF::map< UInt32, TUInt32Vector > levelNodes;
-    GUCEF::map< UInt32, GUCEF::vector< Float32 > > levelHeights;
-    GUCEF::map< UInt32, GUCEF::vector< Float32 > > levelHysteresis;
-    GUCEF::map< UInt32, UInt32 > droppedLevels;
-    GUCEF::set< UInt32 > secondaryLevels;
-    const bool noLod = m_settings.lodPolicy.Equals( "none", false );
-    m_lodFacts.Read( sidecar );
     {
         // the impostors of the LOD rules ("lod": { "impostor": { ... } })
         GUCEF_DELETE m_impostor;
@@ -904,91 +607,18 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             m_report.AddWarning( SourceName, stem, "the impostor settings of the LOD rules are refused: " + impostorProblem + ": no impostors are made" );
             impostorSettings.enabled = false;
         }
-        if ( impostorSettings.enabled && noLod )
+        if ( impostorSettings.enabled && m_lodPlan.IsDisabled() )
         {
             m_report.AddSkipped( SourceName, stem, "LOD policy none: no impostors are made" );
             impostorSettings.enabled = false;
         }
         m_impostor->SetSettings( impostorSettings );
-        m_impostor->SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+        m_impostor->SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
         m_impostor->SetFileSink( &CAssetCook::WriteFoliageFile, this );
         m_impostor->SetReferenceSink( &CAssetCook::ReportFile, this );
     }
-    const UInt32 minLod = m_lodFacts.GetMinLod( m_settings.profile );
-    m_generatedLodOfMesh.clear();
-    m_secondaryLevelMeshes.clear();
-    const bool autoLod = m_settings.lodPolicy.Equals( "auto", false );
-    const GUCEF::vector< ASSETCONVERTER::CAssetLodGroup > lodGroups = MergeLodGroups( scene, sidecar );
-    for ( size_t g=0; g<lodGroups.size(); ++g )
-    {
-        const ASSETCONVERTER::CAssetLodGroup& group = lodGroups[ g ];
-        if ( group.levels.empty() || group.levels[ 0 ].node >= scene.nodes.size() )
-            continue;
-        if ( autoLod && group.HasGeneration() && scene.nodes[ group.levels[ 0 ].node ].mesh >= 0 )
-        {
-            const UInt32 firstMesh = (UInt32) scene.nodes[ group.levels[ 0 ].node ].mesh;
-            m_generatedLodOfMesh[ firstMesh ] = group;
-            if ( !group.generated.empty() && group.levels.size() > 1 )
-                m_report.AddSkipped( SourceName, group.name, "the source mixes authored levels after the first with generated levels: the generated levels are not made" );
-            if ( group.nanite )
-                m_report.AddInfo( SourceName, group.name, "the source renders the mesh with continuous detail (Nanite): a chain of generated levels takes its place" );
-        }
-
-        // the fade between the levels of a source group (Unity: fade mode, animated cross fading, transition widths): the runtime
-        // switches levels by the screen size and the hysteresis only, it has no fade between levels
-        const CORE::CString fadeMode = group.extras.GetAttributeValueOrChildValueByName( "fadeMode" ).AsString();
-        if ( !fadeMode.IsNULLOrEmpty() && group.levels.size() > 1 )
-        {
-            CORE::CString detail;
-            if ( group.extras.IsAttribute( "animateCrossFading" ) )
-                detail += CORE::CString( group.extras.GetAttributeValueOrChildValueByName( "animateCrossFading" ).AsBool( false ) ? ", animated over time" : ", driven by the screen size" );
-            const CORE::CDataNode* widths = group.extras.FindChild( "fadeTransitionWidths" );
-            if ( GUCEF_NULL != widths && widths->HasChildren() )
-                detail += ", with transition widths";
-            m_report.AddSkipped( SourceName, group.name, "the " + fadeMode + " fade between the levels of the group" + detail + " is not cooked: the runtime has no fade between levels, the levels switch without a fade" );
-        }
-        if ( group.levels.size() < 2 )
-            continue;
-        size_t first = minLod < group.levels.size() - 1 ? (size_t) minLod : group.levels.size() - 1;
-        while ( first > 0 && group.levels[ first ].node >= scene.nodes.size() )
-            --first;
-        for ( size_t l=0; l<first; ++l )
-            if ( group.levels[ l ].node < scene.nodes.size() )
-                secondaryLevels.insert( group.levels[ l ].node );
-        const UInt32 firstNode = group.levels[ first ].node;
-        if ( first > 0 )
-        {
-            droppedLevels[ firstNode ] = (UInt32) first;
-            m_report.AddInfo( SourceName, group.name, "MinLod " + CORE::UInt32ToString( minLod ) + " of the LOD settings: the first " + CORE::UInt32ToString( (UInt32) first ) + " level(s) of the group are left out" );
-        }
-        for ( size_t l=first+1; l<group.levels.size(); ++l )
-        {
-            if ( group.levels[ l ].node >= scene.nodes.size() )
-                continue;
-            secondaryLevels.insert( group.levels[ l ].node );
-            if ( scene.nodes[ group.levels[ l ].node ].mesh >= 0 )
-                m_secondaryLevelMeshes.insert( (UInt32) scene.nodes[ group.levels[ l ].node ].mesh );
-            if ( !noLod )
-            {
-                levelNodes[ firstNode ].push_back( group.levels[ l ].node );
-                Float32 levelHeight = group.levels[ l ].screenRelativeHeight;
-                const Int32 firstMesh = scene.nodes[ firstNode ].mesh;
-                const Int32 levelMesh = scene.nodes[ group.levels[ l ].node ].mesh;
-                if ( autoLod && levelHeight <= 0.0f && group.autoScreenSize && firstMesh >= 0 && levelMesh >= 0 )
-                {
-                    // the source computes the screen size of a level without one from its deviation, with the default pixel error
-                    levelHeight = CLodCooker::AuthoredLevelHeight( scene.meshes[ (size_t) firstMesh ], scene.meshes[ (size_t) levelMesh ], 8.0f, 100.0f );
-                    if ( l > 0 && levelHeights[ firstNode ].size() > 0 && levelHeight >= levelHeights[ firstNode ].back() )
-                        levelHeight = levelHeights[ firstNode ].back() * 0.999f;
-                    m_report.AddInfo( SourceName, group.name, "level " + CORE::UInt32ToString( (UInt32) l ) + " states no screen size: " + CORE::FloatToString( levelHeight ) + " from its deviation as the source computes it" );
-                }
-                levelHeights[ firstNode ].push_back( levelHeight );
-                levelHysteresis[ firstNode ].push_back( m_lodFacts.GetHysteresis( (UInt32) l ) );
-            }
-        }
-        if ( noLod )
-            m_report.AddSkipped( SourceName, group.name, "LOD policy none: only the first level of the group is cooked" );
-    }
+    m_lodPlan.SetCanDropGeneratedLevels( true );
+    m_lodPlan.Build( scene, sidecar );
 
     // the materials, all in one script
     bool needsDefault = false;
@@ -1003,119 +633,75 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     // the outfits that are worn: the intermediate says which, the pack setting "hiddenFaceSets" (a list of names, or "none") chooses
     // others. The triangles of the body that a set hides keep their place in the mesh with a material variant per material and sets
     ASSETCONVERTER::CAssetHiddenFaceSet::THiddenFaceSetVector hiddenFaceSets( scene.hiddenFaceSets );
-    CORE::CString::StringVector chosenSets;
-    if ( !hiddenFaceSets.empty() && m_settings.settings.GetStringListByName( "hiddenFaceSets", chosenSets ) )
+    const UInt32 activeSets = OGRECOMMON::CHiddenFaceNames::GetWornSets( hiddenFaceSets, m_settings.settings, SourceName, stem, m_report );
+    // the variants of the materials: the skinned submeshes ask for their skinning, those with a tint for their vertex colours, the triangles that sets hide draw nothing. The
+    // submeshes are prepared as CMeshCooker makes them; a mesh whose skinning is refused is told when it is cooked
+    TVariantVector variants;
+    UInt32 hiddenVariantCount = 0;
+    GUCEF::set< std::pair< UInt32, Int32 > > cookedMeshes;
+    for ( size_t n=0; n<scene.nodes.size(); ++n )
     {
-        CORE::CString::StringVector unknown;
-        ASSETCONVERTER::CAssetHiddenFaceSet::Activate( hiddenFaceSets, chosenSets, unknown );
-        for ( size_t u=0; u<unknown.size(); ++u )
-            m_report.AddWarning( SourceName, stem, "the setting hiddenFaceSets names " + unknown[ u ] + ", which is not a hidden face set of the asset" );
+        if ( m_lodPlan.IsSecondaryNode( (UInt32) n ) || scene.nodes[ n ].mesh < 0 || (size_t) scene.nodes[ n ].mesh >= scene.meshes.size() )
+            continue;
+        const Int32 skin = GetSkinOf( (UInt32) n );
+        cookedMeshes.insert( std::pair< UInt32, Int32 >( (UInt32) scene.nodes[ n ].mesh, skin ) );
+        const TUInt32Vector& levelNodes = m_lodPlan.GetLevelNodes( (UInt32) n );
+        for ( size_t l=0; l<levelNodes.size(); ++l )
+            if ( scene.nodes[ levelNodes[ l ] ].mesh >= 0 && (size_t) scene.nodes[ levelNodes[ l ] ].mesh < scene.meshes.size() )
+                cookedMeshes.insert( std::pair< UInt32, Int32 >( (UInt32) scene.nodes[ levelNodes[ l ] ].mesh, skin ) );
     }
-    const UInt32 activeSets = ASSETCONVERTER::CAssetHiddenFaceSet::GetActiveMask( hiddenFaceSets );
-    TMaterialVariantVector hiddenVariants;
+    // the meshes that no node shows can be shown by particles or instances, without a skin
     for ( size_t m=0; m<scene.meshes.size(); ++m )
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+    {
+        const GUCEF::set< std::pair< UInt32, Int32 > >::const_iterator known = cookedMeshes.lower_bound( std::pair< UInt32, Int32 >( (UInt32) m, -1 ) );
+        if ( known == cookedMeshes.end() || (*known).first != (UInt32) m )
+            cookedMeshes.insert( std::pair< UInt32, Int32 >( (UInt32) m, -1 ) );
+    }
+    for ( GUCEF::set< std::pair< UInt32, Int32 > >::const_iterator c = cookedMeshes.begin(); c != cookedMeshes.end(); ++c )
+    {
+        const UInt32 skeletonBones = (*c).second >= 0 ? (UInt32) scene.skins[ (size_t) (*c).second ].joints.size() : 0;
+        ASSETCONVERTER::CAssetMesh prepared;
+        CMeshCooker::TSkinningPlanVector plans;
+        if ( !CMeshCooker::PrepareSubMeshes( scene, (*c).first, skeletonBones, m_settings.profile, prepared, plans, GUCEF_NULL ) )
+            continue;
+        for ( size_t s=0; s<prepared.subMeshes.size(); ++s )
         {
-            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
+            const ASSETCONVERTER::CAssetSubMesh& subMesh = prepared.subMeshes[ s ];
+            const Int32 material = subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size() ? subMesh.materialIndex : -1;
+            const CORE::CString tintedName = CMeshCooker::GetTintedMaterialName( material >= 0 ? m_materialNames[ (size_t) material ] : m_defaultMaterialName, subMesh );
+            CMaterialVariant variant( CMeshCooker::GetSkinnedMaterialName( tintedName, plans[ s ], subMesh.GetUvSetCount() ),
+                                      material, CMeshCooker::GetSkinningScript( plans[ s ] ), subMesh.HasBaseColourTint() );
+            if ( !variant.GetSkinning().IsNULLOrEmpty() || variant.HasVertexTint() )
+                AddVariant( variants, variant );
             if ( 0 == subMesh.hiddenBy )
                 continue;
-            const Int32 material = subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size() ? subMesh.materialIndex : -1;
-            bool known = false;
-            for ( size_t v=0; v<hiddenVariants.size() && !known; ++v )
-                known = hiddenVariants[ v ].first == material && hiddenVariants[ v ].second == subMesh.hiddenBy;
-            if ( !known )
-                hiddenVariants.push_back( TMaterialVariant( material, subMesh.hiddenBy ) );
+            variant.SetHiddenBy( CMeshCooker::GetHiddenFaceMaterialName( variant.GetName(), scene, subMesh.hiddenBy ), subMesh.hiddenBy );
+            const size_t count = variants.size();
+            AddVariant( variants, variant );
+            hiddenVariantCount += (UInt32) ( variants.size() - count );
         }
+    }
     if ( !hiddenFaceSets.empty() )
         m_report.AddInfo( SourceName, stem, "hidden face sets: " + ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( hiddenFaceSets, 0xFFFFFFFF, ", " ) + "; worn (their faces of the body are not drawn): " +
                           ( 0 == activeSets ? CORE::CString( "none" ) : ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( hiddenFaceSets, activeSets, ", " ) ) + "; " +
-                          CORE::UInt32ToString( (UInt32) hiddenVariants.size() ) + " material variant(s) for the hidden triangles" );
+                          CORE::UInt32ToString( hiddenVariantCount ) + " material variant(s) for the hidden triangles" );
 
-    // the meshes with a vertex of more than 4 influences take the GUCEF skinning (CMeshCooker::PlanSkinning): their submeshes get a material variant
-    // that says so. A mesh that cannot be planned is refused by CMeshCooker when it is cooked
-    GUCEF::vector< SSkinnedVariant > skinnedVariants;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
-    {
-        UInt32 skeletonBones = 0;
-        bool hasSkin = false;
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
-        {
-            const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-            if ( node.mesh != (Int32) m || node.skin < 0 || (size_t) node.skin >= scene.skins.size() )
-                continue;
-            hasSkin = true;
-            skeletonBones = std::max( skeletonBones, (UInt32) scene.skins[ node.skin ].joints.size() );
-        }
-        if ( !hasSkin )
-            continue;
-        ASSETCONVERTER::CAssetMesh merged;
-        CMeshCooker::MergeSubMeshesByMaterial( scene.meshes[ m ], merged );
-        CMeshCooker::TSkinningPlanVector plans;
-        CORE::CString problem;
-        if ( !CMeshCooker::PlanSkinning( scene, merged, skeletonBones, plans, problem ) )
-            continue;
-        for ( size_t s=0; s<plans.size(); ++s )
-        {
-            if ( 0 == plans[ s ].influences )
-                continue;
-            const Int32 material = merged.subMeshes[ s ].materialIndex >= 0 && (size_t) merged.subMeshes[ s ].materialIndex < scene.materials.size() ? merged.subMeshes[ s ].materialIndex : -1;
-            const CORE::CString baseName = material >= 0 ? m_materialNames[ (size_t) material ] : m_defaultMaterialName;
-            const CORE::CString variantName = CMeshCooker::GetSkinnedMaterialName( baseName, plans[ s ], merged.subMeshes[ s ].GetUvSetCount() );
-            bool known = false;
-            for ( size_t v=0; v<skinnedVariants.size() && !known; ++v )
-                known = skinnedVariants[ v ].name == variantName;
-            if ( !known )
-            {
-                SSkinnedVariant variant;
-                variant.name = variantName;
-                variant.material = material;
-                variant.plan = plans[ s ];
-                skinnedVariants.push_back( variant );
-            }
-        }
-    }
-
-    // the particle systems of the sidecar (the glTF nodes name them by index): a template and a material each
     GUCEF::vector< ASSETCONVERTER::CAssetParticleSystem > particleSystems;
-    GUCEF::vector< Int32 > particleNodes;
-    if ( !ASSETCONVERTER::CConversionSidecar::ReadParticleSystems( sidecar, particleSystems, particleNodes ) )
-        m_report.AddWarning( SourceName, stem, "a particle system of the sidecar cannot be read" );
-    ASSETCONVERTER::CAssetGasSimulation::TGasSimulationVector gasSimulations;
-    GUCEF::vector< Int32 > gasNodes;
-    if ( !ASSETCONVERTER::CConversionSidecar::ReadGasSimulations( sidecar, gasSimulations, gasNodes ) )
-        m_report.AddWarning( SourceName, stem, "a gas simulation of the sidecar cannot be read" );
-    // a system that draws nothing but plays sounds for its particles is simulated: a template with a material that draws nothing
-    GUCEF::vector< bool > soundOnly( particleSystems.size(), false );
-    {
-        ASSETCONVERTER::CAssetSoundEmitter::TSoundEmitterVector emitters;
-        if ( ASSETCONVERTER::CConversionSidecar::ReadSoundEmitters( sidecar, emitters ) )
-            for ( size_t e=0; e<emitters.size(); ++e )
-            {
-                const Int32 system = emitters[ e ].particleSystem;
-                if ( system < 0 || (size_t) system >= particleSystems.size() || ASSETCONVERTER::SOUNDEMITTERTRIGGER_START == emitters[ e ].trigger ||
-                     ASSETCONVERTER::PARTICLERENDER_NONE != particleSystems[ (size_t) system ].renderer.mode )
-                    continue;
-                soundOnly[ (size_t) system ] = true;
-                particleSystems[ (size_t) system ].renderer.mode = ASSETCONVERTER::PARTICLERENDER_BILLBOARD;
-            }
-    }
     CORE::CString::StringVector particleTemplates;
     CORE::CString::StringVector particleMaterials;
-    for ( size_t p=0; p<particleSystems.size(); ++p )
-    {
-        const CORE::CString name = particleSystems[ p ].name.IsNULLOrEmpty() ? "particles" + CORE::UInt32ToString( (UInt32) p ) : particleSystems[ p ].name;
-        particleTemplates.push_back( m_names.MakeMaterialName( name + ".particles", "particles" + CORE::UInt32ToString( (UInt32) p ), "particles:" + CORE::UInt32ToString( (UInt32) p ) ) );
-        particleMaterials.push_back( m_names.MakeMaterialName( name + ".particles/material", "particles" + CORE::UInt32ToString( (UInt32) p ) + "/material", "particlematerial:" + CORE::UInt32ToString( (UInt32) p ) ) );
-    }
+    GUCEF::vector< bool > soundOnly;
+    ASSETCONVERTER::CAssetGasSimulation::TGasSimulationVector gasSimulations;
+    GUCEF::vector< Int32 > gasNodes;
+    OGRECOMMON::CAssetEffectBuilder::ReadEffectSources( sidecar, m_names, stem, SourceName, m_report, particleSystems, particleTemplates, particleMaterials, soundOnly, gasSimulations, gasNodes );
 
     // the meshes of the mesh particle systems: each entry cooked, and a material per submesh of it that draws the submesh per particle
-    GUCEF::vector< CParticleScriptWriter::TMeshOutputVector > particleMeshOutputs( particleSystems.size() );
+    GUCEF::vector< OGRECOMMON::CParticleScriptWriter::TMeshOutputVector > particleMeshOutputs( particleSystems.size() );
     struct SMeshParticleVariant
     {
         CORE::CString name;
         Int32 material;
         UInt32 texCoord;
-        bool vertexColours;
+        bool vertexTint;
         bool mirrored;
         UInt32 system;
     };
@@ -1136,7 +722,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 continue;
             }
             ASSETCONVERTER::CAssetMesh merged;
-            CMeshCooker::MergeSubMeshesByMaterial( scene.meshes[ (size_t) entry.mesh ], merged );
+            ASSETCONVERTER::CMeshPreparation::MergeSubMeshesByMaterial( scene.meshes[ (size_t) entry.mesh ], merged );
             // the instance record takes five (six with the blend) texture coordinate sets after the first free one: a mesh that
             // leaves no room cannot be drawn per particle in one pass
             UInt32 texCoord = 1;
@@ -1150,7 +736,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 m_ok = false;
                 continue;
             }
-            const CORE::CString meshName = CookMesh( (UInt32) entry.mesh, -1, TUInt32Vector(), GUCEF::vector< Float32 >(), GUCEF::vector< Float32 >(), 0 );
+            const CORE::CString meshName = CookMesh( (UInt32) entry.mesh, -1, TUInt32Vector(), OGRECOMMON::CLodTable::TLevelVector(), 0 );
             if ( meshName.IsNULLOrEmpty() )
                 continue;
             const bool mirrored = entry.scale[ 0 ] * entry.scale[ 1 ] * entry.scale[ 2 ] < 0.0f;
@@ -1169,7 +755,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 if ( system.renderer.material >= 0 && (size_t) system.renderer.material < scene.materials.size() )
                     variant.material = system.renderer.material;
                 variant.texCoord = texCoord;
-                variant.vertexColours = !merged.subMeshes[ s ].colours.empty();
+                variant.vertexTint = merged.subMeshes[ s ].HasBaseColourTint();
                 variant.mirrored = mirrored;
                 variant.system = (UInt32) p;
                 const CORE::CString id = CORE::UInt32ToString( (UInt32) p ) + "." + CORE::UInt32ToString( (UInt32) e ) + "." + CORE::UInt32ToString( (UInt32) s );
@@ -1185,8 +771,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         m_materialScript = m_names.MakeFileName( stem, "material", "asset" );
         CMaterialScriptWriter script( scene, m_textures, m_settings.profile, m_report );
         // the graphs of the materials: .gupmatgraph and .gupmpc files in the codec of the cook setting
-        CMaterialGraphCook graphs( scene, m_names, m_textures, m_report );
-        graphs.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+        const CMaterialGraphChecker graphChecker;
+        OGRECOMMON::CMaterialGraphCook graphs( scene, m_names, m_textures, m_report, SourceName, graphChecker );
+        graphs.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
         graphs.SetFileSink( &CAssetCook::WriteFoliageFile, this );
         if ( scene.parameterCollections.empty() )
         {
@@ -1210,33 +797,21 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             fallback.name = "Default";
             script.AddMaterial( m_defaultMaterialName, fallback );
         }
-        for ( size_t v=0; v<hiddenVariants.size(); ++v )
+        for ( size_t v=0; v<variants.size(); ++v )
         {
-            const Int32 material = hiddenVariants[ v ].first;
-            const UInt32 hiddenBy = hiddenVariants[ v ].second;
-            const CORE::CString baseName = material >= 0 ? m_materialNames[ (size_t) material ] : m_defaultMaterialName;
-            const CORE::CString variantName = CMeshCooker::GetHiddenFaceMaterialName( baseName, scene, hiddenBy );
-            if ( 0 != ( hiddenBy & activeSets ) )
+            const CMaterialVariant& variant = variants[ v ];
+            if ( 0 != ( variant.GetHiddenBy() & activeSets ) )
             {
-                script.AddHiddenMaterial( variantName, "the triangles of " + baseName + " that the outfit " + ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( hiddenFaceSets, hiddenBy & activeSets, " and " ) +
-                                          " hides: not drawn while it is worn (give the submeshes the material " + baseName + " to show them)" );
+                script.AddHiddenMaterial( variant.GetName(), "the triangles of " + variant.GetShownName() + " that the outfit " + ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( hiddenFaceSets, variant.GetHiddenBy() & activeSets, " and " ) +
+                                          " hides: not drawn while it is worn (give the submeshes the material " + variant.GetShownName() + " to show them)" );
+                continue;
             }
-            else
-            {
-                ASSETCONVERTER::CAssetMaterial shown;
-                if ( material >= 0 )
-                    shown = scene.materials[ (size_t) material ];
-                script.AddMaterial( variantName, shown );
-            }
-        }
-        for ( size_t v=0; v<skinnedVariants.size(); ++v )
-        {
             ASSETCONVERTER::CAssetMaterial source;
-            if ( skinnedVariants[ v ].material >= 0 )
-                source = scene.materials[ (size_t) skinnedVariants[ v ].material ];
+            if ( variant.GetMaterial() >= 0 )
+                source = scene.materials[ (size_t) variant.GetMaterial() ];
             else
                 source.name = "Default";
-            script.AddSkinnedMaterial( skinnedVariants[ v ].name, source, CMeshCooker::GetSkinningScript( skinnedVariants[ v ].plan ) );
+            script.AddSkinnedMaterial( variant.GetName(), source, variant.GetSkinning(), variant.HasVertexTint() );
         }
         for ( size_t p=0; p<particleSystems.size(); ++p )
         {
@@ -1248,7 +823,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         }
         for ( size_t v=0; v<meshParticleVariants.size(); ++v )
             script.AddMeshParticleMaterial( meshParticleVariants[ v ].name, meshParticleVariants[ v ].material, particleSystems[ meshParticleVariants[ v ].system ],
-                                            meshParticleVariants[ v ].texCoord, meshParticleVariants[ v ].vertexColours, meshParticleVariants[ v ].mirrored );
+                                            meshParticleVariants[ v ].texCoord, meshParticleVariants[ v ].vertexTint, meshParticleVariants[ v ].mirrored );
         CORE::CString::StringVector textureNames;
         for ( size_t r=0; r<script.GetReferences().size(); ++r )
         {
@@ -1268,6 +843,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     for ( size_t s=0; s<scene.skins.size(); ++s )
     {
         CSkeletonCooker* cooker = GUCEF_NEW CSkeletonCooker( scene, m_report );
+        cooker->SetKeyTolerance( m_settings.profile.animationTolerance );
         const CORE::CString skinName = scene.skins[ s ].name.IsNULLOrEmpty() ? stem : scene.skins[ s ].name;
         const CORE::CString name = m_names.MakeFileName( skinName, "skeleton", "skeleton" );
         if ( cooker->Build( (UInt32) s, name ) && cooker->Save( ToVfsPath( name ) ) )
@@ -1291,18 +867,15 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     for ( size_t n=0; n<scene.nodes.size(); ++n )
     {
         const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-        if ( secondaryLevels.find( (UInt32) n ) != secondaryLevels.end() )
+        if ( m_lodPlan.IsSecondaryNode( (UInt32) n ) )
         {
             dotScene.Exclude( (UInt32) n );
             continue;
         }
         if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() )
             continue;
-        bool skinnedMesh = false;
-        for ( size_t s=0; s<scene.meshes[ node.mesh ].subMeshes.size(); ++s )
-            skinnedMesh = skinnedMesh || scene.meshes[ node.mesh ].subMeshes[ s ].IsSkinned();
-        const Int32 skin = ( skinnedMesh && node.skin >= 0 && (size_t) node.skin < scene.skins.size() ) ? node.skin : -1;
-        const CORE::CString meshName = CookMesh( (UInt32) node.mesh, skin, levelNodes[ (UInt32) n ], levelHeights[ (UInt32) n ], levelHysteresis[ (UInt32) n ], droppedLevels[ (UInt32) n ] );
+        const Int32 skin = GetSkinOf( (UInt32) n );
+        const CORE::CString meshName = CookMesh( (UInt32) node.mesh, skin, m_lodPlan.GetLevelNodes( (UInt32) n ), m_lodPlan.GetLevels( (UInt32) n ), m_lodPlan.GetDroppedLevels( (UInt32) n ) );
         if ( !meshName.IsNULLOrEmpty() )
         {
             dotScene.SetEntity( (UInt32) n, meshName, skin >= 0 );
@@ -1323,15 +896,16 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     CORE::CString visualEffectId;
     CORE::CString visualEffectFile;
     Float32 visualEffectDuration = 0.0f;
-    CORE::CString::StringVector systemLayers( particleSystems.size() );     // the layer of the visual effect of each system
+    OGRECOMMON::CAssetEffectBuilder effect( scene, m_report, SourceName, &NodeRotationDegrees, (UInt32) particleSystems.size() );
     if ( !particleSystems.empty() || !gasSimulations.empty() )
     {
-        CParticleScriptWriter particles( scene, m_report );
+        OGRECOMMON::CParticleScriptWriter particles( scene, m_report, SourceName );
+        particles.SetParticleScale( m_settings.profile.particleScale );
         GUCEF::vector< bool > written( particleSystems.size(), false );
         bool lightsOrDecals = false;
         for ( size_t p=0; p<particleSystems.size(); ++p )
         {
-            if ( DrawsParticles( particleSystems[ p ] ) )
+            if ( OGRECOMMON::CAssetEffectBuilder::DrawsParticles( particleSystems[ p ] ) )
                 written[ p ] = particles.AddSystem( particleTemplates[ p ], particleMaterials[ p ], particleSystems[ p ], &particleMeshOutputs[ p ] );
             else
                 written[ p ] = lightsOrDecals = true;
@@ -1352,9 +926,6 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 AddFile( particleName, references );
         }
         // the effect of the asset: a particle layer per attached system that plays on its own
-        SFX::CEffectDefinition effect;
-        bool loops = false;
-        Float32 length = 0.0f;
         for ( size_t n=0; n<scene.nodes.size(); ++n )
         {
             const Int32 system = scene.nodes[ n ].particleSystem;
@@ -1366,61 +937,30 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 continue;
             }
             const ASSETCONVERTER::CAssetParticleSystem& source = particleSystems[ system ];
-            const bool drawsParticles = DrawsParticles( source );
-            if ( drawsParticles )
-                dotScene.SetParticleSystem( (UInt32) n, particleTemplates[ system ], PlaySeconds( source, source.prewarm ),
-                                            PlaySeconds( source, source.startDelay.GetAverage() ), source.playOnAwake );
-            if ( !source.playOnAwake )
-            {
-                m_report.AddSkipped( SourceName, source.name, "the system does not play on awake (a script starts it): it is no layer of the effect" );
-                continue;
-            }
-            SFX::SEffectLayer layer = drawsParticles ? MakeParticleLayer( scene, (UInt32) n, source, particleTemplates[ system ], m_report ) :
-                                                                    MakeLightOrDecalLayer( scene, (UInt32) n, source, particleMaterials[ system ], m_report );
-            // the meshes that the gucef_mesh renderer draws: loaded with the effect, so that they are there when it plays
-            if ( drawsParticles )
-                for ( size_t e=0; e<particleMeshOutputs[ system ].size(); ++e )
-                {
-                    const CORE::CString& meshFile = particleMeshOutputs[ system ][ e ].file;
-                    if ( meshFile.IsNULLOrEmpty() || std::find( layer.meshes.begin(), layer.meshes.end(), meshFile ) != layer.meshes.end() )
-                        continue;
-                    layer.meshes.push_back( meshFile );
-                }
-            const CORE::CString baseName = source.name.IsNULLOrEmpty() ? CORE::CString( drawsParticles ? "particles" : ( SFX::EFFECTLAYERKIND_LIGHT == layer.kind ? "light" : "decal" ) ) : source.name;
-            layer.name = baseName;
-            for ( UInt32 suffix=2; GUCEF_NULL != effect.FindLayer( layer.name ); ++suffix )
-                layer.name = baseName + "_" + CORE::UInt32ToString( suffix );
-            systemLayers[ system ] = layer.name;
-            loops = loops || source.looping;
-            if ( layer.startTime + layer.duration > length )
-                length = layer.startTime + layer.duration;
-            effect.layers.push_back( layer );
+            if ( OGRECOMMON::CAssetEffectBuilder::DrawsParticles( source ) )
+                dotScene.SetParticleSystem( (UInt32) n, particleTemplates[ system ], OGRECOMMON::CAssetEffectBuilder::PlaySeconds( source, source.prewarm ),
+                                            OGRECOMMON::CAssetEffectBuilder::PlaySeconds( source, source.startDelay.GetAverage() ), source.playOnAwake );
+            CORE::CString::StringVector meshes;
+            for ( size_t e=0; e<particleMeshOutputs[ system ].size(); ++e )
+                meshes.push_back( particleMeshOutputs[ system ][ e ].file );
+            effect.AddParticleSystem( (UInt32) n, (UInt32) system, source, particleTemplates[ system ], particleMaterials[ system ], meshes );
         }
         // the gas of the nodes: a gas layer each, after the layers of the particle systems it takes its sources from
-        bool hasGas = false;
         // (the sidecar names the node of each gas simulation: the glTF scene does not carry the index)
         for ( size_t g=0; g<gasSimulations.size() && g<gasNodes.size(); ++g )
         {
             const Int32 node = gasNodes[ g ];
             if ( node < 0 || (size_t) node >= scene.nodes.size() )
                 continue;
-            SFX::SEffectLayer layer = MakeGasLayer( scene, (UInt32) node, gasSimulations[ g ], systemLayers, m_report );
-            const CORE::CString baseName = gasSimulations[ g ].name.IsNULLOrEmpty() ? CORE::CString( "gas" ) : gasSimulations[ g ].name;
-            layer.name = baseName;
-            for ( UInt32 suffix=2; GUCEF_NULL != effect.FindLayer( layer.name ); ++suffix )
-                layer.name = baseName + "_" + CORE::UInt32ToString( suffix );
-            effect.layers.push_back( layer );
-            hasGas = true;
+            effect.AddGasSimulation( (UInt32) node, gasSimulations[ g ] );
         }
-        if ( ( particleCount > 0 || lightsOrDecals || hasGas ) && !effect.layers.empty() )
+        if ( ( particleCount > 0 || lightsOrDecals || effect.HasGas() ) && effect.HasLayers() )
         {
-            effect.id = m_names.MakeMaterialName( "effect", "effect", "effect" );
-            effect.duration = loops ? 0.0f : length;
-            effect.looping = false;
+            const CORE::CString effectId = m_names.MakeMaterialName( "effect", "effect", "effect" );
             CORE::CString problem;
             CORE::CDataNode document;
             const CORE::CString effectName = m_names.MakeFileName( stem, "gupvfx", "asset.effect" );
-            if ( !effect.Validate( problem ) || !effect.Serialize( document, CORE::CDataNodeSerializableSettings() ) )
+            if ( !effect.Serialize( effectId, document, problem ) )
             {
                 m_report.AddError( SourceName, effectName, "the effect cannot be made: " + problem );
                 m_ok = false;
@@ -1434,9 +974,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 if ( lightsOrDecals && !m_materialScript.IsNULLOrEmpty() )
                     references.push_back( m_materialScript );
                 AddFile( effectName, references );
-                visualEffectId = effect.id;
+                visualEffectId = effectId;
                 visualEffectFile = effectName;
-                visualEffectDuration = effect.duration;
+                visualEffectDuration = effect.GetDuration();
             }
             else
             {
@@ -1452,34 +992,52 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     if ( !ASSETCONVERTER::CConversionSidecar::ReadAudioEffects( sidecar, audioEffects ) ||
          !ASSETCONVERTER::CConversionSidecar::ReadSoundEmitters( sidecar, soundEmitters ) )
         m_report.AddWarning( SourceName, stem, "an audio effect or sound emitter of the sidecar cannot be read" );
-    TCookedAudioEffectVector cookedAudio;
+    OGRECOMMON::TCookedAudioEffectVector cookedAudio;
     if ( !audioEffects.empty() )
     {
-        CAudioCook audio( m_settings, m_profileDir, m_names, m_report );
+        OGRECOMMON::CAudioCook audio( m_settings, SourceName, m_profileDir, m_names, m_report );
         if ( !audio.CookEffects( audioEffects, cookedAudio ) )
             m_ok = false;
         if ( !soundEmitters.empty() )
         {
             CORE::CString specialEffectFile;
             audio.CookSpecialEffect( stem, soundEmitters, cookedAudio, visualEffectId, visualEffectFile, visualEffectDuration,
-                                    visualEffectId.IsNULLOrEmpty() ? CORE::CString::StringVector() : systemLayers, specialEffectFile );
+                                    visualEffectId.IsNULLOrEmpty() ? CORE::CString::StringVector() : effect.GetSystemLayers(), specialEffectFile );
         }
     }
 
     // the foliage: the placement rules and the instance batches, whose nodes name their batch in the scene
-    CFoliageCook foliage( scene, m_names, m_settings.resourcePath, m_report );
+    OGRECOMMON::CFoliageCook foliage( scene, m_names, m_settings.resourcePath, m_report, SourceName );
     foliage.SetSidecar( sidecar );
-    foliage.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+    foliage.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
     CInstanceExpansionCook expansion( scene, m_names, m_settings.resourcePath, m_report );
     expansion.SetSettings( m_settings.settings );
     expansion.SetSidecar( sidecar );
     foliage.SetBatchFileWanted( expansion.IsBatchFileWanted() );
+    if ( expansion.IsBatchFileWanted() && !scene.instanceBatches.empty() )
+    {
+        // the meshes of this scene that batches show: cooked now when no node shows them
+        // (the mesh of a batch is part of its sidecar data: the transforms of the glTF file carry no mesh)
+        OGRECOMMON::CIScenePropertySink::TNameMap meshFiles;
+        ASSETCONVERTER::CAssetInstanceBatch::TInstanceBatchVector batchMetadata;
+        ASSETCONVERTER::CConversionSidecar::ReadInstanceBatches( sidecar, batchMetadata );
+        for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
+        {
+            const Int32 mesh = b < batchMetadata.size() ? batchMetadata[ b ].mesh : scene.instanceBatches[ b ].mesh;
+            if ( mesh < 0 || (size_t) mesh >= scene.meshes.size() )
+                continue;
+            const CORE::CString meshName = CookMesh( (UInt32) mesh, -1, TUInt32Vector(), OGRECOMMON::CLodTable::TLevelVector(), 0 );
+            if ( !meshName.IsNULLOrEmpty() )
+                meshFiles[ (UInt32) mesh ] = meshName;
+        }
+        foliage.SetMeshFiles( meshFiles );
+    }
     if ( !foliage.Cook( m_materialNames, dotScene, &CAssetCook::WriteFoliageFile, this ) )
         m_ok = false;
 
     // the data objects: one file each, by the cook step of their kind or as the generic container
     {
-        CDataObjectCook dataObjects( scene, m_names, m_settings, m_asset.assetPath, m_report );
+        OGRECOMMON::CDataObjectCook dataObjects( scene, m_names, m_settings, m_asset.assetPath, m_report, GetDataObjectCookStepRegistry(), SourceName );
         dataObjects.SetSidecar( sidecar );
         if ( !dataObjects.Cook( &CAssetCook::WriteDataObjectFile, this ) )
             m_ok = false;
@@ -1502,9 +1060,10 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             CTerrainCooker terrainCook( m_names, m_textures, m_settings.resourcePath, m_report );
             terrainCook.SetMaxLayers( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( CTerrainCooker::DefaultMaxLayers ) );
             terrainCook.SetTextureArraySize( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainTextureArraySize" ).AsUInt32( 0 ) );
+            terrainCook.SetWriteSlices( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainLayerSlices" ).AsBool( true ) );
             terrainCook.SetCompositeTexelsPerQuad( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainCompositeTexelsPerQuad" ).AsUInt32( 2 ) );
             terrainCook.SetFormatVersion( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainFormatVersion" ).AsUInt32( 2 ) );
-            terrainCook.SetGraphCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            terrainCook.SetGraphCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
             if ( scene.parameterCollections.empty() )
             {
                 GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > collections;
@@ -1547,26 +1106,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
 
     // the scene of the asset and of its prefabs
     GUCEF::vector< ASSETCONVERTER::CAssetPrefab > prefabs;
-    ReadPrefabs( sidecar, prefabs );
-    const ASSETCONVERTER::CAssetPrefab* wholeAsset = GUCEF_NULL;
-    if ( 1 == prefabs.size() && 1 == scene.rootNodes.size() && prefabs[ 0 ].rootNode == scene.rootNodes[ 0 ] )
-        wholeAsset = &prefabs[ 0 ];
-    else
-    {
-        // a level with templates (embedded meshes, baked spline meshes): the asset is the one root that is no template root
-        Int32 assetRoot = -1;
-        UInt32 assetRoots = 0;
-        for ( size_t r=0; r<scene.rootNodes.size(); ++r )
-            if ( !scene.nodes[ scene.rootNodes[ r ] ].extras.IsAttribute( "gucefTemplates" ) )
-            {
-                assetRoot = (Int32) scene.rootNodes[ r ];
-                ++assetRoots;
-            }
-        if ( 1 == assetRoots && (size_t) assetRoots != scene.rootNodes.size() )
-            for ( size_t p=0; p<prefabs.size() && GUCEF_NULL == wholeAsset; ++p )
-                if ( (Int32) prefabs[ p ].rootNode == assetRoot )
-                    wholeAsset = &prefabs[ p ];
-    }
+    OGRECOMMON::CPrefabReader::Read( sidecar, scene, SourceName, m_report, prefabs );
+    const ASSETCONVERTER::CAssetPrefab* wholeAsset = OGRECOMMON::CPrefabReader::FindWholeAsset( scene, prefabs );
 
     // the level: the lights as the sidecar keeps them, the environment, the meshes of other assets, and the templates left out
     CORE::CString::StringVector skyFiles;
@@ -1583,7 +1124,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         if ( decals.empty() && !ASSETCONVERTER::CConversionSidecar::ReadDecals( sidecar, decals ) )
             m_report.AddWarning( SourceName, stem, "a decal of the sidecar cannot be read" );
         dotScene.SetDecals( decals );
-        CWindSourceCook::Apply( scene, dotScene, m_report );
+        OGRECOMMON::CWindSourceCook::Apply( scene, dotScene, m_report, SourceName );
 
         ASSETCONVERTER::CAssetEnvironment environment;
         GUCEF::vector< ASSETCONVERTER::CAssetCamera > sidecarCameras;
@@ -1611,7 +1152,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 if ( m_textures.Cook( sky, skyName, m_report ) )
                 {
                     if ( sky.IsCube() )
-                        CTextureCooker::GetCubeFaceNames( skyName, skyFiles );
+                        ASSETCONVERTER::CTextureCooker::GetCubeFaceNames( skyName, skyFiles );
                     else
                         skyFiles.push_back( skyName );
                     for ( size_t f=0; f<skyFiles.size(); ++f )
@@ -1645,9 +1186,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         const bool hasLightProfiles = !scene.lightProfiles.empty() || GUCEF_NULL != sidecar.FindChild( "lightProfiles" );
         if ( hasLightProfiles )
         {
-            CLightProfileCook profiles( scene, m_names, m_report );
+            OGRECOMMON::CLightProfileCook profiles( scene, m_names, m_report, SourceName );
             profiles.SetSidecar( sidecar );
-            profiles.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            profiles.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
             if ( !profiles.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
                 m_ok = false;
         }
@@ -1658,9 +1199,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         const bool hasRigLogic = !scene.rigLogics.empty();
         if ( hasRigLogic )
         {
-            CRigLogicCook rigLogic( scene, m_names, m_report );
+            OGRECOMMON::CRigLogicCook rigLogic( scene, m_names, m_report, SourceName );
             rigLogic.SetSidecar( sidecar );
-            rigLogic.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            rigLogic.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
             if ( !rigLogic.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
                 m_ok = false;
         }
@@ -1671,9 +1212,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         const bool hasCloth = !scene.cloths.empty();
         if ( hasCloth )
         {
-            CClothCook cloth( scene, m_names, m_report );
+            OGRECOMMON::CClothCook cloth( scene, m_names, m_report, SourceName );
             cloth.SetSidecar( sidecar );
-            cloth.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            cloth.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
             if ( !cloth.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
                 m_ok = false;
         }
@@ -1684,9 +1225,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         const bool hasHair = !scene.grooms.empty();
         if ( hasHair )
         {
-            CHairCook hair( scene, m_names, m_report );
+            OGRECOMMON::CHairCook hair( scene, m_names, m_report, SourceName );
             hair.SetSidecar( sidecar );
-            hair.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            hair.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
             if ( !hair.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
                 m_ok = false;
         }
@@ -1718,7 +1259,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 {
                     const Int32 mesh = batchMetadata[ b ].mesh;
                     if ( mesh >= 0 && (size_t) mesh < scene.meshes.size() && sceneMeshNames[ mesh ].IsNULLOrEmpty() )
-                        sceneMeshNames[ mesh ] = CookMesh( (UInt32) mesh, -1, TUInt32Vector(), GUCEF::vector< Float32 >(), GUCEF::vector< Float32 >(), 0 );
+                        sceneMeshNames[ mesh ] = CookMesh( (UInt32) mesh, -1, TUInt32Vector(), OGRECOMMON::CLodTable::TLevelVector(), 0 );
                 }
                 expansion.SetSceneMeshNames( sceneMeshNames );
                 expansion.SetNotMeshAssets( notMeshAssets );
@@ -1730,9 +1271,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
 
             if ( hasSequences )
             {
-                CSequenceCook sequences( scene, m_names, m_settings.resourcePath, m_report );
+                OGRECOMMON::CSequenceCook sequences( scene, m_names, m_settings.resourcePath, m_report, SourceName );
                 sequences.SetSidecar( sidecar );
-                sequences.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+                sequences.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
                 sequences.SetNodeNames( nodeNames );
                 CORE::CString::StringVector effectFiles;
                 for ( size_t e=0; e<cookedAudio.size(); ++e )
@@ -1745,9 +1286,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
 
             if ( hasLook )
             {
-                CSceneLookCook look( scene, m_names, m_textures, m_report );
+                OGRECOMMON::CSceneLookCook look( scene, m_names, m_textures, m_report, SourceName );
                 look.SetSidecar( sidecar );
-                look.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+                look.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
                 look.SetEnvironment( lookEnvironment );
                 look.SetNodeNames( nodeNames );
                 look.SetSkyTextureRegistered( skyTextureRegistered );
@@ -1766,9 +1307,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
 
             if ( hasBakedLighting )
             {
-                CBakedLightingCook bakedLighting( scene, m_names, m_textures, m_report );
+                OGRECOMMON::CBakedLightingCook bakedLighting( scene, m_names, m_textures, m_report, SourceName );
                 bakedLighting.SetSidecar( sidecar );
-                bakedLighting.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+                bakedLighting.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
                 bakedLighting.SetNodeNames( nodeNames );
                 bakedLighting.SetIntermediateFiles( m_asset.files );
                 if ( !bakedLighting.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, &CAssetCook::ReportFile, this ) )
@@ -1777,6 +1318,15 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             }
         }
     }
+
+    // the objects that stand still and repeat a mesh, as instance batches. Hardware of the basic tier draws no instances, a scene for
+    // stock loaders has none, the impostor of a mesh is no level of an instance, and what sequences and baked lighting name keeps its entity
+    CStaticInstanceCollector staticInstances( scene, m_names, m_report );
+    const bool drawsInstances = ASSETCONVERTER::MATERIALTIER_BASIC != m_settings.profile.materialTier && expansion.IsBatchFileWanted() &&
+                                !( GUCEF_NULL != m_impostor && m_impostor->GetSettings().enabled ) && sequenceFiles.empty() && bakedLightingFile.IsNULLOrEmpty();
+    staticInstances.SetMinimumCount( drawsInstances ? m_settings.settings.GetAttributeValueOrChildValueByName( CStaticInstanceCollector::MinimumCountSetting ).AsUInt32( CStaticInstanceCollector::DefaultMinimumCount ) : 0 );
+    if ( !staticInstances.Collect( wholeAsset, dotScene, &CAssetCook::WriteFoliageFile, this ) )
+        m_ok = false;
 
     const CORE::CString sceneName = m_names.MakeFileName( stem, "scene", "asset" );
     const CORE::CString sceneText = dotScene.Write( scene.rootNodes, wholeAsset, -1 );
@@ -1793,6 +1343,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             sceneReferences.push_back( lookFile );
         if ( !bakedLightingFile.IsNULLOrEmpty() )
             sceneReferences.push_back( bakedLightingFile );
+        if ( !staticInstances.GetFile().IsNULLOrEmpty() )
+            sceneReferences.push_back( staticInstances.GetFile() );
         AddFile( sceneName, sceneReferences );
     }
     for ( size_t p=0; p<prefabs.size(); ++p )
@@ -1801,14 +1353,14 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             continue;
         TUInt32Vector roots;
         roots.push_back( prefabs[ p ].rootNode );
-        const CORE::CString prefabName = m_names.MakeFileName( COutputNames::PrefabSceneStem( prefabs[ p ].name ), "scene", "prefab" + CORE::UInt32ToString( (UInt32) p ) );
+        const CORE::CString prefabName = m_names.MakeFileName( OGRECOMMON::COutputNames::PrefabSceneStem( prefabs[ p ].name ), "scene", "prefab" + CORE::UInt32ToString( (UInt32) p ) );
         const CORE::CString text = dotScene.Write( roots, &prefabs[ p ], (Int32) prefabs[ p ].rootNode );
         if ( WriteText( prefabName, text ) )
             AddFile( prefabName, dotScene.GetReferences() );
     }
 
     // the colliders
-    const UInt32 colliders = CCollisionWriter::CountColliders( scene );
+    const UInt32 colliders = ASSETCONVERTER::CCollisionWriter::CountColliders( scene );
     if ( colliders > 0 )
     {
         if ( m_settings.colliderPolicy.Equals( "none", false ) )
@@ -1821,7 +1373,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             const CORE::CString meshFileName = m_names.MakeFileName( stem + ".collision", "bin", "asset.collision" );
             CORE::CDataNode document;
             CORE::CDynamicBuffer meshData;
-            CCollisionWriter::Build( scene, m_asset.assetPath, sceneName, meshFileName, nodeNames, document, meshData );
+            ASSETCONVERTER::CCollisionWriter::Build( scene, m_asset.assetPath, sceneName, meshFileName, nodeNames, document, meshData );
             CORE::CString::StringVector references;
             references.push_back( sceneName );
             if ( meshData.GetDataSize() > 0 )

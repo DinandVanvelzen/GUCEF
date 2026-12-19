@@ -30,10 +30,25 @@
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CSCENEMATH_H
-#include "assetcookerOGRE_CSceneMath.h"
-#define GUCEF_ASSETCOOKER_OGRE_CSCENEMATH_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CSCENEMATH_H ? */
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#ifndef GUCEF_MATH_TRANSFORMS_H
+#include "gucefMATH_transforms.h"
+#define GUCEF_MATH_TRANSFORMS_H
+#endif /* GUCEF_MATH_TRANSFORMS_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CISCENEPROPERTYSINK_H
+#include "assetcookerOGRECOMMON_CIScenePropertySink.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CISCENEPROPERTYSINK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CISCENEPROPERTYSINK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#include "assetcookerOGRE_macros.h"
+#define GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -90,12 +105,11 @@ namespace OGRE {
  *  - Text that SetNodeChildXml() gives for a node is written after its children, inside its <node>; the properties that
  *    SetSceneProperty() gives are <userData> properties of the scene element of the scene file.
  */
-class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
+class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter : public OGRECOMMON::CIScenePropertySink
 {
     public:
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
-    typedef GUCEF::map< UInt32, CORE::CString > TNameMap;
 
     CDotSceneWriter( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
 
@@ -106,7 +120,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
     void SetEntityProperty( UInt32 node, const CORE::CString& name, const CORE::CString& value );
 
     /** A property of a node (a <userData> property of the node element, after the extras of the node); 'type' is the DotScene property type ("str", "int", "float", "bool") */
-    void SetNodeProperty( UInt32 node, const CORE::CString& type, const CORE::CString& name, const CORE::CString& value );
+    virtual void SetNodeProperty( UInt32 node, const CORE::CString& type, const CORE::CString& name, const CORE::CString& value ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The particle system template of a node, with the values the template cannot hold */
     void SetParticleSystem( UInt32 node, const CORE::CString& templateName, Float32 prewarm, Float32 startDelay, bool playOnAwake );
@@ -116,6 +130,21 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
 
     /** A node to leave out of the scene of the asset (Write() with a 'spaceRoot' of -1), with its subtree; the files of prefabs keep it */
     void ExcludeFromScene( UInt32 node );
+
+    /** Whether the node, with its subtree, is not in the scene of the asset: Exclude() or ExcludeFromScene() */
+    bool IsLeftOutOfScene( UInt32 node ) const;
+
+    /**
+     *  The mesh that the entity of a node shows, when the entity is nothing but a mesh at the node: not skinned, without properties of
+     *  its own, and with no property set on its node (SetNodeProperty()). False otherwise and for a node without an entity
+     */
+    bool GetPlainEntity( UInt32 node, CORE::CString& mesh ) const;
+
+    /** The scene of the asset gets no entity for the node: an instance batch draws it. The files of prefabs keep it */
+    void SetDrawnInBatch( UInt32 node );
+
+    /** Adds a node below 'parent' that names a batch of an instance batch file, to be drawn as entities where it cannot be drawn as instances. For the scene of the asset only */
+    void AddBatchNode( UInt32 parent, const CORE::CString& name, const CORE::CString& file, UInt32 batch );
 
     /**
      *  The environment of the scene of the asset, written as <environment> and scene user data; 'skyTextureName' is the
@@ -137,7 +166,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
      *  <light> elements of the nodes that use the light get the <userData> property "lightProfile", and the name is a reference
      *  of the file written.
      */
-    void SetLightProfile( UInt32 light, const CORE::CString& resourceName );
+    virtual void SetLightProfile( UInt32 light, const CORE::CString& resourceName ) GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  Nodes that are instances of another asset (a 'prefabInstance' that is no prefab of this asset and no node mesh) get an
@@ -156,7 +185,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
      *  A property of the scene element (a <userData> property, after those of the environment); 'type' is the DotScene property type.
      *  Written by Write() for the scene of the asset only (a 'spaceRoot' of -1), not for prefab files.
      */
-    void SetSceneProperty( const CORE::CString& type, const CORE::CString& name, const CORE::CString& value );
+    virtual void SetSceneProperty( const CORE::CString& type, const CORE::CString& name, const CORE::CString& value ) GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  DotScene text that becomes part of a node: written after its children, before its closing tag. 'xml' holds whole lines
@@ -166,7 +195,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
     void SetNodeChildXml( UInt32 node, const CORE::CString& xml );
 
     /** The animations of a clip (an index in the animations of the scene) are written as "<prefix>/<clip>/<node>" */
-    void SetAnimationPrefix( UInt32 clip, const CORE::CString& prefix );
+    virtual void SetAnimationPrefix( UInt32 clip, const CORE::CString& prefix ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The name of the animation of a clip of the scene on a node, with the prefix that SetAnimationPrefix() gave it */
+    virtual CORE::CString GetAnimationName( UInt32 clip, const CORE::CString& nodeName ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The name of the animation of a clip on a node: "<clip>/<node name>", with "<prefix>/" in front when 'prefix' is not empty; a clip without a name is "clip<index>" */
     static CORE::CString MakeAnimationName( const CORE::CString& prefix, const ASSETCONVERTER::CAssetAnimation& clip, UInt32 clipIndex, const CORE::CString& nodeName );
@@ -195,7 +227,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
 
     void WriteNode( UInt32 node, UInt32 depth );
 
-    void WriteTransform( const CSceneMath::STrs& trs, UInt32 depth, bool always );
+    void WriteTransform( const MATH::TFloat32Transform3D& transform, UInt32 depth, bool always );
 
     void WriteLight( UInt32 node, UInt32 depth );
 
@@ -257,6 +289,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
     bool m_isPreview;
     GUCEF::set< UInt32 > m_excluded;
     GUCEF::set< UInt32 > m_sceneExcluded;
+    GUCEF::set< UInt32 > m_drawnInBatch;                                    /**< see SetDrawnInBatch() */
+    GUCEF::map< UInt32, CORE::CString::StringVector > m_batchNodes;         /**< the lines of the nodes of AddBatchNode() per parent */
     bool m_hasEnvironment;
     ASSETCONVERTER::CAssetEnvironment m_environment;
     CORE::CString m_skyTextureName;
@@ -269,7 +303,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter
     bool m_writingScene;
     CORE::CString::StringVector m_materialNames;
     const ASSETCONVERTER::CAssetPrefab* m_prefab;
-    CORE::CString m_text;
+    CORE::CDynamicBuffer m_text;        /**< the document so far: it grows by many small pieces */
     CORE::CString::StringVector m_references;
     TNameMap m_names;
     CORE::CString::StringSet m_usedNames;

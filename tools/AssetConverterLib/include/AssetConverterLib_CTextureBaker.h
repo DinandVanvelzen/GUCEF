@@ -65,9 +65,10 @@ class CConversionReport;
  *  operation chain with the operations of gucefIMAGE (CChannelOperations; CPixelMapResampler brings the sources of a
  *  PACK step to the size of the first) and writes the result as PNG into its folder of the intermediate.
  *
- *  - The file is named after the first source and the SHA-256 of the contents of the sources and the steps of the
- *    chain that change texels: the same chain on the same sources is written once, in a run (several assets that
- *    share a texture) and across runs (the file is there already). A source without texel operations that is a PNG
+ *  - The file is named after the SHA-256 of the contents of the sources and the steps of the chain that change texels, and
+ *    not after a source: the same chain on the same pictures has one name, whatever the files are called and
+ *    whichever asset is converted first. It is written once, in a run (several assets that share a texture) and
+ *    across runs (the file is there already). A source without texel operations that is a PNG
  *    or JPEG is copied as it is.
  *  - Sources are read as RGB(A), red first, whatever order the codec gives, so channel numbers and masks of the
  *    operations always count R, G, B, A.
@@ -91,6 +92,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureBaker
     const CORE::CString& GetOutputFolder( void ) const;
 
     bool Bake( CAssetTexture& texture, CConversionReport& report );
+
+    /**
+     *  The picture that Bake() writes, without a file: for a cooker that brings it into another format. 'name' is the name of the
+     *  baked file without its extension, which identifies the contents of the sources and the chain
+     */
+    static bool BakePicture( const CAssetTexture& texture, IMAGE::TPixelMapPtr& picture, CORE::CString& name, CORE::CString& problem );
 
     /** The number of files written, and of bakes answered by a file that was there or by another bake */
     UInt32 GetWrittenCount( void ) const;
@@ -130,6 +137,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureBaker
         CORE::CString problem;
     };
     typedef GUCEF::map< CORE::CString, SBake* > TBakeMap;
+
+    /** The hashes of the contents of the sources as text; false with the reason in 'problem' when one cannot be read */
+    static bool GetSourcesKeyText( const CAssetTexture& texture, CORE::CString& keyText, CORE::CString& problem );
+
+    /** The name of the baked file without its extension */
+    static CORE::CString MakeName( const CORE::CString& key );
+
+    /** Reads the sources and runs the chain */
+    static bool MakePicture( const CAssetTexture& texture, IMAGE::TPixelMapPtr& result, CORE::CString& problem );
 
     bool DoBake( const CAssetTexture& texture, const CORE::CString& path, bool copySource, SBake& bake );
 

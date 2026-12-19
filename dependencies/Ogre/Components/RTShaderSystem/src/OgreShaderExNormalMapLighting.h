@@ -89,6 +89,9 @@ public:
 
     int getNormalMapSamplerIndex() const { return mNormalMapSamplerIndex; }
 
+    /** DV edit: whether the texture holds x and y only (BC5): z is computed from them */
+    bool isTwoChannel() const { return mIsTwoChannel; }
+
     bool setParameter(const String& name, const String& value) override;
 
 // Protected methods
@@ -105,6 +108,10 @@ protected:
     NormalMapSpace mNormalMapSpace;
     // Parallax mapping scale
     float mParallaxHeightScale;
+    /// DV edit: see isTwoChannel()
+    bool mIsTwoChannel;
+    /// DV edit: the texture unit scales, scrolls or rotates its coordinates
+    bool mHasTextureMatrix;
 };
 
 

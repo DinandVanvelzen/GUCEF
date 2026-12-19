@@ -16,7 +16,9 @@
 if (ANDROID32)
   set( PLATFORM_HEADER_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h
@@ -34,6 +36,7 @@ if (ANDROID32)
 
   set( PLATFORM_SOURCE_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp
+    ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp
     src/OgreNextPlugin_GucefParticleFX.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp
@@ -50,7 +53,9 @@ if (ANDROID32)
 elseif (ANDROID64)
   set( PLATFORM_HEADER_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h
@@ -68,6 +73,7 @@ elseif (ANDROID64)
 
   set( PLATFORM_SOURCE_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp
+    ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp
     src/OgreNextPlugin_GucefParticleFX.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp
@@ -84,7 +90,9 @@ elseif (ANDROID64)
 elseif (LINUX32)
   set( PLATFORM_HEADER_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h
@@ -102,6 +110,7 @@ elseif (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp
+    ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp
     src/OgreNextPlugin_GucefParticleFX.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp
@@ -118,7 +127,9 @@ elseif (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h
@@ -136,6 +147,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp
+    ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp
     src/OgreNextPlugin_GucefParticleFX.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp
@@ -152,7 +164,9 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h
@@ -170,6 +184,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp
+    ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp
     src/OgreNextPlugin_GucefParticleFX.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp
@@ -186,7 +201,9 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h
+    ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h
     ../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h
     include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h
@@ -204,6 +221,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp
+    ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp
     src/OgreNextPlugin_GucefParticleFX.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp
     src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp

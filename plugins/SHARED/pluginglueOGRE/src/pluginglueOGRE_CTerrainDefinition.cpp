@@ -176,6 +176,9 @@ CTerrainDefinition::SLayer::SLayer( void )
     , repeatZ( 0.0f )
     , rotation( 0.0f )
     , surface()
+    , albedoSpecularSlice()
+    , normalHeightSlice()
+    , surfaceSlice()
     , blend( CTerrainDefinition::BlendWeight )
     , heightTransition( 0.1f )
     , grass()
@@ -563,7 +566,7 @@ CTerrainDefinition::GetVersion2Features( CORE::CString::StringVector& features )
 {GUCEF_TRACE;
 
     features.clear();
-    UInt32 repeatZ = 0, offsets = 0, rotations = 0, surfaces = 0, blends = 0, graphs = 0, grassLinks = 0;
+    UInt32 repeatZ = 0, offsets = 0, rotations = 0, surfaces = 0, slices = 0, blends = 0, graphs = 0, grassLinks = 0;
     for ( size_t l=0; l<layers.size(); ++l )
     {
         const SLayer& layer = layers[ l ];
@@ -571,6 +574,7 @@ CTerrainDefinition::GetVersion2Features( CORE::CString::StringVector& features )
         offsets += ( 0.0f != layer.offset[ 0 ] || 0.0f != layer.offset[ 1 ] ) ? 1 : 0;
         rotations += 0.0f != layer.rotation ? 1 : 0;
         surfaces += layer.surface.IsNULLOrEmpty() ? 0 : 1;
+        slices += layer.albedoSpecularSlice.IsNULLOrEmpty() && layer.normalHeightSlice.IsNULLOrEmpty() && layer.surfaceSlice.IsNULLOrEmpty() ? 0 : 1;
         blends += ( !layer.blend.IsNULLOrEmpty() && BlendWeight != layer.blend ) ? 1 : 0;
         graphs += layer.materialGraph.IsNULLOrEmpty() ? 0 : 1;
         grassLinks += (UInt32) layer.grass.size();
@@ -589,6 +593,8 @@ CTerrainDefinition::GetVersion2Features( CORE::CString::StringVector& features )
         features.push_back( "the rotation of " + CORE::UInt32ToString( rotations ) + " layer(s)" );
     if ( surfaces > 0 )
         features.push_back( "the surface texture of " + CORE::UInt32ToString( surfaces ) + " layer(s)" );
+    if ( slices > 0 )
+        features.push_back( "the compressed slices of " + CORE::UInt32ToString( slices ) + " layer(s)" );
     if ( blends > 0 )
         features.push_back( "the blend mode of " + CORE::UInt32ToString( blends ) + " layer(s) other than " + CORE::CString( BlendWeight ) );
     if ( graphs > 0 )
@@ -690,6 +696,10 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
              !node->SetAttribute( "heightTransition", layers[ l ].heightTransition )    )
             return false;
         if ( !layers[ l ].surface.IsNULLOrEmpty() && !node->SetAttribute( "surface", layers[ l ].surface ) )
+            return false;
+        if ( ( !layers[ l ].albedoSpecularSlice.IsNULLOrEmpty() && !node->SetAttribute( "albedoSpecularSlice", layers[ l ].albedoSpecularSlice ) ) ||
+             ( !layers[ l ].normalHeightSlice.IsNULLOrEmpty() && !node->SetAttribute( "normalHeightSlice", layers[ l ].normalHeightSlice ) )       ||
+             ( !layers[ l ].surfaceSlice.IsNULLOrEmpty() && !node->SetAttribute( "surfaceSlice", layers[ l ].surfaceSlice ) )                      )
             return false;
         if ( !layers[ l ].materialGraph.IsNULLOrEmpty() && !node->SetAttribute( "materialGraph", layers[ l ].materialGraph ) )
             return false;
@@ -839,6 +849,9 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
             GetPair( *node, "offset", layer.offset );
             layer.rotation = node->GetAttributeValueOrChildValueByName( "rotation" ).AsFloat32( layer.rotation );
             layer.surface = ReadString( *node, "surface" );
+            layer.albedoSpecularSlice = ReadString( *node, "albedoSpecularSlice" );
+            layer.normalHeightSlice = ReadString( *node, "normalHeightSlice" );
+            layer.surfaceSlice = ReadString( *node, "surfaceSlice" );
             layer.materialGraph = ReadString( *node, "materialGraph" );
             const CORE::CDataNode* grassLinks = node->FindChild( "grass" );
             for ( const CORE::CDataNode* link = GUCEF_NULL != grassLinks ? grassLinks->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != link; link = link->GetNext() )

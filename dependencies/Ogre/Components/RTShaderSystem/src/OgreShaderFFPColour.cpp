@@ -39,6 +39,16 @@ const String SRS_VERTEX_COLOUR = "FFP_Colour";
 FFPColour::FFPColour()
 {
     mResolveStageFlags  = 0;
+    mLinearColours = false; // DV edit: linear colours
+}
+
+//-----------------------------------------------------------------------
+bool FFPColour::setParameter(const String& name, const String& value)
+{
+    // DV edit: linear colours
+    if (name == "linear")
+        return StringConverter::parse(value, mLinearColours);
+    return SubRenderState::setParameter(name, value);
 }
 
 //-----------------------------------------------------------------------
@@ -103,6 +113,17 @@ bool FFPColour::addFunctionInvocations(ProgramSet* programSet)
     
     vsProgram->addDependency("RTSLib_Colour");
     psProgram->addDependency("RTSLib_Colour");
+
+    // DV edit: linear colours. As with the metal and roughness lighting, the parameters of the vertex program are taken as they are
+    if (mLinearColours)
+    {
+        for (auto program : {vsProgram, psProgram})
+        {
+            if (program->getPreprocessorDefines().find("USE_LINEAR_COLOURS") == String::npos)
+                program->addPreprocessorDefines("USE_LINEAR_COLOURS");
+        }
+        psProgram->setUseLinearColours(true);
+    }
 
     // Create vertex shader colour invocations.
     ParameterPtr vsDiffuse;
@@ -180,6 +201,7 @@ void FFPColour::copyFrom(const SubRenderState& rhs)
     const FFPColour& rhsColour = static_cast<const FFPColour&>(rhs);
 
     setResolveStageFlags(rhsColour.mResolveStageFlags);
+    mLinearColours = rhsColour.mLinearColours; // DV edit: linear colours
 }
 
 //-----------------------------------------------------------------------
@@ -204,7 +226,15 @@ SubRenderState* FFPColourFactory::createInstance(const ScriptProperty& prop, Pas
 {
     if (prop.name == "colour_stage" && prop.values[0] == "ffp")
     {
-        return createOrRetrieveInstance(translator);
+        SubRenderState* ret = createOrRetrieveInstance(translator);
+        if (prop.values.size() >= 2) // DV edit: 'colour_stage ffp linear'
+        {
+            if (prop.values[1] == "linear")
+                ret->setParameter("linear", "true");
+            else
+                translator->emitError(prop.values[1]);
+        }
+        return ret;
     }
 
     return NULL;
@@ -216,6 +246,8 @@ void FFPColourFactory::writeInstance(MaterialSerializer* ser, SubRenderState* su
 {
     ser->writeAttribute(4, "colour_stage");
     ser->writeValue("ffp");
+    if (static_cast<FFPColour*>(subRenderState)->getLinearColours()) // DV edit: linear colours
+        ser->writeValue("linear");
 }
 
 //-----------------------------------------------------------------------

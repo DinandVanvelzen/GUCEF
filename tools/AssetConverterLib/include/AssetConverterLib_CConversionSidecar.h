@@ -206,6 +206,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
     /** Reads the "decals" list of a sidecar (in the order of the list, so the indices are those of the glTF node extension); a sidecar without it gives an empty result. False when an entry cannot be read */
     static bool ReadDecals( const CORE::CDataNode& sidecar, CAssetDecal::TDecalVector& decals );
 
+    /**
+     *  Reads the "sockets" list of a sidecar. The nodes are found by their name in 'scene', as the indices of an intermediate that is read back are
+     *  not those of the model that wrote it. False when an entry names no node of the scene: that socket is left out
+     */
+    static bool ReadSockets( const CORE::CDataNode& sidecar, const CAssetScene& scene, CAssetSocket::TSocketVector& sockets );
+
     /** Reads the "subsurfaceProfiles", "lightProfiles", "parameterCollections" and "curves" lists of a sidecar; a sidecar without the list gives an empty result. False when an entry cannot be read */
     static bool ReadSubsurfaceProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetSubsurfaceProfile >& profiles );
 

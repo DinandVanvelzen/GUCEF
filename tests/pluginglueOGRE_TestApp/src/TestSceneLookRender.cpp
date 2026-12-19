@@ -88,15 +88,15 @@
 #define GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H
-#include "pluginglueOGRE_CExposureMath.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H ? */
+#ifndef GUCEF_MATERIAL_CEXPOSUREMATH_H
+#include "gucefMATERIAL_CExposureMath.h"
+#define GUCEF_MATERIAL_CEXPOSUREMATH_H
+#endif /* GUCEF_MATERIAL_CEXPOSUREMATH_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H
-#include "pluginglueOGRE_CColourGradingLut.h"
-#define GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H ? */
+#ifndef GUCEF_MATERIAL_CCOLOURGRADINGLUT_H
+#include "gucefMATERIAL_CColourGradingLut.h"
+#define GUCEF_MATERIAL_CCOLOURGRADINGLUT_H
+#endif /* GUCEF_MATERIAL_CCOLOURGRADINGLUT_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
 #include "pluginglueOGRE_CSceneLook.h"
@@ -149,8 +149,8 @@ using namespace GUCEF;
 namespace {
 
 typedef PLUGINGLUE::OGRE::CSceneLook TLook;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CLookSettings TSettings;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CLookSettings TSettings;
 
 const char* const TestGroup = RenderTestGroup;
 const UInt32 TargetSize = RenderTargetSize;
@@ -159,6 +159,12 @@ const Float32 FieldOfView = RenderFieldOfView;
 
 /** The albedo of the grey card, linear */
 const Float32 GreyCardAlbedo = 0.18f;
+
+/**
+ *  The powerScale of an Ogre rect light (LT_RECTLIGHT, RTSS Cook Torrance with its LTC area lights) per cd/m2 of luminance of the
+ *  source: the light then gives a Lambert surface the radiance albedo x F x L of the form factor F
+ */
+const Float32 RectLightPowerScalePerLuminance = 0.25f;
 
 /*-------------------------------------------------------------------------*/
 
@@ -180,12 +186,12 @@ CookTorranceNormalIncidence( Float64 albedo )
 
 /*-------------------------------------------------------------------------*/
 
-/** The 8 bit value the tonemap pass writes for an exposed linear grey value: the CPU chain of CColourGradingLut, sRGB encoded */
+/** The 8 bit value the tonemap pass writes for an exposed linear grey value: the CPU chain of MATERIAL::CColourGradingLut, sRGB encoded */
 Int32
 ExpectedByte( const TSettings& settings, Float32 exposedLinear )
 {GUCEF_TRACE;
 
-    PLUGINGLUE::OGRE::CColourGradingLut lut;
+    MATERIAL::CColourGradingLut lut;
     const Float32 in[ 3 ] = { exposedLinear, exposedLinear, exposedLinear };
     Float32 out[ 3 ] = { 0.0f, 0.0f, 0.0f };
     CORE::CString problem;
@@ -246,7 +252,7 @@ TestTypesAndLifecycle( void )
             ASSERT_TRUE( scene.viewport->getMaterialScheme() == TLook::SchemeName );
             ASSERT_TRUE( Ogre::CompositorManager::getSingleton().hasCompositorChain( scene.viewport ) );
             ASSERT_TRUE( ::fabs( look.GetCurrentEv100() - 15.0f ) < 1.0e-6f );
-            ASSERT_TRUE( ::fabs( look.GetCurrentExposureScale() - PLUGINGLUE::OGRE::CExposureMath::ExposureScale( 15.0f, 0.0f ) ) < 1.0e-9f );
+            ASSERT_TRUE( ::fabs( look.GetCurrentExposureScale() - MATERIAL::CExposureMath::ExposureScale( 15.0f, 0.0f ) ) < 1.0e-9f );
 
             CLookTestScene second( "pluginglueOGRE_TestApp/SceneLook/Lifecycle2" );
             TLook secondLook;
@@ -322,10 +328,10 @@ TestGreyCard( void )
         {
             // the Lambert part alone gives 0.18 / pi x 100,000 x 1 / ( 1.2 x 2^15 ) = 0.14571, sRGB 107; Ogre's Cook Torrance
             // adds its specular lobe at normal incidence, 0.0104 / pi
-            const Float64 exposed = CookTorranceNormalIncidence( GreyCardAlbedo ) * 100000.0 * PLUGINGLUE::OGRE::CExposureMath::ExposureScale( 15.0f, 0.0f );
+            const Float64 exposed = CookTorranceNormalIncidence( GreyCardAlbedo ) * 100000.0 * MATERIAL::CExposureMath::ExposureScale( 15.0f, 0.0f );
             const TDefinition sunLook = FixedLook( 15.0f, TSettings::TONEMAPPER_NONE );
             const Int32 expected = ExpectedByte( sunLook.look, (Float32) exposed );
-            ASSERT_TRUE( 107 == ExpectedByte( sunLook.look, PLUGINGLUE::OGRE::CExposureMath::ExposedLambert( GreyCardAlbedo, 100000.0f, 15.0f, 0.0f ) ) );
+            ASSERT_TRUE( 107 == ExpectedByte( sunLook.look, MATERIAL::CExposureMath::ExposedLambert( GreyCardAlbedo, 100000.0f, 15.0f, 0.0f ) ) );
 
             Int32 byte = 0;
             Float32 value = 0.0f;
@@ -343,7 +349,7 @@ TestGreyCard( void )
             const Float64 distanceSquared = 4.0 + 2.0 * offset * offset;
             const Float64 cosine = 2.0 / ::sqrt( distanceSquared );
             const Float64 pointExposed = CookTorranceNormalIncidence( GreyCardAlbedo ) * 1000.0 * cosine / ( 0.0001 + distanceSquared )
-                                         * PLUGINGLUE::OGRE::CExposureMath::ExposureScale( ev100, 0.0f );
+                                         * MATERIAL::CExposureMath::ExposureScale( ev100, 0.0f );
             const Int32 pointExpected = ExpectedByte( pointLook.look, (Float32) pointExposed );
             ASSERT_TRUE( DrawGreyCard( "Point", pointLook, Ogre::Light::LT_POINT, 1000.0f, Ogre::Vector3( 0, 0, 2 ), byte, value ) );
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SceneLookRender tests: grey card under the point light: expected " << pointExpected << " (scene value " << pointExposed << ")" );
@@ -382,7 +388,7 @@ void
 TestRectLightCalibration( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "SceneLook: a rect light of luminance L over a Lambert card gives the radiance albedo x F x L of the form factor F with the powerScale of CExposureMath::RectLightPowerScalePerLuminance" )
+    GUCEF_TESTFW_TESTCASE( "SceneLook: a rect light of luminance L over a Lambert card gives the radiance albedo x F x L of the form factor F with the powerScale of RectLightPowerScalePerLuminance" )
         try
         {
             // a 1 x 1 m source 1 m above the card; the centre pixel sees the card 'offset' metres off the axis along x and y
@@ -390,9 +396,9 @@ TestRectLightCalibration( void )
             const Float64 formFactor = CornerFormFactor( 0.5 - offset, 0.5 - offset, 1.0 ) + CornerFormFactor( 0.5 + offset, 0.5 - offset, 1.0 )
                                      + CornerFormFactor( 0.5 - offset, 0.5 + offset, 1.0 ) + CornerFormFactor( 0.5 + offset, 0.5 + offset, 1.0 );
             const Float32 luminance = 1000.0f;
-            const Float32 power = luminance * PLUGINGLUE::OGRE::CExposureMath::RectLightPowerScalePerLuminance;
+            const Float32 power = luminance * RectLightPowerScalePerLuminance;
             const TDefinition look = FixedLook( 0.0f, TSettings::TONEMAPPER_NONE );
-            const Float64 scale = PLUGINGLUE::OGRE::CExposureMath::ExposureScale( 0.0f, 0.0f );
+            const Float64 scale = MATERIAL::CExposureMath::ExposureScale( 0.0f, 0.0f );
 
             // the specular lobe is the same for both albedos: the difference is the diffuse part alone
             Int32 byte = 0;
@@ -404,7 +410,7 @@ TestRectLightCalibration( void )
             const Float64 expected = formFactor * luminance;
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SceneLookRender tests: rect light: radiance per albedo " << measured << ", form factor x luminance "
                 << expected << " (form factor " << formFactor << "), powerScale per luminance "
-                << PLUGINGLUE::OGRE::CExposureMath::RectLightPowerScalePerLuminance << ", measured factor " << measured / expected );
+                << RectLightPowerScalePerLuminance << ", measured factor " << measured / expected );
             ASSERT_TRUE( ::fabs( measured / expected - 1.0 ) < 0.02 );
         }
         catch ( const Ogre::Exception& e )
@@ -425,7 +431,7 @@ void
 TestTonemappers( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "SceneLook: the tonemap pass with the grading table of each tonemapper over 8 exposures gives the pixels of CColourGradingLut::Evaluate within 1/255" )
+    GUCEF_TESTFW_TESTCASE( "SceneLook: the tonemap pass with the grading table of each tonemapper over 8 exposures gives the pixels of MATERIAL::CColourGradingLut::Evaluate within 1/255" )
         try
         {
             const TSettings::ETonemapper tonemappers[] = { TSettings::TONEMAPPER_NONE, TSettings::TONEMAPPER_ACES, TSettings::TONEMAPPER_UNREAL_FILMIC,
@@ -458,7 +464,7 @@ TestTonemappers( void )
                 {
                     look.SetExposureOverride( (Float32) ev );
                     scene.Draw( &look );
-                    const Float64 exposed = radiance * PLUGINGLUE::OGRE::CExposureMath::ExposureScale( (Float32) ev, 0.0f );
+                    const Float64 exposed = radiance * MATERIAL::CExposureMath::ExposureScale( (Float32) ev, 0.0f );
                     const Int32 expected = ExpectedByte( definition.look, (Float32) exposed );
                     const Int32 byte = scene.Byte( TargetSize / 2, TargetSize / 2, 1 );
                     const Int32 difference = ::abs( byte - expected );
@@ -515,7 +521,7 @@ TestUnexposedHelper( void )
             ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, FixedLook( 2.0f, TSettings::TONEMAPPER_NONE ), TestGroup, problem ) );
             scene.Draw( &look );
             scene.Draw( &look );
-            const Float32 scale = PLUGINGLUE::OGRE::CExposureMath::ExposureScale( 2.0f, 0.0f );
+            const Float32 scale = MATERIAL::CExposureMath::ExposureScale( 2.0f, 0.0f );
             const UInt32 left = 16, right = 48, row = TargetSize / 2;
             for ( UInt32 c=0; c<3; ++c )
             {
@@ -577,7 +583,7 @@ RunAutoExposure( TSettings::EExposureMode mode, bool centreWeighted )
     ASSERT_TRUE( ::fabs( look.GetCurrentEv100() - 20.0f ) < 1.0e-6f );
 
     const Float64 luminance = CookTorranceNormalIncidence( GreyCardAlbedo ) * 100000.0;
-    const Float32 target = PLUGINGLUE::OGRE::CExposureMath::TargetEv100( (Float32) luminance, -10.0f, 20.0f );
+    const Float32 target = MATERIAL::CExposureMath::TargetEv100( (Float32) luminance, -10.0f, 20.0f );
     for ( UInt32 frame=0; frame<60; ++frame )
         scene.Draw( &look );
     Float32 metered = 0.0f;

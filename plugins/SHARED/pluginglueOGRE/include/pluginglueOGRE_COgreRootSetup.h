@@ -61,6 +61,7 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 class COgreTaskWorkQueue;
+class CHardwareSkinningSetup;
 class COgreShaderTechniqueResolver;
 class COgreShaderGeneratorSceneTracker;
 
@@ -88,7 +89,13 @@ class COgreShaderGeneratorSceneTracker;
  *          "mainThreadBudgetMs": 10,
  *          "workersCanAccessRenderSystem": false,
  *          "shaderGenerator": true,
- *          "shaderCachePath": ""
+ *          "shaderCachePath": "",
+ *          "programCache": true,
+ *          "hardwareSkinning": true,
+ *          "hardwareSkinningBones": 0,
+ *          "normalisedBlendWeights": true,
+ *          "textureFiltering": "Anisotropic",
+ *          "textureAnisotropy": 8
  *      }
  *
  *  The render systems are tried in the order given and the first one that a loaded Ogre plugin provides is used
@@ -119,12 +126,25 @@ class COgreShaderGeneratorSceneTracker;
  *    - mounts the data of the modules Ogre (Ogre's Media/Main) and OgreRTShaderSystem (Media/RTShaderLib) in the VFS
  *      and adds them to Ogre's internal resource group with the archive type "GucefVFS" (DeclareInternalResources()),
  *      so OgrePlugin_GucefVFS has to be loaded;
+ *    - reads the compiled programs of the last run from the folder "shaderCachePath", which StopShaderGenerator() writes, when
+ *      "programCache" is true (the default) and the render system can give and take compiled programs. The file is that of
+ *      one version of Ogre, render system, device and driver: one for something else is deleted;
  *    - makes the shader generator, with "shaderCachePath" as the folder its programs are written to (empty: none);
  *    - adds the sub render states of pluginglueOGRE (COgreShaderExtensions);
  *    - installs COgreShaderTechniqueResolver, which gives materials techniques with generated shaders;
  *    - initialises the internal resource group, when nothing did that yet;
  *    - lets COgreShaderGeneratorSceneTracker keep the scene managers of the Root registered with the generator.
  *  StopShaderGenerator() undoes it; DestroyRoot() calls it before the Root goes.
+ *
+ *  Skinning: with "hardwareSkinning" true (the default) materials with the line "hardware_skinning" are skinned by the GPU
+ *  with up to "hardwareSkinningBones" bones per sub mesh (0, the default: what the render system can hold) and cast the
+ *  shadow of their pose (CHardwareSkinningSetup); with false every mesh is skinned by the CPU. "normalisedBlendWeights" true
+ *  (the default) makes the blend weights that Ogre compiles bytes instead of floats: 4 bytes per vertex for up to 4 weights.
+ *
+ *  Texture filtering: "textureFiltering" is the filter of every texture unit that sets none: "Anisotropic" (the default:
+ *  linear between the mip levels, with "textureAnisotropy" samples), "Trilinear", "Bilinear" or "None". "textureAnisotropy"
+ *  is 8 by default, 2 on phones; the hardware can take less. It is applied by StartShaderGenerator() (also with the shader
+ *  generator disabled), when the texture manager of the render system exists, and when the configuration is loaded after that.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyConfigurable
 {
@@ -146,6 +166,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyCo
     static const CORE::CString RTShaderMediaModuleName; /**< "OgreRTShaderSystem": the module whose data is Ogre's Media/RTShaderLib */
     static const CORE::CString TerrainMediaModuleName;  /**< "OgreTerrain": the module whose data holds the shader library of the Ogre terrain; platforms without the terrain component have none */
     static const CORE::CString PluginglueMediaModuleName; /**< "pluginglueOGRE": the module whose data holds the scripts and shaders of the scene look, the sky and the decals; required on the desktop platforms */
+
+    static const CORE::CString TextureFilteringAnisotropic; /**< "Anisotropic" */
+    static const CORE::CString TextureFilteringTrilinear;   /**< "Trilinear" */
+    static const CORE::CString TextureFilteringBilinear;    /**< "Bilinear" */
+    static const CORE::CString TextureFilteringNone;        /**< "None" */
+    static const UInt32 DefaultTextureAnisotropy;           /**< 8, 2 on phones */
 
     COgreRootSetup( void );
 
@@ -259,11 +285,49 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyCo
 
     const CORE::CString& GetShaderCachePath( void ) const;
 
+    /** Whether the compiled programs are kept in the shader cache folder for the next run */
+    void SetProgramCacheEnabled( bool enabled );
+
+    bool GetProgramCacheEnabled( void ) const;
+
+    /** The file with the compiled programs of the active render system; empty without a shader cache folder or a render system */
+    CORE::CString GetProgramCacheFilePath( void ) const;
+
     /** The resolver of the running shader generator, NULL while it does not run */
     COgreShaderTechniqueResolver* GetShaderTechniqueResolver( void ) const;
 
     /** The scene tracker of the running shader generator, NULL while it does not run */
     COgreShaderGeneratorSceneTracker* GetShaderGeneratorSceneTracker( void ) const;
+
+    /** Whether the GPU skins; takes effect when the shader generator starts */
+    void SetHardwareSkinningEnabled( bool enabled );
+
+    bool GetHardwareSkinningEnabled( void ) const;
+
+    /** The bones per sub mesh that the GPU skins at most, 0 for what the render system can hold; takes effect when the shader generator starts */
+    void SetHardwareSkinningBones( UInt32 bones );
+
+    UInt32 GetHardwareSkinningBones( void ) const;
+
+    /** The hardware skinning of the running shader generator, NULL while it does not run */
+    CHardwareSkinningSetup* GetHardwareSkinningSetup( void ) const;
+
+    /** Whether the blend weights that Ogre compiles are normalised bytes; for a Root that this object makes or has made */
+    void SetNormalisedBlendWeights( bool normalised );
+
+    bool GetNormalisedBlendWeights( void ) const;
+
+    /** One of the TextureFiltering... names, in any letter case. False when it is another name: nothing changes then */
+    bool SetTextureFiltering( const CORE::CString& filtering );
+
+    const CORE::CString& GetTextureFiltering( void ) const;
+
+    void SetTextureAnisotropy( UInt32 anisotropy );
+
+    UInt32 GetTextureAnisotropy( void ) const;
+
+    /** Gives the default sampler of Ogre the configured filter. False while there is no texture manager */
+    bool ApplyTextureFiltering( void ) const;
 
     virtual bool SaveConfig( CORE::CDataNode& config ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -278,6 +342,18 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyCo
 
     /** The render systems that can be used, in the configured order */
     void GetUsableRenderSystems( GUCEF::vector< Ogre::RenderSystem* >& renderSystems ) const;
+
+    /** What the compiled programs are for: the version of Ogre, the render system, the device and its driver */
+    CORE::CString GetProgramCacheIdentity( void ) const;
+
+    /** Gives the compiled programs of the last run to Ogre, which keeps those of this one */
+    void LoadProgramCache( void );
+
+    /** Writes the compiled programs when there are new ones */
+    void SaveProgramCache( void );
+
+    /** Tells the mesh manager of the Root which type the blend weights have */
+    void ApplyBlendWeightType( void ) const;
 
     COgreRootSetup( const COgreRootSetup& src );              /**< not implemented */
     COgreRootSetup& operator=( const COgreRootSetup& src );   /**< not implemented */
@@ -296,9 +372,16 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyCo
     COgreTaskWorkQueue* m_taskWorkQueue;    /**< the queue installed in the Root, which owns it */
     bool m_shaderGeneratorEnabled;
     CORE::CString m_shaderCachePath;
+    bool m_programCacheEnabled;
     bool m_internalResourcesDeclared;
     COgreShaderTechniqueResolver* m_techniqueResolver;
     COgreShaderGeneratorSceneTracker* m_sceneTracker;
+    CHardwareSkinningSetup* m_hardwareSkinningSetup;
+    bool m_hardwareSkinningEnabled;
+    UInt32 m_hardwareSkinningBones;
+    bool m_normalisedBlendWeights;
+    CORE::CString m_textureFiltering;
+    UInt32 m_textureAnisotropy;
 };
 
 /*-------------------------------------------------------------------------//

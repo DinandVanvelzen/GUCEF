@@ -28,6 +28,11 @@
 #include <OgreArchiveManager.h>
 #include <OgreHlmsManager.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTRENDERCONTEXTSCOPE_H
+#include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTRENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTRENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -39,6 +44,11 @@
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H
+#include "AssetWorkbenchStageOGRE_COgreStageParticlePreview.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H ? */
 
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageResourceLocations.h"
 
@@ -68,6 +78,15 @@ const char* const OgreNextArchiveType = "GucefVFS";
 /** The extension of the material scripts of the line */
 const char* const MaterialScriptExtension = ".material.json";
 
+/** "<group>|<root of the archive>/<file>" of the scripts that were read: per process, as the HlmsManager keeps the datablocks */
+CORE::CString::StringSet g_loadedScripts;
+
+/**
+ *  An empty resource group that marks the Root the scripts were read for; the set is dropped when the Root has none. The address of the
+ *  HlmsManager does not tell: the one of a new Root can be where the one before was
+ */
+const char* const LoadedScriptsMark = "AssetWorkbench/LoadedMaterialScripts";
+
 CORE::CString
 FolderOf( const CORE::CString& fileName )
 {
@@ -91,8 +110,6 @@ IsMaterialScript( const CORE::CString& fileName )
 
 COgreNextStageResourceLocations::COgreNextStageResourceLocations( void )
     : CIStageResourceLocations()
-    , m_loadedScripts()
-    , m_loadedScriptsOwner( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -102,6 +119,16 @@ COgreNextStageResourceLocations::COgreNextStageResourceLocations( void )
 COgreNextStageResourceLocations::~COgreNextStageResourceLocations()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+COgreNextStageResourceLocations&
+COgreNextStageResourceLocations::GetDefault( void )
+{GUCEF_TRACE;
+
+    static COgreNextStageResourceLocations defaultLocations;
+    return defaultLocations;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -173,15 +200,17 @@ COgreNextStageResourceLocations::RemoveGroup( const CORE::CString& group )
 
     // the scripts of a group that is made again are read again
     const CORE::CString prefix = group + "|";
-    CORE::CString::StringSet::iterator script = m_loadedScripts.begin();
-    while ( script != m_loadedScripts.end() )
+    CORE::CString::StringSet::iterator script = g_loadedScripts.begin();
+    while ( script != g_loadedScripts.end() )
     {
         if ( (*script).StartsWith( prefix ) )
-            m_loadedScripts.erase( script++ );
+            g_loadedScripts.erase( script++ );
         else
             ++script;
     }
 
+    // the resources of the group delete their objects of the graphics API in the context that is current
+    PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
     try
     {
         Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
@@ -221,6 +250,8 @@ COgreNextStageResourceLocations::InitialiseGroup( const CORE::CString& group )
 
     if ( !IsAvailable() )
         return false;
+    // the group reads its "*.particle" scripts too, and a template that is known already would end that
+    COgreStageParticlePreview::RemoveTemplatesOf( group );
     try
     {
         // the HlmsManager reads the "*.material.json" scripts of the group
@@ -356,10 +387,11 @@ COgreNextStageResourceLocations::LoadMaterialScriptOnce( const CORE::CString& gr
         return false;
 
     // datablocks belong to the HlmsManager of the Root: the scripts of another Root were read into other datablocks
-    if ( m_loadedScriptsOwner != hlmsManager )
+    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+    if ( !groups.resourceGroupExists( LoadedScriptsMark ) )
     {
-        m_loadedScripts.clear();
-        m_loadedScriptsOwner = hlmsManager;
+        g_loadedScripts.clear();
+        groups.createResourceGroup( LoadedScriptsMark, false );
     }
 
     // the file is known by the place it is in: one script can have two names in a group (relative to a mount and to a root above it)
@@ -374,7 +406,7 @@ COgreNextStageResourceLocations::LoadMaterialScriptOnce( const CORE::CString& gr
     catch ( const Ogre::Exception& )
     {
     }
-    if ( m_loadedScripts.end() != m_loadedScripts.find( key ) )
+    if ( g_loadedScripts.end() != g_loadedScripts.find( key ) )
         return true;
 
     try
@@ -391,7 +423,7 @@ COgreNextStageResourceLocations::LoadMaterialScriptOnce( const CORE::CString& gr
         }
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageResourceLocations: The script " << fileName << " has datablocks that exist already: " << e.getDescription() );
     }
-    m_loadedScripts.insert( key );
+    g_loadedScripts.insert( key );
     return true;
 }
 

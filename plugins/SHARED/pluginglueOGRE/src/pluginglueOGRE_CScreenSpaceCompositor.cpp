@@ -70,7 +70,7 @@ const char* const CaptureName = "GucefScreenSpace/Capture";
 const char* const EffectNames[ CScreenSpaceCompositor::EFFECT_COUNT ] = { "GucefScreenSpace/Ao", "GucefScreenSpace/Ssr", "GucefScreenSpace/Dof", "GucefScreenSpace/MotionBlur" };
 
 bool
-IsEffectOn( const CScreenSpaceSettings& settings, CScreenSpaceCompositor::EEffect effect )
+IsEffectOn( const MATERIAL::CScreenSpaceSettings& settings, CScreenSpaceCompositor::EEffect effect )
 {GUCEF_TRACE;
 
     switch ( effect )
@@ -352,7 +352,7 @@ CScreenSpaceCompositor::UpdateRunning( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CScreenSpaceCompositor::SetSettings( const CScreenSpaceSettings& settings )
+CScreenSpaceCompositor::SetSettings( const MATERIAL::CScreenSpaceSettings& settings )
 {GUCEF_TRACE;
 
     m_settings = settings;
@@ -361,7 +361,7 @@ CScreenSpaceCompositor::SetSettings( const CScreenSpaceSettings& settings )
 
 /*-------------------------------------------------------------------------*/
 
-const CScreenSpaceSettings&
+const MATERIAL::CScreenSpaceSettings&
 CScreenSpaceCompositor::GetSettings( void ) const
 {GUCEF_TRACE;
 
@@ -501,7 +501,7 @@ CScreenSpaceCompositor::notifyMaterialRender( Ogre::uint32 passId, Ogre::Materia
         SetViewParameters( parameters, m_viewport );
         if ( PassAmbientOcclusionBlur != passId && PassAmbientOcclusionApply != passId )
             BindDepth( material );
-        const CScreenSpaceSettings& s = m_settings;
+        const MATERIAL::CScreenSpaceSettings& s = m_settings;
         const Ogre::Real projectionX = m_viewport->getCamera()->getProjectionMatrix()[ 0 ][ 0 ];
         switch ( passId )
         {

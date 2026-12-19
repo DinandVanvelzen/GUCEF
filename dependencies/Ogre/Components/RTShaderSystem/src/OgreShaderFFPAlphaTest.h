@@ -43,6 +43,8 @@ namespace RTShader {
 	UniformParameterPtr mPSAlphaRef;
 	UniformParameterPtr mPSAlphaFunc;
 	ParameterPtr mPSOutDiffuse;
+	UniformParameterPtr mPSHasSamples;     // DV edit: alpha to coverage, whether the target has samples
+	bool mAlphaToCoverage = false;         // DV edit: of the pass
 
 
 

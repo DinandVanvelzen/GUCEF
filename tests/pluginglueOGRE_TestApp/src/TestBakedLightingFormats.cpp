@@ -45,25 +45,25 @@
 #define GUCEF_MATH_PACKINGFUNCTIONS_H
 #endif /* GUCEF_MATH_PACKINGFUNCTIONS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDEFINITION_H
-#include "pluginglueOGRE_CBakedLightingDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CBAKEDLIGHTINGDEFINITION_H
+#include "gucefMATERIAL_CBakedLightingDefinition.h"
+#define GUCEF_MATERIAL_CBAKEDLIGHTINGDEFINITION_H
+#endif /* GUCEF_MATERIAL_CBAKEDLIGHTINGDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDATA_H
-#include "pluginglueOGRE_CBakedLightingData.h"
-#define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDATA_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDATA_H ? */
+#ifndef GUCEF_MATERIAL_CBAKEDLIGHTINGDATA_H
+#include "gucefMATERIAL_CBakedLightingData.h"
+#define GUCEF_MATERIAL_CBAKEDLIGHTINGDATA_H
+#endif /* GUCEF_MATERIAL_CBAKEDLIGHTINGDATA_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLIGHTPROBESAMPLER_H
-#include "pluginglueOGRE_CLightProbeSampler.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLIGHTPROBESAMPLER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLIGHTPROBESAMPLER_H ? */
+#ifndef GUCEF_MATERIAL_CLIGHTPROBESAMPLER_H
+#include "gucefMATERIAL_CLightProbeSampler.h"
+#define GUCEF_MATERIAL_CLIGHTPROBESAMPLER_H
+#endif /* GUCEF_MATERIAL_CLIGHTPROBESAMPLER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CREFLECTIONPROBESELECTOR_H
-#include "pluginglueOGRE_CReflectionProbeSelector.h"
-#define GUCEF_PLUGINGLUE_OGRE_CREFLECTIONPROBESELECTOR_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CREFLECTIONPROBESELECTOR_H ? */
+#ifndef GUCEF_MATERIAL_CREFLECTIONPROBESELECTOR_H
+#include "gucefMATERIAL_CReflectionProbeSelector.h"
+#define GUCEF_MATERIAL_CREFLECTIONPROBESELECTOR_H
+#endif /* GUCEF_MATERIAL_CREFLECTIONPROBESELECTOR_H ? */
 
 #include "TestSupport.h"
 #include "TestBakedLightingFormats.h"
@@ -88,10 +88,10 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CBakedLightingDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CBakedLightingData TData;
-typedef PLUGINGLUE::OGRE::CLightProbeSampler TSampler;
-typedef PLUGINGLUE::OGRE::CReflectionProbeSelector TSelector;
+typedef MATERIAL::CBakedLightingDefinition TDefinition;
+typedef MATERIAL::CBakedLightingData TData;
+typedef MATERIAL::CLightProbeSampler TSampler;
+typedef MATERIAL::CReflectionProbeSelector TSelector;
 
 bool
 Near( Float64 a, Float64 b, Float64 tolerance = 1e-5 )

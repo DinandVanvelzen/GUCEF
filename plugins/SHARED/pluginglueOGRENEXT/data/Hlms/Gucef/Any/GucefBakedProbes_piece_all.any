@@ -1,0 +1,196 @@
+//	The light probes and the reflection probes of a scene (COgreNextBakedProbes of pluginglueOGRENEXT). The formulas of the reflections are those of
+//	GucefBakedLightingPbr.glsl of pluginglueOGRE and the influences those of MATERIAL::CReflectionProbeSelector.
+//
+//		gucef_baked_volume		there is a volume of the irradiance over pi as a linear function of the normal: the red, green and blue thirds along z
+//		gucef_baked_probes		there are reflection probes
+//
+//	A probe has 8 vectors: the three rows from the world into the frame of its volume; the half size of the box or the radius, the blend distance; the place
+//	of the capture and the projection (0 none, 1 box, 2 sphere); the minimum of the box or the centre of the sphere, the cube in the array; the maximum of
+//	the box or the radius, the intensity; the average brightness, the convention of the levels (0 Unreal, 1 Unity, 2 Filament), 1 for a box.
+//
+//	GucefOcclusion_piece_ps.any inserts GucefProbes_ambient behind the lightmaps.
+@property( gucef_baked_volume || gucef_baked_probes )
+	@piece( GucefProbes_passBuffer )
+		@property( gucef_baked_volume )
+			float4 gucefVolumeScale;	// from the world to the volume, half a texel of a third
+			float4 gucefVolumeBias;
+			float4 gucefVolumeFactor;
+		@end
+		@property( gucef_baked_probes )
+			float4 gucefProbeInfo;		// the number of probes, the last level, a factor, 1 when the reflections follow the baked light
+			float4 gucefProbes[128];
+		@end
+	@end
+@end
+
+@property( ( gucef_baked_volume || gucef_baked_probes ) && !hlms_shadowcaster )
+	@piece( GucefProbes_ps_uniformDeclaration )
+	@property( gucef_baked_volume )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefBakedVolume) ) uniform texture3D gucefBakedVolume;
+			vulkan( layout( ogre_s@value(gucefBakedVolume) ) uniform sampler gucefBakedVolumeSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture3D gucefBakedVolume				: register(t@value(gucefBakedVolume));
+			SamplerState gucefBakedVolumeSampler	: register(s@value(gucefBakedVolume));
+		@end
+		@property( syntax == metal )
+			, texture3d<float> gucefBakedVolume	[[texture(@value(gucefBakedVolume))]]
+			, sampler gucefBakedVolumeSampler	[[sampler(@value(gucefBakedVolume))]]
+		@end
+	@end
+	@property( gucef_baked_probes )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefBakedCubes) ) uniform textureCubeArray gucefBakedCubes;
+			vulkan( layout( ogre_s@value(gucefBakedCubes) ) uniform sampler gucefBakedCubesSampler );
+		@end
+		@property( syntax == hlsl )
+			TextureCubeArray gucefBakedCubes	: register(t@value(gucefBakedCubes));
+			SamplerState gucefBakedCubesSampler	: register(s@value(gucefBakedCubes));
+		@end
+		@property( syntax == metal )
+			, texturecube_array<float> gucefBakedCubes	[[texture(@value(gucefBakedCubes))]]
+			, sampler gucefBakedCubesSampler	[[sampler(@value(gucefBakedCubes))]]
+		@end
+	@end
+	@end
+@end
+
+@property( gucef_baked_probes && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass )
+	@piece( GucefProbes_ps_functions )
+		// how much of a place a probe has
+		INLINE float GucefProbeInfluence( float3 place, float4 extent, float isBox )
+		{
+			if( isBox > 0.5 )
+			{
+				float3 inside = extent.xyz - abs( place );
+				float depth = min( min( inside.x, inside.y ), inside.z );
+				return depth <= 0.0 ? 0.0 : ( extent.w > 0.0 ? saturate( depth / extent.w ) : 1.0 );
+			}
+			float away = length( place );
+			if( extent.x <= 0.0 || away >= extent.x )
+				return 0.0;
+			if( extent.w > 0.0 )
+				return saturate( ( extent.x - away ) / extent.w );
+			float edge = saturate( 2.5 * away / extent.x - 1.5 );
+			return 1.0 - edge * edge * ( 3.0 - 2.0 * edge );
+		}
+
+		// the direction in the cube of a reflection that starts at 'place'; the cubes have the z axis of a left handed frame
+		INLINE float3 GucefProbeDirection( float3 ray, float3 place, float4 capture, float3 low, float3 high )
+		{
+			float3 result = ray;
+			if( capture.w > 1.5 )
+			{
+				float3 relative = place - low;
+				float along = dot( ray, relative );
+				float determinant = along * along - ( dot( relative, relative ) - high.x * high.x );
+				if( determinant >= 0.0 )
+					result = place + ray * ( sqrt( determinant ) - along ) - capture.xyz;
+			}
+			else if( capture.w > 0.5 )
+			{
+				float3 slope = float3( abs( ray.x ) < 1.0e-6 ? 1.0e-6 : ray.x, abs( ray.y ) < 1.0e-6 ? 1.0e-6 : ray.y, abs( ray.z ) < 1.0e-6 ? 1.0e-6 : ray.z );
+				float3 toHigh = ( high - place ) / slope;
+				float3 toLow = ( low - place ) / slope;
+				float3 hit = max( toHigh, toLow );
+				result = place + ray * min( min( hit.x, hit.y ), hit.z ) - capture.xyz;
+			}
+			return float3( result.xy, -result.z );
+		}
+
+		// the level of a perceptual roughness
+		INLINE float GucefProbeLevel( float rough, float last, float convention )
+		{
+			float level = rough * ( 2.0 - rough ) * last;
+			if( convention < 0.5 )
+				level = last - 1.0 + 1.2 * log2( max( rough, 0.001 ) );
+			else if( convention < 1.5 )
+				level = rough * ( 1.7 - 0.7 * rough ) * 6.0;
+			return clamp( level, 0.0, last );
+		}
+	@end
+@end
+
+@property( ( gucef_baked_volume || gucef_baked_probes ) && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && needs_env_brdf )
+	@piece( GucefProbes_ambient )
+		@property( !gucef_baked_light_map )
+			bool gucefBakedIsLit = false;
+			float3 gucefBakedIrradiance = float3( 0.0, 0.0, 0.0 );
+		@end
+		@property( gucef_baked_volume )
+			float3 gucefVolumeBehind = float3( 0.0, 0.0, 0.0 );
+		@end
+		{
+			float3 gucefProbePlace = float3( dot( passBuf.gucefGraphInvView0, float4( inPs.pos.xyz, 1.0 ) ),
+											 dot( passBuf.gucefGraphInvView1, float4( inPs.pos.xyz, 1.0 ) ),
+											 dot( passBuf.gucefGraphInvView2, float4( inPs.pos.xyz, 1.0 ) ) );
+			@property( gucef_baked_volume )
+				if( !gucefBakedIsLit )
+				{
+					float3 gucefVolumeUv = clamp( gucefProbePlace * passBuf.gucefVolumeScale.xyz + passBuf.gucefVolumeBias.xyz, 0.0, 1.0 );
+					gucefVolumeUv.z = clamp( gucefVolumeUv.z, passBuf.gucefVolumeScale.w, 1.0 - passBuf.gucefVolumeScale.w ) * 0.333333333;
+					float3 gucefVolumeNormal = float3( pixelData.normal );
+					float4 gucefVolumeOne = float4( normalize( float3( dot( passBuf.gucefGraphInvView0.xyz, gucefVolumeNormal ), dot( passBuf.gucefGraphInvView1.xyz, gucefVolumeNormal ), dot( passBuf.gucefGraphInvView2.xyz, gucefVolumeNormal ) ) ), 1.0 );
+					float4 gucefVolumeRed = OGRE_SampleLevel( gucefBakedVolume, gucefBakedVolumeSampler, gucefVolumeUv, 0.0 );
+					float4 gucefVolumeGreen = OGRE_SampleLevel( gucefBakedVolume, gucefBakedVolumeSampler, gucefVolumeUv + float3( 0.0, 0.0, 0.333333333 ), 0.0 );
+					float4 gucefVolumeBlue = OGRE_SampleLevel( gucefBakedVolume, gucefBakedVolumeSampler, gucefVolumeUv + float3( 0.0, 0.0, 0.666666667 ), 0.0 );
+					gucefBakedIrradiance = float3( dot( gucefVolumeRed, gucefVolumeOne ), dot( gucefVolumeGreen, gucefVolumeOne ), dot( gucefVolumeBlue, gucefVolumeOne ) );
+					// on the other side of the surface the normal has the other sign
+					gucefVolumeBehind = max( 2.0 * float3( gucefVolumeRed.w, gucefVolumeGreen.w, gucefVolumeBlue.w ) - gucefBakedIrradiance, float3( 0.0, 0.0, 0.0 ) ) * passBuf.gucefVolumeFactor.xyz;
+					gucefBakedIrradiance = max( gucefBakedIrradiance, float3( 0.0, 0.0, 0.0 ) ) * passBuf.gucefVolumeFactor.xyz;
+					gucefBakedIsLit = true;
+					// as the light of a lightmap, without the table of the environment. The diffuse colour of the pixel data is divided by pi
+					pixelData.envColourD = midf3_c( 0.0, 0.0, 0.0 );
+					finalColour += pixelData.diffuse.xyz * midf3_c( gucefBakedIrradiance * 3.141592654 );
+					@property( ambient_fixed && !vct_num_probes )
+						finalColour -= midf3_c( passBuf.ambientUpperHemi.xyz ) * pixelData.diffuse.xyz;
+					@end
+				}
+			@end
+			@property( gucef_baked_probes && ( !use_envprobe_map || gucef_graph_cube ) && !hlms_enable_cubemaps_auto )
+				float gucefProbeRest = 1.0;
+				float gucefProbeRough = saturate( float( pixelData.perceptualRoughness ) );
+				float3 gucefProbeSum = float3( 0.0, 0.0, 0.0 );
+				float3 gucefProbeRay = float3( pixelData.reflDir );
+				gucefProbeRay = normalize( float3( dot( passBuf.gucefGraphInvView0.xyz, gucefProbeRay ), dot( passBuf.gucefGraphInvView1.xyz, gucefProbeRay ), dot( passBuf.gucefGraphInvView2.xyz, gucefProbeRay ) ) );
+				@property( clear_coat )
+					float gucefProbeCoatRough = saturate( float( pixelData.clearCoatPerceptualRoughness ) );
+					float3 gucefProbeCoatSum = float3( 0.0, 0.0, 0.0 );
+					float3 gucefProbeCoatRay = float3( reflect( -pixelData.viewDir, pixelData.geomNormal ) );
+					gucefProbeCoatRay = normalize( float3( dot( passBuf.gucefGraphInvView0.xyz, gucefProbeCoatRay ), dot( passBuf.gucefGraphInvView1.xyz, gucefProbeCoatRay ), dot( passBuf.gucefGraphInvView2.xyz, gucefProbeCoatRay ) ) );
+				@end
+				int gucefProbeCount = int( passBuf.gucefProbeInfo.x );
+				for( int gucefProbe=0; gucefProbe<gucefProbeCount && gucefProbeRest > 0.003; ++gucefProbe )
+				{
+					int at = gucefProbe * 8;
+					float4 place = float4( gucefProbePlace, 1.0 );
+					float4 kind = passBuf.gucefProbes[at + 7];
+					float share = GucefProbeInfluence( float3( dot( passBuf.gucefProbes[at], place ), dot( passBuf.gucefProbes[at + 1], place ), dot( passBuf.gucefProbes[at + 2], place ) ), passBuf.gucefProbes[at + 3], kind.z );
+					if( share > 0.0 )
+					{
+						float4 capture = passBuf.gucefProbes[at + 4];
+						float4 low = passBuf.gucefProbes[at + 5];
+						float4 high = passBuf.gucefProbes[at + 6];
+						float factor = share * gucefProbeRest * high.w * passBuf.gucefProbeInfo.z;
+						if( passBuf.gucefProbeInfo.w > 0.5 && gucefBakedIsLit )
+						{
+							// rough surfaces have the low frequencies from the baked light
+							float follow = smoothstep( 0.0, 1.0, saturate( gucefProbeRough * 5.0 - 0.5 ) );
+							factor *= lerp( 1.0, min( dot( gucefBakedIrradiance, float3( 0.3, 0.59, 0.11 ) ) / max( kind.x, 0.0001 ), 10000.0 ), follow );
+						}
+						gucefProbeSum += OGRE_SampleArrayCubeLevel( gucefBakedCubes, gucefBakedCubesSampler, GucefProbeDirection( gucefProbeRay, gucefProbePlace, capture, low.xyz, high.xyz ), low.w, GucefProbeLevel( gucefProbeRough, passBuf.gucefProbeInfo.y, kind.y ) ).xyz * factor;
+						@property( clear_coat )
+							gucefProbeCoatSum += OGRE_SampleArrayCubeLevel( gucefBakedCubes, gucefBakedCubesSampler, GucefProbeDirection( gucefProbeCoatRay, gucefProbePlace, capture, low.xyz, high.xyz ), low.w, GucefProbeLevel( gucefProbeCoatRough, passBuf.gucefProbeInfo.y, kind.y ) ).xyz * factor;
+						@end
+						gucefProbeRest *= 1.0 - share;
+					}
+				}
+				pixelData.envColourS = pixelData.envColourS * midf_c( gucefProbeRest ) + midf3_c( gucefProbeSum );
+				@property( clear_coat )
+					pixelData.clearCoatEnvColourS = pixelData.clearCoatEnvColourS * midf_c( gucefProbeRest ) + midf3_c( gucefProbeCoatSum );
+				@end
+			@end
+		}
+	@end
+@end

@@ -25,9 +25,14 @@ LOCAL_SRC_FILES := \
   src/gucefSFX.cpp \
   src/gucefSFX_CEffectDefinition.cpp \
   src/gucefSFX_CEffectLibrary.cpp \
+  src/gucefSFX_CFoliageDefinition.cpp \
   src/gucefSFX_CGasDefinition.cpp \
   src/gucefSFX_CIEffectGroundProbe.cpp \
   src/gucefSFX_CIEffectSocketSource.cpp \
+  src/gucefSFX_CImpostorDefinition.cpp \
+  src/gucefSFX_CImpostorMath.cpp \
+  src/gucefSFX_CInstanceBatchFile.cpp \
+  src/gucefSFX_CLevelSequenceDefinition.cpp \
   src/gucefSFX_CModule.cpp \
   src/gucefSFX_CSpecialEffectDefinition.cpp \
   src/gucefSFX_CSpecialEffectLibrary.cpp \

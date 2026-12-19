@@ -118,6 +118,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
         Float32 offset[ 2 ];                    /**< metres added to the terrain-local x, z before dividing by the repeat */
         Float32 rotation;                       /**< radians, rotation of the layer UVs about the terrain-local origin */
         CORE::CString surface;                  /**< resource name: R metallic, G roughness, B occlusion; empty: none */
+        CORE::CString albedoSpecularSlice;      /**< resource name: the picture again as a block compressed slice of a texture array (CGupTerrainLayerArrays::GetCompressed); empty: none */
+        CORE::CString normalHeightSlice;        /**< as albedoSpecularSlice */
+        CORE::CString surfaceSlice;             /**< as albedoSpecularSlice; also for a layer without a surface when another layer has one */
         CORE::CString blend;                    /**< BlendWeight (default), BlendHeight, BlendHeightTransition or BlendAlpha */
         Float32 heightTransition;               /**< the transition of BlendHeightTransition in the 0..1 height space; 0.1 */
         TGrassLinkVector grass;                 /**< the grass types that grow on the layer, with their foliage definitions */
@@ -214,7 +217,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
 
     /**
      *  What the definition holds that a version 1 document cannot: one text per feature that is not at its default (layer repeat
-     *  along z, offset, rotation, surface, blend mode, material graph, grass links, holes, details, grass maps, composite pictures,
+     *  along z, offset, rotation, surface, compressed slices, blend mode, material graph, grass links, holes, details, grass maps, composite pictures,
      *  the shadow, level of detail and texture array settings). Empty: version 1 loses nothing.
      */
     void GetVersion2Features( CORE::CString::StringVector& features ) const;

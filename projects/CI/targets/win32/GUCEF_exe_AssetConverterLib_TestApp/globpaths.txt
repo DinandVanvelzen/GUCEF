@@ -1,8 +1,12 @@
 common/include/*
 common/test/include/*
 dependencies/FreeImage/*
+dependencies/astc-encoder/*
+dependencies/bc7enc_rdo/*
+dependencies/etcpak/*
 dependencies/json-builder/*
 dependencies/json-parser/*
+dependencies/libsquish/*
 dependencies/minizip/*
 dependencies/zlib/*
 dependencies/zziplib/*
@@ -17,6 +21,10 @@ platform/gucefMT/*
 platform/gucefVFS/*
 plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/VFS/vfspluginZIP/*
 tests/AssetConverterLib_TestApp/*

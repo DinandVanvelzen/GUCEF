@@ -127,7 +127,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CImportWorkspace : public GUI::CWorkspace
     enum EDefaults
     {
         QueueHeight = 180           ,   /**< the queue below Browse */
-        RefreshIntervalInMs = 500       /**< the sources, the queue and the reports are read again at most this often */
+        RefreshIntervalInMs = 500       /**< the queue and the reports are read again at most this often; a change of the sources is shown in the next frame */
     };
 
     static CORE::CString PageToString( EPage page );
@@ -309,6 +309,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CImportWorkspace : public GUI::CWorkspace
     CORE::CString::StringVector m_reportLines;
     EPage m_page;
     UInt64 m_lastRefreshMs;
+    UInt32 m_sourcesRevision;               /**< the revision of the store list of the sources page that is shown */
     UInt32 m_runningJobs;
     bool m_active;
     bool m_formsWereOpen[ 4 ];              /**< the jobs, the bulk conversion, the library sync and the report window were open before the mode borrowed them */

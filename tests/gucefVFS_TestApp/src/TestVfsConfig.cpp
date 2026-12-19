@@ -257,6 +257,30 @@ PerformVfsConfigTests( void )
             GUCEF_TESTFW_ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Vfs: A resource that is still held when its archive is unmounted can be read and released afterwards" )
+        try
+        {
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            const CORE::CString dir = MakeConfigTestDir( "held" );
+            ASSERT_TRUE( vfs.MountArchive( "VfsHeldResourceTest", dir, VFS::CVFS::FileSystemArchiveTypeName, "vfsheldtest", false, false, dir ) );
+            VFS::TBasicVfsResourcePtr held = vfs.GetFile( "vfsheldtest/held.txt", "rb", false );
+            ASSERT_FALSE( held.IsNULL() );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "VfsHeldResourceTest" ) );
+            ASSERT_FALSE( vfs.FileExists( "vfsheldtest/held.txt" ) );
+            if ( !held.IsNULL() )
+            {
+                char text[ 4 ] = { 0, 0, 0, 0 };
+                ASSERT_TRUE( 4 == held->GetAccess()->Read( text, 1, 4 ) && 0 == memcmp( text, "held", 4 ) );
+            }
+            held.Unlink();
+            CORE::DeleteDir( CORE::CombinePath( CORE::TempDir(), "gucefVFS_TestApp_Config" ), true );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

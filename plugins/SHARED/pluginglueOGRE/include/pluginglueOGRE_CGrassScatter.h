@@ -24,15 +24,15 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#include "pluginglueOGRE_CInstanceBatchFile.h"
-#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
+#ifndef GUCEF_SFX_CINSTANCEBATCHFILE_H
+#include "gucefSFX_CInstanceBatchFile.h"
+#define GUCEF_SFX_CINSTANCEBATCHFILE_H
+#endif /* GUCEF_SFX_CINSTANCEBATCHFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #include "pluginglueOGRE_macros.h"
@@ -75,10 +75,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassScatter
     typedef Float32 ( *TWeightSampler )( void* user, Float32 x, Float32 z );
 
     /**
-     *  Appends the instances of the cell to out.transforms (CInstanceBatchFile::FloatsPerInstance floats each: position,
+     *  Appends the instances of the cell to out.transforms (SFX::CInstanceBatchFile::FloatsPerInstance floats each: position,
      *  rotation x y z w, scale; the positions in the local space of the terrain). Returns the number appended.
      */
-    static UInt32 ScatterCell( const CFoliageDefinition::SType& variety  ,
+    static UInt32 ScatterCell( const SFX::CFoliageDefinition::SType& variety  ,
                                UInt32 seed                               ,
                                Float32 cellMinX                          ,
                                Float32 cellMinZ                          ,
@@ -87,7 +87,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassScatter
                                void* weightUser                          ,
                                THeightSampler height                     ,
                                void* heightUser                          ,
-                               CInstanceBatchFile::SBatch& out           );
+                               SFX::CInstanceBatchFile::SBatch& out           );
 
     /** The number of instances that the cell (i, j) of a count map holds */
     typedef Float32 ( *TCountSampler )( void* user, UInt32 cellI, UInt32 cellJ );
@@ -100,7 +100,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassScatter
      *  The appearance of an instance follows the variety as in ScatterCell(); the density, the grid and the jitter of the variety are not used.
      *  Returns the number appended.
      */
-    static UInt32 ScatterCountCell( const CFoliageDefinition::SType& variety  ,
+    static UInt32 ScatterCountCell( const SFX::CFoliageDefinition::SType& variety  ,
                                     UInt32 seed                               ,
                                     Float32 cellMinX                          ,
                                     Float32 cellMinZ                          ,
@@ -115,7 +115,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassScatter
                                     void* maskUser                            ,
                                     THeightSampler height                     ,
                                     void* heightUser                          ,
-                                    CInstanceBatchFile::SBatch& out           );
+                                    SFX::CInstanceBatchFile::SBatch& out           );
 
     /**
      *  The seed of a cell: FNV-1a (32 bit, offset basis 2166136261, prime 16777619) over the bytes of the terrain name, a 0

@@ -154,6 +154,8 @@ TestSetupConfiguration( void )
             configured.SetSceneManagerWorkerThreads( 2 );
             configured.SetShaderCachePath( "cache/shaders" );
             configured.SetHlmsTextureBufferSize( 1024 * 1024 );
+            ASSERT_TRUE( configured.GetOcclusionMaps() );
+            configured.SetOcclusionMaps( false );
             TRootSetup::SResourceGroup group;
             group.name = "Meshes";
             group.path = "/meshes";
@@ -176,6 +178,7 @@ TestSetupConfiguration( void )
             ASSERT_TRUE( 2 == loaded.GetSceneManagerWorkerThreads() );
             ASSERT_TRUE( CORE::CString( "cache/shaders" ) == loaded.GetShaderCachePath() );
             ASSERT_TRUE( 1024 * 1024 == loaded.GetHlmsTextureBufferSize() );
+            ASSERT_FALSE( loaded.GetOcclusionMaps() );
             ASSERT_TRUE( 1 == loaded.GetResourceGroups().size() );
             if ( 1 == loaded.GetResourceGroups().size() )
             {

@@ -25,10 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#include "pluginglueOGRE_CInstanceBatchFile.h"
-#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
+#ifndef GUCEF_SFX_CINSTANCEBATCHFILE_H
+#include "gucefSFX_CInstanceBatchFile.h"
+#define GUCEF_SFX_CINSTANCEBATCHFILE_H
+#endif /* GUCEF_SFX_CINSTANCEBATCHFILE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#include "pluginglueOGRE_macros.h"
+#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -84,7 +89,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceCellPartition
      *  Puts the instances of a batch in cells: for every cell that holds an instance the indices of those, in the order of the
      *  batch. Replaces the content of 'cells'. False for a cell size that is not above 0.
      */
-    static bool SortIntoCells( const CInstanceBatchFile::SBatch& batch, Float32 cellSize, TCellMap& cells );
+    static bool SortIntoCells( const SFX::CInstanceBatchFile::SBatch& batch, Float32 cellSize, TCellMap& cells );
 
     /**
      *  The 3x4 matrix of an instance: its scale first, then its rotation (a unit quaternion x y z w), then its translation,
@@ -101,7 +106,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceCellPartition
      *  matrix that places the mesh in the space of the instance (the transform of the entity in the cooked scene); its scale
      *  and offset are part of the grown amount. A cell without instances gives an empty box (min above max).
      */
-    static void ComputeCellBounds( const CInstanceBatchFile::SBatch& batch, const TIndexVector& instances, const Float32 centre[ 3 ],
+    static void ComputeCellBounds( const SFX::CInstanceBatchFile::SBatch& batch, const TIndexVector& instances, const Float32 centre[ 3 ],
                                    Float32 meshRadius, const Float32 rowsOfMesh[ 12 ], Float32 boundsMin[ 3 ], Float32 boundsMax[ 3 ] );
 
     /**

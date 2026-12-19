@@ -84,7 +84,19 @@ namespace Ogre {
     public:
         
         typedef std::set<Entity*> EntitySet;
-        typedef std::vector<std::pair<unsigned short, bool>> SchemeHardwareAnimMap;
+        // DV edit: where the bones and the morphs or poses are blended, see calcVertexProcessing()
+        enum VertexProcessing
+        {
+            /// on the CPU, and no vertex program in use skins
+            VP_SOFTWARE,
+            /// on the CPU, while some of the vertex programs skin: they get the transform of the node for every bone
+            VP_SOFTWARE_WITH_SKINNING_PROGRAMS,
+            /// the vertex programs do all of it
+            VP_HARDWARE,
+            /// the vertex programs skin, the morphs or poses are blended on the CPU before that
+            VP_HARDWARE_SKINNING_ONLY
+        };
+        typedef std::vector<std::pair<unsigned short, VertexProcessing>> SchemeHardwareAnimMap;
         typedef std::vector<SubEntity*> SubEntityList;
     private:
 
@@ -316,7 +328,9 @@ namespace Ogre {
             active scheme. This is due to the fact that RTSS schemes may be different
             in their handling of hardware animation.
         */
-        bool calcVertexProcessing(void);
+        VertexProcessing calcVertexProcessing(void);
+        /// DV edit: the vertex processing of the current active scheme
+        VertexProcessing getVertexProcessing(void);
     
         /// Apply vertex animation.
         void applyVertexAnimation(bool hardwareAnimation, bool stencilShadows);
@@ -634,6 +648,9 @@ namespace Ogre {
             vertex programs must support 'includes_morph_animation true' if using
             morph animation, 'includes_pose_animation true' if using pose animation
             and 'includes_skeletal_animation true' if using skeletal animation.
+            (DV edit: with a skeleton, when none of the vertex programs has morph or pose
+            animation the morphs or poses are blended on the CPU and the vertex programs
+            still skin; the method returns true then.)
 
             Also note the the function returns value according to the current active
             scheme. This is due to the fact that RTSS schemes may be different in their

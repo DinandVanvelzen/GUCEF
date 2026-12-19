@@ -103,6 +103,16 @@ namespace Ogre
         imageInfo.flags = 0;
         if( !isReinterpretable() )
             imageInfo.format = VulkanMappings::get( finalPixelFormat );
+        else if( PixelFormatGpuUtils::isSRgb( finalPixelFormat ) &&
+                 static_cast<VulkanTextureGpuManager *>( mTextureManager )->canRestrictImageViewUsage() )
+        {
+            // DV edit: blits use the format of the image, so mipmaps of sRGB textures are averaged in linear
+            // space only if the image itself is sRGB; its storage views use another format of the family
+            imageInfo.format = VulkanMappings::get( finalPixelFormat );
+            imageInfo.flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+            if( isUav() )
+                imageInfo.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
+        }
         else
         {
             imageInfo.format = VulkanMappings::get( PixelFormatGpuUtils::getFamily( finalPixelFormat ) );

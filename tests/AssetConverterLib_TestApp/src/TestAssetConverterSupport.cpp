@@ -458,6 +458,7 @@ CStubCooker::CStubCooker( const CORE::CString& targetName )
     , cookedAssets()
     , lastOutDir()
     , lastResourcePath()
+    , nameSuffix()
     , m_targetName( targetName )
 {GUCEF_TRACE;
 
@@ -486,9 +487,9 @@ CStubCooker::Cook( const CORE::CString& /* intermediateDir */, const CORE::CStri
         const CCookSettings::SAsset& asset = settings.assets[ a ];
         report.SelectAsset( asset.assetPath );
         const CORE::CString stem = CVfsPaths::StemOf( asset.assetPath );
-        const CORE::CString mesh = CVfsPaths::Join( base, stem + ".mesh" );
+        const CORE::CString mesh = CVfsPaths::Join( base, stem + nameSuffix + ".mesh" );
         const CORE::CString material = CVfsPaths::Join( base, stem + ".material" );
-        const CORE::CString own = CVfsPaths::Join( base, "textures/" + stem + ".tex" );
+        const CORE::CString own = CVfsPaths::Join( base, "textures/" + stem + nameSuffix + ".tex" );
         ok = StoreBytes( mesh, MeshSize, 'm' ) && ok;
         ok = StoreBytes( material, MaterialSize, 'a' ) && ok;
         ok = StoreBytes( own, OwnTextureSize, 'o' ) && ok;

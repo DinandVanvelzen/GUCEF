@@ -29,6 +29,7 @@ THE SOFTWARE.
 
 #define SGX_LIB_NORMALMAP "SGXLib_NormalMap"
 #define SGX_FUNC_FETCHNORMAL "SGX_FetchNormal"
+#define SGX_FUNC_FETCHNORMALXY "SGX_FetchNormalXY" // DV edit: textures with x and y only
 
 namespace Ogre
 {
@@ -47,6 +48,8 @@ NormalMapLighting::NormalMapLighting()
     mVSTexCoordSetIndex = 0;
     mNormalMapSpace = NMS_TANGENT;
     mParallaxHeightScale = 0.04f;
+    mIsTwoChannel = false; // DV edit: textures with x and y only
+    mHasTextureMatrix = false; // DV edit: the transform of the texture unit
 }
 
 //-----------------------------------------------------------------------
@@ -70,8 +73,9 @@ bool NormalMapLighting::createCpuSubPrograms(ProgramSet* programSet)
     // Resolve texture coordinates.
     auto vsInTexcoord =
         vsMain->resolveInputParameter(Parameter::SPC_TEXTURE_COORDINATE0 + mVSTexCoordSetIndex, GCT_FLOAT2);
-    auto vsOutTexcoord =
-        vsMain->resolveOutputParameter(Parameter::SPC_TEXTURE_COORDINATE0 + mVSTexCoordSetIndex, GCT_FLOAT2);
+    // DV edit: the coordinates with the transform of the texture unit are not those of the set
+    auto vsOutTexcoord = vsMain->resolveOutputParameter(
+        mHasTextureMatrix ? Parameter::Content(Parameter::SPC_UNKNOWN) : Parameter::SPC_TEXTURE_COORDINATE0 + mVSTexCoordSetIndex, GCT_FLOAT2);
     auto psInTexcoord = psMain->resolveInputParameter(vsOutTexcoord);
 
     // Resolve normal.
@@ -90,7 +94,15 @@ bool NormalMapLighting::createCpuSubPrograms(ProgramSet* programSet)
     auto fstage = psMain->getStage(FFP_PS_COLOUR_BEGIN + 1);
 
     // Output texture coordinates.
-    vstage.assign(vsInTexcoord, vsOutTexcoord);
+    // DV edit: with the transform of the texture unit
+    if (mHasTextureMatrix)
+    {
+        vsProgram->addDependency(FFP_LIB_TEXTURING);
+        auto textureMatrix = vsProgram->resolveParameter(GpuProgramParameters::ACT_TEXTURE_MATRIX, mNormalMapSamplerIndex);
+        vstage.callFunction(FFP_FUNC_TRANSFORM_TEXCOORD, textureMatrix, vsInTexcoord, vsOutTexcoord);
+    }
+    else
+        vstage.assign(vsInTexcoord, vsOutTexcoord);
 
     auto normalMapSampler = psProgram->resolveParameter(GCT_SAMPLER2D, "gNormalMapSampler", mNormalMapSamplerIndex);
 
@@ -114,7 +126,8 @@ bool NormalMapLighting::createCpuSubPrograms(ProgramSet* programSet)
     }
 
     // Add the normal fetch function invocation
-    fstage.callFunction(SGX_FUNC_FETCHNORMAL, normalMapSampler, psInTexcoord, newViewNormal);
+    // DV edit: a texture with x and y only has no z to read
+    fstage.callFunction(mIsTwoChannel ? SGX_FUNC_FETCHNORMALXY : SGX_FUNC_FETCHNORMAL, normalMapSampler, psInTexcoord, newViewNormal);
 
     if (mNormalMapSpace & NMS_TANGENT)
     {
@@ -147,6 +160,8 @@ void NormalMapLighting::copyFrom(const SubRenderState& rhs)
     mNormalMapSpace = rhsLighting.mNormalMapSpace;
     mNormalMapSamplerIndex = rhsLighting.mNormalMapSamplerIndex;
     mParallaxHeightScale = rhsLighting.mParallaxHeightScale;
+    mIsTwoChannel = rhsLighting.mIsTwoChannel; // DV edit: textures with x and y only
+    mHasTextureMatrix = rhsLighting.mHasTextureMatrix; // DV edit: the transform of the texture unit
 }
 
 //-----------------------------------------------------------------------
@@ -155,6 +170,8 @@ bool NormalMapLighting::preAddToRenderState(const RenderState* renderState, Pass
     if (mNormalMapSamplerIndex >= 0)
     {
         mVSTexCoordSetIndex = srcPass->getTextureUnitState(mNormalMapSamplerIndex)->getTextureCoordSet();
+        // DV edit: the transform of the texture unit
+        mHasTextureMatrix = srcPass->getTextureUnitState(mNormalMapSamplerIndex)->getTextureTransform() != Matrix4::IDENTITY;
         return true;
     }
 
@@ -198,6 +215,12 @@ bool NormalMapLighting::setParameter(const String& name, const String& value)
     if (name == "height_scale")
     {
         return StringConverter::parse(value, mParallaxHeightScale);
+    }
+
+    // DV edit: textures with x and y only
+    if (name == "two_channel")
+    {
+        return StringConverter::parse(value, mIsTwoChannel);
     }
 
     return false;
@@ -297,7 +320,10 @@ SubRenderState* NormalMapLightingFactory::createInstance(const ScriptProperty& p
         auto it = prop.values.begin() + 1;
         while(it != prop.values.end())
         {
-            if (!subRenderState->setParameter(*it, *++it))
+            // DV edit: the order in which the arguments of a call are evaluated is not specified
+            const String& paramName = *it;
+            ++it;
+            if (!subRenderState->setParameter(paramName, *it))
             {
                 translator->emitError();
                 return subRenderState;
@@ -337,6 +363,13 @@ void NormalMapLightingFactory::writeInstance(MaterialSerializer* ser, SubRenderS
     case NormalMapLighting::NMS_PARALLAX_OCCLUSION:
         ser->writeValue("parallax_occlusion");
         break;
+    }
+
+    // DV edit: textures with x and y only
+    if (normalMapSubRenderState->isTwoChannel())
+    {
+        ser->writeValue("two_channel");
+        ser->writeValue("true");
     }
 }
 

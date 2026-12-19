@@ -71,7 +71,7 @@ namespace AWSSQS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CAwsSqsPubSubClient;
+class PUBSUBPLUGIN_AWSSQS_PLUGIN_PRIVATE_CPP CAwsSqsPubSubClient;
 
 /**
  *  MS Windows AWSSQS implementation of the conceptual pub-sub "topic"

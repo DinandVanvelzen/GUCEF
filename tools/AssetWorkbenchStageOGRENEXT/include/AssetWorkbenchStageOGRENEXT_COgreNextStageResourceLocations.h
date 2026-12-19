@@ -59,7 +59,8 @@ namespace ASSETWORKBENCHSTAGEOGRENEXT {
  *  The resource groups of the OgreNext line over the VFS. A location is a folder of the VFS read by the archive type "GucefVFS"
  *  of OgreNextPlugin_GucefVFS; a group is initialised through ResourceGroupManager, which loads the "*.material.json" scripts of
  *  the group into the Hlms datablocks of the HlmsManager. Without a Root of OgreNext every call answers no and does nothing.
- *  The material scripts that LoadMaterialScriptsNear and LoadCookedMaterialScripts read are read once per group and file
+ *  The material scripts that LoadMaterialScriptsNear and LoadCookedMaterialScripts read are read once per group and file, for all
+ *  instances together
  */
 class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageResourceLocations : public ASSETWORKBENCH::CIStageResourceLocations
 {
@@ -68,6 +69,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageResourceLocations : p
     COgreNextStageResourceLocations( void );
 
     virtual ~COgreNextStageResourceLocations() GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The instance of the code that has no backend at hand; it answers the same as the one of the backend */
+    static COgreNextStageResourceLocations& GetDefault( void );
 
     virtual bool IsAvailable( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -100,11 +104,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageResourceLocations : p
 
     /** Reads one material script of a group unless it was read before; false when it cannot be read */
     bool LoadMaterialScriptOnce( const CORE::CString& group, const CORE::CString& fileName );
-
-    private:
-
-    CORE::CString::StringSet m_loadedScripts;   /**< "<group>|<root of the archive>/<file>" of the scripts read */
-    const void* m_loadedScriptsOwner;           /**< the HlmsManager the scripts were read into; the set is dropped when it is another one */
 };
 
 /*-------------------------------------------------------------------------//

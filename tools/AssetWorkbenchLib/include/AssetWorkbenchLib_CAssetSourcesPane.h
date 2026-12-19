@@ -268,6 +268,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     CORE::CString GetStoreId( UInt32 index ) const;
     CORE::CString GetStoreLine( UInt32 index ) const;
 
+    /** Counts the changes of what the page says of its stores: their list, their lines, the chosen one, the hint and the state of the service */
+    UInt32 GetStoreListRevision( void ) const;
+
     /** Makes the store the one that is shown; false for an id that is not in the list */
     bool SelectStore( const CORE::CString& storeId );
 
@@ -679,6 +682,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     bool m_detailWaiting;
     bool m_detailHasAsset;
     ASSETSTORE::TAssetStoreInfoVector m_storeInfos;
+    UInt32 m_storeListRevision;         /**< see GetStoreListRevision() */
     ASSETSTORECONVERTER::CPipelineConverterHook* m_ownHook;
     ASSETSTORE::CIAssetConverterHook* m_hook;
     CAssetStoreTransferModel* m_transferModel;

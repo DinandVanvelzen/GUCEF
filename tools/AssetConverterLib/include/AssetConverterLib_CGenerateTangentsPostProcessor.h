@@ -46,16 +46,12 @@ namespace ASSETCONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CAssetSubMesh;
-
-/*-------------------------------------------------------------------------*/
-
 /**
  *  "GenerateTangents": makes the tangents of submeshes whose material uses a normal map, when the source has none,
- *  from the UV set of the normal map: per triangle the direction of increasing U, accumulated per vertex, made
- *  orthogonal to the normal, and the handedness of the bitangent in w. This is not MikkTSpace, which glTF readers use
- *  for meshes without tangents, so it is reported as an approximation. Submeshes without normals or without that UV
- *  set are left without tangents, which is reported too.
+ *  from the UV set of the normal map, with CMeshPreparation::GenerateTangents(): by the rules of MikkTSpace, which glTF
+ *  readers use for meshes without tangents. Vertices where the texture is mirrored are split, but not those of a mesh
+ *  that a cloth addresses by their number. Submeshes without normals or without that UV set are left without tangents,
+ *  which is reported.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CGenerateTangentsPostProcessor : public CIAssetPostProcessor
 {
@@ -72,9 +68,6 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CGenerateTangentsPostProcessor : public CIAss
     virtual UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool Process( CAssetScene& scene, const CORE::CDataNode& settings, CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE;
-
-    /** Makes the tangents of the submesh from the UV set; false without normals or that UV set */
-    static bool GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet );
 };
 
 /*-------------------------------------------------------------------------//

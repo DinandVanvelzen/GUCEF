@@ -27,6 +27,8 @@ THE SOFTWARE.
 */
 #include "OgreNULLWindow.h"
 
+#include "OgreDepthBuffer.h"
+
 #include "OgreNULLTextureGpu.h"
 #include "OgreNULLTextureGpuManager.h"
 
@@ -95,13 +97,17 @@ namespace Ogre
         NULLTextureGpuManager *textureManager =
             static_cast<NULLTextureGpuManager *>( textureGpuManager );
 
-        mTexture = textureManager->createTextureGpuWindow();
-        mDepthBuffer = textureManager->createTextureGpuWindow();
+        mTexture = textureManager->createTextureGpuWindow( this );  // DV edit
+        mDepthBuffer = textureManager->createTextureGpuWindow( this );  // DV edit
         mStencilBuffer = mDepthBuffer;
 
         setFinalResolution( mRequestedWidth, mRequestedHeight );
         mTexture->setPixelFormat( PFG_RGBA8_UNORM );
         mDepthBuffer->setPixelFormat( PFG_D32_FLOAT_S8X24_UINT );
+
+        // DV edit: a pass on the window uses the depth buffer of the window, as with the other render systems
+        mTexture->_setDepthBufferDefaults( DepthBuffer::NO_POOL_EXPLICIT_RTV, false,
+                                           mDepthBuffer->getPixelFormat() );
 
         mTexture->_transitionTo( GpuResidency::Resident, (uint8 *)0 );
         mDepthBuffer->_transitionTo( GpuResidency::Resident, (uint8 *)0 );

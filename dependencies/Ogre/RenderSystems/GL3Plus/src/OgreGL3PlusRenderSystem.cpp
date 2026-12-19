@@ -141,7 +141,8 @@ namespace Ogre {
           mGLSLShaderFactory(0),
           mSPIRVShaderFactory(0),
           mHardwareBufferManager(0),
-          mActiveTextureUnit(0)
+          mActiveTextureUnit(0),
+          mNeutralProgram(0) // DV edit
     {
         LogManager::getSingleton().logMessage(getName() + " created.");
 
@@ -520,6 +521,8 @@ namespace Ogre {
             OGRE_DELETE pCurContext;
         }
         mBackgroundContextList.clear();
+
+        mNeutralProgram = 0; // DV edit: goes with the contexts
 
         // Deleting the GPU program manager and hardware buffer manager.  Has to be done before the mGLSupport->stop().
         delete mProgramManager;
@@ -1235,9 +1238,16 @@ namespace Ogre {
         // Disable textures
         _disableTextureUnitsFrom(0);
 
+        // DV edit: debug groups belong to a context. The render target opens its group before its context is current,
+        // so the open groups are closed in the old context and opened in the new one
+        const bool moveDebugGroups =
+            mCurrentContext != context && !mDebugGroups.empty() && getCapabilities()->hasCapability(RSC_DEBUG);
+
         // It's ready for switching
         if (mCurrentContext!=context)
         {
+            for (size_t i = 0; moveDebugGroups && i < mDebugGroups.size(); ++i)
+                OGRE_CHECK_GL_ERROR(glPopDebugGroup());
 #if OGRE_PLATFORM == OGRE_PLATFORM_APPLE
             // NSGLContext::makeCurrentContext does not flush automatically. everybody else does.
             glFlushRenderAPPLE();
@@ -1246,6 +1256,8 @@ namespace Ogre {
             mCurrentContext = context;
         }
         mCurrentContext->setCurrent();
+        for (size_t i = 0; moveDebugGroups && i < mDebugGroups.size(); ++i)
+            OGRE_CHECK_GL_ERROR(glPushDebugGroup(GL_DEBUG_SOURCE_THIRD_PARTY, 0643, -1, mDebugGroups[i].c_str()));
 
         mStateCacheManager = mCurrentContext->createOrRetrieveStateCacheManager<GL3PlusStateCacheManager>();
         _completeDeferredVaoFboDestruction();
@@ -1256,6 +1268,9 @@ namespace Ogre {
             _oneTimeContextInitialization();
             mCurrentContext->setInitialized();
         }
+
+        if (mStateCacheManager->takeProgramDeletedElsewhere()) // DV edit
+            _rebindDriverShaders();
 
         // Rebind GPU programs to new context
         for(auto shader : mCurrentShader)
@@ -1271,6 +1286,45 @@ namespace Ogre {
         mStateCacheManager->setColourMask(mCurrentBlend.writeR, mCurrentBlend.writeG,
                                           mCurrentBlend.writeB, mCurrentBlend.writeA);
         mStateCacheManager->setStencilMask(mStencilWriteMask);
+    }
+
+    // DV edit: added, see the header
+    void GL3PlusRenderSystem::_rebindDriverShaders()
+    {
+        const char* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+        if (!version || !strstr(version, "Mesa"))
+            return;
+
+        if (!mNeutralProgram)
+        {
+            const char* sources[2] = {"#version 150\nvoid main() { gl_Position = vec4(0.0, 0.0, 0.0, 1.0); }\n",
+                                      "#version 150\nout vec4 colour;\nvoid main() { colour = vec4(0.0); }\n"};
+            const GLenum types[2] = {GL_VERTEX_SHADER, GL_FRAGMENT_SHADER};
+            OGRE_CHECK_GL_ERROR(mNeutralProgram = glCreateProgram());
+            for (int i = 0; i < 2; ++i)
+            {
+                GLuint shader = 0;
+                OGRE_CHECK_GL_ERROR(shader = glCreateShader(types[i]));
+                OGRE_CHECK_GL_ERROR(glShaderSource(shader, 1, &sources[i], NULL));
+                OGRE_CHECK_GL_ERROR(glCompileShader(shader));
+                OGRE_CHECK_GL_ERROR(glAttachShader(mNeutralProgram, shader));
+                OGRE_CHECK_GL_ERROR(glDeleteShader(shader)); // goes with the program
+            }
+            OGRE_CHECK_GL_ERROR(glLinkProgram(mNeutralProgram));
+        }
+
+        OGRE_CHECK_GL_ERROR(glFlush());
+
+        GLuint vao = _createVao();
+        mStateCacheManager->bindGLFrameBuffer(GL_FRAMEBUFFER, 0);
+        mStateCacheManager->bindGLVertexArray(vao);
+        OGRE_CHECK_GL_ERROR(glUseProgram(mNeutralProgram));
+        OGRE_CHECK_GL_ERROR(glEnable(GL_RASTERIZER_DISCARD));
+        OGRE_CHECK_GL_ERROR(glDrawArrays(GL_POINTS, 0, 1));
+        OGRE_CHECK_GL_ERROR(glDisable(GL_RASTERIZER_DISCARD));
+        OGRE_CHECK_GL_ERROR(glUseProgram(0));
+        mStateCacheManager->bindGLVertexArray(0);
+        mStateCacheManager->deleteGLVertexArray(vao);
     }
 
     void GL3PlusRenderSystem::_unregisterContext(GL3PlusContext *context)
@@ -1602,14 +1656,20 @@ namespace Ogre {
     void GL3PlusRenderSystem::beginProfileEvent( const String &eventName )
     {
         if (getCapabilities()->hasCapability(RSC_DEBUG))
+        {
+            mDebugGroups.push_back(eventName); // DV edit: see _switchContext
             OGRE_CHECK_GL_ERROR(glPushDebugGroup(GL_DEBUG_SOURCE_THIRD_PARTY, 0643, -1, eventName.c_str()));
+        }
     }
 
 
     void GL3PlusRenderSystem::endProfileEvent( void )
     {
-        if (getCapabilities()->hasCapability(RSC_DEBUG))
+        if (getCapabilities()->hasCapability(RSC_DEBUG) && !mDebugGroups.empty()) // DV edit: see _switchContext
+        {
+            mDebugGroups.pop_back();
             OGRE_CHECK_GL_ERROR(glPopDebugGroup());
+        }
     }
 
 

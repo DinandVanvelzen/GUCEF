@@ -63,6 +63,9 @@ namespace Ogre
         // Used by area lights
         // points[0].w contains double sided info
         float points[4][4];
+
+        // DV edit: the range and the constants of the attenuation of point and spot lights
+        float attenuation[4];
     };
 
     const uint16 VctLighting::msDistanceThresholdCustomParam = 3876u;
@@ -294,6 +297,14 @@ namespace Ogre
         vctLight->points[1][3u] = static_cast<float>( lightDir.x );
         vctLight->points[2][3u] = static_cast<float>( lightDir.y );
         vctLight->points[3][3u] = static_cast<float>( lightDir.z );
+
+        // DV edit: point and spot lights fade with the distance as in the PBS
+        const bool isAttenuated =
+            lightType == Light::LT_POINT || lightType == Light::LT_SPOTLIGHT;
+        vctLight->attenuation[0] = isAttenuated ? static_cast<float>( light->getAttenuationRange() ) : 0.0f;
+        vctLight->attenuation[1] = static_cast<float>( light->getAttenuationLinear() );
+        vctLight->attenuation[2] = static_cast<float>( light->getAttenuationQuadric() );
+        vctLight->attenuation[3] = 0.0f;
 
         float maxValue;
         maxValue = std::max( diffuseColour.r, diffuseColour.g );
@@ -605,8 +616,10 @@ namespace Ogre
         //
         // We also need to check if another VctLighting instance set a different number of cascades
         ShaderParams &glslShaderParams = mLightVctBounceInject->getShaderParams( "glsl" );
+        // DV edit: without anisotropic mips there are 3 params, and those of the job file have another one in this place
         if( glslShaderParams.mParams.size() != numNeededTexUnits ||
-            glslShaderParams.mParams[3].mp.dataSizeBytes !=
+            glslShaderParams.mParams[2].name != "vctProbes" ||
+            glslShaderParams.mParams[2].mp.dataSizeBytes !=
                 ( numExtraCascades + 1u ) * sizeof( uint32 ) )
         {
             glslShaderParams.mParams.resize( 2u );

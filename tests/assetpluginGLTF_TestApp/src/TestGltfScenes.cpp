@@ -89,6 +89,7 @@ FillQuad( CAssetSubMesh& subMesh, Float32 size )
         subMesh.uvSets[ 1 ].push_back( 0.1f );
         Append( subMesh.colours, 0.1f * (Float32) v, 0.5f, 1.0f - 0.1f * (Float32) v, 0.75f );
     }
+    subMesh.coloursAreBaseColour = true;
     const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
     subMesh.indices.assign( indices, indices + 6 );
 }
@@ -589,6 +590,7 @@ CompareScenes( const CAssetScene& a, const CAssetScene& b, CORE::CString& proble
             for ( UInt32 uv=0; uv<CAssetSubMesh::MaxUvSets; ++uv )
                 CHECK( SameFloats( x.uvSets[ uv ], y.uvSets[ uv ], 0.0f ), "uv set" + at );
             CHECK( SameFloats( x.colours, y.colours, 0.0f ), "colours" + at );
+            CHECK( x.coloursAreBaseColour == y.coloursAreBaseColour, "use of the colours" + at );
             CHECK( x.indices == y.indices, "indices" + at );
             CHECK( x.materialIndex == y.materialIndex, "material index" + at );
             CHECK( x.influencesPerVertex == y.influencesPerVertex && x.joints == y.joints, "joints" + at );

@@ -24,6 +24,16 @@
 
 #include <math.h>
 
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -283,7 +293,7 @@ CShowcaseView::AddTextLines( TStageLineVertexVector& lines, const CORE::CString&
 /*-------------------------------------------------------------------------*/
 
 bool
-CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CIStagePreparedModel* prepared )
+CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CIStagePreparedModel* prepared, const ASSETCONVERTER::CAssetScene* scene )
 {GUCEF_TRACE;
 
     if ( !m_stage.IsInitialized() )
@@ -291,7 +301,19 @@ CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& me
     CEntry entry;
     entry.m_model = m_stage.CreateModel();
     CORE::CString problem;
-    if ( !entry.m_model->Load( groupName, meshName, prepared, problem ) )
+    bool loaded = false;
+    if ( GUCEF_NULL != scene )
+    {
+        // the names of what is built are unique in the process
+        static UInt32 serial = 0;
+        CORE::CDataNode options;
+        options.SetName( "options" );
+        options.SetAttribute( "name", "showcase" + CORE::UInt32ToString( ++serial ) );
+        loaded = entry.m_model->LoadBuilt( *scene, options, problem );
+    }
+    else
+        loaded = entry.m_model->Load( groupName, meshName, prepared, problem );
+    if ( !loaded )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CShowcaseView: The model " << path << " cannot be loaded: " << problem );
         DestroyEntry( entry );

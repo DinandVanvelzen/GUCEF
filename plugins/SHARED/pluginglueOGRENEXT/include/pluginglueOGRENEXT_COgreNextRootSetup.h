@@ -87,6 +87,8 @@ namespace OGRENEXT {
  *    shaderCachePath             the folder of the shader caches, empty for none
  *    hlmsTextureBufferSize       the size in bytes of the texture buffer of the HLMS on Direct3D 11, default 524288
  *    registerHlms                whether RegisterHlms() registers the HLMS, default true
+ *    occlusionMaps               whether the PBS draws the occlusion maps of materials (COgreNextHlmsPbs), default true
+ *    gucefPbs                    whether the PBS is that of GUCEF (COgreNextHlmsPbs), default true; false registers the stock PBS
  *    registerThreads             whether the threads that OgreNext starts are registered with the task manager as external
  *                                threads (COgreNextThreadRegistrar), default true
  *    renderSystemOptions         array of objects with renderer, name and value that are set on the render system before it
@@ -205,6 +207,16 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRootSetup : public CORE::CGl
 
     void SetRegisterHlms( bool registerHlms );
 
+    /** Whether the HLMS that RegisterHlms() registers draws the occlusion maps of materials, default true */
+    bool GetOcclusionMaps( void ) const;
+
+    void SetOcclusionMaps( bool occlusionMaps );
+
+    /** Whether RegisterHlms() registers the PBS of GUCEF, default true; false registers the stock one of OgreNext */
+    bool GetGucefPbs( void ) const;
+
+    void SetGucefPbs( bool gucefPbs );
+
     /** Whether the threads of OgreNext are registered with the task manager, default true. With a Root of this object the threads that start afterwards follow the switch */
     bool GetRegisterThreads( void ) const;
 
@@ -254,6 +266,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRootSetup : public CORE::CGl
     CORE::CString m_shaderCachePath;
     UInt32 m_hlmsTextureBufferSize;
     bool m_registerHlms;
+    bool m_occlusionMaps;
+    bool m_gucefPbs;
     bool m_registerThreads;
     COgreNextHlmsSetup m_hlmsSetup;
     COgreNextThreadRegistrar m_threadRegistrar;

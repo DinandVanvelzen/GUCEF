@@ -1166,7 +1166,12 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "): Successfully set blocking mode \"" <<
         CORE::BoolToString( _blocking ) << "\" on socket" );
 
-    int allowAddressReuse = 1;
+    // Sockets can share a given port (several receivers of a multicast group). A port that the system picks is not to be
+    // shared: with reuse set the system can pick a port that another socket with reuse set already has, which then takes
+    // packets that are meant for that other socket
+    const bool sharesPort = 0 != ipv4Address.GetPortInHostByteOrder();
+
+    int allowAddressReuse = sharesPort ? 1 : 0;
     if ( 0 > dvsocket_setsockopt( sockid, SOL_SOCKET, SO_REUSEADDR, (const char*) &allowAddressReuse, sizeof(int), &errorCode ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to set address reuse mode \"" + CORE::BoolToString( allowAddressReuse != 0 )
@@ -1175,7 +1180,7 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "): Successfully set address reuse mode \"" << CORE::BoolToString( allowAddressReuse != 0 ) << "\" on socket" );
 
     #ifdef SO_REUSEPORT
-    int allowPortReuse = 1;
+    int allowPortReuse = sharesPort ? 1 : 0;
     if ( 0 > dvsocket_setsockopt( sockid, SOL_SOCKET, SO_REUSEPORT, (const char*) &allowPortReuse, sizeof(int), &errorCode ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to set port reuse mode \"" + CORE::BoolToString( allowPortReuse != 0 )

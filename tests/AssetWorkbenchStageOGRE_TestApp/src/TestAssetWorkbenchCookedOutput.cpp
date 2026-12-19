@@ -269,6 +269,7 @@ class CFakeOgreCooker : public ASSETCONVERTER::CIAssetCooker
     public:
 
     virtual CORE::CString GetTargetName( void ) const { return "ogre"; }
+    virtual CORE::CString GetSceneFileName( void ) const { return "Hero.scene"; }
     virtual UInt32 GetVersion( void ) const { return 1; }
     virtual bool Cook( const CORE::CString& intermediateDir, const CORE::CString& outDir, const ASSETCONVERTER::CCookSettings& settings, ASSETCONVERTER::CConversionReport& report )
     {
@@ -282,7 +283,7 @@ class CFakeOgreCooker : public ASSETCONVERTER::CIAssetCooker
             if ( !mesh.LoadContentFromFile( g_fakeCookedMeshDisk ) )
                 return false;
             const CORE::CString meshPath = ASSETCONVERTER::CVfsPaths::Join( folder, "Hero.mesh" );
-            const CORE::CString scenePath = ASSETCONVERTER::CVfsPaths::Join( folder, "Hero.scene" );
+            const CORE::CString scenePath = ASSETCONVERTER::CVfsPaths::Join( folder, GetSceneFileName() );
             const CORE::CString sceneText = "<scene formatVersion=\"1.1\"><nodes><node name=\"Hero\"><entity name=\"HeroEntity\" meshFile=\"Hero.mesh\" /></node></nodes></scene>\n";
             CORE::CDynamicBuffer scene;
             scene.LinkTo( sceneText.C_String(), sceneText.Length() );
@@ -297,12 +298,13 @@ class CFakeOgreCooker : public ASSETCONVERTER::CIAssetCooker
     }
 };
 
-/** Stands in for the OgreNext cooker: the same files as the fake of the Ogre cooker, for the target ogrenext */
+/** Stands in for the OgreNext cooker: the files of the fake of the Ogre cooker with the scene name of OgreNext, for the target ogrenext */
 class CFakeOgreNextCooker : public CFakeOgreCooker
 {
     public:
 
     virtual CORE::CString GetTargetName( void ) const { return "ogrenext"; }
+    virtual CORE::CString GetSceneFileName( void ) const { return "Hero.scene.json"; }
 };
 
 /** The workbench in a window with the fake plugins in the registry, a store location and the preferences of its own */
@@ -484,6 +486,27 @@ TestResolverTargets( void )
         ASSERT_TRUE( found.IsCurrent() && found.verified && "ogrenext" == found.cookTarget && "gucef-ogrenext" == found.cookedArea );
         ASSERT_TRUE( store.CookedVfs() == found.mainFile && Contains( found.cookedFolder, "/gucef-ogrenext/" ) && 1 == found.files.size() );
         ASSERT_TRUE( Contains( found.resourceRoot, "gucef-ogrenext" ) );
+
+        // the scene of the SceneFormat goes before the mesh that it names, the document beside it is not a scene
+        ASSERT_TRUE( store.WriteEntry( 0, false, true ) );
+        {
+            ASSETCONVERTER::CAssetCacheEntry entry;
+            ASSERT_TRUE( entry.Load( store.EntryVfs() ) );
+            const char* const endings[ 2 ] = { "box.scene.gucef.json", "box.scene.json" };
+            for ( UInt32 e=0; e<2; ++e )
+            {
+                ASSETCONVERTER::CConversionReportFile cooked;
+                cooked.path = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::FolderOf( store.CookedVfs() ), endings[ e ] );
+                cooked.profile = "desktop";
+                entry.files.push_back( cooked );
+                ASSERT_TRUE( WriteTestFile( store.dir + "/gucef-ogrenext/disk/Props/desktop/Props/" + endings[ e ], "{}" ) );
+            }
+            ASSERT_TRUE( entry.Save( store.EntryVfs() ) );
+        }
+        TResolver::LocateInStore( store.SourceVfs(), CORE::CString::Empty, next, found );
+        ASSERT_TRUE( found.IsLocated() && 3 == found.files.size() && found.mainFile.EndsWith( "/box.scene.json" ) );
+        ASSERT_TRUE( TResolver::IsCookedMainFile( found.mainFile ) && TResolver::IsCookedMainFile( "a/b.MESH" ) && TResolver::IsCookedMainFile( "b.scene" ) );
+        ASSERT_FALSE( TResolver::IsCookedMainFile( "box.scene.gucef.json" ) || TResolver::IsCookedMainFile( "box.json" ) || TResolver::IsCookedMainFile( "box.gltf" ) );
 
         // a converted asset that was not cooked for the target says which target it waits for
         ASSERT_TRUE( store.WriteEntry( 0, false, false ) );
@@ -1077,7 +1100,7 @@ TestPackConverterTargets( void )
             ASSERT_TRUE( CPackAssetConverter::GetCookOutputFolder( request, "ogrenext" ) == CPackAssetConverter::GetCacheMountPoint( request ) + "/out/desktop/ogrenext" );
             ASSERT_TRUE( HasPrefix( result.cookedScenes[ 0 ], CPackAssetConverter::GetCookOutputFolder( request, "ogre" ) ) && !HasPrefix( result.cookedScenes[ 0 ], CPackAssetConverter::GetCookOutputFolder( request, "ogrenext" ) ) );
             ASSERT_TRUE( HasPrefix( result.cookedScenes[ 1 ], CPackAssetConverter::GetCookOutputFolder( request, "ogrenext" ) ) && result.mainFile == result.cookedScenes[ 0 ] );
-            ASSERT_TRUE( CORE::FileExists( dir + "/cache_both/out/desktop/wbpack_both/Hero/Hero.scene" ) && CORE::FileExists( dir + "/cache_both/out/desktop/ogrenext/wbpack_both/Hero/Hero.scene" ) );
+            ASSERT_TRUE( CORE::FileExists( dir + "/cache_both/out/desktop/wbpack_both/Hero/Hero.scene" ) && CORE::FileExists( dir + "/cache_both/out/desktop/ogrenext/wbpack_both/Hero/Hero.scene.json" ) );
 
             // the next request finds the cooked output of both targets current: nothing is cooked again
             g_fakeCooks = 0;

@@ -50,6 +50,11 @@
 #define ASSETWORKBENCHLIB_CSTAGEBONEASSIGNMENTS_H
 #endif /* ASSETWORKBENCHLIB_CSTAGEBONEASSIGNMENTS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CISTAGEDEFORMEDSURFACE_H
+#include "AssetWorkbenchLib_CIStageDeformedSurface.h"
+#define ASSETWORKBENCHLIB_CISTAGEDEFORMEDSURFACE_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEDEFORMEDSURFACE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H
 #include "AssetWorkbenchLib_CStageVertexColours.h"
 #define ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H
@@ -69,6 +74,11 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
 
 #ifndef GUCEF_MATH_CTTRANSFORM3D_H
 #include "gucefMATH_CTTransform3D.h"
@@ -174,6 +184,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageModel : public CIStageObject
 
     /** Where the model came from: "quick look: ... Assimp codec ..." or "built in memory by assetcookerOGRENEXT" */
     virtual CORE::CString GetSourceDescription( void ) const = 0;
+
+    /** The names of the files of the resource group of the model that match a pattern with '*'; none for a model that was not loaded from a group */
+    virtual void ListResources( const CORE::CString& pattern, CORE::CString::StringVector& names ) const = 0;
+
+    /** The bytes of a file of the resource group of the model; false when there is none of that name */
+    virtual bool OpenResource( const CORE::CString& name, CORE::CDynamicBuffer& content ) const = 0;
 
     /*
      *  Facts
@@ -315,6 +331,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageModel : public CIStageObject
     virtual void SetDominantBoneColours( bool dominant ) = 0;
 
     virtual CIStageMorphWeights& GetMorphWeights( void ) = 0;
+
+    /** A copy of sub meshes with vertices that are given: what a simulated cloth is shown with */
+    virtual CIStageDeformedSurface& GetDeformedSurface( void ) = 0;
 
     virtual CIStageSocketAttachment& GetSocketAttachment( void ) = 0;
 

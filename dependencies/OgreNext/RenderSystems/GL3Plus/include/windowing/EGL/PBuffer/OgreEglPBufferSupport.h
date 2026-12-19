@@ -53,16 +53,18 @@ namespace Ogre
             ::EGLContext eglCtx;
 
             // DV edit: whether another user of the EGL device (such as another engine in the process) had initialised the
-            // display before this support did; eglTerminate() ends the display of all its users, so only the user
-            // that initialised it terminates it
+            // display before this support did, and whether the display counts its users. eglTerminate() ends a
+            // display that does not count them for all of them
             bool eglDisplayInitialisedByOthers;
+            bool eglDisplayCountsUsers;
 
             DeviceData() :
                 eglDisplay( 0 ),
                 eglCfg( 0 ),
                 eglSurf( 0 ),
                 eglCtx( 0 ),
-                eglDisplayInitialisedByOthers( false )
+                eglDisplayInitialisedByOthers( false ),
+                eglDisplayCountsUsers( false )
             {
             }
 
@@ -79,7 +81,8 @@ namespace Ogre
         void refreshConfig();
 
         void initDevice( const size_t deviceIdx );
-        void destroyDevice( const size_t deviceIdx );
+        // DV edit: probed is for a device that was only looked at since initDevice()
+        void destroyDevice( const size_t deviceIdx, bool probed = false );
 
     public:
         EglPBufferSupport();

@@ -24,6 +24,11 @@
 
 #include <Ogre.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -146,12 +151,16 @@ COgreStageResourceLocations::COgreStageResourceLocations( void )
     : CIStageResourceLocations()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageResourceLocations::~COgreStageResourceLocations()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
 }
 
@@ -189,6 +198,8 @@ bool
 COgreStageResourceLocations::AddLocation( const CORE::CString& group, const CORE::CString& vfsPath, bool recursive )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsAvailable() )
         return false;
     try
@@ -212,6 +223,8 @@ COgreStageResourceLocations::AddLocation( const CORE::CString& group, const CORE
 bool
 COgreStageResourceLocations::AddScopedLocation( const CORE::CString& group, const CORE::CString& cookedArea, const CORE::CString& packFolder )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( group.IsNULLOrEmpty() || cookedArea.IsNULLOrEmpty() || !IsAvailable() )
         return false;
@@ -240,6 +253,8 @@ COgreStageResourceLocations::RemoveGroup( const CORE::CString& group )
 
     if ( !IsAvailable() )
         return;
+    // the resources of the group delete their objects of the graphics API in the context that is current
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
     try
     {
         Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
@@ -276,6 +291,8 @@ COgreStageResourceLocations::GroupExists( const CORE::CString& group ) const
 bool
 COgreStageResourceLocations::InitialiseGroup( const CORE::CString& group )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !IsAvailable() )
         return false;
@@ -374,6 +391,8 @@ UInt32
 COgreStageResourceLocations::InvalidateListings( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() || GUCEF_NULL == Ogre::ArchiveManager::getSingletonPtr() )
         return 0;
     // the archives of Ogre are kept by name for as long as Ogre runs, also when the resource group that used them is gone: the
@@ -406,6 +425,8 @@ UInt32
 COgreStageResourceLocations::LoadMaterialScriptsNear( const CORE::CString& group, const CORE::CString& fileName )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == Ogre::MaterialManager::getSingletonPtr() )
         return 0;
     const CORE::CString folder = FolderOf( fileName );
@@ -432,6 +453,8 @@ COgreStageResourceLocations::LoadMaterialScriptsNear( const CORE::CString& group
 UInt32
 COgreStageResourceLocations::LoadCookedMaterialScripts( const CORE::CString& group, const CORE::CString& resourceRoot, const CORE::CString::StringVector& files )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == Ogre::MaterialManager::getSingletonPtr() || resourceRoot.IsNULLOrEmpty() )
         return 0;

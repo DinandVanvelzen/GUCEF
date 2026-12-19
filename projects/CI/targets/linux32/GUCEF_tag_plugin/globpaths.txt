@@ -32,6 +32,7 @@ dependencies/OgreNext/Components/Hlms/Common/include//*
 dependencies/OgreNext/Components/Hlms/Common/src//*
 dependencies/OgreNext/Components/Hlms/Pbs/*
 dependencies/OgreNext/Components/Hlms/Unlit/*
+dependencies/OgreNext/Components/MeshLodGenerator/*
 dependencies/OgreNext/Components/PlanarReflections/*
 dependencies/OgreNext/Components/SceneFormat/*
 dependencies/OgreNext/OgreMain/*
@@ -43,8 +44,11 @@ dependencies/OgreNext/include/*
 dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
 dependencies/Vulkan-Headers/include/*
+dependencies/astc-encoder/*
+dependencies/bc7enc_rdo/*
 dependencies/cegui/cegui/include/*
 dependencies/cegui/cegui/src/RendererModules/OpenGL/*
+dependencies/etcpak/*
 dependencies/freetype/include/*
 dependencies/freetype/src/*
 dependencies/glew/*
@@ -76,6 +80,7 @@ platform/gucefASSETSTORE/*
 platform/gucefAUDIO/include/*
 platform/gucefAUTH/include/*
 platform/gucefAUTHGUI/*
+platform/gucefBEHAVETREE/include/*
 platform/gucefCOM/include/*
 platform/gucefCOMCORE/include/*
 platform/gucefCORE/include/*
@@ -99,6 +104,8 @@ platform/gucefWEB/include/*
 plugins/ANIMATION/animpluginOGRE/include/*
 plugins/ANIMATION/animpluginOGRE/src//*
 plugins/ANIMATION/animpluginOGRENEXT/*
+plugins/ASSETS/assetcookerOGRECOMMON/include/*
+plugins/ASSETS/assetcookerOGRENEXT/*
 plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverALSA/*
 plugins/AUDIO/audiovoicecodecOPUS/*
@@ -114,6 +121,10 @@ plugins/GUI/guidriverRmlUI/include/*
 plugins/GUI/guidriverRmlUIOgreNext/*
 plugins/GUI/guidriverWAYLAND/*
 plugins/GUI/guidriverXWinGL/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgupscalepluginNCNN/*
@@ -127,6 +138,7 @@ plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
 plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/include/*
+plugins/SHARED/pluginglueOGRE/src//*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueWAYLAND/*

@@ -93,6 +93,10 @@ public:
     void setDoBoneCalculations(bool doBoneCalculations);
     void setDoLightCalculations(bool val) { mDoLightCalculations = val; }
 
+    /// DV edit: whether the tangents are skinned: the parameter "tangents" asks for it, a normal map needs it
+    bool hasTangents() const { return mTangentsRequested; }
+    void setNormalMapUsesTangents(bool val) { mSkinTangents = val || mTangentsRequested; }
+
     bool resolveParameters(ProgramSet* programSet);
     bool resolveDependencies(ProgramSet* programSet);
 
@@ -105,6 +109,9 @@ private:
     /** Adds the calculations for calculating a normal related element */
     virtual void addNormalRelatedCalculations(const FunctionStageRef& stage) = 0;
 
+    /** DV edit: adds the calculations for the tangent, the handedness in w stays as it is */
+    virtual void addTangentCalculations(const FunctionStageRef& stage) = 0;
+
     virtual bool resolveParameters(Program* vsProgram) = 0;
 // Attributes.
 protected:
@@ -116,13 +123,15 @@ protected:
 
     bool mDoBoneCalculations;
     bool mDoLightCalculations;
+    bool mTangentsRequested; // DV edit
+    bool mSkinTangents; // DV edit
     
     bool mObjSpaceBones;
 
     ParameterPtr mParamInPosition;
     ParameterPtr mParamInNormal;
     //ParameterPtr mParamInBiNormal;
-    //ParameterPtr mParamInTangent;
+    ParameterPtr mParamInTangent; // DV edit
     ParameterPtr mParamInIndices;
     ParameterPtr mParamInWeights;
     UniformParameterPtr mParamInWorldMatrices;
@@ -219,6 +228,9 @@ public:
     @see setHardwareSkinningParam()
     */
     bool hasScalingShearingSupport();
+
+    /// DV edit: whether the script asked for the tangents
+    bool hasTangents();
 
     /**
     @see SubRenderState::preAddToRenderState.

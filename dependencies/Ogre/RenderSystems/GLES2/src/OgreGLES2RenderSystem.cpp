@@ -280,7 +280,14 @@ namespace Ogre {
         // OpenGL ES - Check for these extensions too
         // For 2.0, http://www.khronos.org/registry/gles/api/2.0/gl2ext.h
 
-        if (checkExtension("GL_IMG_texture_compression_pvrtc") ||
+        // DV edit: ETC2 is part of OpenGL ES 3, also where none of the extensions exists; in WebGL it is an extension
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+        const bool hasEtc2 = checkExtension("WEBGL_compressed_texture_etc");
+#else
+        const bool hasEtc2 = hasMinGLVersion(3, 0);
+#endif
+        if (hasEtc2 ||
+            checkExtension("GL_IMG_texture_compression_pvrtc") ||
             checkExtension("GL_EXT_texture_compression_dxt1") ||
             checkExtension("GL_EXT_texture_compression_s3tc") ||
             checkExtension("GL_OES_compressed_ETC1_RGB8_texture") ||
@@ -309,7 +316,7 @@ namespace Ogre {
                checkExtension("WEBGL_compressed_texture_etc1"))
                 rsc->setCapability(RSC_TEXTURE_COMPRESSION_ETC1);
 
-            if(hasMinGLVersion(3, 0))
+            if(hasEtc2) // DV edit: see above
                 rsc->setCapability(RSC_TEXTURE_COMPRESSION_ETC2);
 
             if(checkExtension("GL_AMD_compressed_ATC_texture") ||
@@ -717,10 +724,11 @@ namespace Ogre {
         // only via shader..
         // OGRE_CHECK_GL_ERROR(glTexParameterf(target, GL_TEXTURE_LOD_BIAS, sampler.getTextureMipmapBias()));
 
+        // DV edit: anisotropy only with the anisotropic filter, as Direct3D 11: a material that asks for another filter gets that one
         if (mCurrentCapabilities->hasCapability(RSC_ANISOTROPY))
             mStateCacheManager->setTexParameteri(
                 target, GL_TEXTURE_MAX_ANISOTROPY_EXT,
-                std::min<uint>(getCapabilities()->getMaxSupportedAnisotropy(), sampler.getAnisotropy()));
+                sampler.getFiltering(FT_MIN) != FO_ANISOTROPIC ? 1u : std::min<uint>(getCapabilities()->getMaxSupportedAnisotropy(), sampler.getAnisotropy()));
 
         if(hasMinGLVersion(3, 0))
         {

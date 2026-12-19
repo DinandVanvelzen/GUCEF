@@ -76,15 +76,15 @@
 #define GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILEBINDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILEBINDER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H
-#include "pluginglueOGRE_CLevelSequenceDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#include "gucefSFX_CLevelSequenceDefinition.h"
+#define GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#endif /* GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CRUNTIMEVIRTUALTEXTURE_H
 #include "pluginglueOGRE_CRuntimeVirtualTexture.h"
@@ -127,8 +127,8 @@ namespace {
 
 typedef PLUGINGLUE::OGRE::CSceneLoaderHooks     THooks;
 typedef PLUGINGLUE::OGRE::CTerrainDefinition    TTerrain;
-typedef PLUGINGLUE::OGRE::CLevelSequenceDefinition TSequence;
-typedef PLUGINGLUE::OGRE::CFoliageDefinition    TFoliage;
+typedef SFX::CLevelSequenceDefinition TSequence;
+typedef SFX::CFoliageDefinition    TFoliage;
 
 const UInt32 TileSize = 128;
 const char* const BladeMesh = "TestBlade.mesh";

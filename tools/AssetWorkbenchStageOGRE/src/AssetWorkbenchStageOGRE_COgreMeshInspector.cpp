@@ -62,7 +62,32 @@ using namespace ASSETWORKBENCH;
 
 namespace {
 
-/** The floats of one element of every vertex, `components` of them (the rest of a wider element is dropped) */
+/** A component of an element as a float: the float types, normalised 16 bit pairs, and the first three components of 10 bits */
+Float32
+ReadComponent( const UInt8* source, Ogre::VertexElementType type, UInt32 component )
+{
+    if ( Ogre::VET_INT_10_10_10_2_NORM == type )
+    {
+        UInt32 bits = 0;
+        memcpy( &bits, source, sizeof( bits ) );
+        const Float32 value = (Float32) ( (Int32) ( bits << ( 22 - 10 * component ) ) >> 22 ) / 511.0f;
+        return value < -1.0f ? -1.0f : value;
+    }
+    if ( Ogre::VET_USHORT2_NORM == type || Ogre::VET_SHORT2_NORM == type )
+    {
+        UInt16 bits = 0;
+        memcpy( &bits, source + component * sizeof( bits ), sizeof( bits ) );
+        if ( Ogre::VET_USHORT2_NORM == type )
+            return (Float32) bits / 65535.0f;
+        const Float32 value = (Float32) (Int16) bits / 32767.0f;
+        return value < -1.0f ? -1.0f : value;
+    }
+    Float32 value = 0.0f;
+    memcpy( &value, source + component * sizeof( value ), sizeof( value ) );
+    return value;
+}
+
+/** The values of one element of every vertex, `components` of them (the rest of a wider element is dropped) */
 bool
 ReadFloatElement( const Ogre::VertexData& data, Ogre::VertexElementSemantic semantic, unsigned short index, UInt32 components, GUCEF::vector< Float32 >& out )
 {
@@ -70,9 +95,19 @@ ReadFloatElement( const Ogre::VertexData& data, Ogre::VertexElementSemantic sema
     if ( GUCEF_NULL == element )
         return false;
     const Ogre::VertexElementType type = element->getType();
-    const UInt32 available = Ogre::VertexElement::getTypeCount( type );
-    const bool isFloat = type == Ogre::VET_FLOAT1 || type == Ogre::VET_FLOAT2 || type == Ogre::VET_FLOAT3 || type == Ogre::VET_FLOAT4;
-    if ( !isFloat || available < components )
+    UInt32 available = 0;
+    switch ( type )
+    {
+        case Ogre::VET_FLOAT1:                  available = 1; break;
+        case Ogre::VET_FLOAT2:
+        case Ogre::VET_SHORT2_NORM:
+        case Ogre::VET_USHORT2_NORM:            available = 2; break;
+        case Ogre::VET_FLOAT3:
+        case Ogre::VET_INT_10_10_10_2_NORM:     available = 3; break;
+        case Ogre::VET_FLOAT4:                  available = 4; break;
+        default:                                break;
+    }
+    if ( available < components )
         return false;
 
     Ogre::HardwareVertexBufferSharedPtr buffer = data.vertexBufferBinding->getBuffer( element->getSource() );
@@ -87,9 +122,9 @@ ReadFloatElement( const Ogre::VertexData& data, Ogre::VertexElementSemantic sema
     out.resize( count * components );
     for ( size_t v=0; v<count; ++v )
     {
-        const Float32* source = reinterpret_cast< const Float32* >( &raw[ v * vertexSize + element->getOffset() ] );
+        const UInt8* source = &raw[ v * vertexSize + element->getOffset() ];
         for ( UInt32 c=0; c<components; ++c )
-            out[ v * components + c ] = source[ c ];
+            out[ v * components + c ] = ReadComponent( source, type, c );
     }
     return true;
 }

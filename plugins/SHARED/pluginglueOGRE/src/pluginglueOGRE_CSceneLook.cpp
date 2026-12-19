@@ -66,15 +66,15 @@
 #define GUCEF_MATH_COLOURFUNCTIONS_H
 #endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H
-#include "pluginglueOGRE_CExposureMath.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H ? */
+#ifndef GUCEF_MATERIAL_CEXPOSUREMATH_H
+#include "gucefMATERIAL_CExposureMath.h"
+#define GUCEF_MATERIAL_CEXPOSUREMATH_H
+#endif /* GUCEF_MATERIAL_CEXPOSUREMATH_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H
-#include "pluginglueOGRE_CAtmosphereModel.h"
-#define GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H ? */
+#ifndef GUCEF_MATERIAL_CATMOSPHEREMODEL_H
+#include "gucefMATERIAL_CAtmosphereModel.h"
+#define GUCEF_MATERIAL_CATMOSPHEREMODEL_H
+#endif /* GUCEF_MATERIAL_CATMOSPHEREMODEL_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
 #include "pluginglueOGRE_CExposureSubRenderState.h"
@@ -357,7 +357,7 @@ CSceneLook::GetSchemeSubRenderStates( GUCEF::vector< Ogre::String >& types ) con
 
     types.clear();
     // the height fog state also applies the aerial perspective of the atmosphere
-    const bool hasFog = m_features[ FEATURE_FOG ] && CSceneLookDefinition::FOGMODE_NONE != m_definition.fog.mode;
+    const bool hasFog = m_features[ FEATURE_FOG ] && MATERIAL::CSceneLookDefinition::FOGMODE_NONE != m_definition.fog.mode;
     const bool hasAerialPerspective = m_atmosphereLuts.IsCreated() && 0.0f < m_definition.sky.aerialPerspectiveScale;
     if ( hasFog || hasAerialPerspective )
         types.push_back( CHeightFogSubRenderState::GetTypeName() );
@@ -379,7 +379,7 @@ CSceneLook::GetSchemeSubRenderStates( GUCEF::vector< Ogre::String >& types ) con
 /*-------------------------------------------------------------------------*/
 
 bool
-CSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, const CSceneLookDefinition& definition,
+CSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, const MATERIAL::CSceneLookDefinition& definition,
                     const CORE::CString& resourceGroup, CORE::CString& problem )
 {GUCEF_TRACE;
 
@@ -419,7 +419,7 @@ CSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, 
         // the grading table exists before the compositor compiles, which hands it to the tonemap pass
         const Ogre::RenderSystemCapabilities* capabilities = Ogre::Root::getSingleton().getRenderSystem()->getCapabilities();
         const Ogre::PixelFormat lutFormat = capabilities->hasCapability( Ogre::RSC_TEXTURE_FLOAT ) ? Ogre::PF_FLOAT16_RGBA : Ogre::PF_BYTE_RGBA;
-        const UInt32 lutSize = CColourGradingLut::LutSize;
+        const UInt32 lutSize = MATERIAL::CColourGradingLut::LutSize;
         static UInt32 lutCounter = 0;
         const CORE::CString lutName = "GucefSceneLook/GradingTable" + CORE::ToString( ++lutCounter );
         m_lutTexture = Ogre::TextureManager::getSingleton().createManual( lutName, resourceGroup, Ogre::TEX_TYPE_2D,
@@ -500,7 +500,7 @@ CSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, 
             }
         }
         // the cloud shadow map of the clouds of the sky, one per process for the sub render states
-        if ( GUCEF_NULL != m_sky && CSceneLookDefinition::CLOUDS_NONE != definition.sky.clouds.kind )
+        if ( GUCEF_NULL != m_sky && MATERIAL::CSceneLookDefinition::CLOUDS_NONE != definition.sky.clouds.kind )
         {
             CORE::CString cloudProblem;
             if ( m_cloudShadowMap.Create( sceneManager, resourceGroup, cloudProblem ) )
@@ -629,7 +629,7 @@ CSceneLook::LoadSourceLut( const CORE::CString& textureName, CORE::CString& prob
                   CORE::ToString( (UInt32) image.getWidth() ) + " x " + CORE::ToString( size );
         return false;
     }
-    CColourGradingLut::TFloatVector texels( (size_t) size * size * size * 3 );
+    MATERIAL::CColourGradingLut::TFloatVector texels( (size_t) size * size * size * 3 );
     size_t index = 0;
     for ( UInt32 b=0; b<size; ++b )
     {
@@ -656,12 +656,12 @@ CSceneLook::UpdateGradingTable( CORE::CString& problem )
     if ( !m_lutTexture )
         return false;
 
-    CLookSettings settings = m_currentSettings;
+    MATERIAL::CLookSettings settings = m_currentSettings;
     if ( !m_features[ FEATURE_TONEMAP ] )
     {
         // the identity: the scene colour clamped to [ 0, 1 ]
-        settings = CLookSettings();
-        settings.tonemapper = CLookSettings::TONEMAPPER_NONE;
+        settings = MATERIAL::CLookSettings();
+        settings.tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
     }
     if ( m_isGradingBaked && settings.HasSameGrading( m_bakedSettings ) )
         return true;
@@ -680,8 +680,8 @@ CSceneLook::UpdateGradingTable( CORE::CString& problem )
         return false;
 
     // the display colour, sRGB encoded, as a strip of slices: texel ( b x size + r, g )
-    const UInt32 size = CColourGradingLut::LutSize;
-    const CColourGradingLut::TFloatVector& texels = m_gradingLut.GetTexels();
+    const UInt32 size = MATERIAL::CColourGradingLut::LutSize;
+    const MATERIAL::CColourGradingLut::TFloatVector& texels = m_gradingLut.GetTexels();
     TFloatVector strip( (size_t) size * size * size * 4 );
     size_t index = 0;
     for ( UInt32 b=0; b<size; ++b )
@@ -719,7 +719,7 @@ CSceneLook::ReadMeteredLog2Luminance( Float32& log2Luminance )
 
     if ( GUCEF_NULL == m_compositor || !m_hasDrawnFrame )
         return false;
-    const bool histogram = CLookSettings::EXPOSUREMODE_AUTO_HISTOGRAM == m_currentSettings.exposureMode;
+    const bool histogram = MATERIAL::CLookSettings::EXPOSUREMODE_AUTO_HISTOGRAM == m_currentSettings.exposureMode;
     Ogre::TexturePtr texture = m_compositor->getTextureInstance( histogram ? LuminanceTexture : AverageLuminanceTexture, 0 );
     if ( !texture )
         return false;
@@ -802,7 +802,7 @@ void
 CSceneLook::UpdateExposure( Float32 deltaSeconds )
 {GUCEF_TRACE;
 
-    const CLookSettings& settings = m_currentSettings;
+    const MATERIAL::CLookSettings& settings = m_currentSettings;
     Float32 ev100 = settings.exposureEv100;
     Float32 compensation = settings.exposureCompensation;
 
@@ -818,7 +818,7 @@ CSceneLook::UpdateExposure( Float32 deltaSeconds )
         compensation = 0.0f;
     }
     else
-    if ( CLookSettings::EXPOSUREMODE_FIXED == settings.exposureMode )
+    if ( MATERIAL::CLookSettings::EXPOSUREMODE_FIXED == settings.exposureMode )
     {
         if ( !m_definition.IsPhysical() )
         {
@@ -842,13 +842,13 @@ CSceneLook::UpdateExposure( Float32 deltaSeconds )
         {
             m_meteredSceneLuminance = Power2( log2Luminance ) / m_drawnExposureScale;
             m_hasMeteredLuminance = true;
-            const Float32 target = CExposureMath::TargetEv100( m_meteredSceneLuminance, minEv100, maxEv100 );
-            m_autoEv100 = CExposureMath::AdaptEv100( m_autoEv100, target, settings.adaptationSpeedUp, settings.adaptationSpeedDown, deltaSeconds );
+            const Float32 target = MATERIAL::CExposureMath::TargetEv100( m_meteredSceneLuminance, minEv100, maxEv100 );
+            m_autoEv100 = MATERIAL::CExposureMath::AdaptEv100( m_autoEv100, target, settings.adaptationSpeedUp, settings.adaptationSpeedDown, deltaSeconds );
         }
         ev100 = m_autoEv100;
     }
     m_currentEv100 = ev100;
-    m_exposureScale = CExposureMath::ExposureScale( ev100, compensation );
+    m_exposureScale = MATERIAL::CExposureMath::ExposureScale( ev100, compensation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -890,7 +890,7 @@ CSceneLook::Update( Float32 deltaSeconds, Ogre::Camera* camera )
     // WS21c: volume blend, grading table, exposure
     UpdateVolumeTransforms();
     CORE::CString problem;
-    CLookSettings blended;
+    MATERIAL::CLookSettings blended;
     if ( m_definition.Blend( cameraPosition, blended, problem ) )
         m_currentSettings = blended;
     else
@@ -978,8 +978,8 @@ CSceneLook::UpdateSun( Float32 cameraAltitude )
     Float32 diffuse[ 3 ];
     Float32 specular[ 3 ];
     CORE::CString problem;
-    if ( CAtmosphereModel::SunColour( m_atmosphereLuts.GetAtmosphere(), cameraAltitude, elevation, m_sunSourceDiffuse, diffuse, problem ) &&
-         CAtmosphereModel::SunColour( m_atmosphereLuts.GetAtmosphere(), cameraAltitude, elevation, m_sunSourceSpecular, specular, problem ) )
+    if ( MATERIAL::CAtmosphereModel::SunColour( m_atmosphereLuts.GetAtmosphere(), cameraAltitude, elevation, m_sunSourceDiffuse, diffuse, problem ) &&
+         MATERIAL::CAtmosphereModel::SunColour( m_atmosphereLuts.GetAtmosphere(), cameraAltitude, elevation, m_sunSourceSpecular, specular, problem ) )
     {
         m_sun->setDiffuseColour( diffuse[ 0 ], diffuse[ 1 ], diffuse[ 2 ] );
         m_sun->setSpecularColour( specular[ 0 ], specular[ 1 ], specular[ 2 ] );
@@ -993,9 +993,9 @@ void
 CSceneLook::WriteSharedParameters( void )
 {GUCEF_TRACE;
 
-    CSceneLookDefinition::SFog fog = m_definition.fog;
+    MATERIAL::CSceneLookDefinition::SFog fog = m_definition.fog;
     if ( !m_features[ FEATURE_FOG ] || IsVolumetricFogActive() )
-        fog.mode = CSceneLookDefinition::FOGMODE_NONE;
+        fog.mode = MATERIAL::CSceneLookDefinition::FOGMODE_NONE;
     CHeightFogSubRenderState::SetSharedFog( fog );
     CHeightFogSubRenderState::SetSharedSun( m_sunDirection, m_sunIlluminance, m_cloudTransmittance );
     const bool hasAerialPerspective = m_atmosphereLuts.IsCreated() && 0.0f < m_definition.sky.aerialPerspectiveScale;
@@ -1146,7 +1146,7 @@ CSceneLook::SetTimeOfDay( Float32 hours, Float32 latitudeDegrees, UInt32 dayOfYe
 
     Float32 elevation = 0.0f;
     Float32 azimuth = 0.0f;
-    if ( !CAtmosphereModel::SolarPosition( hours, latitudeDegrees, dayOfYear, elevation, azimuth, problem ) )
+    if ( !MATERIAL::CAtmosphereModel::SolarPosition( hours, latitudeDegrees, dayOfYear, elevation, azimuth, problem ) )
         return false;
     Float32 direction[ 3 ];
     DirectionFromSolarAngles( elevation, azimuth, northAzimuth, direction );
@@ -1156,13 +1156,13 @@ CSceneLook::SetTimeOfDay( Float32 hours, Float32 latitudeDegrees, UInt32 dayOfYe
 
 /*-------------------------------------------------------------------------*/
 
-CSceneLookDefinition::SSky
+MATERIAL::CSceneLookDefinition::SSky
 CSceneLook::GetDrawnSky( void ) const
 {GUCEF_TRACE;
 
-    CSceneLookDefinition::SSky sky = m_definition.sky;
+    MATERIAL::CSceneLookDefinition::SSky sky = m_definition.sky;
     if ( !m_features[ FEATURE_CLOUDS ] )
-        sky.clouds.kind = CSceneLookDefinition::CLOUDS_NONE;
+        sky.clouds.kind = MATERIAL::CSceneLookDefinition::CLOUDS_NONE;
     return sky;
 }
 
@@ -1319,7 +1319,7 @@ bool
 CSceneLook::IsScreenSpaceFeatureOn( void ) const
 {GUCEF_TRACE;
 
-    const CScreenSpaceSettings& values = m_definition.screenSpace;
+    const MATERIAL::CScreenSpaceSettings& values = m_definition.screenSpace;
     return ( m_features[ FEATURE_AMBIENT_OCCLUSION ] && values.IsAmbientOcclusionOn() ) || ( m_features[ FEATURE_REFLECTIONS ] && values.IsReflectionOn() ) ||
            ( m_features[ FEATURE_DEPTH_OF_FIELD ] && values.IsDepthOfFieldOn() ) || ( m_features[ FEATURE_MOTION_BLUR ] && values.IsMotionBlurOn() ) ||
            ( m_features[ FEATURE_VOLUMETRIC_FOG ] && m_definition.volumetricFog.IsOn() );
@@ -1372,7 +1372,7 @@ CSceneLook::UpdateScreenSpace( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CSceneLook::SetScreenSpaceSettings( const CScreenSpaceSettings& screenSpace, const CVolumetricFogSettings& volumetricFog, CORE::CString& problem )
+CSceneLook::SetScreenSpaceSettings( const MATERIAL::CScreenSpaceSettings& screenSpace, const MATERIAL::CVolumetricFogSettings& volumetricFog, CORE::CString& problem )
 {GUCEF_TRACE;
 
     if ( !screenSpace.Validate( problem ) || !volumetricFog.Validate( problem ) )
@@ -1519,7 +1519,7 @@ CSceneLook::ApplySceneAmbient( void )
         m_isAmbientSet = true;
         return;
     }
-    const CSceneLookDefinition::SAmbient& ambient = m_definition.ambient;
+    const MATERIAL::CSceneLookDefinition::SAmbient& ambient = m_definition.ambient;
     if ( ambient.hasAmbient && !ambient.fromSky )
     {
         m_sceneManager->setAmbientLight( Ogre::ColourValue( ambient.colour[ 0 ], ambient.colour[ 1 ], ambient.colour[ 2 ] ) );
@@ -1539,7 +1539,7 @@ bool
 CSceneLook::CreateSkyLight( CORE::CString& problem )
 {GUCEF_TRACE;
 
-    const CSceneLookDefinition::SSky& sky = m_definition.sky;
+    const MATERIAL::CSceneLookDefinition::SSky& sky = m_definition.sky;
     const bool hasCube = !sky.skyLightCubemap.IsNULLOrEmpty();
     if ( !sky.ambientFromSky && !m_definition.ambient.fromSky && !hasCube )
         return true;
@@ -1551,7 +1551,7 @@ CSceneLook::CreateSkyLight( CORE::CString& problem )
     if ( hasCube && GUCEF_NULL == m_skyLightSource )
     {
         // the cube drawn as a cube sky: the rotation and the orientation of the faces are those of a cube sky
-        CSceneLookDefinition::SSky cubeSky;
+        MATERIAL::CSceneLookDefinition::SSky cubeSky;
         cubeSky.kind = "cubemap";
         cubeSky.texture = sky.skyLightCubemap;
         cubeSky.textureRotation = sky.skyLightCubemapAngle;
@@ -1651,7 +1651,7 @@ CSceneLook::GetMeteredSceneLuminance( Float32& luminance ) const
 
 /*-------------------------------------------------------------------------*/
 
-const CLookSettings&
+const MATERIAL::CLookSettings&
 CSceneLook::GetCurrentSettings( void ) const
 {GUCEF_TRACE;
 
@@ -1739,8 +1739,8 @@ CSceneLook::notifyMaterialRender( Ogre::uint32 passId, Ogre::MaterialPtr& materi
     {
         if ( TonemapPassId == passId )
         {
-            parameters->setNamedConstant( "lutParams", Ogre::Vector4( (Ogre::Real) CColourGradingLut::LutSize, CColourGradingLut::ShaperMinEv,
-                                                                      CColourGradingLut::ShaperMaxEv, m_isSrgbTarget ? 0.0f : 1.0f ) );
+            parameters->setNamedConstant( "lutParams", Ogre::Vector4( (Ogre::Real) MATERIAL::CColourGradingLut::LutSize, MATERIAL::CColourGradingLut::ShaperMinEv,
+                                                                      MATERIAL::CColourGradingLut::ShaperMaxEv, m_isSrgbTarget ? 0.0f : 1.0f ) );
             const bool vignette = m_features[ FEATURE_VIGNETTE ] && 0.0f < m_currentSettings.vignetteIntensity;
             parameters->setNamedConstant( "vignetteParams", Ogre::Vector4( vignette ? m_currentSettings.vignetteIntensity * 3.0f : 0.0f,
                                                                            m_currentSettings.vignetteSmoothness * 5.0f, 0.0f, 0.0f ) );
@@ -1790,7 +1790,7 @@ CSceneLook::Destroy( void )
         CHeightFogSubRenderState::SetAerialPerspectiveTexture( m_schemeName, Ogre::TexturePtr() );
         for ( size_t i=0; i<m_attachedSchemes.size(); ++i )
             CHeightFogSubRenderState::SetAerialPerspectiveTexture( m_attachedSchemes[ i ], Ogre::TexturePtr() );
-        CHeightFogSubRenderState::SetSharedFog( CSceneLookDefinition::SFog() );
+        CHeightFogSubRenderState::SetSharedFog( MATERIAL::CSceneLookDefinition::SFog() );
         CHeightFogSubRenderState::SetSharedAerialPerspective( false, 1.0f, 0.0f, 1.0f );
         CSkyReflectionSubRenderState::SetEnvironmentTexture( m_schemeName, Ogre::TexturePtr() );
         if ( !m_subsurfaceScheme.IsNULLOrEmpty() )

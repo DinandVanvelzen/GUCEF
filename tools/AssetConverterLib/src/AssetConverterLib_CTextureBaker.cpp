@@ -503,7 +503,36 @@ CTextureBaker::ApplyOperations( const CAssetTexture& texture, const TPixelMapVec
 /*-------------------------------------------------------------------------*/
 
 bool
-CTextureBaker::DoBake( const CAssetTexture& texture, const CORE::CString& path, bool copySource, SBake& bake )
+CTextureBaker::GetSourcesKeyText( const CAssetTexture& texture, CORE::CString& keyText, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    keyText.Clear();
+    for ( size_t i=0; i<texture.sources.size(); ++i )
+    {
+        const CORE::CString hash = CContentHash::HashFile( texture.sources[ i ] );
+        if ( hash.IsNULLOrEmpty() )
+        {
+            problem = "the source " + texture.sources[ i ] + " cannot be read";
+            return false;
+        }
+        keyText += hash + ";";
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CTextureBaker::MakeName( const CORE::CString& key )
+{GUCEF_TRACE;
+
+    return key.SubstrFromRange( 0, 16 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureBaker::MakePicture( const CAssetTexture& texture, IMAGE::TPixelMapPtr& result, CORE::CString& problem )
 {GUCEF_TRACE;
 
     TPixelMapVector sources;
@@ -513,13 +542,40 @@ CTextureBaker::DoBake( const CAssetTexture& texture, const CORE::CString& path, 
         CORE::CString reason;
         if ( !LoadPicture( texture.sources[ i ], picture, reason ) )
         {
-            bake.problem = "the source " + texture.sources[ i ] + " cannot be read as a picture: " + reason;
+            problem = "the source " + texture.sources[ i ] + " cannot be read as a picture: " + reason;
             return false;
         }
         sources.push_back( picture );
     }
+    return ApplyOperations( texture, sources, result, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureBaker::BakePicture( const CAssetTexture& texture, IMAGE::TPixelMapPtr& picture, CORE::CString& name, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( texture.sources.empty() )
+    {
+        problem = "the texture has no source";
+        return false;
+    }
+    CORE::CString keyText;
+    if ( !GetSourcesKeyText( texture, keyText, problem ) || !MakePicture( texture, picture, problem ) )
+        return false;
+    name = MakeName( CContentHash::HashText( keyText + texture.GetChainKeyText() ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureBaker::DoBake( const CAssetTexture& texture, const CORE::CString& path, bool copySource, SBake& bake )
+{GUCEF_TRACE;
+
     IMAGE::TPixelMapPtr result;
-    if ( !ApplyOperations( texture, sources, result, bake.problem ) )
+    if ( !MakePicture( texture, result, bake.problem ) )
         return false;
     bake.width = result->GetWidthInPixels();
     bake.height = result->GetHeightInPixels();
@@ -592,18 +648,14 @@ CTextureBaker::Bake( CAssetTexture& texture, CConversionReport& report )
         return false;
     }
 
-    // the name: the first source and the hash of the contents and of the chain
+    // the name: the hash of the contents and of the chain
     CORE::CString keyText;
-    for ( size_t i=0; i<texture.sources.size(); ++i )
+    CORE::CString problem;
+    if ( !GetSourcesKeyText( texture, keyText, problem ) )
     {
-        const CORE::CString hash = CContentHash::HashFile( texture.sources[ i ] );
-        if ( hash.IsNULLOrEmpty() )
-        {
-            texture.missing = true;
-            report.AddError( source, texture.name, "the source " + texture.sources[ i ] + " cannot be read" );
-            return false;
-        }
-        keyText += hash + ";";
+        texture.missing = true;
+        report.AddError( source, texture.name, problem );
+        return false;
     }
     const CORE::CString extension = CVfsPaths::ExtensionOf( texture.sources[ 0 ] );
     // a half float DDS file (a curve atlas) is copied as it is: a PNG of it would hold 8 bits and nothing above 1
@@ -612,7 +664,7 @@ CTextureBaker::Bake( CAssetTexture& texture, CConversionReport& report )
     const CORE::CString outputExtension = copySource ? extension : CORE::CString( "png" );
     keyText += texture.GetChainKeyText() + "|" + outputExtension;
     const CORE::CString key = CContentHash::HashText( keyText );
-    const CORE::CString path = CVfsPaths::Join( m_folder, CVfsPaths::StemOf( texture.sources[ 0 ] ) + "." + key.SubstrFromRange( 0, 16 ) + "." + outputExtension );
+    const CORE::CString path = CVfsPaths::Join( m_folder, MakeName( key ) + "." + outputExtension );
 
     // one bake per chain: the first task bakes, the others wait for its result
     SBake* bake = GUCEF_NULL;

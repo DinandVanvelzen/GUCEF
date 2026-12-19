@@ -215,6 +215,7 @@ namespace COMCORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+static const Int32 DnsRefreshTaskStopTimeoutInMs = 30000;
 MT::CMutex CComCoreGlobal::g_dataLock;
 CComCoreGlobal* CComCoreGlobal::g_instance = GUCEF_NULL;
 TPingTaskConsumerFactory g_pingTaskConsumerFactory;
@@ -361,6 +362,18 @@ CComCoreGlobal::Shutdown( void )
     m_rpcReleaseCourierRegistry = GUCEF_NULL;
 
     CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
+
+    // The DNS cache refresh runs for as long as it is not stopped. Its consumer is made and destroyed by a factory of this
+    // library, so it has to end while the factory exists: the pool would otherwise destroy it at the exit of the process,
+    // after the statics of a library that was loaded at run time are gone
+    CORE::ThreadPoolPtr threadPool = taskManager.GetThreadPool();
+    UInt32 dnsRefreshTaskId = 0;
+    if ( !threadPool.IsNULL() && threadPool->TaskOfTypeExists( CDnsCacheRefreshTaskConsumer::TaskType, &dnsRefreshTaskId ) )
+    {
+        threadPool->RequestTaskToStop( dnsRefreshTaskId, true );
+        threadPool->WaitForTaskToFinish( dnsRefreshTaskId, DnsRefreshTaskStopTimeoutInMs );
+    }
+
     taskManager.UnregisterTaskConsumerFactory( CPingTaskConsumer::TaskType );
     taskManager.UnregisterTaskConsumerFactory( CDnsCacheRefreshTaskConsumer::TaskType );
     taskManager.UnregisterTaskConsumerFactory( CDatabaseClientOperation::TaskType );

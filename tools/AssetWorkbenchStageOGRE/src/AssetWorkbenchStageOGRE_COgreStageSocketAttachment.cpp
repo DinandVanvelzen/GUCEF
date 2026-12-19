@@ -36,6 +36,11 @@
 
 #include "AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                         //
@@ -63,12 +68,16 @@ COgreStageSocketAttachment::COgreStageSocketAttachment( COgreStageModel& model )
     , m_onBones( false )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageSocketAttachment::~COgreStageSocketAttachment()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
 }
 
@@ -87,6 +96,8 @@ COgreStageSocketAttachment::GetPlayer( void ) const
 void
 COgreStageSocketAttachment::SetEffects( CIStageEffectPreview* effects )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_effects = effects;
     m_fx.SetPlayer( GetPlayer() );
@@ -125,6 +136,8 @@ UInt32
 COgreStageSocketAttachment::SeekEffects( const ANIMATION::CAnimationClip& clip, Float32 clipTime )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return m_fx.SeekTo( clip, clipTime );
 }
 
@@ -133,6 +146,8 @@ COgreStageSocketAttachment::SeekEffects( const ANIMATION::CAnimationClip& clip, 
 UInt32
 COgreStageSocketAttachment::ConsumeEffects( const ANIMATION::CAnimationEventBuffer& events, Float32 time )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     return m_fx.Consume( events, time );
 }
@@ -143,6 +158,8 @@ void
 COgreStageSocketAttachment::ResetEffects( bool immediate )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_fx.Reset( immediate );
 }
 
@@ -152,6 +169,8 @@ void
 COgreStageSocketAttachment::OnClipEnded( Int32 source, bool immediate )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_fx.OnClipEnded( source, immediate );
 }
 
@@ -160,6 +179,8 @@ COgreStageSocketAttachment::OnClipEnded( Int32 source, bool immediate )
 bool
 COgreStageSocketAttachment::Bind( const ANIMATION::CSocketSet& sockets, const ANIMATION::CRigMapping* mapping, bool onBones, const ANIMATION::CPose* pose )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     // the effect player is the one of the Ogre line: the sockets and the target are made on the Ogre model
     PLUGINGLUE::OGRE::CEffectPlayer* player = GetPlayer();
@@ -204,6 +225,8 @@ void
 COgreStageSocketAttachment::Unbind( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_fx.Reset( true );
     PLUGINGLUE::OGRE::CEffectPlayer* player = GetPlayer();
     if ( GUCEF_NULL != player && 0 != m_target )
@@ -219,6 +242,8 @@ COgreStageSocketAttachment::Unbind( void )
 void
 COgreStageSocketAttachment::UnbindBoneSockets( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( m_onBones )
     {
@@ -250,6 +275,8 @@ COgreStageSocketAttachment::AreSocketsOnBones( void ) const
 void
 COgreStageSocketAttachment::UpdatePose( const ANIMATION::CPose& localPose )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( m_onBones && m_sockets.IsBound() )
         m_sockets.UpdatePose( localPose );

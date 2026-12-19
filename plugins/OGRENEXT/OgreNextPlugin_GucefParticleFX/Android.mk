@@ -23,6 +23,7 @@ LOCAL_MODULE_FILENAME := libOgreNextPlugin_GucefParticleFX
 
 LOCAL_SRC_FILES := \
   ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp \
+  ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp \
   src/OgreNextPlugin_GucefParticleFX.cpp \
   src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp \
   src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp \

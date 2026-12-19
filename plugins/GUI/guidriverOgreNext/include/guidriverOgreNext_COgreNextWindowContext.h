@@ -212,6 +212,12 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextWindowContext : public GUI::CWindowC
     /** The number of workspaces that the context holds, not counting the overlay workspace */
     UInt32 GetFrameWorkspaceCount( void ) const;
 
+    /** The window whose frame is under way, NULL when none is: for a frame listener that hands workspaces to that frame */
+    static COgreNextWindowContext* GetWindowInFrame( void );
+
+    /** RemoveFrameWorkspace() on every window, for the owner of a workspace that it is about to remove */
+    static void RemoveFrameWorkspaceFromAllWindows( Ogre::CompositorWorkspace* workspace );
+
     /**
      *  Replaces the overlay workspace of the window by one of the application: enabled in every frame, NULL for none.
      *  The workspace of the context is removed. The workspace of the application is not removed by the context and is

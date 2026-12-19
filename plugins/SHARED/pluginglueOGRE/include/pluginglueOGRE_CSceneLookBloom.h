@@ -32,10 +32,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#include "pluginglueOGRE_CLookSettings.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H ? */
+#ifndef GUCEF_MATERIAL_CLOOKSETTINGS_H
+#include "gucefMATERIAL_CLookSettings.h"
+#define GUCEF_MATERIAL_CLOOKSETTINGS_H
+#endif /* GUCEF_MATERIAL_CLOOKSETTINGS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -64,7 +64,7 @@ namespace OGRE {
  *    4. the sum: scene + intensity x tint x level 0.
  *  With a threshold of 1 or more and a scene that does not exceed 1 nothing is added: the scene is passed on as it is.
  *
- *  The settings are those of the CLookSettings that the owner (CSceneLook) keeps: the listener reads them each frame, the owner
+ *  The settings are those of the MATERIAL::CLookSettings that the owner (CSceneLook) keeps: the listener reads them each frame, the owner
  *  hands over the address once. bloomKernel 1 (convolution with a kernel texture, Unreal's convolution bloom) is not drawn: the
  *  standard bloom is, and a warning says so once.
  */
@@ -93,7 +93,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLookBloom : public Ogre::Compositor
      *  Makes this the listener of the instance of the compositor GucefSceneLook/Bloom. The settings must outlive the instance.
      *  An instance that was removed from its chain must not be passed to Detach(): drop it with Release().
      */
-    void Attach( Ogre::CompositorInstance* instance, const CLookSettings* settings );
+    void Attach( Ogre::CompositorInstance* instance, const MATERIAL::CLookSettings* settings );
 
     /**
      *  A factor of the scene for an owner that did not apply the exposure to the colours of the objects: the prefilter sees scene x
@@ -122,7 +122,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLookBloom : public Ogre::Compositor
     CSceneLookBloom& operator=( const CSceneLookBloom& src );
 
     Ogre::CompositorInstance* m_instance;
-    const CLookSettings* m_settings;
+    const MATERIAL::CLookSettings* m_settings;
     bool m_isKernelWarned;
     Float32 m_exposure;
 };

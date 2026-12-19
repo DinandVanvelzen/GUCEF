@@ -41,7 +41,10 @@ dependencies/assimp/./*
 dependencies/assimp/code/*
 dependencies/assimp/contrib/*
 dependencies/assimp/include/*
+dependencies/astc-encoder/*
+dependencies/bc7enc_rdo/*
 dependencies/dr_libs/*
+dependencies/etcpak/*
 dependencies/glslang/*
 dependencies/imgui/*
 dependencies/jasper/src/libjasper/*
@@ -65,6 +68,7 @@ platform/gucefASSETSTORE/include/*
 platform/gucefAUDIO/include/*
 platform/gucefAUTHGUI/include/*
 platform/gucefAUTH/include/*
+platform/gucefBEHAVETREE/include/*
 platform/gucefCOMCORE/include/*
 platform/gucefCOM/include/*
 platform/gucefCORE/include/*
@@ -86,6 +90,8 @@ platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*
 plugins/ANIMATION/animpluginOGRE/*
 plugins/ANIMATION/animpluginOGRENEXT/*
+plugins/ASSETS/assetcookerOGRECOMMON/include/*
+plugins/ASSETS/assetcookerOGRENEXT/*
 plugins/AUDIO/audiocodecpluginFLAC/*
 plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverWASAPI/*
@@ -98,6 +104,10 @@ plugins/GUI/guidriverOgre/*
 plugins/GUI/guidriverOgreNext/*
 plugins/GUI/guidriverWin32/*
 plugins/GUI/guidriverWin32GL/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/INPUT/inputdriverMSWINMSG/*
@@ -109,6 +119,7 @@ plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include/*
+plugins/SHARED/pluginglueOGRE/src//*
 tools/AssetConverter/*
 tools/AssetConverterLib/include/*
 tools/AssetStoreConverterHook/include/*

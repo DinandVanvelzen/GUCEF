@@ -23,6 +23,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_VFS_CARCHIVE_H
+#include "gucefVFS_CArchive.h"       /* the full type of the archive that a resource holds */
+#define GUCEF_VFS_CARCHIVE_H
+#endif /* GUCEF_VFS_CARCHIVE_H ? */
+
 #include "gucefVFS_CVFSHandle.h"
 
 /*-------------------------------------------------------------------------//
@@ -43,9 +48,10 @@ namespace VFS {
 CVFSHandle::CVFSHandle( CORE::IOAccessPtr fileAccess  ,
                         const CORE::CString& filename ,
                         const CORE::CString& filePath )
-    : m_fileAccess( fileAccess ) ,
-      m_filename( filename )     ,
+    : m_archive()                ,
       m_bufferPtr()              ,
+      m_fileAccess( fileAccess ) ,
+      m_filename( filename )     ,
       m_filePath( filePath )     ,
       m_vfsPath()
 {GUCEF_TRACE;
@@ -58,9 +64,10 @@ CVFSHandle::CVFSHandle( CORE::IOAccessPtr fileAccess  ,
                         const CORE::CString& filename ,
                         const CORE::CString& filePath ,
                         TDynamicBufferPtr& bufferPtr  )
-    : m_fileAccess( fileAccess ) ,
-      m_filename( filename )     ,
+    : m_archive()                ,
       m_bufferPtr( bufferPtr )   ,
+      m_fileAccess( fileAccess ) ,
+      m_filename( filename )     ,
       m_filePath( filePath )     ,
       m_vfsPath()
 {GUCEF_TRACE;
@@ -109,6 +116,15 @@ CVFSHandle::SetVfsPath( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
     m_vfsPath = vfsPath;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFSHandle::SetArchive( const TArchivePtr& archive )
+{GUCEF_TRACE;
+
+    m_archive = archive;
 }
 
 /*-------------------------------------------------------------------------*/

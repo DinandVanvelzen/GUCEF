@@ -13,9 +13,9 @@
 #                 file of the image names the debug files as "AltFilename")
 #   scratch dir   made (or emptied) by the test: the staged tree, the settings, the data and the logs
 #
-# Without patchelf (PATCHELF) a stand-in leaves the RPATHs of the build: the shared libraries then still come from the
-# build directory, but every plugin has to come from plugins/ of the staged tree, which the test checks in the memory
-# map of the process. Needs bash, unshare (user namespaces), ip, curl and the coreutils.
+# Without patchelf (PATCHELF) a stand-in leaves the RPATHs of the build, and LD_LIBRARY_PATH names lib/ and plugins/ of
+# the staged tree in their place (it comes before a RUNPATH). Every plugin has to come from plugins/ of the staged tree,
+# which the test checks in the memory map of the process. Needs bash, unshare (user namespaces), ip, curl and the coreutils.
 set -uo pipefail
 
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,6 +24,9 @@ STAGE="$KIT_DIR/../gucef_service/scripts/stage_install.sh"
 if [ "${1:-}" = "--in-namespace" ]; then
     # the part that runs inside the namespace: <tree> <settings> <work> <mode>
     TREE="$2"; SETTINGS="$3"; WORK="$4"; MODE="$5"
+    if [ -n "${LAYOUT_LIBRARY_PATH:-}" ]; then
+        export LD_LIBRARY_PATH="$LAYOUT_LIBRARY_PATH"
+    fi
     ip link set lo up || exit 90
     ip link add v0 type veth peer name v1 && ip addr add 10.77.0.1/24 brd + dev v0 && ip addr add 10.77.0.2/24 brd + dev v1 || exit 91
     ip link set v0 up && ip link set v1 up || exit 92
@@ -78,7 +81,8 @@ if ! command -v "${PATCHELF:-patchelf}" > /dev/null; then
     printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/patchelf"
     chmod 0755 "$SCRATCH/patchelf"
     export PATCHELF="$SCRATCH/patchelf"
-    echo "note  no patchelf: the shared libraries keep the RPATHs of the build"
+    export LAYOUT_LIBRARY_PATH="$TREE/lib:$TREE/plugins"
+    echo "note  no patchelf: the shared libraries are found through LD_LIBRARY_PATH instead of an RPATH"
 fi
 check "stage_install.sh stages the tree with the bootstrap file of the image" \
     bash "$STAGE" "$TREE" --program AssetStoreService --bootstrap "$KIT_DIR/AssetStoreService_bootstrap_container.ini" "$BUILD"

@@ -55,13 +55,14 @@ namespace ANIMPLUGINOGRE {
 
 namespace {
 
-/** The name of a resource without its folders */
+/** The name a mesh is compared by, in lowercase without folders and extension: a document has the name of the mesh, the entity that of its file */
 CORE::CString
-LastPathPart( const CORE::CString& name )
+MeshKey( const CORE::CString& name )
 {GUCEF_TRACE;
 
     const Int32 slash = name.HasChar( '/', false );
-    return slash < 0 ? name : name.SubstrFromRange( (UInt32) slash + 1, name.Length() );
+    const CORE::CString key = ( slash < 0 ? name : name.SubstrFromRange( (UInt32) slash + 1, name.Length() ) ).Lowercase();
+    return key.EndsWith( ".mesh" ) ? key.SubstrFromRange( 0, key.Length() - 5 ) : key;
 }
 
 }
@@ -111,7 +112,7 @@ COgreHairAttacher::Bind( Ogre::Entity& entity, const ANIMATION::CHairStrandsDefi
             problem = "the groom \"" + content.name + "\" is bound to a skinned mesh, the entity " + CORE::CString( entity.getName().c_str() ) + " has no skeleton";
             return false;
         }
-        if ( !content.bindMesh.IsNULLOrEmpty() && LastPathPart( content.bindMesh ).Lowercase() != LastPathPart( CORE::CString( mesh->getName().c_str() ) ).Lowercase() )
+        if ( !content.bindMesh.IsNULLOrEmpty() && MeshKey( content.bindMesh ) != MeshKey( CORE::CString( mesh->getName().c_str() ) ) )
         {
             problem = "the groom \"" + content.name + "\" is bound to the mesh \"" + content.bindMesh + "\", the entity " + CORE::CString( entity.getName().c_str() ) + " shows \"" + CORE::CString( mesh->getName().c_str() ) + "\"";
             return false;

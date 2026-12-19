@@ -58,6 +58,11 @@
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#include "AssetWorkbenchLib_CSourceModelReader.h"
+#define ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#endif /* ASSETWORKBENCHLIB_CSOURCEMODELREADER_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
 #include "AssetWorkbenchLib_CWorkbenchShell.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
@@ -86,7 +91,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 CPackPresentationJob::SModel::SModel( void )
-    : path(), vfsPath(), group(), relative(), prepared( GUCEF_NULL ), ok( false ), cooked(), probed( false ), useCooked( false ), cookedGroup(), cookedRelative()
+    : path(), vfsPath(), group(), relative(), prepared( GUCEF_NULL ), scene(), hasScene( false ), ok( false ), cooked(), probed( false ), useCooked( false ), cookedGroup(), cookedRelative()
 {GUCEF_TRACE;
 
 }
@@ -127,6 +132,8 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
     , m_mainGroup()
     , m_mainRelative()
     , m_mainPrepared( GUCEF_NULL )
+    , m_mainScene()
+    , m_hasMainScene( false )
     , m_step( 0 )
     , m_attached( 0 )
     , m_kept( false )
@@ -234,6 +241,23 @@ CPackPresentationJob::PrepareMesh( const CORE::CString& group, const CORE::CStri
         return false;
     prepared = backend->PrepareModel( group, name, &control );
     return GUCEF_NULL != prepared && prepared->IsValid();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackPresentationJob::PrepareSource( const CORE::CString& vfsPath, const CORE::CString& group, const CORE::CString& name, CIStagePreparedModel*& prepared, ASSETCONVERTER::CAssetScene& scene, bool& hasScene, CAssetLoadControl& control )
+{GUCEF_TRACE;
+
+    hasScene = false;
+    CIWorkbenchStageBackend* backend = m_shell.GetBackend();
+    if ( GUCEF_NULL == backend || !CSourceModelReader::IsNeeded( *backend, vfsPath ) )
+        return PrepareMesh( group, name, prepared, control );
+    CORE::CString problem;
+    hasScene = CSourceModelReader::Read( vfsPath, backend->GetCookTarget(), &control, scene, problem );
+    if ( !hasScene && !control.IsCancelled() )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackPresentationJob: The model " << vfsPath << " cannot be read: " << problem );
+    return hasScene;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -407,7 +431,7 @@ CPackPresentationJob::PrepareModelFiles( SModel& model, CAssetLoadControl& contr
     }
     if ( model.group.IsNULLOrEmpty() )
         return false;
-    return PrepareMesh( model.group, model.relative, model.prepared, control );
+    return PrepareSource( model.vfsPath, model.group, model.relative, model.prepared, model.scene, model.hasScene, control );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -511,7 +535,7 @@ CPackPresentationJob::PrepareConverted( CAssetLoadControl& control )
             m_problem = "The converted file " + m_mainVfs + " is not in a mount";
             return false;
         }
-        if ( !PrepareMesh( m_mainGroup, m_mainRelative, m_mainPrepared, control ) )
+        if ( !PrepareSource( m_mainVfs, m_mainGroup, m_mainRelative, m_mainPrepared, m_mainScene, m_hasMainScene, control ) )
         {
             m_problem = control.IsCancelled() ? CORE::CString( "Cancelled" ) : "The converted model " + m_mainVfs + " cannot be prepared";
             return false;
@@ -647,7 +671,7 @@ CPackPresentationJob::StepConvertedModel( void )
         m_shell.m_presenter->UnloadViews();
         // the quick look says what the cooked output is, in the inspector of the model as well as in the presentation
         m_shell.m_presenter->m_sourceText = m_presentation.GetSourceDescription();
-        const bool shown = m_shell.m_presenter->ShowModelLoad( m_mainVfs, m_mainPrepared );
+        const bool shown = m_shell.m_presenter->ShowModelLoad( m_mainVfs, m_mainPrepared, m_hasMainScene ? &m_mainScene : GUCEF_NULL );
         ReleasePrepared( m_mainPrepared );
         if ( !shown )
             return Failed( "The converted model cannot be shown" );
@@ -683,7 +707,7 @@ CPackPresentationJob::StepCookedScene( void )
     }
     m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel( m_shell.GetCookTarget() );
     bool shown = false;
-    if ( "scene" == CAssetTypeResolver::GetExtension( main ).Lowercase() )
+    if ( CAssetTypeResolver::IsCookedScene( main ) )
     {
         shown = m_shell.ShowScene( main );
     }
@@ -693,7 +717,7 @@ CPackPresentationJob::StepCookedScene( void )
         const CORE::CString group = m_shell.m_mounter.GetResourceGroup( main, relative );
         if ( !group.IsNULLOrEmpty() )
             m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative );
-        shown = m_shell.m_presenter->ShowModelLoad( main, GUCEF_NULL );
+        shown = m_shell.m_presenter->ShowModelLoad( main, GUCEF_NULL, GUCEF_NULL );
         if ( shown )
             m_shell.m_presenter->ShowModelFinish();
     }
@@ -757,13 +781,15 @@ CPackPresentationJob::StepGrid( void )
         if ( model.useCooked )
         {
             m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( model.cookedGroup, model.cookedRelative );
-            m_shell.m_presenter->m_showcase.AddModel( model.cookedGroup, model.cookedRelative, model.path, model.prepared );
+            m_shell.m_presenter->m_showcase.AddModel( model.cookedGroup, model.cookedRelative, model.path, model.prepared, GUCEF_NULL );
         }
         else
         {
-            m_shell.m_presenter->m_showcase.AddModel( model.group, model.relative, model.path, model.prepared );
+            m_shell.m_presenter->m_showcase.AddModel( model.group, model.relative, model.path, model.prepared, model.hasScene ? &model.scene : GUCEF_NULL );
         }
         ReleasePrepared( model.prepared );
+        model.scene = ASSETCONVERTER::CAssetScene();
+        model.hasScene = false;
         return STEP_MORE;
     }
     if ( 0 == m_shell.m_presenter->m_showcase.GetModelCount() )
@@ -790,13 +816,13 @@ CPackPresentationJob::StepSingle( void )
                 {
                     m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel( m_shell.GetCookTarget() );
                     m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( m_models[ 0 ].cookedGroup, m_models[ 0 ].cookedRelative );
-                    const bool cookedShown = m_shell.m_presenter->ShowModelLoad( m_models[ 0 ].cooked.mainFile, m_models[ 0 ].prepared );
+                    const bool cookedShown = m_shell.m_presenter->ShowModelLoad( m_models[ 0 ].cooked.mainFile, m_models[ 0 ].prepared, GUCEF_NULL );
                     ReleasePrepared( m_models[ 0 ].prepared );
                     if ( !cookedShown )
                         return Failed( "The cooked model of the animation pack cannot be shown" );
                     return STEP_MORE;
                 }
-                const bool shown = !m_models.empty() && m_shell.m_presenter->ShowModelLoad( first, m_models[ 0 ].prepared );
+                const bool shown = !m_models.empty() && m_shell.m_presenter->ShowModelLoad( first, m_models[ 0 ].prepared, m_models[ 0 ].hasScene ? &m_models[ 0 ].scene : GUCEF_NULL );
                 if ( !m_models.empty() )
                     ReleasePrepared( m_models[ 0 ].prepared );
                 if ( !shown )

@@ -1876,6 +1876,51 @@ PerformPipelineOperationTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( "Runs: cook_pack and convert_plan with the cook target ogrenext run the real OgreNext cooker in the service process and write its files" )
+        try
+        {
+            ASSETCONVERTER::TAssetCookerPtr ogreNext;
+            CPluginControl& pluginControl = CCoreGlobal::Instance()->GetPluginControl();
+            const CString pluginName = "$MODULEDIR$/assetcookerOGRENEXT";
+            if ( !plugins.TryGetCooker( "ogrenext", ogreNext ) )
+            {
+                if ( !pluginControl.AddPluginFromDir( pluginName + "_d", "PipelineOperationsOgreNext", true ) )
+                    pluginControl.AddPluginFromDir( pluginName, "PipelineOperationsOgreNext", true );
+            }
+            ASSERT_TRUE( plugins.TryGetCooker( "ogrenext", ogreNext ) );
+            ogreNext.Unlink();
+
+            CAssetServiceDocument result;
+            CPipelineTestObserver observer;
+            CAssetPipelineRequest plan = Request( CAssetPipelineOperations::ConvertPlan, "plain" );
+            plan.cookTargets.push_back( "ogrenext" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, plan, result, &observer ) );
+            ASSERT_TRUE( ListHas( &result.document, "cookTargets", "ogrenext" ) && !ListHas( &result.document, "cookTargets", "testcook" ) );
+
+            CAssetPipelineRequest cook = Request( CAssetPipelineOperations::CookPack, "plain" );
+            cook.cookTargets.push_back( "ogrenext" );
+            cook.reimport = true;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, cook, result, &observer ) && "cookOnly" == Attr( &result.document, "mode" ) && BAttr( &result.document, "clean" ) );
+            VFS::CVFS::TStringVector written;
+            vfs.GetFileList( written, CString( Base ) + "/output/plain", true, true, CString::Empty, 1000000 );
+            UInt32 meshes = 0;
+            UInt32 datablocks = 0;
+            for ( size_t f=0; f<written.size(); ++f )
+            {
+                if ( written[ f ].EndsWith( ".mesh" ) )
+                    ++meshes;
+                if ( written[ f ].EndsWith( ".material.json" ) )
+                    ++datablocks;
+            }
+            ASSERT_TRUE( 0 < meshes && 0 < datablocks );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "PipelineOperationsOgreNext" );
+    GUCEF_TESTFW_TESTCASE_END;
+
     GUCEF_TESTFW_TESTCASE( "Licence bypass: with the flag of the setting an operation of the owner on a pack of a store is not refused for a licence reason and says so, what the licence check answers stays; without the flag it is refused" )
         try
         {

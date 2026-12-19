@@ -107,6 +107,12 @@ public:
     */
     void removeResolveStageMask(unsigned int mask)  { mResolveStageFlags &= ~mask; }
 
+    /** DV edit: 'colour_stage ffp linear': the colours of the pass are made linear, and the result is encoded for the target unless the
+    target takes linear colours, as the metal and roughness lighting does. For passes without that lighting whose textures have the gamma flag
+    */
+    bool setParameter(const String& name, const String& value) override;
+    bool getLinearColours() const { return mLinearColours; }
+
 // Protected methods
 protected:  
     bool resolveParameters(ProgramSet* programSet) override;
@@ -129,6 +135,8 @@ protected:
     ParameterPtr mPSOutputDiffuse;
     // Stage flags that defines resolve parameters definitions.
     unsigned int mResolveStageFlags;
+    // DV edit: the program works with linear colours
+    bool mLinearColours;
 };
 
 

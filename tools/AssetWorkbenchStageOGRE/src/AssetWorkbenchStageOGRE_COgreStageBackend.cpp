@@ -94,6 +94,11 @@
 
 #include "AssetWorkbenchStageOGRE_COgreStageBackend.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -149,6 +154,8 @@ COgreStageBackend::COgreStageBackend( void )
     , m_adapters()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_capabilities.SetAll();
 }
 
@@ -156,6 +163,8 @@ COgreStageBackend::COgreStageBackend( void )
 
 COgreStageBackend::~COgreStageBackend()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Ogre::Root* root = Ogre::Root::getSingletonPtr();
     for ( TAdapterMap::iterator i = m_adapters.begin(); i != m_adapters.end(); ++i )
@@ -331,6 +340,8 @@ CIWorkbenchStage*
 COgreStageBackend::CreateStage( const CORE::CString& name )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return GUCEF_NEW COgreWorkbenchStage( name );
 }
 
@@ -340,6 +351,11 @@ void
 COgreStageBackend::DestroyStage( CIWorkbenchStage* stage )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
+    if ( GUCEF_NULL == stage )
+        return;
+    m_effectsFeature.OnStageGoesAway( stage );
     GUCEF_DELETE stage;
 }
 
@@ -391,6 +407,8 @@ bool
 COgreStageBackend::BindStageToSurface( GUI::CDrawSurface& surface, CIWorkbenchStage& stage, const GUI::CRect& area )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     COgreWorkbenchStage* ogreStage = dynamic_cast< COgreWorkbenchStage* >( &stage );
     if ( GUCEF_NULL == ogreStage )
     {
@@ -405,6 +423,8 @@ COgreStageBackend::BindStageToSurface( GUI::CDrawSurface& surface, CIWorkbenchSt
 bool
 COgreStageBackend::UnbindSurface( GUI::CDrawSurface& surface )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     return GUIDRIVERIMGUIOGRE::CImGuiOgreRenderContext::ClearOgreTexture( surface );
 }
@@ -450,6 +470,8 @@ bool
 COgreStageBackend::CaptureWindowFrame( GUI::TWindowContextPtr window, IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     pixels.Unlink();
     if ( window.IsNULL() || GUIDRIVEROGRE::COgreWindowContext::ClassTypeName != window->GetClassTypeName() )
         return false;
@@ -493,6 +515,8 @@ UInt32
 COgreStageBackend::ProbeMaxRenderTile( UInt32 wanted )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return COgreStageCaptureTarget::ProbeMaxTileSize( wanted );
 }
 
@@ -501,6 +525,8 @@ COgreStageBackend::ProbeMaxRenderTile( UInt32 wanted )
 void
 COgreStageBackend::SetShadowTextureFormat( EStageShadowTextureFormat format )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     switch ( format )
     {
@@ -516,6 +542,8 @@ COgreStageBackend::SetShadowTextureFormat( EStageShadowTextureFormat format )
 void
 COgreStageBackend::SetShadowCasterDepthBias( Float32 constantBias, Float32 slopeScaleBias )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     COgreWorkbenchStage::SetShadowCasterDepthBias( constantBias, slopeScaleBias );
 }
@@ -535,6 +563,8 @@ CIStageCaptureEffects*
 COgreStageBackend::CreateCaptureEffects( CIWorkbenchStage& stage )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return GUCEF_NEW COgreStageCaptureEffects( stage );
 }
 
@@ -543,6 +573,8 @@ COgreStageBackend::CreateCaptureEffects( CIWorkbenchStage& stage )
 void
 COgreStageBackend::DestroyCaptureEffects( CIStageCaptureEffects* effects )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     GUCEF_DELETE effects;
 }

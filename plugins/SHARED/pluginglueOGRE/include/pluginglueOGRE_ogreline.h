@@ -52,12 +52,19 @@
  *  The export macro of the sources that the support libraries of both Ogre lines compile from this folder. Each
  *  support library exports its own copy of these classes under the namespace of its line,
  *  GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE, with the build symbol of its own module.
+ *
+ *      GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP        the export macro of the classes
+ *      GUCEF_PLUGINGLUE_OGRELINE_NAMESPACE_NAME    the namespace of the line as a string literal, for the names of events
+ *                                                  and class types, which are unique in the process
  */
 #undef GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP
+#undef GUCEF_PLUGINGLUE_OGRELINE_NAMESPACE_NAME
 #if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
-  #define GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP  GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP
+  #define GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP      GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP
+  #define GUCEF_PLUGINGLUE_OGRELINE_NAMESPACE_NAME  "OGRENEXT"
 #else
-  #define GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP  GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP
+  #define GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP      GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP
+  #define GUCEF_PLUGINGLUE_OGRELINE_NAMESPACE_NAME  "OGRE"
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
 /*-------------------------------------------------------------------------*/

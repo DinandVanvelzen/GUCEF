@@ -1613,17 +1613,27 @@ namespace Ogre
                     break;
 
                     // NB ambient light still here because it's not related to a specific light
+                // DV edit: the ambient light is linear as the other lights are, only the colours of the pass are decoded
                 case ACT_AMBIENT_LIGHT_COLOUR:
-                    _writeRawConstant(ac.physicalIndex, source->getAmbientLightColour(),
-                                      ac.elementCount);
+                    _writeRawConstants(ac.physicalIndex, source->getAmbientLightColour().ptr(),
+                                       std::min<size_t>(ac.elementCount, 4));
                     break;
                 case ACT_DERIVED_AMBIENT_LIGHT_COLOUR:
-                    _writeRawConstant(ac.physicalIndex, source->getDerivedAmbientLightColour(),
-                                      ac.elementCount);
-                    break;
                 case ACT_DERIVED_SCENE_COLOUR:
-                    _writeRawConstant(ac.physicalIndex, source->getDerivedSceneColour(),
-                                      ac.elementCount);
+                {
+                    ColourValue surface = source->getSurfaceAmbientColour();
+                    ColourValue emissive = source->getSurfaceEmissiveColour();
+                    if (mUseLinearColours)
+                    {
+                        surface = surface.gammaToLinear();
+                        emissive = emissive.gammaToLinear();
+                    }
+                    ColourValue result = source->getAmbientLightColour() * surface;
+                    if (ac.paramType == ACT_DERIVED_SCENE_COLOUR)
+                        result += emissive;
+                    result.a = source->getSurfaceDiffuseColour().a;
+                    _writeRawConstants(ac.physicalIndex, result.ptr(), std::min<size_t>(ac.elementCount, 4));
+                }
                     break;
 
                 case ACT_FOG_COLOUR:

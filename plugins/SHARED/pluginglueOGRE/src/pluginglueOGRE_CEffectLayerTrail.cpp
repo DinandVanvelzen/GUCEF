@@ -43,7 +43,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -64,7 +64,7 @@ namespace OGRE {
  *  not tied to the effect's age. The layer never sets a colour or width change, so that controller is never made; the
  *  colours of the elements are written by the layer every step instead, as the layer colour times the alpha, the fade
  *  and a linear falloff along the trail (the head full, the tail 0). The node is moved and its listener run by the
- *  layer every step (Node::_update), so the trail follows the stepping of the player and not the frames of Ogre. A play
+ *  layer every step, so the trail follows the stepping of the player and not the frames of Ogre. A play
  *  with a start age places the node at the current attach position only: the history of the trail starts there.
  *
  *  A fading stop keeps the trail where it is (the anchor no longer moves) and fades it out.
@@ -101,7 +101,7 @@ class CEffectTrailLayer : public CIEffectLayerInstance
             m_anchorObject.Unlink();
             return false;
         }
-        m_trail = static_cast< Ogre::RibbonTrail* >( m_trailObject->GetObject() );
+        m_trail = static_cast< OgreV1::RibbonTrail* >( m_trailObject->GetObject() );
         m_anchor = m_anchorObject->GetNode();
 
         try
@@ -113,8 +113,12 @@ class CEffectTrailLayer : public CIEffectLayerInstance
             m_trail->setInitialWidth( 0, GetWidth( frame ) );
             m_trail->setInitialColour( 0, MakeColour( 1.0f ) );
 
+            // the pool shows the objects it hands out
+            m_anchorObject->GetObject()->setVisible( false );
             m_anchor->setPosition( frame.position );
-            m_anchor->_update( false, true );
+            // the trail takes positions into the space of its own node
+            CEffectLine::UpdateTrackedNode( *m_trailObject->GetNode() );
+            CEffectLine::UpdateTrackedNode( *m_anchor );
             m_trail->addNode( m_anchor );
             m_tracking = true;
         }
@@ -140,18 +144,20 @@ class CEffectTrailLayer : public CIEffectLayerInstance
         {
             // the node moves and the trail follows it now: the trail takes the node's derived position in its listener
             m_anchor->setPosition( frame.position );
-            m_anchor->_update( false, true );
+            CEffectLine::UpdateTrackedNode( *m_trailObject->GetNode() );
+            CEffectLine::UpdateTrackedNode( *m_anchor );
         }
 
         const Float32 width = GetWidth( frame );
         const size_t count = m_trail->getNumChainElements( 0 );
         for ( size_t i=0; i<count; ++i )
         {
-            Ogre::BillboardChain::Element element = m_trail->getChainElement( 0, i );
+            OgreV1::BillboardChain::Element element = m_trail->getChainElement( 0, i );
             element.width = width;
             element.colour = MakeColour( alpha * ( 1.0f - (Float32) i / (Float32) count ) );
             m_trail->updateChainElement( 0, i, element );
         }
+        CEffectLine::UpdateBounds( *m_trail );
         m_trail->setVisible( !( frame.culled || frame.lodReduced ) && alpha > 0.0f );
     }
 
@@ -215,7 +221,7 @@ class CEffectTrailLayer : public CIEffectLayerInstance
 
     TEffectPooledObjectPtr m_trailObject;
     TEffectPooledObjectPtr m_anchorObject;
-    Ogre::RibbonTrail* m_trail;
+    OgreV1::RibbonTrail* m_trail;
     Ogre::SceneNode* m_anchor;
     bool m_tracking;
     SEffectLayerFade m_fade;
@@ -240,7 +246,7 @@ CreateTrailLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

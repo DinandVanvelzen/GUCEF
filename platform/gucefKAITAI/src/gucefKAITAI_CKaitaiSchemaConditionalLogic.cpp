@@ -250,7 +250,7 @@ CKaitaiSchemaConditionalLogic::Deserialize( const CORE::CDataNode& domRootNode  
             CORE::CVariant caseVar( caseEntry->first );
             const CORE::CVariant& caseTarget = caseEntry->second;
                     
-            if ( caseVar != "_" ) // default case is denoted via an underscore as the case label
+            if ( caseEntry->first != "_" ) // default case is denoted via an underscore as the case label
             {
                 m_cases[ caseVar ] = caseTarget;
             }

@@ -353,6 +353,7 @@ static void
 PerformPackageUpgradeTests( void )
 {
     GUCEF_TESTFW_TESTCASE( "GUPPatchingService: a package upgrade by the install scripts (their real functions) is taken as the baseline, the release is not installed again over it, a newer one is" )
+        GUCEF_TESTFW_SKIP_IF( GUCEF_PLATFORM != GUCEF_PLATFORM_LINUX, "the install scripts are those of Linux nodes" );
     try
     {
         CServiceWorld world( "CoexUpgrade" );
@@ -414,6 +415,7 @@ static void
 PerformLockTests( void )
 {
     GUCEF_TESTFW_TESTCASE( "GUPPatchingService: an install script that holds the update lock keeps the tool from applying; the tool goes on when the script is done" )
+        GUCEF_TESTFW_SKIP_IF( GUCEF_PLATFORM != GUCEF_PLATFORM_LINUX, "the install scripts are those of Linux nodes" );
     try
     {
         CServiceWorld world( "CoexLockScript" );
@@ -451,6 +453,7 @@ PerformLockTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: an install script waits, then refuses with a clear message, while the tool applies; the lock is free after the apply" )
+        GUCEF_TESTFW_SKIP_IF( GUCEF_PLATFORM != GUCEF_PLATFORM_LINUX, "the install scripts are those of Linux nodes" );
     try
     {
         CServiceWorld world( "CoexLockTool" );

@@ -20,6 +20,10 @@
 			<RuntimeDependency Name="imgpluginFLIC" />
 			<RuntimeDependency Name="imgpluginDEVIL" />
 			<RuntimeDependency Name="imgupscalepluginNCNN" />
+			<RuntimeDependency Name="imgcompresspluginASTCENC" />
+			<RuntimeDependency Name="imgcompresspluginBC7ENC" />
+			<RuntimeDependency Name="imgcompresspluginETCPAK" />
+			<RuntimeDependency Name="imgcompresspluginSQUISH" />
 			<RuntimeDependency Name="codecspluginZLIB" />
 			<RuntimeDependency Name="codecspluginZSTD" />
 			<RuntimeDependency Name="dstorepluginJSONPARSER" />

@@ -282,19 +282,21 @@ vec3 GUCEF_PBR_EvaluateLight(
     if(model == GUCEF_PBR_MODEL_SUBSURFACE_PROFILE)
     {
         // the thin transmission of the Burley profile through the thickness of the surface, from the lit back side:
-        // ( 1 / 4 exp( -t / d ) + 3 / 4 exp( -t / ( 3 d ) ) ) x transmission tint x saturate( -N.L )
+        // ( 1 / 4 exp( -t / d ) + 3 / 4 exp( -t / ( 3 d ) ) ) x transmission tint x diffuse colour / pi x saturate( -N.L ).
+        // The light leaves the surface as diffuse light does: with its colour and spread over the hemisphere
         vec3 d = max(sss1.xyz, vec3_splat(1e-6));
+        vec3 through = sss2.xyz * pixel.diffuseColor * Fd_Lambert();
         if(thicknessMetres >= 0.0)
         {
             // the thickness measured in the shadow map: kept apart, the shadow factor of the light does not scale it
             vec3 T = 0.25 * exp(-thicknessMetres / d) + 0.75 * exp(-thicknessMetres / (3.0 * d));
-            transmissionOut += T * sss2.xyz * saturate(-dot(vNormalView, vLightView)) * lightColor * atten;
+            transmissionOut += T * through * saturate(-dot(vNormalView, vLightView)) * lightColor * atten;
         }
         else if(thicknessMetres > GUCEF_PBR_THICKNESS_NONE)
         {
             float t = mix(sss1.w, sss2.w, saturate(thickness));
             vec3 T = 0.25 * exp(-t / d) + 0.75 * exp(-t / (3.0 * d));
-            color += T * sss2.xyz * saturate(-dot(vNormalView, vLightView));
+            color += T * through * saturate(-dot(vNormalView, vLightView));
         }
     }
     else if(model == GUCEF_PBR_MODEL_SUBSURFACE)

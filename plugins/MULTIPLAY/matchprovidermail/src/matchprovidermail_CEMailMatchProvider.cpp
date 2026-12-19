@@ -1406,7 +1406,8 @@ CleanReason( const CORE::CString& text )
         const char c = ( (unsigned char) p[ i ] < 0x20 || 0x7F == (unsigned char) p[ i ] ) ? ' ' : p[ i ];
         clean.Append( &c, 1 );
     }
-    if ( clean.ByteSize() <= MULTIPLAY::CMatchParticipant::MaxStatusReasonLength + 1 )      // an empty text has a size of 0
+    // an empty text has no bytes at all, also no terminating zero
+    if ( clean.IsNULLOrEmpty() || clean.ByteSize() - 1 <= MULTIPLAY::CMatchParticipant::MaxStatusReasonLength )
         return clean;
     const char* q = clean.C_String();
     UInt32 cut = MULTIPLAY::CMatchParticipant::MaxStatusReasonLength;

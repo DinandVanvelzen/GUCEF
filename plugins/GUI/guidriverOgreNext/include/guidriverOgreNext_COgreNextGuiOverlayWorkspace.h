@@ -58,7 +58,7 @@ namespace GUIDRIVEROGRENEXT {
  *  execution mask of the workspace.
  *
  *  A workspace that the application adds later would be updated after this one. The window context therefore calls
- *  KeepLast() before each frame: when the number of workspaces of the compositor manager changed, the workspace is
+ *  KeepLast() before each frame: when a workspace on the same target would be updated after this one, this one is
  *  removed and added again, which puts it at the end.
  *
  *  The compositor pass provider (COgreNextGuiPassProvider) has to be acquired by the owner for as long as the
@@ -82,7 +82,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiOverlayWorkspace
     Ogre::CompositorWorkspace* GetWorkspace( void ) const;
 
     /**
-     *  Puts the workspace behind the workspaces that were added since the last call. True when the workspace was
+     *  Puts the workspace behind the workspaces on the same target that were added after it. True when the workspace was
      *  made again: the pointer of GetWorkspace() is a new one
      */
     bool KeepLast( void );
@@ -106,7 +106,6 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiOverlayWorkspace
 
     Ogre::TextureGpu* m_target;
     Ogre::CompositorWorkspace* m_workspace;
-    size_t m_numWorkspaces;
     bool m_clearsPicture;
 };
 

@@ -30,10 +30,10 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
-#ifndef ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#include "AssetWorkbenchStageOGRE_COgreWorkbenchStage.h"
-#define ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#include "AssetWorkbenchStageOGRE_ogreline.h"
+#define ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_OGRELINE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H
 #include "AssetWorkbenchLib_CIStageParticlePreview.h"
@@ -44,11 +44,6 @@
 #include "AssetWorkbenchLib_COrbitController.h"
 #define ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #endif /* ASSETWORKBENCHLIB_CORBITCONTROLLER_H ? */
-
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
-#include "pluginglueOGRE_COgreParticleStepping.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -62,7 +57,13 @@ class SceneNode;
 }
 
 namespace GUCEF {
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCH {
+class CIWorkbenchStage;
+}
+}
+
+namespace GUCEF {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -73,13 +74,13 @@ namespace ASSETWORKBENCHSTAGEOGRE {
 /**
  *  Plays the Ogre particle systems below a scene node (those a DotScene made) or of the templates of a particle script,
  *  driven by the workbench's time line instead of Ogre's frame time, with the stepping of the effect player
- *  (PLUGINGLUE::OGRE::COgreParticleStepping): their speed factor is 0, and Advance() runs their updates in exact steps of
+ *  (TStageLineParticleStepping): their speed factor is 0, and Advance() runs their updates in exact steps of
  *  1/60 s with a seeded random sequence per system, keeping the remainder for the next call. SetTime() clears the systems,
  *  starts their emitters again, applies the prewarm (the "particlePrewarm" user data the cooker writes on the node) and
  *  runs them up to the time, so a scrub shows the same state as playing up to that time. Needs the ParticleFX plugin of
  *  Ogre for the emitters and affectors of the scripts.
  */
-class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageParticlePreview : public ASSETWORKBENCH::CIStageParticlePreview
+class ASSETWORKBENCHSTAGEOGRE_LINE_PUBLIC_CPP COgreStageParticlePreview : public ASSETWORKBENCH::CIStageParticlePreview
 {
     public:
 
@@ -100,14 +101,20 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageParticlePreview : public ASSE
     /**
      *  Parses the material scripts of the folder of a file of a resource group (each file once per group): the meshes of a
      *  cooked scene name the materials of the script next to it. The number of material scripts of the folder. The work is that of
-     *  COgreStageResourceLocations::LoadMaterialScriptsNear().
+     *  CStageEffectLine::LoadMaterialScriptsNear().
      */
     static UInt32 ParseMaterialsNear( const CORE::CString& groupName, const CORE::CString& fileName );
 
     /**
+     *  Removes the templates that the particle scripts of a resource group name: a template of a name can be made once, so a group whose
+     *  scripts were parsed before can be initialised again after this
+     */
+    static void RemoveTemplatesOf( const CORE::CString& groupName );
+
+    /**
      *  Parses the material scripts among cooked files (VFS paths) by their names below the root of the resource group they are
      *  found by (each file once per group): the meshes of a cooked scene name the materials of those scripts, which need not be
-     *  in the folder of the scene. The number of scripts. The work is that of COgreStageResourceLocations::LoadCookedMaterialScripts().
+     *  in the folder of the scene. The number of scripts. The work is that of CStageEffectLine::LoadCookedMaterialScripts().
      */
     static UInt32 ParseCookedMaterials( const CORE::CString& groupName, const CORE::CString& resourceRoot, const CORE::CString::StringVector& files );
 
@@ -186,11 +193,11 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageParticlePreview : public ASSE
         Ogre::ParticleSystem* system;
         Float32 prewarm;
         bool owned;
-        PLUGINGLUE::OGRE::COgreParticleStepping::SState stepping;
+        TStageLineParticleStepping::SState stepping;
     };
     typedef GUCEF::vector< SSystem > TSystemVector;
 
-    COgreWorkbenchStage* m_stage;
+    TStageLineWorkbenchStage* m_stage;
     TSystemVector m_systems;
     GUCEF::vector< Ogre::SceneNode* > m_ownedNodes;
     Ogre::SceneManager* m_ownedSceneManager;
@@ -207,7 +214,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageParticlePreview : public ASSE
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

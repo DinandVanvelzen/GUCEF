@@ -118,6 +118,13 @@ StartsWithWindowsDeviceName( const char* bytes, UInt32 length )
     return false;
 }
 
+/** True for the value that would have the name of the directory of the table definitions ("_tables") on a case insensitive file system */
+bool
+IsTableDefinitionsDirectoryName( const char* bytes, UInt32 length )
+{
+    return 7 == length && 0 == memcmp( bytes, "_TABLES", 7 );
+}
+
 /** A string of the given bytes, which need not be zero terminated */
 CUtf8String
 Utf8FromBytes( const char* bytes, UInt32 length )
@@ -673,7 +680,7 @@ CDataTablePartitionSpec::EscapeSegmentValue( const CString& valueText )
     CUtf8String utf8 = ToUtf8String( valueText );
     const char* bytes = utf8.C_String();
     UInt32 length = utf8.ByteSize() > 0 ? utf8.ByteSize() - 1 : 0;
-    bool escapeFirst = StartsWithWindowsDeviceName( bytes, length );
+    bool escapeFirst = StartsWithWindowsDeviceName( bytes, length ) || IsTableDefinitionsDirectoryName( bytes, length );
 
     CUtf8String result;
     for ( UInt32 i=0; i<length; ++i )

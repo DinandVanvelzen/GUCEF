@@ -599,7 +599,14 @@ CDRNReplicator::DestroyItem( CDRNDataItem* item )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-    if ( GUCEF_NULL == item || !item->m_isOrigin || GetItem( item->m_ownerPeerId, item->m_itemId ) != item )
+    if ( GUCEF_NULL == item )
+        return false;
+
+    // an item that was destroyed before is found by its address alone: its memory is gone
+    size_t listIndex = 0;
+    while ( listIndex < m_itemList.size() && m_itemList[ listIndex ] != item )
+        ++listIndex;
+    if ( listIndex == m_itemList.size() || !item->m_isOrigin || GetItem( item->m_ownerPeerId, item->m_itemId ) != item )
         return false;
 
     // the members are told as by RemoveItem(); then nothing of the replicator refers to the item any more: its entry
@@ -608,14 +615,7 @@ CDRNReplicator::DestroyItem( CDRNDataItem* item )
     if ( !item->m_removed )
         RemoveItem( item );
     m_items[ item->m_ownerPeerId ].erase( item->m_itemId );
-    for ( UInt32 i=0; i<m_itemList.size(); ++i )
-    {
-        if ( m_itemList[ i ] == item )
-        {
-            m_itemList.erase( m_itemList.begin() + i );
-            break;
-        }
-    }
+    m_itemList.erase( m_itemList.begin() + listIndex );
     for ( UInt32 i=0; i<m_dueItems.size(); )
     {
         if ( m_dueItems[ i ] == item )

@@ -1,0 +1,141 @@
+//	The settings of decals (COgreNextDecals of pluginglueOGRENEXT) in place of the loop over the decals of the stock HLMS. The calculations of the place, the
+//	colour, the normal and the emission are those of the stock text.
+//
+//		gucef_decals	the number of settings in the pass buffer
+//
+//	Settings are two vectors: the opacity, the two angles in degrees and the flags; the scale and the offset of the picture. The flags are: 1 colour,
+//	2 normal, 4 roughness, 8 metalness, 32 emission, 64 also on translucent surfaces, 128 multiplies, 256 the alpha of the colour does not count, and from
+//	512 on the layers. The number of the settings, from 1 on, is behind the bit that the stock text has for the alpha. It is the order as well.
+//
+//	The flags of an object (GucefObjectData1.w) are: 1 without decals, and from 256 on its layers, 0 for all.
+@property( gucef_decals )
+	@piece( GucefDecals_passBuffer )
+		float4 gucefDecals[@value( gucef_decals )*2];
+	@end
+@end
+
+@property( gucef_decals && hlms_forwardplus && hlms_enable_decals && !hlms_shadowcaster )
+	@undefpiece( forwardPlusDoDecals )
+	@piece( forwardPlusDoDecals )
+		@insertpiece( forward3dHeader )
+
+		@property( hlms_decals_normals && normal_map )
+			midf3 finalDecalTsNormal = midf3_c( 0.0f, 0.0f, 1.0f );
+		@end
+		@property( hlms_decals_emissive )
+			midf3 finalDecalEmissive = midf3_c( 0.0f, 0.0f, 0.0f );
+		@end
+
+		ushort numLightsInGrid = bufferFetch1( f3dGrid, int(sampleOffset + @value(hlms_forwardplus_decals_slot_offset)u) );
+
+		@property( hlms_forwardplus_debug )totalNumLightsInGrid += numLightsInGrid;@end
+
+		float3 posDdx = OGRE_ddx( inPs.pos.xyz );
+		float3 posDdy = OGRE_ddy( inPs.pos.xyz );
+
+		uint gucefSurfaceFlags = uint( GucefObjectData1.w );
+		uint gucefSurfaceLayers = ( gucefSurfaceFlags >> 8u ) & 255u;
+		uint gucefDecalCount = ( gucefSurfaceFlags & 1u ) != 0u ? 0u : uint( numLightsInGrid );
+		// the keys of the decals: their number behind 65536, or the place in the cell for a decal without settings
+		uint gucefDecalLast = 0u;
+		for( uint i=0u; i<gucefDecalCount; ++i )
+		{
+			uint idx = 0u;
+			uint gucefDecalKey = 0xFFFFFFFFu;
+			for( uint j=0u; j<gucefDecalCount; ++j )
+			{
+				uint candidate = bufferFetch1( f3dGrid, int(sampleOffset + j + @value(hlms_forwardplus_decals_slot_offset)u + 1u) );
+				uint number = floatBitsToUint( readOnlyFetch( f3dLightList, int(candidate + 3u) ).y ) >> 17u;
+				uint key = number > 0u ? number + 65536u : j + 1u;
+				if( key > gucefDecalLast && key < gucefDecalKey )
+				{
+					gucefDecalKey = key;
+					idx = candidate;
+				}
+			}
+			gucefDecalLast = gucefDecalKey;
+
+			float4 invWorldView0	= readOnlyFetch( f3dLightList, int(idx) ).xyzw;
+			float4 invWorldView1	= readOnlyFetch( f3dLightList, int(idx + 1u) ).xyzw;
+			float4 invWorldView2	= readOnlyFetch( f3dLightList, int(idx + 2u) ).xyzw;
+			float4 texIndices		= readOnlyFetch( f3dLightList, int(idx + 3u) ).xyzw;
+
+			uint number = floatBitsToUint( texIndices.y ) >> 17u;
+			bool ignoreAlphaDiffuse = ( ( floatBitsToUint( texIndices.y ) >> 16u ) & 1u ) != 0u;
+			float4 settings = float4( 1.0, 180.0, 180.0, 63.0 );
+			float4 picture = float4( 1.0, 1.0, 0.0, 0.0 );
+			if( number > 0u && number <= @value( gucef_decals )u )
+			{
+				settings = passBuf.gucefDecals[( number - 1u ) * 2u];
+				picture = passBuf.gucefDecals[( number - 1u ) * 2u + 1u];
+			}
+			uint flags = uint( settings.w );
+
+			float3 localPos;
+			localPos.x = dot( invWorldView0.xyzw, float4( inPs.pos.xyz, 1.0f ) );
+			localPos.y = dot( invWorldView1.xyzw, float4( inPs.pos.xyz, 1.0f ) );
+			localPos.z = dot( invWorldView2.xyzw, float4( inPs.pos.xyz, 1.0f ) );
+			float2 decalUvDdx = float2( dot( invWorldView0.xyz, posDdx.xyz ), dot( invWorldView2.xyz, posDdx.xyz ) ) * picture.xy;
+			float2 decalUvDdy = float2( dot( invWorldView0.xyz, posDdy.xyz ), dot( invWorldView2.xyz, posDdy.xyz ) ) * picture.xy;
+			float2 decalUV = ( localPos.xz + 0.5f ) * picture.xy + picture.zw;
+
+			// the box, the angle of the surface, the layers and the translucent surfaces
+			float3 absLocalPos = abs( localPos.xyz );
+			bool isOutside = absLocalPos.x > 0.5f || absLocalPos.y > 0.5f || absLocalPos.z > 0.5f;
+			float facing = dot( normalize( invWorldView1.xyz ), float3( pixelData.geomNormal.xyz ) );
+			float weight = settings.x;
+			if( number == 0u )
+				weight = saturate( ( facing + 0.0002 ) / 0.0002 );
+			else
+			{
+				float angle = acos( clamp( facing, -1.0, 1.0 ) ) * 57.29577951;
+				weight *= angle <= settings.y ? 1.0 : saturate( ( settings.z - angle ) / max( settings.z - settings.y, 0.0001 ) );
+				uint layers = ( flags >> 9u ) & 255u;
+				isOutside = isOutside || ( gucefSurfaceLayers != 0u && ( gucefSurfaceLayers & layers ) == 0u ) || ( layers == 0u );
+				@property( hlms_alphablend )
+					isOutside = isOutside || ( flags & 64u ) == 0u;
+				@end
+			}
+			midf decalPlace = isOutside ? _h( 0.0f ) : midf_c( weight );
+			midf decalMask = decalPlace;
+
+			@property( hlms_decals_diffuse )
+				ushort decalDiffuseIdx = floatBitsToUint( texIndices.x ) & 0xFFFFu;
+				midf4 decalDiffuse = OGRE_SampleArray2DGradF16( decalsDiffuseTex, decalsSampler, decalUV.xy, decalDiffuseIdx, decalUvDdx, decalUvDdy ).xyzw;
+				decalMask *= decalDiffuse.w;
+				if( ( flags & 128u ) != 0u )
+				{
+					pixelData.diffuse.xyz *= lerp( midf3_c( 1.0f, 1.0f, 1.0f ), decalDiffuse.xyz, decalMask );
+				}
+				else
+				{
+					midf decalMetalness = ( flags & 8u ) != 0u ? midf_c( texIndices.z ) : _h( 0.0f );
+					midf3 decalF0 = lerp( midf3_c( 0.03f, 0.03f, 0.03f ), decalDiffuse.xyz, decalMetalness );
+					midf decalColourMask = ( flags & 1u ) != 0u ? decalMask : _h( 0.0f );
+					midf decalMetalMask = ( flags & 8u ) != 0u ? decalMask : _h( 0.0f );
+					pixelData.diffuse.xyz = lerp( pixelData.diffuse.xyz, ( decalDiffuse.xyz - decalDiffuse.xyz * decalMetalness ) * _h( 0.318309886f ), decalColourMask );
+					pixelData.roughness = lerp( pixelData.roughness, midf_c( texIndices.w ), ( flags & 4u ) != 0u ? decalMask : _h( 0.0f ) );
+					@property( !metallic_workflow && !fresnel_workflow && !fresnel_scalar )
+						pixelData.specular = lerp( pixelData.specular.xyz, decalF0, decalMetalMask );
+						pixelData.F0 = lerp( pixelData.F0, decalMetalness, decalMetalMask );
+					@else
+						pixelData.specular = lerp( pixelData.specular.xyz, midf3_c( 1.0f, 1.0f, 1.0f ), decalMetalMask );
+						pixelData.F0.xyz = lerp( pixelData.F0.xyz, decalF0.xyz, decalMetalMask );
+					@end
+				}
+				decalMask = ignoreAlphaDiffuse ? decalPlace : decalMask;
+			@end
+			decalMask = ( flags & 128u ) != 0u ? _h( 0.0f ) : decalMask;
+			@property( hlms_decals_normals && normal_map )
+				ushort decalNormalsIdx = floatBitsToUint( texIndices.x ) >> 16u;
+				midf2 decalNormals = OGRE_SampleArray2DGradF16( decalsNormalsTex, decalsSampler, decalUV.xy, decalNormalsIdx, decalUvDdx, decalUvDdy ).xy;
+				finalDecalTsNormal.xy = lerp( finalDecalTsNormal.xy, decalNormals.xy, ( flags & 2u ) != 0u ? decalMask : _h( 0.0f ) );
+			@end
+			@property( hlms_decals_emissive )
+				ushort decalEmissiveIdx = floatBitsToUint( texIndices.y ) & 0xFFFFu;
+				midf3 decalEmissive = OGRE_SampleArray2DGradF16( decalsEmissiveTex, decalsSampler, decalUV.xy, decalEmissiveIdx, decalUvDdx, decalUvDdy ).xyz;
+				finalDecalEmissive += ( flags & 32u ) != 0u ? decalEmissive.xyz * decalMask : midf3_c( 0.0f, 0.0f, 0.0f );
+			@end
+		}
+	@end
+@end

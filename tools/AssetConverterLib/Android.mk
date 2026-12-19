@@ -123,10 +123,12 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAuthoredReplacements.cpp \
   src/AssetConverterLib_CBoneLimitValidator.cpp \
   src/AssetConverterLib_CBoneNameMirror.cpp \
+  src/AssetConverterLib_CBoneSubsetSplitter.cpp \
   src/AssetConverterLib_CCanonicalJson.cpp \
   src/AssetConverterLib_CCatmullClarkSubdivider.cpp \
   src/AssetConverterLib_CClipHarvester.cpp \
   src/AssetConverterLib_CClothConverter.cpp \
+  src/AssetConverterLib_CCollisionWriter.cpp \
   src/AssetConverterLib_CContentHash.cpp \
   src/AssetConverterLib_CConversionReport.cpp \
   src/AssetConverterLib_CConversionReportEntry.cpp \
@@ -135,8 +137,10 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CConversionSidecar.cpp \
   src/AssetConverterLib_CCookProfile.cpp \
   src/AssetConverterLib_CCookSettings.cpp \
+  src/AssetConverterLib_CCookedFileNames.cpp \
   src/AssetConverterLib_CDataFileCodec.cpp \
   src/AssetConverterLib_CDdsImageWriter.cpp \
+  src/AssetConverterLib_CEncodedTextureLedger.cpp \
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp \
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp \
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
@@ -154,16 +158,20 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CImportActivityEntry.cpp \
   src/AssetConverterLib_CImportActivityLog.cpp \
   src/AssetConverterLib_CImportSettingsBuilder.cpp \
+  src/AssetConverterLib_CIndexOrderOptimiser.cpp \
+  src/AssetConverterLib_CInfluenceReduction.cpp \
   src/AssetConverterLib_CIntermediateLock.cpp \
   src/AssetConverterLib_CLayerPenetrationValidator.cpp \
   src/AssetConverterLib_CLicenceRecord.cpp \
   src/AssetConverterLib_CMaterialGraphExporter.cpp \
   src/AssetConverterLib_CMaterialGraphTemplateBuilder.cpp \
   src/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.cpp \
+  src/AssetConverterLib_CMeshPreparation.cpp \
   src/AssetConverterLib_CMissingTexturesValidator.cpp \
   src/AssetConverterLib_CModule.cpp \
   src/AssetConverterLib_CNameHintsPostProcessor.cpp \
   src/AssetConverterLib_CNamingValidator.cpp \
+  src/AssetConverterLib_CNodeAnimationSampler.cpp \
   src/AssetConverterLib_CPackGateDecision.cpp \
   src/AssetConverterLib_CPackGroupRule.cpp \
   src/AssetConverterLib_CPackGroupRules.cpp \
@@ -212,18 +220,25 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CRigMappingLookup.cpp \
   src/AssetConverterLib_CRigMirrorPlane.cpp \
   src/AssetConverterLib_CRigQualityAnalyzer.cpp \
+  src/AssetConverterLib_CSceneMath.cpp \
   src/AssetConverterLib_CSizeReport.cpp \
+  src/AssetConverterLib_CSkinInfluence.cpp \
   src/AssetConverterLib_CSkinWeightMirror.cpp \
   src/AssetConverterLib_CSkinWeightSolver.cpp \
   src/AssetConverterLib_CSkinWeightTransfer.cpp \
   src/AssetConverterLib_CSourceMaterial.cpp \
+  src/AssetConverterLib_CSurfaceDeviation.cpp \
   src/AssetConverterLib_CTextureBaker.cpp \
+  src/AssetConverterLib_CTextureCooker.cpp \
+  src/AssetConverterLib_CTextureEncodeSettings.cpp \
+  src/AssetConverterLib_CTextureEncoder.cpp \
   src/AssetConverterLib_CTextureFileResolver.cpp \
   src/AssetConverterLib_CTextureOperation.cpp \
   src/AssetConverterLib_CTextureSizeValidator.cpp \
   src/AssetConverterLib_CTransformChannelBuilder.cpp \
   src/AssetConverterLib_CTriangleBudgetValidator.cpp \
   src/AssetConverterLib_CVfsPaths.cpp \
+  src/AssetConverterLib_CWeightChannelSampler.cpp \
   src/AssetConverterLib_SSkinWeightProblem.cpp \
   src/AssetConverterLib_SSkinWeightResult.cpp
 

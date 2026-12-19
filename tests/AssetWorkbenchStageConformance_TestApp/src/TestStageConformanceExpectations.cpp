@@ -64,6 +64,8 @@ CStageConformanceExpectations::CStageConformanceExpectations( const CORE::CStrin
         m_colourTolerance = 3;
         m_lineTolerance = 90;
         m_known = true;
+        m_hasLineSets = true;
+        m_hasBloom = true;
     }
 }
 

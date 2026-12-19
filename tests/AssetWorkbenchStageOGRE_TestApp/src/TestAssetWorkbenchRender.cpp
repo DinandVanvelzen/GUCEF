@@ -83,6 +83,16 @@
 #define ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
 #endif /* ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CDATAFILECODEC_H
+#include "AssetConverterLib_CDataFileCodec.h"
+#define ASSETCONVERTERLIB_CDATAFILECODEC_H
+#endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CMODELRIGFEATURES_H
+#include "AssetWorkbenchLib_CModelRigFeatures.h"
+#define ASSETWORKBENCHLIB_CMODELRIGFEATURES_H
+#endif /* ASSETWORKBENCHLIB_CMODELRIGFEATURES_H ? */
+
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
 #include "TestAssetWorkbenchRender.h"
@@ -1724,6 +1734,209 @@ TestModelShownTwice( void )
 
 /*-------------------------------------------------------------------------*/
 
+static bool
+WriteTreeAsJson( const CORE::CString& path, const CORE::CDataNode& tree )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBuffer bytes( true );
+    if ( !ASSETCONVERTER::CDataFileCodec::ToBuffer( tree, path, bytes ) )
+        return false;
+    CORE::CFileAccess file( path, "wb" );
+    return file.IsValid() && 1 == file.Write( bytes.GetConstBufferPtr(), bytes.GetDataSize(), 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The documents that a cooked model has beside its mesh, made for a model that is loaded: a cloth of its first sub mesh that hangs on one
+ *  vertex, a groom of one strand on the first joint, and a rig logic whose control "lift" moves that joint up by twice its value
+ */
+static bool
+WriteRigFeatureFiles( const CORE::CString& dir, const CIStageModel& model, const SSubMeshGeometry& geometry )
+{GUCEF_TRACE;
+
+    const ANIMATION::TSkeletonDefinitionPtr skeleton = model.GetSkeletonDefinition();
+    if ( skeleton.IsNULL() || geometry.normals.size() != geometry.positions.size() )
+        return false;
+    const CORE::CString joint = skeleton->GetBone( 0 ).name;
+    CORE::CString problem;
+    CORE::CDataNode clothTree, hairTree, rigTree;
+
+    ANIMATION::CClothDefinition::SContent cloth;
+    cloth.name = "cover";
+    cloth.renderMesh = "model.gltf";
+    cloth.renderSubMeshes.push_back( 0 );
+    cloth.boneNames.push_back( joint );
+    cloth.influences = 1;
+    cloth.simPositions = geometry.positions;
+    cloth.simNormals = geometry.normals;
+    cloth.simTriangles.assign( geometry.indices.begin(), geometry.indices.end() );
+    ANIMATION::CClothDefinition::SWeightMap pin;
+    pin.name = "pin";
+    for ( UInt32 v=0; v<geometry.vertexCount; ++v )
+    {
+        cloth.simBones.push_back( 0 );
+        cloth.simWeights.push_back( 1.0f );
+        cloth.renderToSim.push_back( v );
+        pin.values.push_back( v > 0 ? 1.0f : 0.0f );
+    }
+    cloth.weightMaps.push_back( pin );
+    ANIMATION::CClothDefinition::SParameter maxDistance;
+    maxDistance.name = "maxDistance";
+    maxDistance.low = 0.0f;
+    maxDistance.high = 100.0f;
+    maxDistance.weightMap = "pin";
+    cloth.parameters.push_back( maxDistance );
+    ANIMATION::CClothDefinition clothDefinition;
+    clothDefinition.SetContent( cloth );
+
+    ANIMATION::CHairStrandsDefinition::SContent hair;
+    hair.name = "tuft";
+    hair.nodeName = joint;
+    ANIMATION::CHairStrandsDefinition::SGroup group;
+    group.name = "all";
+    group.width = 0.01f;
+    group.strandFirstPoint.push_back( 0 );
+    group.strandPointCount.push_back( 3 );
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        group.points.push_back( 0.0f ); group.points.push_back( 1.0f + i ); group.points.push_back( 0.0f );
+    }
+    hair.groups.push_back( group );
+    ANIMATION::CHairStrandsDefinition::SLod lod;
+    lod.screenSize = 1.0f;
+    lod.curveDecimation = 1.0f;
+    lod.vertexDecimation = 1.0f;
+    lod.thicknessScale = 1.0f;
+    lod.visible = true;
+    lod.sourceLod = 0;
+    hair.lods.push_back( lod );
+    ANIMATION::CHairStrandsDefinition hairDefinition;
+    hairDefinition.SetContent( hair );
+
+    ANIMATION::CRigLogicDefinition::SContent rig;
+    rig.name = "LiftRig";
+    rig.lodCount = 1;
+    rig.rawControls.push_back( "lift" );
+    rig.jointNames.push_back( joint );
+    rig.neutralTranslations.assign( 3, 0.0f );
+    rig.neutralRotations.assign( 3, 0.0f );
+    rig.jointRows = ANIMATION::CRigLogicDefinition::OutputsPerJoint;
+    rig.jointColumns = 1;
+    ANIMATION::CRigLogicDefinition::SJointGroup joints;
+    joints.lods.push_back( 1 );
+    joints.inputs.push_back( 0 );
+    joints.outputs.push_back( 1 );
+    joints.values.push_back( 2.0f );
+    joints.joints.push_back( 0 );
+    rig.jointGroups.push_back( joints );
+    ANIMATION::CRigLogicDefinition rigDefinition;
+    rigDefinition.SetContent( rig );
+
+    if ( !clothDefinition.IsValid( problem ) || !hairDefinition.IsValid( problem ) || !rigDefinition.IsValid( problem ) ||
+         !clothDefinition.Serialize( clothTree ) || !hairDefinition.Serialize( hairTree ) || !rigDefinition.Serialize( rigTree ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "WriteRigFeatureFiles: " << problem );
+        return false;
+    }
+    return WriteTreeAsJson( dir + "/model_cover.gupcloth.json", clothTree ) && WriteTreeAsJson( dir + "/model_tuft.guphair.json", hairTree ) &&
+           WriteTreeAsJson( dir + "/model.guprig.json", rigTree );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestModelRigFeatures( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Model view: the cloth, hair and rig logic documents beside a model are found, the cloth falls and takes the place of its sub mesh, a control of the rig logic moves its joint, and each goes with its switch and with the model" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CAssetMounter mounter;
+        const CORE::CString plainDir = MakeCleanTestDir( "gltfplain" );
+        ASSERT_TRUE( WriteModelFolder( plainDir ) && mounter.Mount( "avgltfplain", plainDir ) );
+        const CORE::CString dir = MakeCleanTestDir( "gltfrigfeatures" );
+        ASSERT_TRUE( WriteModelFolder( dir ) );
+
+        COgreWorkbenchStage stage( "RigFeatures" );
+        ASSERT_TRUE( stage.Initialize( 160, 120 ) );
+        CModelView view( stage );
+        CORE::CString relative;
+        CORE::CString group = mounter.GetResourceGroup( "/avgltfplain/model.gltf", relative );
+        ASSERT_TRUE( view.LoadMesh( group, relative ) );
+        ASSERT_FALSE( view.GetRigFeatures().Has( CModelRigFeatures::FEATURE_CLOTH ) || view.GetRigFeatures().Has( CModelRigFeatures::FEATURE_HAIR ) || view.GetRigFeatures().Has( CModelRigFeatures::FEATURE_RIG_LOGIC ) );
+        SSubMeshGeometry geometry;
+        ASSERT_TRUE( view.GetStageModel().ReadSubMesh( 0, geometry ) );
+        ASSERT_TRUE( WriteRigFeatureFiles( dir, view.GetStageModel(), geometry ) );
+        ASSERT_TRUE( mounter.Mount( "avgltfrigfeatures", dir ) );
+        group = mounter.GetResourceGroup( "/avgltfrigfeatures/model.gltf", relative );
+
+        // the model view: all three are there and on
+        ASSERT_TRUE( view.LoadMesh( group, relative ) );
+        const CModelRigFeatures& features = view.GetRigFeatures();
+        ASSERT_TRUE( features.GetProblems().empty() );
+        ASSERT_TRUE( features.Has( CModelRigFeatures::FEATURE_CLOTH ) && features.Has( CModelRigFeatures::FEATURE_HAIR ) && features.Has( CModelRigFeatures::FEATURE_RIG_LOGIC ) );
+        CIStageModel& model = view.GetStageModel();
+        ASSERT_TRUE( model.GetDeformedSurface().IsAttached() && geometry.vertexCount == model.GetDeformedSurface().GetVertexCount() );
+        ASSERT_TRUE( 3 == features.GetHairPointCount() );
+
+        MATH::CTTransform3D< Float32 > before, after;
+        ASSERT_TRUE( model.GetJointTransform( 0, STAGEJOINTSPACE_POSED_MODEL, before ) );
+        ASSERT_FALSE( view.SetRigControl( "nothing", 1.0f ) );
+        ASSERT_TRUE( view.SetRigControl( "lift", 0.5f ) );
+        ASSERT_TRUE( model.GetJointTransform( 0, STAGEJOINTSPACE_POSED_MODEL, after ) && fabsf( after.position.y - before.position.y - 1.0f ) < 0.01f );
+        view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_RIG_LOGIC, false );
+        ASSERT_TRUE( model.GetJointTransform( 0, STAGEJOINTSPACE_POSED_MODEL, after ) && fabsf( after.position.y - before.position.y ) < 0.01f );
+        view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_HAIR, false );
+        ASSERT_TRUE( 0 == features.GetHairPointCount() );
+        view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_CLOTH, false );
+        ASSERT_FALSE( model.GetDeformedSurface().IsAttached() );
+        view.Unload();
+        ASSERT_FALSE( features.Has( CModelRigFeatures::FEATURE_CLOTH ) );
+
+        // the features alone: the cloth falls with the time it is given, what the surface has is what the solver made
+        CIStageModel* alone = stage.CreateModel();
+        CORE::CString problem;
+        ASSERT_TRUE( alone->Load( group, relative, GUCEF_NULL, problem ) && alone->BindPose( problem ) );
+        {
+            CModelRigFeatures falling( stage );
+            falling.Attach( *alone, relative );
+            const CORE::CString::StringVector noNames;
+            const CModelRigFeatures::TFloat32Vector noValues;
+            falling.OnPose( 0.0f, true, GUCEF_NULL, noNames, noValues );
+            const CModelRigFeatures::TFloat32Vector start = falling.GetClothPositions();
+            ASSERT_TRUE( start.size() == geometry.positions.size() );
+            for ( UInt32 i=0; i<30; ++i )
+                falling.OnPose( 0.02f, false, GUCEF_NULL, noNames, noValues );
+            const CModelRigFeatures::TFloat32Vector& end = falling.GetClothPositions();
+            ASSERT_TRUE( start.size() == end.size() && fabsf( end[ 1 ] - start[ 1 ] ) < 0.01f );
+            Float32 lowest = 0.0f;
+            for ( size_t v=0; v<end.size() / 3 && v<start.size() / 3; ++v )
+                lowest = std::min( lowest, end[ v * 3 + 1 ] - start[ v * 3 + 1 ] );
+            ASSERT_TRUE( lowest < -0.1f );
+            CIStageDeformedSurface::TFloat32Vector written, normals;
+            ASSERT_TRUE( alone->GetDeformedSurface().Read( written, normals ) && written.size() == end.size() );
+            for ( size_t i=0; i<written.size() && i<end.size(); ++i )
+                ASSERT_TRUE( fabsf( written[ i ] - end[ i ] ) < 0.0001f );
+        }
+        ASSERT_FALSE( alone->GetDeformedSurface().IsAttached() );
+        stage.DestroyObject( alone );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestStageModelPrepared( void )
 {GUCEF_TRACE;
@@ -2057,6 +2270,7 @@ PerformAssetWorkbenchRenderTests( void )
     TestPickRayAgainstOgre();
     TestModelView();
     TestModelShownTwice();
+    TestModelRigFeatures();
     TestStageModelPrepared();
     TestSkeletonOverlay();
     TestTextureView();

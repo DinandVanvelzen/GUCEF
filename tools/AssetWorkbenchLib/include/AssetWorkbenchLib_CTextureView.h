@@ -76,7 +76,7 @@ namespace ASSETWORKBENCH {
  *  has none for the file). The result is an IMAGE::CImage with every mip level of every face the file has (cube faces, and the
  *  slices of a 3D texture as frames), and the facts of the file: format, size, mip levels, faces and the memory it takes.
  *
- *  Block compressed data that the decoder hands over as blocks (formats BC1 to BC5) is decoded with CBlockDecoder; other
+ *  Block compressed data that the decoder hands over as blocks (the formats of EStageBlockFormat) is decoded with CBlockDecoder; other
  *  compressed formats (BC6H, BC7, ETC, ASTC, PVRTC) give the facts but no picture (Displayable() is false and Note() says why).
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CTextureView

@@ -1,0 +1,66 @@
+//	The light of the probes of an irradiance field (COgreNextIndirectLight of pluginglueOGRENEXT) in place of the piece of the stock HLMS. The place in the grid
+//	and in the textures is that of the stock text. The differences: a place outside the grid gets the light of the nearest place in it, which fades out over one
+//	cell; the light has the scale of the voxels that the probes were made from; a probe behind the surface counts for little; and the distances are measured
+//	along the axes of the grid, as those in the texture are.
+//
+//	The place 0 of the grid is the first probe and the place N - 1 the last one. The cells reach half a cell further.
+@property( gucef_indirect_light )
+	@piece( GucefIndirect_passBuffer )
+		float4 gucefIndirect;	// the factor on the light and the number of the probes along an axis
+	@end
+@end
+
+@property( gucef_indirect_light && irradiance_field && !hlms_shadowcaster )
+	@undefpiece( applyIrradianceField )
+	@piece( applyIrradianceField )
+	{
+		float3 ifdPlace = transformPos3( inPs.pos.xyz, passBuf.irradianceField.viewToIrradianceFieldRow0,
+										 passBuf.irradianceField.viewToIrradianceFieldRow1, passBuf.irradianceField.viewToIrradianceFieldRow2 );
+		float3 ifdGridPos = clamp( ifdPlace, float3( 0.0f, 0.0f, 0.0f ), float3( 1.0f, 1.0f, 1.0f ) * ( passBuf.gucefIndirect.w - 1.0f ) );
+		float3 ifdOutside = abs( ifdPlace - ifdGridPos ) - 0.5f;
+		float ifdFade = saturate( 1.0f - max( max( ifdOutside.x, ifdOutside.y ), ifdOutside.z ) );
+
+		float3 ifdGridProbeOrigin = min( trunc( ifdGridPos ), float3( 1.0f, 1.0f, 1.0f ) * ( passBuf.gucefIndirect.w - 2.0f ) );
+		float3 ifdAlpha = ifdGridPos - ifdGridProbeOrigin;
+		float3 ifdSpaceNormal = normalize( transformDir3( pixelData.normal, passBuf.irradianceField.viewToIrradianceFieldRow0,
+														  passBuf.irradianceField.viewToIrradianceFieldRow1,
+														  passBuf.irradianceField.viewToIrradianceFieldRow2 ) );
+
+		float3 ifdIrradiance = float3( 0.0f, 0.0f, 0.0f );
+		float sumIfdWeight = 0.0f;
+		for( int i = 0; i < 8; ++i )
+		{
+			float3 probeOffset = float3( int3( i, i >> 1, i >> 2 ) & int3( 1, 1, 1 ) );
+			float3 probeOrigin = ifdGridProbeOrigin + probeOffset;
+			IrfProbeIndex probeIdx = getProbeIdx( probeOrigin, passBuf.irradianceField.numProbesAggregated.xy );
+
+			// from the surface itself, also where it is outside the outer probes
+			float3 toProbe = probeOrigin - ifdPlace;
+			float3 dir = toProbe * ( 1.0f / max( length( toProbe ), 1e-4f ) );
+			float weight = saturate( dot( dir, ifdSpaceNormal ) * 4.0f ) + 0.01f;
+
+			// Visibility (Chebyshev), with some room for the size of the voxels
+			float r = max( dot( abs( toProbe ), float3( 1.0f, 1.0f, 1.0f ) ) - 0.25f, 0.0f );
+			float2 ifdDepthUV = getIrradianceFieldXY( -dir, probeIdx, passBuf.irradianceField.depthBorderedRes,
+													  passBuf.irradianceField.depthFullWidth, passBuf.irradianceField.depthInvFullResolution );
+			float2 moments = OGRE_SampleLevel( ifdDepth, ifdSampler, ifdDepthUV, 0 ).xy;
+			if( r > moments.x )
+			{
+				float variance = abs( moments.x * moments.x - moments.y ) + 1e-6f;
+				float deviation = r - moments.x;
+				float visible = variance / ( variance + deviation * deviation );
+				weight *= max( visible * visible * visible, 1e-4f );
+			}
+
+			float3 trilinear = lerp( 1.0f - ifdAlpha, ifdAlpha, probeOffset );
+			weight *= trilinear.x * trilinear.y * trilinear.z + 1e-6f;
+
+			float2 ifdColourUV = getIrradianceFieldXY( ifdSpaceNormal, probeIdx, passBuf.irradianceField.irradBorderedRes,
+													   passBuf.irradianceField.irradFullWidth, passBuf.irradianceField.irradInvFullResolution );
+			ifdIrradiance += OGRE_SampleLevel( ifdColour, ifdSampler, ifdColourUV, 0 ).xyz * weight;
+			sumIfdWeight += weight;
+		}
+		pixelData.envColourD.xyz += midf3_c( ifdIrradiance * passBuf.gucefIndirect.xyz * ( ifdFade / sumIfdWeight ) );
+	}
+	@end
+@end

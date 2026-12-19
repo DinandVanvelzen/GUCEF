@@ -3204,6 +3204,8 @@ void
 CLocalAssetStoreService::IngestFinishedDownload( const CAssetStoreDownloadJob& job, bool atStart )
 {GUCEF_TRACE;
 
+    // the store decides, not IsCatalogueAvailable(): the finished downloads of the queue file are ingested while the service opens
+    const bool storeOpen = m_catalogueOpen && GUCEF_NULL != m_store && m_store->IsOpen();
     SAddJob add;
     bool found = false;
     bool automatic = false;
@@ -3218,7 +3220,7 @@ CLocalAssetStoreService::IngestFinishedDownload( const CAssetStoreDownloadJob& j
                 found = true;
                 // a source with the automatic policy is ingested by the store itself, on the event of the finished download; the
                 // download is accounted for either way, so that a restart does not ingest it again
-                if ( IsCatalogueAvailable() )
+                if ( storeOpen )
                     m_addJobs[ i ].ingestRequested = true;
                 break;
             }
@@ -3227,7 +3229,7 @@ CLocalAssetStoreService::IngestFinishedDownload( const CAssetStoreDownloadJob& j
     if ( found )
         SaveServiceState();
     // an automatic source has the event of the store; at a start there is no event for a download that finished before
-    if ( !found || !IsCatalogueAvailable() || ( automatic && !atStart ) )
+    if ( !found || !storeOpen || ( automatic && !atStart ) )
         return;
     CAssetIngestRequest request = CPrimaryAssetStore::MakeIngestRequest( job );
     if ( !add.keep.IsNULLOrEmpty() )

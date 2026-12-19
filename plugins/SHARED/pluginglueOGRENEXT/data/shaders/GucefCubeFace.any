@@ -1,0 +1,19 @@
+// The direction of a place ( s, t ) from 0 to 1 on a face of a cube texture (+X, -X, +Y, -Y, +Z, -Z), t down the rows: the inverse of what the
+// lookup in a cube texture does in all render systems.
+vec3 GUCEF_cubeDirection(float face, vec2 st)
+{
+    float a = 2.0 * st.x - 1.0;
+    float b = 1.0 - 2.0 * st.y;
+    vec3 direction = vec3(-a, b, -1.0);
+    if (face < 0.5)
+        direction = vec3(1.0, b, -a);
+    else if (face < 1.5)
+        direction = vec3(-1.0, b, a);
+    else if (face < 2.5)
+        direction = vec3(a, 1.0, -b);
+    else if (face < 3.5)
+        direction = vec3(a, -1.0, b);
+    else if (face < 4.5)
+        direction = vec3(a, b, 1.0);
+    return normalize(direction);
+}

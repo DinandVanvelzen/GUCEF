@@ -34,6 +34,11 @@
 #define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSKINWEIGHTDISPLAY_H
 #endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSKINWEIGHTDISPLAY_H ? */
 
+#ifndef ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEDEFORMEDSURFACE_H
+#include "AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h"
+#define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEDEFORMEDSURFACE_H
+#endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEDEFORMEDSURFACE_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEMORPHWEIGHTS_H
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageMorphWeights.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEMORPHWEIGHTS_H
@@ -54,6 +59,8 @@
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #endif /* ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H ? */
 
+#include "ogrestd/vector.h"
+#include "OgreFastArray.h"
 #include "OgrePrerequisites.h"   /* forward declares the classes of OgreNext in the namespace of the build */
 
 namespace Ogre
@@ -88,17 +95,22 @@ class COgreNextWorkbenchStage;
  *  A v2 mesh names a datablock per sub mesh; one that is not there is replaced by that default datablock the same way.
  *
  *  A sub mesh that is hidden shows a datablock that draws nothing (COgreNextWorkbenchDatablocks::EnsureHidden()), as an Item has no
- *  visibility of its sub items. The display modes "shaded" and "wireframe" are offered; the others answer with the reason. A level of
- *  detail cannot be forced on an item: the capability "forcedLod" of the backend is off and SetForcedLod() changes nothing.
+ *  visibility of its sub items. The display modes "shaded" and "wireframe" are offered; the others answer with the reason. OgreNext
+ *  chooses the level of detail of an item from the values of its mesh; SetForcedLod() gives the item values of its own that every
+ *  view finds the same level with.
  *
  *  The skeleton of the mesh (a v1 skeleton that the v2 mesh names; its bone indices are the bone indices of the skeleton definition of
  *  the mesh) is imported into a skeleton definition of gucefANIMATION, and ANIMPLUGINOGRENEXT::COgreNextAnimatedItem drives the bones of
  *  the skeleton instance of the item with the poses ApplyPose() is given. The joints are those of that definition; the transforms of
  *  the joints in the two model spaces are computed from the local transforms of the bones, so they are current without a frame in
- *  between. A joint cannot be given a new bind transform: the skeleton definition of a mesh is shared by every item of that mesh, so
- *  SetJointTransform() with a bind space answers false. The weight display (EnsureWeightDisplay()) stands in for the item: while it is
+ *  between. The skeleton definition of a mesh is shared by every item of that mesh, so the rest pose that SetJointTransform() with a bind
+ *  space gives a joint is kept here and stays until the model is unloaded: the joints read as that rest pose and as the pose on top
+ *  of it, the bones of the item get what shows the mesh that way (ShowJoints()). The weight display (EnsureWeightDisplay()) stands in for the item: while it is
  *  attached the item is hidden and the display, which has a skeleton instance of its own, gets the bones of the item copied into it.
- *  Morph targets are not supported by the line.
+ *  The morph targets are the poses of the mesh (COgreNextStageMorphWeights).
+ *
+ *  A model built in memory (LoadBuilt()) is made by the cooker "ogrenext" of the converter. The model keeps what the cooker made and
+ *  gives it back to the cooker when it lets go of the mesh, so the plugin of the cooker stays loaded as long as such a model is shown.
  */
 class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETWORKBENCH::CIStageModel
 {
@@ -116,6 +128,12 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
 
     /** The v2 mesh of the loaded model; empty while none is loaded */
     const Ogre::MeshPtr& GetMesh( void ) const;
+
+    /** The v1 mesh that the v2 mesh was imported from; empty for any other model */
+    const Ogre::v1::MeshPtr& GetMeshV1( void ) const;
+
+    /** The morph targets, rest weights and clips of a model built in memory, as the cooked documents describe them; NULL for any other model */
+    const CORE::CDataNode* GetBuiltMorph( void ) const;
 
     /** The scene node of the model, below the content node of the stage; NULL while none is loaded */
     Ogre::SceneNode* GetNode( void ) const;
@@ -137,7 +155,10 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
 
     virtual bool Load( const CORE::CString& group, const CORE::CString& name, ASSETWORKBENCH::CIStagePreparedModel* prepared, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** False with the reason: a model built in memory comes with the cooker of the line */
+    /**
+     *  Shows a mesh of the scene, built by the cooker of the line: the first skinned one, else the first one. 'options' are those of
+     *  CIAssetCooker::BuildInMemory(). False with the reason when the cooker is not loaded or cannot build the scene
+     */
     virtual bool LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void Unload( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -193,7 +214,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
 
     virtual UInt32 GetLodLevelCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Changes nothing: an item has no forced level of detail */
+    /** Every view draws the level, the last one for a level that is not there; -1 lets OgreNext choose */
     virtual void SetForcedLod( Int32 level ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual UInt32 GetCurrentLod( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -242,6 +263,15 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
 
     virtual ASSETWORKBENCH::CIStageMorphWeights& GetMorphWeights( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual COgreNextStageDeformedSurface& GetDeformedSurface( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The deformed surface was made or taken away: the datablocks and what is visible are set again */
+    void OnSurfaceChanged( void );
+
+    virtual void ListResources( const CORE::CString& pattern, CORE::CString::StringVector& names ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool OpenResource( const CORE::CString& name, CORE::CDynamicBuffer& content ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual ASSETWORKBENCH::CIStageSocketAttachment& GetSocketAttachment( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
@@ -258,8 +288,14 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
     /** The v1 skeleton the mesh names, loaded; empty for a mesh without skeleton */
     Ogre::v1::SkeletonPtr FindV1Skeleton( void ) const;
 
-    /** The local transform of a joint in the bind pose of the definition, or as the bone has it now */
+    /** The local transform of a joint in the bind pose, or as it is shown now */
     bool ReadLocalTransform( UInt32 joint, bool posed, MATH::CTTransform3D< Float32 >& transform ) const;
+
+    /** The local transform of the bone of a joint; false without a bone, 'transform' unchanged */
+    bool ReadBone( UInt32 joint, MATH::CTTransform3D< Float32 >& transform ) const;
+
+    /** Gives the bones what shows the joints 'm_shown' with the rest pose 'm_rest', when this model has a rest pose of its own */
+    void ShowJoints( void );
 
     /** The transform of a joint relative to the model: the local transforms from the root of the skeleton down */
     bool ReadModelTransform( UInt32 joint, bool posed, MATH::CTTransform3D< Float32 >& transform ) const;
@@ -272,6 +308,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
 
     /** Lets go of the mesh (and the v1 mesh it was imported from) unless another model shows it; held ones wait for ReleaseHeld() */
     void ReleaseMesh( void );
+
+    /** Gives what the cooker built in memory back to it; the mesh is not used any more */
+    static void ReleaseBuilt( CORE::CDataNode& built );
 
     /** Gives every sub item the datablock it shows: that of its material, the hidden one, or the wireframe copy of its material */
     void ApplyMaterials( void );
@@ -297,6 +336,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
     GUCEF::vector< bool > m_subMeshVisible;
     CORE::CString::StringVector m_wireframeCopies;      /**< the names of the datablock copies of the wireframe display, per sub mesh while the mode is on */
     bool m_meshIsManual;
+    bool m_meshIsBuilt;                     /**< the cooker made the mesh in memory, 'm_built' is its record of that */
+    CORE::CDataNode m_built;
+    CORE::CDataNode m_builtMorph;           /**< see GetBuiltMorph() */
     bool m_importedFromV1;
     bool m_visible;
     GEOMETRY::CTAxisAlignedBox3D< Float32 > m_geometryBounds;
@@ -307,14 +349,20 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
     Ogre::MeshPtr m_heldMesh;
     Ogre::v1::MeshPtr m_heldMeshV1;
     bool m_heldMeshIsManual;
+    bool m_heldMeshIsBuilt;
+    CORE::CDataNode m_heldBuilt;
     COgreNextSkinWeightDisplay m_weights;
     COgreNextStageMorphWeights m_morph;
+    COgreNextStageDeformedSurface m_surface;
     COgreNextStageSocketAttachment m_sockets;
     ANIMPLUGINOGRENEXT::COgreNextAnimatedItem m_animated;
     mutable ANIMATION::TSkeletonDefinitionPtr m_skeletonDefinition;
     mutable GUCEF::vector< UInt32 > m_handleToJoint;    /**< per bone index of the skeleton definition of the mesh: the joint of the skeleton definition */
     GUCEF::vector< MATH::CTMatrix4D< Float32 > > m_displayJoints;    /**< the skinning matrices per joint, kept to be reused */
     GUCEF::vector< MATH::CTMatrix4D< Float32 > > m_displayBones;     /**< the skinning matrices per bone index of the mesh, given to the weight display */
+    Ogre::FastArray< Ogre::Real > m_forcedLod;      /**< the values that force a level of detail on the item; empty without a forced level */
+    GUCEF::vector< MATH::CTTransform3D< Float32 > > m_rest;     /**< per joint: the local rest transform of this model; empty while that is the one of the definition */
+    GUCEF::vector< MATH::CTTransform3D< Float32 > > m_shown;    /**< per joint: the local transform that is shown with 'm_rest'; empty with it */
 };
 
 /*-------------------------------------------------------------------------//

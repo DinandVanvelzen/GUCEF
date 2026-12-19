@@ -26,11 +26,6 @@
 
 #include "OgreRoot.h"
 #include "OgreAbiUtils.h"
-#include "OgreNULLRenderSystem.h"
-#include "OgreArchiveManager.h"
-#include "OgreFileSystem.h"
-#include "OgreHlmsManager.h"
-#include "OgreHlmsUnlit.h"
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
 #include "OgreItem.h"
@@ -50,16 +45,6 @@
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
-
-#ifndef GUCEF_CORE_DVCPPOSWRAP_H
-#include "DVCPPOSWRAP.h"
-#define GUCEF_CORE_DVCPPOSWRAP_H
-#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
-
-#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTROOTSETUP_H
-#include "pluginglueOGRENEXT_COgreNextRootSetup.h"
-#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTROOTSETUP_H
-#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTROOTSETUP_H ? */
 
 #ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONIMPORTER_H
 #include "animpluginOGRE_COgreSkeletonImporter.h"
@@ -97,6 +82,8 @@
 #endif /* GUCEF_ANIMPLUGIN_OGRENEXT_COGRENEXTDEBUGSKELETONDATA_H ? */
 
 #include "TestOgreNextAnimSupport.h"
+#include "TestOgreNextAnimSceneEnvironment.h"
+#include "TestOgreNextAnimRigFixture.h"
 #include "TestOgreNextAnimPose.h"
 
 /*-------------------------------------------------------------------------//
@@ -127,368 +114,7 @@ using namespace GUCEF::ANIMPLUGINOGRENEXT;
 
 namespace {
 
-typedef OgreV1Names::TOgreV1SkeletonPtr             TSkeletonPtr;
-typedef OgreV1Names::TOgreV1Skeleton                TSkeleton;
-typedef OgreV1Names::TOgreV1Animation               TAnimation;
-typedef OgreV1Names::TOgreV1SkeletonManager         TSkeletonManager;
-typedef PLUGINGLUE::OGRENEXT::COgreNextRootSetup    TRootSetup;
-
 const Float32 Tolerance = 1.0e-3f;
-const char* const NamePrefix = "animpluginOGRENEXT_TestApp/pose/";
-const char* const SwayName = "Sway";
-
-/*-------------------------------------------------------------------------*/
-
-/** Shares an object made here as immutable */
-template < typename T >
-CORE::CTSharedPtr< const T, MT::CMutex >
-ShareConst( T* object )
-{GUCEF_TRACE;
-
-    return CORE::CTSharedPtr< const T, MT::CMutex >( CORE::CTSharedPtr< T, MT::CMutex >( object ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The folder of the data of a module in the build tree: the folder 'data' beside the folder of the programs */
-CORE::CString
-GetModuleDataFolder( const CORE::CString& moduleName )
-{GUCEF_TRACE;
-
-    CORE::CString path = CORE::CombinePath( CORE::RelativePath( "$MODULEDIR$" ), ".." );
-    path = CORE::CombinePath( path, "data" );
-    return CORE::CombinePath( path, moduleName );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The folder that holds the Ogre-Next files of a folder name that the Hlms gives, as 'Hlms/Common/GLSL' */
-CORE::CString
-GetHlmsFolder( const Ogre::String& relativePath )
-{GUCEF_TRACE;
-
-    const size_t first = relativePath.find( '/' );
-    if ( Ogre::String::npos == first )
-        return CORE::CString::Empty;
-    const size_t second = relativePath.find( '/', first + 1 );
-    const Ogre::String element = relativePath.substr( first + 1, Ogre::String::npos == second ? Ogre::String::npos : second - first - 1 );
-
-    CORE::CString moduleName;
-    if ( "Common" == element )
-        moduleName = "OgreNextMain";
-    else if ( "Unlit" == element )
-        moduleName = "OgreNextHlmsUnlit";
-    else
-        return CORE::CString::Empty;
-    return CORE::CombinePath( GetModuleDataFolder( moduleName ), relativePath );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/**
- *  A Root with the NULL render system and the Unlit Hlms as the default one, so that items can be made. Owns what it
- *  makes and takes it down again in the opposite order
- */
-class CSceneEnvironment
-{
-    public:
-
-    CSceneEnvironment( void )
-        : m_setup()
-        , m_renderSystem( GUCEF_NULL )
-        , m_fileSystemFactory( GUCEF_NULL )
-        , m_sceneManager( GUCEF_NULL )
-    {GUCEF_TRACE;
-    }
-
-    ~CSceneEnvironment()
-    {GUCEF_TRACE;
-
-        Destroy();
-    }
-
-    bool Create( void )
-    {GUCEF_TRACE;
-
-        if ( !m_setup.CreateRoot() )
-            return false;
-        Ogre::Root* root = m_setup.GetRoot();
-        m_renderSystem = OGRE_NEW Ogre::NULLRenderSystem();
-        root->addRenderSystem( m_renderSystem );
-        root->setRenderSystem( m_renderSystem );
-        root->initialise( true );
-
-        m_fileSystemFactory = OGRE_NEW Ogre::FileSystemArchiveFactory();
-        Ogre::ArchiveManager::getSingleton().addArchiveFactory( m_fileSystemFactory );
-
-        Ogre::String dataFolder;
-        Ogre::StringVector libraries;
-        Ogre::HlmsUnlit::getDefaultPaths( dataFolder, libraries );
-        Ogre::ArchiveManager& archives = Ogre::ArchiveManager::getSingleton();
-        Ogre::Archive* dataArchive = archives.load( GetHlmsFolder( dataFolder ).STL_String(), m_fileSystemFactory->getType(), true );
-        Ogre::ArchiveVec libraryArchives;
-        for ( size_t i=0; i<libraries.size(); ++i )
-            libraryArchives.push_back( archives.load( GetHlmsFolder( libraries[ i ] ).STL_String(), m_fileSystemFactory->getType(), true ) );
-        if ( GUCEF_NULL == dataArchive )
-            return false;
-        root->getHlmsManager()->registerHlms( OGRE_NEW Ogre::HlmsUnlit( dataArchive, &libraryArchives ) );
-        root->getHlmsManager()->useDefaultDatablockFrom( Ogre::HLMS_UNLIT );
-
-        m_sceneManager = root->createSceneManager( Ogre::ST_GENERIC, 0, "animpluginOGRENEXT_TestApp" );
-        return GUCEF_NULL != m_sceneManager;
-    }
-
-    void Destroy( void )
-    {GUCEF_TRACE;
-
-        Ogre::Root* root = m_setup.GetRoot();
-        if ( GUCEF_NULL != root && GUCEF_NULL != m_sceneManager )
-            root->destroySceneManager( m_sceneManager );
-        m_sceneManager = GUCEF_NULL;
-        m_setup.DestroyRoot();
-        if ( GUCEF_NULL != m_renderSystem )
-            OGRE_DELETE m_renderSystem;
-        m_renderSystem = GUCEF_NULL;
-        if ( GUCEF_NULL != m_fileSystemFactory )
-            OGRE_DELETE m_fileSystemFactory;
-        m_fileSystemFactory = GUCEF_NULL;
-    }
-
-    Ogre::SceneManager* GetSceneManager( void ) const
-    {GUCEF_TRACE;
-
-        return m_sceneManager;
-    }
-
-    private:
-
-    CSceneEnvironment( const CSceneEnvironment& src );
-    CSceneEnvironment& operator=( const CSceneEnvironment& src );
-
-    private:
-
-    TRootSetup m_setup;
-    Ogre::RenderSystem* m_renderSystem;
-    Ogre::FileSystemArchiveFactory* m_fileSystemFactory;
-    Ogre::SceneManager* m_sceneManager;
-};
-
-/*-------------------------------------------------------------------------*/
-
-/**
- *  The test rig as an Ogre 1.x skeleton with the animation "Sway" (Hip moves, Spine turns about X, Head scales), a mesh
- *  of one triangle that uses the skeleton, and an Item of the mesh on a scene node
- */
-class CRigFixture
-{
-    public:
-
-    CRigFixture( void )
-        : m_sceneManager( GUCEF_NULL )
-        , m_skeleton()
-        , m_animation( GUCEF_NULL )
-        , m_definition()
-        , m_v1Mesh()
-        , m_mesh()
-        , m_item( GUCEF_NULL )
-        , m_node( GUCEF_NULL )
-        , m_name()
-    {GUCEF_TRACE;
-    }
-
-    ~CRigFixture()
-    {GUCEF_TRACE;
-
-        Destroy();
-    }
-
-    bool Create( Ogre::SceneManager* sceneManager, const CORE::CString& name, bool withSkeleton )
-    {GUCEF_TRACE;
-
-        Destroy();
-        m_sceneManager = sceneManager;
-        m_name = name;
-        const Ogre::String group = Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME;
-
-        if ( withSkeleton )
-        {
-            MakeSkeleton();
-            CSkeletonDefinition* imported = GUCEF_NEW CSkeletonDefinition();
-            m_definition = ShareConst( imported );
-            if ( !COgreSkeletonImporter::Import( *m_skeleton, *imported ) )
-                return false;
-        }
-
-        MakeV1Mesh( group );
-        m_mesh = Ogre::MeshManager::getSingleton().createByImportingV1( ( CORE::CString( NamePrefix ) + name + "/mesh" ).STL_String(), group, m_v1Mesh.get(), false, false, false );
-        m_mesh->load();
-        if ( withSkeleton )
-            m_mesh->_notifySkeleton( m_skeleton );
-
-        m_item = sceneManager->createItem( m_mesh );
-        m_node = sceneManager->getRootSceneNode()->createChildSceneNode();
-        m_node->attachObject( m_item );
-        return true;
-    }
-
-    void Destroy( void )
-    {GUCEF_TRACE;
-
-        if ( GUCEF_NULL != m_sceneManager )
-        {
-            if ( GUCEF_NULL != m_item )
-                m_sceneManager->destroyItem( m_item );
-            if ( GUCEF_NULL != m_node )
-                m_sceneManager->destroySceneNode( m_node );
-        }
-        m_item = GUCEF_NULL;
-        m_node = GUCEF_NULL;
-        if ( m_mesh )
-        {
-            Ogre::MeshManager::getSingleton().remove( m_mesh );
-            m_mesh.reset();
-        }
-        if ( m_v1Mesh )
-        {
-            Ogre::v1::MeshManager::getSingleton().remove( m_v1Mesh );
-            m_v1Mesh.reset();
-        }
-        m_definition = TSkeletonDefinitionPtr();
-        m_animation = GUCEF_NULL;
-        if ( m_skeleton )
-        {
-            TSkeletonManager::getSingletonPtr()->remove( m_skeleton );
-            m_skeleton.reset();
-        }
-        m_sceneManager = GUCEF_NULL;
-    }
-
-    Ogre::Item* GetItem( void ) const {GUCEF_TRACE; return m_item;}
-    Ogre::SceneNode* GetNode( void ) const {GUCEF_TRACE; return m_node;}
-    const TSkeletonDefinitionPtr& GetDefinition( void ) const {GUCEF_TRACE; return m_definition;}
-    TSkeleton* GetV1Skeleton( void ) const {GUCEF_TRACE; return m_skeleton.get();}
-    TAnimation* GetAnimation( void ) const {GUCEF_TRACE; return m_animation;}
-
-    /** The local transform of a bone as Ogre-Next 1.x animates the skeleton at a time with a weight */
-    MATH::TFloat32Transform3D
-    ReferenceLocalAt( const char* boneName, Float32 time, Float32 weight ) const
-    {GUCEF_TRACE;
-
-        m_skeleton->reset( true );
-        m_animation->apply( m_skeleton.get(), time, weight );
-        const OgreV1Names::TOgreV1Bone* bone = m_skeleton->getBone( boneName );
-        return ToMathTransform( bone->getPosition(), bone->getOrientation(), bone->getScale() );
-    }
-
-    private:
-
-    CRigFixture( const CRigFixture& src );
-    CRigFixture& operator=( const CRigFixture& src );
-
-    void MakeSkeleton( void )
-    {GUCEF_TRACE;
-
-        m_skeleton = TSkeletonManager::getSingletonPtr()->create( ( CORE::CString( NamePrefix ) + m_name + "/skeleton" ).STL_String(),
-                                                                  PLUGINGLUE::OGRENEXTCOMMON::GetOgreV1InternalResourceGroupName(), true );
-        OgreV1Names::TOgreV1Bone* bones[ TestBoneCount ];
-        for ( UInt32 b=0; b<TestBoneCount; ++b )
-        {
-            bones[ b ] = m_skeleton->createBone( TestBoneNames[ b ], (unsigned short) b );
-            bones[ b ]->setPosition( Ogre::Vector3( TestBoneLocals[ b ][ 0 ], TestBoneLocals[ b ][ 1 ], TestBoneLocals[ b ][ 2 ] ) );
-        }
-        for ( UInt32 b=0; b<TestBoneCount; ++b )
-        {
-            if ( TestBoneParents[ b ] >= 0 )
-                bones[ TestBoneParents[ b ] ]->addChild( bones[ b ] );
-        }
-        m_skeleton->setBindingPose();
-
-        m_animation = m_skeleton->createAnimation( SwayName, 2.0f );
-        m_animation->setInterpolationMode( TAnimation::IM_LINEAR );
-        m_animation->setRotationInterpolationMode( TAnimation::RIM_LINEAR );
-
-        OgreV1Names::TOgreV1NodeAnimationTrack* hip = m_animation->createOldNodeTrack( 0 );
-        const Ogre::Real times[ 3 ] = { 0.0f, 1.0f, 2.0f };
-        const Ogre::Vector3 hipMoves[ 3 ] = { Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3( 0.0f, 0.2f, 0.3f ), Ogre::Vector3( 0.0f, 0.0f, 0.6f ) };
-        for ( UInt32 k=0; k<3; ++k )
-            hip->createNodeKeyFrame( times[ k ] )->setTranslate( hipMoves[ k ] );
-
-        OgreV1Names::TOgreV1NodeAnimationTrack* spine = m_animation->createOldNodeTrack( 1 );
-        const Ogre::Real spineAngles[ 3 ] = { 0.0f, 40.0f, 0.0f };
-        for ( UInt32 k=0; k<3; ++k )
-            spine->createNodeKeyFrame( times[ k ] )->setRotation( Ogre::Quaternion( Ogre::Degree( spineAngles[ k ] ), Ogre::Vector3::UNIT_X ) );
-
-        OgreV1Names::TOgreV1NodeAnimationTrack* head = m_animation->createOldNodeTrack( 2 );
-        head->createNodeKeyFrame( 0.0f )->setScale( Ogre::Vector3( 1.0f, 1.0f, 1.0f ) );
-        head->createNodeKeyFrame( 2.0f )->setScale( Ogre::Vector3( 2.0f, 2.0f, 2.0f ) );
-    }
-
-    void MakeV1Mesh( const Ogre::String& group )
-    {GUCEF_TRACE;
-
-        m_v1Mesh = Ogre::v1::MeshManager::getSingleton().createManual( ( CORE::CString( NamePrefix ) + m_name + "/v1mesh" ).STL_String(), group );
-        Ogre::v1::SubMesh* subMesh = m_v1Mesh->createSubMesh();
-        subMesh->useSharedVertices = false;
-        subMesh->operationType = Ogre::OT_TRIANGLE_LIST;
-
-        Ogre::v1::HardwareBufferManagerBase* bufferManager = m_v1Mesh->getHardwareBufferManager();
-        Ogre::v1::VertexData* vertexData = OGRE_NEW Ogre::v1::VertexData( bufferManager );
-        subMesh->vertexData[ Ogre::VpNormal ] = vertexData;
-        vertexData->vertexStart = 0;
-        vertexData->vertexCount = 3;
-        vertexData->vertexDeclaration->addElement( 0, 0, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
-
-        const float vertices[ 9 ] = { 0.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,  0.0f, 1.0f, 0.0f };
-        Ogre::v1::HardwareVertexBufferSharedPtr vertexBuffer = bufferManager->createVertexBuffer( vertexData->vertexDeclaration->getVertexSize( 0 ), 3,
-                                                                                                   Ogre::v1::HardwareBuffer::HBU_STATIC_WRITE_ONLY );
-        vertexBuffer->writeData( 0, vertexBuffer->getSizeInBytes(), vertices, true );
-        vertexData->vertexBufferBinding->setBinding( 0, vertexBuffer );
-
-        const Ogre::uint16 indices[ 3 ] = { 0, 1, 2 };
-        Ogre::v1::IndexData* indexData = subMesh->indexData[ Ogre::VpNormal ];
-        indexData->indexStart = 0;
-        indexData->indexCount = 3;
-        indexData->indexBuffer = bufferManager->createIndexBuffer( Ogre::v1::HardwareIndexBuffer::IT_16BIT, 3, Ogre::v1::HardwareBuffer::HBU_STATIC_WRITE_ONLY );
-        indexData->indexBuffer->writeData( 0, indexData->indexBuffer->getSizeInBytes(), indices, true );
-
-        m_v1Mesh->_setBounds( Ogre::AxisAlignedBox( Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3( 1.0f, 1.0f, 0.0f ) ), false );
-        m_v1Mesh->_setBoundingSphereRadius( 2.0f );
-        m_v1Mesh->prepareForShadowMapping( false );
-        m_v1Mesh->setToLoaded();
-    }
-
-    private:
-
-    Ogre::SceneManager* m_sceneManager;
-    TSkeletonPtr m_skeleton;
-    TAnimation* m_animation;
-    TSkeletonDefinitionPtr m_definition;
-    Ogre::v1::MeshPtr m_v1Mesh;
-    Ogre::MeshPtr m_mesh;
-    Ogre::Item* m_item;
-    Ogre::SceneNode* m_node;
-    CORE::CString m_name;
-};
-
-/*-------------------------------------------------------------------------*/
-
-/** The clip of the animation of the rig bound to the definition of the rig */
-TClipBindingPtr
-BindSwayClip( const CRigFixture& rig, TRotationBlendMode& mode )
-{GUCEF_TRACE;
-
-    CAnimationClip* clip = GUCEF_NEW CAnimationClip();
-    const TAnimationClipPtr clipPtr( ShareConst( clip ) );
-    COgreClipImporter::SImportInfo info;
-    if ( !COgreClipImporter::Import( *rig.GetAnimation(), *rig.GetV1Skeleton(), *clip, rig.GetDefinition().GetPointerAlways(), &info ) )
-        return TClipBindingPtr();
-    mode = info.rotationBlendMode;
-    CClipBinding* binding = GUCEF_NEW CClipBinding();
-    const TClipBindingPtr bindingPtr( ShareConst( binding ) );
-    if ( !binding->Bind( clipPtr, rig.GetDefinition() ) )
-        return TClipBindingPtr();
-    return bindingPtr;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -971,6 +597,22 @@ TestAnimatedItem( CSceneEnvironment& environment )
 
 /*-------------------------------------------------------------------------*/
 
+/** The transform of a socket in the types of Ogre, whose comparisons the tests use */
+static bool
+GetSocketTransform( const COgreNextSocketAttacher& attacher, UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation )
+{GUCEF_TRACE;
+
+    MATH::TFloat32Vector3D mathPosition;
+    MATH::TFloat32Quaternion mathOrientation;
+    if ( !attacher.GetSocketWorldTransform( socketIndex, mathPosition, mathOrientation ) )
+        return false;
+    position = Ogre::Vector3( mathPosition.x, mathPosition.y, mathPosition.z );
+    orientation = ToOgreQuaternion( mathOrientation );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestSocketAttacher( CSceneEnvironment& environment )
 {GUCEF_TRACE;
@@ -1004,7 +646,7 @@ TestSocketAttacher( CSceneEnvironment& environment )
             ASSERT_TRUE( COgreNextSocketAttacher::InvalidSocket == attacher.FindSocket( "hand_r" ) );
             Ogre::Vector3 position;
             Ogre::Quaternion orientation;
-            ASSERT_FALSE( attacher.GetSocketWorldTransform( 0, position, orientation ) );
+            ASSERT_FALSE( GetSocketTransform( attacher, 0, position, orientation ) );
 
             ASSERT_TRUE( attacher.Bind( animated, sockets, GUCEF_NULL ) );
             ASSERT_TRUE( attacher.IsBound() );
@@ -1015,18 +657,18 @@ TestSocketAttacher( CSceneEnvironment& environment )
             const UInt32 tailIndex = attacher.FindSocket( "tail_tip" );
             ASSERT_TRUE( handIndex < 2 && tailIndex < 2 );
             ASSERT_TRUE( attacher.GetBoundingRadius() > 0.0f );
-            ASSERT_FALSE( attacher.GetSocketWorldTransform( 2, position, orientation ) );
+            ASSERT_FALSE( GetSocketTransform( attacher, 2, position, orientation ) );
 
             // before any pose: the bind pose, Head at ( 0, 2, 0 ) and Tail2 at ( 0, 1, -0.7 ) in the model; the node is at the origin
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( handIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, handIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 0.0f, 2.1f, 0.0f ), Tolerance ) );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( tailIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, tailIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 0.0f, 1.0f, -0.7f ), Tolerance ) );
 
             // the node moves and turns a quarter about +Y: ( x, y, z ) of the model is ( z, y, -x ) of the world
             rig.GetNode()->setPosition( Ogre::Vector3( 10.0f, 0.0f, 0.0f ) );
             rig.GetNode()->yaw( Ogre::Degree( 90 ) );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( tailIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, tailIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 9.3f, 1.0f, 0.0f ), Tolerance ) );
             ASSERT_TRUE( orientation.equals( Ogre::Quaternion( Ogre::Degree( 90 ), Ogre::Vector3::UNIT_Y ), Ogre::Radian( 1.0e-3f ) ) );
 
@@ -1039,9 +681,9 @@ TestSocketAttacher( CSceneEnvironment& environment )
             pose.SetTransform( 0, hip );
             ASSERT_TRUE( animated.ApplyPose( pose ) );
             attacher.UpdatePose( pose );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( tailIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, tailIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 9.3f, 1.5f, 0.0f ), Tolerance ) );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( handIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, handIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 10.0f, 2.6f, 0.0f ), Tolerance ) );
 
             MATH::TFloat32Transform3D spine = pose.GetTransform( 1 );
@@ -1049,19 +691,19 @@ TestSocketAttacher( CSceneEnvironment& environment )
             pose.SetTransform( 1, spine );
             attacher.UpdatePose( pose );
             // Head is 0.5 above Spine at ( 0, 2, 0 ); turned about +Z, that is 0.5 along -X of the model, and the offset of the socket of 0.1 follows the turn
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( handIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, handIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 10.0f, 2.0f, 0.6f ), Tolerance ) );
 
             // a pose of another bone count is left out
             CPose other( 2 );
             attacher.UpdatePose( other );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( tailIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, tailIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 9.3f, 1.5f, 0.0f ), Tolerance ) );
 
             attacher.Unbind();
             ASSERT_FALSE( attacher.IsBound() );
             ASSERT_TRUE( 0 == attacher.GetSocketCount() );
-            ASSERT_FALSE( attacher.GetSocketWorldTransform( tailIndex, position, orientation ) );
+            ASSERT_FALSE( GetSocketTransform( attacher, tailIndex, position, orientation ) );
             animated.Unbind();
 
             // an unbound animated item cannot be bound
@@ -1100,9 +742,9 @@ TestSocketAttacher( CSceneEnvironment& environment )
             bare.GetNode()->setPosition( Ogre::Vector3( 4.0f, 0.0f, 1.0f ) );
             Ogre::Vector3 position;
             Ogre::Quaternion orientation;
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( feet, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, feet, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 4.0f, 0.0f, 1.0f ), Tolerance ) );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( topIndex, position, orientation ) );
+            ASSERT_TRUE( GetSocketTransform( attacher, topIndex, position, orientation ) );
             ASSERT_TRUE( position.positionEquals( Ogre::Vector3( 4.0f, 3.0f, 1.0f ), Tolerance ) );
             attacher.Unbind();
         }

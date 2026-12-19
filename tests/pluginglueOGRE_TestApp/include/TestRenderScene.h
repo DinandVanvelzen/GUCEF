@@ -71,7 +71,7 @@ const GUCEF::Float32 RenderFrameSeconds = 1.0f / 30.0f;
 GUCEF::CORE::CString GetNoRenderReason( void );
 
 /** The Ogre systems of the support library with the OpenGL 3+ render system, a headless window and the shader generator */
-bool SetUpRenderOgre( void );
+bool SetUpRenderOgre( const GUCEF::CORE::CString& shaderCachePath = GUCEF::CORE::CString(), bool programCache = true );
 
 void TearDownRenderOgre( void );
 

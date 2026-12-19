@@ -80,6 +80,11 @@
 #define ASSETWORKBENCHLIB_CSKELETONOVERLAY_H
 #endif /* ASSETWORKBENCHLIB_CSKELETONOVERLAY_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CMODELRIGFEATURES_H
+#include "AssetWorkbenchLib_CModelRigFeatures.h"
+#define ASSETWORKBENCHLIB_CMODELRIGFEATURES_H
+#endif /* ASSETWORKBENCHLIB_CMODELRIGFEATURES_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CMODELANIMATOR_H
 #include "AssetWorkbenchLib_CModelAnimator.h"
 #define ASSETWORKBENCHLIB_CMODELANIMATOR_H
@@ -187,6 +192,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      *  engine objects only. What the preparation made is used up; the caller still gives the object back with DiscardPrepared()
      */
     bool LoadMesh( const CORE::CString& groupName, const CORE::CString& meshName, CIStagePreparedModel* prepared );
+
+    /**
+     *  Shows a model that the cooker of the stage builds in memory of a scene (CIStageModel::LoadBuilt()), which has one mesh
+     *  (CSourceModelReader::Read()). 'meshName' is the name the view shows; false with the reason
+     */
+    bool LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& meshName, CORE::CString& problem );
 
     /** Takes the mesh and what was drawn for it out of the stage, and out of Ogre */
     void Unload( void );
@@ -379,6 +390,25 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     void ResetMorphWeights( void );
 
     /*
+     *  Cloth, hair and rig logic
+     */
+
+    /** What the cooked documents beside the mesh give the model; they follow the clip that is shown */
+    const CModelRigFeatures& GetRigFeatures( void ) const;
+
+    /** Switches the cloth, the hair or the rig logic; the setting stays for the next model */
+    void SetRigFeatureEnabled( CModelRigFeatures::EFeature feature, bool enabled );
+
+    /** Sets a control of the rig logic and shows what it does; false for a name that is not a control */
+    bool SetRigControl( const CORE::CString& name, Float32 value );
+
+    /** All controls of the rig logic back to their start */
+    void ResetRigControls( void );
+
+    /** The joints of the model were moved from outside of this view (joint editing): the cloth and the hair follow */
+    void OnJointsMoved( void );
+
+    /*
      *  Frame
      */
 
@@ -419,10 +449,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     void CollectMorphClips( void );
     void ShowClipMorphWeights( UInt32 timeInMs );
     void ShowMorphWeights( void );
+
+    /** The pose of the clip (or the rest pose) as it is without the rig logic, put on the model again */
+    void ShowPlainPose( void );
+
+    /** Brings the cloth, the hair and the rig logic to the pose that is shown, 'seconds' after the one before */
+    void UpdateRigFeatures( Float32 seconds, bool jump );
     void ClearLines( void );
     void ApplyPresentation( void );
     bool IsPrintFormatMesh( void ) const;
     void ReadGeometry( void );
+    /** Takes over the model that the stage loaded: its statistics, geometry, clips and skeleton */
+    void OnModelLoaded( const CORE::CString& groupName, const CORE::CString& meshName );
 
     private:
 
@@ -443,6 +481,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     Int32 m_selectedClip;
     TClipVector m_clips;
     CModelAnimator m_animator;
+    CModelRigFeatures m_rigFeatures;
+    CORE::CString m_rigControl;                     /**< the control of the rig logic that the inspector shows */
+    ANIMATION::CPose m_rigPose;                     /**< the pose the rig logic starts from */
+    CORE::CString::StringVector m_rigNames;         /**< the scalar tracks of the clip */
+    GUCEF::vector< Float32 > m_rigValues;
+    UInt32 m_clipTimeInMs;
     bool m_morphClips;                              /**< the clips are the pose animations of the mesh */
     bool m_morphDriven;                             /**< the weights shown are those of the selected clip */
     CORE::CString::StringVector m_morphNames;       /**< scratch for the weights of the scalar tracks of a clip */

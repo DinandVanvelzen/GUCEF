@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=animpluginOGRENEXT_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=animpluginOGRENEXT_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=animpluginOGRENEXT_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextRenderSystem_NULL", "animpluginOGRENEXT", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN64" } )
@@ -110,20 +110,30 @@ defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=animpl
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestOgreNextAllocationCounter.h",
       "include/TestOgreNextAnimImport.h",
       "include/TestOgreNextAnimNames.h",
       "include/TestOgreNextAnimPluginLoad.h",
       "include/TestOgreNextAnimPose.h",
-      "include/TestOgreNextAnimSupport.h"
+      "include/TestOgreNextAnimRigFixture.h",
+      "include/TestOgreNextAnimSceneEnvironment.h",
+      "include/TestOgreNextAnimSupport.h",
+      "include/TestOgreNextPoseWeights.h",
+      "include/TestOgreNextSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestOgreNextAllocationCounter.cpp",
       "src/TestOgreNextAnimImport.cpp",
       "src/TestOgreNextAnimNames.cpp",
       "src/TestOgreNextAnimPluginLoad.cpp",
       "src/TestOgreNextAnimPose.cpp",
+      "src/TestOgreNextAnimRigFixture.cpp",
+      "src/TestOgreNextAnimSceneEnvironment.cpp",
       "src/TestOgreNextAnimSupport.cpp",
+      "src/TestOgreNextPoseWeights.cpp",
+      "src/TestOgreNextSocketEffects.cpp",
       "src/animpluginOGRENEXT_TestApp.cpp"
     } )
 
@@ -132,20 +142,30 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestOgreNextAllocationCounter.h",
       "include/TestOgreNextAnimImport.h",
       "include/TestOgreNextAnimNames.h",
       "include/TestOgreNextAnimPluginLoad.h",
       "include/TestOgreNextAnimPose.h",
-      "include/TestOgreNextAnimSupport.h"
+      "include/TestOgreNextAnimRigFixture.h",
+      "include/TestOgreNextAnimSceneEnvironment.h",
+      "include/TestOgreNextAnimSupport.h",
+      "include/TestOgreNextPoseWeights.h",
+      "include/TestOgreNextSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestOgreNextAllocationCounter.cpp",
       "src/TestOgreNextAnimImport.cpp",
       "src/TestOgreNextAnimNames.cpp",
       "src/TestOgreNextAnimPluginLoad.cpp",
       "src/TestOgreNextAnimPose.cpp",
+      "src/TestOgreNextAnimRigFixture.cpp",
+      "src/TestOgreNextAnimSceneEnvironment.cpp",
       "src/TestOgreNextAnimSupport.cpp",
+      "src/TestOgreNextPoseWeights.cpp",
+      "src/TestOgreNextSocketEffects.cpp",
       "src/animpluginOGRENEXT_TestApp.cpp"
     } )
 
@@ -154,20 +174,30 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestOgreNextAllocationCounter.h",
       "include/TestOgreNextAnimImport.h",
       "include/TestOgreNextAnimNames.h",
       "include/TestOgreNextAnimPluginLoad.h",
       "include/TestOgreNextAnimPose.h",
-      "include/TestOgreNextAnimSupport.h"
+      "include/TestOgreNextAnimRigFixture.h",
+      "include/TestOgreNextAnimSceneEnvironment.h",
+      "include/TestOgreNextAnimSupport.h",
+      "include/TestOgreNextPoseWeights.h",
+      "include/TestOgreNextSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestOgreNextAllocationCounter.cpp",
       "src/TestOgreNextAnimImport.cpp",
       "src/TestOgreNextAnimNames.cpp",
       "src/TestOgreNextAnimPluginLoad.cpp",
       "src/TestOgreNextAnimPose.cpp",
+      "src/TestOgreNextAnimRigFixture.cpp",
+      "src/TestOgreNextAnimSceneEnvironment.cpp",
       "src/TestOgreNextAnimSupport.cpp",
+      "src/TestOgreNextPoseWeights.cpp",
+      "src/TestOgreNextSocketEffects.cpp",
       "src/animpluginOGRENEXT_TestApp.cpp"
     } )
 
@@ -176,26 +206,36 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestOgreNextAllocationCounter.h",
       "include/TestOgreNextAnimImport.h",
       "include/TestOgreNextAnimNames.h",
       "include/TestOgreNextAnimPluginLoad.h",
       "include/TestOgreNextAnimPose.h",
-      "include/TestOgreNextAnimSupport.h"
+      "include/TestOgreNextAnimRigFixture.h",
+      "include/TestOgreNextAnimSceneEnvironment.h",
+      "include/TestOgreNextAnimSupport.h",
+      "include/TestOgreNextPoseWeights.h",
+      "include/TestOgreNextSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestOgreNextAllocationCounter.cpp",
       "src/TestOgreNextAnimImport.cpp",
       "src/TestOgreNextAnimNames.cpp",
       "src/TestOgreNextAnimPluginLoad.cpp",
       "src/TestOgreNextAnimPose.cpp",
+      "src/TestOgreNextAnimRigFixture.cpp",
+      "src/TestOgreNextAnimSceneEnvironment.cpp",
       "src/TestOgreNextAnimSupport.cpp",
+      "src/TestOgreNextPoseWeights.cpp",
+      "src/TestOgreNextSocketEffects.cpp",
       "src/animpluginOGRENEXT_TestApp.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/RenderSystems/NULL/include", "../../dependencies/OgreNext/RenderSystems/NULL/include/Vao", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/linux", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "include" } )

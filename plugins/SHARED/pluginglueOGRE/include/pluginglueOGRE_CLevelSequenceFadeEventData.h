@@ -35,10 +35,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#include "pluginglueOGRE_macros.h"
-#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#include "pluginglueOGRE_ogreline.h"
+#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -48,7 +48,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -59,7 +59,7 @@ namespace OGRE {
 /**
  *  The data of CLevelSequencePlayer::FadeEvent: the screen fade of the sequence at this time.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequenceFadeEventData : public CORE::CICloneable
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CLevelSequenceFadeEventData : public CORE::CICloneable
 {
     public:
 
@@ -81,7 +81,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequenceFadeEventData : public CORE
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

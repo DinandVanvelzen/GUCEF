@@ -844,6 +844,28 @@ PerformClientServerTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: UDP sockets share a given port, a port that the system picked is not shared" )
+        try
+        {
+            const UInt16 givenPort = TESTFW::FindFreeUdpPort();
+            CUDPSocket first( false );
+            CUDPSocket second( false );
+            ASSERT_TRUE( first.Open( givenPort ) );
+            ASSERT_TRUE( second.Open( givenPort ) );
+
+            CUDPSocket picked( false );
+            CUDPSocket intruder( false );
+            intruder.SetAutoReOpenOnError( false );
+            ASSERT_TRUE( picked.Open( (UInt16) 0 ) );
+            ASSERT_TRUE( 0 != picked.GetPort() );
+            ASSERT_FALSE( intruder.Open( picked.GetPort() ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: A UDP socket whose receive buffers grow and shrink receives full size packets intact" )
         try
         {

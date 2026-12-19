@@ -231,7 +231,12 @@ class CTAtomicBackend< C, SAtomicBackendStd > : public CTAtomicCasLoopOps< CTAto
     static C FetchOr ( TStorage& s, C v, TMemoryOrder o )                   { return s.fetch_or ( v, ToStd( o ) ); }
     static C FetchXor( TStorage& s, C v, TMemoryOrder o )                   { return s.fetch_xor( v, ToStd( o ) ); }
 
+    #if defined( __GNUC__ ) || defined( __clang__ )
+    // known at compile time: std::atomic<>::is_lock_free() can be a call of libatomic, which is not linked
+    static bool IsLockFree( const TStorage& )                               { return __atomic_always_lock_free( sizeof( C ), 0 ); }
+    #else
     static bool IsLockFree( const TStorage& s )                             { return s.is_lock_free(); }
+    #endif
 };
 
 template<> struct CAtomicFence< SAtomicBackendStd >
@@ -375,7 +380,7 @@ class CTAtomicBackend< C, SAtomicBackendGccAtomic > : public CTAtomicCasLoopOps<
         #undef GUCEF_MT_ATOMIC_OP
     }
 
-    static bool IsLockFree( const TStorage& s ) { return __atomic_is_lock_free( sizeof( C ), const_cast< C* >( reinterpret_cast< const volatile C* >( &s.value ) ) ); }
+    static bool IsLockFree( const TStorage& )   { return __atomic_always_lock_free( sizeof( C ), 0 ); }
 };
 
 template<> struct CAtomicFence< SAtomicBackendGccAtomic >

@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchStageOGRE: the effects and particles of the Ogre 1.x line
+ *  AssetWorkbenchStageOGRE: the effects and particles of an Ogre line
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -30,6 +30,11 @@
 #define ASSETWORKBENCHLIB_CISTAGEEFFECTSFEATURE_H
 #endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTSFEATURE_H ? */
 
+#ifndef ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#include "AssetWorkbenchStageOGRE_ogreline.h"
+#define ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_OGRELINE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -42,9 +47,8 @@ class CWorkbenchShell;
 class CAudioPreview;
 class CEffectLayerForm;
 }
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
-class COgreWorkbenchStage;
 class COgreStageParticlePreview;
 class COgreStageEffectPreview;
 
@@ -55,12 +59,12 @@ class COgreStageEffectPreview;
 //-------------------------------------------------------------------------*/
 
 /**
- *  The effects and particles of the Ogre 1.x line behind CIStageEffectsFeature: the particle systems of a script
+ *  The effects and particles of an Ogre line behind CIStageEffectsFeature: the particle systems of a script
  *  (COgreStageParticlePreview), the effect libraries and their player (COgreStageEffectPreview) and the audio of the special effects
- *  (CAudioPreview), all in the scene of one COgreWorkbenchStage. Initialize() with a stage that is not a COgreWorkbenchStage fails.
+ *  (CAudioPreview), all in the scene of one TStageLineWorkbenchStage. Initialize() with a stage that is not a TStageLineWorkbenchStage fails.
  *  Initialize() with another stage moves the feature to that stage.
  */
-class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectsFeature : public ASSETWORKBENCH::CIStageEffectsFeature
+class ASSETWORKBENCHSTAGEOGRE_LINE_PUBLIC_CPP COgreStageEffectsFeature : public ASSETWORKBENCH::CIStageEffectsFeature
 {
     public:
 
@@ -101,12 +105,15 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectsFeature : public ASSET
     virtual ASSETWORKBENCH::CIStageEffectPreview* CreateEffectPreview( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void DestroyEffectPreview( ASSETWORKBENCH::CIStageEffectPreview* preview ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** A COgreStageParticlePreview of the content node of the stage; NULL for a stage that is not a COgreWorkbenchStage */
+    /** A COgreStageParticlePreview of the content node of the stage; NULL for a stage that is not a TStageLineWorkbenchStage */
     virtual ASSETWORKBENCH::CIStageParticlePreview* CreateParticlePreview( ASSETWORKBENCH::CIWorkbenchStage& stage ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void DestroyParticlePreview( ASSETWORKBENCH::CIStageParticlePreview* preview ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The shell the layer form edits the effects of (not owned) */
     void SetShell( ASSETWORKBENCH::CWorkbenchShell* shell );
+
+    /** Lets go of everything that was made in the stage when the feature works on it: the backend calls this before it takes the stage away */
+    void OnStageGoesAway( const ASSETWORKBENCH::CIWorkbenchStage* stage );
 
     private:
 
@@ -117,7 +124,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectsFeature : public ASSET
 
     private:
 
-    COgreWorkbenchStage* m_stage;
+    TStageLineWorkbenchStage* m_stage;
     ASSETWORKBENCH::CWorkbenchShell* m_shell;
     COgreStageParticlePreview* m_particles;
     ASSETWORKBENCH::CAudioPreview* m_audio;         /**< made before the effect preview, which stops its sounds when it goes */
@@ -131,7 +138,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectsFeature : public ASSET
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

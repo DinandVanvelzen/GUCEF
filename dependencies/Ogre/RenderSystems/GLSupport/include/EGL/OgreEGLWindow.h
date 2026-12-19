@@ -47,6 +47,7 @@ namespace Ogre {
 
             ::EGLConfig mEglConfig;
             ::EGLSurface mEglSurface;
+            bool mOwnsPbuffer; // DV edit: the surface is an offscreen one that create() made
             bool mHdrDisplay;
 
             ::EGLSurface createSurfaceFromWindow(::EGLDisplay display, NativeWindowType win);

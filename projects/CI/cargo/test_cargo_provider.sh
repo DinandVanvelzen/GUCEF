@@ -18,6 +18,9 @@ PACKAGES_SCRIPT="${SCRIPTS}/gucef_packages.sh"
 PORT="${TEST_PORT:-38765}"
 API_PORT="${TEST_API_PORT:-38766}"
 export PROJECTGENERATOR_DIR="${PROJECTGENERATOR_DIR:-${GUCEF_HOME:-${HERE}/../../..}/common/bin/CBNINJA_ProjectGenerator}"
+for tool in tar curl python3; do
+    command -v "${tool}" >/dev/null || { echo "test_cargo_provider: ${tool} is not installed, the test cannot run"; exit 2; }
+done
 ls "${PROJECTGENERATOR_DIR}"/lib/libProjectGenCargoPackages*.so >/dev/null 2>&1 \
     || { echo "${PROJECTGENERATOR_DIR} has no ProjectGenCargoPackages plugin: set PROJECTGENERATOR_DIR"; exit 2; }
 

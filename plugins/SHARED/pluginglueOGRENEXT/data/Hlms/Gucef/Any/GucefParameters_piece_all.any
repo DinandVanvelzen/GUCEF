@@ -1,0 +1,29 @@
+//	The parameters of the materials (COgreNextHlmsPbs::GetParameterBuffer() of pluginglueOGRENEXT): one buffer of float4 values for all of
+//	them. A shader reads it with readOnlyFetch( gucefParameterBuf, int ).
+//
+//	On Metal the buffer is an argument of the main function and is there in no other function.
+@property( gucef_parameters )
+	@property( syntax == metal )
+		@piece( GucefParameters_buffer )
+			, device const float4 *gucefParameterBuf [[buffer(TEX_SLOT_START+@value(gucefParameterBuf))]]
+		@end
+	@end
+	@property( syntax == hlsl )
+		@piece( GucefParameters_buffer )
+			ReadOnlyBuffer( @value(gucefParameterBuf), float4, gucefParameterBuf );
+		@end
+	@end
+	@property( syntax != metal && syntax != hlsl )
+		@piece( GucefParameters_buffer )
+			ReadOnlyBufferF( @value(gucefParameterBuf), float4, gucefParameterBuf );
+		@end
+	@end
+
+	@piece( GucefParameters_vs_uniformDeclaration )
+		@insertpiece( GucefParameters_buffer )
+	@end
+
+	@piece( GucefParameters_ps_uniformDeclaration )
+		@insertpiece( GucefParameters_buffer )
+	@end
+@end

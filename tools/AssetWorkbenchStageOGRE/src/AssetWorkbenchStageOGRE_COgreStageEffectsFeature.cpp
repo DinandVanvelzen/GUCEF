@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchStageOGRE: the effects and particles of the Ogre 1.x line
+ *  AssetWorkbenchStageOGRE: the effects and particles of an Ogre line
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -34,10 +34,10 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#include "AssetWorkbenchStageOGRE_COgreWorkbenchStage.h"
-#define ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#include "AssetWorkbenchStageOGRE_CStageEffectLine.h"
+#define ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H ? */
 
 #ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H
 #include "AssetWorkbenchStageOGRE_COgreStageParticlePreview.h"
@@ -71,7 +71,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
 using namespace ASSETWORKBENCH;
 
@@ -91,12 +91,16 @@ COgreStageEffectsFeature::COgreStageEffectsFeature( void )
     , m_layerForm( GUCEF_NULL )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageEffectsFeature::~COgreStageEffectsFeature()
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     Release();
 }
@@ -130,11 +134,23 @@ COgreStageEffectsFeature::SetShell( CWorkbenchShell* shell )
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreStageEffectsFeature::OnStageGoesAway( const CIWorkbenchStage* stage )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_stage && static_cast< const CIWorkbenchStage* >( m_stage ) == stage )
+        Release();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreStageEffectsFeature::Initialize( CIWorkbenchStage& stage, CIStageModel* )
 {GUCEF_TRACE;
 
-    COgreWorkbenchStage* ogreStage = dynamic_cast< COgreWorkbenchStage* >( &stage );
+    TStageLineRenderContextScope contextScope;
+
+    TStageLineWorkbenchStage* ogreStage = dynamic_cast< TStageLineWorkbenchStage* >( &stage );
     if ( GUCEF_NULL == ogreStage || GUCEF_NULL == ogreStage->GetSceneManager() )
         return false;
     if ( m_stage == ogreStage )
@@ -161,6 +177,8 @@ bool
 COgreStageEffectsFeature::LoadLibrary( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_effect )
         return false;
     CORE::CString id;
@@ -183,6 +201,8 @@ bool
 COgreStageEffectsFeature::Play( const CORE::CString& name )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     return GUCEF_NULL != m_effect && m_effect->SetEffect( name );
 }
 
@@ -191,6 +211,8 @@ COgreStageEffectsFeature::Play( const CORE::CString& name )
 void
 COgreStageEffectsFeature::Stop( void )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( GUCEF_NULL != m_effect )
         m_effect->Stop();
@@ -203,6 +225,8 @@ COgreStageEffectsFeature::Stop( void )
 void
 COgreStageEffectsFeature::Step( Float32 seconds )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( GUCEF_NULL != m_effect )
         m_effect->Advance( seconds );
@@ -218,6 +242,8 @@ void
 COgreStageEffectsFeature::SetHostPosition( const MATH::CTVector3D< Float32 >& position )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( GUCEF_NULL != m_effect )
         m_effect->SetHostPosition( position );
 }
@@ -227,6 +253,8 @@ COgreStageEffectsFeature::SetHostPosition( const MATH::CTVector3D< Float32 >& po
 void
 COgreStageEffectsFeature::SetBeamTargetPosition( const MATH::CTVector3D< Float32 >& position )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( GUCEF_NULL != m_effect )
         m_effect->SetBeamTargetPosition( position );
@@ -261,6 +289,8 @@ bool
 COgreStageEffectsFeature::ShowParticleTemplate( const CORE::CString& name )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_particles || GUCEF_NULL == m_stage )
         return false;
     m_particles->Clear();
@@ -292,6 +322,8 @@ GUI::CWidget*
 COgreStageEffectsFeature::CreateLayerForm( GUI::CWidget* host )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_shell || GUCEF_NULL == host || GUCEF_NULL == m_effect )
         return GUCEF_NULL;
     GUCEF_DELETE m_layerForm;
@@ -309,6 +341,8 @@ CIStageEffectPreview*
 COgreStageEffectsFeature::CreateEffectPreview( void )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     return GUCEF_NEW COgreStageEffectPreview();
 }
 
@@ -317,6 +351,8 @@ COgreStageEffectsFeature::CreateEffectPreview( void )
 void
 COgreStageEffectsFeature::DestroyEffectPreview( CIStageEffectPreview* preview )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     GUCEF_DELETE preview;
 }
@@ -327,7 +363,9 @@ CIStageParticlePreview*
 COgreStageEffectsFeature::CreateParticlePreview( CIWorkbenchStage& stage )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == dynamic_cast< COgreWorkbenchStage* >( &stage ) )
+    TStageLineRenderContextScope contextScope;
+
+    if ( GUCEF_NULL == dynamic_cast< TStageLineWorkbenchStage* >( &stage ) )
         return GUCEF_NULL;
     return GUCEF_NEW COgreStageParticlePreview( &stage );
 }
@@ -338,6 +376,8 @@ void
 COgreStageEffectsFeature::DestroyParticlePreview( CIStageParticlePreview* preview )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     GUCEF_DELETE preview;
 }
 
@@ -347,7 +387,7 @@ COgreStageEffectsFeature::DestroyParticlePreview( CIStageParticlePreview* previe
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

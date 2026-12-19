@@ -1,0 +1,117 @@
+//	The vertex shader of the material graphs, see GucefGraph_piece_all.any. The text of the graph is GucefGraph_vs_code: it sets
+//	gucefOffset, what the vertex moves in the world, and gucefCustomUv<n>.
+@property( gucef_graph && ( gucef_graph_vs || gucef_graph_ps ) )
+	@piece( GucefGraph_vs_preTransform )
+		float3 gucefWorldPosNoOffset = worldPos.xyz;
+		@property( gucef_graph_vs || gucef_graph_ps_object )
+			@property( hlms_skeleton || hlms_pose )
+				// the matrix of a bone, or that of the object with poses only, in rows
+				float3 gucefObjectX = float3( worldMat[0].x, worldMat[1].x, worldMat[2].x );
+				float3 gucefObjectY = float3( worldMat[0].y, worldMat[1].y, worldMat[2].y );
+				float3 gucefObjectZ = float3( worldMat[0].z, worldMat[1].z, worldMat[2].z );
+				float3 gucefObjectPos = float3( worldMat[0].w, worldMat[1].w, worldMat[2].w );
+			@else
+				float3 gucefObjectX = mul( float4( 1.0, 0.0, 0.0, 0.0 ), worldMat ).xyz;
+				float3 gucefObjectY = mul( float4( 0.0, 1.0, 0.0, 0.0 ), worldMat ).xyz;
+				float3 gucefObjectZ = mul( float4( 0.0, 0.0, 1.0, 0.0 ), worldMat ).xyz;
+				float3 gucefObjectPos = mul( float4( 0.0, 0.0, 0.0, 1.0 ), worldMat ).xyz;
+			@end
+		@end
+
+		@property( gucef_graph_vs )
+			float3 gucefWorldPos = worldPos.xyz;
+			@property( gucef_graph_vs_normal )
+				float3 gucefNormal = float3( 0.0, 1.0, 0.0 );
+				@property( hlms_skeleton && ( hlms_normal || hlms_qtangent ) )
+					gucefNormal = GucefGraphNormalize( float3( worldNorm ) );
+				@end
+				@property( !hlms_skeleton && ( hlms_normal || hlms_qtangent ) )
+					gucefNormal = GucefGraphNormalize( GucefGraphMul( gucefObjectX, gucefObjectY, gucefObjectZ, float3( inputNormal ) ) );
+				@end
+				@property( gucef_graph_vs_caster_normal )
+					gucefNormal = GucefGraphNormalize( GucefGraphMul( gucefObjectX, gucefObjectY, gucefObjectZ, inVs_normal ) );
+				@end
+				@property( gucef_graph_vs_caster_qtangent )
+					gucefNormal = GucefGraphNormalize( GucefGraphMul( gucefObjectX, gucefObjectY, gucefObjectZ, float3( xAxis( normalize( inVs_qtangent ) ) ) ) );
+				@end
+			@end
+			@property( gucef_graph_vs_tangent )
+				float3 gucefTangent = float3( 1.0, 0.0, 0.0 );
+				float gucefReflection = 1.0;
+				@property( normal_map && !hlms_shadowcaster )
+					@property( hlms_skeleton )
+						gucefTangent = GucefGraphNormalize( float3( worldTang ) );
+					@else
+						gucefTangent = GucefGraphNormalize( GucefGraphMul( gucefObjectX, gucefObjectY, gucefObjectZ, float3( inputTangent ) ) );
+					@end
+					@property( hlms_qtangent || hlms_tangent4 )
+						gucefReflection = outVs.biNormalReflection;
+					@end
+				@end
+				float3 gucefBitangent = cross( gucefNormal, gucefTangent ) * gucefReflection;
+			@end
+			@property( gucef_graph_vs_colour )
+				@property( hlms_colour )
+					float4 gucefColour = @insertpiece( GucefGraphInput )colour;
+				@else
+					float4 gucefColour = float4( 1.0, 1.0, 1.0, 1.0 );
+				@end
+			@end
+			@foreach( 8, n )
+				@property( gucef_graph_vs_uv@n )
+					@property( hlms_uv_count > @n || gucef_graph_vs_caster_uv_count > @n )
+						float2 gucefUv@n = @insertpiece( GucefGraphInput )uv@n.xy;
+					@else
+						float2 gucefUv@n = float2( 0.0, 0.0 );
+					@end
+				@end
+			@end
+			@property( gucef_graph_vs_parameters )
+				@property( hlms_shadowcaster )
+					// the material is not bound in shadow maps
+					uint gucefParameterOffset = worldMaterialIdx[inVs_drawId].w;
+				@else
+					uint gucefParameterOffset = uint( materialArray[worldMaterialIdx[inVs_drawId].x & 0x1FFu].userValue[0].x );
+				@end
+				@property( gucef_object_data )
+					gucefParameterOffset = GucefObjectData1.z > 0.0 ? uint( GucefObjectData1.z ) : gucefParameterOffset;
+				@end
+			@end
+			@insertpiece( GucefGraph_bounds )
+			float3 gucefOffset = float3( 0.0, 0.0, 0.0 );
+			@insertpiece( GucefGraph_vs_code )
+			worldPos.xyz += gucefOffset;
+		@end
+	@end
+
+	@property( gucef_graph_offset )
+		// the stock piece starts from the vertex of the mesh
+		@undefpiece( CalculatePsPos )
+		@piece( CalculatePsPos )mul( worldPos, passBuf.view ).xyz@end
+	@end
+
+	@property( ( !hlms_shadowcaster || alpha_test ) && gucef_graph_ps )
+		@piece( GucefGraph_vs_posExecution )
+			@property( gucef_graph_ps_position && hlms_shadowcaster )
+				outVs.gucefWorldPos = worldPos.xyz;
+			@end
+			@property( gucef_graph_ps_position_no_offset )
+				outVs.gucefWorldPosNoOffset = gucefWorldPosNoOffset;
+			@end
+			@property( gucef_graph_ps_colour && hlms_colour )
+				outVs.gucefColour = @insertpiece( GucefGraphInput )colour;
+			@end
+			@property( gucef_graph_ps_object )
+				outVs.gucefObjectX = gucefObjectX;
+				outVs.gucefObjectY = gucefObjectY;
+				outVs.gucefObjectZ = gucefObjectZ;
+				outVs.gucefObjectPos = gucefObjectPos;
+			@end
+			@foreach( 8, n )
+				@property( gucef_graph_custom_uv@n )
+					outVs.gucefCustomUv@n = gucefCustomUv@n;
+				@end
+			@end
+		@end
+	@end
+@end

@@ -223,17 +223,17 @@ GetPlatformRequiresText( const CProjectInfo& projectInfo            ,
     {
         if ( (*p).first != KnownPlatforms::AllPlatforms )
         {
-            TStringSet requires;
-            GetCMakeModuleRootDependencies( projectInfo, (*p).second, (*p).first, requires );
-            requires.erase( moduleInfoEntry->GetConsensusName() );
+            TStringSet requiredModules;
+            GetCMakeModuleRootDependencies( projectInfo, (*p).second, (*p).first, requiredModules );
+            requiredModules.erase( moduleInfoEntry->GetConsensusName() );
             TStringSet::const_iterator a = allPlatformsRequires.begin();
             while ( a != allPlatformsRequires.end() )
             {
-                requires.erase( (*a) );
+                requiredModules.erase( (*a) );
                 ++a;
             }
-            if ( !requires.empty() )
-                text += "\"" + (*p).first + "\": ( " + ToPythonStrings( requires ) + "), ";
+            if ( !requiredModules.empty() )
+                text += "\"" + (*p).first + "\": ( " + ToPythonStrings( requiredModules ) + "), ";
         }
         ++p;
     }
@@ -344,13 +344,13 @@ CConanRecipeGenerator::GenerateRecipe( const CProjectInfo& projectInfo          
     const bool isCommonHeadersModule = moduleName == commonHeadersModule;
 
     // What the module needs, as the module root finds it: the dependencies of all platforms, then those of each platform
-    TStringSet requires;
+    TStringSet requiredModules;
     if ( !isCommonHeadersModule )
-        requires.insert( commonHeadersModule );
+        requiredModules.insert( commonHeadersModule );
     TModuleInfoPtrMap::const_iterator p = moduleInfoEntry->GetModulesPerPlatform().find( KnownPlatforms::AllPlatforms );
     if ( p != moduleInfoEntry->GetModulesPerPlatform().end() )
-        GetCMakeModuleRootDependencies( projectInfo, (*p).second, KnownPlatforms::AllPlatforms, requires );
-    requires.erase( moduleName );
+        GetCMakeModuleRootDependencies( projectInfo, (*p).second, KnownPlatforms::AllPlatforms, requiredModules );
+    requiredModules.erase( moduleName );
 
     TStringSet platforms;
     p = moduleInfoEntry->GetModulesPerPlatform().begin();
@@ -380,7 +380,7 @@ CConanRecipeGenerator::GenerateRecipe( const CProjectInfo& projectInfo          
     GetExtraSourceDirs( projectInfo, moduleInfoEntry, moduleDir, extraSourceDirs );
 
     // The required modules that are no shared libraries have no 'shared' option to pass on to
-    TStringSet allRequires = requires;
+    TStringSet allRequires = requiredModules;
     p = moduleInfoEntry->GetModulesPerPlatform().begin();
     while ( p != moduleInfoEntry->GetModulesPerPlatform().end() )
     {
@@ -417,9 +417,9 @@ CConanRecipeGenerator::GenerateRecipe( const CProjectInfo& projectInfo          
     recipe = recipe.ReplaceSubstr( "$#$KIND$#$", kind );
     recipe = recipe.ReplaceSubstr( "$#$PLATFORMS$#$", ToPythonStrings( platforms ) );
     recipe = recipe.ReplaceSubstr( "$#$SUPPORT_REQUIRES$#$", ToPythonStrings( supportRequires ) );
-    recipe = recipe.ReplaceSubstr( "$#$PLATFORM_REQUIRES$#$", GetPlatformRequiresText( projectInfo, moduleInfoEntry, requires ) );
+    recipe = recipe.ReplaceSubstr( "$#$PLATFORM_REQUIRES$#$", GetPlatformRequiresText( projectInfo, moduleInfoEntry, requiredModules ) );
     recipe = recipe.ReplaceSubstr( "$#$NOT_SHARED_REQUIRES$#$", ToPythonStrings( notSharedRequires ) );
-    recipe = recipe.ReplaceSubstr( "$#$REQUIRES$#$", ToPythonStrings( requires ) );
+    recipe = recipe.ReplaceSubstr( "$#$REQUIRES$#$", ToPythonStrings( requiredModules ) );
     recipe = recipe.ReplaceSubstr( "$#$EXTRA_SOURCE_DIRS$#$", ToPythonStrings( extraSourceDirs ) );
     return recipe;
 }

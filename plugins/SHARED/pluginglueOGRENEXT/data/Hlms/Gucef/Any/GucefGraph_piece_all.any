@@ -1,0 +1,134 @@
+//	The inputs of the material graphs (CMaterialGraphPieceWriter of pluginglueOGRENEXT), for the vertex and the pixel shader. The writer
+//	makes the text of the nodes (GucefGraph_vs_code and GucefGraph_ps_code), which reads the variables that are declared here. The properties:
+//
+//		gucef_graph							the functions of the graphs are there
+//		gucef_graph_vs, gucef_graph_ps		the vertex or the pixel shader runs a graph
+//		gucef_graph_offset					the vertex shader moves the vertex
+//		gucef_graph_custom_uv<n>			the vertex shader makes the UV set n of the graph in the pixel shader
+//		gucef_graph_vs_* and gucef_graph_ps_*	the inputs that the nodes of a stage read: position, position_no_offset, normal, tangent,
+//											object (the matrix of the object), colour, parameters
+//
+//	All positions and directions are in the world and the axes of the engine.
+@property( gucef_extension || gucef_pass_features )
+	// the pass data of COgreNextGraphPassData, the same for all shaders of a pass: the features behind it have their data after it
+	@piece( GucefGraph_passBuffer )
+		float4 gucefGraphView0;			// the rows of the view matrix
+		float4 gucefGraphView1;
+		float4 gucefGraphView2;
+		float4 gucefGraphInvView0;		// the rows of the inverse of the view matrix
+		float4 gucefGraphInvView1;
+		float4 gucefGraphInvView2;
+		float4 gucefGraphCamera;		// the position of the camera of the picture, in shadow maps too; w: exposure
+		float4 gucefGraphTime;			// real time, game time, the game time of the last frame, 0
+		float4 gucefGraphViewport;		// the size in pixels, the left and the upper or, when gucefGraphSun.w is 1, the lower border
+		float4 gucefGraphSun;			// the direction to the sun; w: 1 when y of gl_FragCoord goes up in the picture
+		float4 gucefGraphSunIlluminance;
+	@end
+@end
+
+@property( gucef_graph )
+	@piece( GucefGraph_functions )
+		@insertpiece( GucefGraphFunctionsBasic )
+		@insertpiece( GucefGraphFunctionsNoise )
+		@insertpiece( GucefGraphFunctionsUnityNoise )
+		@insertpiece( GucefGraphFunctionsColour )
+	@end
+
+	// ---- the values that go from the vertex to the pixel shader
+	@property( ( !hlms_shadowcaster || alpha_test ) && gucef_graph_ps )
+		@piece( GucefGraph_VStoPS )
+			@property( gucef_graph_ps_position && hlms_shadowcaster )
+				INTERPOLANT( float3 gucefWorldPos, @counter(texcoord) );
+			@end
+			@property( gucef_graph_ps_position_no_offset )
+				INTERPOLANT( float3 gucefWorldPosNoOffset, @counter(texcoord) );
+			@end
+			@property( gucef_graph_ps_colour && hlms_colour )
+				INTERPOLANT( float4 gucefColour, @counter(texcoord) );
+			@end
+			@property( gucef_graph_ps_object )
+				FLAT_INTERPOLANT( float3 gucefObjectX, @counter(texcoord) );
+				FLAT_INTERPOLANT( float3 gucefObjectY, @counter(texcoord) );
+				FLAT_INTERPOLANT( float3 gucefObjectZ, @counter(texcoord) );
+				FLAT_INTERPOLANT( float3 gucefObjectPos, @counter(texcoord) );
+			@end
+			@foreach( 8, n )
+				@property( gucef_graph_custom_uv@n )
+					INTERPOLANT( float2 gucefCustomUv@n, @counter(texcoord) );
+				@end
+			@end
+		@end
+	@end
+
+	// ---- declarations
+	@piece( GucefGraph_vs_uniformStructDeclaration )
+		@property( ( gucef_graph_vs_parameters || gucef_graph_ps_object ) && !gucef_object_data && !( hlms_skeleton || hlms_shadowcaster || hlms_pose || syntax == metal || lower_gpu_overhead ) )
+			@insertpiece( InstanceStructDecl )
+		@end
+		@property( gucef_graph_vs_parameters && !hlms_shadowcaster )
+			@insertpiece( MaterialStructDecl )
+		@end
+		@property( gucef_graph_vs_caster_qtangent )
+			@insertpiece( DeclQuat_xAxis )
+		@end
+		@property( gucef_graph_vs )
+			@insertpiece( GucefGraph_functions )
+		@end
+	@end
+	@property( gucef_graph_vs_parameters && !hlms_shadowcaster && syntax == metal )
+		@piece( GucefGraph_vs_uniformDeclaration )
+			@insertpiece( MaterialDecl )
+		@end
+	@end
+
+	// the pixel shader of a shadow map has the pass data only in some of its forms
+	@property( gucef_graph_ps && hlms_shadowcaster && !hlms_shadowcaster_point && !exponential_shadow_maps )
+		@piece( GucefGraph_ps_uniformStructDeclaration )
+			@insertpiece( PassStructDecl )
+			@insertpiece( GucefGraph_functions )
+		@end
+	@else
+		@property( gucef_graph_ps )
+			@piece( GucefGraph_ps_uniformStructDeclaration )
+				@insertpiece( GucefGraph_functions )
+			@end
+		@end
+	@end
+	@property( gucef_graph_ps && hlms_shadowcaster && !hlms_shadowcaster_point && syntax == metal )
+		@piece( GucefGraph_ps_uniformDeclaration )
+			@insertpiece( PassDecl )
+		@end
+	@end
+
+	// the attributes that the stock shaders do not read
+	@property( syntax == hlsl )
+		@piece( GucefGraph_vs_attributes )
+			@property( hlms_colour )float4 colour : COLOR0;@end
+			@property( gucef_graph_vs_caster_normal )float3 normal : NORMAL;@end
+			@property( gucef_graph_vs_caster_qtangent )float4 qtangent : NORMAL;@end
+			@foreach( gucef_graph_vs_caster_uv_count, n )
+				float@value( gucef_graph_vs_caster_uv_count@n ) uv@n : TEXCOORD@n;@end
+		@end
+		@piece( GucefGraphInput )input.@end
+	@end
+	@property( syntax == metal )
+		@piece( GucefGraph_vs_attributes )
+			@property( hlms_colour )float4 colour [[attribute(VES_DIFFUSE)]];@end
+			@property( gucef_graph_vs_caster_normal )float3 normal [[attribute(VES_NORMAL)]];@end
+			@property( gucef_graph_vs_caster_qtangent )midf4 qtangent [[attribute(VES_NORMAL)]];@end
+			@foreach( gucef_graph_vs_caster_uv_count, n )
+				float@value( gucef_graph_vs_caster_uv_count@n ) uv@n [[attribute(VES_TEXTURE_COORDINATES@n)]];@end
+		@end
+		@piece( GucefGraphInput )input.@end
+	@end
+	@property( syntax != hlsl && syntax != metal )
+		@piece( GucefGraph_vs_attributes )
+			@property( hlms_colour )vulkan_layout( OGRE_DIFFUSE ) in vec4 colour;@end
+			@property( gucef_graph_vs_caster_normal )vulkan_layout( OGRE_NORMAL ) in float3 normal;@end
+			@property( gucef_graph_vs_caster_qtangent )vulkan_layout( OGRE_NORMAL ) in midf4 qtangent;@end
+			@foreach( gucef_graph_vs_caster_uv_count, n )
+				vulkan_layout( OGRE_TEXCOORD@n ) in vec@value( gucef_graph_vs_caster_uv_count@n ) uv@n;@end
+		@end
+		@piece( GucefGraphInput )@end
+	@end
+@end

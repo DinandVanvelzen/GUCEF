@@ -51,6 +51,11 @@
 #define GUCEF_GEOMETRY_CTRAY3D_H
 #endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
 
+#include "CPluginControl.h"
+#include "gucefCORE_CCoreGlobal.h"
+#include "CDynamicBuffer.h"
+#include "CFileAccess.h"
+#include "AssetConverterLib_CTextureEncoder.h"
 #include "AssetWorkbenchLib.h"
 #include "AssetWorkbenchLib_CWorkbenchMaterials.h"
 #include "AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h"
@@ -829,6 +834,124 @@ TestImageDecoder( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+const char* const CookedPictureGroup = "AssetWorkbenchStageOGRE_TestApp_Compressors";
+const char* const CookedPictureFormats[] = { "BC1", "BC3", "BC4", "BC5", "BC7", "ETC2_RGB", "ETC2_RGBA", "ASTC_4x4", "ASTC_5x5", "ASTC_6x6" };
+const UInt32 CookedPictureFormatCount = (UInt32) ( sizeof( CookedPictureFormats ) / sizeof( CookedPictureFormats[ 0 ] ) );
+
+/** The name of the texture file of a format of the cookers */
+CORE::CString
+GetCookedPictureName( UInt32 format )
+{GUCEF_TRACE;
+
+    const CORE::CString name( CookedPictureFormats[ format ] );
+    return name + "." + ASSETCONVERTER::CTextureEncoder::GetContainer( name, "dds" );
+}
+
+/** The files the cookers write of one ramp, in every block format, in a folder of the disk */
+bool
+WriteCookedPictures( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    const char* const plugins[ 4 ] = { "imgcompresspluginSQUISH", "imgcompresspluginBC7ENC", "imgcompresspluginETCPAK", "imgcompresspluginASTCENC" };
+    for ( UInt32 i=0; i<4; ++i )
+    {
+        const CORE::CString path = CORE::CString( "$MODULEDIR$/" ) + plugins[ i ];
+        if ( !pluginControl.AddPluginFromDir( path + "_d", CookedPictureGroup, true ) && !pluginControl.AddPluginFromDir( path, CookedPictureGroup, true ) )
+            return false;
+    }
+    GUCEF::vector< UInt8 > ramp( 32 * 24 * 4, 255 );
+    for ( UInt32 i=0; i<32*24; ++i )
+        ramp[ i * 4 ] = ramp[ i * 4 + 1 ] = ramp[ i * 4 + 2 ] = (UInt8) ( ( i % 32 ) * 8 );
+    const IMAGE::CPixelMap picture( &ramp[ 0 ], 32, 24, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+    for ( UInt32 f=0; f<CookedPictureFormatCount; ++f )
+    {
+        ASSETCONVERTER::CTextureEncodeSettings settings;
+        settings.format = CookedPictureFormats[ f ];
+        settings.container = ASSETCONVERTER::CTextureEncoder::GetContainer( settings.format, "dds" );
+        CORE::CDynamicBuffer file;
+        CORE::CString problem;
+        bool isWritten = ASSETCONVERTER::CTextureEncoder::Encode( picture, settings, file, problem );
+        if ( isWritten )
+        {
+            CORE::CFileAccess access( dir + "/" + GetCookedPictureName( f ), "wb" );
+            isWritten = access.IsValid() && file.GetDataSize() == access.Write( file.GetConstBufferPtr(), 1, file.GetDataSize() );
+        }
+        if ( !isWritten )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "The texture " << GetCookedPictureName( f ) << " cannot be written: " << problem );
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Whether the decoder of a stage gives the ramp of each of the files */
+bool
+AreCookedPicturesRead( CIStageImageDecoder& decoder, const CORE::CString& vfsDir )
+{GUCEF_TRACE;
+
+    bool isRead = true;
+    for ( UInt32 f=0; f<CookedPictureFormatCount; ++f )
+    {
+        CStageDecodedImage image;
+        CORE::CString problem;
+        IMAGE::TPixelMapPtr pixels;
+        const CORE::CString path = vfsDir + "/" + GetCookedPictureName( f );
+        UInt32 largest = 255;
+        if ( decoder.Read( path, image, problem ) && 6 == image.GetMipLevelCount() && CWorkbenchImageReader::ReadPixelMap( decoder, path, pixels, problem ) &&
+             !pixels.IsNULL() && 32 == pixels->GetWidthInPixels() && 24 == pixels->GetHeightInPixels() )
+        {
+            largest = 0;
+            const UInt8* texels = static_cast< const UInt8* >( pixels->GetDataPtr() );
+            for ( UInt32 i=0; i<32*24; ++i )
+            {
+                const Int32 difference = (Int32) texels[ i * 4 ] - (Int32) ( ( i % 32 ) * 8 );
+                const UInt32 distance = (UInt32) ( difference < 0 ? -difference : difference );
+                largest = distance > largest ? distance : largest;
+            }
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "The texture " << path << " is " << image.GetFormatName() << " with " << image.GetMipLevelCount() << " levels, the largest difference of a texel is " << largest << " " << problem );
+        isRead = isRead && largest <= 12;
+    }
+    return isRead;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestImageDecoderReadsCookedTextures( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Stage interface: the image decoder of the stage reads the textures of the cookers in every block format" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "stagecookedtextures" );
+        ASSERT_TRUE( WriteCookedPictures( dir ) );
+        CAssetMounter mounter;
+        ASSERT_TRUE( mounter.Mount( "avstagecooked", dir ) );
+        ASSERT_TRUE( AreCookedPicturesRead( COgreStageImageDecoder::GetDefault(), "avstagecooked" ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( CookedPictureGroup );
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestMaterialPreview( void )
 {GUCEF_TRACE;
@@ -1043,6 +1166,7 @@ PerformAssetWorkbenchStageInterfaceTests( void )
     TestContentInfoAndFreeze();
     TestResourceLocations();
     TestImageDecoder();
+    TestImageDecoderReadsCookedTextures();
     TestMaterialPreview();
     TestCheckerPicture();
 }

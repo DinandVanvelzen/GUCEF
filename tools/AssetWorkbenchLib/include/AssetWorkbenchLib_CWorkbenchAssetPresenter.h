@@ -264,7 +264,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
 
     void UnloadViews( void );
     bool ShowModel( const CORE::CString& vfsPath );
-    bool ShowModelLoad( const CORE::CString& vfsPath, CIStagePreparedModel* prepared );
+    /** 'scene' is the model as a scene for a backend that shows it built in memory (CSourceModelReader), NULL to read it here */
+    bool ShowModelLoad( const CORE::CString& vfsPath, CIStagePreparedModel* prepared, const ASSETCONVERTER::CAssetScene* scene );
     void ShowModelFinish( void );
     bool ProbeCooked( const CORE::CString& vfsPath, CCookedOutputResolver::SCookedOutput& cooked ) const;
     void NoteSource( const CORE::CString& vfsPath, const CCookedOutputResolver::SCookedOutput& cooked, bool probed, bool usedCooked );

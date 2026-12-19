@@ -179,6 +179,8 @@ TestResolver( void )
         ASSERT_TRUE( ASSETKIND_METADATA == CAssetTypeResolver::GetKind( "a.png.meta" ) && CAssetTypeResolver::IsMetadata( "a.fbx.import" ) && !CAssetTypeResolver::IsMetadata( "a.fbx" ) );
         ASSERT_TRUE( ASSETKIND_MATERIAL == CAssetTypeResolver::GetKind( "m.material" ) );
         ASSERT_TRUE( ASSETKIND_SCENE == CAssetTypeResolver::GetKind( "level.scene" ) );
+        ASSERT_TRUE( ASSETKIND_SCENE == CAssetTypeResolver::GetKind( "maps/Level.Scene.json" ) && CAssetTypeResolver::HasView( "maps/Level.Scene.json" ) && CAssetTypeResolver::HasView( "level.scene" ) );
+        ASSERT_FALSE( CAssetTypeResolver::HasView( "level.umap" ) || CAssetTypeResolver::HasView( "level.scene.gucef.json" ) || CAssetTypeResolver::HasView( "level.json" ) );
         ASSERT_TRUE( ASSETKIND_SKELETON == CAssetTypeResolver::GetKind( "rig.skeleton" ) );
         ASSERT_TRUE( ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "readme.unknownext" ) && ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "noextension" ) && ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "folder.fbx/inside" ) );
         ASSERT_TRUE( ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "dot." ) && ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "" ) );
@@ -519,6 +521,16 @@ TestBlockDecoder( void )
         ASSERT_TRUE( 255 == big[ ( 4 * 5 + 4 ) * 4 ] );
         ASSERT_TRUE( 0x7A == big[ 5 * 5 * 4 ] );
         ASSERT_FALSE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_OTHER, blocks, 4, 4, big ) );
+
+        // ASTC is decoded by the compressor plugin: a block of one colour (red, opaque)
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        const CORE::CString group( "assetWorkbenchTestCompressors" );
+        ASSERT_TRUE( pluginControl.AddPluginFromDir( "$MODULEDIR$/imgcompresspluginASTCENC_d", group, true ) || pluginControl.AddPluginFromDir( "$MODULEDIR$/imgcompresspluginASTCENC", group, true ) );
+        const UInt8 astc[ 16 ] = { 0xFC, 0xFD, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,   0xFF, 0xFF, 0, 0, 0, 0, 0xFF, 0xFF };
+        ASSERT_TRUE( CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_ASTC_6X6 ) && CBlockDecoder::Decode( STAGEBLOCKFORMAT_ASTC_6X6, astc, 5, 5, big ) );
+        ASSERT_TRUE( 255 == big[ 0 ] && 0 == big[ 1 ] && 0 == big[ 2 ] && 255 == big[ 3 ] && 255 == big[ 96 ] && 0x7A == big[ 5 * 5 * 4 ] );
+        pluginControl.UnloadPluginGroup( group );
+        ASSERT_FALSE( CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_ASTC_6X6 ) );
     }
     catch ( ... )
     {

@@ -31,6 +31,12 @@
 #include <OgreItem.h>
 #include <OgreSubItem.h>
 #include <OgreLight.h>
+#include <OgreDecal.h>
+#include <OgreForwardPlusBase.h>
+#include <OgreRenderSystem.h>
+#include <OgreTextureGpu.h>
+#include <OgreTextureGpuManager.h>
+#include <OgreParticleSystem.h>
 #include <OgreMesh2.h>
 #include <OgreMeshManager2.h>
 #include <OgreResourceGroupManager.h>
@@ -78,10 +84,18 @@
 #endif /* ASSETWORKBENCHLIB_CSCENEVIEW_H ? */
 
 #include "pluginglueOGRECOMMON_COgreVfsArchive.h"
+#include "pluginglueOGRE_CLevelSequencePlayer.h"
+#include "pluginglueOGRENEXT_CIOgreNextSceneImporter.h"
 #include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
 
+#include "AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h"
+
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H
+#include "AssetWorkbenchStageOGRE_COgreStageParticlePreview.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H ? */
 
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageScene.h"
 
@@ -113,6 +127,139 @@ const char* const SelectionLines = "Selection";
 
 /** The archive type of OgreNextPlugin_GucefVFS that reads a folder of the VFS */
 const char* const OgreNextArchiveType = "GucefVFS";
+
+/** Destroys the decals of a node and of the nodes below it. The number of them */
+UInt32
+DestroyDecals( Ogre::SceneManager& sceneManager, Ogre::SceneNode& node )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( size_t i=node.numAttachedObjects(); i>0; --i )
+    {
+        Ogre::Decal* decal = dynamic_cast< Ogre::Decal* >( node.getAttachedObject( i-1 ) );
+        if ( GUCEF_NULL == decal )
+            continue;
+        node.detachObject( decal );
+        sceneManager.destroyDecal( decal );
+        ++count;
+    }
+    for ( size_t c=0; c<node.numChildren(); ++c )
+        count += DestroyDecals( sceneManager, *static_cast< Ogre::SceneNode* >( node.getChild( c ) ) );
+    return count;
+}
+
+/** The three array textures that the decals of a scene manager are drawn from; the importer sets them for every file, prefabs included */
+class CDecalTextures
+{
+    public:
+
+    explicit CDecalTextures( const Ogre::SceneManager& sceneManager )
+    {GUCEF_TRACE;
+
+        m_textures[ 0 ] = sceneManager.getDecalsDiffuse();
+        m_textures[ 1 ] = sceneManager.getDecalsNormals();
+        m_textures[ 2 ] = sceneManager.getDecalsEmissive();
+    }
+
+    bool IsEmpty( void ) const
+    {GUCEF_TRACE;
+
+        return GUCEF_NULL == m_textures[ 0 ] && GUCEF_NULL == m_textures[ 1 ] && GUCEF_NULL == m_textures[ 2 ];
+    }
+
+    bool operator==( const CDecalTextures& other ) const
+    {GUCEF_TRACE;
+
+        return m_textures[ 0 ] == other.m_textures[ 0 ] && m_textures[ 1 ] == other.m_textures[ 1 ] && m_textures[ 2 ] == other.m_textures[ 2 ];
+    }
+
+    void ApplyTo( Ogre::SceneManager& sceneManager ) const
+    {GUCEF_TRACE;
+
+        sceneManager.setDecalsDiffuse( m_textures[ 0 ] );
+        sceneManager.setDecalsNormals( m_textures[ 1 ] );
+        sceneManager.setDecalsEmissive( m_textures[ 2 ] );
+    }
+
+    /** Takes the textures out of the scene manager and destroys them */
+    void Destroy( Ogre::SceneManager& sceneManager )
+    {GUCEF_TRACE;
+
+        sceneManager.setDecalsDiffuse( GUCEF_NULL );
+        sceneManager.setDecalsNormals( GUCEF_NULL );
+        sceneManager.setDecalsEmissive( GUCEF_NULL );
+        for ( UInt32 t=0; t<3; ++t )
+        {
+            bool isDone = GUCEF_NULL == m_textures[ t ];
+            for ( UInt32 before=0; before<t; ++before )
+                isDone = isDone || m_textures[ before ] == m_textures[ t ];
+            if ( !isDone )
+                sceneManager.getDestinationRenderSystem()->getTextureGpuManager()->destroyTexture( m_textures[ t ] );
+        }
+    }
+
+    private:
+
+    Ogre::TextureGpu* m_textures[ 3 ];
+};
+
+/** Imports the nodes, items, lights and decals of a scene file with the SceneFormat component of OgreNext */
+class CSceneFormatFileImporter : public PLUGINGLUE::OGRENEXT::CIOgreNextSceneImporter
+{
+    public:
+
+    CSceneFormatFileImporter( void )
+        : PLUGINGLUE::OGRENEXT::CIOgreNextSceneImporter()
+    {GUCEF_TRACE;
+
+    }
+
+    virtual ~CSceneFormatFileImporter() GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+    }
+
+    virtual bool ImportScene( const CORE::CString& sceneName, const CORE::CString& group, Ogre::SceneManager& sceneManager,
+                              Ogre::SceneNode& dynamicRoot, Ogre::SceneNode& staticRoot, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( sceneName.STL_String(), group.STL_String() );
+        const Ogre::String json = stream->getAsString();
+        if ( json.empty() )
+        {
+            problem = "the scene file is empty";
+            return false;
+        }
+        // the scene settings (ambient light, sky, shadows) are the stage's, and the global illumination and probes need what the stage has not
+        const Ogre::uint32 flags = (Ogre::uint32) ( Ogre::SceneFlags::SceneNodes | Ogre::SceneFlags::Items | Ogre::SceneFlags::Lights | Ogre::SceneFlags::Decals );
+        Ogre::SceneFormatImporter importer( Ogre::Root::getSingletonPtr(), &sceneManager, Ogre::BLANKSTRING );
+        importer.setRootNodes( &dynamicRoot, &staticRoot );
+        importer.setParentlessRootNodes( &dynamicRoot, &staticRoot );
+        // the importer sets the ambient light and the textures of the decals whatever the flags are
+        const Ogre::ColourValue upper = sceneManager.getAmbientLightUpperHemisphere();
+        const Ogre::ColourValue lower = sceneManager.getAmbientLightLowerHemisphere();
+        const Ogre::Vector3 direction = sceneManager.getAmbientLightHemisphereDir();
+        const CDecalTextures textures( sceneManager );
+        importer.importScene( sceneName.STL_String(), json.c_str(), flags );
+        sceneManager.setAmbientLight( upper, lower, direction, upper.a, sceneManager.getEnvFeatures() );
+
+        // a scene manager draws all decals from one set of textures: the first file that has them keeps them
+        const CDecalTextures imported( sceneManager );
+        if ( !textures.IsEmpty() && !( imported == textures ) )
+        {
+            textures.ApplyTo( sceneManager );
+            const UInt32 count = imported.IsEmpty() ? 0 : DestroyDecals( sceneManager, dynamicRoot ) + DestroyDecals( sceneManager, staticRoot );
+            if ( count > 0 )
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageScene: " << count << " decals of " << sceneName << " are not shown: the scene has decals with other textures" );
+        }
+        if ( !CDecalTextures( sceneManager ).IsEmpty() && ( GUCEF_NULL == sceneManager.getForwardPlus() || !sceneManager.getForwardPlus()->getDecalsEnabled() ) )
+        {
+            // 16 x 8 cells of the view in 24 slices up to 500 units, 96 lights, 16 decals and 4 cubemap probes per cell
+            sceneManager.setForwardClustered( true, 16, 8, 24, 96, 16, 4, 1.0f, 500.0f );
+        }
+        return true;
+    }
+};
 
 /** A number with at most three decimals and without the zeros that end them */
 CORE::CString
@@ -155,6 +302,8 @@ GetObjectInfoKind( const Ogre::MovableObject& object )
         return CStageSceneObjectInfo::KIND_LIGHT;
     if ( "Camera" == type )
         return CStageSceneObjectInfo::KIND_CAMERA;
+    if ( "ParticleSystem" == type )
+        return CStageSceneObjectInfo::KIND_PARTICLESYSTEM;
     return CStageSceneObjectInfo::KIND_OTHER;
 }
 
@@ -168,6 +317,10 @@ GetObjectKind( const Ogre::MovableObject& object )
         return "light";
     if ( "Camera" == type )
         return "camera";
+    if ( "ParticleSystem" == type )
+        return "particles";
+    if ( "Decal" == type )
+        return "decal";
     return "object";
 }
 
@@ -204,6 +357,28 @@ CollectObjectBoxes( Ogre::SceneNode* node, GUCEF::vector< GEOMETRY::CTAxisAligne
         CollectObjectBoxes( static_cast< Ogre::SceneNode* >( node->getChild( c ) ), boxes, names );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Turns off what an environment variable switches off, and the look: the stage has the light, the background and the workspace */
+void
+SwitchSceneContent( PLUGINGLUE::OGRENEXT::COgreNextSceneBinder& binder )
+{GUCEF_TRACE;
+
+    typedef PLUGINGLUE::OGRENEXT::COgreNextSceneBinder TBinder;
+    static const char* const switches[ TBinder::FEATURE_LOOK ] =
+    {
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_COLLECTIONS",
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_WIND",
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_INSTANCES",
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_BAKEDLIGHT",
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_LIGHTPROFILES",
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_SEQUENCES"
+    };
+    for ( UInt32 f=0; f<TBinder::FEATURE_LOOK; ++f )
+        binder.Enable( (TBinder::EFeature) f, !COgreNextStageBackend::IsSwitchedOff( switches[ f ] ) );
+    binder.Enable( TBinder::FEATURE_LOOK, false );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -226,6 +401,7 @@ COgreNextStageScene::COgreNextStageScene( COgreNextWorkbenchStage& stage )
     , m_tree()
     , m_meshNames()
     , m_noProblems()
+    , m_binder()
     , m_visible( true )
     , m_highlighted( false )
 {GUCEF_TRACE;
@@ -278,6 +454,24 @@ COgreNextStageScene::GetRoot( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+PLUGINGLUE::OGRENEXT::COgreNextSceneExtras&
+COgreNextStageScene::GetExtras( void )
+{GUCEF_TRACE;
+
+    return m_binder.GetExtras();
+}
+
+/*-------------------------------------------------------------------------*/
+
+PLUGINGLUE::OGRENEXT::COgreNextSceneBinder&
+COgreNextStageScene::GetBinder( void )
+{GUCEF_TRACE;
+
+    return m_binder;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 COgreNextStageScene::SetTransform( const MATH::CTTransform3D< Float32 >& transform )
 {GUCEF_TRACE;
@@ -301,6 +495,10 @@ COgreNextStageScene::SetVisible( bool visible )
     m_root->setVisible( visible );
     if ( GUCEF_NULL != m_staticRoot )
         m_staticRoot->setVisible( visible );
+    // the items of the instances are not below the roots
+    const PLUGINGLUE::OGRENEXT::COgreNextInstanceBuilder* instances = m_binder.GetInstances();
+    if ( GUCEF_NULL != instances )
+        instances->SetVisible( visible );
     m_stage.MarkDirty();
 }
 
@@ -344,6 +542,20 @@ COgreNextStageScene::AddSceneLocations( const CORE::CString& group, const CORE::
             return false;
         }
     }
+
+    // a cooked scene names its meshes from the folder above its pack, which is the root of one of the locations of the group
+    const Ogre::ResourceGroupManager::LocationList& groupLocations = Ogre::ResourceGroupManager::getSingleton().getResourceLocationList( group.STL_String() );
+    for ( Ogre::ResourceGroupManager::LocationList::const_iterator l = groupLocations.begin(); l != groupLocations.end(); ++l )
+    {
+        if ( OgreNextArchiveType != (*l)->archive->getType() )
+            continue;
+        const CORE::CString place = ASSETCONVERTER::CVfsPaths::Normalize( static_cast< const TVfsArchive* >( (*l)->archive )->GetRootPath().c_str() );
+        if ( place != folder && !locations.AddLocation( ImporterGroupName, place, false ) )
+        {
+            problem = "the folder " + place + " cannot be a place of the resource group " + ImporterGroupName;
+            return false;
+        }
+    }
     return true;
 }
 
@@ -371,14 +583,6 @@ COgreNextStageScene::Load( const CORE::CString& group, const CORE::CString& file
     Ogre::SceneManager* sceneManager = m_stage.GetSceneManager();
     try
     {
-        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( fileName.STL_String(), group.STL_String() );
-        const Ogre::String json = stream->getAsString();
-        if ( json.empty() )
-        {
-            problem = "the scene file is empty";
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageScene: The scene " << fileName << " cannot be loaded: " << problem );
-            return false;
-        }
         if ( !AddSceneLocations( group, fileName, problem ) )
         {
             m_stage.GetResourceLocations().RemoveGroup( ImporterGroupName );
@@ -386,6 +590,13 @@ COgreNextStageScene::Load( const CORE::CString& group, const CORE::CString& file
             return false;
         }
         g_openScene = this;
+        // the document of the cooker, whose problems GetReferenceProblems() tells: the scene without it is still a scene
+        SwitchSceneContent( m_binder );
+        m_binder.Load( fileName, group, ImporterGroupName );
+        CORE::CString::StringVector prefabs;
+        m_binder.GetExtras().GetPrefabScenes( prefabs );
+        for ( size_t p=0; p<prefabs.size(); ++p )
+            m_stage.GetResourceLocations().LoadMaterialScriptsNear( group, prefabs[ p ] );
         if ( !m_stage.GetResourceLocations().InitialiseGroup( ImporterGroupName ) )
         {
             problem = "the resource group " + ImporterGroupName + " cannot be initialised";
@@ -393,17 +604,27 @@ COgreNextStageScene::Load( const CORE::CString& group, const CORE::CString& file
             return false;
         }
 
+        // the templates of the particle systems, with the materials that they name
+        COgreStageParticlePreview::ParseScriptsNear( group, fileName );
+        for ( size_t p=0; p<prefabs.size(); ++p )
+            COgreStageParticlePreview::ParseScriptsNear( group, prefabs[ p ] );
+
         m_root = m_stage.GetContentNode()->createChildSceneNode();
         m_root->setVisible( m_visible );
         m_staticRoot = sceneManager->getRootSceneNode( Ogre::SCENE_STATIC )->createChildSceneNode( Ogre::SCENE_STATIC );
         m_staticRoot->setVisible( m_visible );
 
-        // the scene settings (ambient light, sky, shadows) are the stage's, and the global illumination, decals and probes need what the stage has not
-        const Ogre::uint32 flags = (Ogre::uint32) ( Ogre::SceneFlags::SceneNodes | Ogre::SceneFlags::Items | Ogre::SceneFlags::Lights );
-        Ogre::SceneFormatImporter importer( Ogre::Root::getSingletonPtr(), sceneManager, Ogre::BLANKSTRING );
-        importer.setRootNodes( m_root, m_staticRoot );
-        importer.setParentlessRootNodes( m_root, m_staticRoot );
-        importer.importScene( fileName.STL_String(), json.c_str(), flags );
+        m_binder.GetExtras().ImportMeshes();
+        CSceneFormatFileImporter importer;
+        if ( !importer.ImportScene( fileName, group, *sceneManager, *m_root, *m_staticRoot, problem ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageScene: The scene " << fileName << " cannot be loaded: " << problem );
+            Unload();
+            return false;
+        }
+        m_binder.Apply( *sceneManager, *m_root, m_staticRoot, &importer );
+        if ( !m_visible )
+            SetVisible( false );
         sceneManager->notifyStaticDirty( m_staticRoot );
     }
     catch ( const Ogre::Exception& e )
@@ -450,6 +671,7 @@ COgreNextStageScene::Unload( void )
             PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
             if ( m_highlighted )
                 ShowBox( GEOMETRY::CTAxisAlignedBox3D< Float32 >() );
+            m_binder.Clear();
             DestroyTree( m_root );
             m_stage.GetContentNode()->removeAndDestroyChild( m_root );
             if ( GUCEF_NULL != m_staticRoot )
@@ -457,6 +679,8 @@ COgreNextStageScene::Unload( void )
                 DestroyTree( m_staticRoot );
                 m_stage.GetSceneManager()->getRootSceneNode( Ogre::SCENE_STATIC )->removeAndDestroyChild( m_staticRoot );
             }
+            // another scene can have files of these names
+            CDecalTextures( *m_stage.GetSceneManager() ).Destroy( *m_stage.GetSceneManager() );
             for ( size_t i=0; i<m_meshNames.size(); ++i )
             {
                 Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( m_meshNames[ i ].STL_String(), ImporterGroupName.STL_String() );
@@ -470,6 +694,7 @@ COgreNextStageScene::Unload( void )
         }
         m_stage.MarkDirty();
     }
+    m_binder.Clear();
     if ( this == g_openScene )
     {
         m_stage.GetResourceLocations().RemoveGroup( ImporterGroupName );
@@ -757,7 +982,7 @@ UInt32
 COgreNextStageScene::GetReferencedSceneCount( void ) const
 {GUCEF_TRACE;
 
-    return 0;
+    return m_binder.GetExtras().GetPrefabInstanceCount();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -766,7 +991,7 @@ const CORE::CString::StringVector&
 COgreNextStageScene::GetReferenceProblems( void ) const
 {GUCEF_TRACE;
 
-    return m_noProblems;
+    return m_binder.GetProblems();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -775,6 +1000,15 @@ void
 COgreNextStageScene::Update( Float32 deltaSeconds )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL == m_root )
+        return;
+    PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
+    bool moves = m_binder.GetExtras().GetMorphs().IsPlaying();
+    for ( UInt32 s=0; s<m_binder.GetSequenceCount(); ++s )
+        moves = m_binder.GetSequencePlayer( s )->IsPlaying() || moves;
+    m_binder.Update( m_stage.GetCamera(), deltaSeconds );
+    if ( moves )
+        m_stage.MarkDirty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -832,6 +1066,16 @@ COgreNextStageScene::WriteInspectorData( UInt32 nodeId, Int32 objectIndex, CORE:
         const Ogre::ColourValue& diffuse = light->getDiffuseColour();
         properties->SetAttribute( "Diffuse", Number( diffuse.r ) + ", " + Number( diffuse.g ) + ", " + Number( diffuse.b ) );
         properties->SetAttribute( "Range", Number( light->getAttenuationRange() ) );
+    }
+    else
+    if ( "ParticleSystem" == object->getMovableType() )
+    {
+        Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( object );
+        properties->SetAttribute( "Particles", CORE::UInt32ToString( (UInt32) system->getNumParticles() ) );
+        properties->SetAttribute( "Quota", CORE::UInt32ToString( (UInt32) system->getParticleQuota() ) );
+        properties->SetAttribute( "Emitters", CORE::UInt32ToString( (UInt32) system->getNumEmitters() ) );
+        properties->SetAttribute( "Affectors", CORE::UInt32ToString( (UInt32) system->getNumAffectors() ) );
+        properties->SetAttribute( "Material", CORE::CString( system->getMaterialName().c_str() ) );
     }
 }
 

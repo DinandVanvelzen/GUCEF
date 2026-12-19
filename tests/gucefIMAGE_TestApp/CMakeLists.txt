@@ -23,6 +23,7 @@ if (LINUX32)
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
+    include/TestImageCompressorPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
@@ -50,6 +51,7 @@ if (LINUX32)
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
+    src/TestImageCompressorPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
@@ -79,6 +81,7 @@ elseif (LINUX64)
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
+    include/TestImageCompressorPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
@@ -106,6 +109,7 @@ elseif (LINUX64)
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
+    src/TestImageCompressorPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
@@ -135,6 +139,7 @@ elseif (WIN32)
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
+    include/TestImageCompressorPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
@@ -162,6 +167,7 @@ elseif (WIN32)
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
+    src/TestImageCompressorPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
@@ -191,6 +197,7 @@ elseif (WIN64)
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
+    include/TestImageCompressorPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
@@ -218,6 +225,7 @@ elseif (WIN64)
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
+    src/TestImageCompressorPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp

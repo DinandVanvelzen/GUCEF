@@ -41,15 +41,15 @@
 #define GUCEF_VFS_H
 #endif /* GUCEF_VFS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#include "pluginglueOGRE_CInstanceBatchFile.h"
-#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
+#ifndef GUCEF_SFX_CINSTANCEBATCHFILE_H
+#include "gucefSFX_CInstanceBatchFile.h"
+#define GUCEF_SFX_CINSTANCEBATCHFILE_H
+#endif /* GUCEF_SFX_CINSTANCEBATCHFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CGRASSSCATTER_H
 #include "pluginglueOGRE_CGrassScatter.h"
@@ -86,8 +86,8 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CFoliageDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CInstanceBatchFile TBatchFile;
+typedef SFX::CFoliageDefinition TDefinition;
+typedef SFX::CInstanceBatchFile TBatchFile;
 
 bool
 Near( Float64 a, Float64 b, Float64 tolerance = 1e-6 )
@@ -106,7 +106,7 @@ MakeType( const char* name )
     t.source = "Content/F/SM_Pine.uasset";
     t.densityPerSquareMetre = 0.125f;
     t.radius = 0.5f;
-    t.scaling = PLUGINGLUE::OGRE::FOLIAGESCALING_LOCKXY;
+    t.scaling = SFX::FOLIAGESCALING_LOCKXY;
     t.scaleMin[ 0 ] = 0.75f; t.scaleMin[ 1 ] = 0.75f; t.scaleMin[ 2 ] = 1.0f;
     t.scaleMax[ 0 ] = 1.25f; t.scaleMax[ 1 ] = 1.25f; t.scaleMax[ 2 ] = 2.0f;
     t.alignToNormal = true;
@@ -300,10 +300,10 @@ HalfWeight( void* /*user*/, Float32 /*x*/, Float32 /*z*/ )
     return 0.5f;
 }
 
-PLUGINGLUE::OGRE::CFoliageDefinition::SType
+SFX::CFoliageDefinition::SType
 MakeGrass( bool grid )
 {
-    PLUGINGLUE::OGRE::CFoliageDefinition::SType type;
+    SFX::CFoliageDefinition::SType type;
     type.name = "Blade";
     type.densityPerSquareMetre = 1.0f;
     type.useGrid = grid;
@@ -342,7 +342,7 @@ PerformFoliageFormatTests( void )
             ASSERT_TRUE( Same( source, back ) );
             ASSERT_TRUE( GUCEF_NULL != back.FindType( "Pine" ) && GUCEF_NULL == back.FindType( "Oak" ) );
             ASSERT_TRUE( 2 == back.grassTypes[ 0 ].varieties.size() && Near( back.grassTypes[ 0 ].varieties[ 1 ].densityPerSquareMetre, 2.0 ) );
-            ASSERT_TRUE( PLUGINGLUE::OGRE::FOLIAGESCALING_LOCKXY == back.types[ 0 ].scaling && 2 == back.types[ 0 ].excludeLayers.size() );
+            ASSERT_TRUE( SFX::FOLIAGESCALING_LOCKXY == back.types[ 0 ].scaling && 2 == back.types[ 0 ].excludeLayers.size() );
 
             CORE::CICloneable* clone = source.Clone();
             ASSERT_TRUE( GUCEF_NULL != clone && Same( source, *static_cast< TDefinition* >( clone ) ) );
@@ -610,9 +610,9 @@ PerformFoliageFormatTests( void )
         try
         {
             Float32 ground = 2.0f;
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            SFX::CInstanceBatchFile::SBatch batch;
             ASSERT_TRUE( 16 == TScatter::ScatterCell( MakeGrass( true ), 7, 8.0f, -4.0f, 4.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, batch ) );
-            ASSERT_TRUE( 16 * PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance == batch.transforms.size() );
+            ASSERT_TRUE( 16 * SFX::CInstanceBatchFile::FloatsPerInstance == batch.transforms.size() );
             for ( UInt32 i=0; i<16; ++i )
             {
                 const Float32* t = &batch.transforms[ i * 10 ];
@@ -621,7 +621,7 @@ PerformFoliageFormatTests( void )
             }
 
             // a weight of 0.5 thins the 256 candidates of a 16 m cell to about half, the same way for the same seed
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch a, b, c;
+            SFX::CInstanceBatchFile::SBatch a, b, c;
             const UInt32 countA = TScatter::ScatterCell( MakeGrass( true ), 11, 0.0f, 0.0f, 16.0f, &HalfWeight, GUCEF_NULL, &FlatGround, &ground, a );
             const UInt32 countB = TScatter::ScatterCell( MakeGrass( true ), 11, 0.0f, 0.0f, 16.0f, &HalfWeight, GUCEF_NULL, &FlatGround, &ground, b );
             TScatter::ScatterCell( MakeGrass( true ), 12, 0.0f, 0.0f, 16.0f, &HalfWeight, GUCEF_NULL, &FlatGround, &ground, c );
@@ -639,12 +639,12 @@ PerformFoliageFormatTests( void )
         try
         {
             Float32 ground = 0.0f;
-            PLUGINGLUE::OGRE::CFoliageDefinition::SType type = MakeGrass( true );
+            SFX::CFoliageDefinition::SType type = MakeGrass( true );
             type.placementJitter = 1.0f;
             type.scaleMin[ 0 ] = 1.0f;
             type.scaleMax[ 0 ] = 2.0f;
             type.randomYaw = true;
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            SFX::CInstanceBatchFile::SBatch batch;
             ASSERT_TRUE( 100 == TScatter::ScatterCell( type, 3, -20.0f, 30.0f, 10.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, batch ) );
             for ( UInt32 i=0; i<100; ++i )
             {
@@ -655,18 +655,18 @@ PerformFoliageFormatTests( void )
             }
 
             // the Halton candidates: 20 x 20 m at 1 per square metre is 400 instances, all inside the cell
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch random;
+            SFX::CInstanceBatchFile::SBatch random;
             ASSERT_TRUE( 400 == TScatter::ScatterCell( MakeGrass( false ), 5, 0.0f, 0.0f, 20.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, random ) );
             for ( UInt32 i=0; i<400; ++i )
                 ASSERT_TRUE( random.transforms[ i * 10 ] >= 0.0f && random.transforms[ i * 10 ] < 20.0f && random.transforms[ i * 10 + 2 ] >= 0.0f && random.transforms[ i * 10 + 2 ] < 20.0f );
 
             // a density of 0.5 per square metre in a 1 m cell: 0 or 1 instance by the draw, over many seeds close to one half
-            PLUGINGLUE::OGRE::CFoliageDefinition::SType sparse = MakeGrass( false );
+            SFX::CFoliageDefinition::SType sparse = MakeGrass( false );
             sparse.densityPerSquareMetre = 0.5f;
             UInt32 total = 0;
             for ( UInt32 seed=0; seed<400; ++seed )
             {
-                PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch one;
+                SFX::CInstanceBatchFile::SBatch one;
                 total += TScatter::ScatterCell( sparse, seed, 0.0f, 0.0f, 1.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, one );
             }
             ASSERT_TRUE( total > 160 && total < 240 );
@@ -680,9 +680,9 @@ PerformFoliageFormatTests( void )
     GUCEF_TESTFW_TESTCASE( "Grass scatter: align to the surface turns the up axis onto the normal, slope and ground limits leave instances out, the cell seed is stable" )
         try
         {
-            PLUGINGLUE::OGRE::CFoliageDefinition::SType type = MakeGrass( true );
+            SFX::CFoliageDefinition::SType type = MakeGrass( true );
             type.alignToNormal = true;
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            SFX::CInstanceBatchFile::SBatch batch;
             ASSERT_TRUE( 4 == TScatter::ScatterCell( type, 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &SlopedGround, GUCEF_NULL, batch ) );
             for ( UInt32 i=0; i<4; ++i )
             {
@@ -693,18 +693,18 @@ PerformFoliageFormatTests( void )
             }
 
             // limited to 20 degrees of slope: the 45 degree plane has no instance; without ground there is none either
-            PLUGINGLUE::OGRE::CFoliageDefinition::SType flatOnly = MakeGrass( true );
+            SFX::CFoliageDefinition::SType flatOnly = MakeGrass( true );
             flatOnly.groundSlopeMax = 20.0f;
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch none;
+            SFX::CInstanceBatchFile::SBatch none;
             ASSERT_TRUE( 0 == TScatter::ScatterCell( flatOnly, 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &SlopedGround, GUCEF_NULL, none ) );
             ASSERT_TRUE( 0 == TScatter::ScatterCell( MakeGrass( true ), 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &NoGround, GUCEF_NULL, none ) );
             ASSERT_TRUE( none.transforms.empty() );
 
             // a height window: the plane rises 1 per metre along x, instances above 1 m are left out: the two at x = 0.5 stay
-            PLUGINGLUE::OGRE::CFoliageDefinition::SType window = MakeGrass( true );
+            SFX::CFoliageDefinition::SType window = MakeGrass( true );
             window.heightMin = 0.0f;
             window.heightMax = 1.0f;
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch low;
+            SFX::CInstanceBatchFile::SBatch low;
             ASSERT_TRUE( 2 == TScatter::ScatterCell( window, 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &SlopedGround, GUCEF_NULL, low ) );
 
             ASSERT_TRUE( 1772651675U == TScatter::CellSeed( "Landscape", "Grass", 1, 3, -2 ) );

@@ -86,14 +86,14 @@ ReadText( VFS::CArchive& archive, const char* path, std::string& text )
 
 /*-------------------------------------------------------------------------*/
 
-/** Whether a clone has the object, without letting git fetch it */
+/** Whether a clone has the object, without letting git fetch it: a git older than 2.44 knows no GIT_NO_LAZY_FETCH, no protocol is allowed then */
 bool
 CloneHasObject( const CORE::CString& gitDir, const CORE::CString& id )
 {GUCEF_TRACE;
 
     CORE::CProcess::TStringMap env;
     env[ "GIT_NO_LAZY_FETCH" ] = "1";
-    return RunGit( CORE::CString(), MakeArgs( ( "--git-dir=" + gitDir ).C_String(), "cat-file", "-e", id.C_String() ), GUCEF_NULL, &env );
+    return RunGit( CORE::CString(), MakeArgs( "-c", "protocol.allow=never", ( "--git-dir=" + gitDir ).C_String(), "cat-file", "-e", id.C_String() ), GUCEF_NULL, &env );
 }
 
 /*-------------------------------------------------------------------------*/

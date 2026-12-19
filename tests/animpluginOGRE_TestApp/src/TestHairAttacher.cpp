@@ -114,7 +114,10 @@ PerformHairAttacherTests( void )
         ASSERT_TRUE( animated.Bind( entity, skeleton ) );
 
         CHairStrandsDefinition definition;
-        definition.SetContent( MakeBoundGroom( CORE::CString( entity->getMesh()->getName().c_str() ) ) );
+        // the cooked document has the name of the mesh, without the extension of its file
+        const CORE::CString meshFile = entity->getMesh()->getName().c_str();
+        ASSERT_TRUE( meshFile.EndsWith( ".mesh" ) );
+        definition.SetContent( MakeBoundGroom( meshFile.SubstrFromRange( 0, meshFile.Length() - 5 ) ) );
         CORE::CString problem;
         ASSERT_TRUE( definition.IsValid( problem ) );
 

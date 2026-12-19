@@ -27,7 +27,6 @@
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
 #include "OgreCamera.h"
-#include "OgreMeshManager.h"
 #include "OgreException.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -53,7 +52,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -61,7 +60,7 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const CORE::CEvent CEffectPlayer::EffectEndedEvent = "GUCEF::PLUGINGLUE::OGRE::CEffectPlayer::EffectEndedEvent";
+const CORE::CEvent CEffectPlayer::EffectEndedEvent = "GUCEF::PLUGINGLUE::" GUCEF_PLUGINGLUE_OGRELINE_NAMESPACE_NAME "::CEffectPlayer::EffectEndedEvent";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -145,6 +144,25 @@ MakeLayerSeed( UInt32 effectSeed, UInt32 layerIndex )
 {GUCEF_TRACE;
 
     return MixBits( effectSeed + ( layerIndex + 1 ) * 0x9E3779B9u );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether an effect of the library has a light layer */
+bool
+HasLights( const SFX::CEffectLibrary& library )
+{GUCEF_TRACE;
+
+    SFX::CEffectLibrary::TStringVector ids;
+    library.GetIds( ids );
+    for ( size_t i=0; i<ids.size(); ++i )
+    {
+        const SFX::TEffectDefinitionPtr definition = library.Find( ids[ i ] );
+        for ( size_t l=0; !definition.IsNULL() && l<definition->layers.size(); ++l )
+            if ( SFX::EFFECTLAYERKIND_LIGHT == definition->layers[ l ].kind )
+                return true;
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -792,6 +810,10 @@ CEffectPlayerImpl::Initialize( Ogre::SceneManager* sceneManager, const SFX::CEff
     m_library = library;
     m_sceneManager->addListener( &m_listener );
     m_listening = true;
+
+    // before the first light and not with it: a scene that is prepared for lights makes its shaders again
+    if ( HasLights( *library ) )
+        CEffectLine::PrepareLights( *m_sceneManager );
     m_initialized = true;
     return true;
 }
@@ -1184,7 +1206,7 @@ CEffectPlayerImpl::GetBase( const SEffectInstance& instance, Ogre::Vector3& posi
     if ( GUCEF_NULL != target )
     {
         position = target->description.GetWorldPosition();
-        orientation = GUCEF_NULL != target->description.baseNode ? target->description.baseNode->_getDerivedOrientation() : Ogre::Quaternion::IDENTITY;
+        orientation = GUCEF_NULL != target->description.baseNode ? CEffectLine::GetOrientation( *target->description.baseNode ) : Ogre::Quaternion::IDENTITY;
         return;
     }
     position = instance.worldPosition;
@@ -1241,7 +1263,7 @@ CEffectPlayerImpl::GetAttachPoint( TEffectTargetId target, SFX::TEffectAttach at
 
     // the socket, else the base of the target; the offset is in the frame of that attach point
     Ogre::Vector3 point = basePosition;
-    Ogre::Quaternion orientation = GUCEF_NULL != state->description.baseNode ? state->description.baseNode->_getDerivedOrientation() : Ogre::Quaternion::IDENTITY;
+    Ogre::Quaternion orientation = GUCEF_NULL != state->description.baseNode ? CEffectLine::GetOrientation( *state->description.baseNode ) : Ogre::Quaternion::IDENTITY;
     const SFX::CIEffectSocketSource* sockets = state->description.sockets;
     if ( GUCEF_NULL != sockets && !socket.IsNULLOrEmpty() )
     {
@@ -2095,7 +2117,7 @@ bool
 CEffectPlayerImpl::PreloadMeshes( const CORE::CString& effectId, GUCEF::vector< CORE::CString >* missing )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_library || GUCEF_NULL == Ogre::MeshManager::getSingletonPtr() )
+    if ( !m_initialized || GUCEF_NULL == m_library )
         return false;
     SFX::TEffectDefinitionPtr definition = m_library->Find( effectId );
     if ( definition.IsNULL() )
@@ -2113,9 +2135,7 @@ CEffectPlayerImpl::PreloadMeshes( const CORE::CString& effectId, GUCEF::vector< 
             CORE::CString problem;
             try
             {
-                const Ogre::String group = Ogre::ResourceGroupManager::getSingleton().findGroupContainingResource( layer.meshes[ m ].STL_String() );
-                Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( layer.meshes[ m ].STL_String(), group );
-                if ( !mesh )
+                if ( !CEffectLine::LoadMesh( layer.meshes[ m ] ) )
                     problem = "the mesh manager returned no mesh";
             }
             catch ( const Ogre::Exception& e )
@@ -2704,7 +2724,7 @@ const CORE::CString&
 CEffectPlayer::GetClassTypeName( void ) const
 {GUCEF_TRACE;
 
-    static const CORE::CString classTypeName = "GUCEF::PLUGINGLUE::OGRE::CEffectPlayer";
+    static const CORE::CString classTypeName = "GUCEF::PLUGINGLUE::" GUCEF_PLUGINGLUE_OGRELINE_NAMESPACE_NAME "::CEffectPlayer";
     return classTypeName;
 }
 
@@ -2714,7 +2734,7 @@ CEffectPlayer::GetClassTypeName( void ) const
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

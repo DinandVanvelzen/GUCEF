@@ -71,6 +71,8 @@ namespace VFS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CArchive;
+
 /**
  *  @TODO: Rework and rename this class
  */
@@ -79,6 +81,7 @@ class GUCEF_VFS_PUBLIC_CPP CVFSHandle
     public:
 
     typedef CORE::CTSharedPtr< CORE::CDynamicBuffer, MT::CMutex > TDynamicBufferPtr;
+    typedef CORE::CTBasicSharedPtr< CArchive, MT::CMutex >        TArchivePtr;
 
     CVFSHandle( CORE::IOAccessPtr fileAccess ,
                 const CString& filename      ,
@@ -107,6 +110,13 @@ class GUCEF_VFS_PUBLIC_CPP CVFSHandle
 
     void SetVfsPath( const CString& vfsPath );
 
+    /**
+     *  Makes the resource hold the archive it came from. An archive destroys the resources it hands out, so it has to
+     *  exist for as long as any of them does, also when it is unmounted meanwhile. This is set by the VFS when it hands
+     *  out the resource. An archive must not keep the resources it hands out itself: they would keep each other.
+     */
+    void SetArchive( const TArchivePtr& archive );
+
     bool IsLoadedInMemory( void ) const;
 
     private:
@@ -117,6 +127,7 @@ class GUCEF_VFS_PUBLIC_CPP CVFSHandle
 
     private:
 
+    TArchivePtr m_archive;      /**< first member: released last, after the access and the buffer that came from the archive */
     TDynamicBufferPtr m_bufferPtr;
     CORE::IOAccessPtr m_fileAccess;
     CString m_filename;

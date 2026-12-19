@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_MATH_PACKINGFUNCTIONS_H
+#include "gucefMATH_PackingFunctions.h"
+#define GUCEF_MATH_PACKINGFUNCTIONS_H
+#endif /* GUCEF_MATH_PACKINGFUNCTIONS_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -38,10 +43,10 @@
 #include "CDynamicBufferAccess.h"
 #include "gucefVFS_CVFS.h"
 #include "gucefVFS_CVfsGlobal.h"
-#include "assetcookerOGRE_CBakedLightingCook.h"
-#include "assetcookerOGRE_CReflectionCubeCook.h"
-#include "pluginglueOGRE_CBakedLightingDefinition.h"
-#include "pluginglueOGRE_CBakedLightingData.h"
+#include "assetcookerOGRECOMMON_CBakedLightingCook.h"
+#include "assetcookerOGRECOMMON_CReflectionCubeCook.h"
+#include "gucefMATERIAL_CBakedLightingDefinition.h"
+#include "gucefMATERIAL_CBakedLightingData.h"
 #include "assetpluginUNITY_CUnityBakedLightingConverter.h"
 #include "assetpluginUNITY_CUnityLightingData.h"
 #include "assetpluginUNITY_CUnityLightProbes.h"
@@ -57,7 +62,7 @@
 
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
-using namespace GUCEF::ASSETCOOKER::OGRE;
+using namespace GUCEF::ASSETCOOKER;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,8 +76,8 @@ using namespace GUCEF::ASSETCOOKER::OGRE;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CBakedLightingDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CBakedLightingData TData;
+typedef MATERIAL::CBakedLightingDefinition TDefinition;
+typedef MATERIAL::CBakedLightingData TData;
 
 const CORE::CString FolderOfScene = "pack/Fx/Level/";
 
@@ -195,7 +200,7 @@ WriteTestStrip( const CORE::CString& vfsPath, bool horizontal )
 
 /** The faces of a strip made by WriteTestStrip(), as the cook cuts them */
 void
-MakeNumberedFaces( CReflectionCubeCook::TFloatVector faces[ 6 ] )
+MakeNumberedFaces( OGRECOMMON::CReflectionCubeCook::TFloatVector faces[ 6 ] )
 {
     for ( UInt32 f=0; f<6; ++f )
     {
@@ -236,7 +241,7 @@ NearestTexelNumber( const Float32 direction[ 3 ] )
 
 /** Whether every texel of the scene cube is the texel of the source cube that the direction through the basis picks, found by a search of all texels */
 bool
-ReorientMatchesSearch( const CReflectionCubeCook::TFloatVector scene[ 6 ], const Float32 basis[ 9 ] )
+ReorientMatchesSearch( const OGRECOMMON::CReflectionCubeCook::TFloatVector scene[ 6 ], const Float32 basis[ 9 ] )
 {
     for ( UInt32 f=0; f<6; ++f )
         for ( UInt32 y=0; y<4; ++y )
@@ -360,11 +365,11 @@ PerformCookBakedLightingTests( void )
     try
     {
         UInt32 size = 0;
-        ASSERT_TRUE( CReflectionCubeCook::LAYOUT_STRIP_HORIZONTAL == CReflectionCubeCook::GetLayout( 768, 128, size ) && 128 == size );
-        ASSERT_TRUE( CReflectionCubeCook::LAYOUT_STRIP_VERTICAL == CReflectionCubeCook::GetLayout( 128, 768, size ) && 128 == size );
-        ASSERT_TRUE( CReflectionCubeCook::LAYOUT_UNKNOWN == CReflectionCubeCook::GetLayout( 256, 128, size ) && 0 == size );
-        ASSERT_TRUE( CReflectionCubeCook::LAYOUT_UNKNOWN == CReflectionCubeCook::GetLayout( 0, 0, size ) );
-        ASSERT_TRUE( CReflectionCubeCook::LAYOUT_UNKNOWN == CReflectionCubeCook::GetLayout( 770, 128, size ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::LAYOUT_STRIP_HORIZONTAL == OGRECOMMON::CReflectionCubeCook::GetLayout( 768, 128, size ) && 128 == size );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::LAYOUT_STRIP_VERTICAL == OGRECOMMON::CReflectionCubeCook::GetLayout( 128, 768, size ) && 128 == size );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::LAYOUT_UNKNOWN == OGRECOMMON::CReflectionCubeCook::GetLayout( 256, 128, size ) && 0 == size );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::LAYOUT_UNKNOWN == OGRECOMMON::CReflectionCubeCook::GetLayout( 0, 0, size ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::LAYOUT_UNKNOWN == OGRECOMMON::CReflectionCubeCook::GetLayout( 770, 128, size ) );
 
         MakeWorkFolder( "bake_strip" );
         ASSERT_TRUE( WriteTestStrip( "/work/bake_strip/horizontal.exr", true ) );
@@ -372,18 +377,18 @@ PerformCookBakedLightingTests( void )
         for ( UInt32 v=0; v<2; ++v )
         {
             UInt32 width = 0, height = 0;
-            CReflectionCubeCook::TFloatVector rgba;
+            OGRECOMMON::CReflectionCubeCook::TFloatVector rgba;
             CORE::CString problem;
             ASSERT_TRUE( CTextureCooker::LoadFloatPicture( 0 == v ? "/work/bake_strip/horizontal.exr" : "/work/bake_strip/vertical.exr", width, height, rgba, problem ) );
-            const CReflectionCubeCook::ELayout layout = CReflectionCubeCook::GetLayout( width, height, size );
-            ASSERT_TRUE( ( 0 == v ? CReflectionCubeCook::LAYOUT_STRIP_HORIZONTAL : CReflectionCubeCook::LAYOUT_STRIP_VERTICAL ) == layout );
-            CReflectionCubeCook::TFloatVector faces[ 6 ];
-            ASSERT_TRUE( CReflectionCubeCook::ExtractFaces( rgba, width, height, layout, faces ) );
+            const OGRECOMMON::CReflectionCubeCook::ELayout layout = OGRECOMMON::CReflectionCubeCook::GetLayout( width, height, size );
+            ASSERT_TRUE( ( 0 == v ? OGRECOMMON::CReflectionCubeCook::LAYOUT_STRIP_HORIZONTAL : OGRECOMMON::CReflectionCubeCook::LAYOUT_STRIP_VERTICAL ) == layout );
+            OGRECOMMON::CReflectionCubeCook::TFloatVector faces[ 6 ];
+            ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::ExtractFaces( rgba, width, height, layout, faces ) );
             for ( UInt32 f=0; f<6; ++f )
                 for ( UInt32 t=0; t<16; ++t )
                     ASSERT_TRUE( (Float32) ( f * 16 + t ) == faces[ f ][ t * 4 ] && 0.5f == faces[ f ][ t * 4 + 1 ] && 1.0f == faces[ f ][ t * 4 + 3 ] );
             // the wrong layout for the picture is refused
-            ASSERT_FALSE( CReflectionCubeCook::ExtractFaces( rgba, width, height, 0 == v ? CReflectionCubeCook::LAYOUT_STRIP_VERTICAL : CReflectionCubeCook::LAYOUT_STRIP_HORIZONTAL, faces ) );
+            ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::ExtractFaces( rgba, width, height, 0 == v ? OGRECOMMON::CReflectionCubeCook::LAYOUT_STRIP_VERTICAL : OGRECOMMON::CReflectionCubeCook::LAYOUT_STRIP_HORIZONTAL, faces ) );
         }
     }
     catch ( ... )
@@ -397,42 +402,42 @@ PerformCookBakedLightingTests( void )
     {
         const Float32 identity[ 9 ] = { 1, 0, 0,  0, 1, 0,  0, 0, 1 };
         Float32 unity[ 9 ], unreal[ 9 ];
-        ASSERT_TRUE( CBakedLightingCook::GetAxesBasis( "unity", unity ) && CBakedLightingCook::GetAxesBasis( "unreal", unreal ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::GetAxesBasis( "unity", unity ) && OGRECOMMON::CBakedLightingCook::GetAxesBasis( "unreal", unreal ) );
         const Float32 unityExpected[ 9 ] = { 1, 0, 0,  0, 1, 0,  0, 0, -1 };
         const Float32 unrealExpected[ 9 ] = { 0, 1, 0,  0, 0, 1,  -1, 0, 0 };
         ASSERT_TRUE( SameBasis( unity, unityExpected ) && SameBasis( unreal, unrealExpected ) );
         Float32 scene[ 9 ];
-        ASSERT_TRUE( CBakedLightingCook::GetAxesBasis( "scene", scene ) && SameBasis( scene, identity ) );
-        ASSERT_FALSE( CBakedLightingCook::GetAxesBasis( "godot", scene ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::GetAxesBasis( "scene", scene ) && SameBasis( scene, identity ) );
+        ASSERT_FALSE( OGRECOMMON::CBakedLightingCook::GetAxesBasis( "godot", scene ) );
 
-        CReflectionCubeCook::TFloatVector source[ 6 ], result[ 6 ];
+        OGRECOMMON::CReflectionCubeCook::TFloatVector source[ 6 ], result[ 6 ];
         MakeNumberedFaces( source );
-        ASSERT_TRUE( CReflectionCubeCook::Reorient( source, 4, identity, result ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::Reorient( source, 4, identity, result ) );
         for ( UInt32 f=0; f<6; ++f )
             ASSERT_TRUE( source[ f ] == result[ f ] );
 
         // the left handed axes of Unity: the mirror along z
-        ASSERT_TRUE( CReflectionCubeCook::Reorient( source, 4, unity, result ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::Reorient( source, 4, unity, result ) );
         ASSERT_TRUE( ReorientMatchesSearch( result, unity ) );
         ASSERT_TRUE( (Float32) ( 0 * 16 + 1 * 4 + 3 ) == result[ 0 ][ ( 1 * 4 + 0 ) * 4 ] );       // scene +X, texel ( 0, 1 ): Unity +X mirrored horizontally
         ASSERT_TRUE( (Float32) ( 5 * 16 + 2 * 4 + 1 ) == result[ 4 ][ ( 2 * 4 + 2 ) * 4 ] );       // scene +Z comes from Unity -Z, mirrored horizontally
         ASSERT_TRUE( (Float32) ( 2 * 16 + 3 * 4 + 1 ) == result[ 2 ][ ( 0 * 4 + 1 ) * 4 ] );       // scene +Y, texel ( 1, 0 ): Unity +Y flipped vertically
 
         // the axes of Unreal and a quarter turn about y
-        ASSERT_TRUE( CReflectionCubeCook::Reorient( source, 4, unreal, result ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::Reorient( source, 4, unreal, result ) );
         ASSERT_TRUE( ReorientMatchesSearch( result, unreal ) );
         const Float32 turn[ 9 ] = { 0, 0, 1,  0, 1, 0,  -1, 0, 0 };
-        ASSERT_TRUE( CReflectionCubeCook::Reorient( source, 4, turn, result ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::Reorient( source, 4, turn, result ) );
         ASSERT_TRUE( ReorientMatchesSearch( result, turn ) );
 
         // anything that is not a signed permutation would resample the picture
         const Float32 scaled[ 9 ] = { 2, 0, 0,  0, 1, 0,  0, 0, 1 };
         const Float32 shear[ 9 ] = { 1, 1, 0,  0, 1, 0,  0, 0, 1 };
         const Float32 diagonal[ 9 ] = { 0.70710678f, 0.70710678f, 0,  -0.70710678f, 0.70710678f, 0,  0, 0, 1 };
-        ASSERT_FALSE( CReflectionCubeCook::IsSignedPermutation( scaled ) || CReflectionCubeCook::IsSignedPermutation( shear ) || CReflectionCubeCook::IsSignedPermutation( diagonal ) );
-        ASSERT_FALSE( CReflectionCubeCook::Reorient( source, 4, diagonal, result ) );
+        ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::IsSignedPermutation( scaled ) || OGRECOMMON::CReflectionCubeCook::IsSignedPermutation( shear ) || OGRECOMMON::CReflectionCubeCook::IsSignedPermutation( diagonal ) );
+        ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::Reorient( source, 4, diagonal, result ) );
         const Float32 twice[ 9 ] = { 1, 0, 0,  1, 0, 0,  0, 1, 0 };
-        ASSERT_FALSE( CReflectionCubeCook::IsSignedPermutation( twice ) );
+        ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::IsSignedPermutation( twice ) );
     }
     catch ( ... )
     {
@@ -446,11 +451,11 @@ PerformCookBakedLightingTests( void )
         MakeWorkFolder( "bake_cube" );
         ASSERT_TRUE( WriteTestStrip( "/work/bake_cube/strip.exr", true ) );
         Float32 unity[ 9 ];
-        ASSERT_TRUE( CBakedLightingCook::GetAxesBasis( "unity", unity ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::GetAxesBasis( "unity", unity ) );
         CORE::CDynamicBuffer bytes;
         UInt32 size = 0, mips = 0, limited = 0;
         CORE::CString problem;
-        ASSERT_TRUE( CReflectionCubeCook::Cook( "/work/bake_cube/strip.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, bytes, size, mips, limited, problem ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::Cook( "/work/bake_cube/strip.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, CCookProfile(), bytes, size, mips, limited, problem ) );
         ASSERT_TRUE( 4 == size && 3 == mips && 0 == limited );
         IMAGE::CDdsFile dds;
         ASSERT_TRUE( LoadDdsBytes( bytes, dds ) );
@@ -470,22 +475,45 @@ PerformCookBakedLightingTests( void )
         // a vertical strip gives the same cube
         ASSERT_TRUE( WriteTestStrip( "/work/bake_cube/vertical.exr", false ) );
         CORE::CDynamicBuffer verticalBytes;
-        ASSERT_TRUE( CReflectionCubeCook::Cook( "/work/bake_cube/vertical.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, verticalBytes, size, mips, limited, problem ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::Cook( "/work/bake_cube/vertical.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, CCookProfile(), verticalBytes, size, mips, limited, problem ) );
         ASSERT_TRUE( verticalBytes.GetDataSize() == bytes.GetDataSize() && 0 == memcmp( verticalBytes.GetConstBufferPtr(), bytes.GetConstBufferPtr(), bytes.GetDataSize() ) );
+
+        // the mobile presets take light in half the size; the numbers up to 64 are exact in red
+        CORE::CDynamicBuffer packedBytes;
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::Cook( "/work/bake_cube/strip.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, CCookProfile( "mobile" ), packedBytes, size, mips, limited, problem ) );
+        IMAGE::CDdsFile packed;
+        ASSERT_TRUE( LoadDdsBytes( packedBytes, packed ) );
+        ASSERT_TRUE( packed.IsCube() && IMAGE::CDdsFile::FORMAT_R11G11B10F == packed.GetFormat() && 4 == packed.GetWidth() && 3 == packed.GetMipCount() );
+        if ( IMAGE::CDdsFile::FORMAT_R11G11B10F == packed.GetFormat() )
+        {
+            Float32 light[ 3 ];
+            MATH::UnpackR11G11B10Float< Float32 >( reinterpret_cast< const UInt32* >( packed.GetLevelData( 0, 0 ) )[ 1 * 4 + 0 ], light );
+            ASSERT_TRUE( (Float32) ( 0 * 16 + 1 * 4 + 3 ) == light[ 0 ] );
+            MATH::UnpackR11G11B10Float< Float32 >( reinterpret_cast< const UInt32* >( packed.GetLevelData( 3, 0 ) )[ 5 ], light );
+            ASSERT_TRUE( 0.5f == light[ 1 ] );
+        }
+        // values below 0 and alpha stay in half floats
+        GUCEF::vector< Float32 > texels( 8, 1.0f );
+        ASSERT_TRUE( CTextureCooker::CanPackLight( CCookProfile( "web" ), texels ) && !CTextureCooker::CanPackLight( CCookProfile( "desktop" ), texels ) );
+        texels[ 7 ] = 0.5f;
+        ASSERT_FALSE( CTextureCooker::CanPackLight( CCookProfile( "web" ), texels ) );
+        texels[ 7 ] = 1.0f;
+        texels[ 4 ] = -0.25f;
+        ASSERT_FALSE( CTextureCooker::CanPackLight( CCookProfile( "web" ), texels ) );
 
         // a lat-long picture (2:1) is refused by name: it would be resampled
         const Float32 rgb[ 8 * 4 * 3 ] = { 0 };
         ASSERT_TRUE( WriteTestExr( "/work/bake_cube/latlong.exr", 8, 4, rgb ) );
         CORE::CDynamicBuffer refused;
-        ASSERT_FALSE( CReflectionCubeCook::Cook( "/work/bake_cube/latlong.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, refused, size, mips, limited, problem ) );
+        ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::Cook( "/work/bake_cube/latlong.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, CCookProfile(), refused, size, mips, limited, problem ) );
         ASSERT_TRUE( problem.HasSubstr( "no strip of six faces" ) >= 0 );
         const Float32 diagonal[ 9 ] = { 0.70710678f, 0.70710678f, 0,  -0.70710678f, 0.70710678f, 0,  0, 0, 1 };
-        ASSERT_FALSE( CReflectionCubeCook::Cook( "/work/bake_cube/strip.exr", diagonal, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, refused, size, mips, limited, problem ) );
+        ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::Cook( "/work/bake_cube/strip.exr", diagonal, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, CCookProfile(), refused, size, mips, limited, problem ) );
         ASSERT_TRUE( problem.HasSubstr( "signed permutation" ) >= 0 );
-        ASSERT_FALSE( CReflectionCubeCook::Cook( "/work/bake_cube/missing.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, refused, size, mips, limited, problem ) );
+        ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::Cook( "/work/bake_cube/missing.exr", unity, IMAGE::CCubemapPrefilter::CONVENTION_UNITY, CCookProfile(), refused, size, mips, limited, problem ) );
         IMAGE::CCubemapPrefilter::TConvention convention;
-        ASSERT_TRUE( CReflectionCubeCook::GetConvention( "Unity", convention ) && IMAGE::CCubemapPrefilter::CONVENTION_UNITY == convention );
-        ASSERT_FALSE( CReflectionCubeCook::GetConvention( "godot", convention ) );
+        ASSERT_TRUE( OGRECOMMON::CReflectionCubeCook::GetConvention( "Unity", convention ) && IMAGE::CCubemapPrefilter::CONVENTION_UNITY == convention );
+        ASSERT_FALSE( OGRECOMMON::CReflectionCubeCook::GetConvention( "godot", convention ) );
     }
     catch ( ... )
     {
@@ -500,9 +528,9 @@ PerformCookBakedLightingTests( void )
         AddTetrahedraField( baked, "unity" );
         TData::CProbeField out;
         CORE::CString problem;
-        ASSERT_TRUE( CBakedLightingCook::MapProbeField( baked.probeFields[ 0 ], "unity", out, problem ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::MapProbeField( baked.probeFields[ 0 ], "unity", out, problem ) );
         Float32 unity[ 9 ];
-        ASSERT_TRUE( CBakedLightingCook::GetAxesBasis( "unity", unity ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::GetAxesBasis( "unity", unity ) );
         ASSERT_TRUE( TData::BLOCKKIND_TETRAHEDRA == out.kind && TData::SHENCODING_IRRADIANCE_POLYNOMIAL == out.shEncoding && SameBasis( unity, out.basis ) );
         ASSERT_TRUE( 12 == out.positions.size() && 108 == out.sh.size() && 8 == out.cells.size() );
 
@@ -512,7 +540,7 @@ PerformCookBakedLightingTests( void )
         for ( UInt32 i=0; i<27; ++i )
             samples.sh.push_back( 1.0f );
         samples.sampleRadii.push_back( 5.0f );
-        ASSERT_TRUE( CBakedLightingCook::MapProbeField( samples, "unreal", out, problem ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::MapProbeField( samples, "unreal", out, problem ) );
         ASSERT_TRUE( TData::BLOCKKIND_SAMPLES == out.kind && TData::SHENCODING_UNREAL == out.shEncoding && 1 == out.radii.size() );
 
         CAssetLightProbeField grid;
@@ -524,17 +552,17 @@ PerformCookBakedLightingTests( void )
             grid.positions.push_back( (Float32) i );
         for ( UInt32 i=0; i<54; ++i )
             grid.sh.push_back( 0.5f );
-        ASSERT_TRUE( CBakedLightingCook::MapProbeField( grid, "scene", out, problem ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::MapProbeField( grid, "scene", out, problem ) );
         ASSERT_TRUE( TData::BLOCKKIND_GRID == out.kind && TData::SHENCODING_RADIANCE == out.shEncoding && 2 == out.gridDims[ 0 ] && 1.0f == out.boundsMax[ 0 ] );
 
         CAssetLightProbeField bricks;
         bricks.kind = CAssetLightProbeField::KIND_BRICKS;
         bricks.bricksFile = "baked/level.vlm";
-        ASSERT_FALSE( CBakedLightingCook::MapProbeField( bricks, "unreal", out, problem ) );
+        ASSERT_FALSE( OGRECOMMON::CBakedLightingCook::MapProbeField( bricks, "unreal", out, problem ) );
         ASSERT_TRUE( problem.HasSubstr( "no reader" ) >= 0 );
-        ASSERT_FALSE( CBakedLightingCook::MapProbeField( samples, "godot", out, problem ) );
+        ASSERT_FALSE( OGRECOMMON::CBakedLightingCook::MapProbeField( samples, "godot", out, problem ) );
         samples.sh.pop_back();
-        ASSERT_FALSE( CBakedLightingCook::MapProbeField( samples, "unreal", out, problem ) );
+        ASSERT_FALSE( OGRECOMMON::CBakedLightingCook::MapProbeField( samples, "unreal", out, problem ) );
     }
     catch ( ... )
     {
@@ -636,11 +664,11 @@ PerformCookBakedLightingTests( void )
         ASSERT_TRUE( TDefinition::Load( bakeFile, definition, problem ) );
         ASSERT_TRUE( CORE::CString( "unity" ) == definition.source && CORE::CString( "unity" ) == definition.sourceAxes && 0.75f == definition.reflectionIntensity );
         Float32 unity[ 9 ];
-        ASSERT_TRUE( CBakedLightingCook::GetAxesBasis( "unity", unity ) && SameBasis( unity, definition.sourceBasis ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::GetAxesBasis( "unity", unity ) && SameBasis( unity, definition.sourceBasis ) );
 
         // the pages: the lightmap and the direction map, the shadow mask, and not the page whose file is missing
         ASSERT_TRUE( 2 == definition.pages.size() );
-        ASSERT_TRUE( TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL == definition.pages[ 0 ].encoding && CORE::CString( "pack/Lightmap-0_comp_light.dds" ) == definition.pages[ 0 ].texture );
+        ASSERT_TRUE( TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL == definition.pages[ 0 ].encoding && CORE::CString( "pack/Lightmap-0_comp_light_exr.dds" ) == definition.pages[ 0 ].texture );
         ASSERT_TRUE( 4 == definition.pages[ 0 ].width && 2 == definition.pages[ 0 ].height && CORE::CString( "pack/Lightmap-0_comp_dir.png" ) == definition.pages[ 0 ].direction );
         ASSERT_TRUE( TDefinition::LIGHTMAPENCODING_SHADOWMASK == definition.pages[ 1 ].encoding && 2 == definition.pages[ 1 ].width && 2 == definition.pages[ 1 ].height );
         IMAGE::CDdsFile pageDds;
@@ -835,7 +863,7 @@ PerformCookBakedLightingTests( void )
         TData data;
         ASSERT_TRUE( data.LoadFile( profileDir + "/" + definition.probesFile, problem ) );
         Float32 unity[ 9 ];
-        ASSERT_TRUE( CBakedLightingCook::GetAxesBasis( "unity", unity ) );
+        ASSERT_TRUE( OGRECOMMON::CBakedLightingCook::GetAxesBasis( "unity", unity ) );
         ASSERT_TRUE( TData::BLOCKKIND_TETRAHEDRA == data.fields[ 0 ].kind && TData::SHENCODING_IRRADIANCE_POLYNOMIAL == data.fields[ 0 ].shEncoding && SameBasis( unity, data.fields[ 0 ].basis ) );
         ASSERT_TRUE( 1 == definition.reflectionProbes.size() && CORE::CString( "Probe" ) == definition.reflectionProbes[ 0 ].node && TDefinition::REFLECTIONSHAPE_SPHERE == definition.reflectionProbes[ 0 ].shape );
         IMAGE::CDdsFile cubeDds;

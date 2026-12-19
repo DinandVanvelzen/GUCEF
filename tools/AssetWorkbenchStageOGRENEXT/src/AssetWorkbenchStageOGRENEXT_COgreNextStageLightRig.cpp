@@ -188,7 +188,8 @@ COgreNextStageLightRig::SetRig( const CStageLightRig& rig )
         }
         for ( UInt32 i=0; i<count; ++i )
             PlaceLight( i );
-        const Ogre::ColourValue ambient( m_rig.ambient[ 0 ], m_rig.ambient[ 1 ], m_rig.ambient[ 2 ], 1.0f );
+        // the PBS divides an ambient light of one colour by pi too: a white surface shows the ambient light of the rig
+        const Ogre::ColourValue ambient( m_rig.ambient[ 0 ] * PhysicallyBasedPowerScale, m_rig.ambient[ 1 ] * PhysicallyBasedPowerScale, m_rig.ambient[ 2 ] * PhysicallyBasedPowerScale, 1.0f );
         m_sceneManager->setAmbientLight( ambient, ambient, Ogre::Vector3::UNIT_Y );
     }
     catch ( const Ogre::Exception& e )

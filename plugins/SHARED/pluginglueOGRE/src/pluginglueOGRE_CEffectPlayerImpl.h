@@ -25,15 +25,17 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include "OgreVector.h"
-#include "OgreQuaternion.h"
-#include "OgreMaterial.h"
 #include "OgreColourValue.h"
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #include "pluginglueOGRE_CEffectPlayer.h"
 #define GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLINE_H
+#include "pluginglueOGRE_CEffectLine.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLINE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTOBJECTPOOL_H
 #include "pluginglueOGRE_CEffectObjectPool.h"
@@ -46,11 +48,9 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace Ogre { class Entity; class SubEntity; class BillboardSet; class Billboard; }
-
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -66,11 +66,14 @@ namespace OGRE {
  *    pluginglueOGRE_CEffectObjectPool.cpp    CEffectSceneContext, CEffectPooledObject, CEffectObjectPools
  *    pluginglueOGRE_CEffectLayer<Kind>.cpp   one layer kind each: Create<Kind>Layer(); the Tint file also holds
  *                                            CEffectTintManager, the Icon file CEffectIconManager
+ *    pluginglueOGRE_CEffectLine.h            CEffectLine, TEffectParticleStepping, TEffectGasVolume: what differs between
+ *                                            Ogre 1.x and OgreNext. The files above are compiled by the support library of
+ *                                            each line; the line specific sources are in the module of the line
  *
  *  The core computes for every playing layer, every step, where it is (SEffectLayerFrame: attach transform, ground
  *  height, beam points, timing, fade) and calls the layer's Update(); a layer only places and animates its own pooled
  *  objects. Layers are deterministic functions of their age and seed: noise is sampled at age * rate, never
- *  accumulated, and particle systems step through COgreParticleStepping with a per-layer SState.
+ *  accumulated, and particle systems step through TEffectParticleStepping with a per-layer SState.
  */
 
 class CEffectTintManager;
@@ -196,6 +199,7 @@ CIEffectLayerInstance* CreateGasLayer( const SFX::SEffectLayer& layer );
  *  The name of a material the layers can use: 'name' when that material exists, otherwise the fallback material
  *  "gucef/effects/decal_fallback" (unlit, alpha blended, no depth write, depth bias, vertex colour only), which is made
  *  on first use. Defined in pluginglueOGRE_CEffectLayerGroundDecal.cpp, used by the decal, icon, beam and trail layers.
+ *  In OgreNext a material is an Hlms datablock or a low level material, and the fallback is an HlmsUnlit datablock.
  */
 CORE::CString ResolveEffectMaterial( const CORE::CString& name );
 
@@ -331,7 +335,7 @@ class CEffectIconManager
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

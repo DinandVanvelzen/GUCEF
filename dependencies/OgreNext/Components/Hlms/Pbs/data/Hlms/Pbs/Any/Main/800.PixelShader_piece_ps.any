@@ -289,6 +289,9 @@
 	@foreach( detail_maps_diffuse, n )
 		@insertpiece( blend_mode_idx@n ) @add( t, 1 ) @end
 
+	/// DV edit: a hook for what multiplies the colour of the textures, before the alpha test and the metalness
+	@insertpiece( custom_ps_posSampleDiffuse )
+
 	/// Apply the material's diffuse over the textures
 	pixelData.diffuse.xyz *= midf3_c( material.kD.xyz );
 	@property( transparent_mode || hlms_screen_space_refractions )

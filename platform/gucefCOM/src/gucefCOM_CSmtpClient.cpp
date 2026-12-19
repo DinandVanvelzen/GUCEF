@@ -314,7 +314,8 @@ CSmtpClient::PrepareData( const void* data, UInt32 size, CORE::CDynamicBuffer& s
     UInt32 i = 0;
     while ( i < size )
     {
-        if ( used + 4 > sizeof( chunk ) )
+        // room for what one character becomes (2 bytes) and for what ends the message (5 bytes)
+        if ( used + 8 > sizeof( chunk ) )
         {
             stuffed.Append( chunk, used, true );
             used = 0;

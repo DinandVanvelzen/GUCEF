@@ -88,6 +88,21 @@ class GUCEF_IMAGE_EXPORT_CPP CImageCompressor
                            CORE::CDynamicBuffer& blocks     ,
                            CIUpscaleProgress* progress      ) = 0;
 
+    /**
+     *  Decodes the blocks of one level, for formats that CBlockCompression does not decode. The default decodes nothing.
+     *  May be called from several threads at once.
+     *
+     *  @param level receives a new picture of width x height pixels, PSF_RGBA with 8 bit channels
+     *  @return false when the compressor does not decode the format, for a size of 0 and for too few or damaged blocks
+     */
+    virtual bool Decompress( const CORE::CString& format  ,
+                             TColourSpace colourSpace     ,
+                             const void* blocks           ,
+                             UInt64 blocksSize            ,
+                             UInt32 width                 ,
+                             UInt32 height                ,
+                             TPixelMapPtr& level          );
+
     private:
 
     CImageCompressor( const CImageCompressor& src );

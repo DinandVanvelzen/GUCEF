@@ -66,7 +66,8 @@ class CDataTableResolvedQuery;
  *  Values in paths are escaped: every byte outside [A-Z0-9._-] becomes %XX (upper case hex), lower case letters
  *  included, so names cannot collide on case insensitive file systems. A leading or trailing '.' is escaped, and the
  *  first character of a value equal to a Windows device name (CON, PRN, AUX, NUL, COM1..COM9, LPT1..LPT9, ignoring
- *  case), alone or followed by '.', is escaped: "AUX" becomes "%41UX".
+ *  case), alone or followed by '.', is escaped: "AUX" becomes "%41UX". So is that of "_TABLES", which a case insensitive
+ *  file system would take for the directory of the table definitions ("_tables").
  *
  *  Serialized as "fields" (an array of { "name", "source", "transform" }) and "pathTemplate".
  *  Immutable once shared; copies are independent.

@@ -80,7 +80,7 @@ namespace OGRE {
 namespace {
 
 typedef CBakedLightingSubRenderState TState;
-typedef CBakedLightingDefinition TDefinition;
+typedef MATERIAL::CBakedLightingDefinition TDefinition;
 
 void
 SetSlot( Ogre::Renderable* renderable, UInt32 slot, Float32 x, Float32 y, Float32 z, Float32 w )
@@ -219,8 +219,8 @@ CBakedLightingBuilder::FindLight( const CORE::CString& node ) const
 
 bool
 CBakedLightingBuilder::Apply( Ogre::SceneManager* sceneManager                ,
-                              const CBakedLightingDefinition& definition      ,
-                              const CBakedLightingData* data                  ,
+                              const MATERIAL::CBakedLightingDefinition& definition      ,
+                              const MATERIAL::CBakedLightingData* data                  ,
                               const CORE::CString& resourceGroup              ,
                               CORE::CString& problem                          )
 {GUCEF_TRACE;
@@ -237,9 +237,9 @@ CBakedLightingBuilder::Apply( Ogre::SceneManager* sceneManager                ,
     m_sceneManager = sceneManager;
     m_definition = definition;
     m_group = resourceGroup;
-    m_sampler = CLightProbeSampler();
+    m_sampler = MATERIAL::CLightProbeSampler();
     m_selector.Clear();
-    m_selector.SetOrder( definition.source == "unreal" ? CReflectionProbeSelector::ORDER_UNREAL : CReflectionProbeSelector::ORDER_UNITY );
+    m_selector.SetOrder( definition.source == "unreal" ? MATERIAL::CReflectionProbeSelector::ORDER_UNREAL : MATERIAL::CReflectionProbeSelector::ORDER_UNITY );
     m_probeCubes.clear();
     m_probeDefinitions.clear();
     m_probeCaptures.clear();
@@ -274,7 +274,7 @@ CBakedLightingBuilder::Apply( Ogre::SceneManager* sceneManager                ,
         const Ogre::Vector3 scale = node->_getDerivedScale();
         Ogre::Matrix3 rotation;
         orientation.ToRotationMatrix( rotation );
-        CReflectionProbeSelector::CProbe selectorProbe;
+        MATERIAL::CReflectionProbeSelector::CProbe selectorProbe;
         const Ogre::Vector3 centre = position + orientation * ( scale * Ogre::Vector3( probe.offset[ 0 ], probe.offset[ 1 ], probe.offset[ 2 ] ) );
         const Ogre::Vector3 halfExtents = 0.5f * scale * Ogre::Vector3( probe.box[ 0 ], probe.box[ 1 ], probe.box[ 2 ] );
         selectorProbe.isBox = TDefinition::REFLECTIONSHAPE_BOX == probe.shape;
@@ -402,13 +402,13 @@ CBakedLightingBuilder::ApplyToEntity( Ogre::Entity* entity, Int32 binding )
 /*-------------------------------------------------------------------------*/
 
 void
-CBakedLightingBuilder::ApplyToBatch( Int32 binding, const CBakedLightingData* data )
+CBakedLightingBuilder::ApplyToBatch( Int32 binding, const MATERIAL::CBakedLightingData* data )
 {GUCEF_TRACE;
 
     const TDefinition::CBinding& entry = m_definition.bindings[ (size_t) binding ];
     const Int32 batchIndex = m_batches->FindBuiltBatch( entry.batch );
     Ogre::SceneNode* parent = GUCEF_NULL;
-    const CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
+    const SFX::CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
     if ( batchIndex < 0 || !m_batches->GetBuiltBatch( (UInt32) batchIndex, parent, batch ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CBakedLightingBuilder: The instance batch " << entry.batch << " of a binding is not built" );
@@ -416,7 +416,7 @@ CBakedLightingBuilder::ApplyToBatch( Int32 binding, const CBakedLightingData* da
     }
 
     // the biases of the instances, in the order of the batch
-    const CBakedLightingData::TFloatVector* biases = GUCEF_NULL;
+    const MATERIAL::CBakedLightingData::TFloatVector* biases = GUCEF_NULL;
     if ( 0 != entry.instanceBiasesLength )
     {
         const Int32 block = GUCEF_NULL != data ? data->FindInstanceBiasesAt( entry.instanceBiasesOffset ) : -1;

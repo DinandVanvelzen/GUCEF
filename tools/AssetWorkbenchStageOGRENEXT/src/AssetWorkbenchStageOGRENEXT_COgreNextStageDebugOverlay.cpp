@@ -56,7 +56,6 @@ COgreNextStageDebugOverlay::COgreNextStageDebugOverlay( CIWorkbenchStage& stage 
     , m_stage( stage )
     , m_renderer()
     , m_kind( STAGEVISIBILITY_OVERLAY )
-    , m_hasKind( false )
 {GUCEF_TRACE;
 
 }
@@ -76,6 +75,8 @@ COgreNextStageDebugOverlay::Initialize( Ogre::SceneManager* sceneManager, Ogre::
 {GUCEF_TRACE;
 
     PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
+    // the surface of the stage encodes what the shaders write
+    m_renderer.SetLinearLight( true );
     return m_renderer.Initialize( sceneManager, parentNode );
 }
 
@@ -172,7 +173,6 @@ COgreNextStageDebugOverlay::SetVisibilityKind( EStageVisibilityKind kind )
 {GUCEF_TRACE;
 
     m_kind = kind;
-    m_hasKind = true;
     ApplyVisibilityKind();
 }
 
@@ -191,7 +191,7 @@ void
 COgreNextStageDebugOverlay::ApplyVisibilityKind( void )
 {GUCEF_TRACE;
 
-    if ( !m_hasKind || !m_renderer.IsInitialized() )
+    if ( !m_renderer.IsInitialized() )
         return;
     for ( UInt32 layer=0; layer<(UInt32) GEOMETRY::CDebugDrawList::LayerCount; ++layer )
     {

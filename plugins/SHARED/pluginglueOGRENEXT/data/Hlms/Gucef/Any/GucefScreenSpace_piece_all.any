@@ -1,0 +1,166 @@
+//	What the materials read of the picture of the scene (COgreNextScreenSpace of pluginglueOGRENEXT): the depth of the opaque scene in metres, its
+//	ambient occlusion, its colour, and the picture of the last frame for the reflections. The textures have the size of the picture with
+//	the first row at the top.
+//
+//		gucef_screen			the passes that have any of them
+//		gucef_screen_depth		the depth
+//		gucef_screen_ao			the ambient occlusion: it lowers the light from around, as an occlusion map does
+//		gucef_screen_history	the last picture: reflections by a march against the depth
+//		gucef_screen_colour		the colour of the opaque scene, for the graphs that read it
+//
+//	GucefOcclusion_piece_ps.any inserts GucefScreen_reflection and GucefScreen_occlusion.
+@property( gucef_screen )
+	@piece( GucefScreen_passBuffer )
+		float4 gucefScreen;				// the inverse of the size, the intensity of the occlusion, that of the reflections
+		float4 gucefScreenProj;			// P00, P11, P02, P12 of the projection
+		float4 gucefScreenMarch;		// the longest way and the thickness in metres, the steps
+		float4 gucefScreenPrevious0;	// the rows of the matrix from the view of this frame to the clip space of the last one
+		float4 gucefScreenPrevious1;
+		float4 gucefScreenPrevious2;
+	@end
+@end
+
+@property( gucef_screen && !hlms_shadowcaster )
+	@piece( GucefScreen_ps_uniformDeclaration )
+	@property( gucef_screen_depth )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefScreenDepth) ) uniform texture2D gucefScreenDepth;
+			vulkan( layout( ogre_s@value(gucefScreenDepth) ) uniform sampler gucefScreenDepthSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefScreenDepth				: register(t@value(gucefScreenDepth));
+			SamplerState gucefScreenDepthSampler	: register(s@value(gucefScreenDepth));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefScreenDepth	[[texture(@value(gucefScreenDepth))]]
+			, sampler gucefScreenDepthSampler	[[sampler(@value(gucefScreenDepth))]]
+		@end
+	@end
+	@property( gucef_screen_ao )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefScreenOcclusion) ) uniform texture2D gucefScreenOcclusion;
+			vulkan( layout( ogre_s@value(gucefScreenOcclusion) ) uniform sampler gucefScreenOcclusionSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefScreenOcclusion				: register(t@value(gucefScreenOcclusion));
+			SamplerState gucefScreenOcclusionSampler	: register(s@value(gucefScreenOcclusion));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefScreenOcclusion	[[texture(@value(gucefScreenOcclusion))]]
+			, sampler gucefScreenOcclusionSampler	[[sampler(@value(gucefScreenOcclusion))]]
+		@end
+	@end
+	@property( gucef_screen_history )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefScreenHistory) ) uniform texture2D gucefScreenHistory;
+			vulkan( layout( ogre_s@value(gucefScreenHistory) ) uniform sampler gucefScreenHistorySampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefScreenHistory				: register(t@value(gucefScreenHistory));
+			SamplerState gucefScreenHistorySampler	: register(s@value(gucefScreenHistory));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefScreenHistory	[[texture(@value(gucefScreenHistory))]]
+			, sampler gucefScreenHistorySampler	[[sampler(@value(gucefScreenHistory))]]
+		@end
+	@end
+	@property( gucef_screen_colour )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefScreenColour) ) uniform texture2D gucefScreenColour;
+			vulkan( layout( ogre_s@value(gucefScreenColour) ) uniform sampler gucefScreenColourSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefScreenColour				: register(t@value(gucefScreenColour));
+			SamplerState gucefScreenColourSampler	: register(s@value(gucefScreenColour));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefScreenColour	[[texture(@value(gucefScreenColour))]]
+			, sampler gucefScreenColourSampler	[[sampler(@value(gucefScreenColour))]]
+		@end
+	@end
+	@end
+@end
+
+// ---- for the text of the graphs: what stands before and behind the place in the picture, whose y goes down. Without the texture there is nothing behind the surface
+@property( gucef_graph_ps )
+	@property( gucef_screen_depth && !hlms_shadowcaster )
+		@piece( GucefScene_depthBegin )OGRE_SampleLevel( gucefScreenDepth, gucefScreenDepthSampler, @end
+		@piece( GucefScene_depthEnd ), 0.0 ).x@end
+	@else
+		@piece( GucefScene_depthBegin )( 1.0e6 + dot( float2( 0.0, 0.0 ), @end
+		@piece( GucefScene_depthEnd ) ) )@end
+	@end
+	@property( gucef_screen_colour && !hlms_shadowcaster )
+		@piece( GucefScene_colourBegin )OGRE_SampleLevel( gucefScreenColour, gucefScreenColourSampler, @end
+		@piece( GucefScene_colourEnd ), 0.0 )@end
+	@else
+		@piece( GucefScene_colourBegin )( float4( 0.0, 0.0, 0.0, 1.0 ) * ( 1.0 + dot( float2( 0.0, 0.0 ), @end
+		@piece( GucefScene_colourEnd ) ) ) )@end
+	@end
+@end
+
+@property( gucef_screen_ao && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass )
+	@piece( GucefScreen_occlusion )midf_c( 1.0 - passBuf.gucefScreen.z * ( 1.0 - OGRE_SampleLevel( gucefScreenOcclusion, gucefScreenOcclusionSampler, gl_FragCoord.xy * passBuf.gucefScreen.xy, 0.0 ).x ) )@end
+@end
+
+@property( gucef_screen_history && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && needs_env_brdf )
+	@piece( GucefScreen_reflection )
+		{
+			// a rough surface sees more than one ray: its reflection fades to that of the environment
+			float gucefScreenShare = passBuf.gucefScreen.w * saturate( ( 0.6 - float( pixelData.perceptualRoughness ) ) * 2.5 );
+			if( gucefScreenShare > 0.0 )
+			{
+				float3 gucefMarchFrom = float3( inPs.pos );
+				float3 gucefMarchRay = normalize( float3( pixelData.reflDir ) );
+				// as far as the near plane allows
+				float gucefMarchLength = passBuf.gucefScreenMarch.x;
+				if( gucefMarchRay.z > 0.0 )
+					gucefMarchLength = min( gucefMarchLength, ( -0.001 - gucefMarchFrom.z ) / gucefMarchRay.z );
+				int gucefMarchSteps = int( passBuf.gucefScreenMarch.z + 0.5 );
+				float gucefMarchBefore = 0.0;
+				float gucefMarchHit = -1.0;
+				for( int i = 1; i <= gucefMarchSteps; ++i )
+				{
+					float t = float( i ) / float( gucefMarchSteps );
+					float3 q = gucefMarchFrom + gucefMarchRay * ( gucefMarchLength * t );
+					float2 uv = float2( passBuf.gucefScreenProj.x * q.x, -passBuf.gucefScreenProj.y * q.y ) / -q.z + float2( -passBuf.gucefScreenProj.z, passBuf.gucefScreenProj.w );
+					uv = uv * 0.5 + 0.5;
+					if( gucefMarchLength <= 0.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 )
+						break;
+					float behind = -q.z - OGRE_SampleLevel( gucefScreenDepth, gucefScreenDepthSampler, uv, 0.0 ).x;
+					if( behind > 0.0 && behind < passBuf.gucefScreenMarch.y )
+					{
+						float lo = gucefMarchBefore;
+						float hi = t;
+						for( int b = 0; b < 8; ++b )
+						{
+							float mid = 0.5 * ( lo + hi );
+							float3 m = gucefMarchFrom + gucefMarchRay * ( gucefMarchLength * mid );
+							float2 at = float2( passBuf.gucefScreenProj.x * m.x, -passBuf.gucefScreenProj.y * m.y ) / -m.z + float2( -passBuf.gucefScreenProj.z, passBuf.gucefScreenProj.w );
+							if( -m.z - OGRE_SampleLevel( gucefScreenDepth, gucefScreenDepthSampler, at * 0.5 + 0.5, 0.0 ).x > 0.0 )
+								hi = mid;
+							else
+								lo = mid;
+						}
+						gucefMarchHit = hi;
+						break;
+					}
+					gucefMarchBefore = t;
+				}
+				if( gucefMarchHit >= 0.0 )
+				{
+					float4 hit = float4( gucefMarchFrom + gucefMarchRay * ( gucefMarchLength * gucefMarchHit ), 1.0 );
+					float3 clip = float3( dot( passBuf.gucefScreenPrevious0, hit ), dot( passBuf.gucefScreenPrevious1, hit ), dot( passBuf.gucefScreenPrevious2, hit ) );
+					float2 uv = float2( clip.x, -clip.y ) / max( clip.z, 1.0e-4 ) * 0.5 + 0.5;
+					if( clip.z > 0.0 && uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0 )
+					{
+						// the reflection fades to the border of the picture, beyond which it is not known
+						float2 border = saturate( min( uv, 1.0 - uv ) * 20.0 );
+						float3 seen = OGRE_SampleLevel( gucefScreenHistory, gucefScreenHistorySampler, uv, 0.0 ).xyz;
+						pixelData.envColourS = midf3_c( lerp( float3( pixelData.envColourS ), seen, gucefScreenShare * border.x * border.y ) );
+					}
+				}
+			}
+		}
+	@end
+@end

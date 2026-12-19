@@ -1167,6 +1167,12 @@ PerformProcessTests( void )
             ASSERT_TRUE( CORE::FindProcessesByImagePath( copyPath, CORE::PROCESSIMAGEMATCH_EXACT_PATH, found ) );
             ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
 
+            // through a symbolic link to the directory as well
+            const CORE::CString linkPath = CORE::CombinePath( scratch.GetPath(), "link" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( linkPath, dirCafe2, true ) );
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( linkPath, CORE::PROCESSIMAGEMATCH_UNDER_DIRECTORY, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
+
             ASSERT_TRUE( process.Terminate( false ) );
         }
         catch( ... )

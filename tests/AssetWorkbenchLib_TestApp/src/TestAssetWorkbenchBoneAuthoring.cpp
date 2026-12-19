@@ -28,9 +28,11 @@
 #include "dvcppstringutils.h"
 #include "AssetConverterLib_CRigEditDocument.h"
 #include "AssetConverterLib_CRigEditWeightSet.h"
+#include "AssetConverterLib_CSceneMath.h"
 #include "AssetWorkbenchLib_CRigEditHistory.h"
 #include "AssetWorkbenchLib_CRigEditOperations.h"
 #include "AssetWorkbenchLib_CRigSurfaceProbe.h"
+#include "AssetWorkbenchLib_CSourceModelReader.h"
 #include "AssetWorkbenchLib_SChainOptions.h"
 
 #include "TestAssetWorkbenchSupport.h"
@@ -122,6 +124,35 @@ ChainUp( const CORE::CString& attach, Float32 y )
     binds.push_back( CRigEditOperations::MakeBind( TPoint( 0.0, y + 0.6, 0.0 ), TVector( 0.0, 1.0, 0.0 ), TVector( 0.0, 0.0, 1.0 ) ) );
     const Float64 tip[ 3 ] = { 0.0, 3.0, 0.0 };
     return CRigEditOperations::MakeAddChain( attach, names, binds, CRigEditOperations::ChainRole, tip, 2, "even" );
+}
+
+/** Adds a mesh of 'triangles' triangles of their own vertices at the origin to a new node of the scene at the height; all influences are on the joint */
+UInt32
+AddTriangles( ASSETCONVERTER::CAssetScene& scene, const char* name, Int32 parent, Float32 height, UInt32 triangles, Int32 materialIndex, Int32 skin, UInt32 joint )
+{
+    ASSETCONVERTER::CAssetSubMesh subMesh;
+    const Float32 corners[ 9 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+    for ( UInt32 v=0; v<triangles*3; ++v )
+    {
+        subMesh.positions.insert( subMesh.positions.end(), corners + ( v % 3 ) * 3, corners + ( v % 3 ) * 3 + 3 );
+        subMesh.indices.push_back( v );
+        if ( skin >= 0 )
+        {
+            subMesh.joints.push_back( joint );
+            subMesh.weights.push_back( 1.0f );
+        }
+    }
+    subMesh.influencesPerVertex = skin >= 0 ? 1 : 0;
+    subMesh.materialIndex = materialIndex;
+    ASSETCONVERTER::CAssetMesh mesh;
+    mesh.name = name;
+    mesh.subMeshes.push_back( subMesh );
+    scene.meshes.push_back( mesh );
+    const UInt32 node = scene.AddNode( name, parent );
+    scene.nodes[ node ].transform.position.y = height;
+    scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
+    scene.nodes[ node ].skin = skin;
+    return node;
 }
 
 }
@@ -398,6 +429,78 @@ TestHistoryGroups( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestModelAsOneMesh( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "A scene as one mesh: static meshes are merged per material at their places, the skin with the most vertices moves the mesh, what another skin or a joint moves follows the joints of that skin, and only the first level of detail is kept" )
+    try
+    {
+        ASSETCONVERTER::CAssetScene still;
+        AddTriangles( still, "A", -1, 0.0f, 1, 0, -1, 0 );
+        AddTriangles( still, "B", -1, 5.0f, 2, 0, -1, 0 );
+        AddTriangles( still, "C", -1, 7.0f, 1, 1, -1, 0 );
+        CSourceModelReader::MakeOneMesh( still );
+        ASSERT_TRUE( 1 == still.meshes.size() && 2 == still.meshes[ 0 ].subMeshes.size() );
+        ASSERT_TRUE( 9 == still.meshes[ 0 ].subMeshes[ 0 ].GetVertexCount() && 3 == still.meshes[ 0 ].subMeshes[ 1 ].GetVertexCount() );
+        ASSERT_TRUE( Near( still.meshes[ 0 ].subMeshes[ 0 ].positions[ 1 ], 0.0, 1e-5 ) && Near( still.meshes[ 0 ].subMeshes[ 0 ].positions[ 10 ], 5.0, 1e-5 ) );
+        ASSERT_TRUE( 3 == still.meshes[ 0 ].subMeshes[ 0 ].indices[ 3 ] && Near( still.meshes[ 0 ].subMeshes[ 1 ].positions[ 1 ], 7.0, 1e-5 ) );
+        const Int32 stillNode = still.FindNode( "Model" );
+        ASSERT_TRUE( stillNode >= 0 && 0 == still.nodes[ stillNode ].mesh && still.nodes[ stillNode ].skin < 0 );
+
+        // an arm at height 1 on a root; the second skin has the same joints the other way round
+        ASSETCONVERTER::CAssetScene rigged;
+        const UInt32 root = rigged.AddNode( "Root", -1 );
+        const UInt32 arm = rigged.AddNode( "Arm", (Int32) root );
+        rigged.nodes[ arm ].transform.position.y = 1.0f;
+        for ( UInt32 s=0; s<2; ++s )
+        {
+            ASSETCONVERTER::CAssetSkin skin;
+            skin.joints.push_back( 0 == s ? root : arm );
+            skin.joints.push_back( 0 == s ? arm : root );
+            for ( size_t j=0; j<skin.joints.size(); ++j )
+                skin.inverseBindMatrices.push_back( ASSETCONVERTER::CSceneMath::Inverse( ASSETCONVERTER::CSceneMath::GetWorld( rigged, (Int32) skin.joints[ j ] ) ) );
+            rigged.skins.push_back( skin );
+        }
+        AddTriangles( rigged, "Gloves", -1, 0.0f, 1, 1, 1, 0 );
+        AddTriangles( rigged, "Body", -1, 0.0f, 3, 0, 0, 1 );
+        const UInt32 hat = AddTriangles( rigged, "Hat", (Int32) arm, 2.0f, 1, 2, -1, 0 );
+        const UInt32 farHat = AddTriangles( rigged, "HatFar", (Int32) arm, 2.0f, 5, 2, -1, 0 );
+        ASSETCONVERTER::CAssetLodGroup levels;
+        levels.name = "Hat";
+        levels.AddLevel( hat, 0.5f );
+        levels.AddLevel( farHat, 0.1f );
+        rigged.lodGroups.push_back( levels );
+        rigged.nodes[ hat ].lodGroup = 0;
+        CSourceModelReader::MakeOneMesh( rigged );
+        ASSERT_TRUE( 1 == rigged.meshes.size() && 3 == rigged.meshes[ 0 ].subMeshes.size() && rigged.lodGroups.empty() );
+        const Int32 node = rigged.FindNode( "Model" );
+        ASSERT_TRUE( node >= 0 && 0 == rigged.nodes[ node ].skin );
+        const ASSETCONVERTER::CAssetSubMesh& gloves = rigged.meshes[ 0 ].subMeshes[ 0 ];
+        const ASSETCONVERTER::CAssetSubMesh& body = rigged.meshes[ 0 ].subMeshes[ 1 ];
+        const ASSETCONVERTER::CAssetSubMesh& hatPart = rigged.meshes[ 0 ].subMeshes[ 2 ];
+        // the arm is the first joint of the skin of the gloves and the second one of the skin of the mesh
+        ASSERT_TRUE( gloves.IsSkinned() && 3 == gloves.GetVertexCount() && 1 == gloves.joints[ 0 ] && Near( gloves.positions[ 1 ], 0.0, 1e-5 ) );
+        ASSERT_TRUE( 9 == body.GetVertexCount() && 1 == body.joints[ 0 ] );
+        ASSERT_TRUE( hatPart.IsSkinned() && 3 == hatPart.GetVertexCount() && 1 == hatPart.joints[ 0 ] && Near( hatPart.weights[ 0 ], 1.0, 1e-5 ) && Near( hatPart.positions[ 1 ], 3.0, 1e-5 ) );
+        size_t shown = 0;
+        for ( size_t n=0; n<rigged.nodes.size(); ++n )
+            shown += rigged.nodes[ n ].mesh >= 0 ? 1 : 0;
+        ASSERT_TRUE( 1 == shown );
+
+        ASSETCONVERTER::CAssetScene empty;
+        CSourceModelReader::MakeOneMesh( empty );
+        ASSERT_TRUE( empty.meshes.empty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchBoneAuthoringTests( void )
 {GUCEF_TRACE;
@@ -407,6 +510,7 @@ PerformAssetWorkbenchBoneAuthoringTests( void )
     TestSurfaceProbe();
     TestOperations();
     TestHistoryGroups();
+    TestModelAsOneMesh();
 }
 
 /*-------------------------------------------------------------------------*/

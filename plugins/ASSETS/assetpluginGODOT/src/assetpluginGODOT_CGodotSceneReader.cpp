@@ -1237,6 +1237,7 @@ CGodotSceneReader::FinishMeshes( void )
             const Int32 material = subMesh.materialIndex;
             const bool used = material >= 0 && (size_t) material < m_scene.materials.size() &&
                               m_scene.materials[ material ].source.properties.GetAttributeValue( "vertex_color_use_as_albedo" ).AsBool( false );
+            subMesh.coloursAreBaseColour = used;
             if ( !used )
                 subMesh.colours.clear();
         }

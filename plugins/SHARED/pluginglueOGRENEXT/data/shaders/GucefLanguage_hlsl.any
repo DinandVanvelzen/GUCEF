@@ -1,0 +1,28 @@
+// What the shaders that are one source for all languages (the files that end with .any) are written with, for HLSL. GucefLanguage_glsl.any is
+// the same for GLSL and has the description.
+
+#define GUCEF_TEXTURE2D( name, slot ) Texture2D name : register( t##slot ); SamplerState name##Sampler : register( s##slot );
+#define GUCEF_TEXTURE3D( name, slot ) Texture3D name : register( t##slot ); SamplerState name##Sampler : register( s##slot );
+#define GUCEF_TEXTURECUBE( name, slot ) TextureCube name : register( t##slot ); SamplerState name##Sampler : register( s##slot );
+#define GUCEF_SAMPLE2D( name, uv ) name.SampleLevel( name##Sampler, uv, 0.0 )
+#define GUCEF_SAMPLE3D( name, uvw ) name.SampleLevel( name##Sampler, uvw, 0.0 )
+#define GUCEF_SAMPLECUBE( name, direction ) name.SampleLevel( name##Sampler, direction, 0.0 )
+#define GUCEF_UNIFORMS_BEGIN
+#define GUCEF_UNIFORMS_END
+
+#define vec2 float2
+#define vec3 float3
+#define vec4 float4
+#define mat4 float4x4
+#define mix lerp
+#define fract frac
+#define vec2_splat( x ) ( (float2) ( x ) )
+#define vec3_splat( x ) ( (float3) ( x ) )
+#define vec4_splat( x ) ( (float4) ( x ) )
+#define GUCEF_atan2( y, x ) atan2( y, x )
+
+struct SQuadVertexOut
+{
+    float4 clipPosition : SV_POSITION;
+    float2 quadUv       : TEXCOORD0;
+};

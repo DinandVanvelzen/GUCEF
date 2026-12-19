@@ -67,6 +67,17 @@ enum ETextureShape
 };
 typedef enum ETextureShape TTextureShape;
 
+/** How much of a material a cook profile keeps for the hardware it stands for */
+enum EMaterialTier
+{
+    MATERIALTIER_FULL = 0,
+    MATERIALTIER_REDUCED ,
+    MATERIALTIER_BASIC   ,      /**< hardware of the OpenGL ES 2.0 class */
+
+    MATERIALTIER_COUNT
+};
+typedef enum EMaterialTier TMaterialTier;
+
 /**
  *  The kinds of files an asset tool tells apart, from the built-in table of the kind registry (CAssetKindRegistry) and what the
  *  importer and exporter plugins declare. An Image is a source raster picture, a Texture is GPU-ready data (and a picture in its
@@ -498,6 +509,7 @@ typedef enum EClothMapping TClothMapping;
 
 inline const char* const* GetTextureUsageNames( void ) { static const char* const names[] = { "colour", "normal", "mask", "hdr" }; return names; }
 inline const char* const* GetTextureShapeNames( void ) { static const char* const names[] = { "2d", "cube" }; return names; }
+inline const char* const* GetMaterialTierNames( void ) { static const char* const names[] = { "full", "reduced", "basic" }; return names; }
 inline const char* const* GetTextureOperationNames( void ) { static const char* const names[] = { "extractChannel", "swizzle", "invert", "scaleBias", "pack", "greenFlip", "premultiplyAlpha", "unpremultiplyAlpha", "colourSpaceTag", "normalScale" }; return names; }
 inline const char* const* GetAlphaModeNames( void ) { static const char* const names[] = { "OPAQUE", "MASK", "BLEND" }; return names; }
 inline const char* const* GetAnimationPathNames( void ) { static const char* const names[] = { "translation", "rotation", "scale", "weights" }; return names; }
@@ -541,6 +553,7 @@ FindNameInTable( const CORE::CString& name, const char* const* names, Int32 coun
 
 inline CORE::CString ToString( TTextureUsage value ) { return value < TEXTUREUSAGE_COUNT ? GetTextureUsageNames()[ value ] : ""; }
 inline CORE::CString ToString( TTextureShape value ) { return value < TEXTURESHAPE_COUNT ? GetTextureShapeNames()[ value ] : ""; }
+inline CORE::CString ToString( TMaterialTier value ) { return value < MATERIALTIER_COUNT ? GetMaterialTierNames()[ value ] : ""; }
 inline CORE::CString ToString( TTextureOperationType value ) { return value < TEXTUREOPERATION_COUNT ? GetTextureOperationNames()[ value ] : ""; }
 inline CORE::CString ToString( TAlphaMode value ) { return value < ALPHAMODE_COUNT ? GetAlphaModeNames()[ value ] : ""; }
 inline CORE::CString ToString( TAnimationPath value ) { return value < ANIMATIONPATH_COUNT ? GetAnimationPathNames()[ value ] : ""; }
@@ -573,6 +586,7 @@ inline CORE::CString ToString( TParticleTrigger value ) { return value < PARTICL
 
 inline bool FromString( const CORE::CString& name, TTextureUsage& value ) { Int32 i = FindNameInTable( name, GetTextureUsageNames(), TEXTUREUSAGE_COUNT ); if ( i < 0 ) return false; value = (TTextureUsage) i; return true; }
 inline bool FromString( const CORE::CString& name, TTextureShape& value ) { Int32 i = FindNameInTable( name, GetTextureShapeNames(), TEXTURESHAPE_COUNT ); if ( i < 0 ) return false; value = (TTextureShape) i; return true; }
+inline bool FromString( const CORE::CString& name, TMaterialTier& value ) { Int32 i = FindNameInTable( name, GetMaterialTierNames(), MATERIALTIER_COUNT ); if ( i < 0 ) return false; value = (TMaterialTier) i; return true; }
 inline bool FromString( const CORE::CString& name, TTextureOperationType& value ) { Int32 i = FindNameInTable( name, GetTextureOperationNames(), TEXTUREOPERATION_COUNT ); if ( i < 0 ) return false; value = (TTextureOperationType) i; return true; }
 inline bool FromString( const CORE::CString& name, TAlphaMode& value ) { Int32 i = FindNameInTable( name, GetAlphaModeNames(), ALPHAMODE_COUNT ); if ( i < 0 ) return false; value = (TAlphaMode) i; return true; }
 inline bool FromString( const CORE::CString& name, TAnimationPath& value ) { Int32 i = FindNameInTable( name, GetAnimationPathNames(), ANIMATIONPATH_COUNT ); if ( i < 0 ) return false; value = (TAnimationPath) i; return true; }

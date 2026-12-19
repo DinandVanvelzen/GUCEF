@@ -238,7 +238,7 @@ done
 if [ -n "$missing" ]; then
     echo "build_image: no build files for:$missing" >&2
     echo "build_image: expected below $TARGETS_HOME/projects/CMake/targets/; they are generated from the ModuleInfo.xml" >&2
-    echo "build_image: of the program by ProjectGenerator (GUCEF CLAUDE.md, 'Project Files Are Generated')" >&2
+    echo "build_image: of the program by ProjectGenerator (GUCEF docs/agentguides/project-generation.md)" >&2
     exit 1
 fi
 BOOTSTRAP_FILE="$(gs_env_path "$BOOTSTRAP_INI")"

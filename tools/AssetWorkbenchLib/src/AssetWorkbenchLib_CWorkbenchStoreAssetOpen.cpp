@@ -213,7 +213,7 @@ CWorkbenchStoreAssetOpen::SRequest::NeedsConversion( void ) const
         return false;
     const EAssetKind kind = CAssetTypeResolver::GetKind( files.mainVfsPath );
     return ASSETKIND_MODEL == kind || ASSETKIND_PREFAB == kind ||
-           ( ASSETKIND_SCENE == kind && "scene" != CAssetTypeResolver::GetExtension( files.mainVfsPath ).Lowercase() );
+           ( ASSETKIND_SCENE == kind && !CAssetTypeResolver::IsCookedScene( files.mainVfsPath ) );
 }
 
 /*-------------------------------------------------------------------------*/

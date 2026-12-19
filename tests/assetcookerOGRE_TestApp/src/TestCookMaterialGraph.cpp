@@ -678,7 +678,7 @@ PerformCookMaterialGraphTests( void )
         const CORE::CString text = ReadVfsText( GetScriptPath( "mg_blend" ) );
 
         ASSERT_TRUE( Has( text, "material \"materials_gfx_sway/caster\"" ) && BlockHas( text, "materials_gfx_sway", "shadow_caster_material \"materials_gfx_sway/caster\"" ) );
-        ASSERT_TRUE( BlockHas( text, "materials_gfx_sway/caster", "gucef_transform graph \"" ) && BlockHas( text, "materials_gfx_sway/caster", "lighting off" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_sway/caster", "gucef_transform graph \"" ) && BlockHas( text, "materials_gfx_sway/caster", "ambient 1 1 1" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_glass", "scene_blend alpha_blend" ) && BlockHas( text, "materials_gfx_glass", "depth_write off" ) && BlockHas( text, "materials_gfx_glass", "cull_hardware none" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_glow", "scene_blend add" ) && BlockHas( text, "materials_gfx_glow", "gucef_lighting unlit" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_cloth", "gucef_lighting cloth" ) && !BlockHas( text, "materials_gfx_cloth", "depth_write off" ) );

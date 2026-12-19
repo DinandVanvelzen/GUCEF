@@ -943,7 +943,7 @@ CWorkbenchPackDecorator::IsModelPath( const CORE::CString& vfsFilePath )
 
     if ( !IsStorePath( vfsFilePath ) || ASSETKIND_MODEL != CAssetTypeResolver::GetKind( vfsFilePath ) )
         return false;
-    return !CCookedOutputResolver::IsCookedMainExtension( CAssetTypeResolver::GetExtension( vfsFilePath ) );
+    return !CCookedOutputResolver::IsCookedMainFile( vfsFilePath );
 }
 
 /*-------------------------------------------------------------------------*/

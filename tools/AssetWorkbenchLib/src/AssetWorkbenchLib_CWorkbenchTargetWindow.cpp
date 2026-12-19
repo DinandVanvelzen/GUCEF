@@ -537,9 +537,10 @@ CWorkbenchTargetWindow::LoadAsset( CORE::CString& problem )
         return false;
     }
     m_model->Unload();
-    if ( !m_model->LoadMesh( group, relative ) )
+    CORE::CString reason;
+    if ( !CAssetCapture::LoadModelSource( *m_model, *m_backend, m_shownPath, group, relative, reason ) )
     {
-        problem = "The cook target " + m_cookTarget + " cannot show " + m_shownPath;
+        problem = "The cook target " + m_cookTarget + " cannot show " + m_shownPath + ": " + reason;
         return false;
     }
     m_model->FrameInController( m_controller );

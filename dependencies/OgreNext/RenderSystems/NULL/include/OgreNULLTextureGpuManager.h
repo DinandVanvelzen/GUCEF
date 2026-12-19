@@ -64,7 +64,8 @@ namespace Ogre
         NULLTextureGpuManager( VaoManager *vaoManager, RenderSystem *renderSystem );
         ~NULLTextureGpuManager() override;
 
-        TextureGpu *createTextureGpuWindow();
+        // DV edit: the texture of a window knows its window, as those of the other render systems
+        TextureGpu *createTextureGpuWindow( Window *window );
     };
 
     /** @} */

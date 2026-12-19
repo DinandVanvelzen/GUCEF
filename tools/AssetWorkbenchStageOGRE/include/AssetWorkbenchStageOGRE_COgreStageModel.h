@@ -53,6 +53,11 @@
 #define ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
 #endif /* ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H ? */
 
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEDEFORMEDSURFACE_H
+#include "AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEDEFORMEDSURFACE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEDEFORMEDSURFACE_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEMORPHWEIGHTS_H
 #include "AssetWorkbenchStageOGRE_COgreStageMorphWeights.h"
 #define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEMORPHWEIGHTS_H
@@ -280,6 +285,15 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageModel : public ASSETWORKBENCH
 
     virtual COgreStageMorphWeights& GetMorphWeights( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual COgreStageDeformedSurface& GetDeformedSurface( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The deformed surface was made or taken away: the materials and what is visible are set again */
+    void OnSurfaceChanged( void );
+
+    virtual void ListResources( const CORE::CString& pattern, CORE::CString::StringVector& names ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool OpenResource( const CORE::CString& name, CORE::CDynamicBuffer& content ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual COgreStageSocketAttachment& GetSocketAttachment( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
@@ -315,6 +329,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageModel : public ASSETWORKBENCH
     mutable GUCEF::vector< UInt32 > m_handleToJoint;        /**< per bone handle of Ogre the joint of the definition */
     ANIMPLUGINOGRE::COgreAnimatedEntity m_animated;
     COgreStageMorphWeights m_morph;
+    COgreStageDeformedSurface m_surface;
     COgreStageSocketAttachment m_sockets;
     Int32 m_forcedLod;
     CORE::CString::StringVector m_baseMaterials;

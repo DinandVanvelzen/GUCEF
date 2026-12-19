@@ -1,0 +1,105 @@
+//	The profiles and the mask channels of the spot and point lights (COgreNextLightProfiles of pluginglueOGRENEXT). The light profile index of OgreNext
+//	is the number of the record of a light, 0 for a light without one. A record is two float4:
+//
+//		the local +X axis of the light in view space, 8 times the first row of its profile in the texture (0 for none) + its mask channel + 1
+//		the local +Y axis, the number of steps about the axis (0 for a profile that is the same all around)
+//
+//		gucef_light_records		the number of records in the pass buffer
+@property( gucef_light_records )
+	@piece( GucefLightRecords_passBuffer )
+		float4 gucefLightRecordInfo;	// the height of the texture of the profiles and its inverse
+		float4 gucefLightRecords[@value( gucef_light_records )*2];
+	@end
+@end
+
+@property( gucef_light_records && light_profiles_texture && !hlms_shadowcaster )
+	@undefpiece( DeclLightProfilesTextureFuncs )
+	@piece( DeclLightProfilesTextureFuncs )
+		// the arguments that the calls of the stock text pass on: the direction to the light and the visibilities of the baked masks at the pixel
+		@property( gucef_baked_shadow_map && ( hlms_normal || hlms_qtangent ) && !hlms_prepass )
+			#define GUCEF_LIGHT_MASK gucefBakedMask
+		@else
+			#define GUCEF_LIGHT_MASK float4( 1.0, 1.0, 1.0, 1.0 )
+		@end
+		@property( syntax == metal )
+			#define OGRE_PHOTOMETRIC_ARG , float3( lightDir ), GUCEF_LIGHT_MASK PASSBUF_ARG, lightProfiles, lightProfilesSampler
+			#define GUCEF_PHOTOMETRIC_TEXTURE_DECL , texture2d<float> lightProfiles, sampler lightProfilesSampler
+		@else
+			#define OGRE_PHOTOMETRIC_ARG , float3( lightDir ), GUCEF_LIGHT_MASK PASSBUF_ARG
+			#define GUCEF_PHOTOMETRIC_TEXTURE_DECL
+		@end
+
+		@property( syntax == hlsl || syntax == metal )
+			#define GUCEF_ATAN2 atan2
+		@else
+			#define GUCEF_ATAN2 atan
+		@end
+
+		INLINE midf getPhotometricAttenuation( float cosAngle, float profileIdx, float3 toLight, float4 mask PASSBUF_ARG_DECL GUCEF_PHOTOMETRIC_TEXTURE_DECL )
+		{
+			int index = int( profileIdx * passBuf.gucefLightRecordInfo.x ) - 1;
+			if( index < 0 || index >= @value( gucef_light_records ) )
+				return _h( 1.0 );
+			float4 right = passBuf.gucefLightRecords[index * 2];
+			float4 up = passBuf.gucefLightRecords[index * 2 + 1];
+			float firstRow = floor( right.w / 8.0 );
+			float channel = right.w - firstRow * 8.0;
+			float result = 1.0;
+			if( firstRow > 0.0 )
+			{
+				float row = firstRow + 0.5;
+				if( up.w > 0.0 )
+				{
+					float about = GUCEF_ATAN2( -dot( toLight, up.xyz ), -dot( toLight, right.xyz ) ) * 0.159154943;
+					row += ( about < 0.0 ? about + 1.0 : about ) * up.w;
+				}
+				result = OGRE_SampleLevel( lightProfiles, lightProfilesSampler, float2( acos( clamp( cosAngle, -1.0, 1.0 ) ) * 0.318309886, row * passBuf.gucefLightRecordInfo.y ), 0.0 ).x;
+			}
+			if( channel > 0.5 )
+				result *= channel < 1.5 ? mask.x : ( channel < 2.5 ? mask.y : ( channel < 3.5 ? mask.z : mask.w ) );
+			return midf_c( result );
+		}
+	@end
+
+	// the stock text with the profile: it has none for point lights with a shadow map
+	@undefpiece( DoPointLights )
+	@piece( DoPointLights )
+	@property( hlms_static_branch_shadow_map_lights )
+		int cur_shadow_map = @value(CurrentShadowMap);
+		int light_idx = @value(hlms_lights_directional_non_caster);
+		const int sm_point_lights_num = floatBitsToInt( passBuf.numShadowMapPointLights );
+		const int sm_point_lights_end = light_idx + sm_point_lights_num;
+		for( ; light_idx<sm_point_lights_end; light_idx++ )
+		{
+			lightDir = light0Buf.lights[light_idx].position.xyz - inPs.pos;
+			fDistance= length( lightDir );
+			if( fDistance <= light0Buf.lights[light_idx].attenuation.x @insertpiece( andObjLightMaskCmp_light_idx ) )
+			{
+				lightDir *= 1.0 / fDistance;
+				tmpColour = BRDF( midf3_c( lightDir ), midf3_c( light0Buf.lights[light_idx].diffuse.xyz ),
+								  midf3_c( light0Buf.lights[light_idx].specular ),
+								  pixelData PASSBUF_ARG )@insertpiece( DarkenWithShadowPoint_cur_shadow_map );
+				midf atten = midf_c( 1.0 / (0.5 + (light0Buf.lights[light_idx].attenuation.y + light0Buf.lights[light_idx].attenuation.z * fDistance) * fDistance ) );
+				atten *= getPhotometricAttenuation( -dot( lightDir, float3( light0Buf.lights[light_idx].spotDirection.xyz ) ), light0Buf.lights[light_idx].lightTexProfileIdx OGRE_PHOTOMETRIC_ARG );
+				finalColour += tmpColour * atten;
+			}
+			cur_shadow_map++;
+		}
+	@else
+		@foreach( hlms_lights_point, n, hlms_lights_directional_non_caster )
+			lightDir = light0Buf.lights[@n].position.xyz - inPs.pos;
+			fDistance= length( lightDir );
+			if( fDistance <= light0Buf.lights[@n].attenuation.x @insertpiece( andObjLightMaskCmp ) )
+			{
+				lightDir *= 1.0 / fDistance;
+				tmpColour = BRDF( midf3_c( lightDir ), midf3_c( light0Buf.lights[@n].diffuse.xyz ),
+								  midf3_c( light0Buf.lights[@n].specular ),
+								  pixelData PASSBUF_ARG )@insertpiece( DarkenWithShadowPoint );
+				midf atten = midf_c( 1.0 / (0.5 + (light0Buf.lights[@n].attenuation.y + light0Buf.lights[@n].attenuation.z * fDistance) * fDistance ) );
+				atten *= getPhotometricAttenuation( -dot( lightDir, float3( light0Buf.lights[@n].spotDirection.xyz ) ), light0Buf.lights[@n].lightTexProfileIdx OGRE_PHOTOMETRIC_ARG );
+				finalColour += tmpColour * atten;
+			}
+		@end
+	@end
+	@end
+@end

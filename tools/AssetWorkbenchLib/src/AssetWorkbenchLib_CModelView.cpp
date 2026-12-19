@@ -91,6 +91,9 @@ namespace {
 
 const UInt32 MaxVectorLines = 60000;
 
+/** The names of the rig features in the inspector, by CModelRigFeatures::EFeature */
+const char* const RigFeatureIds[ CModelRigFeatures::FEATURE_COUNT ] = { "Cloth", "Hair", "RigLogic" };
+
 CORE::CString
 Number( Float64 value, Int32 decimals )
 {
@@ -205,6 +208,12 @@ CModelView::CModelView( CIWorkbenchStage& stage )
     , m_selectedClip( -1 )
     , m_clips()
     , m_animator()
+    , m_rigFeatures( stage )
+    , m_rigControl()
+    , m_rigPose()
+    , m_rigNames()
+    , m_rigValues()
+    , m_clipTimeInMs( 0 )
     , m_morphClips( false )
     , m_morphDriven( false )
     , m_morphNames()
@@ -260,6 +269,41 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
         Unload();
         return false;
     }
+    OnModelLoaded( groupName, meshName );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& meshName, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    Unload();
+    if ( !m_stage.IsInitialized() )
+    {
+        problem = "the stage is not initialized";
+        return false;
+    }
+    // the names of what is built are unique in the process: more than one view can show a built model
+    static UInt32 serial = 0;
+    CORE::CDataNode options;
+    options.SetName( "options" );
+    options.SetAttribute( "name", "modelview" + CORE::UInt32ToString( ++serial ) );
+    if ( !m_model->LoadBuilt( scene, options, problem ) )
+    {
+        Unload();
+        return false;
+    }
+    OnModelLoaded( CORE::CString::Empty, meshName );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::OnModelLoaded( const CORE::CString& groupName, const CORE::CString& meshName )
+{GUCEF_TRACE;
 
     m_meshName = meshName;
     ++m_loadSerial;
@@ -281,11 +325,16 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
     m_forcedLod = -1;
     m_selectedClip = -1;
     m_displayMode = DISPLAYMODE_SHADED;
+    // a model built in memory has no resource group and no documents beside it
+    if ( !m_groupName.IsNULLOrEmpty() )
+    {
+        m_rigFeatures.Attach( *m_model, m_meshName );
+        UpdateRigFeatures( 0.0f, true );
+    }
     m_stage.MarkDirty();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: Loaded " << meshName << ": " << m_statistics.vertexCount << " vertices, " << m_statistics.triangleCount
         << " triangles, " << m_statistics.subMeshCount << " sub meshes, " << m_statistics.boneCount << " bones, " << m_statistics.materialCount << " materials, "
         << m_statistics.textureCount << " textures" );
-    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -360,6 +409,9 @@ void
 CModelView::Unload( void )
 {GUCEF_TRACE;
 
+    m_rigFeatures.Detach();
+    m_rigControl.Clear();
+    m_clipTimeInMs = 0;
     if ( m_model->IsEngineUp() && m_stage.IsInitialized() )
     {
         ClearLines();
@@ -522,6 +574,9 @@ CModelView::SetDisplayMode( EDisplayMode mode )
     if ( weights )
         UpdateWeightDisplay();
     RebuildVectorLines();
+    // the other modes show what the mesh itself holds
+    m_rigFeatures.SetShown( STAGEDISPLAYMODE_SHADED == stageMode || STAGEDISPLAYMODE_WIREFRAME == stageMode );
+    UpdateRigFeatures( 0.0f, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -863,6 +918,8 @@ CModelView::ApplyPresentation( void )
     placement.position = m_presentationOffset;
     placement.rotation = m_presentationOrientation;
     m_model->SetTransform( placement );
+    m_rigFeatures.SetWorld( placement );
+    UpdateRigFeatures( 0.0f, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1113,12 +1170,15 @@ CModelView::SelectClip( Int32 index )
         m_selectedClip = m_animator.GetSelected();
         RebuildSkeletonLines();
         ShowClipMorphWeights( 0 );
+        UpdateRigFeatures( 0.0f, true );
         m_stage.MarkDirty();
         return false;
     }
     m_selectedClip = index;
+    m_clipTimeInMs = 0;
     RebuildSkeletonLines();
     ShowClipMorphWeights( 0 );
+    UpdateRigFeatures( 0.0f, true );
     m_stage.MarkDirty();
     return true;
 }
@@ -1148,6 +1208,11 @@ CModelView::SetClipTime( UInt32 timeInMs, bool continuous )
     }
     m_animator.SetTime( 0.001 * (Float64) timeInMs, continuous );
     ShowClipMorphWeights( timeInMs );
+    // the time line starts over at the end of the clip
+    const UInt32 length = m_clips[ m_selectedClip ].lengthInMs;
+    const UInt32 passed = timeInMs >= m_clipTimeInMs ? timeInMs - m_clipTimeInMs : timeInMs + ( length > m_clipTimeInMs ? length - m_clipTimeInMs : 0 );
+    m_clipTimeInMs = timeInMs;
+    UpdateRigFeatures( 0.001f * (Float32) passed, !continuous );
     if ( m_skeletonVisible )
         RebuildSkeletonLines();
     m_stage.MarkDirty();
@@ -1282,6 +1347,128 @@ CModelView::ResetMorphWeights( void )
     for ( UInt32 w=0; w<m_model->GetMorphWeights().GetWeightCount(); ++w )
         m_model->GetMorphWeights().SetWeight( w, 0.0f );
     ShowMorphWeights();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CModelRigFeatures&
+CModelView::GetRigFeatures( void ) const
+{GUCEF_TRACE;
+
+    return m_rigFeatures;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::ShowPlainPose( void )
+{GUCEF_TRACE;
+
+    if ( !m_model->IsLoaded() || !m_model->HasSkeleton() )
+        return;
+    if ( m_selectedClip >= 0 )
+    {
+        m_animator.SetTime( m_animator.GetTime(), false );
+        ShowClipMorphWeights( m_clipTimeInMs );
+        return;
+    }
+    const ANIMATION::TSkeletonDefinitionPtr skeleton = m_model->GetSkeletonDefinition();
+    if ( skeleton.IsNULL() )
+        return;
+    skeleton->GetBindPose( m_rigPose );
+    m_model->ApplyPose( m_rigPose );
+    m_model->UnbindPose( true );
+    ResetMorphWeights();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::UpdateRigFeatures( Float32 seconds, bool jump )
+{GUCEF_TRACE;
+
+    if ( !m_model->IsLoaded() )
+        return;
+    const ANIMATION::CPose* pose = GUCEF_NULL;
+    m_rigNames.clear();
+    m_rigValues.clear();
+    if ( m_rigFeatures.Has( CModelRigFeatures::FEATURE_RIG_LOGIC ) && m_rigFeatures.IsEnabled( CModelRigFeatures::FEATURE_RIG_LOGIC ) )
+    {
+        if ( m_selectedClip >= 0 )
+        {
+            m_animator.GetMorphWeights( m_rigNames, m_rigValues );
+            if ( m_animator.ReadDisplayedPose( m_rigPose ) )
+                pose = &m_rigPose;
+        }
+        else
+        if ( m_rigFeatures.IsRigLogicActive() )
+        {
+            CORE::CString problem;
+            const ANIMATION::TSkeletonDefinitionPtr skeleton = m_model->GetSkeletonDefinition();
+            if ( !skeleton.IsNULL() && m_model->BindPose( problem ) )
+            {
+                skeleton->GetBindPose( m_rigPose );
+                pose = &m_rigPose;
+            }
+        }
+    }
+    m_rigFeatures.OnPose( seconds, jump, pose, m_rigNames, m_rigValues );
+    if ( GUCEF_NULL != pose && m_skeletonVisible )
+        RebuildSkeletonLines();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::SetRigFeatureEnabled( CModelRigFeatures::EFeature feature, bool enabled )
+{GUCEF_TRACE;
+
+    const bool wasActive = m_rigFeatures.IsRigLogicActive();
+    m_rigFeatures.SetEnabled( feature, enabled );
+    if ( wasActive && !m_rigFeatures.IsRigLogicActive() )
+        ShowPlainPose();
+    UpdateRigFeatures( 0.0f, true );
+    m_stage.MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::SetRigControl( const CORE::CString& name, Float32 value )
+{GUCEF_TRACE;
+
+    if ( !m_rigFeatures.SetControl( name, value ) )
+        return false;
+    if ( m_selectedClip >= 0 )
+        ShowPlainPose();
+    UpdateRigFeatures( 0.0f, false );
+    m_stage.MarkDirty();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::ResetRigControls( void )
+{GUCEF_TRACE;
+
+    const bool wasActive = m_rigFeatures.IsRigLogicActive();
+    m_rigFeatures.ResetControls();
+    if ( wasActive )
+        ShowPlainPose();
+    UpdateRigFeatures( 0.0f, true );
+    m_stage.MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::OnJointsMoved( void )
+{GUCEF_TRACE;
+
+    m_rigNames.clear();
+    m_rigValues.clear();
+    m_rigFeatures.OnPose( 0.0f, true, GUCEF_NULL, m_rigNames, m_rigValues );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1429,6 +1616,27 @@ CModelView::WriteInspectorData( CORE::CDataNode& root ) const
         skeleton->SetAttribute( "JointSize", Number( m_skeleton.GetSizeScale(), 2 ) );
     }
 
+    bool hasRigFeatures = false;
+    for ( UInt32 f=0; f<(UInt32) CModelRigFeatures::FEATURE_COUNT; ++f )
+        hasRigFeatures = hasRigFeatures || m_rigFeatures.Has( static_cast< CModelRigFeatures::EFeature >( f ) );
+    if ( hasRigFeatures )
+    {
+        CORE::CDataNode* features = root.AddChild( "RigFeatures" );
+        for ( UInt32 f=0; f<(UInt32) CModelRigFeatures::FEATURE_COUNT; ++f )
+        {
+            const CModelRigFeatures::EFeature feature = static_cast< CModelRigFeatures::EFeature >( f );
+            if ( !m_rigFeatures.Has( feature ) )
+                continue;
+            features->SetAttribute( RigFeatureIds[ f ], m_rigFeatures.IsEnabled( feature ) ? "true" : "false" );
+            features->SetAttribute( CORE::CString( RigFeatureIds[ f ] ) + "Name", m_rigFeatures.Describe( feature ) );
+        }
+        if ( m_rigFeatures.Has( CModelRigFeatures::FEATURE_RIG_LOGIC ) )
+        {
+            features->SetAttribute( "Control", m_rigControl );
+            features->SetAttribute( "ControlValue", Number( m_rigFeatures.GetControl( m_rigControl ), 3 ) );
+        }
+    }
+
     CMeshInspector::WriteToDataNode( m_statistics, root );
 
     SMeshStatistics live;
@@ -1479,6 +1687,18 @@ CModelView::GetInspectorDescriptors( GUI::CPropertyInspectorForm::TDescriptorMap
     descriptors[ "Skeleton@JointSize" ] = GUI::CPropertyRowDescriptor::NumberInRange( CSkeletonOverlay::MinimumSizeScale, CSkeletonOverlay::MaximumSizeScale, 2 )
                                               .WithLabel( "Joint size" ).WithUnit( "x" ).WithTooltip( "How big the joints and bones are drawn, from a quarter to four times the size that suits the model" );
 
+    for ( UInt32 f=0; f<(UInt32) CModelRigFeatures::FEATURE_COUNT; ++f )
+    {
+        const CModelRigFeatures::EFeature feature = static_cast< CModelRigFeatures::EFeature >( f );
+        const CORE::CString path = CORE::CString( "RigFeatures@" ) + RigFeatureIds[ f ];
+        descriptors[ path ] = GUI::CPropertyRowDescriptor::Boolean().WithLabel( CModelRigFeatures::GetFeatureName( feature ) );
+        descriptors[ path + "Name" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithLabel( CORE::CString( CModelRigFeatures::GetFeatureName( feature ) ) + " asset" );
+    }
+    CORE::CString::StringVector controls;
+    m_rigFeatures.GetControlNames( controls );
+    descriptors[ "RigFeatures@Control" ] = GUI::CPropertyRowDescriptor::Choice( controls ).WithTooltip( "The control of the rig logic that the value below sets" );
+    descriptors[ "RigFeatures@ControlValue" ] = GUI::CPropertyRowDescriptor::NumberInRange( -1.0f, 1.0f, 3 ).WithLabel( "Value" ).WithTooltip( "What the control is set to; the joints and the morph targets it drives follow" );
+
     CORE::CString::StringVector materials;
     GetMaterialChoices( materials );
     for ( UInt32 i=0; i<GetSubMeshCount(); ++i )
@@ -1512,6 +1732,21 @@ CModelView::ApplyProperty( const CORE::CString& path, const CORE::CString& value
         m_skeleton.SetSizeScale( (Float32) CORE::StringToDouble( value, 1.0 ) );
         return true;
     }
+    for ( UInt32 f=0; f<(UInt32) CModelRigFeatures::FEATURE_COUNT; ++f )
+    {
+        if ( CORE::CString( "RigFeatures@" ) + RigFeatureIds[ f ] == path )
+        {
+            SetRigFeatureEnabled( static_cast< CModelRigFeatures::EFeature >( f ), CORE::StringToBool( value, true ) );
+            return true;
+        }
+    }
+    if ( "RigFeatures@Control" == path )
+    {
+        m_rigControl = value;
+        return true;
+    }
+    if ( "RigFeatures@ControlValue" == path )
+        return SetRigControl( m_rigControl, CORE::StringToFloat( value, 0.0f ) );
     if ( "View@Lod" == path )
     {
         SetForcedLod( "Auto" == value ? -1 : CORE::StringToInt32( value, -1 ) );

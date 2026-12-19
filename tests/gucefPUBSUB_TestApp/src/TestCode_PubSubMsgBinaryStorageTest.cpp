@@ -155,10 +155,10 @@ TestWithSimilarMessagesWithFixedSizes( void )
         {
             PUBSUB::CBasicPubSubMsg& msg = msgs2[ i ];
             ASSERT_TRUE( msgs[ i ] == msgs2[ i ] );
-            ASSERT_TRUE( msg.GetPrimaryPayload() == testPlayload1 );
+            ASSERT_TRUE( msg.GetPrimaryPayload() == CORE::CVariant( testPlayload1 ) );
             ASSERT_TRUE( msg.GetMsgDateTime() == testStart );
             ASSERT_TRUE( msg.GetMsgIndex() == i );
-            ASSERT_TRUE( msg.GetMsgId() == testMsgId1 );
+            ASSERT_TRUE( msg.GetMsgId() == CORE::CVariant( testMsgId1 ) );
             
             COMCORE::CIMessage::TKeyValuePairs& pairs = msg.GetKeyValuePairs();
             for ( UInt32 n=0; n<2; ++n )
@@ -249,10 +249,10 @@ TestWithSimilarMessagesWithVariableSizes( void )
         {
             PUBSUB::CBasicPubSubMsg& msg = msgs2[ i ];
             ASSERT_TRUE( msgs[ i ] == msgs2[ i ] );
-            ASSERT_TRUE( msg.GetPrimaryPayload() == testPlayload1 );
+            ASSERT_TRUE( msg.GetPrimaryPayload() == CORE::CVariant( testPlayload1 ) );
             ASSERT_TRUE( msg.GetMsgDateTime() == testStart );
             ASSERT_TRUE( msg.GetMsgIndex() == i );
-            ASSERT_TRUE( msg.GetMsgId() == testMsgId1 );
+            ASSERT_TRUE( msg.GetMsgId() == CORE::CVariant( testMsgId1 ) );
             
             COMCORE::CIMessage::TKeyValuePairs& pairs = msg.GetKeyValuePairs();
             for ( UInt32 n=0; n<2; ++n )

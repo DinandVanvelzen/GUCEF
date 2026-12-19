@@ -390,6 +390,22 @@ PerformOsWrapProcessAndCpuTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "SetEnvOverrides: a value is what follows the first '=' of its line" )
+    try
+    {
+        CORE::SetEnvOverrides( "GUCEF_TEST_OVERRIDE_PLAIN=value\nGUCEF_TEST_OVERRIDE_EQUALS=a=b\nGUCEF_TEST_OVERRIDE_EMPTY=\nGUCEF_TEST_OVERRIDE_NOSEPARATOR" );
+
+        ASSERT_TRUE( CORE::GetEnv( "GUCEF_TEST_OVERRIDE_PLAIN" ) == "value" );
+        ASSERT_TRUE( CORE::GetEnv( "GUCEF_TEST_OVERRIDE_EQUALS" ) == "a=b" );
+        ASSERT_TRUE( CORE::GetEnv( "GUCEF_TEST_OVERRIDE_EMPTY" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( CORE::GetEnv( "GUCEF_TEST_OVERRIDE_NOSEPARATOR" ).IsNULLOrEmpty() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "PlatformName: the operating system of this build as a stable lower case name" )
     try
     {

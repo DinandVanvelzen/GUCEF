@@ -1688,7 +1688,8 @@ struct AssimpCodec : public Codec
 
     void decode(const DataStreamPtr& input, const Any& output) const override
     {
-        if(output.has_value() && output.type() == typeid(Any*))
+        // DV edit: types are compared by name (any_cast)
+        if(output.has_value() && any_cast<Any*>(&output))
         {
             prepare(input, any_cast<Any*>(output));
             return;

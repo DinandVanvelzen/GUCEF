@@ -83,6 +83,31 @@
 #define GUCEF_SFX_CVFSAUDIOFXCLIPLOADER_H
 #endif /* GUCEF_SFX_CVFSAUDIOFXCLIPLOADER_H ? */
 
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
+
+#ifndef GUCEF_SFX_CIMPOSTORDEFINITION_H
+#include "gucefSFX_CImpostorDefinition.h"
+#define GUCEF_SFX_CIMPOSTORDEFINITION_H
+#endif /* GUCEF_SFX_CIMPOSTORDEFINITION_H ? */
+
+#ifndef GUCEF_SFX_CIMPOSTORMATH_H
+#include "gucefSFX_CImpostorMath.h"
+#define GUCEF_SFX_CIMPOSTORMATH_H
+#endif /* GUCEF_SFX_CIMPOSTORMATH_H ? */
+
+#ifndef GUCEF_SFX_CINSTANCEBATCHFILE_H
+#include "gucefSFX_CInstanceBatchFile.h"
+#define GUCEF_SFX_CINSTANCEBATCHFILE_H
+#endif /* GUCEF_SFX_CINSTANCEBATCHFILE_H ? */
+
+#ifndef GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#include "gucefSFX_CLevelSequenceDefinition.h"
+#define GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#endif /* GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H ? */
+
 #endif /* __cplusplus ? */
 
 /*-------------------------------------------------------------------------*/

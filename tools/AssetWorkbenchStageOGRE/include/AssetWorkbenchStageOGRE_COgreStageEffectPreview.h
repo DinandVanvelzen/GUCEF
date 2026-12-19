@@ -55,10 +55,10 @@
 #define ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
 #endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H ? */
 
-#ifndef ASSETWORKBENCHSTAGEOGRE_MACROS_H
-#include "AssetWorkbenchStageOGRE_macros.h"
-#define ASSETWORKBENCHSTAGEOGRE_MACROS_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_MACROS_H ? */
+#ifndef ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#include "AssetWorkbenchStageOGRE_ogreline.h"
+#define ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -77,7 +77,7 @@ class CModelAnimator;
 class CAssetMounter;
 class CAudioPreview;
 }
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
 
 /*-------------------------------------------------------------------------//
@@ -109,7 +109,7 @@ namespace ASSETWORKBENCHSTAGEOGRE {
  *
  *  Use it on the thread that renders. Shutdown() before the scene manager of the stage is destroyed.
  */
-class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETWORKBENCH::CIStageEffectPreview
+class ASSETWORKBENCHSTAGEOGRE_LINE_PUBLIC_CPP COgreStageEffectPreview : public ASSETWORKBENCH::CIStageEffectPreview
 {
     public:
 
@@ -318,12 +318,12 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
     SFX::CSpecialEffectLibrary& GetSpecialLibrary( void );
     const SFX::CSpecialEffectLibrary& GetSpecialLibrary( void ) const;
 
-    PLUGINGLUE::OGRE::CEffectPlayer& GetPlayer( void );
-    const PLUGINGLUE::OGRE::CEffectPlayer& GetPlayer( void ) const;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer& GetPlayer( void );
+    const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer& GetPlayer( void ) const;
 
-    const PLUGINGLUE::OGRE::CEffectPlayer::SStats& GetStats( void ) const;
+    const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer::SStats& GetStats( void ) const;
 
-    PLUGINGLUE::OGRE::CSpecialEffectPlayer& GetSpecialPlayer( void );
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CSpecialEffectPlayer& GetSpecialPlayer( void );
 
     /**
      *  One line per PARTICLE layer of the selected visual effect whose particles are meshes (SEffectLayer::meshes):
@@ -353,21 +353,21 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
     typedef GUCEF::map< CORE::CString, CORE::CString > TPathMap;
 
     SFX::CEffectLibrary m_library;
-    PLUGINGLUE::OGRE::CEffectPlayer m_player;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer m_player;
     ASSETWORKBENCH::CModelAnimator* m_animator;
     TPathMap m_paths;
     SFX::CSpecialEffectLibrary m_specialLibrary;
-    PLUGINGLUE::OGRE::CSpecialEffectPlayer m_specialPlayer;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CSpecialEffectPlayer m_specialPlayer;
     ASSETWORKBENCH::CAudioPreview* m_audio;
     EEffectKind m_kind;
     SFX::TEffectDefinitionPtr m_effect;
     CORE::CString::StringVector m_missingMeshes;
     SFX::TSpecialEffectDefinitionPtr m_special;
     AUDIO::TAudioFxDefinitionPtr m_audioEffect;
-    PLUGINGLUE::OGRE::TEffectHandle m_handle;
-    PLUGINGLUE::OGRE::CSpecialEffectPlayer::THandle m_specialHandle;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectHandle m_handle;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CSpecialEffectPlayer::THandle m_specialHandle;
     UInt32 m_audioHandle;
-    PLUGINGLUE::OGRE::TEffectTargetId m_playedTarget;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId m_playedTarget;
     EHost m_host;
     Ogre::Vector3 m_hostPosition;
     Ogre::Vector3 m_beamTarget;
@@ -388,7 +388,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

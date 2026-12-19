@@ -91,6 +91,9 @@
 #include "TestInstanceExpansionLoader.h"
 #include "TestImpostor.h"
 #include "TestGucefSkinning.h"
+#include "TestHardwareSkinning.h"
+#include "TestSkinningBenchmark.h"
+#include "TestTextureSampling.h"
 
 using namespace GUCEF;
 using namespace GUCEF_OGRELINE_TEST_NAMESPACE;
@@ -177,6 +180,9 @@ GUCEF_OSMAIN_BEGIN
         PerformSpecialEffectTests();
         PerformImpostorTests();
         PerformGucefSkinningTests();
+        PerformHardwareSkinningTests();
+        PerformSkinningBenchmarkTests();
+        PerformTextureSamplingTests();
         PerformGrassFieldRenderTests();
         PerformTerrainMeshBuilderRenderTests();
         PerformMeshParticleTests();

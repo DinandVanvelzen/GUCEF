@@ -64,8 +64,9 @@ DV edit: changes to the upstream files (the decoding logic is untouched)
    input of 0 (undefined with the MSVC intrinsics).
 2. src/kraken.cpp: the part after Kraken_Decompress (command line parsing, the loader of the vendor library, main) is
    inside #ifndef OOZ_EXTRACT_NO_MAIN, so that the wrapper provides main. The module defines OOZ_EXTRACT_NO_MAIN.
-3. ModuleInfo.xml adds -fno-strict-aliasing (the decoder reads through casted pointers), -fno-aggressive-loop-optimizations
-   (the initialisation of the LZNA tables in lzna.cpp loops past a table that GCC can see) and -msse2 for GCC and Clang.
+3. ModuleInfo.xml adds -fno-strict-aliasing (the decoder reads through casted pointers) and -msse2 for GCC and Clang, and
+   -fno-aggressive-loop-optimizations for GCC only (the initialisation of the LZNA tables in lzna.cpp loops past a table
+   that GCC can see; Clang has no such option).
 4. src/kraken.cpp: COPY_64 and the 8 byte loop of Kraken_CopyWholeMatch copy through memcpy instead of a uint64 pointer
    dereference. The pointers of a match are not 8 byte aligned and a match may overlap its own output at any distance
    of 8 or more. The dereference claims 8 byte alignment, and the loop vectorizer of GCC (seen with GCC 14 and 15 at -O3,

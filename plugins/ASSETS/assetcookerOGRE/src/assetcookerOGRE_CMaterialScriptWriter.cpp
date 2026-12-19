@@ -29,8 +29,21 @@
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
+#ifndef GUCEF_MATH_CTDEGREE_H
+#include "gucefMATH_CTDegree.h"
+#define GUCEF_MATH_CTDEGREE_H
+#endif /* GUCEF_MATH_CTDEGREE_H ? */
+
 #include "assetcookerOGRE_CMaterialScriptWriter.h"
-#include "assetcookerOGRE_CParticleScriptWriter.h"
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#include "AssetConverterLib_CTextureEncoder.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H
+#include "assetcookerOGRECOMMON_CParticleScriptWriter.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -49,6 +62,7 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 static const char* const SourceName = "ogre";
+static const Float32 Pi = 3.14159265f;
 
 /** The extensions the mapping carries itself (as values of the material or the texture references) */
 static const char* const HandledExtensions[] = { "KHR_materials_emissive_strength", "KHR_texture_transform", "KHR_materials_unlit", "GUCEF_material_graph", GUCEF_NULL };
@@ -95,6 +109,21 @@ AddressMode( IMAGE::TWrapMode mode )
     }
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Whether two uses of textures transform their coordinates in the same way */
+static bool
+HasSameTransform( const ASSETCONVERTER::CAssetTextureReference& a, const ASSETCONVERTER::CAssetTextureReference& b )
+{
+    if ( !a.hasTransform && !b.hasTransform )
+        return true;
+    const ASSETCONVERTER::CAssetTextureReference none;
+    const ASSETCONVERTER::CAssetTextureReference& first = a.hasTransform ? a : none;
+    const ASSETCONVERTER::CAssetTextureReference& second = b.hasTransform ? b : none;
+    return first.offset[ 0 ] == second.offset[ 0 ] && first.offset[ 1 ] == second.offset[ 1 ] && first.rotation == second.rotation &&
+           first.tiling[ 0 ] == second.tiling[ 0 ] && first.tiling[ 1 ] == second.tiling[ 1 ];
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -106,7 +135,7 @@ const char* const CMaterialScriptWriter::SubsurfaceSplitSetting = "subsurfaceSpl
 /*-------------------------------------------------------------------------*/
 
 CMaterialScriptWriter::CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene& scene      ,
-                                              CTextureCooker& textures                       ,
+                                              ASSETCONVERTER::CTextureCooker& textures                       ,
                                               const ASSETCONVERTER::CCookProfile& profile    ,
                                               ASSETCONVERTER::CConversionReport& report      )
     : m_scene( scene )
@@ -120,6 +149,7 @@ CMaterialScriptWriter::CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene&
     , m_subsurfaceSplitAvailable( false )
     , m_materialCount( 0 )
     , m_skinning()
+    , m_hasVertexTint( false )
 {GUCEF_TRACE;
 
 }
@@ -186,19 +216,19 @@ CMaterialScriptWriter::IsCubeReference( const ASSETCONVERTER::CAssetTextureRefer
 /*-------------------------------------------------------------------------*/
 
 bool
-CMaterialScriptWriter::CookTexture( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name )
+CMaterialScriptWriter::CookTexture( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name, ASSETCONVERTER::CTextureCooker::TReader reader, Float32 alphaCutoff )
 {GUCEF_TRACE;
 
     if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= m_scene.textures.size() )
         return false;
     const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
-    if ( !m_textures.Cook( texture, name, m_report ) )
+    if ( !m_textures.Cook( texture, name, m_report, reader, alphaCutoff ) )
         return false;
     if ( texture.IsCube() )
     {
         // the name is the base name of the cube: the files are its six faces
         CORE::CString::StringVector faces;
-        CTextureCooker::GetCubeFaceNames( name, faces );
+        ASSETCONVERTER::CTextureCooker::GetCubeFaceNames( name, faces );
         for ( size_t f=0; f<faces.size(); ++f )
             AddReference( faces[ f ] );
         return true;
@@ -210,10 +240,20 @@ CMaterialScriptWriter::CookTexture( const ASSETCONVERTER::CAssetTextureReference
 /*-------------------------------------------------------------------------*/
 
 bool
-CMaterialScriptWriter::CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE::CString& name )
+CMaterialScriptWriter::CookColour( const ASSETCONVERTER::CAssetMaterial& material, const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name )
 {GUCEF_TRACE;
 
-    if ( !m_textures.CookDerived( derived, name, m_report ) )
+    return CookTexture( reference, name, ASSETCONVERTER::ALPHAMODE_OPAQUE == material.alphaMode ? ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS : ASSETCONVERTER::CTextureCooker::READER_OPACITY,
+                        GetTextureCutoff( material ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialScriptWriter::CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE::CString& name, ASSETCONVERTER::CTextureCooker::TReader reader )
+{GUCEF_TRACE;
+
+    if ( !m_textures.CookDerived( derived, name, m_report, reader ) )
         return false;
     AddReference( name );
     return true;
@@ -246,6 +286,7 @@ CMaterialScriptWriter::WriteTextureUnit( const CORE::CString& unitName          
         Line( 4, "env_map cubic_reflection" );
         if ( reference.hasTransform || 0 != reference.texCoord )
             m_report.AddApproximation( SourceName, materialName, "the cube texture of " + unitName + " is read with the reflection vector: its UV set and texture transform are left out" );
+        WriteLines( 4, extraLines );
         Line( 3, "}" );
         return;
     }
@@ -261,32 +302,106 @@ CMaterialScriptWriter::WriteTextureUnit( const CORE::CString& unitName          
         Line( 4, "tex_address_mode " + AddressMode( texture.wrapS ) + " " + AddressMode( texture.wrapT ) );
     if ( reference.hasTransform )
     {
-        // glTF: uv * tiling + offset. Ogre: uv / scale + ( 0.5 - 0.5 / scale ) + scroll, so scale = 1 / tiling and
-        // scroll = offset - 0.5 + 0.5 * tiling
+        // glTF: R * ( uv * tiling ) + offset. Ogre: R * ( uv / scale + ( 0.5 - 0.5 / scale ) + scroll - 0.5 ) + 0.5, so
+        // scale = 1 / tiling and scroll = R^-1 * ( offset - 0.5 ) + 0.5 * tiling
         const Float32 tilingU = 0.0f != reference.tiling[ 0 ] ? reference.tiling[ 0 ] : 1.0f;
         const Float32 tilingV = 0.0f != reference.tiling[ 1 ] ? reference.tiling[ 1 ] : 1.0f;
         if ( !IsOne( tilingU ) || !IsOne( tilingV ) )
             Line( 4, "scale " + FormatNumber( 1.0f / tilingU ) + " " + FormatNumber( 1.0f / tilingV ) );
-        const Float32 scrollU = reference.offset[ 0 ] - 0.5f + 0.5f * tilingU;
-        const Float32 scrollV = reference.offset[ 1 ] - 0.5f + 0.5f * tilingV;
+        const Float32 cosine = 0.0f != reference.rotation ? cosf( reference.rotation ) : 1.0f;
+        const Float32 sine = 0.0f != reference.rotation ? sinf( reference.rotation ) : 0.0f;
+        const Float32 centreU = reference.offset[ 0 ] - 0.5f;
+        const Float32 centreV = reference.offset[ 1 ] - 0.5f;
+        const Float32 scrollU = cosine * centreU + sine * centreV + 0.5f * tilingU;
+        const Float32 scrollV = cosine * centreV - sine * centreU + 0.5f * tilingV;
         if ( 0.0f != scrollU || 0.0f != scrollV )
             Line( 4, "scroll " + FormatNumber( scrollU ) + " " + FormatNumber( scrollV ) );
         if ( 0.0f != reference.rotation )
-            m_report.AddApproximation( SourceName, materialName, "the rotation of the texture transform of " + unitName + " is left out" );
+            Line( 4, "rotate " + FormatNumber( MATH::TFloat32Degree( MATH::TFloat32Radian( reference.rotation ) ).GetValue() ) );
     }
-    if ( !extraLines.IsNULLOrEmpty() )
-    {
-        const CORE::CString::StringVector lines = extraLines.ParseElements( '\n', false );
-        for ( size_t i=0; i<lines.size(); ++i )
-            Line( 4, lines[ i ] );
-    }
+    WriteLines( 4, extraLines );
     Line( 3, "}" );
 }
 
 /*-------------------------------------------------------------------------*/
 
+void
+CMaterialScriptWriter::WriteLines( UInt32 depth, const CORE::CString& text )
+{GUCEF_TRACE;
+
+    if ( text.IsNULLOrEmpty() )
+        return;
+    const CORE::CString::StringVector lines = text.ParseElements( '\n', false );
+    for ( size_t i=0; i<lines.size(); ++i )
+        Line( depth, lines[ i ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialScriptWriter::IsPicture( const ASSETCONVERTER::CAssetTextureReference& reference ) const
+{GUCEF_TRACE;
+
+    return reference.IsUsed() && reference.textureIndex >= 0 && (size_t) reference.textureIndex < m_scene.textures.size() &&
+           !m_scene.textures[ reference.textureIndex ].missing && !IsCubeReference( reference );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CMaterialScriptWriter::GetTextureCutoff( const ASSETCONVERTER::CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    // what is compared with the cutoff is the alpha of the texture times that of the base colour
+    if ( ASSETCONVERTER::ALPHAMODE_MASK != material.alphaMode || material.baseColorFactor[ 3 ] <= 0.0f )
+        return -1.0f;
+    return material.alphaCutoff / material.baseColorFactor[ 3 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
-CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& material, bool& occlusion )
+CMaterialScriptWriter::GetFactorLines( const Float32 rgba[ 4 ], const char* colourSource )
+{GUCEF_TRACE;
+
+    CORE::CString lines;
+    if ( !IsOne( rgba[ 0 ] ) || !IsOne( rgba[ 1 ] ) || !IsOne( rgba[ 2 ] ) )
+        lines = "colour_op_ex modulate " + CORE::CString( colourSource ) + " src_manual " + FormatNumber( rgba[ 0 ] ) + " " + FormatNumber( rgba[ 1 ] ) + " " + FormatNumber( rgba[ 2 ] );
+    if ( !IsOne( rgba[ 3 ] ) )
+        lines += CORE::CString( lines.IsNULLOrEmpty() ? "" : "\n" ) + "alpha_op_ex modulate " + colourSource + " src_manual " + FormatNumber( rgba[ 3 ] );
+    return lines;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialScriptWriter::CookNormal( const ASSETCONVERTER::CAssetMaterial& material, CORE::CString& name )
+{GUCEF_TRACE;
+
+    const ASSETCONVERTER::CAssetTextureReference& reference = material.normalTexture;
+    if ( IsOne( reference.scale ) || !IsPicture( reference ) )
+        return CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_NORMAL_XY );
+
+    const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ reference.textureIndex ];
+    ASSETCONVERTER::CAssetTexture derived;
+    derived.name = material.name + " normal";
+    derived.usage = ASSETCONVERTER::TEXTUREUSAGE_NORMAL;
+    derived.wrapS = source.wrapS;
+    derived.wrapT = source.wrapT;
+    if ( !source.sources.empty() )
+        derived.sources.push_back( source.sources[ 0 ] );
+    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::NormalScale( reference.scale ) );
+    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+    if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_NORMAL_XY ) )
+        return false;
+    m_report.AddInfo( SourceName, material.name, "the normal scale " + FormatNumber( reference.scale ) + " is folded into a derived normal map" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& material, bool& occlusion, ASSETCONVERTER::CAssetTextureReference& reference )
 {GUCEF_TRACE;
 
     occlusion = false;
@@ -294,26 +409,23 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
     const ASSETCONVERTER::CAssetTextureReference& ao = material.occlusionTexture;
     if ( IsCubeReference( mr ) || IsCubeReference( ao ) )
         m_report.AddApproximation( SourceName, material.name, "the metal-roughness or occlusion texture is a cube texture, which the metal_roughness stage cannot read: it is left out" );
-    const bool hasMr = mr.IsUsed() && mr.textureIndex >= 0 && (size_t) mr.textureIndex < m_scene.textures.size() && !m_scene.textures[ mr.textureIndex ].missing && !IsCubeReference( mr );
-    const bool hasAo = ao.IsUsed() && ao.textureIndex >= 0 && (size_t) ao.textureIndex < m_scene.textures.size() && !m_scene.textures[ ao.textureIndex ].missing && !IsCubeReference( ao );
+    const bool hasMr = IsPicture( mr );
+    const bool hasAo = IsPicture( ao ) && 0.0f != ao.scale;
     const bool aoInMr = hasMr && hasAo && ao.textureIndex == mr.textureIndex;
-    const bool factors = !IsOne( material.metallicFactor ) || !IsOne( material.roughnessFactor );
-
-    if ( hasAo && !IsOne( ao.scale ) )
-        m_report.AddApproximation( SourceName, material.name, "the occlusion strength " + FormatNumber( ao.scale ) + " is not applied: the occlusion is used at full strength" );
-    if ( ( hasMr && 0 != mr.texCoord ) || ( hasAo && 0 != ao.texCoord ) )
-        m_report.AddApproximation( SourceName, material.name, "the metal-roughness stage reads its texture with the first UV set, not set " + CORE::UInt32ToString( hasMr ? mr.texCoord : ao.texCoord ) );
-    if ( ( hasMr && mr.hasTransform ) || ( hasAo && ao.hasTransform ) )
-        m_report.AddApproximation( SourceName, material.name, "the metal-roughness stage does not apply the texture transform" );
+    const bool fullStrength = !hasAo || IsOne( ao.scale );
+    const bool factors = !IsOne( material.metallicFactor ) || !IsOne( material.roughnessFactor ) || !fullStrength;
 
     if ( !hasMr && !hasAo )
         return CORE::CString::Empty;
+    reference = hasMr ? mr : ao;
+    if ( hasMr && hasAo && ( mr.texCoord != ao.texCoord || !HasSameTransform( mr, ao ) ) )
+        m_report.AddApproximation( SourceName, material.name, "the occlusion texture is read with the UV set and the transform of the metal-roughness texture: the two share a texture" );
 
     CORE::CString name;
     if ( hasMr && !factors && ( !hasAo || aoInMr ) )
     {
         // the texture of the intermediate as it is: G roughness, B metallic and, packed in already, R occlusion
-        if ( !CookTexture( mr, name ) )
+        if ( !CookTexture( mr, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
             return CORE::CString::Empty;
         occlusion = aoInMr;
         return name;
@@ -348,6 +460,9 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
         channels[ 0 ] = 0;
     }
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
+    // glTF: 1 + strength * ( occlusion - 1 )
+    if ( hasAo && !fullStrength )
+        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, ao.scale, 1.0f - ao.scale ) );
     if ( hasMr )
     {
         if ( !IsOne( material.roughnessFactor ) )
@@ -363,7 +478,7 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
         derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 1.0f, material.metallicFactor ) );
     }
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
-    if ( !CookDerived( derived, name ) )
+    if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
         return CORE::CString::Empty;
     occlusion = hasAo;
     m_report.AddInfo( SourceName, material.name, "the metal-roughness texture of the RTSS is derived: occlusion in R, roughness in G, metalness in B, factors folded in" );
@@ -399,7 +514,7 @@ CMaterialScriptWriter::GetEmissive( const ASSETCONVERTER::CAssetMaterial& materi
     }
     CORE::CString name;
     if ( neutral )
-        return CookTexture( reference, name ) ? name : CORE::CString::Empty;
+        return CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) ? name : CORE::CString::Empty;
 
     const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ reference.textureIndex ];
     ASSETCONVERTER::CAssetTexture derived;
@@ -413,7 +528,7 @@ CMaterialScriptWriter::GetEmissive( const ASSETCONVERTER::CAssetMaterial& materi
         if ( !IsOne( factor[ c ] ) )
             derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 1u << c, (Float32) pow( (Float64) factor[ c ], 1.0 / 2.2 ), 0.0f ) );
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
-    if ( !CookDerived( derived, name ) )
+    if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
         return CORE::CString::Empty;
     if ( clamped )
         m_report.AddApproximation( SourceName, material.name, "the emission above 1 (factor times strength) is clamped in the derived emissive texture" );
@@ -443,7 +558,7 @@ CMaterialScriptWriter::IsSubsurfaceSplitAvailable( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CMaterialScriptWriter::SetGraphCook( CMaterialGraphCook* graphCook )
+CMaterialScriptWriter::SetGraphCook( OGRECOMMON::CMaterialGraphCook* graphCook )
 {GUCEF_TRACE;
 
     m_graphCook = graphCook;
@@ -461,12 +576,12 @@ CMaterialScriptWriter::GetGraphFiles( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CMaterialScriptWriter::WriteGraphTextures( const CMaterialGraphCook::SCookedGraph& graph, const CORE::CString::StringVector& only )
+CMaterialScriptWriter::WriteGraphTextures( const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph, const CORE::CString::StringVector& only )
 {GUCEF_TRACE;
 
     for ( size_t t=0; t<graph.textures.size(); ++t )
     {
-        const CMaterialGraphCook::STexture& texture = graph.textures[ t ];
+        const OGRECOMMON::CMaterialGraphCook::STexture& texture = graph.textures[ t ];
         if ( !only.empty() )
         {
             bool wanted = false;
@@ -507,7 +622,7 @@ CMaterialScriptWriter::WriteGraphTextures( const CMaterialGraphCook::SCookedGrap
 /*-------------------------------------------------------------------------*/
 
 void
-CMaterialScriptWriter::WriteGraphBlend( const CMaterialGraphCook::SCookedGraph& graph )
+CMaterialScriptWriter::WriteGraphBlend( const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph )
 {GUCEF_TRACE;
 
     if ( "translucent" == graph.blend )
@@ -533,12 +648,12 @@ CMaterialScriptWriter::WriteGraphBlend( const CMaterialGraphCook::SCookedGraph& 
 /*-------------------------------------------------------------------------*/
 
 void
-CMaterialScriptWriter::GetGraphStates( const CMaterialGraphCook::SCookedGraph& graph, bool isSurface, CORE::CString::StringVector& lines ) const
+CMaterialScriptWriter::GetGraphStates( const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph, bool isSurface, CORE::CString::StringVector& lines ) const
 {GUCEF_TRACE;
 
     // the transform state holds the vertex stage and the parameters it reads, and the instancing, skinning, wind and dither settings
     CORE::CString transform = "gucef_transform graph " + Quote( graph.resource );
-    for ( CMaterialGraphCook::TParameterMap::const_iterator p = graph.parameters.begin(); p != graph.parameters.end(); ++p )
+    for ( OGRECOMMON::CMaterialGraphCook::TParameterMap::const_iterator p = graph.parameters.begin(); p != graph.parameters.end(); ++p )
     {
         // the value of the script is "<name>=v0 v1" in one word
         CORE::CString value = (*p).first + "=";
@@ -554,7 +669,7 @@ CMaterialScriptWriter::GetGraphStates( const CMaterialGraphCook::SCookedGraph& g
     if ( !isSurface )
         return;
     lines.push_back( "gucef_material_graph " + Quote( graph.resource ) );
-    for ( CMaterialGraphCook::TParameterMap::const_iterator p = graph.parameters.begin(); p != graph.parameters.end(); ++p )
+    for ( OGRECOMMON::CMaterialGraphCook::TParameterMap::const_iterator p = graph.parameters.begin(); p != graph.parameters.end(); ++p )
     {
         CORE::CString line = "gucef_material_param " + Quote( (*p).first );
         for ( size_t v=0; v<(*p).second.size(); ++v )
@@ -608,8 +723,26 @@ CMaterialScriptWriter::WriteDecalPass( const ASSETCONVERTER::CAssetMaterial& mat
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CMaterialScriptWriter::NeedsCaster( const ASSETCONVERTER::CAssetMaterial& material, const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph ) const
+{GUCEF_TRACE;
+
+    if ( graph.hasVertexStage )
+        return true;
+    const bool isMasked = ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode;
+    // the default caster of Ogre keeps the programs it was made with first, so it casts a mask without its holes
+    if ( m_skinning.IsNULLOrEmpty() )
+        return isMasked;
+    if ( 0 == m_skinning.HasSubstr( "hardware_skinning" ) )
+        return isMasked || material.doubleSided || graph.isTwoSided;
+    // the caster of the GUCEF skinning is made by pluginglueOGRE from the pass, with its mask and its culling, without the vertex colours
+    return isMasked && m_hasVertexTint;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
-CMaterialScriptWriter::AddGraphCaster( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CMaterialGraphCook::SCookedGraph& graph )
+CMaterialScriptWriter::AddCaster( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph )
 {GUCEF_TRACE;
 
     Line( 0, "" );
@@ -619,7 +752,11 @@ CMaterialScriptWriter::AddGraphCaster( const CORE::CString& materialName, const 
     Line( 1, "{" );
     Line( 2, "pass" );
     Line( 2, "{" );
-    Line( 3, "lighting off" );
+    // the colours of the caster of Ogre: only the ambient light counts, which is the colour of the shadow
+    Line( 3, "ambient 1 1 1" );
+    Line( 3, "diffuse 0 0 0 1" );
+    Line( 3, "specular 0 0 0 0" );
+    Line( 3, "fog_override true" );
     if ( graph.isTwoSided || material.doubleSided )
         Line( 3, "cull_hardware none" );
     CORE::CString maskTexture;
@@ -629,17 +766,25 @@ CMaterialScriptWriter::AddGraphCaster( const CORE::CString& materialName, const 
         if ( cutoff < 0.0f ) cutoff = 0.0f;
         if ( cutoff > 255.0f ) cutoff = 255.0f;
         Line( 3, "alpha_rejection greater_equal " + CORE::UInt32ToString( (UInt32) cutoff ) );
-        if ( CookTexture( material.baseColorTexture, maskTexture ) )
-            WriteTextureUnit( "BaseColour", maskTexture, material.baseColorTexture, true, CORE::CString::Empty, material.name );
+        if ( CookColour( material, material.baseColorTexture, maskTexture ) )
+            WriteTextureUnit( "BaseColour", maskTexture, material.baseColorTexture, true, "colour_op_ex source2 src_texture src_current", material.name );
     }
     // the textures that the vertex stage samples
     WriteGraphTextures( graph, graph.vertexTextures );
     Line( 3, "rtshader_system" );
     Line( 3, "{" );
-    CORE::CString::StringVector states;
-    GetGraphStates( graph, false, states );
-    for ( size_t i=0; i<states.size(); ++i )
-        Line( 4, states[ i ] );
+    if ( !m_skinning.IsNULLOrEmpty() )
+        Line( 4, m_skinning );
+    // the opacity of the mask takes part in the vertex colours that the material is drawn with
+    if ( m_hasVertexTint && ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode )
+        Line( 4, "gucef_vertex_colour alpha" );
+    if ( graph.hasVertexStage )
+    {
+        CORE::CString::StringVector states;
+        GetGraphStates( graph, false, states );
+        for ( size_t i=0; i<states.size(); ++i )
+            Line( 4, states[ i ] );
+    }
     Line( 3, "}" );
     Line( 2, "}" );
     Line( 1, "}" );
@@ -649,12 +794,14 @@ CMaterialScriptWriter::AddGraphCaster( const CORE::CString& materialName, const 
 /*-------------------------------------------------------------------------*/
 
 void
-CMaterialScriptWriter::AddSkinnedMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& skinningScript )
+CMaterialScriptWriter::AddSkinnedMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& skinningScript, bool hasVertexTint )
 {GUCEF_TRACE;
 
     m_skinning = skinningScript;
+    m_hasVertexTint = hasVertexTint;
     AddMaterial( materialName, material );
     m_skinning.Clear();
+    m_hasVertexTint = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -663,8 +810,10 @@ void
 CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    CMaterialGraphCook::SCookedGraph graph;
-    const bool hasGraph = GUCEF_NULL != m_graphCook && m_graphCook->Cook( materialName, material, graph );
+    // the tier basic has the base colour, lit per vertex: hardware of the OpenGL ES 2.0 class
+    const bool isBasic = ASSETCONVERTER::MATERIALTIER_BASIC == m_profile.materialTier;
+    OGRECOMMON::CMaterialGraphCook::SCookedGraph graph;
+    const bool hasGraph = !isBasic && GUCEF_NULL != m_graphCook && m_graphCook->Cook( materialName, material, graph );
     const bool isSurfaceGraph = hasGraph && graph.hasPixelStage;
     if ( hasGraph )
         for ( size_t f=0; f<graph.files.size(); ++f )
@@ -691,7 +840,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     Line( 0, "{" );
     Line( 1, "technique" );
     Line( 1, "{" );
-    if ( hasGraph && graph.hasVertexStage )
+    if ( NeedsCaster( material, graph ) )
         Line( 2, "shadow_caster_material " + Quote( materialName + "/caster" ) );
     Line( 2, "pass" );
     Line( 2, "{" );
@@ -713,8 +862,8 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
         Line( 2, "}" );
         Line( 1, "}" );
         Line( 0, "}" );
-        if ( graph.hasVertexStage )
-            AddGraphCaster( materialName, material, graph );
+        if ( NeedsCaster( material, graph ) )
+            AddCaster( materialName, material, graph );
         return;
     }
 
@@ -727,7 +876,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     const Float32* base = material.baseColorFactor;
     Float32 diffuse[ 3 ];
     for ( UInt32 c=0; c<3; ++c )
-        diffuse[ c ] = isUnlit ? base[ c ] : ForPassColour( base[ c ] );
+        diffuse[ c ] = isUnlit ? base[ c ] : ( isBasic ? base[ c ] / Pi : ForPassColour( base[ c ] ) );
     const bool isEmissiveDecal = isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.decalBlend;
     if ( isEmissiveDecal )
     {
@@ -736,17 +885,29 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
             diffuse[ c ] = material.emissiveFactor[ c ] * material.emissiveStrength;
     }
     Line( 3, "diffuse " + FormatNumber( diffuse[ 0 ] ) + " " + FormatNumber( diffuse[ 1 ] ) + " " + FormatNumber( diffuse[ 2 ] ) + " " + FormatNumber( base[ 3 ] ) );
+    if ( isBasic && !isUnlit )
+    {
+        // the lighting per vertex takes the colours as they are and leaves out the 1 / pi of the metal roughness stage, for which the lights are set
+        Line( 3, "ambient " + FormatNumber( base[ 0 ] ) + " " + FormatNumber( base[ 1 ] ) + " " + FormatNumber( base[ 2 ] ) );
+        Line( 3, "specular 0 0 0 0 0" );
+    }
+    else
     if ( !isUnlit )
         Line( 3, "specular " + FormatNumber( ForPassColour( material.roughnessFactor ) ) + " " + FormatNumber( ForPassColour( material.metallicFactor ) ) + " 0 1 0" );
 
-    const CORE::CString emissiveTexture = isUnlit ? CORE::CString::Empty : GetEmissive( material );
-    if ( emissiveTexture.IsNULLOrEmpty() && !isUnlit )
+    const bool isPlain = isUnlit || isBasic;
+    if ( isBasic && !isUnlit && ( IsPicture( material.normalTexture ) || IsPicture( material.metallicRoughnessTexture ) || IsPicture( material.occlusionTexture ) || IsPicture( material.emissiveTexture ) ) )
+        m_report.AddApproximation( SourceName, material.name, "the material tier basic has the base colour only: the normal map, the metal-roughness, the occlusion and the emissive texture are left out" );
+    const CORE::CString emissiveTexture = isPlain ? CORE::CString::Empty : GetEmissive( material );
+    // without its texture the emission would light the whole surface
+    const bool hasLostEmission = isBasic && IsPicture( material.emissiveTexture );
+    if ( !hasLostEmission && emissiveTexture.IsNULLOrEmpty() && !isUnlit )
     {
         const Float32 r = material.emissiveFactor[ 0 ] * material.emissiveStrength;
         const Float32 g = material.emissiveFactor[ 1 ] * material.emissiveStrength;
         const Float32 b = material.emissiveFactor[ 2 ] * material.emissiveStrength;
         if ( 0.0f != r || 0.0f != g || 0.0f != b )
-            Line( 3, "emissive " + FormatNumber( ForPassColour( r ) ) + " " + FormatNumber( ForPassColour( g ) ) + " " + FormatNumber( ForPassColour( b ) ) );
+            Line( 3, "emissive " + FormatNumber( isBasic ? r : ForPassColour( r ) ) + " " + FormatNumber( isBasic ? g : ForPassColour( g ) ) + " " + FormatNumber( isBasic ? b : ForPassColour( b ) ) );
     }
 
     if ( !isDecal )
@@ -765,6 +926,8 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
                 if ( cutoff < 0.0f ) cutoff = 0.0f;
                 if ( cutoff > 255.0f ) cutoff = 255.0f;
                 Line( 3, "alpha_rejection greater_equal " + CORE::UInt32ToString( (UInt32) cutoff ) );
+                if ( m_profile.alphaToCoverage )
+                    Line( 3, "alpha_to_coverage on" );
                 break;
             }
             default :
@@ -774,54 +937,78 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     if ( material.doubleSided )
         Line( 3, "cull_hardware none" );
     if ( isUnlit )
-    {
         Line( 3, "lighting off" );
-        if ( material.unlit && ( !IsOne( base[ 0 ] ) || !IsOne( base[ 1 ] ) || !IsOne( base[ 2 ] ) ) )
-            m_report.AddApproximation( SourceName, material.name, "unlit: the base colour factor is not applied without lighting" );
-    }
 
     CORE::CString name;
     const bool isStain = isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_STAIN == material.decalBlend;
+    // without lighting the pass colours do not count: the texture unit has the factor
+    const Float32 factor[ 4 ] = { diffuse[ 0 ], diffuse[ 1 ], diffuse[ 2 ], base[ 3 ] };
+    const CORE::CString factorLines = isUnlit && !isDecal ? GetFactorLines( factor, "src_texture" ) : CORE::CString::Empty;
     const ASSETCONVERTER::CAssetTextureReference& colourReference = isEmissiveDecal && material.emissiveTexture.IsUsed() ? material.emissiveTexture : material.baseColorTexture;
-    if ( CookTexture( colourReference, name ) )
+    if ( isDecal ? CookTexture( colourReference, name, ASSETCONVERTER::CTextureCooker::READER_OPACITY ) : CookColour( material, colourReference, name ) )
     {
         // a stain multiplies the surface: its colour goes to white by the alpha of the texture, then by the alpha of the vertices (fade, opacity)
         WriteTextureUnit( "BaseColour", name, colourReference, true,
-                          isStain ? CORE::CString( "colour_op_ex blend_texture_alpha src_texture src_manual 1 1 1" ) : CORE::CString::Empty, material.name );
+                          isStain ? CORE::CString( "colour_op_ex blend_texture_alpha src_texture src_manual 1 1 1" ) : factorLines, material.name );
         if ( isStain )
             WriteTextureUnit( "StainFade", name, colourReference, true, "colour_op_ex blend_diffuse_alpha src_current src_manual 1 1 1", material.name );
+        // a decal keeps the colour of its vertices, which fade it: the factor comes after it
+        if ( isEmissiveDecal && !GetFactorLines( factor, "src_current" ).IsNULLOrEmpty() )
+            WriteTextureUnit( "EmissiveFactor", name, colourReference, true, GetFactorLines( factor, "src_current" ), material.name );
     }
-    if ( !isUnlit && IsCubeReference( material.normalTexture ) )
+    else
+    if ( !factorLines.IsNULLOrEmpty() )
+    {
+        Line( 3, "texture_unit BaseColour" );
+        Line( 3, "{" );
+        Line( 4, "colour_op_ex source2 src_texture src_manual " + FormatNumber( factor[ 0 ] ) + " " + FormatNumber( factor[ 1 ] ) + " " + FormatNumber( factor[ 2 ] ) );
+        Line( 4, "alpha_op_ex source2 src_texture src_manual " + FormatNumber( factor[ 3 ] ) );
+        Line( 3, "}" );
+    }
+    if ( !isPlain && IsCubeReference( material.normalTexture ) )
         m_report.AddApproximation( SourceName, material.name, "the normal map is a cube texture, which a normal map stage cannot read: it is left out" );
     else
-    if ( !isUnlit && CookTexture( material.normalTexture, name ) )
+    if ( !isPlain && CookNormal( material, name ) )
     {
-        WriteTextureUnit( "NormalMap", name, material.normalTexture, false, "rtshader_system\n{\n    normal_map tangent_space\n}", material.name );
-        if ( !IsOne( material.normalTexture.scale ) )
-            m_report.AddApproximation( SourceName, material.name, "the normal scale " + FormatNumber( material.normalTexture.scale ) + " is not applied by the RTSS normal map" );
+        const bool isTwoChannel = 2 == ASSETCONVERTER::CTextureEncoder::GetChannelCount( m_textures.GetBlockFormat( name ) );
+        WriteTextureUnit( "NormalMap", name, material.normalTexture, false,
+                          isTwoChannel ? "rtshader_system\n{\n    normal_map tangent_space two_channel true\n}" : "rtshader_system\n{\n    normal_map tangent_space\n}", material.name );
     }
     if ( !emissiveTexture.IsNULLOrEmpty() )
         WriteTextureUnit( "Emissive", emissiveTexture, material.emissiveTexture, true, "colour_op add", material.name );
+    bool occlusion = false;
+    ASSETCONVERTER::CAssetTextureReference metalRoughnessReference;
+    const CORE::CString metalRoughness = isPlain ? CORE::CString::Empty : GetMetalRoughness( material, occlusion, metalRoughnessReference );
+    // the stage reads a texture that it only has the name of with the first UV set, repeated
+    const bool isMetalRoughnessUnit = !metalRoughness.IsNULLOrEmpty() && ( 0 != metalRoughnessReference.texCoord || metalRoughnessReference.hasTransform ||
+        IMAGE::WRAPMODE_REPEAT != m_scene.textures[ metalRoughnessReference.textureIndex ].wrapS || IMAGE::WRAPMODE_REPEAT != m_scene.textures[ metalRoughnessReference.textureIndex ].wrapT );
+    if ( isMetalRoughnessUnit )
+        WriteTextureUnit( "MetalRoughness", metalRoughness, metalRoughnessReference, false, CORE::CString::Empty, material.name );
     if ( hasGraph )
         WriteGraphTextures( graph, graph.vertexTextures );
 
-    if ( !isUnlit || hasGraph || !m_skinning.IsNULLOrEmpty() )
     {
-        bool occlusion = false;
-        const CORE::CString metalRoughness = isUnlit ? CORE::CString::Empty : GetMetalRoughness( material, occlusion );
         Line( 3, "rtshader_system" );
         Line( 3, "{" );
         if ( !m_skinning.IsNULLOrEmpty() )
             Line( 4, m_skinning );
-        if ( !isUnlit )
+        // the textures are read linear: without the metal roughness stage this makes the program encode its colour for the target
+        if ( isPlain )
+            Line( 4, "colour_stage ffp linear" );
+        if ( !isUnlit && isBasic )
+            Line( 4, "lighting_stage ffp" );
+        if ( !isPlain )
         {
             if ( metalRoughness.IsNULLOrEmpty() )
                 Line( 4, "lighting_stage metal_roughness" );
             else
-                Line( 4, "lighting_stage metal_roughness texture " + Quote( metalRoughness ) + ( occlusion ? " occlusion" : "" ) );
+                Line( 4, "lighting_stage metal_roughness " + ( isMetalRoughnessUnit ? CORE::CString( "texture_unit MetalRoughness" ) : "texture " + Quote( metalRoughness ) ) + ( occlusion ? " occlusion" : "" ) );
             if ( !emissiveTexture.IsNULLOrEmpty() )
                 Line( 4, "texturing_stage late_add_blend" );
         }
+        // the vertices of a decal fade it (CDecalBuilder), they do not tint it
+        if ( m_hasVertexTint && !isDecal )
+            Line( 4, "gucef_vertex_colour on" );
         if ( hasGraph )
         {
             CORE::CString::StringVector states;
@@ -835,8 +1022,8 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     Line( 2, "}" );
     Line( 1, "}" );
     Line( 0, "}" );
-    if ( hasGraph && graph.hasVertexStage )
-        AddGraphCaster( materialName, material, graph );
+    if ( NeedsCaster( material, graph ) )
+        AddCaster( materialName, material, graph );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -894,7 +1081,7 @@ CMaterialScriptWriter::WriteParticleBlend( const CORE::CString& materialName, co
 
 void
 CMaterialScriptWriter::AddMeshParticleMaterial( const CORE::CString& materialName, Int32 sourceMaterial, const ASSETCONVERTER::CAssetParticleSystem& system,
-                                               UInt32 texCoord, bool meshHasVertexColours, bool mirrored )
+                                               UInt32 texCoord, bool meshHasVertexTint, bool mirrored )
 {GUCEF_TRACE;
 
     ++m_materialCount;
@@ -907,8 +1094,7 @@ CMaterialScriptWriter::AddMeshParticleMaterial( const CORE::CString& materialNam
     Line( 2, "pass" );
     Line( 2, "{" );
     Line( 3, "lighting off" );
-    // the colour of a particle comes with the instance, the vertex colours of the mesh are its own
-    Line( 3, meshHasVertexColours ? "diffuse vertexcolour" : "diffuse 1 1 1 1" );
+    Line( 3, "diffuse 1 1 1 1" );
     WriteParticleBlend( materialName, system );
 
     const bool hasSource = sourceMaterial >= 0 && (size_t) sourceMaterial < m_scene.materials.size();
@@ -922,10 +1108,10 @@ CMaterialScriptWriter::AddMeshParticleMaterial( const CORE::CString& materialNam
     if ( hasSource )
     {
         const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.materials[ (size_t) sourceMaterial ].baseColorTexture;
-        if ( CookTexture( reference, name ) )
+        if ( CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_OPACITY ) )
         {
             const bool sheet = system.textureSheet.enabled && system.textureSheet.tilesX * system.textureSheet.tilesY > 1;
-            WriteTextureUnit( "BaseColour", name, reference, false, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ (size_t) sourceMaterial ].name );
+            WriteTextureUnit( "BaseColour", name, reference, true, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ (size_t) sourceMaterial ].name );
         }
     }
 
@@ -934,13 +1120,18 @@ CMaterialScriptWriter::AddMeshParticleMaterial( const CORE::CString& materialNam
     Line( 3, "rtshader_system" );
     Line( 3, "{" );
     Line( 4, "transform_stage instanced " + slot );
+    // the texture is read linear and the colour of the particle is decoded: the program encodes the product for the target
+    Line( 4, "colour_stage ffp linear" );
     CORE::CString instance = "gucef_particle_instance " + slot;
     if ( system.meshParticles.subUvBlend )
         instance += " blend";
-    const Float32 hdrScale = CParticleScriptWriter::GetHdrScale( system );
+    const Float32 hdrScale = OGRECOMMON::CParticleScriptWriter::GetHdrScale( system );
     if ( hdrScale > 0.0f )
-        instance += " hdr " + CParticleScriptWriter::FormatNumber( hdrScale );
+        instance += " hdr " + OGRECOMMON::CParticleScriptWriter::FormatNumber( hdrScale );
     Line( 4, instance );
+    // the colour of a particle comes with the instance, the vertex colours of the mesh are its own
+    if ( meshHasVertexTint )
+        Line( 4, "gucef_vertex_colour on" );
     Line( 3, "}" );
     Line( 2, "}" );
     Line( 1, "}" );
@@ -967,15 +1158,15 @@ CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, c
         Line( 3, "diffuse vertexcolour" );
     WriteParticleBlend( materialName, system );
     Line( 3, "cull_hardware none" );
-    const Float32 hdrScale = CParticleScriptWriter::GetHdrScale( system );
+    Line( 3, "rtshader_system" );
+    Line( 3, "{" );
+    // the texture is read linear and the colour of the particle is decoded: the program encodes the product for the target
+    Line( 4, "colour_stage ffp linear" );
+    // the colour of the particles holds colours above 1 gamma encoded with this scale (hdr_scale of the colour curve): the vertex program decodes it
+    const Float32 hdrScale = OGRECOMMON::CParticleScriptWriter::GetHdrScale( system );
     if ( hdrScale > 0.0f )
-    {
-        // the colour of the particles holds colours above 1 gamma encoded with this scale (hdr_scale of the colour curve): the vertex program decodes it
-        Line( 3, "rtshader_system" );
-        Line( 3, "{" );
-        Line( 4, "gucef_hdr_colour " + CParticleScriptWriter::FormatNumber( hdrScale ) );
-        Line( 3, "}" );
-    }
+        Line( 4, "gucef_hdr_colour " + OGRECOMMON::CParticleScriptWriter::FormatNumber( hdrScale ) );
+    Line( 3, "}" );
 
     const Int32 index = system.renderer.material;
     CORE::CString name;
@@ -1000,18 +1191,18 @@ CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, c
             const UInt32 channels[ 4 ] = { 0, 0, 0, 0 };     // grey masks: also those with a single channel
             derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
             derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
-            cooked = CookDerived( derived, name );
+            cooked = CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_OPACITY );
             if ( cooked )
                 m_report.AddApproximation( SourceName, m_scene.materials[ index ].name, "the texture " + source.name + " has no transparency: its red channel is the opacity of the particles" );
         }
         if ( !cooked )
-            cooked = CookTexture( reference, name );
+            cooked = CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_OPACITY );
     }
     if ( cooked )
     {
         const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.materials[ index ].baseColorTexture;
         const bool sheet = system.textureSheet.enabled && system.textureSheet.tilesX * system.textureSheet.tilesY > 1;
-        WriteTextureUnit( "BaseColour", name, reference, false, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ index ].name );
+        WriteTextureUnit( "BaseColour", name, reference, true, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ index ].name );
     }
     else
     if ( m_textures.CookSoftDot( name, m_report ) )

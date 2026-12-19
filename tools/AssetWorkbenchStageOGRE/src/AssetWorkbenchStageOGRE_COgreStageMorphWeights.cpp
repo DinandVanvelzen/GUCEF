@@ -29,6 +29,11 @@
 
 #include "AssetWorkbenchStageOGRE_COgreStageMorphWeights.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                         //
@@ -52,12 +57,16 @@ COgreStageMorphWeights::COgreStageMorphWeights( COgreStageModel& model )
     , m_applier()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageMorphWeights::~COgreStageMorphWeights()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
 }
 
@@ -67,6 +76,8 @@ bool
 COgreStageMorphWeights::Attach( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return m_applier.Attach( m_model.GetEntity() );
 }
 
@@ -75,6 +86,8 @@ COgreStageMorphWeights::Attach( void )
 void
 COgreStageMorphWeights::Detach( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_applier.Detach();
 }
@@ -121,6 +134,8 @@ bool
 COgreStageMorphWeights::SetWeight( UInt32 index, Float32 weight )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return m_applier.SetWeight( index, weight );
 }
 
@@ -139,6 +154,8 @@ bool
 COgreStageMorphWeights::SampleMeshAnimation( const CORE::CString& clipName, Float32 time )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return m_applier.SampleMeshAnimation( clipName, time );
 }
 
@@ -147,6 +164,8 @@ COgreStageMorphWeights::SampleMeshAnimation( const CORE::CString& clipName, Floa
 void
 COgreStageMorphWeights::Apply( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_applier.Apply();
 }

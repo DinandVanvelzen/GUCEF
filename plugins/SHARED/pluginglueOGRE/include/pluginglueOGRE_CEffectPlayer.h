@@ -61,11 +61,9 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace Ogre { class SceneManager; class SceneNode; class Camera; }
-
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -93,7 +91,7 @@ enum EEffectEndReason
 typedef enum EEffectEndReason TEffectEndReason;
 
 /** The data of CEffectPlayer::EffectEndedEvent */
-struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SEffectEndedInfo
+struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectEndedInfo
 {
     TEffectHandle handle;
     TEffectTargetId target;
@@ -141,7 +139,7 @@ typedef CORE::CTCloneableExpansion< SEffectEndedInfo > TEffectEndedEventData;
  *    The player listens to its scene manager: when the scene manager is destroyed first it forgets its objects without
  *    touching Ogre (Abandon()), so nothing is destroyed twice.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
 {
     public:
 
@@ -152,7 +150,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
     enum { TintSteps = 8 };                     /**< quantization of tint strength, flash and dissolve */
 
     /** What one play of an effect gets besides its definition and target */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SPlayParams
+    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SPlayParams
     {
         Float32 radius;                         /**< for GROUNDDECAL layers with decalUsePlayRadius: the gameplay radius */
         UInt32 stacks;                          /**< shown by ICON layers with iconShowStacks */
@@ -173,7 +171,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
     };
 
     /** A particle of a followed PARTICLE layer */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SParticle
+    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SParticle
     {
         UInt64 id;                              /**< the same over the life of the particle; unique within the layer of the play */
         Ogre::Vector3 position;                 /**< world space: where it is (GetLiveParticles()), where it was born (TakeParticleBirths()) */
@@ -186,7 +184,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
     typedef GUCEF::vector< SParticle > TParticleVector;
 
     /** The state of a GAS layer of a playing effect (GetGasInfo()) */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGasInfo
+    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SGasInfo
     {
         UInt32 cells[ 3 ];                      /**< the grid of the simulation, in cells per axis */
         Float64 totalDensity;                   /**< the sum of the density over the cells */
@@ -197,7 +195,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
         SGasInfo( void );
     };
 
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SBudget
+    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SBudget
     {
         UInt32 maxInstances;                    /**< 0: no limit */
         UInt32 maxParticles;                    /**< over the particle quotas of the category's particle layers; 0: no limit */
@@ -207,7 +205,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
         SBudget( UInt32 instances, UInt32 particles, UInt32 lights = 0 );
     };
 
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SStats
+    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SStats
     {
         UInt32 playing;                         /**< effects playing, fading ones included */
         UInt32 fading;
@@ -404,7 +402,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

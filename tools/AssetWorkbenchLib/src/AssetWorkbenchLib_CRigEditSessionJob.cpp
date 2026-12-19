@@ -25,11 +25,6 @@
 #include "gucefCORE_Logging.h"
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefVFS_CVFS.h"
-#include "AssetConverterLib_CAssetConverterGlobal.h"
-#include "AssetConverterLib_CAssetPluginRegistry.h"
-#include "AssetConverterLib_CAssetPackManifest.h"
-#include "AssetConverterLib_CAssetPackContext.h"
-#include "AssetConverterLib_CAssetNormaliser.h"
 #include "AssetConverterLib_CContentHash.h"
 #include "AssetConverterLib_CConversionReport.h"
 #include "AssetConverterLib_CVfsPaths.h"
@@ -37,6 +32,7 @@
 #include "AssetConverterLib_SSkinWeightResult.h"
 #include "AssetWorkbenchLib_CRigEditOperations.h"
 #include "AssetWorkbenchLib_CAssetLoadControl.h"
+#include "AssetWorkbenchLib_CSourceModelReader.h"
 #include "AssetWorkbenchLib_CRigEditSessionJob.h"
 
 /*-------------------------------------------------------------------------//
@@ -55,19 +51,6 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-bool
-IsLoadCancelled( void* context )
-{
-    return GUCEF_NULL != context && static_cast< const CAssetLoadControl* >( context )->IsCancelled();
-}
-
-void
-ReportLoadProgress( void* context, Float32 fraction )
-{
-    if ( GUCEF_NULL != context )
-        static_cast< CAssetLoadControl* >( context )->SetProgress( fraction * 0.8f );
-}
 
 /** The part of the progress of automatic weights that one submesh has */
 struct SWeightProgress
@@ -247,81 +230,14 @@ bool
 CRigEditSessionJob::Load( CAssetLoadControl& control )
 {GUCEF_TRACE;
 
-    ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
-    if ( GUCEF_NULL == global )
-    {
-        m_problem = "The asset converter is not available";
-        return false;
-    }
-    ASSETCONVERTER::CAssetPluginRegistry& registry = global->GetPluginRegistry();
-
-    // the model as a pack of its own: the folder it is in, with the model as the file asked for
     const CORE::CString source = ASSETCONVERTER::CVfsPaths::Normalize( m_sourceVfsPath );
-    const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( source );
-    ASSETCONVERTER::CAssetPackManifest manifest;
-    manifest.id = "rigedit";
-    manifest.title = manifest.id;
-    manifest.source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( source );
-    manifest.include.push_back( name );
-    ASSETCONVERTER::CAssetPackContext context;
-    if ( !context.Open( manifest ) )
-    {
-        m_problem = "The folder of " + source + " cannot be read";
-        return false;
-    }
-    CORE::CString missing;
-    if ( !context.AddRequestedFile( name, missing ) )
-    {
-        m_problem = "The model " + source + " cannot be read: " + missing;
-        return false;
-    }
-    const CORE::CString vfsPath = context.ToVfsPath( name );
-
-    // the importer of the converter that reads it; glTF by its own importer first
-    GUCEF::vector< ASSETCONVERTER::TAssetImporterPtr > importers;
-    registry.GetImporters( importers );
-    ASSETCONVERTER::TAssetImporterPtr importer;
-    for ( size_t i=0; i<importers.size() && importer.IsNULL(); ++i )
-        if ( "gltf" == importers[ i ]->GetName() && importers[ i ]->CanImport( vfsPath, context ) )
-            importer = importers[ i ];
-    for ( size_t i=0; i<importers.size() && importer.IsNULL(); ++i )
-        if ( importers[ i ]->CanImport( vfsPath, context ) )
-            importer = importers[ i ];
-    if ( importer.IsNULL() )
-    {
-        m_problem = "No importer of the converter reads " + name + ": its rig cannot be edited";
-        return false;
-    }
-    m_importerName = importer->GetName();
-    if ( !importer->IndexPack( context ) )
-    {
-        m_problem = "The " + m_importerName + " importer cannot index the folder of " + name;
-        return false;
-    }
-
     ASSETCONVERTER::CAssetScene* base = GUCEF_NEW ASSETCONVERTER::CAssetScene();
-    importer->GetDefaultSettings( base->settings );
-    ASSETCONVERTER::CConversionReport report;
-    report.SelectAsset( name );
-    report.SetCancellationCheck( &IsLoadCancelled, &control );
-    report.SetProgressSink( &ReportLoadProgress, &control );
-    const bool imported = importer->Import( vfsPath, context, *base, report );
-    report.SetCancellationCheck( GUCEF_NULL, GUCEF_NULL );
-    report.SetProgressSink( GUCEF_NULL, GUCEF_NULL );
-    if ( !imported || control.IsCancelled() )
+    if ( !CSourceModelReader::Import( source, "rigedit", &control, *base, m_importerName, m_problem ) )
     {
-        m_problem = control.IsCancelled() ? CORE::CString( "Cancelled" ) : "The " + m_importerName + " importer cannot read " + name;
         GUCEF_DELETE base;
         return false;
     }
-    // the coordinates of the document are those of the normalised scene, as the converter's post-processor gets it
-    if ( !ASSETCONVERTER::CAssetNormaliser::Normalise( *base, report ) )
-    {
-        m_problem = "The model " + name + " cannot be normalised";
-        GUCEF_DELETE base;
-        return false;
-    }
-    m_sourceSha256 = ASSETCONVERTER::CContentHash::HashFile( vfsPath );
+    m_sourceSha256 = ASSETCONVERTER::CContentHash::HashFile( "/" + source );
     control.SetProgress( 0.85f );
 
     // the document of the model, or a new one made against this import

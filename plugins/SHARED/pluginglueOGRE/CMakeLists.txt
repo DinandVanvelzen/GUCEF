@@ -14,27 +14,21 @@
 set( HEADER_FILES 
   include/pluginglueOGRE.h
   include/pluginglueOGRE_CAtmosphereLuts.h
-  include/pluginglueOGRE_CAtmosphereModel.h
   include/pluginglueOGRE_CBakedLightingBuilder.h
-  include/pluginglueOGRE_CBakedLightingData.h
-  include/pluginglueOGRE_CBakedLightingDefinition.h
   include/pluginglueOGRE_CBakedLightingSubRenderState.h
   include/pluginglueOGRE_CBakedLightingSubRenderStateFactory.h
-  include/pluginglueOGRE_CCloudNoise.h
   include/pluginglueOGRE_CCloudShadowMap.h
   include/pluginglueOGRE_CCloudShadowSubRenderState.h
   include/pluginglueOGRE_CCloudShadowSubRenderStateFactory.h
-  include/pluginglueOGRE_CColourGradingLut.h
   include/pluginglueOGRE_CDecalBuilder.h
   include/pluginglueOGRE_CDecalClipper.h
   include/pluginglueOGRE_CDecalObject.h
+  include/pluginglueOGRE_CEffectLine.h
   include/pluginglueOGRE_CEffectNodeSocketSource.h
   include/pluginglueOGRE_CEffectPlayer.h
   include/pluginglueOGRE_CEffectTarget.h
-  include/pluginglueOGRE_CExposureMath.h
   include/pluginglueOGRE_CExposureSubRenderState.h
   include/pluginglueOGRE_CExposureSubRenderStateFactory.h
-  include/pluginglueOGRE_CFoliageDefinition.h
   include/pluginglueOGRE_CFullscreenTriangle.h
   include/pluginglueOGRE_CGasGrid.h
   include/pluginglueOGRE_CGasGridSolver.h
@@ -56,33 +50,28 @@ set( HEADER_FILES
   include/pluginglueOGRE_CHairLightingSubRenderStateFactory.h
   include/pluginglueOGRE_CHairRibbonSubRenderState.h
   include/pluginglueOGRE_CHairRibbonSubRenderStateFactory.h
+  include/pluginglueOGRE_CHardwareSkinningSetup.h
   include/pluginglueOGRE_CHdrColourSubRenderState.h
   include/pluginglueOGRE_CHdrColourSubRenderStateFactory.h
   include/pluginglueOGRE_CHdrRenderPath.h
   include/pluginglueOGRE_CHeightFogSubRenderState.h
   include/pluginglueOGRE_CHeightFogSubRenderStateFactory.h
-  include/pluginglueOGRE_CImpostorDefinition.h
-  include/pluginglueOGRE_CImpostorMath.h
   include/pluginglueOGRE_CImpostorSubRenderState.h
   include/pluginglueOGRE_CImpostorSubRenderStateFactory.h
   include/pluginglueOGRE_CInstanceBatchBuilder.h
-  include/pluginglueOGRE_CInstanceBatchFile.h
   include/pluginglueOGRE_CInstanceCellPartition.h
   include/pluginglueOGRE_CInstanceExpansionLoader.h
   include/pluginglueOGRE_CInstancedCellRenderable.h
   include/pluginglueOGRE_CLevelSequenceAudioEventData.h
   include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
   include/pluginglueOGRE_CLevelSequenceClipEventData.h
-  include/pluginglueOGRE_CLevelSequenceDefinition.h
   include/pluginglueOGRE_CLevelSequenceEventData.h
   include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+  include/pluginglueOGRE_CLevelSequenceLine.h
   include/pluginglueOGRE_CLevelSequencePlayer.h
-  include/pluginglueOGRE_CLightProbeSampler.h
-  include/pluginglueOGRE_CLightProfile.h
   include/pluginglueOGRE_CLightProfileBinder.h
   include/pluginglueOGRE_CLightProfileLibrary.h
   include/pluginglueOGRE_CLodHysteresisListener.h
-  include/pluginglueOGRE_CLookSettings.h
   include/pluginglueOGRE_CLtcTextures.h
   include/pluginglueOGRE_CMaterialGraphCompiler.h
   include/pluginglueOGRE_CMaterialGraphLibrary.h
@@ -115,15 +104,12 @@ set( HEADER_FILES
   include/pluginglueOGRE_CParticleInstanceSubRenderStateFactory.h
   include/pluginglueOGRE_CPbrLightingSubRenderState.h
   include/pluginglueOGRE_CPbrLightingSubRenderStateFactory.h
-  include/pluginglueOGRE_CReflectionProbeSelector.h
   include/pluginglueOGRE_CRuntimeVirtualTexture.h
   include/pluginglueOGRE_CSceneLoaderHooks.h
   include/pluginglueOGRE_CSceneLook.h
   include/pluginglueOGRE_CSceneLookBloom.h
-  include/pluginglueOGRE_CSceneLookDefinition.h
   include/pluginglueOGRE_CSceneTextureCompositor.h
   include/pluginglueOGRE_CScreenSpaceCompositor.h
-  include/pluginglueOGRE_CScreenSpaceSettings.h
   include/pluginglueOGRE_CSkinningLayout.h
   include/pluginglueOGRE_CSkinningPaletteTexture.h
   include/pluginglueOGRE_CSkyAmbientSubRenderState.h
@@ -143,10 +129,11 @@ set( HEADER_FILES
   include/pluginglueOGRE_CTerrainMeshBuilder.h
   include/pluginglueOGRE_CTransformSubRenderState.h
   include/pluginglueOGRE_CTransformSubRenderStateFactory.h
+  include/pluginglueOGRE_CVertexColourSubRenderState.h
+  include/pluginglueOGRE_CVertexColourSubRenderStateFactory.h
   include/pluginglueOGRE_CVirtualTextureSampleSubRenderState.h
   include/pluginglueOGRE_CVirtualTextureSampleSubRenderStateFactory.h
   include/pluginglueOGRE_CVolumetricFogCompositor.h
-  include/pluginglueOGRE_CVolumetricFogSettings.h
   include/pluginglueOGRE_CWindSettings.h
   include/pluginglueOGRE_UserDataFunctions.h
   include/pluginglueOGRE_config.h
@@ -159,17 +146,12 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/pluginglueOGRE_CAtmosphereLuts.cpp
-  src/pluginglueOGRE_CAtmosphereModel.cpp
   src/pluginglueOGRE_CBakedLightingBuilder.cpp
-  src/pluginglueOGRE_CBakedLightingData.cpp
-  src/pluginglueOGRE_CBakedLightingDefinition.cpp
   src/pluginglueOGRE_CBakedLightingSubRenderState.cpp
   src/pluginglueOGRE_CBakedLightingSubRenderStateFactory.cpp
-  src/pluginglueOGRE_CCloudNoise.cpp
   src/pluginglueOGRE_CCloudShadowMap.cpp
   src/pluginglueOGRE_CCloudShadowSubRenderState.cpp
   src/pluginglueOGRE_CCloudShadowSubRenderStateFactory.cpp
-  src/pluginglueOGRE_CColourGradingLut.cpp
   src/pluginglueOGRE_CDecalBuilder.cpp
   src/pluginglueOGRE_CDecalClipper.cpp
   src/pluginglueOGRE_CDecalObject.cpp
@@ -182,14 +164,13 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CEffectLayerParticle.cpp
   src/pluginglueOGRE_CEffectLayerTint.cpp
   src/pluginglueOGRE_CEffectLayerTrail.cpp
+  src/pluginglueOGRE_CEffectLine.cpp
   src/pluginglueOGRE_CEffectNodeSocketSource.cpp
   src/pluginglueOGRE_CEffectObjectPool.cpp
   src/pluginglueOGRE_CEffectPlayer.cpp
   src/pluginglueOGRE_CEffectTarget.cpp
-  src/pluginglueOGRE_CExposureMath.cpp
   src/pluginglueOGRE_CExposureSubRenderState.cpp
   src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp
-  src/pluginglueOGRE_CFoliageDefinition.cpp
   src/pluginglueOGRE_CFullscreenTriangle.cpp
   src/pluginglueOGRE_CGasGrid.cpp
   src/pluginglueOGRE_CGasGridSolver.cpp
@@ -211,33 +192,28 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CHairLightingSubRenderStateFactory.cpp
   src/pluginglueOGRE_CHairRibbonSubRenderState.cpp
   src/pluginglueOGRE_CHairRibbonSubRenderStateFactory.cpp
+  src/pluginglueOGRE_CHardwareSkinningSetup.cpp
   src/pluginglueOGRE_CHdrColourSubRenderState.cpp
   src/pluginglueOGRE_CHdrColourSubRenderStateFactory.cpp
   src/pluginglueOGRE_CHdrRenderPath.cpp
   src/pluginglueOGRE_CHeightFogSubRenderState.cpp
   src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp
-  src/pluginglueOGRE_CImpostorDefinition.cpp
-  src/pluginglueOGRE_CImpostorMath.cpp
   src/pluginglueOGRE_CImpostorSubRenderState.cpp
   src/pluginglueOGRE_CImpostorSubRenderStateFactory.cpp
   src/pluginglueOGRE_CInstanceBatchBuilder.cpp
-  src/pluginglueOGRE_CInstanceBatchFile.cpp
   src/pluginglueOGRE_CInstanceCellPartition.cpp
   src/pluginglueOGRE_CInstanceExpansionLoader.cpp
   src/pluginglueOGRE_CInstancedCellRenderable.cpp
   src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
   src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
   src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
-  src/pluginglueOGRE_CLevelSequenceDefinition.cpp
   src/pluginglueOGRE_CLevelSequenceEventData.cpp
   src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+  src/pluginglueOGRE_CLevelSequenceLine.cpp
   src/pluginglueOGRE_CLevelSequencePlayer.cpp
-  src/pluginglueOGRE_CLightProbeSampler.cpp
-  src/pluginglueOGRE_CLightProfile.cpp
   src/pluginglueOGRE_CLightProfileBinder.cpp
   src/pluginglueOGRE_CLightProfileLibrary.cpp
   src/pluginglueOGRE_CLodHysteresisListener.cpp
-  src/pluginglueOGRE_CLookSettings.cpp
   src/pluginglueOGRE_CLtcTextures.cpp
   src/pluginglueOGRE_CMaterialGraphCompiler.cpp
   src/pluginglueOGRE_CMaterialGraphLibrary.cpp
@@ -270,15 +246,12 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CParticleInstanceSubRenderStateFactory.cpp
   src/pluginglueOGRE_CPbrLightingSubRenderState.cpp
   src/pluginglueOGRE_CPbrLightingSubRenderStateFactory.cpp
-  src/pluginglueOGRE_CReflectionProbeSelector.cpp
   src/pluginglueOGRE_CRuntimeVirtualTexture.cpp
   src/pluginglueOGRE_CSceneLoaderHooks.cpp
   src/pluginglueOGRE_CSceneLook.cpp
   src/pluginglueOGRE_CSceneLookBloom.cpp
-  src/pluginglueOGRE_CSceneLookDefinition.cpp
   src/pluginglueOGRE_CSceneTextureCompositor.cpp
   src/pluginglueOGRE_CScreenSpaceCompositor.cpp
-  src/pluginglueOGRE_CScreenSpaceSettings.cpp
   src/pluginglueOGRE_CSkinningLayout.cpp
   src/pluginglueOGRE_CSkinningPaletteTexture.cpp
   src/pluginglueOGRE_CSkyAmbientSubRenderState.cpp
@@ -298,10 +271,11 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CTerrainMeshBuilder.cpp
   src/pluginglueOGRE_CTransformSubRenderState.cpp
   src/pluginglueOGRE_CTransformSubRenderStateFactory.cpp
+  src/pluginglueOGRE_CVertexColourSubRenderState.cpp
+  src/pluginglueOGRE_CVertexColourSubRenderStateFactory.cpp
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderStateFactory.cpp
   src/pluginglueOGRE_CVolumetricFogCompositor.cpp
-  src/pluginglueOGRE_CVolumetricFogSettings.cpp
   src/pluginglueOGRE_CWindSettings.cpp
   src/pluginglueOGRE_UserDataFunctions.cpp
   src/pluginglueOGRE_pluginAPI.cpp

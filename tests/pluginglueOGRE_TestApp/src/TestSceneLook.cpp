@@ -32,35 +32,35 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#include "pluginglueOGRE_CLookSettings.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H ? */
+#ifndef GUCEF_MATERIAL_CLOOKSETTINGS_H
+#include "gucefMATERIAL_CLookSettings.h"
+#define GUCEF_MATERIAL_CLOOKSETTINGS_H
+#endif /* GUCEF_MATERIAL_CLOOKSETTINGS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#include "pluginglueOGRE_CSceneLookDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#include "gucefMATERIAL_CSceneLookDefinition.h"
+#define GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#endif /* GUCEF_MATERIAL_CSCENELOOKDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H
-#include "pluginglueOGRE_CExposureMath.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSUREMATH_H ? */
+#ifndef GUCEF_MATERIAL_CEXPOSUREMATH_H
+#include "gucefMATERIAL_CExposureMath.h"
+#define GUCEF_MATERIAL_CEXPOSUREMATH_H
+#endif /* GUCEF_MATERIAL_CEXPOSUREMATH_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H
-#include "pluginglueOGRE_CColourGradingLut.h"
-#define GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CCOLOURGRADINGLUT_H ? */
+#ifndef GUCEF_MATERIAL_CCOLOURGRADINGLUT_H
+#include "gucefMATERIAL_CColourGradingLut.h"
+#define GUCEF_MATERIAL_CCOLOURGRADINGLUT_H
+#endif /* GUCEF_MATERIAL_CCOLOURGRADINGLUT_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H
-#include "pluginglueOGRE_CAtmosphereModel.h"
-#define GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H ? */
+#ifndef GUCEF_MATERIAL_CATMOSPHEREMODEL_H
+#include "gucefMATERIAL_CAtmosphereModel.h"
+#define GUCEF_MATERIAL_CATMOSPHEREMODEL_H
+#endif /* GUCEF_MATERIAL_CATMOSPHEREMODEL_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CCLOUDNOISE_H
-#include "pluginglueOGRE_CCloudNoise.h"
-#define GUCEF_PLUGINGLUE_OGRE_CCLOUDNOISE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CCLOUDNOISE_H ? */
+#ifndef GUCEF_MATERIAL_CCLOUDNOISE_H
+#include "gucefMATERIAL_CCloudNoise.h"
+#define GUCEF_MATERIAL_CCLOUDNOISE_H
+#endif /* GUCEF_MATERIAL_CCLOUDNOISE_H ? */
 
 #ifndef GUCEF_MT_GUCEFMT_H
 #include "gucefMT.h"
@@ -99,12 +99,12 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CLookSettings TSettings;
-typedef PLUGINGLUE::OGRE::CColourGradingLut TLut;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CExposureMath TExposure;
-typedef PLUGINGLUE::OGRE::CAtmosphereModel TAtmosphere;
-typedef PLUGINGLUE::OGRE::CCloudNoise TNoise;
+typedef MATERIAL::CLookSettings TSettings;
+typedef MATERIAL::CColourGradingLut TLut;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CExposureMath TExposure;
+typedef MATERIAL::CAtmosphereModel TAtmosphere;
+typedef MATERIAL::CCloudNoise TNoise;
 
 bool
 Near( Float64 a, Float64 b, Float64 tolerance )
@@ -1343,8 +1343,8 @@ PerformSceneLookTests( void )
         {
             ASSERT_TRUE( LoadJsonCodec() );
             CORE::CString problem;
-            typedef PLUGINGLUE::OGRE::CScreenSpaceSettings TScreenSpace;
-            typedef PLUGINGLUE::OGRE::CVolumetricFogSettings TFog;
+            typedef MATERIAL::CScreenSpaceSettings TScreenSpace;
+            typedef MATERIAL::CVolumetricFogSettings TFog;
 
             // defaults: everything off, the values the public sources fix
             TDefinition empty;

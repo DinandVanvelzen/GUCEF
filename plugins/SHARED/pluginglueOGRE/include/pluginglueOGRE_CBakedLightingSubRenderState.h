@@ -98,7 +98,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingSubRenderState : public Ogr
         SHADOW_SHADOWMASK               /**< Unity: the texel is the visibility per channel */
     };
 
-    /** The prefiltered level convention of a reflection cube; the values are those of CBakedLightingDefinition::EMipConvention */
+    /** The prefiltered level convention of a reflection cube; the values are those of MATERIAL::CBakedLightingDefinition::EMipConvention */
     enum EMips
     {
         MIPS_UNREAL = 0             ,

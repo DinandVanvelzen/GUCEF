@@ -230,6 +230,13 @@ namespace Ogre  {
         case GL_COMPRESSED_RGBA_ASTC_12x10_KHR:
         case GL_COMPRESSED_RGBA_ASTC_12x12_KHR:
             return ret + 0x20; // ASTC SRGBA format offset
+        // DV edit: ETC2 with its sRGB formats, upstream left them out
+        case GL_COMPRESSED_RGB8_ETC2:
+            return GL_COMPRESSED_SRGB8_ETC2;
+        case GL_COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2:
+            return GL_COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2;
+        case GL_COMPRESSED_RGBA8_ETC2_EAC:
+            return GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC;
         default:
             return ret;
         }
@@ -352,6 +359,13 @@ namespace Ogre  {
             return PF_DXT5;
         case GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM_ARB:
             return PF_BC7_UNORM;
+        // DV edit: ETC2 with its sRGB formats, upstream left them out
+        case GL_COMPRESSED_SRGB8_ETC2:
+            return PF_ETC2_RGB8;
+        case GL_COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2:
+            return PF_ETC2_RGB8A1;
+        case GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC:
+            return PF_ETC2_RGBA8;
         case GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR:
         case GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR:
         case GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR:

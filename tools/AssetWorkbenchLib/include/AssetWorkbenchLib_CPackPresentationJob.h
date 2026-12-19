@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef ASSETCONVERTERLIB_CASSETSCENE_H
+#include "AssetConverterLib_CAssetScene.h"
+#define ASSETCONVERTERLIB_CASSETSCENE_H
+#endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CIASSETLOADJOB_H
 #include "AssetWorkbenchLib_CIAssetLoadJob.h"
 #define ASSETWORKBENCHLIB_CIASSETLOADJOB_H
@@ -111,6 +116,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
         CORE::CString group;
         CORE::CString relative;
         CIStagePreparedModel* prepared;     /**< made by the backend of the window, given back to it; not owned by a copy */
+        ASSETCONVERTER::CAssetScene scene;  /**< the model as a scene, for a backend that does not load source formats itself */
+        bool hasScene;
         bool ok;
         CCookedOutputResolver::SCookedOutput cooked;
         bool probed;                    /**< the cooked output of the model was found (current or not: Prepare() compares it with the source) */
@@ -132,6 +139,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
 
     /** Prepares a model on the backend of the window; false when it failed or was cancelled. What was held before is given back */
     bool PrepareMesh( const CORE::CString& group, const CORE::CString& name, CIStagePreparedModel*& prepared, CAssetLoadControl& control );
+
+    /** Reads the model into a scene for a backend that does not load its format, else prepares it on the backend; false when it failed or was cancelled */
+    bool PrepareSource( const CORE::CString& vfsPath, const CORE::CString& group, const CORE::CString& name, CIStagePreparedModel*& prepared, ASSETCONVERTER::CAssetScene& scene, bool& hasScene, CAssetLoadControl& control );
 
     /** Gives a preparation back to the backend; on the thread of the renderer */
     void ReleasePrepared( CIStagePreparedModel*& prepared );
@@ -162,6 +172,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
     CORE::CString m_mainGroup;
     CORE::CString m_mainRelative;
     CIStagePreparedModel* m_mainPrepared;
+    ASSETCONVERTER::CAssetScene m_mainScene;    /**< the converted model as a scene, for a backend that does not load source formats itself */
+    bool m_hasMainScene;
     UInt32 m_step;
     UInt32 m_attached;
     bool m_kept;

@@ -118,6 +118,7 @@ COgreNextDebugDrawRenderer::COgreNextDebugDrawRenderer( void )
     , m_queueGroup( (UInt8) DefaultRenderQueueGroup )
     , m_xrayEnabled( true )
     , m_visible( true )
+    , m_linearLight( false )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<TList::LayerCount; ++i )
@@ -342,6 +343,7 @@ COgreNextDebugDrawRenderer::GetOrCreateLayer( UInt32 layer )
         m_layers[ layer ] = new TLayer( m_sceneManager, m_node, m_datablockNames );
         m_layers[ layer ]->SetRenderQueueGroup( m_queueGroup );
         m_layers[ layer ]->SetVisible( m_visible );
+        m_layers[ layer ]->SetLinearLight( m_linearLight );
     }
     return m_layers[ layer ];
 }
@@ -513,6 +515,27 @@ COgreNextDebugDrawRenderer::GetRenderQueueGroup( void ) const
 {GUCEF_TRACE;
 
     return m_queueGroup;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextDebugDrawRenderer::SetLinearLight( bool linear )
+{GUCEF_TRACE;
+
+    m_linearLight = linear;
+    for ( UInt32 i=0; i<TList::LayerCount; ++i )
+        if ( GUCEF_NULL != m_layers[ i ] )
+            m_layers[ i ]->SetLinearLight( linear );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextDebugDrawRenderer::GetLinearLight( void ) const
+{GUCEF_TRACE;
+
+    return m_linearLight;
 }
 
 /*-------------------------------------------------------------------------*/

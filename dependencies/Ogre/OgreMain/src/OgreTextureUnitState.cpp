@@ -1214,7 +1214,16 @@ namespace Ogre {
     const SamplerPtr& TextureUnitState::_getLocalSampler()
     {
         if(isDefaultFiltering())
+        {
+            // DV edit: the filter of the default sampler stays until the unit sets one
+            const SamplerPtr defaults = mSampler;
             mSampler = TextureManager::getSingleton().createSampler();
+            if(defaults)
+            {
+                mSampler->setFiltering(defaults->getFiltering(FT_MIN), defaults->getFiltering(FT_MAG), defaults->getFiltering(FT_MIP));
+                mSampler->setAnisotropy(defaults->getAnisotropy());
+            }
+        }
 
         return mSampler;
     }

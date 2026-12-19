@@ -117,6 +117,25 @@ ToBlockFormat( Ogre::PixelFormat format )
         case Ogre::PF_BC4_SNORM:    return STAGEBLOCKFORMAT_BC4_SNORM;
         case Ogre::PF_BC5_UNORM:    return STAGEBLOCKFORMAT_BC5_UNORM;
         case Ogre::PF_BC5_SNORM:    return STAGEBLOCKFORMAT_BC5_SNORM;
+        case Ogre::PF_BC7_UNORM:    return STAGEBLOCKFORMAT_BC7;
+        case Ogre::PF_ETC1_RGB8:    return STAGEBLOCKFORMAT_ETC1;
+        case Ogre::PF_ETC2_RGB8:    return STAGEBLOCKFORMAT_ETC2_RGB;
+        case Ogre::PF_ETC2_RGB8A1:  return STAGEBLOCKFORMAT_ETC2_RGB_A1;
+        case Ogre::PF_ETC2_RGBA8:   return STAGEBLOCKFORMAT_ETC2_RGBA;
+        case Ogre::PF_ASTC_RGBA_4X4_LDR:  return CBlockDecoder::GetAstcFormat( 4, 4 );
+        case Ogre::PF_ASTC_RGBA_5X4_LDR:  return CBlockDecoder::GetAstcFormat( 5, 4 );
+        case Ogre::PF_ASTC_RGBA_5X5_LDR:  return CBlockDecoder::GetAstcFormat( 5, 5 );
+        case Ogre::PF_ASTC_RGBA_6X5_LDR:  return CBlockDecoder::GetAstcFormat( 6, 5 );
+        case Ogre::PF_ASTC_RGBA_6X6_LDR:  return CBlockDecoder::GetAstcFormat( 6, 6 );
+        case Ogre::PF_ASTC_RGBA_8X5_LDR:  return CBlockDecoder::GetAstcFormat( 8, 5 );
+        case Ogre::PF_ASTC_RGBA_8X6_LDR:  return CBlockDecoder::GetAstcFormat( 8, 6 );
+        case Ogre::PF_ASTC_RGBA_8X8_LDR:  return CBlockDecoder::GetAstcFormat( 8, 8 );
+        case Ogre::PF_ASTC_RGBA_10X5_LDR:  return CBlockDecoder::GetAstcFormat( 10, 5 );
+        case Ogre::PF_ASTC_RGBA_10X6_LDR:  return CBlockDecoder::GetAstcFormat( 10, 6 );
+        case Ogre::PF_ASTC_RGBA_10X8_LDR:  return CBlockDecoder::GetAstcFormat( 10, 8 );
+        case Ogre::PF_ASTC_RGBA_10X10_LDR:  return CBlockDecoder::GetAstcFormat( 10, 10 );
+        case Ogre::PF_ASTC_RGBA_12X10_LDR:  return CBlockDecoder::GetAstcFormat( 12, 10 );
+        case Ogre::PF_ASTC_RGBA_12X12_LDR:  return CBlockDecoder::GetAstcFormat( 12, 12 );
         default:                    return Ogre::PixelUtil::isCompressed( format ) ? STAGEBLOCKFORMAT_OTHER : STAGEBLOCKFORMAT_NONE;
     }
 }

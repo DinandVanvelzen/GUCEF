@@ -37,10 +37,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKBLOOM_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKBLOOM_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#include "pluginglueOGRE_CLookSettings.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H ? */
+#ifndef GUCEF_MATERIAL_CLOOKSETTINGS_H
+#include "gucefMATERIAL_CLookSettings.h"
+#define GUCEF_MATERIAL_CLOOKSETTINGS_H
+#endif /* GUCEF_MATERIAL_CLOOKSETTINGS_H ? */
 
 #ifndef ASSETWORKBENCHSTAGEOGRE_MACROS_H
 #include "AssetWorkbenchStageOGRE_macros.h"
@@ -94,8 +94,8 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageBloom
     Float32 GetExposureEv( void ) const;
 
     /** The bloom settings: intensity, threshold, scatter, tint (UE defaults: 0.675 intensity, threshold 1 so that only colours above white bloom) */
-    void SetSettings( const GUCEF::PLUGINGLUE::OGRE::CLookSettings& settings );
-    const GUCEF::PLUGINGLUE::OGRE::CLookSettings& GetSettings( void ) const;
+    void SetSettings( const MATERIAL::CLookSettings& settings );
+    const MATERIAL::CLookSettings& GetSettings( void ) const;
 
     /**
      *  Puts the bloom compositor in the chain of the viewport when the object is enabled and the render system supports it (a float
@@ -120,7 +120,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageBloom
     bool m_isEnabled;
     bool m_isWarned;
     Float32 m_exposureEv;
-    GUCEF::PLUGINGLUE::OGRE::CLookSettings m_settings;
+    MATERIAL::CLookSettings m_settings;
     TListenerVector m_listeners;
 };
 

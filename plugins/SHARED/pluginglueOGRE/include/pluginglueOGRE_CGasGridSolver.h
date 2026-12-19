@@ -43,7 +43,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -66,7 +66,7 @@ enum EGasStage
 typedef enum EGasStage TGasStage;
 
 /** Gas put into the grid at a position: the amounts are added as given (the caller scales them by the time step) */
-struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGasSplat
+struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SGasSplat
 {
     Float32 position[ 3 ];          /**< metres from the minimum corner of the grid */
     Float32 density;
@@ -89,7 +89,7 @@ struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGasSplat
  *  Steps the gas of a SFX::CGasDefinition on the CPU: the model in the documentation of SFX::CGasDefinition, on a MAC grid.
  *  The result is the same for the same input on every platform: the solver is single threaded and holds no random state.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGasGridSolver
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CGasGridSolver
 {
     public:
 
@@ -170,7 +170,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGasGridSolver
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

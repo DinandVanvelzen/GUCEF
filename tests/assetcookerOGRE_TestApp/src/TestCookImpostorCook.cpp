@@ -36,9 +36,9 @@
 #include "AssetConverterLib.h"
 #include "AssetConverterLib_CAssetScene.h"
 #include "AssetConverterLib_CConversionReport.h"
-#include "assetcookerOGRE_CImpostorBaker.h"
+#include "assetcookerOGRECOMMON_CImpostorBaker.h"
 #include "assetcookerOGRE_CImpostorCook.h"
-#include "pluginglueOGRE_CImpostorDefinition.h"
+#include "gucefSFX_CImpostorDefinition.h"
 #include "pluginglueOGRE_CMaterialGraphLibrary.h"
 #include "pluginglueOGRE_CImpostorSubRenderState.h"
 
@@ -68,7 +68,7 @@ using namespace GUCEF::ASSETCONVERTER;
 namespace {
 
 typedef GUCEF::ASSETCOOKER::OGRE::CImpostorCook TCook;
-typedef GUCEF::ASSETCOOKER::OGRE::CImpostorBaker TBaker;
+typedef GUCEF::ASSETCOOKER::OGRECOMMON::CImpostorBaker TBaker;
 
 const char* const Group = "ImpostorCookGroup";
 
@@ -196,7 +196,7 @@ PerformCookImpostorCookTests( void )
         rules.FindChild( "impostor" )->SetAttribute( "mapping", "octahedral" );
         ASSERT_TRUE( settings.Read( rules, problem ) );
         ASSERT_TRUE( settings.enabled && Near( 5.0f, settings.minRadius ) && 2 == settings.framesPerSide && 64 == settings.atlasSize );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CImpostorMath::MAPPING_OCTAHEDRAL == settings.mapping );
+        ASSERT_TRUE( SFX::CImpostorMath::MAPPING_OCTAHEDRAL == settings.mapping );
         rules.FindChild( "impostor" )->SetAttribute( "mapping", "spherical" );
         ASSERT_FALSE( settings.Read( rules, problem ) );
         ASSERT_TRUE( problem.HasSubstr( "spherical" ) >= 0 );
@@ -240,10 +240,10 @@ PerformCookImpostorCookTests( void )
         CORE::CDataNode document;
         CORE::CString problem;
         ASSERT_TRUE( PLUGINGLUE::OGRE::CMaterialGraphLibrary::LoadDocument( "pack/Props/Tree/TreeMesh_impostor.gupimpostor.json", Group, document, problem ) );
-        PLUGINGLUE::OGRE::CImpostorDefinition definition;
+        SFX::CImpostorDefinition definition;
         ASSERT_TRUE( definition.Deserialize( document, problem ) && definition.IsValid( problem ) );
         ASSERT_TRUE( 2 == definition.GetFramesPerSide() && 64 == definition.GetAtlasSize() && Near( 0.5f, definition.GetAlphaCutoff() ) );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CImpostorMath::MAPPING_HEMI_OCTAHEDRAL == definition.GetMapping() );
+        ASSERT_TRUE( SFX::CImpostorMath::MAPPING_HEMI_OCTAHEDRAL == definition.GetMapping() );
         ASSERT_TRUE( definition.GetAlbedoAlphaTexture() == "pack/Props/Tree/TreeMesh_impostor_albedo.dds" && definition.GetNormalDepthTexture() == "pack/Props/Tree/TreeMesh_impostor_normal.dds" );
         ASSERT_TRUE( Near( 3.0f * sqrtf( 3.0f ), definition.GetRadius(), 0.01f ) && Near( 0.0f, definition.GetCentre().x, 0.01f ) );
         // the state that the script "gucef_impostor definition <resource>" makes takes the same document through its own parameter
@@ -357,7 +357,7 @@ PerformCookImpostorCookTests( void )
         ASSERT_TRUE( UseOgreGroup( Group, GetProfileDir( "impostorblend" ) ) );
         CORE::CDataNode document;
         CORE::CString problem;
-        PLUGINGLUE::OGRE::CImpostorDefinition definition;
+        SFX::CImpostorDefinition definition;
         ASSERT_TRUE( PLUGINGLUE::OGRE::CMaterialGraphLibrary::LoadDocument( "pack/Props/Tree/TreeMesh_impostor.gupimpostor.json", Group, document, problem ) && definition.Deserialize( document, problem ) );
         ASSERT_TRUE( Near( 0.0f, definition.GetAlphaCutoff(), 1e-6f ) );
         DropOgreGroup( Group );

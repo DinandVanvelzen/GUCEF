@@ -115,9 +115,19 @@ namespace Ogre
         OGRE_ASSERT_MEDIUM( targetResidency != GpuResidency::OnStorage );
     }
     //-----------------------------------------------------------------------------------
+    // <- DV edit: a command that is dropped without being executed still owns the memory
+    ObjCmdBuffer::TransitionToLoaded::~TransitionToLoaded()
+    {
+        if( sysRamCopy )
+            OGRE_FREE_SIMD( sysRamCopy, MEMCATEGORY_RESOURCE );
+    }
+    //-----------------------------------------------------------------------------------
     void ObjCmdBuffer::TransitionToLoaded::execute()
     {
-        texture->_transitionTo( targetResidency, reinterpret_cast<uint8 *>( sysRamCopy ) );
+        // <- DV edit: the texture owns the memory from here on
+        uint8 *sysRamPtr = reinterpret_cast<uint8 *>( sysRamCopy );
+        sysRamCopy = 0;
+        texture->_transitionTo( targetResidency, sysRamPtr );
         OGRE_ASSERT_MEDIUM( !texture->isManualTexture() );
 
         // Do not update metadata cache when loading from OnStorage to OnSystemRam as
@@ -154,13 +164,15 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     ObjCmdBuffer::ExceptionThrown::ExceptionThrown( TextureGpu *_texture, const Exception &_exception ) :
         texture( _texture ),
-        exception( _exception )
+        exception( new Exception( _exception ) )  // <- DV edit
     {
     }
     //-----------------------------------------------------------------------------------
+    ObjCmdBuffer::ExceptionThrown::~ExceptionThrown() { delete exception; }  // <- DV edit
+    //-----------------------------------------------------------------------------------
     void ObjCmdBuffer::ExceptionThrown::execute()
     {
-        texture->notifyAllListenersTextureChanged( TextureGpuListener::ExceptionThrown, &exception );
+        texture->notifyAllListenersTextureChanged( TextureGpuListener::ExceptionThrown, exception );
     }
     //-----------------------------------------------------------------------------------
     ObjCmdBuffer::UploadFromStagingTex::UploadFromStagingTex( StagingTexture *_stagingTexture,
@@ -189,6 +201,12 @@ namespace Ogre
         filters.swap( inOutFilters );
     }
     //-----------------------------------------------------------------------------------
+    // <- DV edit: a command that is dropped without being executed still owns the filters
+    ObjCmdBuffer::NotifyDataIsReady::~NotifyDataIsReady()
+    {
+        TextureFilter::FilterBase::destroyFilters( filters );
+    }
+    //-----------------------------------------------------------------------------------
     void ObjCmdBuffer::NotifyDataIsReady::execute()
     {
         OgreProfileExhaustive( "ObjCmdBuffer::NotifyDataIsReady::execute" );
@@ -202,7 +220,7 @@ namespace Ogre
             OGRE_DELETE *itor;
             ++itor;
         }
-        filters.destroy();  // Destroy manually as ~NotifyDataIsReady won't be called.
+        filters.destroy();
 
         texture->notifyDataIsReady();
     }

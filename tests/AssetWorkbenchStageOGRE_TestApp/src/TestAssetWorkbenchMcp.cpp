@@ -1233,6 +1233,13 @@ TestMcpPictures( void )
         ASSERT_TRUE( fixture.Call( "view_capture", capture, response ) && !TRig::IsToolError( response ) );
         ASSERT_TRUE( rest == ImageData( response ) );
 
+        // the gizmo of the selected joint faces the camera of the window: it is a tool, not a part of the picture
+        ASSERT_TRUE( fixture.shell->GetJointEditTool().GetGizmo().GetEnabled() );
+        fixture.shell->GetController().SetAngles( 1.0f, 0.6f );
+        fixture.shell->GetJointEditTool().Update();
+        ASSERT_TRUE( fixture.Call( "view_capture", capture, response ) && !TRig::IsToolError( response ) );
+        ASSERT_TRUE( rest == ImageData( response ) );
+
         // the display of the skin weights stands in for the model: pictures taken one after the other, with the skeleton
         // read in between, follow every pose
         ASSERT_TRUE( view.GetWeightDisplay().IsAttached() );

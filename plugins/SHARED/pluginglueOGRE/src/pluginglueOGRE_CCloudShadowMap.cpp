@@ -246,18 +246,10 @@ CCloudShadowMap::Update( const CSkyRenderable* sky, const Float32 sunDirection[ 
         return true;
     }
 
-    const CSceneLookDefinition::SSky& definition = sky->GetSky();
-    const CSceneLookDefinition::SCloudLayer& clouds = definition.clouds;
-    Float32 camera[ 3 ];
-    sky->GetCameraPosition( camera );
-    Float32 wind[ 2 ];
-    sky->GetCloudWindOffset( wind );
-
     // the square around the place where the ray from the camera to the sun enters the bottom of the layer
-    m_bottomAltitude = clouds.bottomAltitude;
-    const Float32 rise = clouds.bottomAltitude - camera[ 1 ];
-    m_centre[ 0 ] = camera[ 0 ] + sunDirection[ 0 ] / sunDirection[ 1 ] * rise;
-    m_centre[ 1 ] = camera[ 2 ] + sunDirection[ 2 ] / sunDirection[ 1 ] * rise;
+    const MATERIAL::CCloudField& clouds = sky->GetCloudField();
+    m_bottomAltitude = clouds.GetClouds().bottomAltitude;
+    clouds.GetShadowCentre( sunDirection, m_centre );
 
     Ogre::Pass* pass = m_material->getBestTechnique()->getPass( 0 );
     Ogre::TextureUnitState* unit = pass->getTextureUnitState( 0 );
@@ -266,14 +258,10 @@ CCloudShadowMap::Update( const CSkyRenderable* sky, const Float32 sunDirection[ 
     if ( pass->hasFragmentProgram() )
     {
         Ogre::GpuProgramParametersSharedPtr parameters = pass->getFragmentProgramParameters();
-        const Float32 scale = clouds.shapeScale > 0.01f ? clouds.shapeScale : 0.01f;
-        SetConstant( *parameters, "shadowLayer", (Float32) clouds.kind, clouds.bottomAltitude, clouds.thickness, clouds.coverage );
-        SetConstant( *parameters, "shadowShape", CSkyRenderable::CloudExtinction * clouds.density, CSkyRenderable::CloudShapeTile / scale,
-                     clouds.opacity, 0.0f );
-        SetConstant( *parameters, "shadowCamera", camera[ 0 ], camera[ 1 ] > 1.0f ? camera[ 1 ] : 1.0f, camera[ 2 ], definition.planetRadius );
-        SetConstant( *parameters, "shadowSun", sunDirection[ 0 ], sunDirection[ 1 ], sunDirection[ 2 ], camera[ 1 ] );
-        SetConstant( *parameters, "shadowMap", m_centre[ 0 ], m_centre[ 1 ], m_extent, (Float32) Size );
-        SetConstant( *parameters, "shadowWind", wind[ 0 ], wind[ 1 ], 0.0f, 0.0f );
+        Float32 constants[ MATERIAL::CCloudField::ShadowConstantCount ][ 4 ];
+        clouds.GetShadowConstants( sunDirection, m_centre, m_extent, Size, constants );
+        for ( UInt32 i=0; i<MATERIAL::CCloudField::ShadowConstantCount; ++i )
+            SetConstant( *parameters, MATERIAL::CCloudField::GetShadowConstantName( i ), constants[ i ][ 0 ], constants[ i ][ 1 ], constants[ i ][ 2 ], constants[ i ][ 3 ] );
     }
     try
     {

@@ -65,27 +65,52 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H
+#include "pluginglueOGRE_CGupTerrainLayerArrays.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H ? */
+
+#ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
+#include "gucefIMAGE_CPixelMapResampler.h"
+#define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
+#endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#include "AssetConverterLib_CTextureEncoder.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
 #include "pluginglueOGRE_CTerrainMeshBuilder.h"
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
-#include "assetcookerOGRE_CCookedAssetNames.h"
-#define GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H
+#include "assetcookerOGRECOMMON_CCookedAssetNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
+#include "assetcookerOGRE_CMaterialGraphChecker.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H ? */
 
 #include "assetcookerOGRE_CTerrainCooker.h"
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
-#include "assetcookerOGRE_CDataObjectCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOK_H
+#include "assetcookerOGRECOMMON_CDataObjectCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOK_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
-#include "assetcookerOGRE_CMaterialGraphCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#include "assetcookerOGRECOMMON_CMaterialGraphCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -319,8 +344,8 @@ FindGrassType( const ASSETCONVERTER::CAssetGrassType::TGrassTypeVector& grassTyp
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CTerrainCooker::CTerrainCooker( COutputNames& names                         ,
-                                CTextureCooker& textures                    ,
+CTerrainCooker::CTerrainCooker( OGRECOMMON::COutputNames& names                         ,
+                                ASSETCONVERTER::CTextureCooker& textures                    ,
                                 const CORE::CString& resourcePath           ,
                                 ASSETCONVERTER::CConversionReport& report   )
     : m_names( names )
@@ -329,10 +354,11 @@ CTerrainCooker::CTerrainCooker( COutputNames& names                         ,
     , m_report( report )
     , m_maxLayers( DefaultMaxLayers )
     , m_textureArraySize( 0 )
+    , m_writeSlices( true )
     , m_compositeTexelsPerQuad( 2 )
     , m_formatVersion( PLUGINGLUE::OGRE::CTerrainDefinition::FormatVersion )
     , m_pictures()
-    , m_graphCodec( CDataObjectCook::DefaultCodec )
+    , m_graphCodec( OGRECOMMON::CDataObjectCook::DefaultCodec )
     , m_collections()
     , m_hasCollections( false )
     , m_base()
@@ -379,6 +405,15 @@ CTerrainCooker::SetTextureArraySize( UInt32 texels )
 {GUCEF_TRACE;
 
     m_textureArraySize = texels;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::SetWriteSlices( bool writeSlices )
+{GUCEF_TRACE;
+
+    m_writeSlices = writeSlices;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -495,6 +530,119 @@ CTerrainCooker::ReadCookedGrey( void* user, const CORE::CString& resourceName, c
     }
     bytes = picture.bytes;
     size = picture.width;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+                            CORE::CString::StringVector& references, CORE::CString::StringVector& files )
+{GUCEF_TRACE;
+
+    typedef PLUGINGLUE::OGRE::CTerrainDefinition::SLayer TLayer;
+    typedef GUCEF::map< CORE::CString, CORE::CString > TNameMap;
+    // a table with aggregate initialisation; the fill is that of the runtime for a layer without the picture
+    struct SKind
+    {
+        CORE::CString TLayer::* picture;
+        CORE::CString TLayer::* slice;
+        const char* name;
+        ASSETCONVERTER::TTextureUsage usage;
+        IMAGE::TColourSpace colourSpace;
+        IMAGE::TImageContent content;
+        UInt8 fill[ 4 ];
+    };
+    static const SKind kinds[ 3 ] =
+    {
+        { &TLayer::albedoSpecular, &TLayer::albedoSpecularSlice, "albedo" , ASSETCONVERTER::TEXTUREUSAGE_COLOUR, IMAGE::COLOURSPACE_SRGB  , IMAGE::IMAGECONTENT_COLOUR   , { 255, 255, 255, 0 }   },
+        { &TLayer::normalHeight  , &TLayer::normalHeightSlice  , "normal" , ASSETCONVERTER::TEXTUREUSAGE_NORMAL, IMAGE::COLOURSPACE_LINEAR, IMAGE::IMAGECONTENT_NORMALMAP, { 128, 128, 255, 255 } },
+        { &TLayer::surface       , &TLayer::surfaceSlice       , "surface", ASSETCONVERTER::TEXTUREUSAGE_COLOUR, IMAGE::COLOURSPACE_LINEAR, IMAGE::IMAGECONTENT_DATA     , { 0, 255, 255, 255 }   }
+    };
+    const ASSETCONVERTER::CCookProfile& profile = m_textures.GetProfile();
+    CORE::CString written;
+    for ( UInt32 k=0; k<3; ++k )
+    {
+        const SKind& kind = kinds[ k ];
+        ASSETCONVERTER::CTextureEncodeSettings settings;
+        // the runtime reads four channels, of the surface three
+        if ( !m_textures.CanCompress( kind.usage, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, 2 != k, settings.format, m_report ) )
+            continue;
+        settings.container = ASSETCONVERTER::CTextureEncoder::GetContainer( settings.format, profile.container );
+        settings.quality = profile.textureQuality;
+        settings.colourSpace = kind.colourSpace;
+        settings.content = kind.content;
+
+        GUCEF::vector< IMAGE::TPixelMapPtr > pictures( definition.layers.size() );
+        UInt32 largest = 0;
+        for ( size_t l=0; l<definition.layers.size(); ++l )
+        {
+            const CORE::CString& name = definition.layers[ l ].*( kind.picture );
+            CORE::CString problem;
+            if ( !name.IsNULLOrEmpty() && ASSETCONVERTER::CTextureBaker::LoadPicture( m_textures.ToVfsPath( name ), pictures[ l ], problem ) && !pictures[ l ].IsNULL() )
+                largest = std::max( largest, std::max( pictures[ l ]->GetWidthInPixels(), pictures[ l ]->GetHeightInPixels() ) );
+        }
+        if ( 0 == largest )
+            continue;
+        UInt32 side = m_textureArraySize > 0 ? m_textureArraySize : PLUGINGLUE::OGRE::CGupTerrainLayerArrays::RoundUpToPowerOfTwo( largest );
+        while ( profile.maxTextureSize > 0 && side > profile.maxTextureSize )
+            side /= 2;
+        if ( side < 4 || 0 != side % 4 )
+            continue;
+
+        TNameMap slices;
+        for ( size_t l=0; l<definition.layers.size(); ++l )
+        {
+            TLayer& layer = definition.layers[ l ];
+            const CORE::CString source = pictures[ l ].IsNULL() ? CORE::CString::Empty : layer.*( kind.picture );
+            TNameMap::const_iterator known = slices.find( source );
+            if ( known != slices.end() )
+            {
+                layer.*( kind.slice ) = (*known).second;
+                continue;
+            }
+            IMAGE::TPixelMapPtr slice;
+            CORE::CString problem;
+            CORE::CDynamicBuffer bytes;
+            bool isMade = true;
+            if ( pictures[ l ].IsNULL() )
+            {
+                slice = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, side, side, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+                UInt8* texels = static_cast< UInt8* >( slice->GetDataPtr() );
+                for ( size_t t=0; t<(size_t) side * side * 4; ++t )
+                    texels[ t ] = kind.fill[ t % 4 ];
+            }
+            else
+            {
+                IMAGE::TPixelMapPtr rgba( GUCEF_NEW IMAGE::CPixelMap( *pictures[ l ] ) );
+                isMade = rgba->ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+                slice = rgba;
+                if ( isMade && ( side != rgba->GetWidthInPixels() || side != rgba->GetHeightInPixels() ) )
+                    isMade = IMAGE::CPixelMapResampler::Resample( *rgba, side, side, IMAGE::RESAMPLEFILTER_KAISER, kind.colourSpace, settings.wrapMode, slice ) && !slice.IsNULL();
+                if ( !isMade )
+                    problem = "the picture cannot be resampled";
+            }
+            isMade = isMade && ASSETCONVERTER::CTextureEncoder::Encode( *slice, settings, bytes, problem );
+            const CORE::CString name = m_names.MakeFileName( m_base + "_l" + CORE::UInt32ToString( (UInt32) l ) + "_" + kind.name + "_slice", settings.container, "slice" );
+            const CORE::CString path = m_textures.ToVfsPath( name );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
+            if ( !isMade || !vfs.StoreAsFile( path, bytes, 0, true ) )
+            {
+                m_report.AddError( SourceName, name, "the compressed slice of the layer " + layer.name + " cannot be written to " + path + ( problem.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + problem ) );
+                return false;
+            }
+            if ( GUCEF_NULL != addReference )
+                addReference( context, name, CORE::CString::StringVector() );
+            slices[ source ] = name;
+            layer.*( kind.slice ) = name;
+            references.push_back( name );
+            files.push_back( name );
+        }
+        written += ( written.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( ", " ) ) + kind.name + " " + settings.format + " of " + CORE::UInt32ToString( side ) + " texels";
+    }
+    if ( !written.IsNULLOrEmpty() )
+        m_report.AddInfo( SourceName, subject, "the pictures of the layers are written as compressed slices of texture arrays too: " + written );
     return true;
 }
 
@@ -802,7 +950,7 @@ CORE::CString
 CTerrainCooker::WriteFlatTexture( const CORE::CString& stem, UInt8 r, UInt8 g, UInt8 b, UInt8 a )
 {GUCEF_TRACE;
 
-    const CORE::CString name = COutputNames::ToResourceName( "textures/" + stem + ".png", m_resourcePath );
+    const CORE::CString name = OGRECOMMON::COutputNames::ToResourceName( "textures/" + stem + ".png", m_resourcePath );
     if ( m_reported.find( name ) != m_reported.end() )
         return name;
     GUCEF::vector< UInt8 > pixels( 4 * 4 * 4 );
@@ -1172,7 +1320,7 @@ CTerrainCooker::MakeGrassLink( const CORE::CString& objectPath, const CORE::CStr
     if ( !vfsPath.IsNULLOrEmpty() )
     {
         // a grass type asset of the pack: the foliage definition of that asset
-        const CORE::CString foliage = CCookedAssetNames::FoliageOf( m_resourcePath, vfsPath, m_graphCodec );
+        const CORE::CString foliage = OGRECOMMON::CCookedAssetNames::DataFileOf( m_resourcePath, vfsPath, SFX::CFoliageDefinition::FileExtension, m_graphCodec );
         if ( !foliage.IsNULLOrEmpty() )
         {
             link.foliage = foliage;
@@ -1473,7 +1621,8 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     CORE::CString::StringVector references;
     references.push_back( definition.heightFile );
     const size_t layerCount = terrain.layers.size();
-    CMaterialGraphCook graphs( scene, m_names, m_textures, m_report );
+    const CMaterialGraphChecker graphChecker;
+    OGRECOMMON::CMaterialGraphCook graphs( scene, m_names, m_textures, m_report, SourceName, graphChecker );
     graphs.SetCodec( m_graphCodec );
     graphs.SetFileSink( addFile, context );
     if ( m_hasCollections && scene.parameterCollections.empty() )
@@ -1502,9 +1651,9 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
 
         // the surface from the material graph of the layer: the graph, its textures and its collections
         const ASSETCONVERTER::CAssetMaterial* graphMaterial = FindLayerMaterial( source, scene );
-        if ( GUCEF_NULL != graphMaterial && CMaterialGraphCook::IsTerrainLayer( *graphMaterial ) )
+        if ( GUCEF_NULL != graphMaterial && OGRECOMMON::CMaterialGraphCook::IsTerrainLayer( *graphMaterial ) )
         {
-            CMaterialGraphCook::SCookedGraph cooked;
+            OGRECOMMON::CMaterialGraphCook::SCookedGraph cooked;
             if ( graphs.CookTerrainLayer( base + "." + source.name, *graphMaterial, cooked ) )
             {
                 layer.materialGraph = cooked.resource;
@@ -1830,6 +1979,10 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         files.push_back( detail.density );
         definition.details.push_back( detail );
     }
+
+    // the compressed slices of the layers
+    if ( m_formatVersion >= 2 && m_writeSlices && !CookSlices( definition, subject, addReference, context, references, files ) )
+        return false;
 
     // the composite pictures of the pages for the mesh terrain
     if ( m_formatVersion >= 2 && m_compositeTexelsPerQuad > 0 && !CookComposites( definition, subject, addReference, context, references, files ) )

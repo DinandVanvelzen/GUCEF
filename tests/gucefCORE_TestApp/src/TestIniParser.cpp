@@ -133,9 +133,9 @@ PerformIniParserTests( void )
             ASSERT_TRUE( iniParser.LoadFrom( text ) );
             ASSERT_TRUE( 1 == iniParser.GetData().size() );
             const CORE::CIniParser::TIniSection& section = iniParser.GetData()[ 0 ];
-            ASSERT_TRUE( section.sectionData.GetValueAlways( "name" ) == "Gr\xC3\xBC\xC3\x9F" "e \xE2\x82\xAC" );
-            ASSERT_TRUE( section.sectionData.GetValueAlways( "end" ) == "done" );
-            ASSERT_TRUE( section.sectionData.GetValueAlways( "last" ) == "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E" );
+            ASSERT_TRUE( section.sectionData.GetValueAlways( "name" ).AsString() == "Gr\xC3\xBC\xC3\x9F" "e \xE2\x82\xAC" );
+            ASSERT_TRUE( section.sectionData.GetValueAlways( "end" ).AsString() == "done" );
+            ASSERT_TRUE( section.sectionData.GetValueAlways( "last" ).AsString() == "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E" );
         }
         catch( ... )
         {
@@ -167,15 +167,15 @@ PerformIniParserTests( void )
 
             const CORE::CIniParser::TIniSection& outerSection = iniParser.GetData()[ 0 ];
             ASSERT_TRUE( outerSection.sectionName == "outer" );
-            ASSERT_TRUE( outerSection.sectionData.GetValueAlways( "first" ) == "1" );
-            ASSERT_TRUE( outerSection.sectionData.GetValueAlways( "last" ) == "2" );
+            ASSERT_TRUE( outerSection.sectionData.GetValueAlways( "first" ).AsString() == "1" );
+            ASSERT_TRUE( outerSection.sectionData.GetValueAlways( "last" ).AsString() == "2" );
 
             for ( UInt32 i=0; i<nestedSectionCount; ++i )
             {
                 const CORE::CIniParser::TIniSection& innerSection = iniParser.GetData()[ i+1 ];
                 ASSERT_TRUE( innerSection.sectionName == "outer\\inner" + CORE::ToString( i ) );
-                ASSERT_TRUE( innerSection.sectionData.GetValueAlways( "key" ) == "value" + CORE::ToString( i ) );
-                ASSERT_TRUE( innerSection.sectionData.GetValueAlways( "more" ) == "more" + CORE::ToString( i ) );
+                ASSERT_TRUE( innerSection.sectionData.GetValueAlways( "key" ).AsString() == "value" + CORE::ToString( i ) );
+                ASSERT_TRUE( innerSection.sectionData.GetValueAlways( "more" ).AsString() == "more" + CORE::ToString( i ) );
             }
         }
         catch( ... )
@@ -210,8 +210,8 @@ PerformIniParserTests( void )
             CORE::CIniParser iniParser;
             ASSERT_TRUE( iniParser.LoadFrom( iniText ) );
             ASSERT_TRUE( nestedSectionCount+1 == iniParser.GetData().size() );
-            ASSERT_TRUE( iniParser.GetData()[ 0 ].sectionData.GetValueAlways( "last" ) == "2" );
-            ASSERT_TRUE( iniParser.GetData()[ nestedSectionCount ].sectionData.GetValueAlways( "key" ) == "value" + CORE::ToString( nestedSectionCount-1 ) );
+            ASSERT_TRUE( iniParser.GetData()[ 0 ].sectionData.GetValueAlways( "last" ).AsString() == "2" );
+            ASSERT_TRUE( iniParser.GetData()[ nestedSectionCount ].sectionData.GetValueAlways( "key" ).AsString() == "value" + CORE::ToString( nestedSectionCount-1 ) );
         }
         catch( ... )
         {

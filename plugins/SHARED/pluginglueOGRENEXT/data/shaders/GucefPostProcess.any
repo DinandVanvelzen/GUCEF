@@ -1,0 +1,471 @@
+// The passes of the look that work on the picture of the scene (COgreNextScreenSpace, COgreNextVolumetricFog, COgreNextSubsurface), one source
+// selected with GUCEF_POST_PASS. The texture coordinate v runs down the picture. The formulas and the constants are those of
+// GucefScreenSpace_ps.glsl and GucefSubsurfaceBlur_ps.glsl of pluginglueOGRE.
+//
+// The view space looks down -z. The passes read the view depth in metres that pass 1 writes: positive in front of the camera, SkyDepth where
+// nothing was drawn. projXY holds ( P00, P11, P02, P12 ) of the projection: the view x of a texel is ( ndc x + P02 ) z / P00 and y
+// ( ndc y + P12 ) z / P11.
+//
+//   1 view depth              of the depth buffer
+//   2 ambient occlusion       ground truth ambient occlusion of Jimenez et al. 2016: the visibility in R, the view depth in G
+//   3 ambient occlusion blur  5 x 5 depth aware mean of the visibility
+//   4 copy
+//   5 depth of field          thin lens circle of confusion, gather of the scene over a disk
+//   6 motion blur             velocity from the previous view projection, the scene averaged along it
+//   7 fog inject              the light that every froxel scatters to the camera and its density (atlas of slices)
+//   8 fog radiance            the light accumulated front to back up to the start of every slice
+//   9 fog transmittance       what is left of the light up to the start of every slice
+//  10 fog composite           scene x transmittance + radiance at the depth of the pixel
+//  11 subsurface blur         one axis of the separable kernel of the profile of the pixel
+//  12 subsurface difference   the same, less the light before the blur: added to the scene
+
+GUCEF_TEXTURE2D( sceneTex, 0 )
+GUCEF_TEXTURE2D( depthTex, 1 )
+#if GUCEF_POST_PASS >= 7
+GUCEF_TEXTURE2D( auxTex, 2 )
+#endif
+#if GUCEF_POST_PASS == 10
+GUCEF_TEXTURE2D( auxTex2, 3 )
+GUCEF_TEXTURE2D( injectTex, 4 )
+#endif
+
+#define GUCEF_PI 3.14159265358979
+#define SkyDepth 1.0e6
+#define KernelProfiles 8
+#define KernelSamples 13
+
+GUCEF_UNIFORMS_BEGIN
+uniform vec4 texSize;           // the size in texels and its inverse
+uniform vec4 projXY;
+uniform vec4 depthParams;       // P22 and P23 of the projection of the render system, the depth of the background
+uniform vec4 effect0;
+uniform vec4 effect1;
+#if GUCEF_POST_PASS == 6
+uniform vec4 reproject[4];    // the rows of the matrix from the clip space of this frame, with the view depth, to that of the previous one
+#endif
+#if GUCEF_POST_PASS >= 7 && GUCEF_POST_PASS <= 10
+uniform vec4 fogGrid;           // width, height, depth of the grid, slices per row of the atlas
+uniform vec4 fogScatter;        // scattering per metre, the anisotropy
+uniform vec4 fogAbsorb;         // absorption per metre, the falloff over the height
+uniform vec4 fogAmbient;        // the radiance from all around, the height of the full density
+uniform vec4 fogRange;          // start, range, depth of the grid
+#endif
+#if GUCEF_POST_PASS == 7
+uniform vec4 cameraPosition;
+uniform vec4 cameraAxes[3];   // right, up, forward in the world
+uniform vec4 lightPosition[16];   // w: 0 directional, 1 point, 2 spot
+uniform vec4 lightColour[16];     // w: the first shadow map of the light, -1 for none
+uniform vec4 lightDirection[16];  // w: the number of shadow maps
+uniform vec4 lightAtten[16];
+uniform vec4 lightSpot[16];
+uniform vec4 shadowRows[32];      // four rows of the texture matrix of each shadow map
+uniform vec4 shadowInfo[8];       // the view depth where the map ends, the texture, the bias, 1 for a reverse depth
+#endif
+#if GUCEF_POST_PASS >= 11
+uniform vec4 kernel[104];   // the samples of the profiles
+#endif
+GUCEF_UNIFORMS_END
+
+float GUCEF_depthAt( vec2 uv )
+{
+    return GUCEF_SAMPLE2D( depthTex, uv ).r;
+}
+
+// the view space position of the texel uv at the view depth z
+vec3 GUCEF_positionOf( vec2 uv, float z )
+{
+    vec2 ndc = vec2( 2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y );
+    return vec3( ( ndc.x + projXY.z ) * z / projXY.x, ( ndc.y + projXY.w ) * z / projXY.y, -z );
+}
+
+#if GUCEF_POST_PASS == 1
+vec4 GucefMain( vec2 pixel, vec2 uv )
+{
+    float d = GUCEF_SAMPLE2D( sceneTex, uv ).r;
+    float z = d == depthParams.z ? SkyDepth : depthParams.y / ( d + depthParams.x );
+    return vec4( z, z, z, 1.0 );
+}
+#endif
+
+#if GUCEF_POST_PASS == 2
+// effect0: radius (metres), falloff range, slice count, step count; effect1: final power
+vec3 GUCEF_positionAt( vec2 uv )
+{
+    return GUCEF_positionOf( uv, GUCEF_depthAt( uv ) );
+}
+
+// the normal from the depth, facing the camera: on each axis the neighbour with the smaller step is taken, so that an edge does not bend it
+vec3 GUCEF_normalAt( vec2 uv, vec3 centre )
+{
+    vec2 d = texSize.zw;
+    vec3 left = GUCEF_positionAt( uv - vec2( d.x, 0.0 ) );
+    vec3 right = GUCEF_positionAt( uv + vec2( d.x, 0.0 ) );
+    vec3 up = GUCEF_positionAt( uv - vec2( 0.0, d.y ) );
+    vec3 down = GUCEF_positionAt( uv + vec2( 0.0, d.y ) );
+    vec3 dx = abs( left.z - centre.z ) < abs( right.z - centre.z ) ? centre - left : right - centre;
+    vec3 dy = abs( down.z - centre.z ) < abs( up.z - centre.z ) ? centre - down : up - centre;
+    vec3 n = normalize( cross( dx, dy ) );
+    return dot( n, centre ) > 0.0 ? -n : n;
+}
+
+float GUCEF_gradientNoise( vec2 pixel )
+{
+    return fract( 52.9829189 * fract( dot( pixel, vec2( 0.06711056, 0.00583715 ) ) ) );
+}
+
+// the cosine of the horizon in the direction of the texel uv, faded to 'low' at the end of the radius
+float GUCEF_horizon( vec2 uv, vec3 p, vec3 v, float low, float falloffMul, float falloffAdd )
+{
+    if( uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0 )
+        return low;
+    vec3 delta = GUCEF_positionAt( uv ) - p;
+    float len = length( delta );
+    return mix( low, dot( delta / max( len, 0.0001 ), v ), saturate( len * falloffMul + falloffAdd ) );
+}
+
+vec4 GucefMain( vec2 target, vec2 uv0 )
+{
+    float z = GUCEF_depthAt( uv0 );
+    if( z >= SkyDepth )
+        return vec4( 1.0, 0.0, 0.0, 1.0 );
+    vec3 p = GUCEF_positionOf( uv0, z );
+    vec3 n = GUCEF_normalAt( uv0, p );
+    vec3 v = normalize( -p );
+    float radius = effect0.x;
+    float radiusPixels = radius * 0.5 * texSize.x * projXY.x / z;
+    vec2 pixel = uv0 * texSize.xy;
+    float noiseSlice = GUCEF_gradientNoise( pixel );
+    float noiseStep = GUCEF_gradientNoise( pixel + vec2( 5.0, 3.0 ) );
+    float falloffFrom = radius * ( 1.0 - effect0.y );
+    float falloffMul = -1.0 / max( radius - falloffFrom, 0.0001 );
+    float falloffAdd = radius / max( radius - falloffFrom, 0.0001 );
+    int sliceCount = int( effect0.z + 0.5 );
+    int stepCount = int( effect0.w + 0.5 );
+    float visibility = 0.0;
+    for( int s = 0; s < 16; ++s )
+    {
+        if( s >= sliceCount )
+            break;
+        float phi = ( float( s ) + noiseSlice ) / float( sliceCount ) * GUCEF_PI;
+        vec2 omega = vec2( cos( phi ), -sin( phi ) );
+        vec3 directionVec = vec3( cos( phi ), sin( phi ), 0.0 );
+        vec3 orthoDirectionVec = directionVec - dot( directionVec, v ) * v;
+        vec3 axisVec = normalize( cross( orthoDirectionVec, v ) );
+        vec3 projectedNormal = n - axisVec * dot( n, axisVec );
+        float projectedLength = length( projectedNormal );
+        float cosNorm = saturate( dot( projectedNormal, v ) / max( projectedLength, 0.0001 ) );
+        float nAngle = sign( dot( orthoDirectionVec, projectedNormal ) ) * acos( cosNorm );
+        float low0 = cos( nAngle + GUCEF_PI * 0.5 );
+        float low1 = cos( nAngle - GUCEF_PI * 0.5 );
+        float horizonCos0 = low0;
+        float horizonCos1 = low1;
+        for( int k = 0; k < 16; ++k )
+        {
+            if( k >= stepCount )
+                break;
+            float t = ( float( k ) + noiseStep ) / float( stepCount );
+            vec2 offset = max( t * t * radiusPixels, float( k ) + 1.0 ) * omega;
+            horizonCos0 = max( horizonCos0, GUCEF_horizon( ( floor( pixel + offset ) + vec2_splat( 0.5 ) ) * texSize.zw, p, v, low0, falloffMul, falloffAdd ) );
+            horizonCos1 = max( horizonCos1, GUCEF_horizon( ( floor( pixel - offset ) + vec2_splat( 0.5 ) ) * texSize.zw, p, v, low1, falloffMul, falloffAdd ) );
+        }
+        float h0 = -acos( clamp( horizonCos1, -1.0, 1.0 ) );
+        float h1 = acos( clamp( horizonCos0, -1.0, 1.0 ) );
+        h0 = nAngle + clamp( h0 - nAngle, -GUCEF_PI * 0.5, GUCEF_PI * 0.5 );
+        h1 = nAngle + clamp( h1 - nAngle, -GUCEF_PI * 0.5, GUCEF_PI * 0.5 );
+        float iarc0 = ( cosNorm + 2.0 * h0 * sin( nAngle ) - cos( 2.0 * h0 - nAngle ) ) * 0.25;
+        float iarc1 = ( cosNorm + 2.0 * h1 * sin( nAngle ) - cos( 2.0 * h1 - nAngle ) ) * 0.25;
+        visibility += projectedLength * ( iarc0 + iarc1 );
+    }
+    visibility = saturate( visibility / float( sliceCount ) );
+    return vec4( pow( visibility, effect1.x ), z, 0.0, 1.0 );
+}
+#endif
+
+#if GUCEF_POST_PASS == 3
+// sceneTex is the result of pass 2; effect0.x: the difference of the depth, in metres, up to which a neighbour counts
+vec4 GucefMain( vec2 pixel, vec2 uv0 )
+{
+    vec4 centre = GUCEF_SAMPLE2D( sceneTex, uv0 );
+    if( centre.g <= 0.0 )
+        return centre;
+    float sum = 0.0;
+    float weight = 0.0;
+    for( int y = -2; y <= 2; ++y )
+    {
+        for( int x = -2; x <= 2; ++x )
+        {
+            vec4 s = GUCEF_SAMPLE2D( sceneTex, uv0 + vec2( float( x ), float( y ) ) * texSize.zw );
+            if( s.g > 0.0 && abs( s.g - centre.g ) < effect0.x )
+            {
+                sum += s.r;
+                weight += 1.0;
+            }
+        }
+    }
+    return vec4( sum / max( weight, 1.0 ), centre.g, 0.0, 1.0 );
+}
+#endif
+
+#if GUCEF_POST_PASS == 4
+vec4 GucefMain( vec2 pixel, vec2 uv )
+{
+    return GUCEF_SAMPLE2D( sceneTex, uv );
+}
+#endif
+
+#if GUCEF_POST_PASS == 5
+// effect0: focal length (mm), f number, focus distance (mm), pixels per millimetre of the sensor; effect1: largest radius (pixels), taps
+float GUCEF_circleRadius( float z )
+{
+    if( z >= SkyDepth )
+        return effect1.x;
+    float s2 = z * 1000.0;
+    float s1 = effect0.z;
+    float f = effect0.x;
+    float c = ( f / effect0.y ) * f * abs( s2 - s1 ) / ( s2 * ( s1 - f ) );
+    return min( 0.5 * c * effect0.w, effect1.x );
+}
+
+vec4 GucefMain( vec2 pixel, vec2 uv0 )
+{
+    vec4 scene = GUCEF_SAMPLE2D( sceneTex, uv0 );
+    float zc = GUCEF_depthAt( uv0 );
+    float rc = GUCEF_circleRadius( zc );
+    int taps = int( effect1.y + 0.5 );
+    // the centre pixel stands for the area of a pixel
+    float wc = 1.0 / ( GUCEF_PI * max( rc, 0.5 ) * max( rc, 0.5 ) );
+    vec3 sum = scene.rgb * wc;
+    float weight = wc;
+    for( int i = 0; i < 128; ++i )
+    {
+        if( i >= taps )
+            break;
+        // the Vogel disk of the largest radius
+        float rr = sqrt( ( float( i ) + 0.5 ) / float( taps ) );
+        float theta = float( i ) * 2.39996322972865;
+        vec2 offset = effect1.x * rr * vec2( cos( theta ), sin( theta ) );
+        vec2 uv = uv0 + offset * texSize.zw;
+        float zs = GUCEF_depthAt( uv );
+        float rs = GUCEF_circleRadius( zs );
+        // a surface behind the pixel cannot blur over it by more than the pixel is blurred itself
+        if( zs > zc )
+            rs = min( rs, rc );
+        float cover = saturate( rs - length( offset ) + 0.5 );
+        float w = cover / ( GUCEF_PI * max( rs, 0.5 ) * max( rs, 0.5 ) );
+        sum += GUCEF_SAMPLE2D( sceneTex, uv ).rgb * w;
+        weight += w;
+    }
+    return vec4( sum / weight, scene.a );
+}
+#endif
+
+#if GUCEF_POST_PASS == 6
+// effect0: the share of the frame that the shutter is open, samples, the longest blur (pixels, 0: no limit)
+vec4 GucefMain( vec2 pixel, vec2 uv0 )
+{
+    vec4 scene = GUCEF_SAMPLE2D( sceneTex, uv0 );
+    vec4 current = vec4( GUCEF_positionOf( uv0, GUCEF_depthAt( uv0 ) ), 1.0 );
+    float w = dot( reproject[ 3 ], current );
+    vec2 previousNdc = vec2( dot( reproject[ 0 ], current ), dot( reproject[ 1 ], current ) ) / w;
+    vec2 previousUv = vec2( 0.5 + 0.5 * previousNdc.x, 0.5 - 0.5 * previousNdc.y );
+    vec2 blur = w > 0.0 ? ( uv0 - previousUv ) * effect0.x : vec2_splat( 0.0 );
+    float pixels = length( blur * texSize.xy );
+    if( effect0.z > 0.0 && pixels > effect0.z )
+        blur *= effect0.z / pixels;
+    int samples = int( effect0.y + 0.5 );
+    vec3 sum = vec3_splat( 0.0 );
+    for( int i = 0; i < 128; ++i )
+    {
+        if( i >= samples )
+            break;
+        sum += GUCEF_SAMPLE2D( sceneTex, uv0 - blur * ( ( float( i ) + 0.5 ) / float( samples ) ) ).rgb;
+    }
+    return vec4( sum / float( samples ), scene.a );
+}
+#endif
+
+#if GUCEF_POST_PASS >= 7 && GUCEF_POST_PASS <= 10
+float GUCEF_sliceStart( float k )
+{
+    return k < 0.5 ? 0.0 : fogRange.x * pow( fogRange.y / fogRange.x, k / fogRange.z );
+}
+
+// the coordinate in the atlas of the place u, 0..1, of the slice k, kept inside of the slice
+vec2 GUCEF_atlasUv( float k, vec2 u )
+{
+    vec2 inner = clamp( u, vec2_splat( 0.5 ) / fogGrid.xy, vec2_splat( 1.0 ) - vec2_splat( 0.5 ) / fogGrid.xy );
+    float row = floor( ( k + 0.5 ) / fogGrid.w );
+    return ( vec2( k - row * fogGrid.w, row ) + inner ) / vec2( fogGrid.w, ceil( fogGrid.z / fogGrid.w ) );
+}
+
+// the slice and the place in it of a texel of the atlas
+vec3 GUCEF_atlasPlace( vec2 uv )
+{
+    vec2 scaled = uv * vec2( fogGrid.w, ceil( fogGrid.z / fogGrid.w ) );
+    vec2 tile = floor( scaled );
+    return vec3( tile.y * fogGrid.w + tile.x, scaled - tile );
+}
+
+// the length of the view ray of a texel for one metre of view depth
+float GUCEF_rayScale( vec2 uv )
+{
+    return length( GUCEF_positionOf( uv, 1.0 ) );
+}
+
+// the light and the transmittance at the end of a path of 'dz' metres of view depth from the start of a slice
+void GUCEF_passThrough( vec4 injected, float dz, float scale, inout vec3 radiance, inout vec3 transmittance )
+{
+    vec3 st = max( injected.a * ( fogScatter.rgb + fogAbsorb.rgb ), vec3_splat( 1.0e-6 ) );
+    vec3 stepT = exp( -st * dz * scale );
+    radiance += transmittance * ( injected.rgb - injected.rgb * stepT ) / st;
+    transmittance *= stepT;
+}
+#endif
+
+#if GUCEF_POST_PASS == 7
+#if GUCEF_FOG_SHADOWS == 1
+// 1 where the light reaches the place, 0 in the shadow. depthTex and auxTex are the two shadow textures
+float GUCEF_shadow( float first, float count, vec3 world, float viewDepth )
+{
+    for( int i = 0; i < 8; ++i )
+    {
+        if( float( i ) >= count )
+            break;
+        int map = int( first + 0.5 ) + i;
+        if( viewDepth > shadowInfo[ map ].x )
+            continue;
+        vec4 p = vec4( world, 1.0 );
+        vec4 q = vec4( dot( shadowRows[ map * 4 ], p ), dot( shadowRows[ map * 4 + 1 ], p ), dot( shadowRows[ map * 4 + 2 ], p ), dot( shadowRows[ map * 4 + 3 ], p ) );
+        if( q.w <= 0.0 )
+            return 1.0;
+        q.xyz /= q.w;
+        if( q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0 )
+            return 1.0;
+        float stored = shadowInfo[ map ].y < 0.5 ? GUCEF_SAMPLE2D( depthTex, q.xy ).r : GUCEF_SAMPLE2D( auxTex, q.xy ).r;
+        if( shadowInfo[ map ].w > 0.5 )
+            return q.z + shadowInfo[ map ].z >= stored ? 1.0 : 0.0;
+        return q.z - shadowInfo[ map ].z <= stored ? 1.0 : 0.0;
+    }
+    return 1.0;
+}
+#endif
+
+float GUCEF_henyeyGreenstein( float cosTheta, float g )
+{
+    float g2 = g * g;
+    return ( 1.0 - g2 ) / ( 4.0 * GUCEF_PI * pow( max( 1.0 + g2 - 2.0 * g * cosTheta, 0.0001 ), 1.5 ) );
+}
+
+// effect0: the number of lights. rgb is the radiance that is scattered per metre, a the scale of the density
+vec4 GucefMain( vec2 pixel, vec2 uv0 )
+{
+    vec3 place = GUCEF_atlasPlace( uv0 );
+    if( place.x >= fogGrid.z )
+        return vec4_splat( 0.0 );
+    float zm = 0.5 * ( GUCEF_sliceStart( place.x ) + GUCEF_sliceStart( place.x + 1.0 ) );
+    vec3 viewPos = GUCEF_positionOf( place.yz, zm );
+    vec3 world = cameraPosition.xyz + cameraAxes[ 0 ].xyz * viewPos.x + cameraAxes[ 1 ].xyz * viewPos.y + cameraAxes[ 2 ].xyz * zm;
+    float densityScale = fogAbsorb.w > 0.0 ? exp( clamp( -fogAbsorb.w * ( world.y - fogAmbient.w ), -40.0, 10.0 ) ) : 1.0;
+    vec3 toCamera = normalize( cameraPosition.xyz - world );
+    vec3 light = fogAmbient.rgb;
+    int lights = int( effect0.x + 0.5 );
+    for( int i = 0; i < 16; ++i )
+    {
+        if( i >= lights )
+            break;
+        vec3 toLight = -lightDirection[ i ].xyz;
+        float atten = 1.0;
+        if( lightPosition[ i ].w > 0.5 )
+        {
+            vec3 delta = lightPosition[ i ].xyz - world;
+            float dist = length( delta );
+            toLight = delta / max( dist, 0.0001 );
+            float factor = dist / lightAtten[ i ].x;
+            float factor4 = factor * factor * factor * factor;
+            atten = saturate( 1.0 - factor4 * factor4 ) / max( lightAtten[ i ].y + lightAtten[ i ].z * dist + lightAtten[ i ].w * dist * dist, 1.0e-4 );
+            if( lightPosition[ i ].w > 1.5 )
+            {
+                float rho = dot( -lightDirection[ i ].xyz, toLight );
+                atten *= pow( saturate( ( rho - lightSpot[ i ].y ) / max( lightSpot[ i ].x - lightSpot[ i ].y, 1.0e-4 ) ), lightSpot[ i ].z );
+            }
+        }
+#if GUCEF_FOG_SHADOWS == 1
+        if( lightColour[ i ].w > -0.5 && atten > 0.0 )
+            atten *= GUCEF_shadow( lightColour[ i ].w, lightDirection[ i ].w, world, zm );
+#endif
+        light += lightColour[ i ].rgb * atten * GUCEF_henyeyGreenstein( dot( -toLight, toCamera ), fogScatter.w );
+    }
+    return vec4( fogScatter.rgb * densityScale * light, densityScale );
+}
+#endif
+
+#if GUCEF_POST_PASS == 8 || GUCEF_POST_PASS == 9
+// sceneTex is the result of pass 7. Each slice is a medium that is constant over it (Hillaire 2015)
+vec4 GucefMain( vec2 pixel, vec2 uv0 )
+{
+    vec3 place = GUCEF_atlasPlace( uv0 );
+    vec3 transmittance = vec3_splat( 1.0 );
+    vec3 radiance = vec3_splat( 0.0 );
+    float scale = GUCEF_rayScale( place.yz );
+    for( int j = 0; j < 256; ++j )
+    {
+        if( float( j ) >= place.x )
+            break;
+        GUCEF_passThrough( GUCEF_SAMPLE2D( sceneTex, GUCEF_atlasUv( float( j ), place.yz ) ), GUCEF_sliceStart( float( j ) + 1.0 ) - GUCEF_sliceStart( float( j ) ), scale, radiance, transmittance );
+    }
+#if GUCEF_POST_PASS == 8
+    return vec4( radiance, 1.0 );
+#else
+    return vec4( transmittance, 1.0 );
+#endif
+}
+#endif
+
+#if GUCEF_POST_PASS == 10
+// auxTex has the radiance, auxTex2 the transmittance
+vec4 GucefMain( vec2 pixel, vec2 uv0 )
+{
+    vec4 scene = GUCEF_SAMPLE2D( sceneTex, uv0 );
+    float z = min( GUCEF_depthAt( uv0 ), fogRange.y );
+    float k = 0.0;
+    if( z >= GUCEF_sliceStart( 1.0 ) )
+        k = min( floor( fogRange.z * log( z / fogRange.x ) / log( fogRange.y / fogRange.x ) ), fogRange.z - 1.0 );
+    vec2 uv = GUCEF_atlasUv( k, uv0 );
+    vec3 radiance = GUCEF_SAMPLE2D( auxTex, uv ).rgb;
+    vec3 transmittance = GUCEF_SAMPLE2D( auxTex2, uv ).rgb;
+    GUCEF_passThrough( GUCEF_SAMPLE2D( injectTex, uv ), z - GUCEF_sliceStart( k ), GUCEF_rayScale( uv0 ), radiance, transmittance );
+    return vec4( scene.rgb * transmittance + radiance, scene.a );
+}
+#endif
+
+#if GUCEF_POST_PASS >= 11
+// sceneTex is the light to blur, auxTex the light before the blur: its alpha is 0 or 1 + the place of the profile. effect0.xy is the axis.
+// kernel has per profile the weights of the colours and the offset in metres of each sample: the centre, the positive ones and the negative ones.
+// The light of a neighbour that has another profile, or lies behind or before the pixel, is taken from the pixel itself.
+vec4 GucefMain( vec2 pixel, vec2 uv0 )
+{
+    vec4 centre = GUCEF_SAMPLE2D( sceneTex, uv0 );
+    vec4 source = GUCEF_SAMPLE2D( auxTex, uv0 );
+    if( source.a < 0.5 )
+        return vec4_splat( 0.0 );
+    int base = ( int( source.a + 0.5 ) - 1 ) * KernelSamples;
+    float depth = GUCEF_depthAt( uv0 );
+    vec2 scale = effect0.xy * projXY.xy * 0.5 / depth;
+    float depthRule = 300.0 * projXY.y * kernel[ base + ( KernelSamples + 1 ) / 2 - 1 ].w;
+    vec3 sum = centre.rgb * kernel[ base ].rgb;
+    for( int i = 1; i < KernelSamples; ++i )
+    {
+        vec4 k = kernel[ base + i ];
+        vec2 uv = uv0 + scale * k.w;
+        float s = 1.0;
+        if( abs( GUCEF_SAMPLE2D( auxTex, uv ).a - source.a ) < 0.01 )
+            s = saturate( depthRule * abs( depth - GUCEF_depthAt( uv ) ) );
+        sum += k.rgb * mix( GUCEF_SAMPLE2D( sceneTex, uv ).rgb, centre.rgb, s );
+    }
+#if GUCEF_POST_PASS == 11
+    return vec4( sum, centre.a );
+#else
+    return vec4( sum - source.rgb, 0.0 );
+#endif
+}
+#endif

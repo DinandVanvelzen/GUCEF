@@ -45,8 +45,14 @@
             <RuntimeDependency Name="dbpluginVFSTABLES" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" />
             <RuntimeDependency Name="assetpluginGLTF" />
             <RuntimeDependency Name="assetcookerOGRE" />
+            <RuntimeDependency Name="assetcookerOGRENEXT" />
+            <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
             <RuntimeDependency Name="vfspluginZIP" />
         </RuntimeDependencies>
     </Module>

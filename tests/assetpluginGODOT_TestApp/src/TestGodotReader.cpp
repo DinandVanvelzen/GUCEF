@@ -167,7 +167,7 @@ PerformGodotReaderTests( void )
     {
         TAssetImporterPtr importer;
         ASSERT_TRUE( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "godot", importer ) );
-        ASSERT_TRUE( 3 == importer->GetVersion() );
+        ASSERT_TRUE( 4 == importer->GetVersion() );
         MakeWorkFolder( "plugin" );
         ASSERT_TRUE( WriteWorkText( "plugin/mesh.tres", "[gd_resource type=\"ArrayMesh\" format=3]\n\n[resource]\n" ) );
         ASSERT_TRUE( WriteWorkText( "plugin/box.tres", "[gd_resource type=\"BoxMesh\" format=3]\n\n[resource]\n" ) );

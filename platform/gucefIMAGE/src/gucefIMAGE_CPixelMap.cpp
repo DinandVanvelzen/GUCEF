@@ -1850,6 +1850,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                     }
                     return true;
                 }
+                case PSF_RGBA:
                 case PSF_BGRA:
                 {
                     // copy segments and alter/supplement

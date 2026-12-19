@@ -30,6 +30,16 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_CORE_H
+#include "gucefCORE.h"
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
+
+#ifndef GUCEF_CORE_CPLUGINCONTROL_H
+#include "CPluginControl.h"
+#define GUCEF_CORE_CPLUGINCONTROL_H
+#endif /* GUCEF_CORE_CPLUGINCONTROL_H ? */
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -601,6 +611,68 @@ PerformAssetWorkbenchLoadingTests( void )
 
         // what is not an asset is refused at once
         ASSERT_TRUE( shell.OpenAssetAsync( "/avload/nothing.txt" ).HasNoFuture() && !shell.IsOpening() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Loading: A target that does not import source formats itself says to convert a model without the cooker of its line, and shows it built in memory with the cooker, on the calling thread and in the background" )
+    if ( TestTargetHasCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT ) )
+        GUCEF_TESTFW_SKIP( "the target imports source formats itself" );
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CLoadingFixture fixture( "loading_built" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        fixture.Frame();
+        SNotOpening idle = { &shell };
+
+        // the cooker is not loaded
+        ASSERT_TRUE( shell.OpenAssetAsync( "/avload/model.gltf" ).HasAFuture() );
+        fixture.FramesUntil( idle, 10000 );
+        ASSERT_TRUE( CAssetLoader::OUTCOME_FAILED == shell.GetLoader().GetLastOutcome() && !shell.GetModelView().IsLoaded() );
+        ASSERT_TRUE( shell.GetLoader().GetLastProblem().HasSubstr( "to view" ) >= 0 );
+
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        const char* const plugins[] = { "assetpluginGLTF", "assetcookerOGRENEXT" };
+        for ( UInt32 p=0; p<2; ++p )
+            ASSERT_TRUE( pluginControl.AddPluginFromDir( CORE::CString( "$MODULEDIR$/" ) + plugins[ p ] + "_d", "builtmodels", true ) ||
+                         pluginControl.AddPluginFromDir( CORE::CString( "$MODULEDIR$/" ) + plugins[ p ], "builtmodels", true ) );
+
+        ASSERT_TRUE( shell.OpenAsset( "/avload/model.gltf" ) && shell.GetModelView().IsLoaded() );
+        const SMeshStatistics syncStats = shell.GetModelView().GetStatistics();
+        ASSERT_TRUE( TestGltfTriangleCount == syncStats.triangleCount && syncStats.vertexCount > 0 );
+        shell.CloseAsset();
+        ASSERT_TRUE( !shell.GetModelView().IsLoaded() );
+        ASSERT_TRUE( shell.OpenAssetAsync( "/avload/model.gltf" ).HasAFuture() );
+        fixture.FramesUntil( idle, 10000 );
+        ASSERT_TRUE( CAssetLoader::OUTCOME_SUCCEEDED == shell.GetLoader().GetLastOutcome() );
+        ASSERT_TRUE( ASSETKIND_MODEL == shell.GetShownKind() && "avload/model.gltf" == shell.GetShownPath() && shell.GetModelView().IsLoaded() );
+        const SMeshStatistics& asyncStats = shell.GetModelView().GetStatistics();
+        ASSERT_TRUE( syncStats.vertexCount == asyncStats.vertexCount && syncStats.triangleCount == asyncStats.triangleCount && syncStats.boneCount == asyncStats.boneCount );
+        ASSERT_TRUE( shell.GetModelView().GetStageModel().GetSourceDescription().HasSubstr( "built in memory" ) >= 0 );
+        // the model is drawn, and replaced by itself while it is shown
+        for ( UInt32 i=0; i<4; ++i )
+            fixture.Frame();
+        IMAGE::TPixelMapPtr stagePixels;
+        ASSERT_TRUE( shell.GetStage().ReadPixels( stagePixels ) && !stagePixels.IsNULL() );
+        ASSERT_TRUE( shell.OpenAssetAsync( "/avload/model.gltf" ).HasAFuture() );
+        fixture.FramesUntil( idle, 10000 );
+        fixture.Frame();
+        ASSERT_TRUE( CAssetLoader::OUTCOME_SUCCEEDED == shell.GetLoader().GetLastOutcome() && shell.GetModelView().IsLoaded() );
+        shell.CloseAsset();
+        fixture.Frame();
+        ASSERT_TRUE( !shell.GetModelView().IsLoaded() );
+        pluginControl.UnloadPluginGroup( "builtmodels" );
+        pluginControl.ClearMetaDataFromGroup( "builtmodels" );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {

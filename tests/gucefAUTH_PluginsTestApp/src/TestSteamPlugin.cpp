@@ -929,7 +929,11 @@ PerformSteamPluginTests( void )
             // A request that does not reach the server is logged by the client of the web module with its url: the key is not in it
             server.Stop();
             ASSERT_FALSE( provider.Verify( proof, result ) );
+            ASSERT_TRUE( capture.Text().HasSubstr( "did not answer" ) >= 0 );
+            #ifdef GUCEF_DEBUG_MODE
+            // a debug message, a release build does not have it
             ASSERT_TRUE( capture.Text().HasSubstr( "HttpClientRequestRunner" ) >= 0 );
+            #endif
             ASSERT_TRUE( capture.Text().HasSubstr( TestWebApiKey ) < 0 );
         }
         catch ( ... )

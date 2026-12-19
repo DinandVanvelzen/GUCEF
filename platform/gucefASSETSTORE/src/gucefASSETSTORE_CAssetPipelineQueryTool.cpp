@@ -241,7 +241,7 @@ CAssetPipelineQueryTool::CollectSlotPictures( const CORE::CDataNode& document, U
                 const Int32 dot = value.HasChar( '.', false );
                 const CORE::CString extension = dot < 0 ? CORE::CString::Empty : value.CutChars( (UInt32) dot + 1, true ).Lowercase();
                 if ( "png" != extension && "jpg" != extension && "jpeg" != extension && "tga" != extension && "bmp" != extension &&
-                     "dds" != extension && "tif" != extension && "tiff" != extension && "psd" != extension && "exr" != extension && "hdr" != extension )
+                     "dds" != extension && "ktx" != extension && "ktx2" != extension && "tif" != extension && "tiff" != extension && "psd" != extension && "exr" != extension && "hdr" != extension )
                     continue;
                 CORE::CString problem;
                 if ( !CAssetRootedPath::IsSafeRelativePath( value, false, true, problem ) )

@@ -51,6 +51,21 @@ CImageCompressor::~CImageCompressor()
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CImageCompressor::Decompress( const CORE::CString& format  ,
+                              TColourSpace colourSpace     ,
+                              const void* blocks           ,
+                              UInt64 blocksSize            ,
+                              UInt32 width                 ,
+                              UInt32 height                ,
+                              TPixelMapPtr& level          )
+{GUCEF_TRACE;
+
+    return false;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

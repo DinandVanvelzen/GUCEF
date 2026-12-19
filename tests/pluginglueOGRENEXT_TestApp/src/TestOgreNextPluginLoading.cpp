@@ -29,6 +29,8 @@
 #include "OgreException.h"
 #include "OgrePlugin.h"
 #include "OgreRenderSystem.h"
+#include "OgreTextureGpu.h"
+#include "OgreWindow.h"
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -473,6 +475,19 @@ TestNullRenderSystemInitialises( void )
             ASSERT_TRUE( Ogre::Root::getSingleton().isInitialised() );
             ASSERT_TRUE( "Null" == global->GetRootSetup().GetActiveRenderer() );
             ASSERT_TRUE( global->GetRootSetup().InitialiseRoot( "null" ) );
+
+            // a pass on a window asks for the depth buffer of the colour texture: that of its window
+            {
+                Ogre::Window* window = Ogre::Root::getSingleton().createRenderWindow( "NullWindow", 64, 32, false );
+                ASSERT_TRUE( GUCEF_NULL != window && GUCEF_NULL != window->getTexture() && GUCEF_NULL != window->getDepthBuffer() );
+                Ogre::TextureGpu* colour = window->getTexture();
+                Ogre::Window* windowOfTexture = GUCEF_NULL;
+                colour->getCustomAttribute( "Window", &windowOfTexture );
+                ASSERT_TRUE( window == windowOfTexture );
+                Ogre::TextureGpu* depth = Ogre::Root::getSingleton().getRenderSystem()->getDepthBufferFor( colour, colour->getDepthBufferPoolId(),
+                    colour->getPreferDepthTexture(), colour->getDesiredDepthBufferFormat() );
+                ASSERT_TRUE( window->getDepthBuffer() == depth );
+            }
 
             TESTFW::CLogTextCapture capture;
             ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( OgreNextPluginGroup ) );

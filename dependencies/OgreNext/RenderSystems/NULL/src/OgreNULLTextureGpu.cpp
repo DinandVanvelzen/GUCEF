@@ -29,6 +29,7 @@ THE SOFTWARE.
 #include "OgreNULLTextureGpu.h"
 
 #include "OgreException.h"
+#include "OgreTextureGpuListener.h" // DV edit
 #include "OgreVector2.h"
 
 namespace Ogre
@@ -60,6 +61,9 @@ namespace Ogre
                          "Calling notifyDataIsReady too often! Remove this call"
                          "See https://github.com/OGRECave/ogre-next/issues/101" );
         --mDataPreparationsPending;
+
+        // DV edit: tell the listeners as the other render systems do; the manager runs the tasks that wait for the data on it
+        notifyAllListenersTextureChanged( TextureGpuListener::ReadyForRendering );
     }
     //-----------------------------------------------------------------------------------
     void NULLTextureGpu::_autogenerateMipmaps( CopyEncTransitionMode::CopyEncTransitionMode
@@ -80,7 +84,8 @@ namespace Ogre
         NULLTextureGpu( pageOutStrategy, vaoManager, name, textureFlags, initialType, textureManager ),
         mDepthBufferPoolId( 1u ),
         mPreferDepthTexture( false ),
-        mDesiredDepthBufferFormat( PFG_UNKNOWN )
+        mDesiredDepthBufferFormat( PFG_UNKNOWN ),
+        mWindow( 0 )
     {
     }
     //-----------------------------------------------------------------------------------
@@ -101,5 +106,14 @@ namespace Ogre
     PixelFormatGpu NULLTextureGpuRenderTarget::getDesiredDepthBufferFormat() const
     {
         return mDesiredDepthBufferFormat;
+    }
+    //-----------------------------------------------------------------------------------
+    void NULLTextureGpuRenderTarget::getCustomAttribute( IdString name, void *pData )
+    {
+        // DV edit: the window of its texture, as the other render systems give it
+        if( name == "Window" )
+            *static_cast<Window **>( pData ) = mWindow;
+        else
+            NULLTextureGpu::getCustomAttribute( name, pData );
     }
 }  // namespace Ogre

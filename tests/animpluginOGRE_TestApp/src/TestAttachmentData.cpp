@@ -202,21 +202,27 @@ MakeOgreLayoutSheetMesh( const char* name, const GUCEF::ANIMATION::CClothDefinit
     Ogre::VertexData* data = OGRE_NEW Ogre::VertexData( &buffers );
     const UInt32 count = SheetSide * SheetSide;
     data->vertexCount = count;
-    // the layout of Ogre: positions and normals in one buffer, the 4 byte blend indices and the weights in a second buffer of their own
+    // the layout of Ogre: positions and normals in one buffer, the 4 byte blend indices and the weights in a second buffer of their own;
+    // the weights are normalised bytes in the shared vertices and floats otherwise, both of which Ogre compiles
+    const UInt32 blendStride = shared ? 8 : 20;
     Ogre::VertexDeclaration* declaration = data->vertexDeclaration;
     declaration->addElement( 0, 0, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
     declaration->addElement( 0, 12, Ogre::VET_FLOAT3, Ogre::VES_NORMAL );
     declaration->addElement( 1, 0, Ogre::VET_UBYTE4, Ogre::VES_BLEND_INDICES );
-    declaration->addElement( 1, 4, Ogre::VET_FLOAT4, Ogre::VES_BLEND_WEIGHTS );
-    GUCEF::vector< UInt8 > geometry( 24 * count, 0 ), blend( 20 * count, 0 );
+    declaration->addElement( 1, 4, shared ? Ogre::VET_UBYTE4_NORM : Ogre::VET_FLOAT4, Ogre::VES_BLEND_WEIGHTS );
+    GUCEF::vector< UInt8 > geometry( 24 * count, 0 ), blend( blendStride * count, 0 );
     for ( UInt32 v=0; v<count; ++v )
     {
         memcpy( &geometry[ v * 24 ], &sheet.simPositions[ v * 3 ], 12 );
         memcpy( &geometry[ v * 24 + 12 ], &sheet.simNormals[ v * 3 ], 12 );
         const UInt8 indices[ 4 ] = { 0, 0, 0, 0 };         // the byte indexes the map: entry 0 is Hip
         const Float32 weights[ 4 ] = { 1.0f, 0.0f, 0.0f, 0.0f };
-        memcpy( &blend[ v * 20 ], indices, 4 );
-        memcpy( &blend[ v * 20 + 4 ], weights, 16 );
+        const UInt8 byteWeights[ 4 ] = { 255, 0, 0, 0 };
+        memcpy( &blend[ v * blendStride ], indices, 4 );
+        if ( shared )
+            memcpy( &blend[ v * blendStride + 4 ], byteWeights, 4 );
+        else
+            memcpy( &blend[ v * blendStride + 4 ], weights, 16 );
     }
     Ogre::HardwareVertexBufferSharedPtr geometryBuffer;
     if ( readable )
@@ -225,7 +231,7 @@ MakeOgreLayoutSheetMesh( const char* name, const GUCEF::ANIMATION::CClothDefinit
         geometryBuffer = Ogre::HardwareVertexBufferSharedPtr( new Ogre::HardwareVertexBuffer( &buffers, 24, count, new CUnreadableBuffer( 24 * count ) ) );
     geometryBuffer->writeData( 0, geometry.size(), &geometry[ 0 ], true );
     data->vertexBufferBinding->setBinding( 0, geometryBuffer );
-    Ogre::HardwareVertexBufferSharedPtr blendBuffer = buffers.createVertexBuffer( 20, count, Ogre::HBU_GPU_ONLY, true );
+    Ogre::HardwareVertexBufferSharedPtr blendBuffer = buffers.createVertexBuffer( blendStride, count, Ogre::HBU_GPU_ONLY, true );
     blendBuffer->writeData( 0, blend.size(), &blend[ 0 ], true );
     data->vertexBufferBinding->setBinding( 1, blendBuffer );
     if ( shared )

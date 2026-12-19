@@ -647,7 +647,7 @@ Udp2KafkaChannel::consume_cb( RdKafka::Message& message, void* opaque )
                         CORE::CVariant::VariantVector::iterator v = m_channelSettings.kafkaMsgValuesUsedForFiltering.begin();
                         while ( v != m_channelSettings.kafkaMsgValuesUsedForFiltering.end() )
                         {
-                            if ( (*v) == hdrValue )
+                            if ( (*v) == CORE::CVariant( hdrValue ) )
                             {
                                 isFiltered = true;
                                 ++m_kafkaMessagesFiltered;

@@ -1,0 +1,47 @@
+<ModuleInfoEntry>
+    <Module Name="assetcookerOGRECOMMON" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>What the asset cookers of the Ogre lines share: the names of cooked files and script objects, the particle script writer and the plans of skeletons and levels of detail</DescriptionHeadline>
+            <DescriptionDetails>The rules for the names of the files, resources and script objects of a cooked pack with the registry that keeps the script names of a pack apart, the names of the files of other assets of a pack, the writer of particle scripts (in the dialect of either line), the reading of the intermediate and of the prefabs, the cook of audio, the layers of the effect of an asset, the material graphs, the look, the baked light, the sequences, the foliage and the files that are copied as they are. The library uses no header and no library of Ogre and holds no global state, so the cooker plugins of both Ogre lines link it and load in one process.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="AssetConverterLib" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="AssetConverterLib" />
+        </Linker>
+    </Module>
+</ModuleInfoEntry>

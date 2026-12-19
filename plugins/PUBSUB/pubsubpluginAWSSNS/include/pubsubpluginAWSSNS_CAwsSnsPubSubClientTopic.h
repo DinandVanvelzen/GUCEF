@@ -63,7 +63,7 @@ namespace AWSSNS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CAwsSnsPubSubClient;
+class PUBSUBPLUGIN_AWSSNS_PLUGIN_PRIVATE_CPP CAwsSnsPubSubClient;
 
 /**
  *  AWS SNS implementation of the conceptual pub-sub "topic", messages can be published to the topic

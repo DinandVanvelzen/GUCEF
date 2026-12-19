@@ -26,9 +26,9 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  The impostor rules of CImpostorMath (frame directions, mappings, frame choice and weights, frame space), the
+ *  The impostor rules of SFX::CImpostorMath (frame directions, mappings, frame choice and weights, frame space), the
  *  ".gupimpostor.<codec>" definition, and offscreen drawing of the GUCEF_Impostor sub render state with a synthetic atlas
- *  of a coloured box (baked by ray casting in the test) against CImpostorMath::EvaluateRay on the CPU, unlit and lit;
+ *  of a coloured box (baked by ray casting in the test) against SFX::CImpostorMath::EvaluateRay on the CPU, unlit and lit;
  *  the drawing skips without a render system the way the other rendering tests do
  */
 void PerformImpostorTests( void );

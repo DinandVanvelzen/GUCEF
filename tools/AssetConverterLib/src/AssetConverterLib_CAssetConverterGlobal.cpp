@@ -82,6 +82,11 @@
 #define ASSETCONVERTERLIB_CASSETCONVERSIONTASKCONSUMER_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERSIONTASKCONSUMER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CENCODEDTEXTURELEDGER_H
+#include "AssetConverterLib_CEncodedTextureLedger.h"
+#define ASSETCONVERTERLIB_CENCODEDTEXTURELEDGER_H
+#endif /* ASSETCONVERTERLIB_CENCODEDTEXTURELEDGER_H ? */
+
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -171,13 +176,15 @@ CAssetConverterGlobal::GetConverterVersion( void )
 
     // 2: the sidecar holds the normalized relations of the asset ("relations")
     // 3: the cook targets are no part of the cache key, the cache entry lists the cooker versions in "cookedBy"
-    return 3;
+    // 4: baked textures are named after their contents alone
+    return 4;
 }
 
 /*-------------------------------------------------------------------------*/
 
 CAssetConverterGlobal::CAssetConverterGlobal( void )
     : m_pluginRegistry( GUCEF_NULL )
+    , m_encodedTextureLedger( GUCEF_NULL )
     , m_taskFactory( GUCEF_NULL )
     , m_skinWeightMethodFactory( GUCEF_NULL )
     , m_envelopeVisibilityFactory( GUCEF_NULL )
@@ -196,6 +203,7 @@ CAssetConverterGlobal::Initialize( void )
 
     m_pluginRegistry = GUCEF_NEW CAssetPluginRegistry();
     m_pluginRegistry->RegisterBuiltIns();
+    m_encodedTextureLedger = GUCEF_NEW CEncodedTextureLedger();
 
     m_skinWeightMethodFactory = GUCEF_NEW TSkinWeightMethodFactory();
     m_envelopeVisibilityFactory = GUCEF_NEW TEnvelopeVisibilitySkinWeightMethodFactory();
@@ -232,6 +240,9 @@ CAssetConverterGlobal::~CAssetConverterGlobal()
     GUCEF_DELETE m_geodesicFactory;
     m_geodesicFactory = GUCEF_NULL;
 
+    GUCEF_DELETE m_encodedTextureLedger;
+    m_encodedTextureLedger = GUCEF_NULL;
+
     GUCEF_DELETE m_pluginRegistry;
     m_pluginRegistry = GUCEF_NULL;
 }
@@ -243,6 +254,15 @@ CAssetConverterGlobal::GetPluginRegistry( void )
 {GUCEF_TRACE;
 
     return *m_pluginRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CEncodedTextureLedger&
+CAssetConverterGlobal::GetEncodedTextureLedger( void )
+{GUCEF_TRACE;
+
+    return *m_encodedTextureLedger;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -133,6 +133,7 @@ class CStubCooker : public GUCEF::ASSETCONVERTER::CIAssetCooker
     GUCEF::CORE::CString::StringVector cookedAssets;
     GUCEF::CORE::CString lastOutDir;            /**< the output folder of the last Cook() call */
     GUCEF::CORE::CString lastResourcePath;      /**< the resource path of the settings of the last Cook() call */
+    GUCEF::CORE::CString nameSuffix;            /**< added to the names of the mesh and the own texture of every asset; empty */
 
     /** The cooker of the target 'targetName' */
     explicit CStubCooker( const GUCEF::CORE::CString& targetName = "stubcook" );

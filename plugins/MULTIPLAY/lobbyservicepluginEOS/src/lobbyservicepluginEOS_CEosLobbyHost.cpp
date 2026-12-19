@@ -97,8 +97,8 @@ static bool
 ProofsEqual( const CORE::CString& a, const CORE::CString& b )
 {GUCEF_TRACE;
 
-    // Time that does not depend on where they differ
-    if ( a.ByteSize() != b.ByteSize() )
+    // Time that does not depend on where they differ. An empty proof proves nothing, also not when the expected one could not be made
+    if ( a.IsNULLOrEmpty() || a.ByteSize() != b.ByteSize() )
         return false;
     return CORE::CSha256::ConstantTimeEquals( a.Lowercase().C_String(), b.Lowercase().C_String(), a.ByteSize() - 1 );
 }

@@ -316,7 +316,7 @@ CSkyLightCapture::Capture( CSkyRenderable& sky, const Float32 position[ 3 ], con
         return false;
     }
 
-    const CSceneLookDefinition::SSky& definition = sky.GetSky();
+    const MATERIAL::CSceneLookDefinition::SSky& definition = sky.GetSky();
     sky.SetCameraPosition( position );
     sky.PrepareForDraw( 1.0f, false );
     for ( UInt32 face=0; face<6; ++face )
@@ -362,7 +362,7 @@ CSkyLightCapture::Capture( CSkyRenderable& sky, const Float32 position[ 3 ], con
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkyLightCapture::ComputeHarmonics( const CSceneLookDefinition::SSky& sky, CORE::CString& problem )
+CSkyLightCapture::ComputeHarmonics( const MATERIAL::CSceneLookDefinition::SSky& sky, CORE::CString& problem )
 {GUCEF_TRACE;
 
     const UInt32 size = CubeSize;

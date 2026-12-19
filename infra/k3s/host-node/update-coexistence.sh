@@ -51,9 +51,12 @@ gucef_update_lock() {
 
 # gucef_make_room_for_link ROOT: "current" as a directory (the update service made it) goes to versions/package-<time>
 gucef_make_room_for_link() {
-    local root="$1" kept
+    local root="$1" base kept count=1
     [ -d "${root}/current" ] && [ ! -L "${root}/current" ] || return 0
-    kept="${root}/versions/package-$(date -u +%Y%m%d%H%M%S)"
+    base="${root}/versions/package-$(date -u +%Y%m%d%H%M%S)"
+    kept="${base}"
+    # two in the same second: each keeps a directory of its own
+    while [ -e "${kept}" ]; do count=$(( count + 1 )); kept="${base}-${count}"; done
     install -d -m 755 "${root}/versions" || return 1
     mv -T "${root}/current" "${kept}" || return 1
     echo "The update service had installed ${root}/current as a directory: it is kept as ${kept}."

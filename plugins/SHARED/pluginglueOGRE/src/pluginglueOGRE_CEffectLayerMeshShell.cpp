@@ -23,15 +23,8 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
-#include <stdio.h>
 
 #include "OgreSceneNode.h"
-#include "OgreEntity.h"
-#include "OgreSubEntity.h"
-#include "OgreSubMesh.h"
-#include "OgreMaterialManager.h"
-#include "OgreTechnique.h"
-#include "OgrePass.h"
 #include "OgreException.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -41,6 +34,12 @@
 
 #include "pluginglueOGRE_CEffectPlayerImpl.h"
 
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #include "OgreItem.h"
+#else
+  #include "OgreEntity.h"
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -49,7 +48,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -61,7 +60,7 @@ namespace OGRE {
  *  A mesh around the target (ice block, shield bubble, cage): a pooled entity per mesh on the attach transform, scaled
  *  by the size (with its curve) times the target's radius when scaleWithTarget. A material of the layer replaces the
  *  materials of the sub meshes. The alpha (colour alpha x alpha curve x fade) is quantized to AlphaSteps; below the full
- *  alpha every material is replaced by its clone of that step (the diffuse alpha of its passes scaled, blended, no depth
+ *  alpha every material is replaced by its clone of that step (CEffectLine::MakeFadedClone: its opacity scaled, blended, no depth
  *  write), made once per (material, step) and kept in the material manager by name. The entity is hidden when culled
  *  or beyond the LOD distance.
  */
@@ -73,6 +72,7 @@ class CEffectMeshShellLayer : public CIEffectLayerInstance
         : CIEffectLayerInstance( layer )
         , m_object()
         , m_entity( GUCEF_NULL )
+        , m_queueGroup( 0 )
         , m_node( GUCEF_NULL )
         , m_step( -1 )
         , m_fade()
@@ -93,8 +93,9 @@ class CEffectMeshShellLayer : public CIEffectLayerInstance
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectMeshShellLayer: The entity of the mesh \"" << m_layer.mesh << "\" cannot be made" );
             return false;
         }
-        m_entity = static_cast< Ogre::Entity* >( m_object->GetObject() );
+        m_entity = static_cast< TEffectEntity* >( m_object->GetObject() );
         m_node = m_object->GetNode();
+        m_queueGroup = (UInt8) m_entity->getRenderQueueGroup();
         m_step = -1;
         Place( frame );
         return true;
@@ -123,6 +124,8 @@ class CEffectMeshShellLayer : public CIEffectLayerInstance
     virtual void Stop( SEffectLayerServices& /*services*/ ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
+        if ( GUCEF_NULL != m_entity )
+            m_entity->setRenderQueueGroup( m_queueGroup );
         m_entity = GUCEF_NULL;
         m_node = GUCEF_NULL;
         m_object.Unlink();
@@ -162,23 +165,26 @@ class CEffectMeshShellLayer : public CIEffectLayerInstance
 
         try
         {
-            for ( unsigned int s=0; s<m_entity->getNumSubEntities(); ++s )
+            CEffectLine::CMaterial replacement;
+            replacement.SetName( m_layer.material );
+            const bool replaced = CEffectLine::HasMaterial( replacement );
+            const bool blended = step > 0 && step < (int) AlphaSteps;
+
+            for ( UInt32 s=0; s<CEffectLine::GetSubEntityCount( *m_entity ); ++s )
             {
-                Ogre::SubEntity* sub = m_entity->getSubEntity( s );
-                Ogre::String name = sub->getSubMesh()->getMaterialName();
-                if ( !m_layer.material.IsNULLOrEmpty() && Ogre::MaterialManager::getSingleton().resourceExists( m_layer.material.STL_String() ) )
-                    name = m_layer.material.STL_String();
-                if ( step >= (int) AlphaSteps || step <= 0 )
-                    sub->setMaterialName( name );
+                TEffectSubEntity* sub = CEffectLine::GetSubEntity( *m_entity, s );
+                CEffectLine::CMaterial material;
+                if ( replaced )
+                    material = replacement;
                 else
-                {
-                    Ogre::MaterialPtr clone = GetClone( name, step );
-                    if ( clone )
-                        sub->setMaterial( clone );
-                    else
-                        sub->setMaterialName( name );
-                }
+                    CEffectLine::GetMeshMaterial( *sub, material );
+
+                CEffectLine::CMaterial clone;
+                if ( !( blended && GetClone( material, step, clone ) && CEffectLine::SetMaterial( *sub, clone ) ) )
+                    CEffectLine::SetMaterial( *sub, material );
             }
+            // the pool keeps the entity for shells of any opacity
+            m_entity->setRenderQueueGroup( blended ? CEffectLine::GetBlendedQueueGroup( m_queueGroup ) : m_queueGroup );
         }
         catch ( const Ogre::Exception& e )
         {
@@ -186,47 +192,18 @@ class CEffectMeshShellLayer : public CIEffectLayerInstance
         }
     }
 
-    static Ogre::MaterialPtr GetClone( const Ogre::String& name, int step )
+    /** The clone of a material for an alpha step, made on first use; false when the original does not exist */
+    static bool GetClone( const CEffectLine::CMaterial& original, int step, CEffectLine::CMaterial& clone )
     {GUCEF_TRACE;
 
-        Ogre::MaterialManager& manager = Ogre::MaterialManager::getSingleton();
-        char suffix[ 16 ];
-        snprintf( suffix, sizeof( suffix ), "#a%d", step );
-        const Ogre::String cloneName = Ogre::String( "gupvfxshell/" ) + name + suffix;
-
-        Ogre::MaterialPtr original = manager.getByName( name );
-        if ( !original )
-            return Ogre::MaterialPtr();
-        Ogre::MaterialPtr existing = manager.getByName( cloneName, original->getGroup() );
-        if ( existing )
-            return existing;
-
-        Ogre::MaterialPtr clone = original->clone( cloneName, original->getGroup() );
-        // the techniques of other schemes (the shader generator's) were made for the original: the resolver makes them for the clone
-        for ( int t=(int) clone->getNumTechniques() - 1; t>=0; --t )
-            if ( clone->getTechnique( (unsigned short) t )->getSchemeName() != Ogre::MaterialManager::DEFAULT_SCHEME_NAME )
-                clone->removeTechnique( (unsigned short) t );
-
-        const Float32 alpha = (Float32) step / (Float32) AlphaSteps;
-        for ( unsigned short t=0; t<clone->getNumTechniques(); ++t )
-        {
-            Ogre::Technique* technique = clone->getTechnique( t );
-            for ( unsigned short p=0; p<technique->getNumPasses(); ++p )
-            {
-                Ogre::Pass* pass = technique->getPass( p );
-                Ogre::ColourValue diffuse = pass->getDiffuse();
-                diffuse.a *= alpha;
-                pass->setDiffuse( diffuse );
-                pass->setSceneBlending( Ogre::SBT_TRANSPARENT_ALPHA );
-                pass->setDepthWriteEnabled( false );
-            }
-        }
-        clone->load();
-        return clone;
+        clone.SetName( "gupvfxshell/" + original.GetName() + "#a" + CORE::Int32ToString( step ) );
+        clone.SetGroup( original.GetGroup() );
+        return CEffectLine::HasMaterial( clone ) || CEffectLine::MakeFadedClone( original, (Float32) step / (Float32) AlphaSteps, clone );
     }
 
     TEffectPooledObjectPtr m_object;
-    Ogre::Entity* m_entity;
+    TEffectEntity* m_entity;
+    UInt8 m_queueGroup;                 /**< where the pooled entity is drawn when it does not blend */
     Ogre::SceneNode* m_node;
     int m_step;
     SEffectLayerFade m_fade;
@@ -251,7 +228,7 @@ CreateMeshShellLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

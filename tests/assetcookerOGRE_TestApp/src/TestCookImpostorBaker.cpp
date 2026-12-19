@@ -31,8 +31,9 @@
 
 #include "AssetConverterLib.h"
 #include "AssetConverterLib_CAssetScene.h"
-#include "assetcookerOGRE_CImpostorBaker.h"
-#include "pluginglueOGRE_CImpostorMath.h"
+#include "assetcookerOGRECOMMON_CImpostorBaker.h"
+#include "assetcookerOGRE_CImpostorCook.h"
+#include "gucefSFX_CImpostorMath.h"
 
 #include "TestCookerSupport.h"
 #include "TestCookImpostorBaker.h"
@@ -58,8 +59,8 @@ using namespace GUCEF::ASSETCONVERTER;
 
 namespace {
 
-typedef GUCEF::ASSETCOOKER::OGRE::CImpostorBaker TBaker;
-typedef GUCEF::PLUGINGLUE::OGRE::CImpostorMath TMath;
+typedef GUCEF::ASSETCOOKER::OGRECOMMON::CImpostorBaker TBaker;
+typedef SFX::CImpostorMath TMath;
 
 /** A quad in the plane z = 'z' facing +Z with the corners at +-half, uv 0..1 (v down) */
 void
@@ -426,6 +427,7 @@ PerformCookImpostorBakerTests( void )
         ASSERT_TRUE( baker.Bake( quad, plain, settings, result, problem ) );
         ASSERT_TRUE( NearByte( Texel( result.albedoAlpha, 96, 3, 2, 0, 16, 16 )[ 0 ], 255.0f ) );
         plain[ 0 ].useVertexColours = true;
+        quad.subMeshes[ 0 ].coloursAreBaseColour = true;
         ASSERT_TRUE( baker.Bake( quad, plain, settings, result, problem ) );
         ASSERT_TRUE( NearByte( Texel( result.albedoAlpha, 96, 3, 2, 0, 16, 16 )[ 0 ], 188.0f ) );
 
@@ -455,16 +457,78 @@ PerformCookImpostorBakerTests( void )
         ASSERT_TRUE( baker.Bake( alone, lonely, settings, result, problem ) );
         const UInt8* faint = Texel( result.albedoAlpha, 96, 3, 2, 0, 16, 16 );
         ASSERT_TRUE( 255 == faint[ 0 ] && 0 == faint[ 1 ] && NearByte( faint[ 3 ], 64.0f ) );
-        const GUCEF::PLUGINGLUE::OGRE::CImpostorDefinition blendedDefinition = TBaker::MakeDefinition( result, "Quad", "a.dds", "b.dds" );
+        const SFX::CImpostorDefinition blendedDefinition = TBaker::MakeDefinition( result, "Quad", "a.dds", "b.dds" );
         ASSERT_TRUE( Near( 0.0f, blendedDefinition.GetAlphaCutoff(), 1e-6f ) );
-        const CORE::CString blendedScript = TBaker::MakeMaterialScript( "Quad/impostor", "Quad.gupimpostor.json", true, true );
+        const CORE::CString blendedScript = GUCEF::ASSETCOOKER::OGRE::CImpostorCook::MakeMaterialScript( "Quad/impostor", "Quad.gupimpostor.json", true, true );
         ASSERT_TRUE( blendedScript.HasSubstr( "scene_blend alpha_blend" ) >= 0 && blendedScript.HasSubstr( "depth_write off" ) >= 0 && blendedScript.HasSubstr( "cull_hardware none" ) >= 0 );
-        ASSERT_TRUE( TBaker::MakeMaterialScript( "Quad/impostor", "Quad.gupimpostor.json", true ).HasSubstr( "alpha_blend" ) < 0 );
+        ASSERT_TRUE( GUCEF::ASSETCOOKER::OGRE::CImpostorCook::MakeMaterialScript( "Quad/impostor", "Quad.gupimpostor.json", true ).HasSubstr( "alpha_blend" ) < 0 );
 
         // emission cannot be carried: the surface is refused by sub mesh
         lonely[ 0 ].hasEmission = true;
         ASSERT_FALSE( baker.Bake( alone, lonely, settings, result, problem ) );
         ASSERT_TRUE( problem.HasSubstr( "sub mesh 0" ) >= 0 && problem.HasSubstr( "emission" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Levels: the frames halve down to 16 texels, no frame runs into the next, thin parts keep their share, the normals stay unit vectors" )
+    try
+    {
+        ASSERT_TRUE( 5 == TBaker::GetLevelCount( 2048, 8 ) && 1 == TBaker::GetLevelCount( 64, 4 ) && 2 == TBaker::GetLevelCount( 96, 2 ) && 1 == TBaker::GetLevelCount( 64, 0 ) );
+        TBaker::SResult result;
+        result.framesPerSide = 2;
+        result.atlasSize = 128;
+        result.albedoAlpha.assign( 128 * 128 * 4, 0 );
+        result.normalDepth.assign( 128 * 128 * 4, 0 );
+        // the left frames: red bars, one texel in four, facing +X; the right frames: full, green, facing +Z
+        for ( UInt32 y=0; y<128; ++y )
+            for ( UInt32 x=0; x<128; ++x )
+            {
+                UInt8* colour = &result.albedoAlpha[ ( y * 128 + x ) * 4 ];
+                UInt8* normal = &result.normalDepth[ ( y * 128 + x ) * 4 ];
+                if ( x < 64 && 0 != x % 4 )
+                    continue;
+                colour[ x < 64 ? 0 : 1 ] = 200;
+                colour[ 3 ] = 255;
+                normal[ 0 ] = x < 64 ? 255 : 128;
+                normal[ 1 ] = 128;
+                normal[ 2 ] = x < 64 ? 128 : 255;
+                normal[ 3 ] = 90;
+            }
+        TBaker::TPixelMapPtrVector albedo, normals;
+        ASSERT_TRUE( TBaker::MakeLevels( result, 99, albedo, normals ) && 3 == albedo.size() && 3 == normals.size() );
+        for ( size_t l=1; l<albedo.size(); ++l )
+        {
+            const UInt32 size = 128 >> l;
+            ASSERT_TRUE( size == albedo[ l ]->GetWidthInPixels() && size == normals[ l ]->GetHeightInPixels() );
+            const UInt8* colours = static_cast< const UInt8* >( albedo[ l ]->GetDataPtr() );
+            const UInt8* vectors = static_cast< const UInt8* >( normals[ l ]->GetDataPtr() );
+            UInt32 drawn = 0, wrong = 0;
+            for ( UInt32 y=0; y<size; ++y )
+                for ( UInt32 x=0; x<size; ++x )
+                {
+                    const UInt8* c = colours + ( y * size + x ) * 4;
+                    const UInt8* n = vectors + ( y * size + x ) * 4;
+                    const bool isLeft = x < size / 2;
+                    drawn += isLeft && c[ 3 ] >= 128 ? 1 : 0;
+                    if ( 0 == c[ 3 ] )
+                        continue;
+                    wrong += abs( (Int32) c[ isLeft ? 0 : 1 ] - 200 ) <= 1 && 0 == c[ isLeft ? 1 : 0 ] ? 0 : 1;
+                    wrong += n[ isLeft ? 0 : 2 ] >= 254 && abs( (Int32) n[ 1 ] - 128 ) <= 1 && 90 == n[ 3 ] ? 0 : 1;
+                }
+            ASSERT_TRUE( 0 == wrong );
+            // the first level has every other column of the bars; in the second all of the left half is the same, and none of it
+            // is nearer to the quarter that the atlas has than all of it
+            ASSERT_TRUE( ( 1 == l ? 64 * 16 : 0 ) == drawn );
+        }
+        CORE::CDynamicBuffer file;
+        ASSERT_TRUE( TBaker::WriteLevels( albedo, true, file ) );
+        UInt32 size = 0;
+        GUCEF::vector< UInt8 > texels;
+        ASSERT_TRUE( TBaker::ReadAtlas( file, size, texels ) && 128 == size && texels == result.albedoAlpha );
     }
     catch ( ... )
     {
@@ -491,15 +555,15 @@ PerformCookImpostorBakerTests( void )
         ASSERT_TRUE( TBaker::ReadAtlas( albedoFile, size, albedo ) && 32 == size && albedo == result.albedoAlpha );
         ASSERT_TRUE( TBaker::ReadAtlas( normalFile, size, normal ) && 32 == size && normal == result.normalDepth );
 
-        PLUGINGLUE::OGRE::CImpostorDefinition definition = TBaker::MakeDefinition( result, "Cube", "Cube_impostor_albedo.dds", "Cube_impostor_normal.dds" );
+        SFX::CImpostorDefinition definition = TBaker::MakeDefinition( result, "Cube", "Cube_impostor_albedo.dds", "Cube_impostor_normal.dds" );
         CORE::CString reason;
         ASSERT_TRUE( definition.IsValid( reason ) );
         CORE::CDataNode document;
         ASSERT_TRUE( definition.Serialize( document ) );
-        PLUGINGLUE::OGRE::CImpostorDefinition read;
+        SFX::CImpostorDefinition read;
         ASSERT_TRUE( read.Deserialize( document, reason ) );
         ASSERT_TRUE( 2 == read.GetFramesPerSide() && 32 == read.GetAtlasSize() && Near( result.radius, read.GetRadius() ) && "Cube_impostor_albedo.dds" == read.GetAlbedoAlphaTexture() );
-        const CORE::CString script = TBaker::MakeMaterialScript( "Cube/impostor", "Cube.gupimpostor.json", true );
+        const CORE::CString script = GUCEF::ASSETCOOKER::OGRE::CImpostorCook::MakeMaterialScript( "Cube/impostor", "Cube.gupimpostor.json", true );
         ASSERT_TRUE( script.HasSubstr( "material \"Cube/impostor\"" ) >= 0 && script.HasSubstr( "gucef_impostor definition \"Cube.gupimpostor.json\"" ) >= 0 && script.HasSubstr( "lighting_stage per_pixel" ) >= 0 );
     }
     catch ( ... )

@@ -36,10 +36,15 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTPARAMETER_H
-#include "OgrePlugin_GucefParticleFX_CTParameter.h"
-#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTPARAMETER_H
-#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTPARAMETER_H ? */
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H
+#include "OgrePlugin_GucefParticleFX_CParticleAffectors.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H ? */
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTSPRITESHEETPARAMETERS_H
+#include "OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTSPRITESHEETPARAMETERS_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTSPRITESHEETPARAMETERS_H ? */
 
 #ifndef GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTSPRITESHEETRENDERER_H
 #include "OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h"
@@ -64,19 +69,15 @@ namespace OGRENEXT {
 
 namespace {
 
-Ogre::String GetTexcoordStart( const COgreNextSpriteSheetRenderer& r ) { return Ogre::StringConverter::toString( r.GetTexcoordStart() ); }
-void SetTexcoordStart( COgreNextSpriteSheetRenderer& r, const Ogre::String& v ) { r.SetTexcoordStart( (Ogre::uint32) std::max( 0, Ogre::StringConverter::parseInt( v, 0 ) ) ); }
-Ogre::String GetTexcoordCount( const COgreNextSpriteSheetRenderer& r ) { return Ogre::StringConverter::toString( r.GetTexcoordCount() ); }
-void SetTexcoordCount( COgreNextSpriteSheetRenderer& r, const Ogre::String& v ) { r.SetTexcoordCount( (Ogre::uint32) std::max( 0, Ogre::StringConverter::parseInt( v, 0 ) ) ); }
-Ogre::String GetDuration( const COgreNextSpriteSheetRenderer& r ) { return Ogre::StringConverter::toString( r.GetDuration() ); }
-void SetDuration( COgreNextSpriteSheetRenderer& r, const Ogre::String& v ) { r.SetDuration( Ogre::StringConverter::parseReal( v, 0.0f ) ); }
-Ogre::String GetRandomOffset( const COgreNextSpriteSheetRenderer& r ) { return Ogre::StringConverter::toString( r.GetRandomOffset() ); }
-void SetRandomOffset( COgreNextSpriteSheetRenderer& r, const Ogre::String& v ) { r.SetRandomOffset( Ogre::StringConverter::parseBool( v, false ) ); }
+const unsigned int RowSalt = 0x165667B1u;
+const unsigned int CurveSalt = 0x9E3779B1u;
 
-CTParameter< COgreNextSpriteSheetRenderer > g_texcoordStart( GetTexcoordStart, SetTexcoordStart );
-CTParameter< COgreNextSpriteSheetRenderer > g_texcoordCount( GetTexcoordCount, SetTexcoordCount );
-CTParameter< COgreNextSpriteSheetRenderer > g_duration( GetDuration, SetDuration );
-CTParameter< COgreNextSpriteSheetRenderer > g_randomOffset( GetRandomOffset, SetRandomOffset );
+/** A value 0 to 1 from the random value of a particle, independent of it */
+float
+Derive( float random, unsigned int salt )
+{
+    return CParticleAffectorUtils::RandomOf( reinterpret_cast< const void* >( (size_t) ( random * 16777216.0f ) + 1 ), salt );
+}
 
 }
 
@@ -92,12 +93,9 @@ const Ogre::String COgreNextSpriteSheetRenderer::TypeName = "gucef_sprite_sheet"
 
 COgreNextSpriteSheetRenderer::COgreNextSpriteSheetRenderer( Ogre::IdType id, Ogre::ObjectMemoryManager* memoryManager, Ogre::SceneManager* sceneManager )
     : Ogre::v1::BillboardParticleRenderer( id, memoryManager, sceneManager )
-    , m_texcoordStart( 0 )
-    , m_texcoordCount( 0 )
-    , m_duration( 0.0f )
-    , m_randomOffset( false )
+    , m_animation()
     , m_lastTimeToLive()
-    , m_phases()
+    , m_randomValues()
     , m_frames()
 {GUCEF_TRACE;
 
@@ -114,10 +112,7 @@ COgreNextSpriteSheetRenderer::COgreNextSpriteSheetRenderer( Ogre::IdType id, Ogr
         dictionary->addParameter( Ogre::ParameterDef( "accurate_facing", "Whether the particles face the camera by the relative position instead of the camera direction", Ogre::PT_BOOL ), &msAccurateFacingCmd );
         dictionary->addParameter( Ogre::ParameterDef( "stacks", "The rows of the sprite sheet", Ogre::PT_INT ), &msTextureStacksCmd );
         dictionary->addParameter( Ogre::ParameterDef( "slices", "The columns of the sprite sheet", Ogre::PT_INT ), &msTextureSlicesCmd );
-        dictionary->addParameter( Ogre::ParameterDef( "texcoord_start", "The first cell of the animation", Ogre::PT_INT ), &g_texcoordStart );
-        dictionary->addParameter( Ogre::ParameterDef( "texcoord_count", "The number of cells of the animation, 0 for all from the first one on", Ogre::PT_INT ), &g_texcoordCount );
-        dictionary->addParameter( Ogre::ParameterDef( "duration", "The seconds of one pass over the cells, 0 for the life of the particle, below 0 for no animation", Ogre::PT_REAL ), &g_duration );
-        dictionary->addParameter( Ogre::ParameterDef( "random_offset", "Whether every particle starts at a random cell of the animation", Ogre::PT_BOOL ), &g_randomOffset );
+        CTSpriteSheetParameters< COgreNextSpriteSheetRenderer >::AddTo( *dictionary );
     }
 }
 
@@ -143,7 +138,7 @@ void
 COgreNextSpriteSheetRenderer::SetTexcoordStart( Ogre::uint32 start )
 {GUCEF_TRACE;
 
-    m_texcoordStart = start;
+    m_animation.SetStart( start );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -152,7 +147,7 @@ Ogre::uint32
 COgreNextSpriteSheetRenderer::GetTexcoordStart( void ) const
 {GUCEF_TRACE;
 
-    return m_texcoordStart;
+    return m_animation.GetStart();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -161,7 +156,7 @@ void
 COgreNextSpriteSheetRenderer::SetTexcoordCount( Ogre::uint32 count )
 {GUCEF_TRACE;
 
-    m_texcoordCount = count;
+    m_animation.SetCount( count );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -170,7 +165,7 @@ Ogre::uint32
 COgreNextSpriteSheetRenderer::GetTexcoordCount( void ) const
 {GUCEF_TRACE;
 
-    return m_texcoordCount;
+    return m_animation.GetCount();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -179,7 +174,7 @@ void
 COgreNextSpriteSheetRenderer::SetDuration( float duration )
 {GUCEF_TRACE;
 
-    m_duration = duration;
+    m_animation.SetDuration( duration );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -188,7 +183,7 @@ float
 COgreNextSpriteSheetRenderer::GetDuration( void ) const
 {GUCEF_TRACE;
 
-    return m_duration;
+    return m_animation.GetDuration();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -197,7 +192,7 @@ void
 COgreNextSpriteSheetRenderer::SetRandomOffset( bool randomOffset )
 {GUCEF_TRACE;
 
-    m_randomOffset = randomOffset;
+    m_animation.SetStartPhase( 0.0f, randomOffset ? 1.0f : 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -206,7 +201,25 @@ bool
 COgreNextSpriteSheetRenderer::GetRandomOffset( void ) const
 {GUCEF_TRACE;
 
-    return m_randomOffset;
+    return 0.0f == m_animation.GetStartPhaseLow() && 1.0f == m_animation.GetStartPhaseHigh();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSpriteSheetAnimation&
+COgreNextSpriteSheetRenderer::GetAnimation( void )
+{GUCEF_TRACE;
+
+    return m_animation;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSpriteSheetAnimation&
+COgreNextSpriteSheetRenderer::GetAnimation( void ) const
+{GUCEF_TRACE;
+
+    return m_animation;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -224,39 +237,22 @@ Ogre::uint32
 COgreNextSpriteSheetRenderer::ComputeFrame( float timeToLive, float totalTimeToLive, float phase, Ogre::uint32 cellCount, Ogre::uint32 start, Ogre::uint32 count, float duration )
 {GUCEF_TRACE;
 
-    if ( cellCount < 2 )
-        return 0;
-    if ( start >= cellCount )
-        start = cellCount - 1;
-    Ogre::uint32 available = cellCount - start;
-    if ( 0 == count || count > available )
-        count = available;
-
-    // below 0 no animation: the cell that the phase picks stays
-    if ( duration < 0.0f )
-        return start + ( (Ogre::uint32) floorf( phase * (float) count ) % count );
-
-    float age = totalTimeToLive > 0.0f ? 1.0f - timeToLive / totalTimeToLive : 0.0f;
-    if ( age < 0.0f )
-        age = 0.0f;
-    else if ( age > 1.0f )
-        age = 1.0f;
-    const float speed = duration > 0.0f && totalTimeToLive > 0.0f ? totalTimeToLive / duration : 1.0f;
-    const float position = ( age * speed + phase ) * (float) count;
-    const long cell = (long) floorf( position );
-    long index = cell % (long) count;
-    if ( index < 0 )
-        index += (long) count;
-    return start + (Ogre::uint32) index;
+    CSpriteSheetAnimation animation;
+    animation.SetStart( start );
+    animation.SetCount( count );
+    animation.SetDuration( duration );
+    animation.SetStartPhase( 0.0f, 1.0f );
+    const float age = totalTimeToLive > 0.0f ? 1.0f - timeToLive / totalTimeToLive : 0.0f;
+    return animation.GetCell( age, totalTimeToLive, phase, 0.0f, 0.0f, 1, cellCount );
 }
 
 /*-------------------------------------------------------------------------*/
 
 float
-COgreNextSpriteSheetRenderer::GetPhaseOf( const Ogre::Particle* particle )
+COgreNextSpriteSheetRenderer::GetRandomOf( const Ogre::Particle* particle )
 {GUCEF_TRACE;
 
-    if ( !m_randomOffset )
+    if ( !m_animation.IsRandom() )
         return 0.0f;
 
     // the remaining life only decreases: a larger value than at the last update is a new particle in the slot of an old one
@@ -264,14 +260,14 @@ COgreNextSpriteSheetRenderer::GetPhaseOf( const Ogre::Particle* particle )
     if ( last == m_lastTimeToLive.end() )
     {
         m_lastTimeToLive[ particle ] = particle->mTimeToLive;
-        const float phase = Ogre::Math::UnitRandom();
-        m_phases[ particle ] = phase;
-        return phase;
+        const float random = Ogre::Math::UnitRandom();
+        m_randomValues[ particle ] = random;
+        return random;
     }
     if ( particle->mTimeToLive > last->second )
-        m_phases[ particle ] = Ogre::Math::UnitRandom();
+        m_randomValues[ particle ] = Ogre::Math::UnitRandom();
     last->second = particle->mTimeToLive;
-    return m_phases[ particle ];
+    return m_randomValues[ particle ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -308,7 +304,9 @@ COgreNextSpriteSheetRenderer::_updateRenderQueue( Ogre::RenderQueue* queue      
 
         if ( cellCount > 1 )
         {
-            const Ogre::uint32 frame = ComputeFrame( p->mTimeToLive, p->mTotalTimeToLive, GetPhaseOf( p ), cellCount, m_texcoordStart, m_texcoordCount, m_duration );
+            const float random = GetRandomOf( p );
+            const float age = p->mTotalTimeToLive > 0.0f ? 1.0f - p->mTimeToLive / p->mTotalTimeToLive : 0.0f;
+            const Ogre::uint32 frame = m_animation.GetCell( age, p->mTotalTimeToLive, random, Derive( random, RowSalt ), Derive( random, CurveSalt ), mTextureStacks, mTextureSlices );
             m_frames.push_back( frame );
             bb.setTexcoordIndex( static_cast< Ogre::uint16 >( frame ) );
         }

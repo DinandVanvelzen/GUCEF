@@ -110,7 +110,7 @@ class CFoliageCache
 
     CFoliageCache( CGrassField::TFoliageLookup lookup, void* user ) : m_lookup( lookup ), m_user( user ) {}
 
-    const CFoliageDefinition* Get( const CORE::CString& name, CORE::CString& problem )
+    const SFX::CFoliageDefinition* Get( const CORE::CString& name, CORE::CString& problem )
     {GUCEF_TRACE;
 
         for ( size_t i=0; i<m_names.size(); ++i )
@@ -121,7 +121,7 @@ class CFoliageCache
                 return m_ok[ i ] ? &m_definitions[ i ] : GUCEF_NULL;
             }
         }
-        CFoliageDefinition definition;
+        SFX::CFoliageDefinition definition;
         CORE::CString text;
         bool ok = false;
         if ( name.IsNULLOrEmpty() )
@@ -145,7 +145,7 @@ class CFoliageCache
     CORE::CString::StringVector m_names;
     GUCEF::vector< bool > m_ok;
     CORE::CString::StringVector m_problems;
-    GUCEF::vector< CFoliageDefinition > m_definitions;
+    GUCEF::vector< SFX::CFoliageDefinition > m_definitions;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -183,10 +183,10 @@ ReadOgreImage( void* user, const CORE::CString& name, const CORE::CString& group
 /*-------------------------------------------------------------------------*/
 
 bool
-LoadFoliageFromVfs( void* user, const CORE::CString& name, CFoliageDefinition& out, CORE::CString& problem )
+LoadFoliageFromVfs( void* user, const CORE::CString& name, SFX::CFoliageDefinition& out, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    return CFoliageDefinition::Load( name, out, problem );
+    return SFX::CFoliageDefinition::Load( name, out, problem );
 }
 
 }
@@ -387,7 +387,7 @@ CGrassField::GetSettings( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CGrassField::AddFoliage( const CORE::CString& resourceName, const CFoliageDefinition& definition )
+CGrassField::AddFoliage( const CORE::CString& resourceName, const SFX::CFoliageDefinition& definition )
 {GUCEF_TRACE;
 
     for ( size_t i=0; i<m_foliageNames.size(); ++i )
@@ -410,13 +410,13 @@ namespace {
 struct SFieldLookup
 {
     const CORE::CString::StringVector* names;
-    const GUCEF::vector< CFoliageDefinition >* definitions;
+    const GUCEF::vector< SFX::CFoliageDefinition >* definitions;
     CGrassField::TFoliageLookup next;
     void* nextUser;
 };
 
 bool
-LookupInField( void* user, const CORE::CString& name, CFoliageDefinition& out, CORE::CString& problem )
+LookupInField( void* user, const CORE::CString& name, SFX::CFoliageDefinition& out, CORE::CString& problem )
 {GUCEF_TRACE;
 
     const SFieldLookup* lookup = static_cast< const SFieldLookup* >( user );
@@ -469,13 +469,13 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
         }
         const CORE::CString foliageName = map.grass.foliage.IsNULLOrEmpty() ? definition.foliageFile : map.grass.foliage;
         CORE::CString problem;
-        const CFoliageDefinition* definitionOfFoliage = foliage.Get( foliageName, problem );
+        const SFX::CFoliageDefinition* definitionOfFoliage = foliage.Get( foliageName, problem );
         if ( GUCEF_NULL == definitionOfFoliage )
         {
             refusals.push_back( subject + ": " + problem + ": no grass from this map" );
             continue;
         }
-        const CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
+        const SFX::CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
         for ( size_t g=0; g<definitionOfFoliage->grassTypes.size(); ++g )
         {
             if ( definitionOfFoliage->grassTypes[ g ].name == map.grass.grassType )
@@ -538,13 +538,13 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
                 continue;
             }
             CORE::CString problem;
-            const CFoliageDefinition* definitionOfFoliage = foliage.Get( foliageName, problem );
+            const SFX::CFoliageDefinition* definitionOfFoliage = foliage.Get( foliageName, problem );
             if ( GUCEF_NULL == definitionOfFoliage )
             {
                 refusals.push_back( subject + ": " + problem + ": no grass from this link" );
                 continue;
             }
-            const CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
+            const SFX::CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
             for ( size_t t=0; t<definitionOfFoliage->grassTypes.size(); ++t )
             {
                 if ( definitionOfFoliage->grassTypes[ t ].name == layer.grass[ g ].grassType )
@@ -579,13 +579,13 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
         const CTerrainDefinition::SDetail& detail = definition.details[ d ];
         const CORE::CString subject = "the detail layer " + CORE::UInt32ToString( (UInt32) d ) + " (" + detail.grassType + ")";
         CORE::CString problem;
-        const CFoliageDefinition* definitionOfFoliage = foliage.Get( definition.foliageFile, problem );
+        const SFX::CFoliageDefinition* definitionOfFoliage = foliage.Get( definition.foliageFile, problem );
         if ( GUCEF_NULL == definitionOfFoliage )
         {
             refusals.push_back( subject + ": " + problem + ": no grass from this detail layer" );
             continue;
         }
-        const CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
+        const SFX::CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
         for ( size_t t=0; t<definitionOfFoliage->grassTypes.size(); ++t )
         {
             if ( definitionOfFoliage->grassTypes[ t ].name == detail.grassType )
@@ -816,7 +816,7 @@ CGrassField::Detach( void )
 /*-------------------------------------------------------------------------*/
 
 Float32
-CGrassField::GetRange( const SSource& source, const CFoliageDefinition::SType& variety ) const
+CGrassField::GetRange( const SSource& source, const SFX::CFoliageDefinition::SType& variety ) const
 {GUCEF_TRACE;
 
     const Float32 range = variety.visibleTo > 0.0f ? variety.visibleTo * m_settings.viewDistanceScale : m_settings.defaultViewDistance;
@@ -1113,7 +1113,7 @@ CGrassField::StartJob( SCell& cell, const SCellKey& key )
 {GUCEF_TRACE;
 
     const SSource& source = m_sources[ key.source ];
-    const CFoliageDefinition::SType& variety = source.varieties[ key.variety ];
+    const SFX::CFoliageDefinition::SType& variety = source.varieties[ key.variety ];
     CGrassCellJob& job = cell.job;
     job.Reset();
     job.seedTerrain = m_definition.name;

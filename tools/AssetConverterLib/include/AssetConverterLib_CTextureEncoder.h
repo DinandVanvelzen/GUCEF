@@ -1,0 +1,146 @@
+/*
+ *  AssetConverterLib: conversion of asset packs into an engine-neutral intermediate and its cooking
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#define ASSETCONVERTERLIB_CTEXTUREENCODER_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODESETTINGS_H
+#include "AssetConverterLib_CTextureEncodeSettings.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODESETTINGS_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODESETTINGS_H ? */
+
+#ifndef GUCEF_IMAGE_CPIXELMAP_H
+#include "gucefIMAGE_CPixelMap.h"
+#define GUCEF_IMAGE_CPIXELMAP_H
+#endif /* GUCEF_IMAGE_CPIXELMAP_H ? */
+
+#ifndef GUCEF_IMAGE_CMIPCHAINGENERATOR_H
+#include "gucefIMAGE_CMipChainGenerator.h"
+#define GUCEF_IMAGE_CMIPCHAINGENERATOR_H
+#endif /* GUCEF_IMAGE_CMIPCHAINGENERATOR_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#ifndef ASSETCONVERTERLIB_MACROS_H
+#include "AssetConverterLib_macros.h"
+#define ASSETCONVERTERLIB_MACROS_H
+#endif /* ASSETCONVERTERLIB_MACROS_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace ASSETCONVERTER {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  Makes a block compressed texture file with its mipmaps of a picture: the mipmaps with CMipChainGenerator, the blocks
+ *  with the image compressors that are registered with gucefIMAGE (the plugins imgcompressplugin...), and the file with
+ *  CDdsFile or CKtx1ImageCodec.
+ *
+ *  - A DDS file has the DX10 header and the sRGB variant of the format for sRGB pixels.
+ *  - A KTX file (version 1.1) always has the linear format code: the KTX readers of Ogre and OgreNext know no sRGB code of
+ *    ETC2, and Ogre none of ASTC either. Both select sRGB sampling by the texture setting of the material ("gamma" in a
+ *    script, the colour slots of a datablock). ASTC blocks of sRGB pixels are encoded with the sRGB profile.
+ *  - The BC formats need sides of a multiple of 4 on Direct3D and WebGL: another size is resampled to the next multiple.
+ *
+ *  The work is done on the thread of the caller. The members have no state and may be called from several threads.
+ */
+class ASSETCONVERTERLIB_PUBLIC_CPP CTextureEncoder
+{
+    public:
+
+    /** Raised when the encoder makes other files of the same input */
+    static const UInt32 Version;
+
+    /** Whether the name is that of a block format this class can put in a file */
+    static bool IsBlockFormat( const CORE::CString& format );
+
+    /** Whether a compressor for the format is registered */
+    static bool IsAvailable( const CORE::CString& format );
+
+    /**
+     *  The version of a cooker for the cache of a pipeline: the version of the cooker itself without any compressor, and
+     *  another number for every other set of compressors that is registered, whose textures differ
+     */
+    static UInt32 GetCacheVersion( UInt32 cookerVersion );
+
+    /** The name of the plugin that has the compressor of the format; empty for a name that is no block format */
+    static CORE::CString GetPluginName( const CORE::CString& format );
+
+    /** The channels of a texel that the format keeps: 1 (BC4, EAC_R11), 2 (BC5, EAC_RG11), 3 (BC1, ETC2_RGB) or 4; 0 for a name that is no block format */
+    static UInt32 GetChannelCount( const CORE::CString& format );
+
+    /** The file format for the block format: "ktx" for ASTC, ETC2 and EAC; BC1 and BC3 go where 'preferred' says ("dds" or "ktx"), the other BC formats in "dds" */
+    static CORE::CString GetContainer( const CORE::CString& format, const CORE::CString& preferred );
+
+    /** Whether the picture has no alpha channel or an alpha of 1 everywhere */
+    static bool IsOpaque( const IMAGE::CPixelMap& picture );
+
+    /** The file of the picture in 'file'; false with the reason in 'problem' */
+    static bool Encode( const IMAGE::CPixelMap& picture         ,
+                        const CTextureEncodeSettings& settings  ,
+                        CORE::CDynamicBuffer& file              ,
+                        CORE::CString& problem                  );
+
+    /**
+     *  As Encode(), of levels that are made already: RGBA with 8 bits per channel, the largest first. The members of the settings
+     *  that say how levels are made are not used. For a BC format the sides of the first level have to be a multiple of 4
+     */
+    static bool EncodeLevels( const IMAGE::CMipChainGenerator::TPixelMapPtrVector& levels ,
+                              const CTextureEncodeSettings& settings                      ,
+                              CORE::CDynamicBuffer& file                                  ,
+                              CORE::CString& problem                                      );
+
+    private:
+
+    static bool MakeLevels( const IMAGE::CPixelMap& picture, const CTextureEncodeSettings& settings, IMAGE::CMipChainGenerator::TPixelMapPtrVector& levels, CORE::CString& problem );
+
+    CTextureEncoder( void );
+    ~CTextureEncoder();
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace ASSETCONVERTER */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */

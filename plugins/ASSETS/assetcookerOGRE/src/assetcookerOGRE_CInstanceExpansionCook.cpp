@@ -47,25 +47,25 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#include "pluginglueOGRE_CInstanceBatchFile.h"
-#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
+#ifndef GUCEF_SFX_CINSTANCEBATCHFILE_H
+#include "gucefSFX_CInstanceBatchFile.h"
+#define GUCEF_SFX_CINSTANCEBATCHFILE_H
+#endif /* GUCEF_SFX_CINSTANCEBATCHFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #include "pluginglueOGRE_CInstanceCellPartition.h"
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
-#include "assetcookerOGRE_CCookedAssetNames.h"
-#define GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H
+#include "assetcookerOGRECOMMON_CCookedAssetNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
-#include "assetcookerOGRE_CDataObjectCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOK_H
+#include "assetcookerOGRECOMMON_CDataObjectCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOK_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRE_CMESHCOOKER_H
 #include "assetcookerOGRE_CMeshCooker.h"
@@ -129,12 +129,13 @@ Attribute( const char* name, const CORE::CString& value )
 /*-------------------------------------------------------------------------*/
 
 static void
-Line( CORE::CString& text, UInt32 depth, const CORE::CString& line )
+Line( CORE::CDynamicBuffer& text, UInt32 depth, const CORE::CString& line )
 {
     for ( UInt32 i=0; i<depth; ++i )
-        text += "    ";
-    text += line;
-    text += "\n";
+        text.Append( "    ", 4 );
+    if ( !line.IsNULLOrEmpty() )
+        text.Append( line.C_String(), line.ByteSize() - 1 );
+    text.Append( "\n", 1 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -208,7 +209,7 @@ class CInstanceExpansionCook::CBatchPlan
     CBatchPlan( void ) : m_index( 0 ), m_node( 0 ), m_cullStart( 0.0f ), m_cullEnd( 0.0f ), m_castShadows( true ) {}
 
     /** The node of an instance: its transform, then its entity (or entities, one per sub mesh for an instance manager) or its prefab properties */
-    void WriteInstance( CORE::CString& text, UInt32 depth, EMethod method, const Float32* transform, UInt32 index ) const;
+    void WriteInstance( CORE::CDynamicBuffer& text, UInt32 depth, EMethod method, const Float32* transform, UInt32 index ) const;
 
     private:
 
@@ -245,7 +246,7 @@ CInstanceExpansionCook::SSettings::SSettings( void )
 /*-------------------------------------------------------------------------*/
 
 CInstanceExpansionCook::CInstanceExpansionCook( const ASSETCONVERTER::CAssetScene& scene     ,
-                                                COutputNames& names                          ,
+                                                OGRECOMMON::COutputNames& names                          ,
                                                 const CORE::CString& resourcePath            ,
                                                 ASSETCONVERTER::CConversionReport& report    )
     : m_scene( scene )
@@ -255,7 +256,7 @@ CInstanceExpansionCook::CInstanceExpansionCook( const ASSETCONVERTER::CAssetScen
     , m_settings()
     , m_files()
     , m_manifestFile()
-    , m_codec( CDataObjectCook::DefaultCodec )
+    , m_codec( OGRECOMMON::CDataObjectCook::DefaultCodec )
     , m_batchMetadata()
     , m_foliageTypes( scene.foliageTypes )
     , m_sceneMeshNames()
@@ -351,7 +352,7 @@ CInstanceExpansionCook::SetSettings( const CORE::CDataNode& cookSettings )
             m_report.AddWarning( SourceName, subject, "the setting instanceManagerBatchSize is not above 0: the default (512) stays" );
     }
 
-    m_codec = cookSettings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ).Lowercase();
+    m_codec = cookSettings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ).Lowercase();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -467,7 +468,7 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
     if ( source.IsNULLOrEmpty() && batch.foliageType >= 0 && (size_t) batch.foliageType < m_foliageTypes.size() )
         source = m_foliageTypes[ batch.foliageType ].mesh;
     bool ofThisScene = false;
-    const CORE::CString prefabStem = COutputNames::PrefabSceneStem( batch.prefab );
+    const CORE::CString prefabStem = OGRECOMMON::COutputNames::PrefabSceneStem( batch.prefab );
     if ( !prefabStem.IsNULLOrEmpty() )
     {
         // an embedded mesh template of this scene: the instances show the scene file of its prefab
@@ -482,12 +483,12 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
             isMesh = !( m_notMeshAssets[ a ] == source );
         if ( isMesh )
         {
-            plan.m_mesh = CCookedAssetNames::MeshOf( m_resourcePath, source, CORE::CString::Empty );
+            plan.m_mesh = OGRECOMMON::CCookedAssetNames::MeshOf( m_resourcePath, source, CORE::CString::Empty );
         }
         else
         {
             plan.m_prefabAsset = source;
-            plan.m_prefabScene = CCookedAssetNames::SceneOf( m_resourcePath, source );
+            plan.m_prefabScene = OGRECOMMON::CCookedAssetNames::SceneOf( m_resourcePath, source );
         }
         if ( plan.m_mesh.IsNULLOrEmpty() && plan.m_prefabScene.IsNULLOrEmpty() )
         {
@@ -518,13 +519,13 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
         if ( ofThisScene )
         {
             ASSETCONVERTER::CAssetMesh merged;
-            CMeshCooker::MergeSubMeshesByMaterial( m_scene.meshes[ batch.mesh ], merged );
+            ASSETCONVERTER::CMeshPreparation::MergeSubMeshesByMaterial( m_scene.meshes[ batch.mesh ], merged );
             for ( size_t s=0; s<merged.subMeshes.size(); ++s )
             {
                 CORE::CString material = s < overrides.size() ? overrides[ s ] : CORE::CString::Empty;
                 const Int32 slot = merged.subMeshes[ s ].materialIndex;
                 if ( material.IsNULLOrEmpty() && slot >= 0 && (size_t) slot < materialNames.size() )
-                    material = materialNames[ slot ];
+                    material = CMeshCooker::GetTintedMaterialName( materialNames[ slot ], merged.subMeshes[ s ] );
                 plan.m_managerNames.push_back( plan.m_token + "/" + CORE::UInt32ToString( (UInt32) s ) );
                 plan.m_managerMaterials.push_back( material );
             }
@@ -543,7 +544,7 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
 /*-------------------------------------------------------------------------*/
 
 void
-CInstanceExpansionCook::CBatchPlan::WriteInstance( CORE::CString& text, UInt32 depth, EMethod method, const Float32* transform, UInt32 index ) const
+CInstanceExpansionCook::CBatchPlan::WriteInstance( CORE::CDynamicBuffer& text, UInt32 depth, EMethod method, const Float32* transform, UInt32 index ) const
 {GUCEF_TRACE;
 
     const CORE::CString name = m_token + "/" + CORE::UInt32ToString( index );
@@ -623,7 +624,7 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
     const CORE::CString stem = m_names.GetAssetStem();
     if ( !ASSETCONVERTER::CDataFileCodec::IsCodecAvailable( CORE::CString( "x." ) + m_codec ) )
     {
-        m_report.AddError( SourceName, stem, "the data node codec \"" + m_codec + "\" of the setting " + CDataObjectCook::CodecSetting +
+        m_report.AddError( SourceName, stem, "the data node codec \"" + m_codec + "\" of the setting " + OGRECOMMON::CDataObjectCook::CodecSetting +
                            " is not registered: the instance expansion manifest is not written" );
         return false;
     }
@@ -662,7 +663,7 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
             continue;
         }
 
-        PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch partitioned;
+        SFX::CInstanceBatchFile::SBatch partitioned;
         partitioned.transforms = own.transforms;
         TPartition::TCellMap cells;
         if ( !TPartition::SortIntoCells( partitioned, m_settings.cellSize, cells ) )
@@ -710,7 +711,8 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
         CORE::CString::StringVector references;
         if ( !plan.m_mesh.IsNULLOrEmpty() )
             references.push_back( plan.m_mesh );
-        CORE::CString text;
+        CORE::CDynamicBuffer text;     // a string grows by what is appended: the many lines of a chunk need geometric growth
+        text.SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
         UInt32 chunkInstances = 0;
         UInt32 batchChunks = 0;
         const UInt32 cellDepth = inlineCells ? 0 : 2;
@@ -720,16 +722,15 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
             if ( !inlineCells && chunkInstances > 0 && ( p == parts.size() || chunkInstances + count > m_settings.chunkInstances ) )
             {
                 // the chunk is complete: a scene file of cells relative to the node of the batch
-                CORE::CString document;
+                CORE::CDynamicBuffer document;
+                document.SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
                 Line( document, 0, "<scene formatVersion=\"1.1\">" );
                 Line( document, 1, "<nodes>" );
-                document += text;
+                document.Append( text );
                 Line( document, 1, "</nodes>" );
                 Line( document, 0, "</scene>" );
                 const CORE::CString file = m_names.MakeFileName( stem + ".inst" + CORE::UInt32ToString( plan.m_index ) + "_" + CORE::UInt32ToString( batchChunks ), "scene", "expansion" );
-                CORE::CDynamicBuffer bytes;
-                bytes.CopyFrom( ( document.ByteSize() > 0 ? document.ByteSize() - 1 : 0 ), document.C_String() );
-                if ( !addFile( context, file, bytes, references ) )
+                if ( !addFile( context, file, document, references ) )
                 {
                     ok = false;
                 }
@@ -761,7 +762,7 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
             chunkInstances += count;
         }
         if ( inlineCells )
-            dotScene.SetNodeChildXml( plan.m_node, text );
+            dotScene.SetNodeChildXml( plan.m_node, CORE::CString( static_cast< const char* >( text.GetConstBufferPtr() ), text.GetDataSize() ) );
         expanded += own.GetInstanceCount();
     }
 

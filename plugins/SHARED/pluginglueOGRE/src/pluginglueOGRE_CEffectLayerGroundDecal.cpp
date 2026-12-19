@@ -25,9 +25,6 @@
 #include "OgreSceneNode.h"
 #include "OgreBillboardSet.h"
 #include "OgreBillboard.h"
-#include "OgreMaterialManager.h"
-#include "OgreTechnique.h"
-#include "OgrePass.h"
 #include "OgreException.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -45,7 +42,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -58,26 +55,13 @@ ResolveEffectMaterial( const CORE::CString& name )
 {GUCEF_TRACE;
 
     const char* const fallbackName = "gucef/effects/decal_fallback";
-    Ogre::MaterialManager* manager = Ogre::MaterialManager::getSingletonPtr();
-    if ( GUCEF_NULL == manager )
-        return name;
-
     try
     {
-        if ( !name.IsNULLOrEmpty() && manager->resourceExists( name.STL_String() ) )
+        CEffectLine::CMaterial material;
+        material.SetName( name );
+        if ( CEffectLine::HasMaterial( material ) )
             return name;
-
-        if ( !manager->resourceExists( fallbackName ) )
-        {
-            Ogre::MaterialPtr material = manager->create( fallbackName, Ogre::RGN_INTERNAL );
-            Ogre::Pass* pass = material->getTechnique( 0 )->getPass( 0 );
-            pass->setLightingEnabled( false );
-            pass->setVertexColourTracking( Ogre::TVC_DIFFUSE );
-            pass->setSceneBlending( Ogre::SBT_TRANSPARENT_ALPHA );
-            pass->setDepthWriteEnabled( false );
-            pass->setDepthBias( 1.0f, 1.0f );
-            pass->setCullingMode( Ogre::CULL_NONE );
-        }
+        CEffectLine::MakeFallbackMaterial( fallbackName );
         if ( !name.IsNULLOrEmpty() )
         {
             GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "EffectLayer: The material \"" << name << "\" does not exist, the fallback material is used" );
@@ -135,7 +119,7 @@ class CEffectGroundDecalLayer : public CIEffectLayerInstance
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectGroundDecalLayer: The decal quad of the layer \"" << m_layer.name << "\" cannot be made" );
             return false;
         }
-        m_decalSet = static_cast< Ogre::BillboardSet* >( m_decal->GetObject() );
+        m_decalSet = static_cast< OgreV1::BillboardSet* >( m_decal->GetObject() );
         m_decalBoard = SetUp( *m_decalSet );
 
         if ( !m_layer.fillMaterial.IsNULLOrEmpty() )
@@ -149,7 +133,7 @@ class CEffectGroundDecalLayer : public CIEffectLayerInstance
                 m_decalBoard = GUCEF_NULL;
                 return false;
             }
-            m_fillSet = static_cast< Ogre::BillboardSet* >( m_fill->GetObject() );
+            m_fillSet = static_cast< OgreV1::BillboardSet* >( m_fill->GetObject() );
             m_fillBoard = SetUp( *m_fillSet );
         }
         return true;
@@ -224,19 +208,19 @@ class CEffectGroundDecalLayer : public CIEffectLayerInstance
     private:
 
     /** Pooled sets keep what their last user set: everything is set here, and the single billboard made */
-    static Ogre::Billboard* SetUp( Ogre::BillboardSet& set )
+    static OgreV1::Billboard* SetUp( OgreV1::BillboardSet& set )
     {GUCEF_TRACE;
 
         set.clear();
-        set.setBillboardType( Ogre::BBT_PERPENDICULAR_COMMON );
-        set.setBillboardOrigin( Ogre::BBO_CENTER );
+        set.setBillboardType( OgreV1::BBT_PERPENDICULAR_COMMON );
+        set.setBillboardOrigin( OgreV1::BBO_CENTER );
         set.setCommonDirection( Ogre::Vector3::UNIT_Y );
         set.setCommonUpVector( Ogre::Vector3::UNIT_Z );
         set.setDefaultDimensions( 1.0f, 1.0f );
         return set.createBillboard( Ogre::Vector3::ZERO, Ogre::ColourValue::White );
     }
 
-    static void Place( CEffectPooledObject& object, Ogre::BillboardSet& set, Ogre::Billboard* board, Float32 x, Float32 y, Float32 z,
+    static void Place( CEffectPooledObject& object, OgreV1::BillboardSet& set, OgreV1::Billboard* board, Float32 x, Float32 y, Float32 z,
                        const Ogre::Quaternion& orientation, Float32 radius, const Ogre::ColourValue& colour, bool visible )
     {GUCEF_TRACE;
 
@@ -245,15 +229,16 @@ class CEffectGroundDecalLayer : public CIEffectLayerInstance
         node->setOrientation( orientation );
         set.setDefaultDimensions( radius * 2.0f, radius * 2.0f );
         board->setColour( colour );
+        CEffectLine::UpdateBounds( set, radius * 2.0f );
         set.setVisible( visible );
     }
 
     TEffectPooledObjectPtr m_decal;
     TEffectPooledObjectPtr m_fill;
-    Ogre::BillboardSet* m_decalSet;
-    Ogre::BillboardSet* m_fillSet;
-    Ogre::Billboard* m_decalBoard;
-    Ogre::Billboard* m_fillBoard;
+    OgreV1::BillboardSet* m_decalSet;
+    OgreV1::BillboardSet* m_fillSet;
+    OgreV1::Billboard* m_decalBoard;
+    OgreV1::Billboard* m_fillBoard;
     SEffectLayerFade m_fade;
 };
 
@@ -276,7 +261,7 @@ CreateGroundDecalLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

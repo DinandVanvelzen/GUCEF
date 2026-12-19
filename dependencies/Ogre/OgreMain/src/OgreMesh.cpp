@@ -1863,6 +1863,12 @@ namespace Ogre {
         }
         srcElemBlendWeights->baseVertexPointerToElement(srcWeightLock.pData ? srcWeightLock.pData : srcIdxLock.pData, &pBlendWeight);
         unsigned short numWeightsPerVertex = VertexElement::getTypeCount(srcElemBlendWeights->getType());
+        // DV edit: the skinning functions read floats, normalised integers (MeshManager::setBlendWeightsBaseElementType())
+        // are converted below; upstream read them as floats
+        VertexElementType weightType = srcElemBlendWeights->getType();
+        bool normalisedWeights = weightType == VET_UBYTE4_NORM || weightType == VET_USHORT2_NORM || weightType == VET_USHORT4_NORM;
+        OgreAssert(normalisedWeights || VertexElement::getBaseType(weightType) == VET_FLOAT1,
+                   "Blend weights must be floats or normalised unsigned integers");
 
         // Lock destination buffers for writing
         HardwareBufferLockGuard destPosLock(destPosBuf,
@@ -1886,6 +1892,45 @@ namespace Ogre {
         auto destPosStride = destPosBuf->getVertexSize();
         auto blendIdxStride = srcIdxBuf->getVertexSize();
         auto blendWeightStride = srcWeightBuf->getVertexSize();
+
+        // DV edit: see above; in blocks, so the converted weights need no buffer of the size of the mesh
+        if (normalisedWeights)
+        {
+            const size_t blockSize = 256;
+            alignas(16) float weights[blockSize * 4];
+            const uchar* pWeights = reinterpret_cast<const uchar*>(pBlendWeight);
+            for (size_t done = 0; done < targetVertexData->vertexCount; done += blockSize)
+            {
+                size_t count = std::min(blockSize, targetVertexData->vertexCount - done);
+                for (size_t v = 0; v < count; ++v, pWeights += blendWeightStride)
+                {
+                    for (unsigned short w = 0; w < numWeightsPerVertex; ++w)
+                    {
+                        weights[v * numWeightsPerVertex + w] = weightType == VET_UBYTE4_NORM
+                            ? pWeights[w] / 255.0f : reinterpret_cast<const ushort*>(pWeights)[w] / 65535.0f;
+                    }
+                }
+                OptimisedUtil::getImplementation()->softwareVertexSkinning(
+                    pSrcPos, pDestPos,
+                    pSrcNorm, pDestNorm,
+                    weights, pBlendIdx,
+                    blendMatrices,
+                    srcPosStride, destPosStride,
+                    srcNormStride, destNormStride,
+                    numWeightsPerVertex * sizeof(float), blendIdxStride,
+                    numWeightsPerVertex,
+                    count);
+                pSrcPos = rawOffsetPointer(pSrcPos, blockSize * srcPosStride);
+                pDestPos = rawOffsetPointer(pDestPos, blockSize * destPosStride);
+                if (includeNormals)
+                {
+                    pSrcNorm = rawOffsetPointer(pSrcNorm, blockSize * srcNormStride);
+                    pDestNorm = rawOffsetPointer(pDestNorm, blockSize * destNormStride);
+                }
+                pBlendIdx += blockSize * blendIdxStride;
+            }
+            return;
+        }
 
         OptimisedUtil::getImplementation()->softwareVertexSkinning(
             pSrcPos, pDestPos,

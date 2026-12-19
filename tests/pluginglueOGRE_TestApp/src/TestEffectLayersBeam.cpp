@@ -366,6 +366,7 @@ TestTrail( void )
             Ogre::RibbonTrail* trail = static_cast< Ogre::RibbonTrail* >( FindVisible( rig.sm, "RibbonTrail" ) );
             ASSERT_TRUE( GUCEF_NULL != trail );
             ASSERT_TRUE( trail->getNodeIterator().hasMoreElements() );      // it tracks the layer's own node
+            ASSERT_TRUE( 0 == CountVisible( rig.sm, "Light" ) );            // the anchor of the layer gives no light
             ASSERT_TRUE( 16 == trail->getMaxChainElements() && Near( 4.0, trail->getTrailLength() ) );
 
             // the attach point moves 6 units along x in a second: the head follows it, the trail is nearly its length

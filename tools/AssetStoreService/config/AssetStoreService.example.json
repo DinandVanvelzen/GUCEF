@@ -50,12 +50,15 @@
         "thumbnailsDirectory": "",
         "resumeIngestsOnStart": true,
         "downloads": { "queueFilePath": "assetstore-state/downloads.json" },
+        "revisions": {
+            "targets": [ { "targetId": "ogrenext", "enabled": true } ]
+        },
         "primaryStore": {
             "indexAfterIngest": true,
             "sources": [ { "sourceId": "examplestore", "mode": "automatic", "keep": "both" } ]
         }
     },
     "ConverterHook": {
-        "cookTarget": "ogre"
+        "cookTargets": [ "ogre", "ogrenext" ]
     }
 }

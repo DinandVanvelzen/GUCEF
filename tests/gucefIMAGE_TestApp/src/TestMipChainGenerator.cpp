@@ -340,6 +340,39 @@ PerformMipChainGeneratorTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "MipChain: Alpha coverage leaves the alpha of a picture that keeps its coverage by itself" )
+    try
+    {
+        // fields of 8 x 8 opaque and of 8 x 8 clear texels: up to level 3 every texel is one or the other
+        IMAGE::TPixelMapPtr fields( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 32, 32, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+        UInt8* texels = static_cast< UInt8* >( fields->GetDataPtr() );
+        for ( UInt32 i=0; i<32*32; ++i )
+        {
+            texels[ i * 4 ] = texels[ i * 4 + 1 ] = texels[ i * 4 + 2 ] = 200;
+            texels[ i * 4 + 3 ] = 0 == ( ( i % 32 ) / 8 + i / 32 / 8 ) % 2 ? 255 : 0;
+        }
+        IMAGE::CMipChainSettings settings;
+        settings.filter = IMAGE::RESAMPLEFILTER_BOX;
+        settings.alphaCoverageCutoff = 0.5f;
+        IMAGE::CMipChainGenerator::TPixelMapPtrVector levels;
+        ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( *fields, settings, levels ) );
+        ASSERT_TRUE( 6 == levels.size() );
+        for ( UInt32 level=1; level<4 && level<levels.size(); ++level )
+        {
+            const UInt8* found = static_cast< const UInt8* >( levels[ level ]->GetDataPtr() );
+            const UInt32 side = 32u >> level, field = 8u >> level;
+            bool isKept = true;
+            for ( UInt32 i=0; i<side*side; ++i )
+                isKept = isKept && ( 0 == ( ( i % side ) / field + i / side / field ) % 2 ? 255 : 0 ) == found[ i * 4 + 3 ];
+            ASSERT_TRUE( isKept );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "MipChain: Alpha coverage stays within 1 percent of level 0 at every level, against a measurable loss without" )
     try
     {

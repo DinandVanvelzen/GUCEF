@@ -3929,7 +3929,12 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
         case GUCEF_DATATYPE_BOOLEAN_UTF8_STRING:   { return SetString( varType, data, defaultValue ); }
         case GUCEF_DATATYPE_ASCII_STRING:          { return SetString( varType, data, defaultValue ); }
         case GUCEF_DATATYPE_UTF8_STRING:           { return SetString( varType, data, defaultValue ); }
-        case GUCEF_DATATYPE_BINARY_BLOB:           { return Base64Decode( data, HeapReserve( data.ByteSize()-1 ), data.ByteSize()-1, m_variantData.union_data.heap_data.heap_data_size ); }
+        case GUCEF_DATATYPE_BINARY_BLOB:
+        {
+            // an empty text has a byte size of 0: there is no terminating zero to leave out
+            const UInt32 length = data.IsNULLOrEmpty() ? 0 : data.ByteSize()-1;
+            return Base64Decode( data, HeapReserve( length ), length, m_variantData.union_data.heap_data.heap_data_size );
+        }
 
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
