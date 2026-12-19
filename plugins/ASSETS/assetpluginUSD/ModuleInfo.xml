@@ -1,0 +1,35 @@
+<ModuleInfoEntry>
+    <Module Name="assetpluginUSD" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF asset converter plugin: USD import</DescriptionHeadline>
+            <DescriptionDetails>Readers of Universal Scene Description layers: the binary crate format (.usdc, and .usd with a crate inside; every crate version from 0.0.1 to 0.15.0, with the LZ4 compressed structural sections and the compressed integer and float arrays) and the text format (.usda) into one layer model of prims, specs, fields, time samples and composition arcs as data; usdz packages are mounted through the VFS. Decompression runs through the codec registry (codecspluginLZ4).</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="AssetConverterLib" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="AssetConverterLib" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ASSETPLUGIN_USD_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+    <Module Type="StaticLibrary" Platform="emscripten" >
+    </Module>
+</ModuleInfoEntry>
