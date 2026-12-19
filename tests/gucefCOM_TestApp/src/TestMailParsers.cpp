@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <string>
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -671,6 +672,19 @@ PerformMailParserTests( void )
         ASSERT_TRUE( AsText( stuffed ) == ".\r\n" );
         CSmtpClient::PrepareData( "a\r\n", 3, stuffed );
         ASSERT_TRUE( AsText( stuffed ) == "a\r\n.\r\n" );
+
+        // messages of every length around the size of the block the data is made in, with and without an end of the last line
+        bool allAsExpected = true;
+        for ( UInt32 length=4080; length<=4110; ++length )
+        {
+            const std::string open( length, 'x' );
+            CSmtpClient::PrepareData( open.c_str(), length, stuffed );
+            allAsExpected = allAsExpected && AsText( stuffed ) == ( open + "\r\n.\r\n" ).c_str();
+            const std::string ended = open + "\r\n";
+            CSmtpClient::PrepareData( ended.c_str(), length + 2, stuffed );
+            allAsExpected = allAsExpected && AsText( stuffed ) == ( ended + ".\r\n" ).c_str();
+        }
+        ASSERT_TRUE( allAsExpected );
     }
     catch ( ... )
     {

@@ -336,6 +336,12 @@ CSmtpClient::PrepareData( const void* data, UInt32 size, CORE::CDynamicBuffer& s
         lineStart = false;
         ++i;
     }
+    // the end of the last line and the line with the dot are up to 5 bytes, more than the loop leaves free
+    if ( used + 5 > sizeof( chunk ) )
+    {
+        stuffed.Append( chunk, used, true );
+        used = 0;
+    }
     if ( !lineStart )
     {
         chunk[ used++ ] = '\r';
