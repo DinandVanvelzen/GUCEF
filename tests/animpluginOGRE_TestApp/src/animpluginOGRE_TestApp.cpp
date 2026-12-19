@@ -47,11 +47,16 @@
 #include "TestOgreAnimSupport.h"
 #include "TestPluginLoad.h"
 #include "TestSkeletonInstance.h"
+#include "TestSkinningPaletteUpdater.h"
 #include "TestOgreImport.h"
 #include "TestPoseApplier.h"
 #include "TestMorphWeights.h"
 #include "TestRigLogicChain.h"
 #include "TestSocketEffects.h"
+#include "TestClothDeformer.h"
+#include "TestHairAttacher.h"
+#include "TestHairRenderer.h"
+#include "TestRigLogicDriver.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -128,7 +133,12 @@ GUCEF_OSMAIN_BEGIN
             if ( rendering )
             {
                 PerformSkeletonInstanceSkinningTests();
+                PerformSkinningPaletteUpdaterTests();
                 PerformAnimatedEntityTests();
+                PerformClothDeformerTests();
+                PerformHairAttacherTests();
+                PerformHairRendererTests();
+                PerformRigLogicDriverTests();
                 PerformSocketEffectTests();
             }
             TearDownRenderingOgre();

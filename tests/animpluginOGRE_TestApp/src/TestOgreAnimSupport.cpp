@@ -381,6 +381,7 @@ SetUpRenderingOgre( void )
     if ( !CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config ) )
         return false;
     // FreeImage behind the image codec of Ogre, for the pictures the tests write
+    LoadCookPlugin( "dstorepluginJSONPARSER" );
     LoadCookPlugin( "imgpluginFreeImage" );
 
     PLUGINGLUE::OGRE::COgreRootSetup& setup = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup();

@@ -35,6 +35,13 @@
 #define GUCEF_ANIMPLUGIN_OGRE_COGREPOSEAPPLIER_H
 #endif /* GUCEF_ANIMPLUGIN_OGRE_COGREPOSEAPPLIER_H ? */
 
+#ifndef GUCEF_CORE_CSTRING_H
+#include "gucefCORE_CString.h"
+#define GUCEF_CORE_CSTRING_H
+#endif /* GUCEF_CORE_CSTRING_H ? */
+
+namespace Ogre { class SceneNode; }
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -43,6 +50,12 @@
 
 namespace GUCEF {
 namespace ANIMPLUGINOGRE {
+
+class COgreClothDeformer;
+class COgreHairAttacher;
+class COgreHairRenderer;
+class COgreRigLogicDriver;
+class COgreMorphWeightApplier;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -63,6 +76,12 @@ namespace ANIMPLUGINOGRE {
  *  Ticking is the application's job, on the thread that owns Ogre: nothing here subscribes to Ogre frame listeners or
  *  pumps a pulse generator. Once bound, Update() and ApplyPose() allocate nothing. Neither the entity nor the player is
  *  owned; Unbind() before the entity is destroyed.
+ *
+ *  The runtime data that the cooker names in the user data of the DotScene node of the entity goes with it: AttachNodeProperties() reads the
+ *  properties "gucefCloth" (a cloth, COgreClothDeformer), "gucefHair" (a groom, COgreHairAttacher) and "gucefRigLogic" (the rig logic of a
+ *  face, COgreRigLogicDriver; its blend shapes drive the poses of the mesh), each also as "<name>_2", "<name>_3", ... for more on one node, and
+ *  makes what they name. Update() then runs them in this order: the rig logic adds its joint corrections to the pose before the pose is applied,
+ *  the cloth and the hair follow the bones as the pose left them (UpdateAttachments()).
  */
 class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreAnimatedEntity
 {
@@ -109,8 +128,40 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreAnimatedEntity
      */
     bool Update( Float32 dt, ANIMATION::CAnimationEventBuffer* events = GUCEF_NULL ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
-    /** Applies a local pose of the definition evaluated elsewhere; false when unbound or of another bone count */
+    /**
+     *  Applies a local pose of the definition evaluated elsewhere; false when unbound or of another bone count. The rig logic of the
+     *  node properties adds its corrections to a copy of the pose. The cloth and hair are not moved: call UpdateAttachments()
+     */
     bool ApplyPose( const ANIMATION::CPose& pose ) GUCEF_ANIMATION_REALTIME_CONTEXT;
+
+    /**
+     *  Creates what the node properties of the scene node of the bound entity name, the files being resources of the resource group
+     *  'group': the cloth, hair and rig logic. What cannot be made is left out and listed in 'problems' (and logged) with the property,
+     *  the file and the reason: a missing or unreadable file, a definition that does not fit the entity, a second rig logic (an entity has one).
+     *  Replaces what an earlier call made. Returns the number of things made. Allocates
+     */
+    UInt32 AttachNodeProperties( const Ogre::String& group, CORE::CString::StringVector& problems );
+
+    /** Removes what AttachNodeProperties() made; the original SubEntities of a cloth show again */
+    void DetachNodeProperties( void );
+
+    /** Steps the cloth and moves the hair for the bones as they are now; Update() does it */
+    void UpdateAttachments( Float32 dt );
+
+    UInt32 GetClothCount( void ) const;
+    COgreClothDeformer* GetCloth( UInt32 index ) const;
+
+    UInt32 GetHairCount( void ) const;
+    COgreHairAttacher* GetHair( UInt32 index ) const;
+
+    /** The renderer that draws the groom of GetHair(); NULL when it is not drawn (the reason is in the problems of AttachNodeProperties()) */
+    COgreHairRenderer* GetHairRenderer( UInt32 index ) const;
+
+    /** The rig logic, NULL for none */
+    COgreRigLogicDriver* GetRigLogic( void ) const;
+
+    /** The morph weights the rig logic drives, NULL when the mesh has no poses or there is no rig logic */
+    COgreMorphWeightApplier* GetMorphWeights( void ) const;
 
     /** The pose of the last Update() */
     const ANIMATION::CPose& GetPose( void ) const;
@@ -126,6 +177,9 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreAnimatedEntity
 
     void ApplyRootMotion( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
+    /** The user data text of a scene node under 'key'; false when there is none */
+    static bool GetProperty( const Ogre::SceneNode& node, const CORE::CString& key, CORE::CString& value );
+
     /** Holds the bones of the LOD that the entity shows, when that is another LOD than the last time */
     void UpdateHeldBones( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
@@ -138,6 +192,12 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreAnimatedEntity
     bool m_applyRootMotion;
     UInt32 m_lodOffset;
     UInt32 m_heldLod;
+    ANIMATION::CPose m_scratchPose;
+    GUCEF::vector< COgreClothDeformer* > m_cloths;
+    GUCEF::vector< COgreHairAttacher* > m_hairs;
+    GUCEF::vector< COgreHairRenderer* > m_hairRenderers;       /**< per hair, NULL for one that is not drawn */
+    COgreRigLogicDriver* m_rigLogic;
+    COgreMorphWeightApplier* m_morphWeights;
 };
 
 /*-------------------------------------------------------------------------//
