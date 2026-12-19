@@ -54,6 +54,7 @@ if (LINUX32)
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -101,6 +102,7 @@ if (LINUX32)
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
     src/common/TestIOAccessArchive.cpp
+    src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
     src/common/TestVfsArchive.cpp
   )
@@ -149,6 +151,7 @@ elseif (LINUX64)
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -196,6 +199,7 @@ elseif (LINUX64)
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
     src/common/TestIOAccessArchive.cpp
+    src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
     src/common/TestVfsArchive.cpp
   )
@@ -244,6 +248,7 @@ elseif (WIN32)
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -291,6 +296,7 @@ elseif (WIN32)
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
     src/common/TestIOAccessArchive.cpp
+    src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
     src/common/TestVfsArchive.cpp
   )
@@ -339,6 +345,7 @@ elseif (WIN64)
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -386,6 +393,7 @@ elseif (WIN64)
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
     src/common/TestIOAccessArchive.cpp
+    src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
     src/common/TestVfsArchive.cpp
   )
@@ -438,29 +446,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -478,6 +486,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
@@ -497,6 +506,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
@@ -516,6 +526,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
@@ -535,6 +546,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )

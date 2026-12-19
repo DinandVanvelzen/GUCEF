@@ -530,7 +530,7 @@ class CEffectTintLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectTintLayer( const SEffectLayer& layer )
+    explicit CEffectTintLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_target( GUCEF_NULL )
         , m_fadingOut( false )
@@ -624,7 +624,7 @@ class CEffectTintLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateTintLayer( const SEffectLayer& layer )
+CreateTintLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectTintLayer( layer );

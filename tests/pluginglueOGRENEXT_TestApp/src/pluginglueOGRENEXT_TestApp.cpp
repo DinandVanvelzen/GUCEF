@@ -51,7 +51,6 @@
 
 #include "OgreLineTestSupport.h"
 #include "TestOgreNextSupport.h"
-#include "TestOgreNextEffectDefinitions.h"
 #include "TestOgreNextLogAdapter.h"
 #include "TestOgreNextRoot.h"
 #include "TestOgreNextThreads.h"
@@ -65,6 +64,7 @@
 #include "TestOgreNextSymbols.h"
 #include "common/TestStreamAdapters.h"
 #include "common/TestVfsArchive.h"
+#include "common/TestSfxConversion.h"
 #include "common/TestIOAccessArchive.h"
 
 using namespace GUCEF;
@@ -104,7 +104,7 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_SET_CALLBACK( TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
 
         // data only: no OgreNext systems
-        PerformEffectDefinitionTests();
+        PerformSfxConversionTests();
 
         // these make their own OgreNext systems, and need that there are none
         PerformLogAdapterTests();

@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX: GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
+#ifndef GUCEF_SFX_CSPECIALEFFECTLIBRARY_H
+#define GUCEF_SFX_CSPECIALEFFECTLIBRARY_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,10 +25,25 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#include "pluginglueOGRE_CEffectDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
+#ifndef GUCEF_SFX_MACROS_H
+#include "gucefSFX_macros.h"
+#define GUCEF_SFX_MACROS_H
+#endif /* GUCEF_SFX_MACROS_H ? */
+
+#ifndef GUCEF_AUDIO_CAUDIOFXPLAYER_H
+#include "gucefAUDIO_CAudioFxPlayer.h"
+#define GUCEF_AUDIO_CAUDIOFXPLAYER_H
+#endif /* GUCEF_AUDIO_CAUDIOFXPLAYER_H ? */
+
+#ifndef GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
+#include "gucefSFX_CSpecialEffectDefinition.h"
+#define GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
+#endif /* GUCEF_SFX_CSPECIALEFFECTDEFINITION_H ? */
+
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -37,8 +52,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+namespace SFX {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -47,54 +61,48 @@ namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The effect definitions an application knows, by id. Files are read through the VFS with the JSON DataNode codec.
- *  A later definition with the same id replaces the earlier one (a pack overriding a base pack); LoadFile() and
- *  LoadDirectory() report which ids they replaced. Not thread safe: fill it on one thread, then read it from the thread
- *  that plays effects. Definitions are shared and immutable, so a player keeps playing a replaced one until it ends.
+ *  Special effect definitions by id, and the loading of a folder of effects through the VFS: ".gupsfx" into this
+ *  library, ".gupvfx" into a CEffectLibrary and ".gupafx" into a CAudioFxLibrary (with the clips resolved to VFS paths
+ *  next to the file). A later definition with the same id replaces the earlier one.
  */
-class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectLibrary
+class GUCEF_SFX_PUBLIC_CPP CSpecialEffectLibrary
 {
     public:
 
     typedef GUCEF::vector< CORE::CString > TStringVector;
 
-    CEffectLibrary( void );
-    ~CEffectLibrary();
+    CSpecialEffectLibrary( void );
+    virtual ~CSpecialEffectLibrary();
 
-    /** Adds or replaces a definition; false for an invalid one (the problem is logged) */
-    bool Add( const CEffectDefinition& definition );
-    bool Add( const TEffectDefinitionPtr& definition );
-
+    bool Add( const CSpecialEffectDefinition& definition, bool* replaced = GUCEF_NULL );
     bool Remove( const CORE::CString& id );
     void Clear( void );
 
-    /** A NULL pointer when the id is unknown */
-    TEffectDefinitionPtr Find( const CORE::CString& id ) const;
-
+    TSpecialEffectDefinitionPtr Find( const CORE::CString& id ) const;
     bool Contains( const CORE::CString& id ) const;
-    UInt32 GetCount( void ) const;
     void GetIds( TStringVector& ids ) const;
 
-    /** Reads one ".gupvfx" file at a VFS path. 'replaced' (when given) is set when it replaced a definition */
+    /** Reads a ".gupsfx" through the VFS */
     bool LoadFile( const CORE::CString& vfsPath, bool* replaced = GUCEF_NULL );
 
-    /** Reads every ".gupvfx" file below a VFS directory; returns the number read and adds the paths that failed to 'failed' */
-    UInt32 LoadDirectory( const CORE::CString& vfsDir, bool recursive, TStringVector* failed = GUCEF_NULL );
+    /** Reads a ".gupafx" through the VFS into 'audio', its clips resolved against the folder of the file */
+    static bool LoadAudioFile( const CORE::CString& vfsPath, AUDIO::CAudioFxLibrary& audio, bool* replaced = GUCEF_NULL );
 
-    /** Writes a definition as a ".gupvfx" file at a VFS path */
-    static bool SaveFile( const CEffectDefinition& definition, const CORE::CString& vfsPath );
+    /**
+     *  Reads every ".gupsfx", ".gupvfx" and ".gupafx" of a VFS folder into this library, 'visual' and 'audio' (either
+     *  may be NULL to skip its kind). The count of definitions read; the paths that failed go into 'failed'
+     */
+    UInt32 LoadDirectory( const CORE::CString& vfsDir, bool recursive, CEffectLibrary* visual, AUDIO::CAudioFxLibrary* audio,
+                          TStringVector* failed = GUCEF_NULL );
 
-    /** Reads a definition from a DataNode document or from JSON text, without adding it */
-    static bool ReadDefinition( const CORE::CDataNode& document, CEffectDefinition& definition );
-    static bool ReadDefinitionFromJson( const CORE::CString& json, CEffectDefinition& definition );
-    static bool WriteDefinitionToJson( const CEffectDefinition& definition, CORE::CString& json );
+    static bool ReadDefinition( const CORE::CDataNode& document, CSpecialEffectDefinition& definition );
+    static bool ReadDefinitionFromJson( const CORE::CString& json, CSpecialEffectDefinition& definition );
+    static bool WriteDefinitionToJson( const CSpecialEffectDefinition& definition, CORE::CString& json );
 
     private:
 
-    CEffectLibrary( const CEffectLibrary& src );                /**< not implemented */
-    CEffectLibrary& operator=( const CEffectLibrary& src );     /**< not implemented */
+    typedef GUCEF::map< CORE::CString, TSpecialEffectDefinitionPtr > TDefinitionMap;
 
-    typedef GUCEF::map< CORE::CString, TEffectDefinitionPtr > TDefinitionMap;
     TDefinitionMap m_definitions;
 };
 
@@ -104,10 +112,9 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectLibrary
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
+}; /* namespace SFX */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#endif /* GUCEF_SFX_CSPECIALEFFECTLIBRARY_H ? */

@@ -69,7 +69,7 @@ class CEffectMeshShellLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectMeshShellLayer( const SEffectLayer& layer )
+    explicit CEffectMeshShellLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_object()
         , m_entity( GUCEF_NULL )
@@ -239,7 +239,7 @@ class CEffectMeshShellLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateMeshShellLayer( const SEffectLayer& layer )
+CreateMeshShellLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectMeshShellLayer( layer );

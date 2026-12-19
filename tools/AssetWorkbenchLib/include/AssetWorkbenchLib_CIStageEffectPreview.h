@@ -35,20 +35,20 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H
-#include "pluginglueOGRE_CSpecialEffectDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H ? */
+#ifndef GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
+#include "gucefSFX_CSpecialEffectDefinition.h"
+#define GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
+#endif /* GUCEF_SFX_CSPECIALEFFECTDEFINITION_H ? */
 
 #ifndef GUCEF_MATH_VECTORS_H
 #include "gucefMATH_vectors.h"
 #define GUCEF_MATH_VECTORS_H
 #endif /* GUCEF_MATH_VECTORS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
 #ifndef GUCEF_AUDIO_CAUDIOFXDEFINITION_H
 #include "gucefAUDIO_CAudioFxDefinition.h"
@@ -158,8 +158,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageEffectPreview
      *  Library
      */
 
-    virtual PLUGINGLUE::OGRE::CEffectLibrary& GetLibrary( void ) = 0;
-    virtual const PLUGINGLUE::OGRE::CEffectLibrary& GetLibrary( void ) const = 0;
+    virtual SFX::CEffectLibrary& GetLibrary( void ) = 0;
+    virtual const SFX::CEffectLibrary& GetLibrary( void ) const = 0;
 
     /**
      *  Reads an effect file of the VFS into the library of its kind (.gupvfx, .gupsfx, .gupafx); 'id' receives the effect
@@ -184,10 +184,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageEffectPreview
      *  Puts a definition in the library (replacing the one of its id) without saving it, and plays it again at the current
      *  time when it is the selected effect: for live edits of an editor. False for an invalid definition (logged)
      */
-    virtual bool ApplyDefinition( const PLUGINGLUE::OGRE::CEffectDefinition& definition ) = 0;
+    virtual bool ApplyDefinition( const SFX::CEffectDefinition& definition ) = 0;
 
     /** Writes a definition as a .gupvfx file of the VFS, and puts it in the library; the path is kept for GetPathOf() */
-    virtual bool SaveDefinition( const PLUGINGLUE::OGRE::CEffectDefinition& definition, const CORE::CString& vfsPath ) = 0;
+    virtual bool SaveDefinition( const SFX::CEffectDefinition& definition, const CORE::CString& vfsPath ) = 0;
 
     /*
      *  Selected effect
@@ -197,7 +197,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageEffectPreview
     virtual bool SetEffect( const CORE::CString& id, EEffectKind kind = EFFECTKIND_ANY ) = 0;
 
     /** Selects a definition that need not be in the library (an editor's unsaved one) */
-    virtual bool SetEffect( const PLUGINGLUE::OGRE::TEffectDefinitionPtr& definition ) = 0;
+    virtual bool SetEffect( const SFX::TEffectDefinitionPtr& definition ) = 0;
 
     virtual void ClearEffect( void ) = 0;
 
@@ -208,10 +208,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageEffectPreview
     virtual EEffectKind GetEffectKind( void ) const = 0;
 
     /** The selected visual definition; NULL when none is selected or the selected effect is of another kind */
-    virtual const PLUGINGLUE::OGRE::TEffectDefinitionPtr& GetEffect( void ) const = 0;
+    virtual const SFX::TEffectDefinitionPtr& GetEffect( void ) const = 0;
 
     /** The selected special effect; NULL for the other kinds */
-    virtual const PLUGINGLUE::OGRE::TSpecialEffectDefinitionPtr& GetSpecialEffect( void ) const = 0;
+    virtual const SFX::TSpecialEffectDefinitionPtr& GetSpecialEffect( void ) const = 0;
 
     /** The selected audio effect; NULL for the other kinds */
     virtual const AUDIO::TAudioFxDefinitionPtr& GetAudioEffect( void ) const = 0;

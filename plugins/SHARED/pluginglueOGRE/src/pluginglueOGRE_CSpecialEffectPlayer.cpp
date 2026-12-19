@@ -70,10 +70,10 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
 #include "pluginglueOGRE_CSpecialEffectPlayer.h"
 
@@ -96,58 +96,6 @@ namespace OGRE {
 namespace {
 
 const char* const DataStoreCodecType = "json";
-
-/*-------------------------------------------------------------------------*/
-
-bool
-LookupJsonCodec( CORE::CDStoreCodecRegistry::TDStoreCodecPtr& codec )
-{GUCEF_TRACE;
-
-    if ( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( DataStoreCodecType, codec, false ) && !codec.IsNULL() )
-        return true;
-    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: No data store codec for \"" << DataStoreCodecType << "\" is registered" );
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The first node of the tree, the given one included, that has the format member with this value */
-const CORE::CDataNode*
-FindDocumentNode( const CORE::CDataNode& node, const CORE::CString& format )
-{GUCEF_TRACE;
-
-    if ( node.GetAttributeValueOrChildValueByName( "format" ).AsString( CORE::CString::Empty, true ) == format )
-        return &node;
-    CORE::CDataNode::const_iterator i = node.ConstBegin();
-    while ( i != node.ConstEnd() )
-    {
-        const CORE::CDataNode* found = FindDocumentNode( *(*i), format );
-        if ( GUCEF_NULL != found )
-            return found;
-        ++i;
-    }
-    return GUCEF_NULL;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** True when the path ends with the extension (with its dot), whatever the case */
-bool
-HasExtension( const CORE::CString& path, const CORE::CString& extension )
-{GUCEF_TRACE;
-
-    return path.Length() > extension.Length() && path.Lowercase().CutChars( path.Length() - extension.Length(), true ) == extension;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The paths of the files with this extension in a VFS folder */
-bool
-ListFiles( VFS::CVFS::TStringVector& files, const CORE::CString& vfsDir, bool recursive, const CORE::CString& extension )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs().GetFileList( files, vfsDir, recursive, true, CORE::CString( "*" ) + extension, GUCEF_UINT32MAX );
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -175,334 +123,6 @@ SeedOfId( const CORE::CString& id )
     return hash;
 }
 
-}
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      CVfsAudioFxClipLoader                                              //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-bool
-CVfsAudioFxClipLoader::LoadClip( const CORE::CString& path, AUDIO::TAudioClipPtr& clip )
-{GUCEF_TRACE;
-
-    CORE::CString codecType = CORE::ExtractFileExtention( path ).Lowercase();
-    if ( codecType.Length() > 0 && '.' == codecType.C_String()[ 0 ] )
-        codecType = codecType.CutChars( 1, true );
-    if ( codecType.IsNULLOrEmpty() )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VfsAudioFxClipLoader: The file " << path << " has no extension to pick a codec by" );
-        return false;
-    }
-
-    CORE::CDynamicBuffer buffer;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( buffer, path, "rb" ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VfsAudioFxClipLoader: The file " << path << " cannot be read" );
-        return false;
-    }
-
-    CORE::CDynamicBufferAccess access( buffer );
-    AUDIO::TAudioClipPtr decoded;
-    if ( !AUDIO::CAudioClip::Decode( codecType, access, decoded, CORE::CValueList(), path ) || decoded.IsNULL() )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VfsAudioFxClipLoader: The file " << path << " cannot be decoded as \"" << codecType << "\"" );
-        return false;
-    }
-    clip = decoded;
-    return true;
-}
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      CSpecialEffectLibrary                                              //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-CSpecialEffectLibrary::CSpecialEffectLibrary( void )
-    : m_definitions()
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-CSpecialEffectLibrary::~CSpecialEffectLibrary()
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::Add( const CSpecialEffectDefinition& definition, bool* replaced )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != replaced )
-        *replaced = false;
-
-    CORE::CString problem;
-    if ( !definition.Validate( problem ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: Not added, invalid " << problem );
-        return false;
-    }
-    if ( GUCEF_NULL != replaced )
-        *replaced = m_definitions.find( definition.id ) != m_definitions.end();
-
-    // the shared pointer of a const type is made from one of the plain type
-    CORE::CTSharedPtr< CSpecialEffectDefinition, MT::CMutex > copy( GUCEF_NEW CSpecialEffectDefinition( definition ) );
-    m_definitions[ definition.id ] = TSpecialEffectDefinitionPtr( copy );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::Remove( const CORE::CString& id )
-{GUCEF_TRACE;
-
-    TDefinitionMap::iterator i = m_definitions.find( id );
-    if ( i == m_definitions.end() )
-        return false;
-    m_definitions.erase( i );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CSpecialEffectLibrary::Clear( void )
-{GUCEF_TRACE;
-
-    m_definitions.clear();
-}
-
-/*-------------------------------------------------------------------------*/
-
-TSpecialEffectDefinitionPtr
-CSpecialEffectLibrary::Find( const CORE::CString& id ) const
-{GUCEF_TRACE;
-
-    TDefinitionMap::const_iterator i = m_definitions.find( id );
-    if ( i == m_definitions.end() )
-        return TSpecialEffectDefinitionPtr();
-    return (*i).second;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::Contains( const CORE::CString& id ) const
-{GUCEF_TRACE;
-
-    return m_definitions.find( id ) != m_definitions.end();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CSpecialEffectLibrary::GetIds( TStringVector& ids ) const
-{GUCEF_TRACE;
-
-    ids.clear();
-    TDefinitionMap::const_iterator i = m_definitions.begin();
-    while ( i != m_definitions.end() )
-    {
-        ids.push_back( (*i).first );
-        ++i;
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::LoadFile( const CORE::CString& vfsPath, bool* replaced )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != replaced )
-        *replaced = false;
-
-    CORE::CDataNode tree;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, DataStoreCodecType ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " cannot be read as " << DataStoreCodecType );
-        return false;
-    }
-    CSpecialEffectDefinition definition;
-    if ( !ReadDefinition( tree, definition ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " is no valid special effect definition" );
-        return false;
-    }
-    bool existed = false;
-    if ( !Add( definition, &existed ) )
-        return false;
-    if ( GUCEF_NULL != replaced )
-        *replaced = existed;
-    if ( existed )
-        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " replaced the special effect \"" << definition.id << "\"" );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::LoadAudioFile( const CORE::CString& vfsPath, AUDIO::CAudioFxLibrary& audio, bool* replaced )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != replaced )
-        *replaced = false;
-
-    CORE::CDataNode tree;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, DataStoreCodecType ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " cannot be read as " << DataStoreCodecType );
-        return false;
-    }
-    AUDIO::CAudioFxDefinition definition;
-    if ( !AUDIO::CAudioFxLibrary::ReadDefinition( tree, definition ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " is no valid audio effect definition" );
-        return false;
-    }
-    AUDIO::CAudioFxLibrary::ResolveClips( definition, CORE::StripFilename( vfsPath ) );
-    return audio.Add( definition, replaced );
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CSpecialEffectLibrary::LoadDirectory( const CORE::CString& vfsDir, bool recursive, CEffectLibrary* visual, AUDIO::CAudioFxLibrary* audio, TStringVector* failed )
-{GUCEF_TRACE;
-
-    UInt32 read = 0;
-
-    {
-        const CORE::CString extension = CORE::CString( "." ) + CSpecialEffectDefinition::FileExtension;
-        VFS::CVFS::TStringVector files;
-        if ( ListFiles( files, vfsDir, recursive, extension ) )
-        {
-            for ( size_t i=0; i<files.size(); ++i )
-            {
-                if ( !HasExtension( files[ i ], extension ) )
-                    continue;
-                if ( LoadFile( files[ i ] ) )
-                    ++read;
-                else if ( GUCEF_NULL != failed )
-                    failed->push_back( files[ i ] );
-            }
-        }
-    }
-
-    if ( GUCEF_NULL != visual )
-    {
-        const CORE::CString extension = CORE::CString( "." ) + CEffectDefinition::FileExtension;
-        VFS::CVFS::TStringVector files;
-        if ( ListFiles( files, vfsDir, recursive, extension ) )
-        {
-            for ( size_t i=0; i<files.size(); ++i )
-            {
-                if ( !HasExtension( files[ i ], extension ) )
-                    continue;
-                if ( visual->LoadFile( files[ i ] ) )
-                    ++read;
-                else if ( GUCEF_NULL != failed )
-                    failed->push_back( files[ i ] );
-            }
-        }
-    }
-
-    if ( GUCEF_NULL != audio )
-    {
-        const CORE::CString extension = ".gupafx";
-        VFS::CVFS::TStringVector files;
-        if ( ListFiles( files, vfsDir, recursive, extension ) )
-        {
-            for ( size_t i=0; i<files.size(); ++i )
-            {
-                if ( !HasExtension( files[ i ], extension ) )
-                    continue;
-                if ( LoadAudioFile( files[ i ], *audio ) )
-                    ++read;
-                else if ( GUCEF_NULL != failed )
-                    failed->push_back( files[ i ] );
-            }
-        }
-    }
-    return read;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::ReadDefinition( const CORE::CDataNode& document, CSpecialEffectDefinition& definition )
-{GUCEF_TRACE;
-
-    const CORE::CDataNode* node = FindDocumentNode( document, CSpecialEffectDefinition::FormatName );
-    if ( GUCEF_NULL == node )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The data is no special effect definition, no member \"format\" with value \"" << CSpecialEffectDefinition::FormatName << "\"" );
-        return false;
-    }
-    CSpecialEffectDefinition parsed;
-    CORE::CDataNodeSerializableSettings settings;
-    if ( !parsed.Deserialize( *node, settings ) )
-        return false;
-    definition = parsed;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::ReadDefinitionFromJson( const CORE::CString& json, CSpecialEffectDefinition& definition )
-{GUCEF_TRACE;
-
-    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
-    if ( !LookupJsonCodec( codec ) )
-        return false;
-
-    CORE::CDataNode tree;
-    CORE::CDynamicBuffer buffer;
-    buffer.CopyFrom( json.ByteSize() - 1, json.C_String() );
-    CORE::CDynamicBufferAccess access( buffer );
-    if ( !codec->BuildDataTree( &tree, &access ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The text is not valid JSON" );
-        return false;
-    }
-    return ReadDefinition( tree, definition );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CSpecialEffectLibrary::WriteDefinitionToJson( const CSpecialEffectDefinition& definition, CORE::CString& json )
-{GUCEF_TRACE;
-
-    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
-    if ( !LookupJsonCodec( codec ) )
-        return false;
-
-    CORE::CDataNode document( "specialeffect", GUCEF_DATATYPE_OBJECT );
-    CORE::CDataNodeSerializableSettings settings;
-    if ( !definition.Serialize( document, settings ) )
-        return false;
-
-    CORE::CDynamicBuffer buffer;
-    {
-        CORE::CDynamicBufferAccess access( &buffer, false );
-        if ( !codec->StoreDataTree( &document, &access ) )
-            return false;
-    }
-    UInt32 size = buffer.GetDataSize();
-    const char* data = static_cast< const char* >( buffer.GetConstBufferPtr() );
-    while ( size > 0 && '\0' == data[ size-1 ] )
-        --size;
-    json = CORE::CString( data, size );
-    return true;
 }
 
 /*-------------------------------------------------------------------------//
@@ -558,7 +178,7 @@ CSpecialEffectPlayer::~CSpecialEffectPlayer()
 /*-------------------------------------------------------------------------*/
 
 bool
-CSpecialEffectPlayer::Initialize( const CSpecialEffectLibrary* library, CEffectPlayer* visualPlayer,
+CSpecialEffectPlayer::Initialize( const SFX::CSpecialEffectLibrary* library, CEffectPlayer* visualPlayer,
                                   const AUDIO::CAudioFxLibrary* audioLibrary, AUDIO::CAudioFxPlayer* audioPlayer )
 {GUCEF_TRACE;
 
@@ -608,7 +228,7 @@ CSpecialEffectPlayer::Play( const CORE::CString& effectId, TEffectTargetId targe
 /*-------------------------------------------------------------------------*/
 
 CSpecialEffectPlayer::THandle
-CSpecialEffectPlayer::Play( const TSpecialEffectDefinitionPtr& definition, TEffectTargetId target, const SPlayParams& params )
+CSpecialEffectPlayer::Play( const SFX::TSpecialEffectDefinitionPtr& definition, TEffectTargetId target, const SPlayParams& params )
 {GUCEF_TRACE;
 
     if ( !IsInitialized() || definition.IsNULL() || 0 == target || !m_visualPlayer->IsTarget( target ) )
@@ -630,7 +250,7 @@ CSpecialEffectPlayer::PlayAt( const CORE::CString& effectId, const Ogre::Vector3
 /*-------------------------------------------------------------------------*/
 
 CSpecialEffectPlayer::THandle
-CSpecialEffectPlayer::PlayAt( const TSpecialEffectDefinitionPtr& definition, const Ogre::Vector3& position, const Ogre::Quaternion& orientation, const SPlayParams& params )
+CSpecialEffectPlayer::PlayAt( const SFX::TSpecialEffectDefinitionPtr& definition, const Ogre::Vector3& position, const Ogre::Quaternion& orientation, const SPlayParams& params )
 {GUCEF_TRACE;
 
     if ( !IsInitialized() || definition.IsNULL() )
@@ -641,7 +261,7 @@ CSpecialEffectPlayer::PlayAt( const TSpecialEffectDefinitionPtr& definition, con
 /*-------------------------------------------------------------------------*/
 
 CSpecialEffectPlayer::THandle
-CSpecialEffectPlayer::Start( const TSpecialEffectDefinitionPtr& definition, TEffectTargetId target, const Ogre::Vector3& position,
+CSpecialEffectPlayer::Start( const SFX::TSpecialEffectDefinitionPtr& definition, TEffectTargetId target, const Ogre::Vector3& position,
                              const Ogre::Quaternion& orientation, const SPlayParams& params )
 {GUCEF_TRACE;
 
@@ -680,7 +300,7 @@ void
 CSpecialEffectPlayer::StartDueParts( SPlay& play )
 {GUCEF_TRACE;
 
-    const CSpecialEffectDefinition& definition = *play.definition;
+    const SFX::CSpecialEffectDefinition& definition = *play.definition;
     for ( size_t i=0; i<definition.parts.size(); ++i )
     {
         SPartState& state = play.parts[ i ];
@@ -700,7 +320,7 @@ bool
 CSpecialEffectPlayer::StartPart( SPlay& play, size_t index, Float32 partAge )
 {GUCEF_TRACE;
 
-    const SSpecialEffectPart& part = play.definition->parts[ index ];
+    const SFX::SSpecialEffectPart& part = play.definition->parts[ index ];
     SPartState& state = play.parts[ index ];
     state.handle = 0;
 
@@ -708,14 +328,14 @@ CSpecialEffectPlayer::StartPart( SPlay& play, size_t index, Float32 partAge )
     PartPosition( play, part, position );
     state.anchor = position;
 
-    if ( SPECIALEFFECTPART_VFX == part.kind )
+    if ( SFX::SPECIALEFFECTPART_VFX == part.kind )
     {
         // the layers the audio parts listen to are followed from the start
         GUCEF::vector< CORE::CString > tracked;
         for ( size_t p=0; p<play.definition->parts.size(); ++p )
         {
-            const SSpecialEffectPart& listener = play.definition->parts[ p ];
-            if ( SPECIALEFFECTPART_AFX == listener.kind && SPECIALEFFECTTRIGGER_START != listener.trigger &&
+            const SFX::SSpecialEffectPart& listener = play.definition->parts[ p ];
+            if ( SFX::SPECIALEFFECTPART_AFX == listener.kind && SFX::SPECIALEFFECTTRIGGER_START != listener.trigger &&
                  &part == play.definition->FindLayerPart( listener ) )
                 tracked.push_back( listener.layer );
         }
@@ -760,7 +380,7 @@ CSpecialEffectPlayer::StartPart( SPlay& play, size_t index, Float32 partAge )
     state.audio = audio;
 
     // the particle triggers play as the particles come
-    if ( SPECIALEFFECTTRIGGER_START != part.trigger )
+    if ( SFX::SPECIALEFFECTTRIGGER_START != part.trigger )
         return true;
     const Float32 startVolume = play.params.volume * part.volume * TimeFactor( part.volumeOverTime, play.totalAge );
     const Float32 startPitch = part.pitch * TimeFactor( part.pitchOverTime, play.totalAge );
@@ -798,16 +418,16 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
 
     if ( GUCEF_NULL == m_audioPlayer )
         return;
-    const CSpecialEffectDefinition& definition = *play.definition;
+    const SFX::CSpecialEffectDefinition& definition = *play.definition;
 
     // the births of a layer are taken once and go to every part that listens to it
     GUCEF::map< CORE::CString, CEffectPlayer::TParticleVector > births;
     for ( size_t p=0; p<definition.parts.size(); ++p )
     {
-        const SSpecialEffectPart& part = definition.parts[ p ];
-        if ( SPECIALEFFECTPART_AFX != part.kind || SPECIALEFFECTTRIGGER_START == part.trigger )
+        const SFX::SSpecialEffectPart& part = definition.parts[ p ];
+        if ( SFX::SPECIALEFFECTPART_AFX != part.kind || SFX::SPECIALEFFECTTRIGGER_START == part.trigger )
             continue;
-        const SSpecialEffectPart* layerPart = definition.FindLayerPart( part );
+        const SFX::SSpecialEffectPart* layerPart = definition.FindLayerPart( part );
         if ( GUCEF_NULL == layerPart )
             continue;
         const size_t layerIndex = (size_t) ( layerPart - &definition.parts[ 0 ] );
@@ -820,7 +440,7 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
         const Float32 layerAge = m_visualPlayer->GetAge( layerState.handle );
         const Float32 sinceStart = layerAge >= 0.0f ? layerPart->startTime + layerAge - part.startTime : -1.0f;
 
-        if ( SPECIALEFFECTTRIGGER_PER_PARTICLE == part.trigger )
+        if ( SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE == part.trigger )
         {
             const CORE::CString key = CORE::UInt32ToString( (UInt32) layerIndex ) + "/" + part.layer;
             GUCEF::map< CORE::CString, CEffectPlayer::TParticleVector >::iterator taken = births.find( key );
@@ -939,15 +559,15 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
 /*-------------------------------------------------------------------------*/
 
 bool
-CSpecialEffectPlayer::PartPosition( const SPlay& play, const SSpecialEffectPart& part, Ogre::Vector3& position ) const
+CSpecialEffectPlayer::PartPosition( const SPlay& play, const SFX::SSpecialEffectPart& part, Ogre::Vector3& position ) const
 {GUCEF_TRACE;
 
     const Ogre::Vector3 offset( part.offset.x, part.offset.y, part.offset.z );
 
     // a sound of a layer is where the layer is, once the layer was placed
-    if ( SPECIALEFFECTPART_AFX == part.kind && !part.layer.IsNULLOrEmpty() )
+    if ( SFX::SPECIALEFFECTPART_AFX == part.kind && !part.layer.IsNULLOrEmpty() )
     {
-        const SSpecialEffectPart* layerPart = play.definition->FindLayerPart( part );
+        const SFX::SSpecialEffectPart* layerPart = play.definition->FindLayerPart( part );
         if ( GUCEF_NULL != layerPart )
         {
             const SPartState& layerState = play.parts[ (size_t) ( layerPart - &play.definition->parts[ 0 ] ) ];
@@ -969,8 +589,8 @@ CSpecialEffectPlayer::PartPosition( const SPlay& play, const SSpecialEffectPart&
 
     // the offset is in the world axes, the attach point is asked without one
     Ogre::Vector3 point = Ogre::Vector3::ZERO;
-    const TEffectAttach attach = EFFECTATTACH_WORLD == part.attach ? EFFECTATTACH_SOCKET : part.attach;
-    const CORE::CString socket = EFFECTATTACH_SOCKET == part.attach ? part.socket : CORE::CString::Empty;
+    const SFX::TEffectAttach attach = SFX::EFFECTATTACH_WORLD == part.attach ? SFX::EFFECTATTACH_SOCKET : part.attach;
+    const CORE::CString socket = SFX::EFFECTATTACH_SOCKET == part.attach ? part.socket : CORE::CString::Empty;
     if ( !m_visualPlayer->GetAttachPoint( play.target, attach, socket, Ogre::Vector3::ZERO, point ) )
         return false;
     position = point + offset;
@@ -984,8 +604,8 @@ CSpecialEffectPlayer::IsPartPlaying( const SPlay& play, size_t index ) const
 {GUCEF_TRACE;
 
     const SPartState& state = play.parts[ index ];
-    const SSpecialEffectPart& part = play.definition->parts[ index ];
-    if ( state.started && SPECIALEFFECTPART_AFX == part.kind && SPECIALEFFECTTRIGGER_START != part.trigger )
+    const SFX::SSpecialEffectPart& part = play.definition->parts[ index ];
+    if ( state.started && SFX::SPECIALEFFECTPART_AFX == part.kind && SFX::SPECIALEFFECTTRIGGER_START != part.trigger )
     {
         // a particle part plays while its layer may still make particles, or one of its sounds plays
         if ( !state.persistent.empty() )
@@ -993,12 +613,12 @@ CSpecialEffectPlayer::IsPartPlaying( const SPlay& play, size_t index ) const
         for ( size_t s=0; s<state.sounds.size(); ++s )
             if ( GUCEF_NULL != m_audioPlayer && m_audioPlayer->IsPlaying( state.sounds[ s ] ) )
                 return true;
-        const SSpecialEffectPart* layerPart = play.definition->FindLayerPart( part );
+        const SFX::SSpecialEffectPart* layerPart = play.definition->FindLayerPart( part );
         return GUCEF_NULL != layerPart && IsPartPlaying( play, (size_t) ( layerPart - &play.definition->parts[ 0 ] ) );
     }
     if ( !state.started || 0 == state.handle )
         return false;
-    if ( SPECIALEFFECTPART_VFX == part.kind )
+    if ( SFX::SPECIALEFFECTPART_VFX == part.kind )
         return m_visualPlayer->IsPlaying( state.handle );
     return GUCEF_NULL != m_audioPlayer && m_audioPlayer->IsPlaying( state.handle );
 }
@@ -1012,7 +632,7 @@ CSpecialEffectPlayer::StopParts( SPlay& play, bool immediate, bool keepFadingAud
     for ( size_t i=0; i<play.parts.size(); ++i )
     {
         SPartState& state = play.parts[ i ];
-        if ( keepFadingAudio && state.started && SPECIALEFFECTPART_AFX == play.definition->parts[ i ].kind &&
+        if ( keepFadingAudio && state.started && SFX::SPECIALEFFECTPART_AFX == play.definition->parts[ i ].kind &&
              play.definition->parts[ i ].volumeAfterStop.GetKeyCount() > 0 )
             continue;
         if ( GUCEF_NULL != m_audioPlayer )
@@ -1028,7 +648,7 @@ CSpecialEffectPlayer::StopParts( SPlay& play, bool immediate, bool keepFadingAud
         state.baseVolumes.clear();
         if ( !state.started || 0 == state.handle )
             continue;
-        if ( SPECIALEFFECTPART_VFX == play.definition->parts[ i ].kind )
+        if ( SFX::SPECIALEFFECTPART_VFX == play.definition->parts[ i ].kind )
             m_visualPlayer->Stop( state.handle, immediate );
         else
         if ( GUCEF_NULL != m_audioPlayer )
@@ -1046,7 +666,7 @@ CSpecialEffectPlayer::HasFadingAudio( const SPlay& play ) const
     if ( GUCEF_NULL == m_audioPlayer )
         return false;
     for ( size_t i=0; i<play.parts.size(); ++i )
-        if ( play.parts[ i ].started && SPECIALEFFECTPART_AFX == play.definition->parts[ i ].kind &&
+        if ( play.parts[ i ].started && SFX::SPECIALEFFECTPART_AFX == play.definition->parts[ i ].kind &&
              play.definition->parts[ i ].volumeAfterStop.GetKeyCount() > 0 )
             return true;
     return false;
@@ -1063,8 +683,8 @@ CSpecialEffectPlayer::BeginStop( SPlay& play )
     play.stopLength = 0.0f;
     for ( size_t i=0; i<play.parts.size(); ++i )
     {
-        const SSpecialEffectPart& part = play.definition->parts[ i ];
-        if ( !play.parts[ i ].started || SPECIALEFFECTPART_AFX != part.kind || 0 == part.volumeAfterStop.GetKeyCount() )
+        const SFX::SSpecialEffectPart& part = play.definition->parts[ i ];
+        if ( !play.parts[ i ].started || SFX::SPECIALEFFECTPART_AFX != part.kind || 0 == part.volumeAfterStop.GetKeyCount() )
             continue;
         const Float32 last = part.volumeAfterStop.GetKey( part.volumeAfterStop.GetKeyCount() - 1 ).time;
         if ( last > play.stopLength )
@@ -1090,11 +710,11 @@ CSpecialEffectPlayer::UpdateStopping( SPlay& play, Float32 deltaSeconds )
         for ( size_t p=0; p<play.parts.size(); ++p )
         {
             SPartState& state = play.parts[ p ];
-            const SSpecialEffectPart& part = play.definition->parts[ p ];
-            if ( !state.started || SPECIALEFFECTPART_AFX != part.kind || 0 == part.volumeAfterStop.GetKeyCount() )
+            const SFX::SSpecialEffectPart& part = play.definition->parts[ p ];
+            if ( !state.started || SFX::SPECIALEFFECTPART_AFX != part.kind || 0 == part.volumeAfterStop.GetKeyCount() )
                 continue;
             const Float32 fade = part.volumeAfterStop.Evaluate( play.stopAge );
-            const bool persistent = SPECIALEFFECTTRIGGER_PERSISTENT == part.trigger;
+            const bool persistent = SFX::SPECIALEFFECTTRIGGER_PERSISTENT == part.trigger;
             const Float32 timeFactor = persistent ? TimeFactor( part.volumeOverTime, play.totalAge ) : 1.0f;
 
             GUCEF::vector< UInt32 > sounds;
@@ -1235,7 +855,7 @@ CSpecialEffectPlayer::GetPartSounds( THandle handle, UInt32 partIndex, GUCEF::ve
         return false;
     const SPlay& play = (*i).second;
     const SPartState& state = play.parts[ partIndex ];
-    if ( SPECIALEFFECTPART_AFX != play.definition->parts[ partIndex ].kind )
+    if ( SFX::SPECIALEFFECTPART_AFX != play.definition->parts[ partIndex ].kind )
         return false;
     if ( 0 != state.handle && m_audioPlayer->IsPlaying( state.handle ) )
         sounds.push_back( state.handle );
@@ -1261,7 +881,7 @@ CSpecialEffectPlayer::Update( Float32 deltaSeconds )
     while ( i != m_plays.end() )
     {
         SPlay& play = (*i).second;
-        const CSpecialEffectDefinition& definition = *play.definition;
+        const SFX::CSpecialEffectDefinition& definition = *play.definition;
         if ( play.stopping )
         {
             if ( UpdateStopping( play, deltaSeconds ) )
@@ -1307,10 +927,10 @@ CSpecialEffectPlayer::Update( Float32 deltaSeconds )
             // the sounds that follow the target or their layer
             for ( size_t p=0; p<play.parts.size(); ++p )
             {
-                const SSpecialEffectPart& part = definition.parts[ p ];
+                const SFX::SSpecialEffectPart& part = definition.parts[ p ];
                 const SPartState& state = play.parts[ p ];
                 const bool ofLayer = !part.layer.IsNULLOrEmpty();
-                if ( SPECIALEFFECTPART_AFX != part.kind || !part.follow || ( !ofLayer && ( 0 == play.target || EFFECTATTACH_WORLD == part.attach ) ) ||
+                if ( SFX::SPECIALEFFECTPART_AFX != part.kind || !part.follow || ( !ofLayer && ( 0 == play.target || SFX::EFFECTATTACH_WORLD == part.attach ) ) ||
                      !state.started || 0 == state.handle || GUCEF_NULL == m_audioPlayer )
                     continue;
                 Ogre::Vector3 position;

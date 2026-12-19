@@ -165,17 +165,17 @@ WriteToneWav( const CORE::CString& path, Float32 seconds, Float32 frequency )
 CORE::CString
 VisualJson( void )
 {
-    PLUGINGLUE::OGRE::CEffectDefinition def;
+    SFX::CEffectDefinition def;
     def.id = VisualId;
     def.duration = 1.0f;
-    PLUGINGLUE::OGRE::SEffectLayer glow;
+    SFX::SEffectLayer glow;
     glow.name = "glow";
-    glow.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT;
-    glow.attach = PLUGINGLUE::OGRE::EFFECTATTACH_WORLD;
+    glow.kind = SFX::EFFECTLAYERKIND_LIGHT;
+    glow.attach = SFX::EFFECTATTACH_WORLD;
     glow.colour = MATH::TFloat32LinearColour( 0.2f, 0.6f, 1.0f, 1.0f );
     def.layers.push_back( glow );
     CORE::CString json;
-    PLUGINGLUE::OGRE::CEffectLibrary::WriteDefinitionToJson( def, json );
+    SFX::CEffectLibrary::WriteDefinitionToJson( def, json );
     return json;
 }
 
@@ -251,22 +251,22 @@ EngineJson( void )
 CORE::CString
 SpecialJson( void )
 {
-    PLUGINGLUE::OGRE::CSpecialEffectDefinition def;
+    SFX::CSpecialEffectDefinition def;
     def.id = SpecialId;
-    PLUGINGLUE::OGRE::SSpecialEffectPart light;
+    SFX::SSpecialEffectPart light;
     light.name = "light";
-    light.kind = PLUGINGLUE::OGRE::SPECIALEFFECTPART_VFX;
+    light.kind = SFX::SPECIALEFFECTPART_VFX;
     light.effect = VisualId;
     def.parts.push_back( light );
-    PLUGINGLUE::OGRE::SSpecialEffectPart sound;
+    SFX::SSpecialEffectPart sound;
     sound.name = "sound";
-    sound.kind = PLUGINGLUE::OGRE::SPECIALEFFECTPART_AFX;
+    sound.kind = SFX::SPECIALEFFECTPART_AFX;
     sound.effect = SoundId;
     sound.startTime = SoundStart;
-    sound.attach = PLUGINGLUE::OGRE::EFFECTATTACH_WORLD;
+    sound.attach = SFX::EFFECTATTACH_WORLD;
     def.parts.push_back( sound );
     CORE::CString json;
-    PLUGINGLUE::OGRE::CSpecialEffectLibrary::WriteDefinitionToJson( def, json );
+    SFX::CSpecialEffectLibrary::WriteDefinitionToJson( def, json );
     return json;
 }
 

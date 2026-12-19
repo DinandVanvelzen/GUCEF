@@ -110,7 +110,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectLayerForm : public GUI::CFormEx
     bool HasEffect( void ) const;
 
     /** The definition that is edited (what the preview plays, unless a change was refused) */
-    const PLUGINGLUE::OGRE::CEffectDefinition& GetDefinition( void ) const;
+    const SFX::CEffectDefinition& GetDefinition( void ) const;
 
     /** Whether the definition has changes that are not in its file */
     bool IsModified( void ) const;
@@ -124,7 +124,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectLayerForm : public GUI::CFormEx
     bool SelectLayer( Int32 index );
 
     /** Adds a layer of a kind (with the members its kind needs) below the selected one, and selects it; false with the reason */
-    bool AddLayer( PLUGINGLUE::OGRE::TEffectLayerKind kind, CORE::CString& problem );
+    bool AddLayer( SFX::TEffectLayerKind kind, CORE::CString& problem );
 
     bool RemoveLayer( UInt32 index, CORE::CString& problem );
 
@@ -157,14 +157,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectLayerForm : public GUI::CFormEx
 
     GUI::CPropertyInspectorForm* GetInspector( void ) const;
 
-    /** The kinds the Add button offers are those of PLUGINGLUE::OGRE::CEffectDefinition::LayerKindToString(); selects one of them */
-    bool SelectKind( PLUGINGLUE::OGRE::TEffectLayerKind kind );
+    /** The kinds the Add button offers are those of SFX::CEffectDefinition::LayerKindToString(); selects one of them */
+    bool SelectKind( SFX::TEffectLayerKind kind );
 
     /** "t:v, t:v" of a curve ("" for an empty one) */
-    static CORE::CString FormatCurve( const PLUGINGLUE::OGRE::TEffectCurve& curve );
+    static CORE::CString FormatCurve( const SFX::TEffectCurve& curve );
 
     /** Reads "t:v, t:v"; false with the reason (a point that is not a pair of numbers, more points than the curve holds) */
-    static bool ParseCurve( const CORE::CString& text, PLUGINGLUE::OGRE::TEffectCurve& curve, CORE::CString& problem );
+    static bool ParseCurve( const CORE::CString& text, SFX::TEffectCurve& curve, CORE::CString& problem );
 
     /** "r, g, b, a" */
     static CORE::CString FormatColour( const MATH::TFloat32LinearColour& colour );
@@ -187,7 +187,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectLayerForm : public GUI::CFormEx
     void OnPropertyChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     /** Checks the edited definition, and plays it: false (and the definition as it was) when it is not valid */
-    bool Commit( const PLUGINGLUE::OGRE::CEffectDefinition& edited, CORE::CString& problem );
+    bool Commit( const SFX::CEffectDefinition& edited, CORE::CString& problem );
     void ShowLayers( void );
     void ShowProperties( void );
     void ShowHeader( void );
@@ -202,8 +202,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectLayerForm : public GUI::CFormEx
     CWorkbenchShell& m_shell;
     CIStageEffectPreview& m_preview;
     GUI::CPropertyInspectorForm* m_inspector;
-    PLUGINGLUE::OGRE::CEffectDefinition m_edit;
-    PLUGINGLUE::OGRE::TEffectDefinitionPtr m_basis;     /**< what the preview had when the form last took or applied it */
+    SFX::CEffectDefinition m_edit;
+    SFX::TEffectDefinitionPtr m_basis;     /**< what the preview had when the form last took or applied it */
     Int32 m_selected;
     bool m_hasEffect;
     bool m_modified;

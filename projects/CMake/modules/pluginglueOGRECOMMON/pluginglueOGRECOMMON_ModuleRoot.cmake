@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules pluginglueOGRECOMMON depends on
-set( MODULE_DEPENDENCIES gucefCORE gucefHeaders gucefMT gucefVFS )
+set( MODULE_DEPENDENCIES gucefCORE gucefHeaders gucefMATH gucefMT gucefVFS )
 
 # The minimum C++ standard of pluginglueOGRECOMMON and the modules it depends on
 set( MODULE_MIN_CPP_STANDARD 14 )

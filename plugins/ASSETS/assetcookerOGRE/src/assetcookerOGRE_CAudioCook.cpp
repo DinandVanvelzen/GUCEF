@@ -35,7 +35,7 @@
 #include "gucefAUDIO_CIAudioCodec.h"
 #include "gucefAUDIO_CAudioFxDefinition.h"
 #include "gucefAUDIO_CAudioFxPlayer.h"
-#include "pluginglueOGRE_CSpecialEffectDefinition.h"
+#include "gucefSFX_CSpecialEffectDefinition.h"
 #include "AssetConverterLib_CVfsPaths.h"
 #include "AssetConverterLib_CCanonicalJson.h"
 
@@ -334,16 +334,16 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
 {GUCEF_TRACE;
 
     specialEffectFile = CORE::CString::Empty;
-    PLUGINGLUE::OGRE::CSpecialEffectDefinition effect;
+    SFX::CSpecialEffectDefinition effect;
     CORE::CString::StringVector references;
     bool endless = false;
     Float32 length = 0.0f;
 
     if ( !visualEffectId.IsNULLOrEmpty() )
     {
-        PLUGINGLUE::OGRE::SSpecialEffectPart part;
+        SFX::SSpecialEffectPart part;
         part.name = "visual";
-        part.kind = PLUGINGLUE::OGRE::SPECIALEFFECTPART_VFX;
+        part.kind = SFX::SPECIALEFFECTPART_VFX;
         part.effect = visualEffectId;
         effect.parts.push_back( part );
         if ( !visualEffectFile.IsNULLOrEmpty() )
@@ -364,15 +364,15 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
             continue;
         }
         const SCookedAudioEffect& played = cooked[ emitter.audioEffect ];
-        PLUGINGLUE::OGRE::SSpecialEffectPart part;
+        SFX::SSpecialEffectPart part;
         const CORE::CString baseName = emitter.name.IsNULLOrEmpty() ? CORE::CString( "sound" ) : emitter.name;
         part.name = baseName;
         for ( UInt32 suffix=2; effect.FindPart( part.name ) != GUCEF_NULL; ++suffix )
             part.name = baseName + "_" + CORE::UInt32ToString( suffix );
-        part.kind = PLUGINGLUE::OGRE::SPECIALEFFECTPART_AFX;
+        part.kind = SFX::SPECIALEFFECTPART_AFX;
         part.effect = played.id;
         part.startTime = emitter.startTime < 0.0f ? 0.0f : emitter.startTime;
-        part.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+        part.attach = SFX::EFFECTATTACH_SOCKET;
         part.volume = emitter.volume;
         part.pitch = emitter.pitch;
         part.follow = emitter.follow;
@@ -395,16 +395,16 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
             switch ( emitter.trigger )
             {
                 case ASSETCONVERTER::SOUNDEMITTERTRIGGER_PER_PARTICLE:
-                    part.trigger = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE;
+                    part.trigger = SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE;
                     part.maxPlaysPerUpdate = emitter.maxPlaysPerUpdate;
                     break;
                 case ASSETCONVERTER::SOUNDEMITTERTRIGGER_PERSISTENT:
-                    part.trigger = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT;
+                    part.trigger = SFX::SPECIALEFFECTTRIGGER_PERSISTENT;
                     part.volumeOverAge = emitter.volumeOverAge;
                     part.pitchOverAge = emitter.pitchOverAge;
                     break;
                 default:
-                    part.trigger = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START;
+                    part.trigger = SFX::SPECIALEFFECTTRIGGER_START;
                     break;
             }
         }
@@ -415,8 +415,8 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
         references.push_back( ToVfsPath( played.fileName ) );
 
         // the length: a sound of the particles can start until the visual effect ends
-        const Float32 lastStart = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START == part.trigger ? part.startTime : ( visualDuration > 0.0f ? visualDuration : 0.0f );
-        if ( played.endless || ( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START != part.trigger && visualDuration <= 0.0f ) )
+        const Float32 lastStart = SFX::SPECIALEFFECTTRIGGER_START == part.trigger ? part.startTime : ( visualDuration > 0.0f ? visualDuration : 0.0f );
+        if ( played.endless || ( SFX::SPECIALEFFECTTRIGGER_START != part.trigger && visualDuration <= 0.0f ) )
             endless = true;
         else
         if ( lastStart + played.duration > length )

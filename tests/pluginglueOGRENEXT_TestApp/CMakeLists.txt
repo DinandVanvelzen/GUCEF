@@ -19,7 +19,6 @@ if (LINUX32)
     include/TestImageCodec2.h
     include/TestOgreNextAllocationCounter.h
     include/TestOgreNextDebugDraw.h
-    include/TestOgreNextEffectDefinitions.h
     include/TestOgreNextHlms.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextParticleFx.h
@@ -32,6 +31,7 @@ if (LINUX32)
     include/TestOgreNextVfsPlugin.h
     include/TestSupport.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -41,13 +41,13 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     ../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp
+    ../pluginglueOGRE_TestApp/src/common/TestSfxConversion.cpp
     ../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp
     ../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp
     src/OgreLineTestSupport.cpp
     src/TestImageCodec2.cpp
     src/TestOgreNextAllocationCounter.cpp
     src/TestOgreNextDebugDraw.cpp
-    src/TestOgreNextEffectDefinitions.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextParticleFx.cpp
@@ -70,7 +70,6 @@ elseif (LINUX64)
     include/TestImageCodec2.h
     include/TestOgreNextAllocationCounter.h
     include/TestOgreNextDebugDraw.h
-    include/TestOgreNextEffectDefinitions.h
     include/TestOgreNextHlms.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextParticleFx.h
@@ -83,6 +82,7 @@ elseif (LINUX64)
     include/TestOgreNextVfsPlugin.h
     include/TestSupport.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -92,13 +92,13 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     ../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp
+    ../pluginglueOGRE_TestApp/src/common/TestSfxConversion.cpp
     ../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp
     ../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp
     src/OgreLineTestSupport.cpp
     src/TestImageCodec2.cpp
     src/TestOgreNextAllocationCounter.cpp
     src/TestOgreNextDebugDraw.cpp
-    src/TestOgreNextEffectDefinitions.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextParticleFx.cpp
@@ -121,7 +121,6 @@ elseif (WIN32)
     include/TestImageCodec2.h
     include/TestOgreNextAllocationCounter.h
     include/TestOgreNextDebugDraw.h
-    include/TestOgreNextEffectDefinitions.h
     include/TestOgreNextHlms.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextParticleFx.h
@@ -134,6 +133,7 @@ elseif (WIN32)
     include/TestOgreNextVfsPlugin.h
     include/TestSupport.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -143,13 +143,13 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     ../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp
+    ../pluginglueOGRE_TestApp/src/common/TestSfxConversion.cpp
     ../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp
     ../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp
     src/OgreLineTestSupport.cpp
     src/TestImageCodec2.cpp
     src/TestOgreNextAllocationCounter.cpp
     src/TestOgreNextDebugDraw.cpp
-    src/TestOgreNextEffectDefinitions.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextParticleFx.cpp
@@ -172,7 +172,6 @@ elseif (WIN64)
     include/TestImageCodec2.h
     include/TestOgreNextAllocationCounter.h
     include/TestOgreNextDebugDraw.h
-    include/TestOgreNextEffectDefinitions.h
     include/TestOgreNextHlms.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextParticleFx.h
@@ -185,6 +184,7 @@ elseif (WIN64)
     include/TestOgreNextVfsPlugin.h
     include/TestSupport.h
     include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
     include/common/TestVfsArchive.h
   )
@@ -194,13 +194,13 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     ../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp
+    ../pluginglueOGRE_TestApp/src/common/TestSfxConversion.cpp
     ../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp
     ../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp
     src/OgreLineTestSupport.cpp
     src/TestImageCodec2.cpp
     src/TestOgreNextAllocationCounter.cpp
     src/TestOgreNextDebugDraw.cpp
-    src/TestOgreNextEffectDefinitions.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextParticleFx.cpp
@@ -262,29 +262,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -292,7 +292,6 @@ endif( WIN64 )
 if ( ANDROID )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -305,7 +304,6 @@ endif( ANDROID )
 if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -318,7 +316,6 @@ endif( ANDROID32 )
 if ( ANDROID64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -331,7 +328,6 @@ endif( ANDROID64 )
 if ( ARDUINO )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -344,7 +340,6 @@ endif( ARDUINO )
 if ( EMSCRIPTEN )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -357,7 +352,6 @@ endif( EMSCRIPTEN )
 if ( EMSCRIPTEN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -370,7 +364,6 @@ endif( EMSCRIPTEN32 )
 if ( EMSCRIPTEN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -383,7 +376,6 @@ endif( EMSCRIPTEN64 )
 if ( GLX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -396,7 +388,6 @@ endif( GLX )
 if ( GTK )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -409,7 +400,6 @@ endif( GTK )
 if ( IOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -422,7 +412,6 @@ endif( IOS )
 if ( IPHONE )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -435,7 +424,6 @@ endif( IPHONE )
 if ( IPHONEOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -448,7 +436,6 @@ endif( IPHONEOS )
 if ( LINUX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -467,7 +454,6 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../dependencies/OgreNext/OgreMain/include ../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../dependencies/OgreNext/OgreMain/include/Compositor ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../dependencies/OgreNext/OgreMain/include/Compute ../../dependencies/OgreNext/OgreMain/include/GLX ../../dependencies/OgreNext/OgreMain/include/Hash ../../dependencies/OgreNext/OgreMain/include/Math/Array ../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../dependencies/OgreNext/OgreMain/include/Threading ../../dependencies/OgreNext/OgreMain/include/Vao ../../dependencies/OgreNext/OgreMain/include/debugbreak ../../dependencies/OgreNext/OgreMain/include/ogrestd ../../dependencies/OgreNext/OgreMain/src ../../dependencies/OgreNext/OgreMain/src/GLX )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -493,7 +479,6 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../dependencies/OgreNext/OgreMain/include ../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../dependencies/OgreNext/OgreMain/include/Compositor ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../dependencies/OgreNext/OgreMain/include/Compute ../../dependencies/OgreNext/OgreMain/include/GLX ../../dependencies/OgreNext/OgreMain/include/Hash ../../dependencies/OgreNext/OgreMain/include/Math/Array ../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../dependencies/OgreNext/OgreMain/include/Threading ../../dependencies/OgreNext/OgreMain/include/Vao ../../dependencies/OgreNext/OgreMain/include/debugbreak ../../dependencies/OgreNext/OgreMain/include/ogrestd ../../dependencies/OgreNext/OgreMain/src ../../dependencies/OgreNext/OgreMain/src/GLX )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -513,7 +498,6 @@ endif( LINUX64 )
 if ( MAC )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -526,7 +510,6 @@ endif( MAC )
 if ( MACOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -539,7 +522,6 @@ endif( MACOS )
 if ( MACOSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -552,7 +534,6 @@ endif( MACOSX )
 if ( MSWIN )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -565,7 +546,6 @@ endif( MSWIN )
 if ( NACL )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -578,7 +558,6 @@ endif( NACL )
 if ( OSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -591,7 +570,6 @@ endif( OSX )
 if ( POSIX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -604,7 +582,6 @@ endif( POSIX )
 if ( SDL )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -617,7 +594,6 @@ endif( SDL )
 if ( SYMBIAN )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -630,7 +606,6 @@ endif( SYMBIAN )
 if ( UNIX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -649,7 +624,6 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../dependencies/OgreNext/OgreMain/include ../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../dependencies/OgreNext/OgreMain/include/Compositor ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../dependencies/OgreNext/OgreMain/include/Compute ../../dependencies/OgreNext/OgreMain/include/Hash ../../dependencies/OgreNext/OgreMain/include/Math/Array ../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../dependencies/OgreNext/OgreMain/include/Threading ../../dependencies/OgreNext/OgreMain/include/Vao ../../dependencies/OgreNext/OgreMain/include/WIN32 ../../dependencies/OgreNext/OgreMain/include/debugbreak ../../dependencies/OgreNext/OgreMain/include/ogrestd ../../dependencies/OgreNext/OgreMain/src ../../dependencies/OgreNext/OgreMain/src/WIN32 )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -675,7 +649,6 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../dependencies/OgreNext/OgreMain/include ../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../dependencies/OgreNext/OgreMain/include/Compositor ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../dependencies/OgreNext/OgreMain/include/Compute ../../dependencies/OgreNext/OgreMain/include/Hash ../../dependencies/OgreNext/OgreMain/include/Math/Array ../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../dependencies/OgreNext/OgreMain/include/Threading ../../dependencies/OgreNext/OgreMain/include/Vao ../../dependencies/OgreNext/OgreMain/include/WIN32 ../../dependencies/OgreNext/OgreMain/include/debugbreak ../../dependencies/OgreNext/OgreMain/include/ogrestd ../../dependencies/OgreNext/OgreMain/src ../../dependencies/OgreNext/OgreMain/src/WIN32 )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -695,7 +668,6 @@ endif( WIN64 )
 if ( WINDOWS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )

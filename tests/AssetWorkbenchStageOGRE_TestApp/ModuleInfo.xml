@@ -17,6 +17,7 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="guidriverOgre" />
             <Dependency Name="guidriverImGuiOgre" />
@@ -42,6 +43,7 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="guidriverOgre" />
             <Dependency Name="guidriverImGuiOgre" />

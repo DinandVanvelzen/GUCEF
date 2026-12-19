@@ -40,10 +40,10 @@
 #define GUCEF_ANIMATION_CMODELSPACEPOSE_H
 #endif /* GUCEF_ANIMATION_CMODELSPACEPOSE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
-#include "pluginglueOGRE_CIEffectSocketSource.h"
-#define GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H ? */
+#ifndef GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#include "gucefSFX_CIEffectSocketSource.h"
+#define GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#endif /* GUCEF_SFX_CIEFFECTSOCKETSOURCE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTTARGET_H
 #include "pluginglueOGRE_CEffectTarget.h"
@@ -85,7 +85,7 @@ class COgreAnimatedEntity;
  *  MakeTarget() gives the description to register with the player. Unbind(), or destroy it, only after the target is
  *  released in the player.
  */
-class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSocketAttacher : public PLUGINGLUE::OGRE::CIEffectSocketSource
+class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSocketAttacher : public SFX::CIEffectSocketSource
 {
     public:
 
@@ -120,7 +120,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSocketAttacher : public PLUGINGLUE::
 
     virtual UInt32 FindSocket( const CORE::CString& name ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetSocketCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
-    virtual bool GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool GetSocketWorldTransform( UInt32 socketIndex, MATH::TFloat32Vector3D& position, MATH::TFloat32Quaternion& orientation ) const GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 

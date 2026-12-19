@@ -73,7 +73,7 @@ class CEffectTrailLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectTrailLayer( const SEffectLayer& layer )
+    explicit CEffectTrailLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_trailObject()
         , m_anchorObject()
@@ -228,7 +228,7 @@ class CEffectTrailLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateTrailLayer( const SEffectLayer& layer )
+CreateTrailLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectTrailLayer( layer );

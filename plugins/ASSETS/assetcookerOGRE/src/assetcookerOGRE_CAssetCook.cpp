@@ -75,10 +75,10 @@
 #include "assetcookerOGRE_CSceneMath.h"
 #include "AssetConverterLib_CConversionSidecar.h"
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#include "pluginglueOGRE_CEffectDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
+#ifndef GUCEF_SFX_CEFFECTDEFINITION_H
+#include "gucefSFX_CEffectDefinition.h"
+#define GUCEF_SFX_CEFFECTDEFINITION_H
+#endif /* GUCEF_SFX_CEFFECTDEFINITION_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H
 #include "assetcookerOGRE_CLightProfileCook.h"
@@ -141,7 +141,7 @@ CleanDegrees( const Ogre::Radian& angle )
  *  The particle layer of a system on a node of the scene: on the base of the target (the scene root), placed and turned
  *  as the node is below the root, starting after the start delay of the system, for its duration unless it loops
  */
-static PLUGINGLUE::OGRE::SEffectLayer
+static SFX::SEffectLayer
 MakeParticleLayer( const ASSETCONVERTER::CAssetScene& scene                     ,
                    UInt32 node                                                  ,
                    const ASSETCONVERTER::CAssetParticleSystem& system           ,
@@ -149,10 +149,10 @@ MakeParticleLayer( const ASSETCONVERTER::CAssetScene& scene                     
                    ASSETCONVERTER::CConversionReport& report                    )
 {GUCEF_TRACE;
 
-    PLUGINGLUE::OGRE::SEffectLayer layer;
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
-    layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
-    layer.orient = PLUGINGLUE::OGRE::EFFECTORIENT_ATTACH;
+    SFX::SEffectLayer layer;
+    layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+    layer.attach = SFX::EFFECTATTACH_SOCKET;
+    layer.orient = SFX::EFFECTORIENT_ATTACH;
     layer.particleTemplate = templateName;
     layer.worldSpace = ASSETCONVERTER::PARTICLESPACE_WORLD == system.simulationSpace;
     layer.startTime = PlaySeconds( system, system.startDelay.GetAverage() );
@@ -235,7 +235,7 @@ MeanParticleColour( const ASSETCONVERTER::CAssetParticleSystem& system )
  *  light radius of the system as its range; the decal a radius of half their mean size and the material of
  *  the system.
  */
-static PLUGINGLUE::OGRE::SEffectLayer
+static SFX::SEffectLayer
 MakeLightOrDecalLayer( const ASSETCONVERTER::CAssetScene& scene                 ,
                        UInt32 node                                              ,
                        const ASSETCONVERTER::CAssetParticleSystem& system       ,
@@ -243,7 +243,7 @@ MakeLightOrDecalLayer( const ASSETCONVERTER::CAssetScene& scene                 
                        ASSETCONVERTER::CConversionReport& report                )
 {GUCEF_TRACE;
 
-    PLUGINGLUE::OGRE::SEffectLayer layer = MakeParticleLayer( scene, node, system, CORE::CString::Empty, report );
+    SFX::SEffectLayer layer = MakeParticleLayer( scene, node, system, CORE::CString::Empty, report );
     layer.particleTemplate.Clear();
     layer.particlePrewarm = 0.0f;
     layer.worldSpace = false;
@@ -254,7 +254,7 @@ MakeLightOrDecalLayer( const ASSETCONVERTER::CAssetScene& scene                 
     layer.colour = MeanParticleColour( system );
     if ( ASSETCONVERTER::PARTICLERENDER_LIGHT == system.renderer.mode )
     {
-        layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT;
+        layer.kind = SFX::EFFECTLAYERKIND_LIGHT;
         layer.size = 1.0f;
         layer.lightRange = system.renderer.lightRadius * nodeScale;
         if ( layer.lightRange <= 0.0f )
@@ -265,8 +265,8 @@ MakeLightOrDecalLayer( const ASSETCONVERTER::CAssetScene& scene                 
     }
     else
     {
-        layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL;
-        layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_GROUND;
+        layer.kind = SFX::EFFECTLAYERKIND_GROUNDDECAL;
+        layer.attach = SFX::EFFECTATTACH_GROUND;
         layer.material = materialName;
         layer.size = 0.5f * size;
         if ( layer.size <= 0.0f )
@@ -1030,7 +1030,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 AddFile( particleName, references );
         }
         // the effect of the asset: a particle layer per attached system that plays on its own
-        PLUGINGLUE::OGRE::CEffectDefinition effect;
+        SFX::CEffectDefinition effect;
         bool loops = false;
         Float32 length = 0.0f;
         for ( size_t n=0; n<scene.nodes.size(); ++n )
@@ -1053,9 +1053,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 m_report.AddSkipped( SourceName, source.name, "the system does not play on awake (a script starts it): it is no layer of the effect" );
                 continue;
             }
-            PLUGINGLUE::OGRE::SEffectLayer layer = drawsParticles ? MakeParticleLayer( scene, (UInt32) n, source, particleTemplates[ system ], m_report ) :
+            SFX::SEffectLayer layer = drawsParticles ? MakeParticleLayer( scene, (UInt32) n, source, particleTemplates[ system ], m_report ) :
                                                                     MakeLightOrDecalLayer( scene, (UInt32) n, source, particleMaterials[ system ], m_report );
-            const CORE::CString baseName = source.name.IsNULLOrEmpty() ? CORE::CString( drawsParticles ? "particles" : ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT == layer.kind ? "light" : "decal" ) ) : source.name;
+            const CORE::CString baseName = source.name.IsNULLOrEmpty() ? CORE::CString( drawsParticles ? "particles" : ( SFX::EFFECTLAYERKIND_LIGHT == layer.kind ? "light" : "decal" ) ) : source.name;
             layer.name = baseName;
             for ( UInt32 suffix=2; GUCEF_NULL != effect.FindLayer( layer.name ); ++suffix )
                 layer.name = baseName + "_" + CORE::UInt32ToString( suffix );

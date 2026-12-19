@@ -29,7 +29,7 @@
 #include "gucefAUDIO_CAudioFxDefinition.h"
 #include "gucefAUDIO_CAudioFxPlayer.h"
 #include "AssetConverterLib_CCanonicalJson.h"
-#include "pluginglueOGRE_CSpecialEffectDefinition.h"
+#include "gucefSFX_CSpecialEffectDefinition.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -241,7 +241,7 @@ PerformCookerAudioTests( void )
         CORE::CDataNode specialDocument;
         ASSERT_TRUE( VfsFileExists( folder + "Spell.gupsfx" ) && ReportHasFile( report, folder + "Spell.gupsfx" ) );
         ASSERT_TRUE( CCanonicalJson::Load( folder + "Spell.gupsfx", specialDocument ) );
-        PLUGINGLUE::OGRE::CSpecialEffectDefinition special;
+        SFX::CSpecialEffectDefinition special;
         ASSERT_TRUE( special.Deserialize( specialDocument, CORE::CDataNodeSerializableSettings() ) );
         CORE::CString problem;
         ASSERT_TRUE( special.Validate( problem ) );
@@ -249,15 +249,15 @@ PerformCookerAudioTests( void )
         ASSERT_TRUE( 3 == specialDocument.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0 ) );
 
         CORE::CDataNode visualDocument;
-        PLUGINGLUE::OGRE::CEffectDefinition visual;
+        SFX::CEffectDefinition visual;
         ASSERT_TRUE( VfsFileExists( folder + "Spell.gupvfx" ) && CCanonicalJson::Load( folder + "Spell.gupvfx", visualDocument ) );
         ASSERT_TRUE( visual.Deserialize( visualDocument, CORE::CDataNodeSerializableSettings() ) );
         UInt32 visualParts = 0;
         UInt32 audioParts = 0;
         for ( size_t p=0; p<special.parts.size(); ++p )
         {
-            const PLUGINGLUE::OGRE::SSpecialEffectPart& part = special.parts[ p ];
-            if ( PLUGINGLUE::OGRE::SPECIALEFFECTPART_VFX == part.kind )
+            const SFX::SSpecialEffectPart& part = special.parts[ p ];
+            if ( SFX::SPECIALEFFECTPART_VFX == part.kind )
             {
                 ++visualParts;
                 ASSERT_TRUE( part.effect == visual.id );
@@ -268,13 +268,13 @@ PerformCookerAudioTests( void )
                 ASSERT_TRUE( part.effect == audio.id );
                 if ( "Echo" == part.name )
                 {
-                    ASSERT_TRUE( Near( 1.0f, part.startTime ) && Near( 0.5f, part.volume ) && !part.follow && PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START == part.trigger );
+                    ASSERT_TRUE( Near( 1.0f, part.startTime ) && Near( 0.5f, part.volume ) && !part.follow && SFX::SPECIALEFFECTTRIGGER_START == part.trigger );
                     ASSERT_TRUE( 2 == part.volumeOverTime.GetKeyCount() && 0 == part.volumeAfterStop.GetKeyCount() );
                 }
                 // the sounds of the sparks play with the layer of the sparks, with their settings
                 if ( "Crackle" == part.name )
                 {
-                    ASSERT_TRUE( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE == part.trigger && "visual" == part.vfxPart );
+                    ASSERT_TRUE( SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE == part.trigger && "visual" == part.vfxPart );
                     ASSERT_TRUE( 1 == visual.layers.size() && part.layer == visual.layers[ 0 ].name );
                     ASSERT_TRUE( 4 == part.maxPlaysPerUpdate && Near( 0.125f, part.clipStart ) );
                     ASSERT_TRUE( part.overrideAttenuation && Near( 12.0f, part.attenuation.distance.GetMaxDistance() ) );
@@ -282,7 +282,7 @@ PerformCookerAudioTests( void )
                 }
                 if ( "Hiss" == part.name )
                 {
-                    ASSERT_TRUE( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT == part.trigger && !part.layer.IsNULLOrEmpty() );
+                    ASSERT_TRUE( SFX::SPECIALEFFECTTRIGGER_PERSISTENT == part.trigger && !part.layer.IsNULLOrEmpty() );
                     ASSERT_TRUE( 2 == part.volumeOverAge.GetKeyCount() && 0 == part.pitchOverAge.GetKeyCount() );
                     ASSERT_TRUE( 3 == part.volumeOverTime.GetKeyCount() && 0 == part.pitchOverTime.GetKeyCount() && 2 == part.volumeAfterStop.GetKeyCount() );
                 }
@@ -317,17 +317,17 @@ PerformCookerAudioTests( void )
 
         const CORE::CString folder = GetProfileDir( "audiosilent" ) + "/" + SpellFolder;
         CORE::CDataNode visualDocument;
-        PLUGINGLUE::OGRE::CEffectDefinition visual;
+        SFX::CEffectDefinition visual;
         ASSERT_TRUE( VfsFileExists( folder + "Spell.gupvfx" ) && CCanonicalJson::Load( folder + "Spell.gupvfx", visualDocument ) );
         ASSERT_TRUE( visual.Deserialize( visualDocument, CORE::CDataNodeSerializableSettings() ) );
         ASSERT_TRUE( 1 == visual.layers.size() );
         CORE::CDataNode specialDocument;
-        PLUGINGLUE::OGRE::CSpecialEffectDefinition special;
+        SFX::CSpecialEffectDefinition special;
         ASSERT_TRUE( CCanonicalJson::Load( folder + "Spell.gupsfx", specialDocument ) && special.Deserialize( specialDocument, CORE::CDataNodeSerializableSettings() ) );
         UInt32 layered = 0;
         for ( size_t p=0; p<special.parts.size(); ++p )
         {
-            const PLUGINGLUE::OGRE::SSpecialEffectPart& part = special.parts[ p ];
+            const SFX::SSpecialEffectPart& part = special.parts[ p ];
             if ( "Crackle" == part.name || "Hiss" == part.name )
             {
                 ASSERT_TRUE( 1 == visual.layers.size() && part.layer == visual.layers[ 0 ].name && "visual" == part.vfxPart );

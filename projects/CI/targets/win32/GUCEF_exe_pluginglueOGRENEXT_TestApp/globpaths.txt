@@ -12,7 +12,6 @@ dependencies/OgreNext/include/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/rapidjson/include/*
-platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
@@ -28,6 +27,5 @@ plugins/OGRE/OgrePlugin_GucefParticleFX/src//*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include//*
-plugins/SHARED/pluginglueOGRE/src//*
 tests/pluginglueOGRENEXT_TestApp/*
 tests/pluginglueOGRE_TestApp/src/common//*

@@ -155,60 +155,60 @@ configuration( { "WIN64" } )
 kind( "SharedLib" )
 
 configuration( { "ANDROID32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "ANDROID32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "ANDROID32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=pluginglueOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "ANDROID64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "ANDROID64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "ANDROID64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=pluginglueOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=pluginglueOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=pluginglueOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=pluginglueOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -218,21 +218,11 @@ defines( { "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODU
 configuration( { "ANDROID" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -255,11 +245,6 @@ configuration( { "ANDROID" } )
 configuration( { "ANDROID32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h",
@@ -282,11 +267,6 @@ configuration( { "ANDROID32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -309,11 +289,6 @@ configuration( { "ANDROID32" } )
 configuration( { "ANDROID64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h",
@@ -336,11 +311,6 @@ configuration( { "ANDROID64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -363,21 +333,11 @@ configuration( { "ANDROID64" } )
 configuration( { "ARDUINO" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -400,21 +360,11 @@ configuration( { "ARDUINO" } )
 configuration( { "EMSCRIPTEN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -437,21 +387,11 @@ configuration( { "EMSCRIPTEN" } )
 configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -474,21 +414,11 @@ configuration( { "EMSCRIPTEN32" } )
 configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -511,21 +441,11 @@ configuration( { "EMSCRIPTEN64" } )
 configuration( { "GLX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -548,21 +468,11 @@ configuration( { "GLX" } )
 configuration( { "GTK" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -585,21 +495,11 @@ configuration( { "GTK" } )
 configuration( { "IOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -622,21 +522,11 @@ configuration( { "IOS" } )
 configuration( { "IPHONE" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -659,21 +549,11 @@ configuration( { "IPHONE" } )
 configuration( { "IPHONEOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -696,21 +576,11 @@ configuration( { "IPHONEOS" } )
 configuration( { "LINUX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -733,11 +603,6 @@ configuration( { "LINUX" } )
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h",
@@ -760,11 +625,6 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -787,11 +647,6 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h",
@@ -814,11 +669,6 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -841,21 +691,11 @@ configuration( { "LINUX64" } )
 configuration( { "MAC" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -878,21 +718,11 @@ configuration( { "MAC" } )
 configuration( { "MACOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -915,21 +745,11 @@ configuration( { "MACOS" } )
 configuration( { "MACOSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -952,21 +772,11 @@ configuration( { "MACOSX" } )
 configuration( { "MSWIN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -989,21 +799,11 @@ configuration( { "MSWIN" } )
 configuration( { "NACL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1026,21 +826,11 @@ configuration( { "NACL" } )
 configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1063,21 +853,11 @@ configuration( { "OSX" } )
 configuration( { "POSIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1100,21 +880,11 @@ configuration( { "POSIX" } )
 configuration( { "SDL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1137,21 +907,11 @@ configuration( { "SDL" } )
 configuration( { "SYMBIAN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1174,21 +934,11 @@ configuration( { "SYMBIAN" } )
 configuration( { "UNIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1211,11 +961,6 @@ configuration( { "UNIX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h",
@@ -1238,11 +983,6 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1265,11 +1005,6 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h",
       "include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h",
@@ -1292,11 +1027,6 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1319,21 +1049,11 @@ configuration( { "WIN64" } )
 configuration( { "WINDOWS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h",
-      "../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h",
       "../pluginglueOGRE/include/pluginglueOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp",
-      "../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp",
       "src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp",
       "src/pluginglueOGRENEXT_COgreNextGlobal.cpp",
@@ -1353,7 +1073,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include" } )
 
 configuration( { "ANDROID" } )
 includedirs( { "../pluginglueOGRE/include/" } )

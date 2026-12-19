@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules animpluginOGRE depends on
-set( MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefANIMATION gucefCORE gucefGEOMETRY gucefHeaders gucefMATH gucefMT gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+set( MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefANIMATION gucefCORE gucefGEOMETRY gucefHeaders gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 
 # The minimum C++ standard of animpluginOGRE and the modules it depends on
 set( MODULE_MIN_CPP_STANDARD 14 )

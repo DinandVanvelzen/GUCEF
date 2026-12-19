@@ -16,6 +16,7 @@
             <Dependency Name="gucefHeaders" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
@@ -35,6 +36,7 @@
         <Linker>
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />

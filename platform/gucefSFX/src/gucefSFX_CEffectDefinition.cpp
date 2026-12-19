@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX: GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -32,7 +32,7 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
-#include "pluginglueOGRE_CEffectDefinition.h"
+#include "gucefSFX_CEffectDefinition.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -41,8 +41,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+namespace SFX {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -856,7 +855,7 @@ const CORE::CString&
 CEffectDefinition::GetClassTypeName( void ) const
 {GUCEF_TRACE;
 
-    static const CORE::CString classTypeName = "GUCEF::PLUGINGLUE::OGRE::CEffectDefinition";
+    static const CORE::CString classTypeName = "GUCEF::SFX::CEffectDefinition";
     return classTypeName;
 }
 
@@ -971,8 +970,7 @@ CEffectDefinition::StringToOrient( const CORE::CString& str, TEffectOrient& orie
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
+}; /* namespace SFX */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

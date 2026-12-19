@@ -33,10 +33,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #include "pluginglueOGRE_CEffectPlayer.h"
@@ -67,7 +67,7 @@ TearDownEffectLayerOgre( void );
 struct SEffectLayerRig
 {
     Ogre::SceneManager* sm;
-    GUCEF::PLUGINGLUE::OGRE::CEffectLibrary library;
+    GUCEF::SFX::CEffectLibrary library;
     GUCEF::PLUGINGLUE::OGRE::CEffectPlayer player;
 
     SEffectLayerRig( void ) : sm( Ogre::Root::getSingleton().createSceneManager() ) {}

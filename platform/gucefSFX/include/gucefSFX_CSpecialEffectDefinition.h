@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX: GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H
-#define GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H
+#ifndef GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
+#define GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,10 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#include "pluginglueOGRE_CEffectDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
+#ifndef GUCEF_SFX_CEFFECTDEFINITION_H
+#include "gucefSFX_CEffectDefinition.h"
+#define GUCEF_SFX_CEFFECTDEFINITION_H
+#endif /* GUCEF_SFX_CEFFECTDEFINITION_H ? */
 
 #ifndef GUCEF_AUDIO_CAUDIOFXDEFINITION_H
 #include "gucefAUDIO_CAudioFxDefinition.h"
@@ -42,8 +42,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+namespace SFX {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -78,8 +77,11 @@ typedef enum ESpecialEffectTrigger TSpecialEffectTrigger;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** One part of a special effect: a visual or an audio effect, when it starts and where it is */
-struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SSpecialEffectPart
+/**
+ *  One part of a special effect: a visual or an audio effect, when it starts and where it is. A struct, not a class: a
+ *  plain record of data with public members and no invariants, which editors change field by field.
+ */
+struct GUCEF_SFX_PUBLIC_CPP SSpecialEffectPart
 {
     CORE::CString name;                         /**< unique within the special effect, for editors and logs */
     TSpecialEffectPartKind kind;
@@ -118,13 +120,13 @@ struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SSpecialEffectPart
 };
 
 /**
- *  A special effect: visual and audio effects played together, each part at its own time and place. A spell cast is
- *  one: a charge-up glow on the hand with its hum, then the burst with its bang. The parts refer to the visual effects
+ *  A special effect: visual and audio effects played together, each part at its own time and place. A burst is
+ *  one: a charge-up glow with its hum, then the flash with its bang. The parts refer to the visual effects
  *  (".gupvfx") and the audio effects (".gupafx") by id, so neither is copied. Authored as data, in the stand-alone
  *  DataNode form ".gupsfx" (JSON, "format": "gupsfx"), and played by CSpecialEffectPlayer. Version 3 adds the curves
  *  volumeOverTime, pitchOverTime and volumeAfterStop to the audio parts; versions 1 and 2 read with those curves empty.
  */
-class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CSpecialEffectDefinition : public CORE::CIDataNodeSerializable
+class GUCEF_SFX_PUBLIC_CPP CSpecialEffectDefinition : public CORE::CIDataNodeSerializable
 {
     public:
 
@@ -181,10 +183,9 @@ typedef CORE::CTSharedPtr< const CSpecialEffectDefinition, MT::CMutex > TSpecial
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
+}; /* namespace SFX */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H ? */
+#endif /* GUCEF_SFX_CSPECIALEFFECTDEFINITION_H ? */

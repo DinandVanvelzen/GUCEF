@@ -40,6 +40,11 @@
 #define GUCEF_ANIMPLUGIN_OGRE_COGREANIMATEDENTITY_H
 #endif /* GUCEF_ANIMPLUGIN_OGRE_COGREANIMATEDENTITY_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#include "pluginglueOGRECOMMON_SfxConversion.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H ? */
+
 #include "animpluginOGRE_COgreSocketAttacher.h"
 
 /*-------------------------------------------------------------------------//
@@ -58,7 +63,7 @@ namespace ANIMPLUGINOGRE {
 //-------------------------------------------------------------------------*/
 
 COgreSocketAttacher::COgreSocketAttacher( void )
-    : PLUGINGLUE::OGRE::CIEffectSocketSource()
+    : SFX::CIEffectSocketSource()
     , m_animated( GUCEF_NULL )
     , m_entity( GUCEF_NULL )
     , m_boundingRadius( 0.0f )
@@ -253,7 +258,7 @@ COgreSocketAttacher::GetSocketCount( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-COgreSocketAttacher::GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const
+COgreSocketAttacher::GetSocketWorldTransform( UInt32 socketIndex, MATH::TFloat32Vector3D& position, MATH::TFloat32Quaternion& orientation ) const
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == m_entity || socketIndex >= m_resolved.size() )
@@ -271,8 +276,8 @@ COgreSocketAttacher::GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3&
 
     const Ogre::Quaternion parentOrientation = parent->_getDerivedOrientation();
     const Ogre::Vector3 modelPosition( (Ogre::Real) model.position.x, (Ogre::Real) model.position.y, (Ogre::Real) model.position.z );
-    position = parent->_getDerivedPosition() + parentOrientation * ( parent->_getDerivedScale() * modelPosition );
-    orientation = parentOrientation * ToOgreQuaternion( model.rotation );
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( parent->_getDerivedPosition() + parentOrientation * ( parent->_getDerivedScale() * modelPosition ), position );
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( parentOrientation * ToOgreQuaternion( model.rotation ), orientation );
     return true;
 }
 

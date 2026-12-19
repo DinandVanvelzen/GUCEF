@@ -140,10 +140,12 @@ PerformSymbolTests( void )
             }
             else
             {
-                // the check is not vacuous: the classes of the line and the shared effect sources are there
+                // the check is not vacuous: the classes of the line are there
                 ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRENEXT::COgreNextGlobal::Instance" ) >= 0 );
-                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRENEXT::CEffectDefinition::" ) >= 0 );
-                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRENEXT::CEffectLibrary::" ) >= 0 );
+
+                // the effect definitions are defined by gucefSFX only
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::SFX::CEffectDefinition::" ) < 0 );
+                ASSERT_TRUE( symbols.HasSubstr( "GUCEF::SFX::CEffectLibrary::" ) < 0 );
 
                 // none of the names of the other line
                 ASSERT_TRUE( symbols.HasSubstr( "GUCEF::PLUGINGLUE::OGRE::" ) < 0 );

@@ -161,24 +161,24 @@ class CIEffectLayerInstance
     /** The particles alive now; false for a layer that does not follow its particles */
     virtual bool GetLiveParticles( CEffectPlayer::TParticleVector& particles ) const;
 
-    const SEffectLayer& GetLayer( void ) const;
+    const SFX::SEffectLayer& GetLayer( void ) const;
 
     protected:
 
-    explicit CIEffectLayerInstance( const SEffectLayer& layer );
+    explicit CIEffectLayerInstance( const SFX::SEffectLayer& layer );
 
-    const SEffectLayer& m_layer;    /**< points into the definition, which the effect instance keeps alive */
+    const SFX::SEffectLayer& m_layer;    /**< points into the definition, which the effect instance keeps alive */
 };
 
 /** The factories of the layer kinds, one per pluginglueOGRE_CEffectLayer<Kind>.cpp */
-CIEffectLayerInstance* CreateParticleLayer( const SEffectLayer& layer );
-CIEffectLayerInstance* CreateBeamLayer( const SEffectLayer& layer );
-CIEffectLayerInstance* CreateTrailLayer( const SEffectLayer& layer );
-CIEffectLayerInstance* CreateGroundDecalLayer( const SEffectLayer& layer );
-CIEffectLayerInstance* CreateIconLayer( const SEffectLayer& layer );
-CIEffectLayerInstance* CreateTintLayer( const SEffectLayer& layer );
-CIEffectLayerInstance* CreateMeshShellLayer( const SEffectLayer& layer );
-CIEffectLayerInstance* CreateLightLayer( const SEffectLayer& layer );
+CIEffectLayerInstance* CreateParticleLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateBeamLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateTrailLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateGroundDecalLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateIconLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateTintLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateMeshShellLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateLightLayer( const SFX::SEffectLayer& layer );
 
 /**
  *  The name of a material the layers can use: 'name' when that material exists, otherwise the fallback material
@@ -224,7 +224,7 @@ struct SEffectLayerFade
 };
 
 /** Dispatches on the layer kind; NULL for an unknown kind */
-CIEffectLayerInstance* CreateLayerInstance( const SEffectLayer& layer );
+CIEffectLayerInstance* CreateLayerInstance( const SFX::SEffectLayer& layer );
 
 /**
  *  The tints of the entities of targets (pluginglueOGRE_CEffectLayerTint.cpp).
@@ -296,7 +296,7 @@ class CEffectIconManager
     void SetCamera( const Ogre::Camera* camera );
 
     /** Adds or refreshes the icon of 'owner' for this frame */
-    void SetIcon( const void* owner, const SEffectTargetState* target, const SEffectLayer& layer,
+    void SetIcon( const void* owner, const SEffectTargetState* target, const SFX::SEffectLayer& layer,
                   const Ogre::Vector3& anchor, Int32 priority, UInt32 stacks, Float32 size, Float32 alpha );
 
     void RemoveIcon( const void* owner );

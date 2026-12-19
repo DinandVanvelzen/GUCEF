@@ -59,7 +59,7 @@ CEffectTarget::CEffectTarget( void )
 
 /*-------------------------------------------------------------------------*/
 
-CEffectTarget::CEffectTarget( Ogre::SceneNode* node, Float32 radius, const CIEffectSocketSource* socketSource )
+CEffectTarget::CEffectTarget( Ogre::SceneNode* node, Float32 radius, const SFX::CIEffectSocketSource* socketSource )
     : baseNode( node )
     , worldPosition( Ogre::Vector3::ZERO )
     , entities()

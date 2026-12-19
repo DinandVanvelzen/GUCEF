@@ -32,6 +32,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#include "gucefSFX_CIEffectSocketSource.h"
+#define GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#endif /* GUCEF_SFX_CIEFFECTSOCKETSOURCE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #include "pluginglueOGRE_macros.h"
 #define GUCEF_PLUGINGLUE_OGRE_MACROS_H
@@ -56,7 +61,6 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CIEffectSocketSource;
 
 /**
  *  The description of something effects play on, given to CEffectPlayer::RegisterTarget(): a base node (a unit, a
@@ -77,10 +81,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectTarget
     Ogre::Vector3 worldPosition;
     TEntityVector entities;                     /**< for TINT layers */
     Float32 boundingRadius;
-    const CIEffectSocketSource* sockets;        /**< NULL: no sockets */
+    const SFX::CIEffectSocketSource* sockets;        /**< NULL: no sockets */
 
     CEffectTarget( void );
-    explicit CEffectTarget( Ogre::SceneNode* baseNode, Float32 boundingRadius = 1.0f, const CIEffectSocketSource* sockets = GUCEF_NULL );
+    explicit CEffectTarget( Ogre::SceneNode* baseNode, Float32 boundingRadius = 1.0f, const SFX::CIEffectSocketSource* sockets = GUCEF_NULL );
 
     static CEffectTarget AtWorldPosition( const Ogre::Vector3& position, Float32 boundingRadius = 1.0f );
 

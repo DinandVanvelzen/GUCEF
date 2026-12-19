@@ -93,8 +93,8 @@ using namespace GUCEF::ASSETWORKBENCHSTAGEOGRE;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::SEffectLayer TLayer;
+typedef SFX::CEffectDefinition TDefinition;
+typedef SFX::SEffectLayer TLayer;
 
 const char* const GlowMaterial = "avfx_glow";
 const char* const FountainTemplate = "avfx_fountain";
@@ -184,15 +184,15 @@ MakeBurn( const char* id )
     def.category = "status";
     TLayer sparks;
     sparks.name = "sparks";
-    sparks.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
-    sparks.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+    sparks.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+    sparks.attach = SFX::EFFECTATTACH_SOCKET;
     sparks.socket = "hand_r";
     sparks.particleTemplate = FountainTemplate;
     def.layers.push_back( sparks );
     TLayer glow;
     glow.name = "glow";
-    glow.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT;
-    glow.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+    glow.kind = SFX::EFFECTLAYERKIND_LIGHT;
+    glow.attach = SFX::EFFECTATTACH_SOCKET;
     glow.socket = "hand_r";
     glow.colour = MATH::TFloat32LinearColour( 1.0f, 0.5f, 0.1f, 1.0f );
     def.layers.push_back( glow );
@@ -203,7 +203,7 @@ CORE::CString
 ToJson( const TDefinition& definition )
 {
     CORE::CString json;
-    PLUGINGLUE::OGRE::CEffectLibrary::WriteDefinitionToJson( definition, json );
+    SFX::CEffectLibrary::WriteDefinitionToJson( definition, json );
     return json;
 }
 
@@ -539,7 +539,7 @@ TestEffectLayerEdits( void )
         // a layer: a field changes the definition the preview plays
         ASSERT_TRUE( form->SelectLayer( 0 ) && 0 == form->GetSelectedLayer() );
         ASSERT_TRUE( inspector->GetRowCount() >= 14 && "sparks" == inspector->GetValue( "@name" ) && "particle" == inspector->GetValue( "@kind" ) );
-        const PLUGINGLUE::OGRE::CEffectDefinition* before = preview.GetEffect().GetPointer();
+        const SFX::CEffectDefinition* before = preview.GetEffect().GetPointer();
         ASSERT_TRUE( form->ApplyProperty( "@size", "2.5", problem ) );
         ASSERT_TRUE( preview.GetEffect().GetPointer() != before && Near( 2.5f, preview.GetEffect()->layers[ 0 ].size ) && preview.IsPlaying() );
         ASSERT_TRUE( form->ApplyProperty( "@colour", "0.25, 0.5, 0.75, 1", problem ) );
@@ -562,7 +562,7 @@ TestEffectLayerEdits( void )
         ASSERT_FALSE( form->ApplyProperty( "beam@beamSegments", "4", problem ) );
 
         // an invalid edit leaves the definition as it was
-        const PLUGINGLUE::OGRE::CEffectDefinition* stable = preview.GetEffect().GetPointer();
+        const SFX::CEffectDefinition* stable = preview.GetEffect().GetPointer();
         ASSERT_FALSE( form->ApplyProperty( "particle@particleTemplate", "", problem ) );
         ASSERT_TRUE( preview.GetEffect().GetPointer() == stable && "avfx_fountain" == preview.GetEffect()->layers[ 0 ].particleTemplate && !form->GetStatus().IsNULLOrEmpty() );
         ASSERT_FALSE( form->ApplyProperty( "@name", "glow", problem ) );                               // a layer name twice
@@ -579,18 +579,18 @@ TestEffectLayerEdits( void )
 
         // the kind of a layer: the fields of the new kind
         ASSERT_TRUE( form->ApplyProperty( "@kind", "beam", problem ) );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_BEAM == preview.GetEffect()->layers[ 0 ].kind && "12" == inspector->GetValue( "beam@beamSegments" ) );
+        ASSERT_TRUE( SFX::EFFECTLAYERKIND_BEAM == preview.GetEffect()->layers[ 0 ].kind && "12" == inspector->GetValue( "beam@beamSegments" ) );
         ASSERT_TRUE( form->ApplyProperty( "beam@beamSegments", "6", problem ) && 6 == preview.GetEffect()->layers[ 0 ].beamSegments );
         ASSERT_FALSE( form->ApplyProperty( "beam@beamSegments", "0", problem ) );
-        ASSERT_TRUE( form->ApplyProperty( "@kind", "particle", problem ) && PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->layers[ 0 ].kind );
+        ASSERT_TRUE( form->ApplyProperty( "@kind", "particle", problem ) && SFX::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->layers[ 0 ].kind );
 
         // add, copy, move, remove
         ASSERT_TRUE( 2 == form->GetLayerCount() );
-        ASSERT_TRUE( form->AddLayer( PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL, problem ) );
+        ASSERT_TRUE( form->AddLayer( SFX::EFFECTLAYERKIND_GROUNDDECAL, problem ) );
         ASSERT_TRUE( 3 == form->GetLayerCount() && 3 == preview.GetEffect()->layers.size() && 1 == form->GetSelectedLayer() );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL == preview.GetEffect()->layers[ 1 ].kind && PLUGINGLUE::OGRE::EFFECTATTACH_GROUND == preview.GetEffect()->layers[ 1 ].attach );
-        form->SelectKind( PLUGINGLUE::OGRE::EFFECTLAYERKIND_TINT );
-        ASSERT_TRUE( form->Press( "Add" ) && 4 == preview.GetEffect()->layers.size() && PLUGINGLUE::OGRE::EFFECTLAYERKIND_TINT == preview.GetEffect()->layers[ 2 ].kind );
+        ASSERT_TRUE( SFX::EFFECTLAYERKIND_GROUNDDECAL == preview.GetEffect()->layers[ 1 ].kind && SFX::EFFECTATTACH_GROUND == preview.GetEffect()->layers[ 1 ].attach );
+        form->SelectKind( SFX::EFFECTLAYERKIND_TINT );
+        ASSERT_TRUE( form->Press( "Add" ) && 4 == preview.GetEffect()->layers.size() && SFX::EFFECTLAYERKIND_TINT == preview.GetEffect()->layers[ 2 ].kind );
         ASSERT_TRUE( form->Press( "Duplicate" ) && 5 == preview.GetEffect()->layers.size() && 3 == form->GetSelectedLayer() );
         ASSERT_TRUE( preview.GetEffect()->layers[ 3 ].name != preview.GetEffect()->layers[ 2 ].name );
         const CORE::CString moved = preview.GetEffect()->layers[ 3 ].name;
@@ -642,7 +642,7 @@ TestEffectSaveAndReload( void )
         // new: one particle layer, not in a file, selected and playing
         ASSERT_TRUE( form->Press( "New" ) );
         fixture.Frames( 2 );
-        ASSERT_TRUE( "new_effect" == preview.GetEffectId() && 1 == preview.GetEffect()->layers.size() && PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->layers[ 0 ].kind );
+        ASSERT_TRUE( "new_effect" == preview.GetEffectId() && 1 == preview.GetEffect()->layers.size() && SFX::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->layers[ 0 ].kind );
         ASSERT_TRUE( preview.GetPathOf( "new_effect" ).IsNULLOrEmpty() && form->IsModified() && preview.IsPlaying() );
         ASSERT_TRUE( 2 == effects->GetListedEffects().size() );
         ASSERT_TRUE( form->GetPath().HasSubstr( "new_effect.gupvfx" ) >= 0 );
@@ -660,10 +660,10 @@ TestEffectSaveAndReload( void )
         fixture.Frames( 1 );
 
         // the file on disk is the definition
-        PLUGINGLUE::OGRE::CEffectDefinition onDisk;
+        SFX::CEffectDefinition onDisk;
         CORE::CDataNode tree;
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, FxMount() + "/fx/saved.gupvfx", "json" ) );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CEffectLibrary::ReadDefinition( tree, onDisk ) );
+        ASSERT_TRUE( SFX::CEffectLibrary::ReadDefinition( tree, onDisk ) );
         ASSERT_TRUE( ToJson( onDisk ) == ToJson( *preview.GetEffect() ) && "aoe" == onDisk.category && onDisk.looping && Near( 1.75f, onDisk.layers[ 0 ].size ) );
         ASSERT_TRUE( ToJson( onDisk ) == ToJson( form->GetDefinition() ) );
 
@@ -680,7 +680,7 @@ TestEffectSaveAndReload( void )
         ASSERT_TRUE( form->ApplyProperty( "@priority", "7", problem ) && form->IsModified() );
         ASSERT_TRUE( form->Press( "Save" ) && !form->IsModified() );
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, FxMount() + "/fx/saved.gupvfx", "json" ) );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CEffectLibrary::ReadDefinition( tree, onDisk ) && 7 == onDisk.priority );
+        ASSERT_TRUE( SFX::CEffectLibrary::ReadDefinition( tree, onDisk ) && 7 == onDisk.priority );
 
         // an id that is taken is refused, an id that is free renames the effect in the library
         ASSERT_FALSE( form->ApplyProperty( "@id", EffectId, problem ) || problem.IsNULLOrEmpty() );

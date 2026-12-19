@@ -37,7 +37,6 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CDecalBuilder.cpp \
   src/pluginglueOGRE_CDecalClipper.cpp \
   src/pluginglueOGRE_CDecalObject.cpp \
-  src/pluginglueOGRE_CEffectDefinition.cpp \
   src/pluginglueOGRE_CEffectLayerBeam.cpp \
   src/pluginglueOGRE_CEffectLayerGroundDecal.cpp \
   src/pluginglueOGRE_CEffectLayerIcon.cpp \
@@ -46,7 +45,6 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CEffectLayerParticle.cpp \
   src/pluginglueOGRE_CEffectLayerTint.cpp \
   src/pluginglueOGRE_CEffectLayerTrail.cpp \
-  src/pluginglueOGRE_CEffectLibrary.cpp \
   src/pluginglueOGRE_CEffectNodeSocketSource.cpp \
   src/pluginglueOGRE_CEffectObjectPool.cpp \
   src/pluginglueOGRE_CEffectPlayer.cpp \
@@ -67,8 +65,6 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CGupTerrainSurfaceFactory.cpp \
   src/pluginglueOGRE_CHeightFogSubRenderState.cpp \
   src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp \
-  src/pluginglueOGRE_CIEffectGroundProbe.cpp \
-  src/pluginglueOGRE_CIEffectSocketSource.cpp \
   src/pluginglueOGRE_CImpostorDefinition.cpp \
   src/pluginglueOGRE_CImpostorMath.cpp \
   src/pluginglueOGRE_CImpostorSubRenderState.cpp \
@@ -131,7 +127,6 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CSkyReflectionSubRenderState.cpp \
   src/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CSkyRenderable.cpp \
-  src/pluginglueOGRE_CSpecialEffectDefinition.cpp \
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
   src/pluginglueOGRE_CTerrainBuilder.cpp \
   src/pluginglueOGRE_CTerrainDefinition.cpp \
@@ -169,6 +164,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefSFX/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../pluginglueOGRECOMMON \
   $(MY_MODULE_PATH)/../pluginglueOGRECOMMON/include
@@ -187,6 +183,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefMATERIAL \
   gucefMATH \
   gucefMT \
+  gucefSFX \
   gucefVFS
 
 include $(BUILD_SHARED_LIBRARY)

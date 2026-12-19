@@ -8,7 +8,6 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
-            <Dependency Name="gucefAUDIO" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextCodec_GucefIMAGE" />
@@ -26,7 +25,6 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
-            <Dependency Name="gucefAUDIO" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextCodec_GucefIMAGE" />
             <Dependency Name="OgreNextPlugin_GucefParticleFX" />

@@ -62,7 +62,7 @@ class CEffectIconLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectIconLayer( const SEffectLayer& layer )
+    explicit CEffectIconLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_fade()
         , m_registered( false )
@@ -125,7 +125,7 @@ class CEffectIconLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateIconLayer( const SEffectLayer& layer )
+CreateIconLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectIconLayer( layer );
@@ -396,7 +396,7 @@ CEffectIconManager::SetCamera( const Ogre::Camera* camera )
 /*-------------------------------------------------------------------------*/
 
 void
-CEffectIconManager::SetIcon( const void* owner, const SEffectTargetState* target, const SEffectLayer& layer,
+CEffectIconManager::SetIcon( const void* owner, const SEffectTargetState* target, const SFX::SEffectLayer& layer,
                              const Ogre::Vector3& anchor, Int32 priority, UInt32 stacks, Float32 size, Float32 alpha )
 {GUCEF_TRACE;
 

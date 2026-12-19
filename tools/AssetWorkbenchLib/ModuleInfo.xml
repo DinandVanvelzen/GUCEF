@@ -15,6 +15,7 @@
         <Dependencies>
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefINPUT" />
@@ -30,12 +31,12 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
-            <Dependency Name="pluginglueOGRE" />
             <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefINPUT" />
@@ -51,7 +52,6 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
-            <Dependency Name="pluginglueOGRE" />
             <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>

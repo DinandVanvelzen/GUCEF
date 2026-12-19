@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRENEXT_TestApp: Test application for the OgreNext glue modules (pluginglueOGRENEXT)
+ *  pluginglueOGRE_TestApp: Test application for the Ogre glue modules (pluginglueOGRE, OgrePlugin_GucefVFS, OgreCodec_GucefIMAGE)
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,16 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTOGRENEXTEFFECTDEFINITIONS_H
-#define GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTOGRENEXTEFFECTDEFINITIONS_H
+#ifndef GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTSFXCONVERSION_H
+#define GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTSFXCONVERSION_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include "OgreLineTestSupport.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,14 +33,14 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/**
- *  The effect definitions and the effect library of pluginglueOGRE, compiled into pluginglueOGRENEXT under the
- *  namespace of the OgreNext line: defaults, validation, the DataNode and JSON forms and the library on the VFS. They
- *  need no render system
- */
+namespace GUCEF_OGRELINE_TEST_NAMESPACE {
+
+/** Tests of the conversions between the gucefMATH vector and quaternion types and those of Ogre */
 void
-PerformEffectDefinitionTests( void );
+PerformSfxConversionTests( void );
+
+} // namespace GUCEF_OGRELINE_TEST_NAMESPACE
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTOGRENEXTEFFECTDEFINITIONS_H ? */
+#endif /* GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTSFXCONVERSION_H ? */

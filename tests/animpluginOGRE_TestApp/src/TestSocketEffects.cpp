@@ -31,10 +31,15 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#include "pluginglueOGRECOMMON_SfxConversion.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H ? */
+
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #include "pluginglueOGRE_CEffectPlayer.h"
@@ -92,12 +97,12 @@ using namespace GUCEF::ANIMPLUGINOGRE;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition     TDefinition;
-typedef PLUGINGLUE::OGRE::SEffectLayer          TLayer;
-typedef PLUGINGLUE::OGRE::CEffectLibrary        TLibrary;
+typedef SFX::CEffectDefinition     TDefinition;
+typedef SFX::SEffectLayer          TLayer;
+typedef SFX::CEffectLibrary        TLibrary;
 typedef PLUGINGLUE::OGRE::CEffectPlayer         TPlayer;
 typedef PLUGINGLUE::OGRE::CEffectTarget         TTarget;
-typedef PLUGINGLUE::OGRE::CIEffectSocketSource  TSocketSource;
+typedef SFX::CIEffectSocketSource  TSocketSource;
 
 const char* const ParticlePluginGroup = "animpluginOGRE_TestApp_Particles";
 const char* const SparkMaterial = "animpluginOGRE_TestApp/SparkGlow";
@@ -195,8 +200,8 @@ MakeEffect( const char* id, Float32 duration, Float32 fadeOutTime, const char* s
     def.fadeOutTime = fadeOutTime;
     TLayer layer;
     layer.name = "sparks";
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
-    layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+    layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+    layer.attach = SFX::EFFECTATTACH_SOCKET;
     layer.socket = socket;
     layer.offset = offset;
     layer.particleTemplate = SparkTemplate;
@@ -295,6 +300,22 @@ struct SCreature
         DropOgreGroup( CreatureGroup );
     }
 };
+
+/*-------------------------------------------------------------------------*/
+
+/** The world transform of a socket of a socket source, as Ogre types */
+bool
+GetOgreSocketTransform( const SFX::CIEffectSocketSource& sockets, UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation )
+{GUCEF_TRACE;
+
+    MATH::TFloat32Vector3D mathPosition;
+    MATH::TFloat32Quaternion mathOrientation;
+    if ( !sockets.GetSocketWorldTransform( socketIndex, mathPosition, mathOrientation ) )
+        return false;
+    position = PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::ToOgre( mathPosition );
+    orientation = PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::ToOgre( mathOrientation );
+    return true;
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -440,9 +461,9 @@ TestAttacherFollowsBone( void )
             // before any pose: the bind pose, Head at ( 0, 2, 0 ) in the model
             Ogre::Vector3 position;
             Ogre::Quaternion orientation;
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( 0, position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( attacher, 0, position, orientation ) );
             ASSERT_TRUE( NearOgre( position, creature.ToWorld( Ogre::Vector3( 0.0f, 2.1f, 0.0f ) ), Tolerance ) );
-            ASSERT_FALSE( attacher.GetSocketWorldTransform( 1, position, orientation ) );
+            ASSERT_FALSE( GetOgreSocketTransform( attacher, 1, position, orientation ) );
 
             // an effect on the socket with a layer offset
             TLibrary library;
@@ -462,7 +483,7 @@ TestAttacherFollowsBone( void )
             attacher.UpdatePose( pose );
             player.Update( Step );
 
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( 0, position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( attacher, 0, position, orientation ) );
             ASSERT_TRUE( NearOgre( position, creature.ToWorld( Ogre::Vector3( -0.6f, 1.5f, 0.0f ) ), Tolerance ) );
 
             // the same as Ogre's own bone, which the attacher does not read
@@ -487,7 +508,7 @@ TestAttacherFollowsBone( void )
 
             // the node moves: the socket moves with it
             creature.node->setPosition( -4.0f, 1.0f, 0.5f );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( 0, position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( attacher, 0, position, orientation ) );
             ASSERT_TRUE( NearOgre( position, creature.ToWorld( Ogre::Vector3( -0.6f, 1.5f, 0.0f ) ), Tolerance ) );
 
             // once warm, a pose and the socket transforms allocate nothing
@@ -495,7 +516,7 @@ TestAttacherFollowsBone( void )
             for ( UInt32 i=0; i<8; ++i )
             {
                 attacher.UpdatePose( pose );
-                attacher.GetSocketWorldTransform( 0, position, orientation );
+                GetOgreSocketTransform( attacher, 0, position, orientation );
             }
             const UInt32 allocations = StopCountingAllocations();
             ASSERT_TRUE( 0 == allocations );
@@ -503,7 +524,7 @@ TestAttacherFollowsBone( void )
             // a pose of another skeleton is ignored
             CPose other( 2 );
             attacher.UpdatePose( other );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( 0, position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( attacher, 0, position, orientation ) );
             ASSERT_TRUE( NearOgre( position, creature.ToWorld( Ogre::Vector3( -0.6f, 1.5f, 0.0f ) ), Tolerance ) );
 
             ASSERT_TRUE( player.ReleaseTarget( targetId ) );
@@ -573,11 +594,11 @@ TestAttacherRolesAndOrigin( void )
             // bind pose: Tail2 at ( 0, 1, -0.7 ), the hand 0.08 above it; overhead 0.35 above Head ( 0, 2, 0 ); feet at the origin
             Ogre::Vector3 position;
             Ogre::Quaternion orientation;
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( hand, position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( attacher, hand, position, orientation ) );
             ASSERT_TRUE( NearOgre( position, creature.ToWorld( Ogre::Vector3( 0.0f, 1.08f, -0.7f ) ), Tolerance ) );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( overhead, position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( attacher, overhead, position, orientation ) );
             ASSERT_TRUE( NearOgre( position, creature.ToWorld( Ogre::Vector3( 0.0f, 2.35f, 0.0f ) ), Tolerance ) );
-            ASSERT_TRUE( attacher.GetSocketWorldTransform( feet, position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( attacher, feet, position, orientation ) );
             ASSERT_TRUE( NearOgre( position, creature.node->_getDerivedPosition(), Tolerance ) );
             ASSERT_TRUE( orientation.equals( creature.node->_getDerivedOrientation(), Ogre::Radian( 1.0e-4f ) ) );
 
@@ -597,9 +618,9 @@ TestAttacherRolesAndOrigin( void )
             ASSERT_TRUE( towerSockets.BindStatic( *cube, tower, 2.0f ) );
             ASSERT_TRUE( 2 == towerSockets.GetSocketCount() );
             ASSERT_TRUE( TSocketSource::InvalidSocket == towerSockets.FindSocket( CSocketSet::Head ) );
-            ASSERT_TRUE( towerSockets.GetSocketWorldTransform( towerSockets.FindSocket( "top" ), position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( towerSockets, towerSockets.FindSocket( "top" ), position, orientation ) );
             ASSERT_TRUE( NearOgre( position, Ogre::Vector3( 10.0f, 2.0f, 5.0f ), Tolerance ) );
-            ASSERT_TRUE( towerSockets.GetSocketWorldTransform( towerSockets.FindSocket( CSocketSet::Feet ), position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( towerSockets, towerSockets.FindSocket( CSocketSet::Feet ), position, orientation ) );
             ASSERT_TRUE( NearOgre( position, Ogre::Vector3( 10.0f, 0.0f, 5.0f ), Tolerance ) );
             const TTarget towerTarget = towerSockets.MakeTarget();
             ASSERT_TRUE( towerTarget.baseNode == towerNode && towerTarget.sockets == &towerSockets && 1 == towerTarget.entities.size() );
@@ -607,7 +628,7 @@ TestAttacherRolesAndOrigin( void )
             CPose pose;
             creature.definition->GetBindPose( pose );
             towerSockets.UpdatePose( pose );
-            ASSERT_TRUE( towerSockets.GetSocketWorldTransform( towerSockets.FindSocket( "top" ), position, orientation ) );
+            ASSERT_TRUE( GetOgreSocketTransform( towerSockets, towerSockets.FindSocket( "top" ), position, orientation ) );
             ASSERT_TRUE( NearOgre( position, Ogre::Vector3( 10.0f, 2.0f, 5.0f ), Tolerance ) );
         }
         catch ( const Ogre::Exception& e )

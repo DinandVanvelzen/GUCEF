@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX_TestApp: GUCEF test application for the SFX module
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -22,12 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_CORE_LOGGING_H
-#include "gucefCORE_Logging.h"
-#define GUCEF_CORE_LOGGING_H
-#endif /* GUCEF_CORE_LOGGING_H ? */
-
-#include "pluginglueOGRE_CIEffectSocketSource.h"
+#include "TestSupport.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -35,29 +30,61 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+using namespace GUCEF;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      IMPLEMENTATION                                                     //
+//      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CIEffectSocketSource::~CIEffectSocketSource()
+CORE::CString
+GetTestWorkDir( void )
 {GUCEF_TRACE;
 
+    CORE::CString dir = CORE::RelativePath( "$CURWORKDIR$" );
+    CORE::AppendToPath( dir, "gucefSFX_TestApp_Work" );
+    return dir;
 }
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      NAMESPACE                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
-}; /* namespace GUCEF */
+CORE::CString
+MakeCleanTestDir( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    CORE::CString dir = GetTestWorkDir();
+    CORE::AppendToPath( dir, name );
+    if ( CORE::DirExists( dir ) )
+        CORE::DeleteDir( dir, true );
+    CORE::CreatePathDirectories( dir + "/" );
+    return dir;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+WriteTestFile( const CORE::CString& path, const CORE::CString& content )
+{GUCEF_TRACE;
+
+    CORE::CreatePathDirectories( path.SubstrToChar( '/', false ) );
+    CORE::CFileAccess file( path, "wb" );
+    if ( !file.IsValid() )
+        return false;
+    if ( content.IsNULLOrEmpty() )
+        return true;
+    return 1 == file.Write( content.C_String(), content.ByteSize() - 1, 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+RemoveTestWorkDir( void )
+{GUCEF_TRACE;
+
+    const CORE::CString dir = GetTestWorkDir();
+    if ( CORE::DirExists( dir ) )
+        CORE::DeleteDir( dir, true );
+}
 
 /*-------------------------------------------------------------------------*/

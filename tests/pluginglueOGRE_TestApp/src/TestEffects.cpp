@@ -66,20 +66,25 @@
 #define GUCEF_PLUGINGLUE_OGRE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #include "pluginglueOGRE_CEffectPlayer.h"
 #define GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
-#include "pluginglueOGRE_CIEffectSocketSource.h"
-#define GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H ? */
+#ifndef GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#include "gucefSFX_CIEffectSocketSource.h"
+#define GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#endif /* GUCEF_SFX_CIEFFECTSOCKETSOURCE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#include "pluginglueOGRECOMMON_SfxConversion.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H ? */
 
 #include "TestSupport.h"
 #include "TestEffects.h"
@@ -110,9 +115,9 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition     TDefinition;
-typedef PLUGINGLUE::OGRE::SEffectLayer          TLayer;
-typedef PLUGINGLUE::OGRE::CEffectLibrary        TLibrary;
+typedef SFX::CEffectDefinition     TDefinition;
+typedef SFX::SEffectLayer          TLayer;
+typedef SFX::CEffectLibrary        TLibrary;
 typedef PLUGINGLUE::OGRE::CEffectPlayer         TPlayer;
 typedef PLUGINGLUE::OGRE::CEffectTarget         TTarget;
 
@@ -251,8 +256,8 @@ MakeParticleEffect( const char* id )
     def.category = "area";
     TLayer layer;
     layer.name = "sparks";
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
-    layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_WORLD;
+    layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+    layer.attach = SFX::EFFECTATTACH_WORLD;
     layer.particleTemplate = FountainTemplate;
     layer.worldSpace = false;
     def.layers.push_back( layer );
@@ -271,8 +276,8 @@ MakeTintEffect( const char* id, Int32 priority, const MATH::TFloat32LinearColour
     def.fadeOutTime = 0.0f;
     TLayer layer;
     layer.name = "tint";
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_TINT;
-    layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+    layer.kind = SFX::EFFECTLAYERKIND_TINT;
+    layer.attach = SFX::EFFECTATTACH_SOCKET;
     layer.colour = colour;
     layer.tintStrength = 0.5f;
     layer.tintPriority = priority;
@@ -340,234 +345,6 @@ bool
 Near( double a, double b )
 {
     return fabs( a - b ) <= 1e-3 * ( 1.0 + fabs( a ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** Loads the JSON data store codec plugin when no codec for "json" is registered yet; true when there is one */
-bool
-LoadJsonCodec( void )
-{GUCEF_TRACE;
-
-    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
-    CORE::CDStoreCodecRegistry& registry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
-    if ( registry.TryLookup( "json", codec, false ) && !codec.IsNULL() )
-        return true;
-    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
-    if ( !pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginJSONPARSER", "test", true ) )
-        pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginJSONPARSER_d", "test", true );
-    return registry.TryLookup( "json", codec, false ) && !codec.IsNULL();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-TestDefinitionData( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Effect definition: defaults, validation and length" )
-        try
-        {
-            TDefinition def;
-            CORE::CString problem;
-            ASSERT_FALSE( def.Validate( problem ) );            // no id
-
-            def = MakeParticleEffect( "fx/a" );
-            ASSERT_TRUE( def.Validate( problem ) );
-            ASSERT_TRUE( 2.25f == def.GetLength() );
-            def.looping = true;
-            ASSERT_TRUE( 2.0f == def.GetLength() );
-            def.looping = false;
-
-            TLayer second = def.layers[ 0 ];
-            def.layers.push_back( second );
-            ASSERT_FALSE( def.Validate( problem ) );            // layer names are unique
-            def.layers.pop_back();
-            second.name = "second";
-            second.particleTemplate = "";
-            def.layers.push_back( second );
-            ASSERT_FALSE( def.Validate( problem ) );            // a particle layer needs a template
-            def.layers.pop_back();
-
-            ASSERT_TRUE( GUCEF_NULL != def.FindLayer( "sparks" ) && GUCEF_NULL == def.FindLayer( "nope" ) );
-
-            TLayer curved;
-            curved.scaleCurve.AddPoint( 0.0f, 1.0f );
-            curved.scaleCurve.AddPoint( 1.0f, 3.0f );
-            curved.size = 2.0f;
-            ASSERT_TRUE( fabsf( curved.GetSizeAt( 0.5f ) - 4.0f ) < 1e-5f );
-            ASSERT_TRUE( 1.0f == curved.GetAlphaAt( 0.5f ) );
-
-            for ( UInt32 k=0; k<PLUGINGLUE::OGRE::EFFECTLAYERKIND_COUNT; ++k )
-            {
-                PLUGINGLUE::OGRE::TEffectLayerKind back = PLUGINGLUE::OGRE::EFFECTLAYERKIND_COUNT;
-                ASSERT_TRUE( TDefinition::StringToLayerKind( TDefinition::LayerKindToString( (PLUGINGLUE::OGRE::TEffectLayerKind) k ), back ) );
-                ASSERT_TRUE( (UInt32) back == k );
-            }
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-TestDefinitionSerialization( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Effect definition: the DataNode form round trips, and as JSON" )
-        try
-        {
-            TDefinition def = MakeParticleEffect( "fx/round" );
-            def.priority = 4;
-            def.neverEvict = true;
-            def.lodDistance = 30.0f;
-            def.layers[ 0 ].offset = MATH::TFloat32Vector3D( 1.0f, 2.0f, 3.0f );
-            def.layers[ 0 ].orient = PLUGINGLUE::OGRE::EFFECTORIENT_FACING;
-            def.layers[ 0 ].rotation = MATH::TFloat32Vector3D( -90.0f, 45.0f, 10.0f );
-            def.layers[ 0 ].scaleCurve.AddPoint( 0.0f, 1.0f );
-            def.layers[ 0 ].scaleCurve.AddPoint( 1.0f, 0.5f );
-            TLayer tint = TLayer();
-            tint.name = "t";
-            tint.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_TINT;
-            tint.colour = MATH::TFloat32LinearColour( 1.0f, 0.5f, 0.25f, 1.0f );
-            tint.tintPriority = 3;
-            tint.tintDissolveCurve.AddPoint( 0.0f, 0.0f );
-            tint.tintDissolveCurve.AddPoint( 1.0f, 1.0f );
-            def.layers.push_back( tint );
-
-            CORE::CDataNode node;
-            ASSERT_TRUE( def.Serialize( node, CORE::CDataNodeSerializableSettings() ) );
-            TDefinition back;
-            ASSERT_TRUE( back.Deserialize( node, CORE::CDataNodeSerializableSettings() ) );
-            ASSERT_TRUE( back.id == def.id && back.priority == 4 && back.neverEvict && 30.0f == back.lodDistance );
-            ASSERT_TRUE( 2 == back.layers.size() );
-            ASSERT_TRUE( back.layers[ 0 ].offset.x == 1.0f && back.layers[ 0 ].offset.y == 2.0f && back.layers[ 0 ].offset.z == 3.0f );
-            ASSERT_TRUE( back.layers[ 0 ].scaleCurve == def.layers[ 0 ].scaleCurve );
-            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTORIENT_FACING == back.layers[ 0 ].orient );
-            ASSERT_TRUE( -90.0f == back.layers[ 0 ].rotation.x && 45.0f == back.layers[ 0 ].rotation.y && 10.0f == back.layers[ 0 ].rotation.z );
-            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTORIENT_ATTACH == back.layers[ 1 ].orient && 0.0f == back.layers[ 1 ].rotation.y );
-            ASSERT_TRUE( back.layers[ 1 ].kind == PLUGINGLUE::OGRE::EFFECTLAYERKIND_TINT && 3 == back.layers[ 1 ].tintPriority );
-            ASSERT_TRUE( back.layers[ 1 ].tintDissolveCurve == tint.tintDissolveCurve );
-            ASSERT_TRUE( 0.5f == back.layers[ 1 ].colour.g );
-
-            ASSERT_TRUE( LoadJsonCodec() );
-            CORE::CString json;
-            ASSERT_TRUE( TLibrary::WriteDefinitionToJson( def, json ) );
-            TDefinition fromJson;
-            ASSERT_TRUE( TLibrary::ReadDefinitionFromJson( json, fromJson ) );
-            ASSERT_TRUE( fromJson.id == def.id && 2 == fromJson.layers.size() && fromJson.layers[ 1 ].tintDissolveCurve == tint.tintDissolveCurve );
-            ASSERT_TRUE( fromJson.priority == 4 && fromJson.neverEvict && 30.0f == fromJson.lodDistance );
-            ASSERT_TRUE( fromJson.layers[ 0 ].scaleCurve == def.layers[ 0 ].scaleCurve && 1.0f == fromJson.layers[ 0 ].offset.x && 3.0f == fromJson.layers[ 0 ].offset.z );
-            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTORIENT_FACING == fromJson.layers[ 0 ].orient && 45.0f == fromJson.layers[ 0 ].rotation.y );
-            ASSERT_TRUE( json.HasSubstr( "\"orient\"" ) > -1 );
-            TDefinition badOrient = def;
-            badOrient.layers[ 0 ].orient = PLUGINGLUE::OGRE::EFFECTORIENT_COUNT;
-            CORE::CString problem;
-            ASSERT_FALSE( badOrient.Validate( problem ) );
-            ASSERT_FALSE( TLibrary::ReadDefinitionFromJson( "{ \"format\": \"nonsense\" }", fromJson ) );
-            ASSERT_FALSE( TLibrary::ReadDefinitionFromJson( "not json", fromJson ) );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-TestLibrary( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Effect library: add, find, replace, remove and reject invalid definitions" )
-        try
-        {
-            TLibrary library;
-            ASSERT_TRUE( 0 == library.GetCount() );
-            ASSERT_FALSE( library.Add( TDefinition() ) );
-            ASSERT_TRUE( library.Add( MakeParticleEffect( "fx/one" ) ) );
-            ASSERT_TRUE( library.Add( MakeParticleEffect( "fx/two" ) ) );
-            ASSERT_TRUE( 2 == library.GetCount() && library.Contains( "fx/one" ) );
-            PLUGINGLUE::OGRE::TEffectDefinitionPtr found = library.Find( "fx/two" );
-            ASSERT_TRUE( found && found->id == "fx/two" );
-            ASSERT_FALSE( library.Find( "fx/none" ) );
-            TLibrary::TStringVector ids;
-            library.GetIds( ids );
-            ASSERT_TRUE( 2 == ids.size() );
-
-            TDefinition changed = MakeParticleEffect( "fx/one" );
-            changed.priority = 9;
-            ASSERT_TRUE( library.Add( changed ) );
-            ASSERT_TRUE( 2 == library.GetCount() && 9 == library.Find( "fx/one" )->priority );
-            ASSERT_TRUE( 0 == found->priority );                // the holder of the old one keeps it
-
-            ASSERT_TRUE( library.Remove( "fx/one" ) );
-            ASSERT_FALSE( library.Remove( "fx/one" ) );
-            library.Clear();
-            ASSERT_TRUE( 0 == library.GetCount() );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-TestLibraryFiles( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Effect library: SaveFile, LoadFile and LoadDirectory through the VFS" )
-        try
-        {
-            ASSERT_TRUE( LoadJsonCodec() );
-            const CORE::CString dir = MakeCleanTestDir( "effects_vfs" );
-            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-            ASSERT_TRUE( vfs.AddRoot( dir, "ogre_test_effects", true, false, "/effects" ) );
-
-            TDefinition one = MakeParticleEffect( "fx/file/one" );
-            one.priority = 3;
-            TDefinition two = MakeParticleEffect( "fx/file/two" );
-            ASSERT_TRUE( TLibrary::SaveFile( one, "/effects/one.gupvfx" ) );
-            ASSERT_TRUE( TLibrary::SaveFile( two, "/effects/sub/two.gupvfx" ) );
-            ASSERT_TRUE( WriteTestFile( dir + "/broken.gupvfx", "this is not json" ) );
-            ASSERT_TRUE( WriteTestFile( dir + "/other.txt", "{}" ) );
-
-            TLibrary library;
-            bool replaced = true;
-            ASSERT_TRUE( library.LoadFile( "/effects/one.gupvfx", &replaced ) );
-            ASSERT_FALSE( replaced );
-            ASSERT_TRUE( library.Contains( "fx/file/one" ) && 3 == library.Find( "fx/file/one" )->priority );
-            ASSERT_TRUE( library.LoadFile( "/effects/one.gupvfx", &replaced ) );
-            ASSERT_TRUE( replaced );
-            ASSERT_FALSE( library.LoadFile( "/effects/broken.gupvfx" ) );
-            ASSERT_FALSE( library.LoadFile( "/effects/missing.gupvfx" ) );
-
-            library.Clear();
-            TLibrary::TStringVector failed;
-            ASSERT_TRUE( 1 == library.LoadDirectory( "/effects", false, &failed ) );
-            ASSERT_TRUE( 1 == failed.size() );
-            ASSERT_TRUE( library.Contains( "fx/file/one" ) && !library.Contains( "fx/file/two" ) );
-
-            library.Clear();
-            failed.clear();
-            ASSERT_TRUE( 2 == library.LoadDirectory( "/effects", true, &failed ) );
-            ASSERT_TRUE( library.Contains( "fx/file/two" ) && 1 == failed.size() );
-
-            vfs.UnmountArchiveByName( "ogre_test_effects" );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
@@ -892,7 +669,7 @@ TestPlayerTargetsAndTint( void )
 /*-------------------------------------------------------------------------*/
 
 /** One socket, "hand", with a fixed world transform */
-class CFixedSocket : public PLUGINGLUE::OGRE::CIEffectSocketSource
+class CFixedSocket : public SFX::CIEffectSocketSource
 {
     public:
 
@@ -903,12 +680,12 @@ class CFixedSocket : public PLUGINGLUE::OGRE::CIEffectSocketSource
 
     virtual UInt32 FindSocket( const CORE::CString& name ) const GUCEF_VIRTUAL_OVERRIDE { return "hand" == name ? 0 : (UInt32) InvalidSocket; }
     virtual UInt32 GetSocketCount( void ) const GUCEF_VIRTUAL_OVERRIDE { return 1; }
-    virtual bool GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3& p, Ogre::Quaternion& q ) const GUCEF_VIRTUAL_OVERRIDE
+    virtual bool GetSocketWorldTransform( UInt32 socketIndex, MATH::TFloat32Vector3D& p, MATH::TFloat32Quaternion& q ) const GUCEF_VIRTUAL_OVERRIDE
     {
         if ( 0 != socketIndex )
             return false;
-        p = position;
-        q = orientation;
+        PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( position, p );
+        PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( orientation, q );
         return true;
     }
 };
@@ -958,8 +735,8 @@ PlayOriented( TLayer layer, const TPlayer::SPlayParams& params, const Ogre::Vect
     TDefinition def;
     def.id = "fx/oriented";
     layer.name = "p";
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
-    layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+    layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+    layer.attach = SFX::EFFECTATTACH_SOCKET;
     layer.socket = "hand";
     layer.particleTemplate = FountainTemplate;
     def.layers.push_back( layer );
@@ -1003,7 +780,7 @@ TestPlayerOrient( void )
             ASSERT_TRUE( Near( p, Ogre::Vector3( 4, 1, 0 ) ) );
 
             // world: up stays up at the socket, the offset in world axes
-            layer.orient = PLUGINGLUE::OGRE::EFFECTORIENT_WORLD;
+            layer.orient = SFX::EFFECTORIENT_WORLD;
             ASSERT_TRUE( PlayOriented( layer, none, GUCEF_NULL, p, q ) );
             ASSERT_TRUE( Near( q * Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_Y ) && Near( q * Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_X ) );
             ASSERT_TRUE( Near( p, Ogre::Vector3( 5, 2, 0 ) ) );
@@ -1023,12 +800,12 @@ TestPlayerOrient( void )
             ASSERT_TRUE( Near( p, Ogre::Vector3( 5, 0, 0 ) ) );
 
             // facing: the target's front (-Z of its base, here -X), level, whatever the hand does
-            layer.orient = PLUGINGLUE::OGRE::EFFECTORIENT_FACING;
+            layer.orient = SFX::EFFECTORIENT_FACING;
             ASSERT_TRUE( PlayOriented( layer, none, GUCEF_NULL, p, q ) );
             ASSERT_TRUE( Near( q * Ogre::Vector3::NEGATIVE_UNIT_Z, Ogre::Vector3::NEGATIVE_UNIT_X ) && Near( q * Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_Y ) );
 
             // aim: -Z at the aim point of the play, up kept up
-            layer.orient = PLUGINGLUE::OGRE::EFFECTORIENT_AIM;
+            layer.orient = SFX::EFFECTORIENT_AIM;
             layer.offset = MATH::TFloat32Vector3D( 0.0f, 0.0f, 0.0f );
             TPlayer::SPlayParams aimed;
             aimed.hasAimPoint = true;
@@ -1110,10 +887,6 @@ PerformEffectTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.Effects" );
 
-    TestDefinitionData();
-    TestDefinitionSerialization();
-    TestLibrary();
-    TestLibraryFiles();
 
     const CORE::CString reason = GetNoRenderReason();
     bool ready = false;

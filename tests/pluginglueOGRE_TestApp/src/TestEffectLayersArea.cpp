@@ -90,8 +90,8 @@ const char* const EffectLayerTestMaterial = "pluginglueOGRE_TestApp/LayerMateria
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition     TDefinition;
-typedef PLUGINGLUE::OGRE::SEffectLayer          TLayer;
+typedef SFX::CEffectDefinition     TDefinition;
+typedef SFX::SEffectLayer          TLayer;
 typedef PLUGINGLUE::OGRE::CEffectPlayer         TPlayer;
 typedef PLUGINGLUE::OGRE::CEffectTarget         TTarget;
 typedef PLUGINGLUE::OGRE::TEffectHandle         THandle;
@@ -208,7 +208,7 @@ TestGroundDecal( void )
         {
             SEffectLayerRig rig;
             TLayer layer;
-            layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL;
+            layer.kind = SFX::EFFECTLAYERKIND_GROUNDDECAL;
             layer.decalUsePlayRadius = true;
             layer.duration = 2.0f;
             layer.fillMaterial = EffectLayerTestMaterial;
@@ -297,7 +297,7 @@ MakeIconLayer( UInt32 cell, bool showStacks )
 {GUCEF_TRACE;
 
     TLayer layer;
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_ICON;
+    layer.kind = SFX::EFFECTLAYERKIND_ICON;
     layer.material = EffectLayerTestMaterial;
     layer.iconCell = cell;
     layer.iconColumns = 4;
@@ -426,7 +426,7 @@ TestMeshShell( void )
             SEffectLayerRig rig;
             MakeShellMesh( rig.sm, "pluginglueOGRE_TestApp/ShellMesh" );
             TLayer layer;
-            layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_MESHSHELL;
+            layer.kind = SFX::EFFECTLAYERKIND_MESHSHELL;
             layer.mesh = "pluginglueOGRE_TestApp/ShellMesh";
             layer.size = 1.5f;
             layer.scaleWithTarget = true;
@@ -529,7 +529,7 @@ TestLight( void )
         try
         {
             TLayer layer;
-            layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT;
+            layer.kind = SFX::EFFECTLAYERKIND_LIGHT;
             layer.lightRange = 5.0f;
             layer.lightFlicker = 0.5f;
             layer.lightFlickerRate = 7.0f;

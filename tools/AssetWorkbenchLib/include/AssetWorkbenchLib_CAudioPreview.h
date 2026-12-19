@@ -52,10 +52,8 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace OGRE {
+namespace SFX {
 class CVfsAudioFxClipLoader;
-}
 }
 namespace ASSETWORKBENCH {
 
@@ -142,7 +140,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAudioPreview
     AUDIO::CAudioEngine m_engine;
     AUDIO::CAudioFxPlayer m_player;
     AUDIO::CAudioFxLibrary m_library;
-    PLUGINGLUE::OGRE::CVfsAudioFxClipLoader* m_loader;
+    SFX::CVfsAudioFxClipLoader* m_loader;
     const CIWorkbenchStage* m_stage;
     CORE::CString m_driverName;
     AUDIO::CAudioFxPlayer::THandle m_fileHandle;

@@ -22,11 +22,6 @@ LOCAL_MODULE_FILENAME := libpluginglueOGRENEXT
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
-  ../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp \
-  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp \
-  ../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp \
-  ../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp \
-  ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp \
   src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp \
   src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp \
   src/pluginglueOGRENEXT_COgreNextGlobal.cpp \
@@ -83,8 +78,6 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/OgreMain/include/ogrestd \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/OgreMain/src \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/include \
-  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
-  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
@@ -104,7 +97,6 @@ LOCAL_SHARED_LIBRARIES := \
   OgreNextHlmsPbs \
   OgreNextHlmsUnlit \
   OgreNextMain \
-  gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \

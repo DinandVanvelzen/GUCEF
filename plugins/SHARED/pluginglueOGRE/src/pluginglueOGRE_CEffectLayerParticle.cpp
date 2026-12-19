@@ -210,7 +210,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectParticleLayer( const SEffectLayer& layer )
+    explicit CEffectParticleLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_object()
         , m_system( GUCEF_NULL )
@@ -386,7 +386,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateParticleLayer( const SEffectLayer& layer )
+CreateParticleLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectParticleLayer( layer );

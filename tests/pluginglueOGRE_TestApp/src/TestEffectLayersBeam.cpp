@@ -69,8 +69,8 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition     TDefinition;
-typedef PLUGINGLUE::OGRE::SEffectLayer          TLayer;
+typedef SFX::CEffectDefinition     TDefinition;
+typedef SFX::SEffectLayer          TLayer;
 typedef PLUGINGLUE::OGRE::CEffectPlayer         TPlayer;
 typedef PLUGINGLUE::OGRE::CEffectTarget         TTarget;
 typedef PLUGINGLUE::OGRE::TEffectHandle         THandle;
@@ -113,7 +113,7 @@ MakeBeamLayer( void )
 {GUCEF_TRACE;
 
     TLayer layer;
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_BEAM;
+    layer.kind = SFX::EFFECTLAYERKIND_BEAM;
     layer.beamSegments = 8;
     layer.beamJitter = 0.5f;
     layer.beamJitterRate = 7.0f;
@@ -353,7 +353,7 @@ TestTrail( void )
         {
             SEffectLayerRig rig;
             TLayer layer;
-            layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_TRAIL;
+            layer.kind = SFX::EFFECTLAYERKIND_TRAIL;
             layer.trailLength = 4.0f;
             layer.trailElements = 16;
             layer.size = 0.3f;

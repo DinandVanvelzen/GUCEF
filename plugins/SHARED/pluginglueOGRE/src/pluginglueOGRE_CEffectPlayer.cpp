@@ -33,9 +33,14 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#include "pluginglueOGRE_CEffectLibrary.h"
-#include "pluginglueOGRE_CIEffectSocketSource.h"
-#include "pluginglueOGRE_CIEffectGroundProbe.h"
+#include "gucefSFX_CEffectLibrary.h"
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#include "pluginglueOGRECOMMON_SfxConversion.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H ? */
+
+#include "gucefSFX_CIEffectSocketSource.h"
+#include "gucefSFX_CIEffectGroundProbe.h"
 #include "pluginglueOGRE_CEffectPlayerImpl.h"
 
 /*-------------------------------------------------------------------------//
@@ -185,7 +190,7 @@ AimAt( const Ogre::Vector3& from, const Ogre::Vector3& to, const Ogre::Quaternio
 
 /** The layer's own rotation: yaw about Y, then pitch about X, then roll about Z, in degrees */
 Ogre::Quaternion
-LayerRotation( const SEffectLayer& layer )
+LayerRotation( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     if ( 0.0f == layer.rotation.x && 0.0f == layer.rotation.y && 0.0f == layer.rotation.z )
@@ -260,7 +265,7 @@ SEffectLayerServices::SEffectLayerServices( void )
 
 /*-------------------------------------------------------------------------*/
 
-CIEffectLayerInstance::CIEffectLayerInstance( const SEffectLayer& layer )
+CIEffectLayerInstance::CIEffectLayerInstance( const SFX::SEffectLayer& layer )
     : m_layer( layer )
 {GUCEF_TRACE;
 
@@ -345,7 +350,7 @@ CIEffectLayerInstance::GetLiveParticles( CEffectPlayer::TParticleVector& /*parti
 
 /*-------------------------------------------------------------------------*/
 
-const SEffectLayer&
+const SFX::SEffectLayer&
 CIEffectLayerInstance::GetLayer( void ) const
 {GUCEF_TRACE;
 
@@ -355,19 +360,19 @@ CIEffectLayerInstance::GetLayer( void ) const
 /*-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateLayerInstance( const SEffectLayer& layer )
+CreateLayerInstance( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     switch ( layer.kind )
     {
-        case EFFECTLAYERKIND_PARTICLE:      return CreateParticleLayer( layer );
-        case EFFECTLAYERKIND_BEAM:          return CreateBeamLayer( layer );
-        case EFFECTLAYERKIND_TRAIL:         return CreateTrailLayer( layer );
-        case EFFECTLAYERKIND_GROUNDDECAL:   return CreateGroundDecalLayer( layer );
-        case EFFECTLAYERKIND_ICON:          return CreateIconLayer( layer );
-        case EFFECTLAYERKIND_TINT:          return CreateTintLayer( layer );
-        case EFFECTLAYERKIND_MESHSHELL:     return CreateMeshShellLayer( layer );
-        case EFFECTLAYERKIND_LIGHT:         return CreateLightLayer( layer );
+        case SFX::EFFECTLAYERKIND_PARTICLE:      return CreateParticleLayer( layer );
+        case SFX::EFFECTLAYERKIND_BEAM:          return CreateBeamLayer( layer );
+        case SFX::EFFECTLAYERKIND_TRAIL:         return CreateTrailLayer( layer );
+        case SFX::EFFECTLAYERKIND_GROUNDDECAL:   return CreateGroundDecalLayer( layer );
+        case SFX::EFFECTLAYERKIND_ICON:          return CreateIconLayer( layer );
+        case SFX::EFFECTLAYERKIND_TINT:          return CreateTintLayer( layer );
+        case SFX::EFFECTLAYERKIND_MESHSHELL:     return CreateMeshShellLayer( layer );
+        case SFX::EFFECTLAYERKIND_LIGHT:         return CreateLightLayer( layer );
         default:                            return GUCEF_NULL;
     }
 }
@@ -471,7 +476,7 @@ struct SEffectLayerRuntime
     bool placed;                            /**< position holds the attach point of a step */
     Ogre::Vector3 position;
 
-    SEffectLayerRuntime( void ) : instance( GUCEF_NULL ), started( false ), ended( false ), fadeBegun( false ), seed( 0 ), socketIndex( CIEffectSocketSource::InvalidSocket ), placed( false ), position( Ogre::Vector3::ZERO ) {}
+    SEffectLayerRuntime( void ) : instance( GUCEF_NULL ), started( false ), ended( false ), fadeBegun( false ), seed( 0 ), socketIndex( SFX::CIEffectSocketSource::InvalidSocket ), placed( false ), position( Ogre::Vector3::ZERO ) {}
 };
 
 /** A hop of a beam: a registered target or a fixed point */
@@ -490,7 +495,7 @@ struct SEffectInstance
     bool inUse;
     UInt32 generation;
     TEffectHandle handle;
-    TEffectDefinitionPtr definition;
+    SFX::TEffectDefinitionPtr definition;
     TEffectTargetId target;
     Ogre::Vector3 worldPosition;            /**< of an effect without a target */
     Ogre::Quaternion worldOrientation;
@@ -541,7 +546,7 @@ class CEffectPlayerImpl
     explicit CEffectPlayerImpl( CEffectPlayer* player );
     ~CEffectPlayerImpl();
 
-    bool Initialize( Ogre::SceneManager* sceneManager, const CEffectLibrary* library, Ogre::SceneNode* worldParent );
+    bool Initialize( Ogre::SceneManager* sceneManager, const SFX::CEffectLibrary* library, Ogre::SceneNode* worldParent );
     void Shutdown( void );
     void Abandon( void );
     bool IsInitialized( void ) const { return m_initialized; }
@@ -551,7 +556,7 @@ class CEffectPlayerImpl
     bool ReleaseTarget( TEffectTargetId target );
     bool IsTarget( TEffectTargetId target ) const;
 
-    TEffectHandle Play( const TEffectDefinitionPtr& definition, TEffectTargetId target, bool atWorld, const Ogre::Vector3& position,
+    TEffectHandle Play( const SFX::TEffectDefinitionPtr& definition, TEffectTargetId target, bool atWorld, const Ogre::Vector3& position,
                         const Ogre::Quaternion& orientation, const CEffectPlayer::SPlayParams& params );
 
     bool Stop( TEffectHandle handle, bool immediate );
@@ -559,7 +564,7 @@ class CEffectPlayerImpl
     void StopAll( bool immediate );
     bool IsPlaying( TEffectHandle handle ) const;
     Float32 GetAge( TEffectHandle handle ) const;
-    TEffectDefinitionPtr GetDefinition( TEffectHandle handle ) const;
+    SFX::TEffectDefinitionPtr GetDefinition( TEffectHandle handle ) const;
     TEffectTargetId GetTarget( TEffectHandle handle ) const;
     bool SetTarget( TEffectHandle handle, TEffectTargetId target );
     bool SetWorldTransform( TEffectHandle handle, const Ogre::Vector3& position, const Ogre::Quaternion& orientation );
@@ -571,22 +576,22 @@ class CEffectPlayerImpl
     bool SetAimPoint( TEffectHandle handle, const Ogre::Vector3& position );
     bool ClearAimPoint( TEffectHandle handle );
     const SEffectLayerRuntime* FindLayer( TEffectHandle handle, const CORE::CString& layer ) const;
-    bool GetAttachPoint( TEffectTargetId target, TEffectAttach attach, const CORE::CString& socket,
+    bool GetAttachPoint( TEffectTargetId target, SFX::TEffectAttach attach, const CORE::CString& socket,
                          const Ogre::Vector3& offset, Ogre::Vector3& position ) const;
 
     void Update( Float32 deltaSeconds );
     Float32 GetTime( void ) const { return m_time; }
 
     void SetCamera( const Ogre::Camera* camera ) { m_camera = camera; m_icons.SetCamera( camera ); }
-    const CEffectLibrary* GetLibrary( void ) const { return m_library; }
+    const SFX::CEffectLibrary* GetLibrary( void ) const { return m_library; }
     void SetQualityScale( Float32 scale ) { m_qualityScale = scale > 0.0f ? scale : 1.0f; }
     void SetGroundHeight( Float32 height ) { m_groundHeight = height; }
-    void SetGroundProbe( const CIEffectGroundProbe* probe ) { m_groundProbe = probe; }
+    void SetGroundProbe( const SFX::CIEffectGroundProbe* probe ) { m_groundProbe = probe; }
     void SetBudget( const CORE::CString& category, const CEffectPlayer::SBudget& budget ) { m_budgets[ category ] = budget; }
     void ClearBudgets( void ) { m_budgets.clear(); }
     bool Prewarm( const CORE::CString& effectId, UInt32 instances );
     const CEffectPlayer::SStats& GetStats( void );
-    TEffectDefinitionPtr Find( const CORE::CString& effectId ) const { return GUCEF_NULL != m_library ? m_library->Find( effectId ) : TEffectDefinitionPtr(); }
+    SFX::TEffectDefinitionPtr Find( const CORE::CString& effectId ) const { return GUCEF_NULL != m_library ? m_library->Find( effectId ) : SFX::TEffectDefinitionPtr(); }
 
     /** Tells the observers of the effects that ended since the last call; false when an observer destroyed the player: touch nothing after that */
     bool FlushEvents( void );
@@ -629,7 +634,7 @@ class CEffectPlayerImpl
     void ResolveSockets( SEffectInstance& instance );
     void GetBase( const SEffectInstance& instance, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const;
     Float32 GroundHeightAt( const Ogre::Vector3& point ) const;
-    void ComputeAttach( SEffectInstance& instance, const SEffectLayer& layer, const SEffectLayerRuntime& runtime, SEffectLayerFrame& frame ) const;
+    void ComputeAttach( SEffectInstance& instance, const SFX::SEffectLayer& layer, const SEffectLayerRuntime& runtime, SEffectLayerFrame& frame ) const;
     void BuildBeamPoints( SEffectInstance& instance );
     void BeginFade( SEffectInstance& instance, TEffectEndReason reason );
     void RestartLayers( SEffectInstance& instance );
@@ -643,7 +648,7 @@ class CEffectPlayerImpl
 
     CEffectPlayer* m_player;
     Ogre::SceneManager* m_sceneManager;
-    const CEffectLibrary* m_library;
+    const SFX::CEffectLibrary* m_library;
     bool m_initialized;
     bool m_listening;
 
@@ -666,7 +671,7 @@ class CEffectPlayerImpl
     const Ogre::Camera* m_camera;
     Float32 m_qualityScale;
     Float32 m_groundHeight;
-    const CIEffectGroundProbe* m_groundProbe;
+    const SFX::CIEffectGroundProbe* m_groundProbe;
     Float32 m_time;
     Float64 m_flashPhase;
     UInt32 m_sequence;
@@ -725,7 +730,7 @@ CEffectPlayerImpl::~CEffectPlayerImpl()
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectPlayerImpl::Initialize( Ogre::SceneManager* sceneManager, const CEffectLibrary* library, Ogre::SceneNode* worldParent )
+CEffectPlayerImpl::Initialize( Ogre::SceneManager* sceneManager, const SFX::CEffectLibrary* library, Ogre::SceneNode* worldParent )
 {GUCEF_TRACE;
 
     if ( m_initialized || GUCEF_NULL == sceneManager || GUCEF_NULL == library )
@@ -779,7 +784,7 @@ CEffectPlayerImpl::ReleaseInstanceSlot( SEffectInstance& instance )
     instance.inUse = false;
     instance.generation = NextGeneration( instance.generation );
     instance.handle = 0;
-    instance.definition = TEffectDefinitionPtr();
+    instance.definition = SFX::TEffectDefinitionPtr();
     instance.hops.clear();
     instance.beamPoints.clear();
     instance.socketOverride = CORE::CString::Empty;
@@ -1077,14 +1082,14 @@ CEffectPlayerImpl::ResolveSockets( SEffectInstance& instance )
 {GUCEF_TRACE;
 
     SEffectTargetState* target = FindTarget( instance.target );
-    const CIEffectSocketSource* sockets = GUCEF_NULL != target ? target->description.sockets : GUCEF_NULL;
-    const CEffectDefinition& definition = *instance.definition;
+    const SFX::CIEffectSocketSource* sockets = GUCEF_NULL != target ? target->description.sockets : GUCEF_NULL;
+    const SFX::CEffectDefinition& definition = *instance.definition;
     for ( size_t i=0; i<instance.layers.size() && i<definition.layers.size(); ++i )
     {
         SEffectLayerRuntime& runtime = instance.layers[ i ];
-        runtime.socketIndex = CIEffectSocketSource::InvalidSocket;
-        const SEffectLayer& layer = definition.layers[ i ];
-        if ( GUCEF_NULL == sockets || EFFECTATTACH_SOCKET != layer.attach )
+        runtime.socketIndex = SFX::CIEffectSocketSource::InvalidSocket;
+        const SFX::SEffectLayer& layer = definition.layers[ i ];
+        if ( GUCEF_NULL == sockets || SFX::EFFECTATTACH_SOCKET != layer.attach )
             continue;
         const CORE::CString& name = instance.socketOverride.IsNULLOrEmpty() ? layer.socket : instance.socketOverride;
         if ( !name.IsNULLOrEmpty() )
@@ -1116,7 +1121,7 @@ CEffectPlayerImpl::GroundHeightAt( const Ogre::Vector3& point ) const
 {GUCEF_TRACE;
 
     Float32 height = 0.0f;
-    if ( GUCEF_NULL != m_groundProbe && m_groundProbe->GetGroundHeight( point, height ) )
+    if ( GUCEF_NULL != m_groundProbe && m_groundProbe->GetGroundHeight( GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::ToMath( point ), height ) )
         return height;
     return m_groundHeight;
 }
@@ -1139,16 +1144,16 @@ CEffectPlayerImpl::FindLayer( TEffectHandle handle, const CORE::CString& layer )
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectPlayerImpl::GetAttachPoint( TEffectTargetId target, TEffectAttach attach, const CORE::CString& socket,
+CEffectPlayerImpl::GetAttachPoint( TEffectTargetId target, SFX::TEffectAttach attach, const CORE::CString& socket,
                                    const Ogre::Vector3& offset, Ogre::Vector3& position ) const
 {GUCEF_TRACE;
 
     const SEffectTargetState* state = FindTarget( target );
-    if ( GUCEF_NULL == state || EFFECTATTACH_WORLD == attach )
+    if ( GUCEF_NULL == state || SFX::EFFECTATTACH_WORLD == attach )
         return false;
 
     const Ogre::Vector3 basePosition = state->description.GetWorldPosition();
-    if ( EFFECTATTACH_GROUND == attach )
+    if ( SFX::EFFECTATTACH_GROUND == attach )
     {
         // the offset is in the world axes
         position = basePosition;
@@ -1160,16 +1165,16 @@ CEffectPlayerImpl::GetAttachPoint( TEffectTargetId target, TEffectAttach attach,
     // the socket, else the base of the target; the offset is in the frame of that attach point
     Ogre::Vector3 point = basePosition;
     Ogre::Quaternion orientation = GUCEF_NULL != state->description.baseNode ? state->description.baseNode->_getDerivedOrientation() : Ogre::Quaternion::IDENTITY;
-    const CIEffectSocketSource* sockets = state->description.sockets;
+    const SFX::CIEffectSocketSource* sockets = state->description.sockets;
     if ( GUCEF_NULL != sockets && !socket.IsNULLOrEmpty() )
     {
         const UInt32 index = sockets->FindSocket( socket );
-        Ogre::Vector3 socketPosition;
-        Ogre::Quaternion socketOrientation;
-        if ( CIEffectSocketSource::InvalidSocket != index && sockets->GetSocketWorldTransform( index, socketPosition, socketOrientation ) )
+        MATH::TFloat32Vector3D socketPosition;
+        MATH::TFloat32Quaternion socketOrientation;
+        if ( SFX::CIEffectSocketSource::InvalidSocket != index && sockets->GetSocketWorldTransform( index, socketPosition, socketOrientation ) )
         {
-            point = socketPosition;
-            orientation = socketOrientation;
+            point = GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::ToOgre( socketPosition );
+            orientation = GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::ToOgre( socketOrientation );
         }
     }
     position = point + orientation * offset;
@@ -1179,7 +1184,7 @@ CEffectPlayerImpl::GetAttachPoint( TEffectTargetId target, TEffectAttach attach,
 /*-------------------------------------------------------------------------*/
 
 void
-CEffectPlayerImpl::ComputeAttach( SEffectInstance& instance, const SEffectLayer& layer, const SEffectLayerRuntime& runtime, SEffectLayerFrame& frame ) const
+CEffectPlayerImpl::ComputeAttach( SEffectInstance& instance, const SFX::SEffectLayer& layer, const SEffectLayerRuntime& runtime, SEffectLayerFrame& frame ) const
 {GUCEF_TRACE;
 
     Ogre::Vector3 position = Ogre::Vector3::ZERO;
@@ -1189,13 +1194,13 @@ CEffectPlayerImpl::ComputeAttach( SEffectInstance& instance, const SEffectLayer&
 
     switch ( layer.attach )
     {
-        case EFFECTATTACH_WORLD:
+        case SFX::EFFECTATTACH_WORLD:
         {
             position = instance.anchorPosition;
             orientation = instance.anchorOrientation;
             break;
         }
-        case EFFECTATTACH_GROUND:
+        case SFX::EFFECTATTACH_GROUND:
         {
             GetBase( instance, position, orientation );
             ground = GroundHeightAt( position );
@@ -1204,13 +1209,22 @@ CEffectPlayerImpl::ComputeAttach( SEffectInstance& instance, const SEffectLayer&
             orientation = YawOf( orientation );
             break;
         }
-        case EFFECTATTACH_SOCKET:
+        case SFX::EFFECTATTACH_SOCKET:
         default:
         {
-            const CIEffectSocketSource* sockets = GUCEF_NULL != frame.target ? frame.target->description.sockets : GUCEF_NULL;
-            if ( GUCEF_NULL == sockets || CIEffectSocketSource::InvalidSocket == runtime.socketIndex ||
-                 !sockets->GetSocketWorldTransform( runtime.socketIndex, position, orientation ) )
+            const SFX::CIEffectSocketSource* sockets = GUCEF_NULL != frame.target ? frame.target->description.sockets : GUCEF_NULL;
+            MATH::TFloat32Vector3D socketPosition;
+            MATH::TFloat32Quaternion socketOrientation;
+            if ( GUCEF_NULL != sockets && SFX::CIEffectSocketSource::InvalidSocket != runtime.socketIndex &&
+                 sockets->GetSocketWorldTransform( runtime.socketIndex, socketPosition, socketOrientation ) )
+            {
+                position = GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::ToOgre( socketPosition );
+                orientation = GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::ToOgre( socketOrientation );
+            }
+            else
+            {
                 GetBase( instance, position, orientation );
+            }
             break;
         }
     }
@@ -1218,23 +1232,23 @@ CEffectPlayerImpl::ComputeAttach( SEffectInstance& instance, const SEffectLayer&
     // the orient frame; the offset and the rotations are in it
     switch ( layer.orient )
     {
-        case EFFECTORIENT_WORLD:
+        case SFX::EFFECTORIENT_WORLD:
         {
             orientation = Ogre::Quaternion::IDENTITY;
             break;
         }
-        case EFFECTORIENT_FACING:
+        case SFX::EFFECTORIENT_FACING:
         {
             Ogre::Vector3 basePosition;
             Ogre::Quaternion baseOrientation;
-            if ( EFFECTATTACH_WORLD == layer.attach )
+            if ( SFX::EFFECTATTACH_WORLD == layer.attach )
                 baseOrientation = instance.anchorOrientation;
             else
                 GetBase( instance, basePosition, baseOrientation );
             orientation = YawOf( baseOrientation );
             break;
         }
-        case EFFECTORIENT_AIM:
+        case SFX::EFFECTORIENT_AIM:
         {
             const Ogre::Vector3* aimPoint = GUCEF_NULL;
             if ( instance.hasAimPoint )
@@ -1246,7 +1260,7 @@ CEffectPlayerImpl::ComputeAttach( SEffectInstance& instance, const SEffectLayer&
                 orientation = AimAt( position, *aimPoint, orientation );
             break;
         }
-        case EFFECTORIENT_ATTACH:
+        case SFX::EFFECTORIENT_ATTACH:
         default:
             break;
     }
@@ -1254,7 +1268,7 @@ CEffectPlayerImpl::ComputeAttach( SEffectInstance& instance, const SEffectLayer&
 
     frame.position = position + orientation * Ogre::Vector3( layer.offset.x, layer.offset.y, layer.offset.z );
     frame.orientation = orientation * LayerRotation( layer );
-    if ( !groundKnown && EFFECTLAYERKIND_GROUNDDECAL == layer.kind )
+    if ( !groundKnown && SFX::EFFECTLAYERKIND_GROUNDDECAL == layer.kind )
     {
         ground = GroundHeightAt( frame.position );
         groundKnown = true;
@@ -1347,7 +1361,7 @@ bool
 CEffectPlayerImpl::StepInstance( SEffectInstance& instance, Float32 delta )
 {GUCEF_TRACE;
 
-    const CEffectDefinition& definition = *instance.definition;
+    const SFX::CEffectDefinition& definition = *instance.definition;
     const bool wasFading = instance.fading;
     instance.age += delta;
 
@@ -1414,7 +1428,7 @@ CEffectPlayerImpl::StepInstance( SEffectInstance& instance, Float32 delta )
         SEffectLayerRuntime& runtime = instance.layers[ i ];
         if ( GUCEF_NULL == runtime.instance || runtime.ended )
             continue;
-        const SEffectLayer& layer = definition.layers[ i ];
+        const SFX::SEffectLayer& layer = definition.layers[ i ];
         const Float32 layerAge = instance.age - layer.startTime;
 
         SEffectLayerFrame frame;
@@ -1518,7 +1532,7 @@ bool
 CEffectPlayerImpl::AdmitBudget( SEffectInstance& candidate )
 {GUCEF_TRACE;
 
-    const CEffectDefinition& definition = *candidate.definition;
+    const SFX::CEffectDefinition& definition = *candidate.definition;
     TBudgetMap::const_iterator found = m_budgets.find( definition.category );
     if ( found == m_budgets.end() )
         return true;
@@ -1592,7 +1606,7 @@ CEffectPlayerImpl::AdmitBudget( SEffectInstance& candidate )
 /*-------------------------------------------------------------------------*/
 
 TEffectHandle
-CEffectPlayerImpl::Play( const TEffectDefinitionPtr& definition, TEffectTargetId target, bool atWorld, const Ogre::Vector3& position,
+CEffectPlayerImpl::Play( const SFX::TEffectDefinitionPtr& definition, TEffectTargetId target, bool atWorld, const Ogre::Vector3& position,
                          const Ogre::Quaternion& orientation, const CEffectPlayer::SPlayParams& params )
 {GUCEF_TRACE;
 
@@ -1807,12 +1821,12 @@ CEffectPlayerImpl::GetAge( TEffectHandle handle ) const
 
 /*-------------------------------------------------------------------------*/
 
-TEffectDefinitionPtr
+SFX::TEffectDefinitionPtr
 CEffectPlayerImpl::GetDefinition( TEffectHandle handle ) const
 {GUCEF_TRACE;
 
     const SEffectInstance* instance = FindInstance( handle );
-    return GUCEF_NULL != instance ? instance->definition : TEffectDefinitionPtr();
+    return GUCEF_NULL != instance ? instance->definition : SFX::TEffectDefinitionPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2005,7 +2019,7 @@ CEffectPlayerImpl::Prewarm( const CORE::CString& effectId, UInt32 instances )
 
     if ( !m_initialized )
         return false;
-    TEffectDefinitionPtr definition = m_library->Find( effectId );
+    SFX::TEffectDefinitionPtr definition = m_library->Find( effectId );
     if ( definition.IsNULL() )
         return false;
 
@@ -2014,21 +2028,21 @@ CEffectPlayerImpl::Prewarm( const CORE::CString& effectId, UInt32 instances )
     GUCEF::map< TKey, UInt32 > wanted;
     for ( size_t i=0; i<definition->layers.size(); ++i )
     {
-        const SEffectLayer& layer = definition->layers[ i ];
+        const SFX::SEffectLayer& layer = definition->layers[ i ];
         switch ( layer.kind )
         {
-            case EFFECTLAYERKIND_PARTICLE:      wanted[ TKey( (Int32) EFFECTPOOLEDKIND_PARTICLESYSTEM, layer.particleTemplate ) ] += instances; break;
-            case EFFECTLAYERKIND_BEAM:          wanted[ TKey( (Int32) EFFECTPOOLEDKIND_BILLBOARDCHAIN, layer.material ) ] += instances; break;
-            case EFFECTLAYERKIND_TRAIL:         wanted[ TKey( (Int32) EFFECTPOOLEDKIND_RIBBONTRAIL, layer.material ) ] += instances; break;
-            case EFFECTLAYERKIND_GROUNDDECAL:
+            case SFX::EFFECTLAYERKIND_PARTICLE:      wanted[ TKey( (Int32) EFFECTPOOLEDKIND_PARTICLESYSTEM, layer.particleTemplate ) ] += instances; break;
+            case SFX::EFFECTLAYERKIND_BEAM:          wanted[ TKey( (Int32) EFFECTPOOLEDKIND_BILLBOARDCHAIN, layer.material ) ] += instances; break;
+            case SFX::EFFECTLAYERKIND_TRAIL:         wanted[ TKey( (Int32) EFFECTPOOLEDKIND_RIBBONTRAIL, layer.material ) ] += instances; break;
+            case SFX::EFFECTLAYERKIND_GROUNDDECAL:
             {
                 wanted[ TKey( (Int32) EFFECTPOOLEDKIND_BILLBOARDSET, layer.material ) ] += instances;
                 if ( !layer.fillMaterial.IsNULLOrEmpty() )
                     wanted[ TKey( (Int32) EFFECTPOOLEDKIND_BILLBOARDSET, layer.fillMaterial ) ] += instances;
                 break;
             }
-            case EFFECTLAYERKIND_MESHSHELL:     wanted[ TKey( (Int32) EFFECTPOOLEDKIND_ENTITY, layer.mesh ) ] += instances; break;
-            case EFFECTLAYERKIND_LIGHT:         wanted[ TKey( (Int32) EFFECTPOOLEDKIND_LIGHT, CORE::CString::Empty ) ] += instances; break;
+            case SFX::EFFECTLAYERKIND_MESHSHELL:     wanted[ TKey( (Int32) EFFECTPOOLEDKIND_ENTITY, layer.mesh ) ] += instances; break;
+            case SFX::EFFECTLAYERKIND_LIGHT:         wanted[ TKey( (Int32) EFFECTPOOLEDKIND_LIGHT, CORE::CString::Empty ) ] += instances; break;
             default:                            break;
         }
     }
@@ -2124,7 +2138,7 @@ CEffectPlayer::~CEffectPlayer()
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectPlayer::Initialize( Ogre::SceneManager* sceneManager, const CEffectLibrary* library, Ogre::SceneNode* worldParent )
+CEffectPlayer::Initialize( Ogre::SceneManager* sceneManager, const SFX::CEffectLibrary* library, Ogre::SceneNode* worldParent )
 {GUCEF_TRACE;
 
     return m_impl->Initialize( sceneManager, library, worldParent );
@@ -2216,7 +2230,7 @@ CEffectPlayer::PlayAt( const CORE::CString& effectId, const Ogre::Vector3& posit
 /*-------------------------------------------------------------------------*/
 
 TEffectHandle
-CEffectPlayer::Play( const TEffectDefinitionPtr& definition, TEffectTargetId target, const SPlayParams& params )
+CEffectPlayer::Play( const SFX::TEffectDefinitionPtr& definition, TEffectTargetId target, const SPlayParams& params )
 {GUCEF_TRACE;
 
     return m_impl->Play( definition, target, false, Ogre::Vector3::ZERO, Ogre::Quaternion::IDENTITY, params );
@@ -2225,7 +2239,7 @@ CEffectPlayer::Play( const TEffectDefinitionPtr& definition, TEffectTargetId tar
 /*-------------------------------------------------------------------------*/
 
 TEffectHandle
-CEffectPlayer::PlayAt( const TEffectDefinitionPtr& definition, const Ogre::Vector3& position, const Ogre::Quaternion& orientation, const SPlayParams& params )
+CEffectPlayer::PlayAt( const SFX::TEffectDefinitionPtr& definition, const Ogre::Vector3& position, const Ogre::Quaternion& orientation, const SPlayParams& params )
 {GUCEF_TRACE;
 
     return m_impl->Play( definition, 0, true, position, orientation, params );
@@ -2278,7 +2292,7 @@ CEffectPlayer::GetAge( TEffectHandle handle ) const
 
 /*-------------------------------------------------------------------------*/
 
-TEffectDefinitionPtr
+SFX::TEffectDefinitionPtr
 CEffectPlayer::GetDefinition( TEffectHandle handle ) const
 {GUCEF_TRACE;
 
@@ -2351,7 +2365,7 @@ CEffectPlayer::SetRadius( TEffectHandle handle, Float32 radius )
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectPlayer::GetAttachPoint( TEffectTargetId target, TEffectAttach attach, const CORE::CString& socket,
+CEffectPlayer::GetAttachPoint( TEffectTargetId target, SFX::TEffectAttach attach, const CORE::CString& socket,
                                const Ogre::Vector3& offset, Ogre::Vector3& position ) const
 {GUCEF_TRACE;
 
@@ -2468,7 +2482,7 @@ CEffectPlayer::SetGroundHeight( Float32 height )
 /*-------------------------------------------------------------------------*/
 
 void
-CEffectPlayer::SetGroundProbe( const CIEffectGroundProbe* probe )
+CEffectPlayer::SetGroundProbe( const SFX::CIEffectGroundProbe* probe )
 {GUCEF_TRACE;
 
     m_impl->SetGroundProbe( probe );
@@ -2503,7 +2517,7 @@ CEffectPlayer::Prewarm( const CORE::CString& effectId, UInt32 instances )
 
 /*-------------------------------------------------------------------------*/
 
-const CEffectLibrary*
+const SFX::CEffectLibrary*
 CEffectPlayer::GetLibrary( void ) const
 {GUCEF_TRACE;
 

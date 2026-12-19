@@ -31,6 +31,7 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="AssetWorkbenchLib" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="animpluginOGRE" />
             <Dependency Name="guidriverOgre" />
@@ -59,6 +60,7 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="AssetWorkbenchLib" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="animpluginOGRE" />
             <Dependency Name="guidriverOgre" />

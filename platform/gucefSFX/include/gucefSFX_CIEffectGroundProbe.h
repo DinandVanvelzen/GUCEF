@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX: GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
-#define GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
+#ifndef GUCEF_SFX_CIEFFECTGROUNDPROBE_H
+#define GUCEF_SFX_CIEFFECTGROUNDPROBE_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,23 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_CORE_CSTRING_H
-#include "gucefCORE_CString.h"
-#define GUCEF_CORE_CSTRING_H
-#endif /* GUCEF_CORE_CSTRING_H ? */
+#ifndef GUCEF_SFX_MACROS_H
+#include "gucefSFX_macros.h"
+#define GUCEF_SFX_MACROS_H
+#endif /* GUCEF_SFX_MACROS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#include "pluginglueOGRE_ogreline.h"
-#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
-
-#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
-#include "OgreVector3.h"
-#else
-#include "OgreVector.h"
-#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
-#include "OgreQuaternion.h"
-
+#ifndef GUCEF_MATH_VECTORS_H
+#include "gucefMATH_vectors.h"
+#define GUCEF_MATH_VECTORS_H
+#endif /* GUCEF_MATH_VECTORS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -50,8 +42,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+namespace SFX {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -60,30 +51,18 @@ namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Where the sockets of an effect target are, in world space, for the effect player. The player owns the scene nodes
- *  of its effects and places them from this every Update(), so effects never hang on the target's own nodes or bones:
- *  no Ogre TagPoints, nothing dangles when the target's entity goes, and sockets move also while the entity is not
- *  rendered. Implementations: CEffectNodeSocketSource (scene nodes and Ogre bones), and in animpluginOGRE
- *  COgreSocketAttacher (from the evaluated GUCEF pose).
- *
- *  The source must be up to date before CEffectPlayer::Update() runs (apply the frame's pose first). Called on the
- *  thread that renders. GetSocketWorldTransform() is on the hot path: no allocation.
+ *  The height of the ground under a point, for effect layers attached to the ground (EFFECTATTACH_GROUND) and for
+ *  ground decals. Without a probe a player uses a flat ground height of its own.
+ *  Called on the thread that renders, at most once per ground layer per Update(): no allocation.
  */
-class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CIEffectSocketSource
+class GUCEF_SFX_PUBLIC_CPP CIEffectGroundProbe
 {
     public:
 
-    enum { InvalidSocket = 0xFFFFFFFF };
+    virtual ~CIEffectGroundProbe();
 
-    virtual ~CIEffectSocketSource();
-
-    /** The index of a named socket, InvalidSocket when there is none; the player resolves names once per play */
-    virtual UInt32 FindSocket( const CORE::CString& name ) const = 0;
-
-    virtual UInt32 GetSocketCount( void ) const = 0;
-
-    /** False for an invalid index; the outputs are then unchanged */
-    virtual bool GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const = 0;
+    /** False when there is no ground under the point; the player then uses its flat ground height */
+    virtual bool GetGroundHeight( const MATH::TFloat32Vector3D& worldPoint, Float32& height ) const = 0;
 };
 
 /*-------------------------------------------------------------------------//
@@ -92,10 +71,9 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CIEffectSocketSource
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
+}; /* namespace SFX */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H ? */
+#endif /* GUCEF_SFX_CIEFFECTGROUNDPROBE_H ? */

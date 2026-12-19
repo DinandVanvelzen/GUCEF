@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "Ogre", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( {} )
-links( { "Ogre", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( {} )
@@ -102,7 +102,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../SHARED/pluginglueOGRE/include", "../../SHARED/pluginglueOGRECOMMON", "../../SHARED/pluginglueOGRECOMMON/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefSFX/include", "../../../platform/gucefVFS/include", "../../SHARED/pluginglueOGRE/include", "../../SHARED/pluginglueOGRECOMMON", "../../SHARED/pluginglueOGRECOMMON/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )

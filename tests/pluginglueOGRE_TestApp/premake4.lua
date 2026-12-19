@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -149,6 +149,7 @@ configuration( { "LINUX32" } )
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h",
       "include/common/TestIOAccessArchive.h",
+      "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
       "include/common/TestVfsArchive.h"
     } )
@@ -194,6 +195,7 @@ configuration( { "LINUX32" } )
       "src/TestWorkQueueBenchmark.cpp",
       "src/pluginglueOGRE_TestApp.cpp",
       "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
@@ -242,6 +244,7 @@ configuration( { "LINUX64" } )
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h",
       "include/common/TestIOAccessArchive.h",
+      "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
       "include/common/TestVfsArchive.h"
     } )
@@ -287,6 +290,7 @@ configuration( { "LINUX64" } )
       "src/TestWorkQueueBenchmark.cpp",
       "src/pluginglueOGRE_TestApp.cpp",
       "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
@@ -335,6 +339,7 @@ configuration( { "WIN32" } )
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h",
       "include/common/TestIOAccessArchive.h",
+      "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
       "include/common/TestVfsArchive.h"
     } )
@@ -380,6 +385,7 @@ configuration( { "WIN32" } )
       "src/TestWorkQueueBenchmark.cpp",
       "src/pluginglueOGRE_TestApp.cpp",
       "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
@@ -428,6 +434,7 @@ configuration( { "WIN64" } )
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h",
       "include/common/TestIOAccessArchive.h",
+      "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
       "include/common/TestVfsArchive.h"
     } )
@@ -473,13 +480,14 @@ configuration( { "WIN64" } )
       "src/TestWorkQueueBenchmark.cpp",
       "src/pluginglueOGRE_TestApp.cpp",
       "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include", "include/common" } )

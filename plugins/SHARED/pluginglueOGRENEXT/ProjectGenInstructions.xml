@@ -1,15 +1,5 @@
 <PROJECTGENERATOR>
   <INCLUDES PLATFORM="ALL">
-    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CEffectDefinition.h" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectDefinition.cpp" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CEffectLibrary.h" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CEffectLibrary.cpp" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectDefinition.h" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectDefinition.cpp" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CIEffectGroundProbe.h" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CIEffectGroundProbe.cpp" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CIEffectSocketSource.h" TYPE="FILE" />
-    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CIEffectSocketSource.cpp" TYPE="FILE" />
     <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_ogreline.h" TYPE="FILE" />
   </INCLUDES>
 </PROJECTGENERATOR>

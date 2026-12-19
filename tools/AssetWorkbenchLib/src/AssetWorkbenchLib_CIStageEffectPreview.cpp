@@ -32,10 +32,10 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H
-#include "pluginglueOGRE_CSpecialEffectDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTDEFINITION_H ? */
+#ifndef GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
+#include "gucefSFX_CSpecialEffectDefinition.h"
+#define GUCEF_SFX_CSPECIALEFFECTDEFINITION_H
+#endif /* GUCEF_SFX_CSPECIALEFFECTDEFINITION_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #include "AssetWorkbenchLib_CAssetMounter.h"
@@ -68,8 +68,8 @@ namespace ASSETWORKBENCH {
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CSpecialEffectDefinition TSpecialDefinition;
+typedef SFX::CEffectDefinition TDefinition;
+typedef SFX::CSpecialEffectDefinition TSpecialDefinition;
 
 bool
 IsEffectFile( const CORE::CString& path )

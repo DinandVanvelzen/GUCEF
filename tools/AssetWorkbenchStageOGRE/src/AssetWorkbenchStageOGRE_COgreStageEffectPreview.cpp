@@ -111,10 +111,10 @@ using namespace ASSETWORKBENCH;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::SEffectLayer TLayer;
-typedef PLUGINGLUE::OGRE::CSpecialEffectDefinition TSpecialDefinition;
-typedef PLUGINGLUE::OGRE::SSpecialEffectPart TSpecialPart;
+typedef SFX::CEffectDefinition TDefinition;
+typedef SFX::SEffectLayer TLayer;
+typedef SFX::CSpecialEffectDefinition TSpecialDefinition;
+typedef SFX::SSpecialEffectPart TSpecialPart;
 
 /** The time line length of an effect that plays until stopped, when its layers say nothing longer */
 const Float32 UntilStoppedLength = 4.0f;
@@ -286,7 +286,7 @@ COgreStageEffectPreview::IsInitialized( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::CEffectLibrary&
+SFX::CEffectLibrary&
 COgreStageEffectPreview::GetLibrary( void )
 {GUCEF_TRACE;
 
@@ -295,7 +295,7 @@ COgreStageEffectPreview::GetLibrary( void )
 
 /*-------------------------------------------------------------------------*/
 
-const PLUGINGLUE::OGRE::CEffectLibrary&
+const SFX::CEffectLibrary&
 COgreStageEffectPreview::GetLibrary( void ) const
 {GUCEF_TRACE;
 
@@ -304,7 +304,7 @@ COgreStageEffectPreview::GetLibrary( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::CSpecialEffectLibrary&
+SFX::CSpecialEffectLibrary&
 COgreStageEffectPreview::GetSpecialLibrary( void )
 {GUCEF_TRACE;
 
@@ -313,7 +313,7 @@ COgreStageEffectPreview::GetSpecialLibrary( void )
 
 /*-------------------------------------------------------------------------*/
 
-const PLUGINGLUE::OGRE::CSpecialEffectLibrary&
+const SFX::CSpecialEffectLibrary&
 COgreStageEffectPreview::GetSpecialLibrary( void ) const
 {GUCEF_TRACE;
 
@@ -327,10 +327,10 @@ COgreStageEffectPreview::GetEffectIds( CORE::CString::StringVector& ids ) const
 {GUCEF_TRACE;
 
     CORE::CString::StringSet all;
-    PLUGINGLUE::OGRE::CEffectLibrary::TStringVector visual;
+    SFX::CEffectLibrary::TStringVector visual;
     m_library.GetIds( visual );
     all.insert( visual.begin(), visual.end() );
-    PLUGINGLUE::OGRE::CSpecialEffectLibrary::TStringVector special;
+    SFX::CSpecialEffectLibrary::TStringVector special;
     m_specialLibrary.GetIds( special );
     all.insert( special.begin(), special.end() );
     if ( GUCEF_NULL != m_audio )
@@ -358,12 +358,12 @@ COgreStageEffectPreview::LoadFile( const CORE::CString& vfsPath, CORE::CString& 
     if ( read && EFFECTKIND_SPECIAL == kind )
     {
         TSpecialDefinition definition;
-        read = PLUGINGLUE::OGRE::CSpecialEffectLibrary::ReadDefinition( tree, definition ) && m_specialLibrary.Add( definition );
+        read = SFX::CSpecialEffectLibrary::ReadDefinition( tree, definition ) && m_specialLibrary.Add( definition );
         if ( read )
         {
             id = definition.id;
             // the parts are the visual and audio effects next to it (a cooked asset folder)
-            PLUGINGLUE::OGRE::CSpecialEffectLibrary::TStringVector failed;
+            SFX::CSpecialEffectLibrary::TStringVector failed;
             m_specialLibrary.LoadDirectory( ASSETCONVERTER::CVfsPaths::FolderOf( path ), false, &m_library,
                                             GUCEF_NULL != m_audio ? &m_audio->GetLibrary() : GUCEF_NULL, &failed );
             for ( size_t f=0; f<failed.size(); ++f )
@@ -386,7 +386,7 @@ COgreStageEffectPreview::LoadFile( const CORE::CString& vfsPath, CORE::CString& 
     if ( read )
     {
         TDefinition definition;
-        read = PLUGINGLUE::OGRE::CEffectLibrary::ReadDefinition( tree, definition ) && m_library.Add( definition );
+        read = SFX::CEffectLibrary::ReadDefinition( tree, definition ) && m_library.Add( definition );
         id = definition.id;
     }
     if ( !read )
@@ -439,7 +439,7 @@ COgreStageEffectPreview::GetPathOf( const CORE::CString& id ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-COgreStageEffectPreview::ApplyDefinition( const PLUGINGLUE::OGRE::CEffectDefinition& definition )
+COgreStageEffectPreview::ApplyDefinition( const SFX::CEffectDefinition& definition )
 {GUCEF_TRACE;
 
     if ( !m_library.Add( definition ) )
@@ -452,11 +452,11 @@ COgreStageEffectPreview::ApplyDefinition( const PLUGINGLUE::OGRE::CEffectDefinit
 /*-------------------------------------------------------------------------*/
 
 bool
-COgreStageEffectPreview::SaveDefinition( const PLUGINGLUE::OGRE::CEffectDefinition& definition, const CORE::CString& vfsPath )
+COgreStageEffectPreview::SaveDefinition( const SFX::CEffectDefinition& definition, const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
     const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
-    if ( !PLUGINGLUE::OGRE::CEffectLibrary::SaveFile( definition, path ) )
+    if ( !SFX::CEffectLibrary::SaveFile( definition, path ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreStageEffectPreview: The effect " << definition.id << " cannot be saved to " << path );
         return false;
@@ -473,7 +473,7 @@ COgreStageEffectPreview::SetEffect( const CORE::CString& id, EEffectKind kind )
 
     if ( EFFECTKIND_ANY == kind || EFFECTKIND_SPECIAL == kind )
     {
-        const PLUGINGLUE::OGRE::TSpecialEffectDefinitionPtr special = m_specialLibrary.Find( id );
+        const SFX::TSpecialEffectDefinitionPtr special = m_specialLibrary.Find( id );
         if ( !special.IsNULL() )
         {
             StopPlayed();
@@ -486,7 +486,7 @@ COgreStageEffectPreview::SetEffect( const CORE::CString& id, EEffectKind kind )
     }
     if ( EFFECTKIND_ANY == kind || EFFECTKIND_VISUAL == kind )
     {
-        const PLUGINGLUE::OGRE::TEffectDefinitionPtr definition = m_library.Find( id );
+        const SFX::TEffectDefinitionPtr definition = m_library.Find( id );
         if ( !definition.IsNULL() )
             return SetEffect( definition );
     }
@@ -514,8 +514,8 @@ COgreStageEffectPreview::Forget( void )
 
     // an audio effect leaves the audio preview as it found it
     SetMuted( false );
-    m_effect = PLUGINGLUE::OGRE::TEffectDefinitionPtr();
-    m_special = PLUGINGLUE::OGRE::TSpecialEffectDefinitionPtr();
+    m_effect = SFX::TEffectDefinitionPtr();
+    m_special = SFX::TSpecialEffectDefinitionPtr();
     m_audioEffect = AUDIO::TAudioFxDefinitionPtr();
     m_kind = EFFECTKIND_ANY;
 }
@@ -523,7 +523,7 @@ COgreStageEffectPreview::Forget( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-COgreStageEffectPreview::SetEffect( const PLUGINGLUE::OGRE::TEffectDefinitionPtr& definition )
+COgreStageEffectPreview::SetEffect( const SFX::TEffectDefinitionPtr& definition )
 {GUCEF_TRACE;
 
     if ( definition.IsNULL() )
@@ -569,7 +569,7 @@ COgreStageEffectPreview::GetEffectKind( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-const PLUGINGLUE::OGRE::TSpecialEffectDefinitionPtr&
+const SFX::TSpecialEffectDefinitionPtr&
 COgreStageEffectPreview::GetSpecialEffect( void ) const
 {GUCEF_TRACE;
 
@@ -587,7 +587,7 @@ COgreStageEffectPreview::GetAudioEffect( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-const PLUGINGLUE::OGRE::TEffectDefinitionPtr&
+const SFX::TEffectDefinitionPtr&
 COgreStageEffectPreview::GetEffect( void ) const
 {GUCEF_TRACE;
 
@@ -612,7 +612,7 @@ COgreStageEffectPreview::GetEffectId( void ) const
 /*-------------------------------------------------------------------------*/
 
 Float32
-COgreStageEffectPreview::GetVisualLength( const PLUGINGLUE::OGRE::CEffectDefinition& definition, bool withParticleLife ) const
+COgreStageEffectPreview::GetVisualLength( const SFX::CEffectDefinition& definition, bool withParticleLife ) const
 {GUCEF_TRACE;
 
     Float32 length = definition.GetLength();
@@ -625,7 +625,7 @@ COgreStageEffectPreview::GetVisualLength( const PLUGINGLUE::OGRE::CEffectDefinit
         for ( size_t l=0; l<definition.layers.size(); ++l )
         {
             const TLayer& layer = definition.layers[ l ];
-            if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE != layer.kind || layer.particleTemplate.IsNULLOrEmpty() )
+            if ( SFX::EFFECTLAYERKIND_PARTICLE != layer.kind || layer.particleTemplate.IsNULLOrEmpty() )
                 continue;
             const Ogre::ParticleSystem* templ = Ogre::ParticleSystemManager::getSingleton().getTemplate( layer.particleTemplate.STL_String() );
             if ( GUCEF_NULL == templ )
@@ -660,7 +660,7 @@ COgreStageEffectPreview::GetAudioLength( const AUDIO::CAudioFxDefinition& defini
 /*-------------------------------------------------------------------------*/
 
 Float32
-COgreStageEffectPreview::GetSpecialLength( const PLUGINGLUE::OGRE::CSpecialEffectDefinition& definition ) const
+COgreStageEffectPreview::GetSpecialLength( const SFX::CSpecialEffectDefinition& definition ) const
 {GUCEF_TRACE;
 
     if ( definition.duration > 0.0f )
@@ -671,9 +671,9 @@ COgreStageEffectPreview::GetSpecialLength( const PLUGINGLUE::OGRE::CSpecialEffec
     {
         const TSpecialPart& part = definition.parts[ p ];
         Float32 partLength = UntilStoppedLength;
-        if ( PLUGINGLUE::OGRE::SPECIALEFFECTPART_VFX == part.kind )
+        if ( SFX::SPECIALEFFECTPART_VFX == part.kind )
         {
-            const PLUGINGLUE::OGRE::TEffectDefinitionPtr visual = m_library.Find( part.effect );
+            const SFX::TEffectDefinitionPtr visual = m_library.Find( part.effect );
             if ( !visual.IsNULL() )
                 partLength = GetVisualLength( *visual, true );
         }
@@ -864,7 +864,7 @@ COgreStageEffectPreview::PlayAt( Float32 startAge )
         GUCEF::vector< UInt32 > parts;
         if ( 0 != m_specialHandle && m_hasBeamTarget && m_specialPlayer.GetPartHandles( m_specialHandle, parts ) )
             for ( size_t p=0; p<parts.size() && p<m_special->parts.size(); ++p )
-                if ( 0 != parts[ p ] && PLUGINGLUE::OGRE::SPECIALEFFECTPART_VFX == m_special->parts[ p ].kind )
+                if ( 0 != parts[ p ] && SFX::SPECIALEFFECTPART_VFX == m_special->parts[ p ].kind )
                     m_player.SetBeamEnd( parts[ p ], m_beamTarget );
         m_specialPlayer.Update( 0.0f );
     }
@@ -876,7 +876,7 @@ COgreStageEffectPreview::PlayAt( Float32 startAge )
         {
             // at the ground point of the character, else at the host position
             Ogre::Vector3 position = m_hostPosition;
-            const bool onTarget = 0 != target && m_player.GetAttachPoint( target, PLUGINGLUE::OGRE::EFFECTATTACH_GROUND, CORE::CString::Empty, Ogre::Vector3::ZERO, position );
+            const bool onTarget = 0 != target && m_player.GetAttachPoint( target, SFX::EFFECTATTACH_GROUND, CORE::CString::Empty, Ogre::Vector3::ZERO, position );
             AUDIO::CAudioFxPlayer::SPlayParams audioParams;
             audioParams.startAge = params.startAge;
             audioParams.seed = SeedOf( m_audioEffect->id );
@@ -993,7 +993,7 @@ COgreStageEffectPreview::GetParameters( AUDIO::CAudioFxDefinition::TParameterVec
     {
         for ( size_t p=0; p<m_special->parts.size(); ++p )
         {
-            if ( PLUGINGLUE::OGRE::SPECIALEFFECTPART_AFX != m_special->parts[ p ].kind )
+            if ( SFX::SPECIALEFFECTPART_AFX != m_special->parts[ p ].kind )
                 continue;
             const AUDIO::TAudioFxDefinitionPtr effect = m_audio->GetLibrary().Find( m_special->parts[ p ].effect );
             if ( !effect.IsNULL() )

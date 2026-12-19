@@ -56,6 +56,7 @@
 #include "TestRootWithoutFiles.h"
 #include "TestPluginLoading.h"
 #include "common/TestVfsArchive.h"
+#include "common/TestSfxConversion.h"
 #include "common/TestIOAccessArchive.h"
 #include "TestImageCodec.h"
 #include "TestDdsOgreCodec.h"
@@ -132,6 +133,7 @@ GUCEF_OSMAIN_BEGIN
         PerformBakedLightingFormatTests();
         PerformSceneLookTests();
         PerformLodHysteresisTests();
+        PerformSfxConversionTests();
 
         // these make their own Ogre systems, and need that there are none
         PerformStreamAdapterTests();

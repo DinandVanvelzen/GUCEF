@@ -30,10 +30,15 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
+
+#ifndef GUCEF_SFX_CSPECIALEFFECTLIBRARY_H
+#include "gucefSFX_CSpecialEffectLibrary.h"
+#define GUCEF_SFX_CSPECIALEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CSPECIALEFFECTLIBRARY_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTPLAYER_H
 #include "pluginglueOGRE_CEffectPlayer.h"
@@ -135,8 +140,8 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
      *  Library
      */
 
-    virtual PLUGINGLUE::OGRE::CEffectLibrary& GetLibrary( void ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual const PLUGINGLUE::OGRE::CEffectLibrary& GetLibrary( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual SFX::CEffectLibrary& GetLibrary( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual const SFX::CEffectLibrary& GetLibrary( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  Reads an effect file of the VFS into the library of its kind (.gupvfx, .gupsfx, .gupafx); 'id' receives the effect
@@ -158,10 +163,10 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
      *  Puts a definition in the library (replacing the one of its id) without saving it, and plays it again at the current
      *  time when it is the selected effect: for live edits of an editor. False for an invalid definition (logged)
      */
-    virtual bool ApplyDefinition( const PLUGINGLUE::OGRE::CEffectDefinition& definition ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool ApplyDefinition( const SFX::CEffectDefinition& definition ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** Writes a definition as a .gupvfx file of the VFS, and puts it in the library; the path is kept for GetPathOf() */
-    virtual bool SaveDefinition( const PLUGINGLUE::OGRE::CEffectDefinition& definition, const CORE::CString& vfsPath ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SaveDefinition( const SFX::CEffectDefinition& definition, const CORE::CString& vfsPath ) GUCEF_VIRTUAL_OVERRIDE;
 
     /*
      *  Selected effect
@@ -171,7 +176,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
     virtual bool SetEffect( const CORE::CString& id, EEffectKind kind = EFFECTKIND_ANY ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** Selects a definition that need not be in the library (an editor's unsaved one) */
-    virtual bool SetEffect( const PLUGINGLUE::OGRE::TEffectDefinitionPtr& definition ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SetEffect( const SFX::TEffectDefinitionPtr& definition ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void ClearEffect( void ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -182,10 +187,10 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
     virtual EEffectKind GetEffectKind( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The selected visual definition; NULL when none is selected or the selected effect is of another kind */
-    virtual const PLUGINGLUE::OGRE::TEffectDefinitionPtr& GetEffect( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual const SFX::TEffectDefinitionPtr& GetEffect( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The selected special effect; NULL for the other kinds */
-    virtual const PLUGINGLUE::OGRE::TSpecialEffectDefinitionPtr& GetSpecialEffect( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual const SFX::TSpecialEffectDefinitionPtr& GetSpecialEffect( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The selected audio effect; NULL for the other kinds */
     virtual const AUDIO::TAudioFxDefinitionPtr& GetAudioEffect( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -310,8 +315,8 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
      */
 
     /** The special effects (.gupsfx) */
-    PLUGINGLUE::OGRE::CSpecialEffectLibrary& GetSpecialLibrary( void );
-    const PLUGINGLUE::OGRE::CSpecialEffectLibrary& GetSpecialLibrary( void ) const;
+    SFX::CSpecialEffectLibrary& GetSpecialLibrary( void );
+    const SFX::CSpecialEffectLibrary& GetSpecialLibrary( void ) const;
 
     PLUGINGLUE::OGRE::CEffectPlayer& GetPlayer( void );
     const PLUGINGLUE::OGRE::CEffectPlayer& GetPlayer( void ) const;
@@ -331,23 +336,23 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
     void InitializeSpecialPlayer( void );
     void SetMuted( bool muted );
     void Forget( void );
-    Float32 GetVisualLength( const PLUGINGLUE::OGRE::CEffectDefinition& definition, bool withParticleLife ) const;
-    Float32 GetSpecialLength( const PLUGINGLUE::OGRE::CSpecialEffectDefinition& definition ) const;
+    Float32 GetVisualLength( const SFX::CEffectDefinition& definition, bool withParticleLife ) const;
+    Float32 GetSpecialLength( const SFX::CSpecialEffectDefinition& definition ) const;
     Float32 GetAudioLength( const AUDIO::CAudioFxDefinition& definition ) const;
     bool HasPlayed( void ) const;
 
     typedef GUCEF::map< CORE::CString, CORE::CString > TPathMap;
 
-    PLUGINGLUE::OGRE::CEffectLibrary m_library;
+    SFX::CEffectLibrary m_library;
     PLUGINGLUE::OGRE::CEffectPlayer m_player;
     ASSETWORKBENCH::CModelAnimator* m_animator;
     TPathMap m_paths;
-    PLUGINGLUE::OGRE::CSpecialEffectLibrary m_specialLibrary;
+    SFX::CSpecialEffectLibrary m_specialLibrary;
     PLUGINGLUE::OGRE::CSpecialEffectPlayer m_specialPlayer;
     ASSETWORKBENCH::CAudioPreview* m_audio;
     EEffectKind m_kind;
-    PLUGINGLUE::OGRE::TEffectDefinitionPtr m_effect;
-    PLUGINGLUE::OGRE::TSpecialEffectDefinitionPtr m_special;
+    SFX::TEffectDefinitionPtr m_effect;
+    SFX::TSpecialEffectDefinitionPtr m_special;
     AUDIO::TAudioFxDefinitionPtr m_audioEffect;
     PLUGINGLUE::OGRE::TEffectHandle m_handle;
     PLUGINGLUE::OGRE::CSpecialEffectPlayer::THandle m_specialHandle;

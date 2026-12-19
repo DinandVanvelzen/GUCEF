@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules pluginglueOGRE depends on
-set( MODULE_DEPENDENCIES Ogre Ogre.CommonInclude OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefHeaders gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRECOMMON )
+set( MODULE_DEPENDENCIES Ogre Ogre.CommonInclude OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefHeaders gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRECOMMON )
 if ( ANDROID32 )
   list( APPEND MODULE_DEPENDENCIES OgrePaging OgreTerrain )
 endif( ANDROID32 )

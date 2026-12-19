@@ -70,7 +70,7 @@ class CEffectBeamLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectBeamLayer( const SEffectLayer& layer )
+    explicit CEffectBeamLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_object()
         , m_chain( GUCEF_NULL )
@@ -214,7 +214,7 @@ class CEffectBeamLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateBeamLayer( const SEffectLayer& layer )
+CreateBeamLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectBeamLayer( layer );

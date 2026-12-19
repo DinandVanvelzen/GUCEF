@@ -81,8 +81,8 @@ const CORE::CEvent CEffectLayerForm::EffectListChangedEvent = "GUCEF::ASSETWORKB
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CEffectDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::SEffectLayer TLayer;
+typedef SFX::CEffectDefinition TDefinition;
+typedef SFX::SEffectLayer TLayer;
 typedef GUI::CPropertyRowDescriptor TDescriptor;
 typedef GUI::CPropertyInspectorForm::TDescriptorMap TDescriptorMap;
 
@@ -216,7 +216,7 @@ FirstParticleTemplate( CIWorkbenchStageBackend* backend )
 }
 
 CORE::CString
-LayerKindName( PLUGINGLUE::OGRE::TEffectLayerKind kind )
+LayerKindName( SFX::TEffectLayerKind kind )
 {
     return TDefinition::LayerKindToString( kind );
 }
@@ -270,14 +270,14 @@ WriteLayerFields( const TLayer& layer, CORE::CDataNode& root, TDescriptorMap& de
 {
     const CORE::CString none;
     CORE::CString::StringVector kinds;
-    for ( UInt32 k=0; k<(UInt32) PLUGINGLUE::OGRE::EFFECTLAYERKIND_COUNT; ++k )
-        kinds.push_back( LayerKindName( (PLUGINGLUE::OGRE::TEffectLayerKind) k ) );
+    for ( UInt32 k=0; k<(UInt32) SFX::EFFECTLAYERKIND_COUNT; ++k )
+        kinds.push_back( LayerKindName( (SFX::TEffectLayerKind) k ) );
     CORE::CString::StringVector attaches;
-    for ( UInt32 a=0; a<(UInt32) PLUGINGLUE::OGRE::EFFECTATTACH_COUNT; ++a )
-        attaches.push_back( TDefinition::AttachToString( (PLUGINGLUE::OGRE::TEffectAttach) a ) );
+    for ( UInt32 a=0; a<(UInt32) SFX::EFFECTATTACH_COUNT; ++a )
+        attaches.push_back( TDefinition::AttachToString( (SFX::TEffectAttach) a ) );
     CORE::CString::StringVector orients;
-    for ( UInt32 o=0; o<(UInt32) PLUGINGLUE::OGRE::EFFECTORIENT_COUNT; ++o )
-        orients.push_back( TDefinition::OrientToString( (PLUGINGLUE::OGRE::TEffectOrient) o ) );
+    for ( UInt32 o=0; o<(UInt32) SFX::EFFECTORIENT_COUNT; ++o )
+        orients.push_back( TDefinition::OrientToString( (SFX::TEffectOrient) o ) );
 
     Field( root, descriptors, none, "name", layer.name, TDescriptor::Text(), "Unique within the effect" );
     Field( root, descriptors, none, "kind", LayerKindName( layer.kind ), TDescriptor::Choice( kinds ), "What the layer draws; the fields below the common ones are those of the kind" );
@@ -302,42 +302,42 @@ WriteLayerFields( const TLayer& layer, CORE::CDataNode& root, TDescriptorMap& de
         return;
     switch ( layer.kind )
     {
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE:
+        case SFX::EFFECTLAYERKIND_PARTICLE:
             Field( *group, descriptors, prefix, "particleTemplate", layer.particleTemplate, TDescriptor::Text(), "The particle template of the Ogre particle scripts" );
             Field( *group, descriptors, prefix, "particlePrewarm", FloatText( layer.particlePrewarm ), NumberField().WithUnit( "s" ), "Seconds the system starts as if it had been emitting; 0: none" );
             break;
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_BEAM:
+        case SFX::EFFECTLAYERKIND_BEAM:
             Field( *group, descriptors, prefix, "beamSegments", CORE::UInt32ToString( layer.beamSegments ), WholeField(), "Segments per hop" );
             Field( *group, descriptors, prefix, "beamJitter", FloatText( layer.beamJitter ), NumberField(), "Sideways amplitude in world units" );
             Field( *group, descriptors, prefix, "beamJitterRate", FloatText( layer.beamJitterRate ), NumberField(), "Noise cells per second" );
             Field( *group, descriptors, prefix, "beamMaxHops", CORE::UInt32ToString( layer.beamMaxHops ), WholeField(), "Chain lightning: the targets it jumps to in order, at most this many" );
             break;
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_TRAIL:
+        case SFX::EFFECTLAYERKIND_TRAIL:
             Field( *group, descriptors, prefix, "trailLength", FloatText( layer.trailLength ), NumberField(), "World units" );
             Field( *group, descriptors, prefix, "trailElements", CORE::UInt32ToString( layer.trailElements ), WholeField(), "At least 2" );
             break;
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL:
+        case SFX::EFFECTLAYERKIND_GROUNDDECAL:
             Field( *group, descriptors, prefix, "decalUsePlayRadius", BoolText( layer.decalUsePlayRadius ), TDescriptor::Boolean(), "The radius comes from the play parameters" );
             Field( *group, descriptors, prefix, "fillMaterial", layer.fillMaterial, TDescriptor::Text(), "Telegraph fill: a second, inner quad of this material; empty: none" );
             Field( *group, descriptors, prefix, "fillCurve", CEffectLayerForm::FormatCurve( layer.fillCurve ), TDescriptor::Text(), "The radius of the fill quad over the layer time, 0 to 1: t:v, t:v" );
             break;
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_ICON:
+        case SFX::EFFECTLAYERKIND_ICON:
             Field( *group, descriptors, prefix, "iconCell", CORE::UInt32ToString( layer.iconCell ), WholeField(), "The cell in the atlas of the material, row by row" );
             Field( *group, descriptors, prefix, "iconColumns", CORE::UInt32ToString( layer.iconColumns ), WholeField(), "Columns of the atlas, at least 1" );
             Field( *group, descriptors, prefix, "iconRows", CORE::UInt32ToString( layer.iconRows ), WholeField(), "Rows of the atlas, at least 1" );
             Field( *group, descriptors, prefix, "iconShowStacks", BoolText( layer.iconShowStacks ), TDescriptor::Boolean(), "Shows the stack count of the play parameters next to the icon" );
             Field( *group, descriptors, prefix, "iconDigitCell", CORE::UInt32ToString( layer.iconDigitCell ), WholeField(), "The atlas cell of the digit 0; 1 to 9 follow it" );
             break;
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_TINT:
+        case SFX::EFFECTLAYERKIND_TINT:
             Field( *group, descriptors, prefix, "tintStrength", FloatText( layer.tintStrength ), TDescriptor::NumberInRange( 0.0, 1.0, -1 ), "How far the colour of the target moves to the tint colour" );
             Field( *group, descriptors, prefix, "tintFlashRate", FloatText( layer.tintFlashRate ), NumberField(), "Pulses per second; 0: steady" );
             Field( *group, descriptors, prefix, "tintPriority", CORE::Int32ToString( layer.tintPriority ), WholeField(), "Of the tints that play on a target the highest wins" );
             Field( *group, descriptors, prefix, "tintDissolveCurve", CEffectLayerForm::FormatCurve( layer.tintDissolveCurve ), TDescriptor::Text(), "Dissolve over the layer time, 0 to 1: t:v, t:v; empty: none" );
             break;
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_MESHSHELL:
+        case SFX::EFFECTLAYERKIND_MESHSHELL:
             Field( *group, descriptors, prefix, "mesh", layer.mesh, TDescriptor::Text(), "The mesh around the target" );
             break;
-        case PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT:
+        case SFX::EFFECTLAYERKIND_LIGHT:
             Field( *group, descriptors, prefix, "lightRange", FloatText( layer.lightRange ), NumberField(), "World units" );
             Field( *group, descriptors, prefix, "lightFlicker", FloatText( layer.lightFlicker ), TDescriptor::NumberInRange( 0.0, 1.0, -1 ), "0 to 1 of the intensity" );
             Field( *group, descriptors, prefix, "lightFlickerRate", FloatText( layer.lightFlickerRate ), NumberField(), "Noise cells per second" );
@@ -425,7 +425,7 @@ ApplyLayerValue( CIWorkbenchStageBackend* backend, TLayer& layer, const CORE::CS
         }
         if ( "kind" == member )
         {
-            PLUGINGLUE::OGRE::TEffectLayerKind kind = layer.kind;
+            SFX::TEffectLayerKind kind = layer.kind;
             if ( !TDefinition::StringToLayerKind( value, kind ) )
             {
                 problem = "\"" + value + "\" is not a kind of layer";
@@ -433,15 +433,15 @@ ApplyLayerValue( CIWorkbenchStageBackend* backend, TLayer& layer, const CORE::CS
             }
             layer.kind = kind;
             // the members a kind needs
-            if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == kind && layer.particleTemplate.IsNULLOrEmpty() )
+            if ( SFX::EFFECTLAYERKIND_PARTICLE == kind && layer.particleTemplate.IsNULLOrEmpty() )
                 layer.particleTemplate = FirstParticleTemplate( backend );
-            if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_MESHSHELL == kind && layer.mesh.IsNULLOrEmpty() )
+            if ( SFX::EFFECTLAYERKIND_MESHSHELL == kind && layer.mesh.IsNULLOrEmpty() )
                 layer.mesh = DefaultMesh;
             return true;
         }
         if ( "attach" == member )
         {
-            PLUGINGLUE::OGRE::TEffectAttach attach = layer.attach;
+            SFX::TEffectAttach attach = layer.attach;
             if ( !TDefinition::StringToAttach( value, attach ) )
             {
                 problem = "\"" + value + "\" is not an attach";
@@ -453,7 +453,7 @@ ApplyLayerValue( CIWorkbenchStageBackend* backend, TLayer& layer, const CORE::CS
         if ( "socket" == member ) { layer.socket = value; return true; }
         if ( "orient" == member )
         {
-            PLUGINGLUE::OGRE::TEffectOrient orient = layer.orient;
+            SFX::TEffectOrient orient = layer.orient;
             if ( !TDefinition::StringToOrient( value, orient ) )
             {
                 problem = "\"" + value + "\" is not an orient";
@@ -581,7 +581,7 @@ CEffectLayerForm::GetClassTypeName( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CEffectLayerForm::FormatCurve( const PLUGINGLUE::OGRE::TEffectCurve& curve )
+CEffectLayerForm::FormatCurve( const SFX::TEffectCurve& curve )
 {GUCEF_TRACE;
 
     CORE::CString text;
@@ -593,10 +593,10 @@ CEffectLayerForm::FormatCurve( const PLUGINGLUE::OGRE::TEffectCurve& curve )
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLayerForm::ParseCurve( const CORE::CString& text, PLUGINGLUE::OGRE::TEffectCurve& curve, CORE::CString& problem )
+CEffectLayerForm::ParseCurve( const CORE::CString& text, SFX::TEffectCurve& curve, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    PLUGINGLUE::OGRE::TEffectCurve parsed;
+    SFX::TEffectCurve parsed;
     const CORE::CString::StringVector points = text.ParseElements( ',', false );
     for ( size_t i=0; i<points.size(); ++i )
     {
@@ -708,8 +708,8 @@ CEffectLayerForm::OnPostLayoutLoad( void )
     if ( GUCEF_NULL != kind )
     {
         CORE::CString items;
-        for ( UInt32 k=0; k<(UInt32) PLUGINGLUE::OGRE::EFFECTLAYERKIND_COUNT; ++k )
-            items += ( 0 == k ? CORE::CString::Empty : CORE::CString( "\n" ) ) + LayerKindName( (PLUGINGLUE::OGRE::TEffectLayerKind) k );
+        for ( UInt32 k=0; k<(UInt32) SFX::EFFECTLAYERKIND_COUNT; ++k )
+            items += ( 0 == k ? CORE::CString::Empty : CORE::CString( "\n" ) ) + LayerKindName( (SFX::TEffectLayerKind) k );
         kind->SetProperty( GUI::EWidgetProperty_Items, items );
         kind->SetIntProperty( GUI::EWidgetProperty_SelectedIndex, 0 );
     }
@@ -753,7 +753,7 @@ bool
 CEffectLayerForm::Sync( void )
 {GUCEF_TRACE;
 
-    const PLUGINGLUE::OGRE::TEffectDefinitionPtr& current = m_preview.GetEffect();
+    const SFX::TEffectDefinitionPtr& current = m_preview.GetEffect();
     if ( current.GetPointerAlways() == m_basis.GetPointerAlways() && m_hasEffect == !current.IsNULL() )
         return false;
     TakeSelectedEffect();
@@ -789,7 +789,7 @@ CEffectLayerForm::HasEffect( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-const PLUGINGLUE::OGRE::CEffectDefinition&
+const SFX::CEffectDefinition&
 CEffectLayerForm::GetDefinition( void ) const
 {GUCEF_TRACE;
 
@@ -984,7 +984,7 @@ CEffectLayerForm::ShowProperties( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLayerForm::Commit( const PLUGINGLUE::OGRE::CEffectDefinition& edited, CORE::CString& problem )
+CEffectLayerForm::Commit( const SFX::CEffectDefinition& edited, CORE::CString& problem )
 {GUCEF_TRACE;
 
     if ( !edited.Validate( problem ) )
@@ -1061,7 +1061,7 @@ CEffectLayerForm::ApplyProperty( const CORE::CString& path, const CORE::CString&
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLayerForm::AddLayer( PLUGINGLUE::OGRE::TEffectLayerKind kind, CORE::CString& problem )
+CEffectLayerForm::AddLayer( SFX::TEffectLayerKind kind, CORE::CString& problem )
 {GUCEF_TRACE;
 
     if ( !m_hasEffect )
@@ -1073,12 +1073,12 @@ CEffectLayerForm::AddLayer( PLUGINGLUE::OGRE::TEffectLayerKind kind, CORE::CStri
     TLayer layer;
     layer.kind = kind;
     layer.name = UniqueLayerName( edited, LayerKindName( kind ) );
-    if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == kind )
+    if ( SFX::EFFECTLAYERKIND_PARTICLE == kind )
         layer.particleTemplate = FirstParticleTemplate( m_shell.GetBackend() );
-    if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_MESHSHELL == kind )
+    if ( SFX::EFFECTLAYERKIND_MESHSHELL == kind )
         layer.mesh = DefaultMesh;
-    if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL == kind )
-        layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_GROUND;
+    if ( SFX::EFFECTLAYERKIND_GROUNDDECAL == kind )
+        layer.attach = SFX::EFFECTATTACH_GROUND;
     const size_t at = m_selected >= 0 ? (size_t) m_selected + 1 : edited.layers.size();
     edited.layers.insert( edited.layers.begin() + at, layer );
     if ( !Commit( edited, problem ) )
@@ -1184,7 +1184,7 @@ CEffectLayerForm::NewEffect( CORE::CString& problem )
         definition.id = CORE::CString( NewEffectId ) + CORE::UInt32ToString( n );
     definition.duration = 2.0f;
     TLayer layer;
-    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
+    layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
     layer.name = "particles";
     layer.particleTemplate = FirstParticleTemplate( m_shell.GetBackend() );
     definition.layers.push_back( layer );
@@ -1243,7 +1243,7 @@ CEffectLayerForm::Save( const CORE::CString& vfsPath, CORE::CString& problem )
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLayerForm::SelectKind( PLUGINGLUE::OGRE::TEffectLayerKind kind )
+CEffectLayerForm::SelectKind( SFX::TEffectLayerKind kind )
 {GUCEF_TRACE;
 
     GUI::CWidget* combo = GetWidget( "Kind" );
@@ -1262,7 +1262,7 @@ CEffectLayerForm::Press( const CORE::CString& button )
     {
         GUI::CWidget* combo = GetWidget( "Kind" );
         const Int32 index = GUCEF_NULL != combo ? combo->GetIntProperty( GUI::EWidgetProperty_SelectedIndex ) : 0;
-        done = AddLayer( (PLUGINGLUE::OGRE::TEffectLayerKind) ( index < 0 ? 0 : index ), problem );
+        done = AddLayer( (SFX::TEffectLayerKind) ( index < 0 ? 0 : index ), problem );
     }
     else
     if ( "Remove" == button )

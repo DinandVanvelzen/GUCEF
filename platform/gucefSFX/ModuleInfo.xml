@@ -1,0 +1,34 @@
+<ModuleInfoEntry>
+    <Module Name="gucefSFX" Type="SharedLibrary" Platform="All" Tags="platform">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use</DescriptionHeadline>
+            <DescriptionDetails>The data model of special effects as the umbrella over visual effects (.gupvfx: layers of particles, beams, trails, decals, icons, tints, shells and lights), audio effects (.gupafx, gucefAUDIO) and combined special effects (.gupsfx): definitions with validation and serialization to DataNode and JSON, a library that reads and writes them through the VFS, and the interfaces by which a player asks the host for socket transforms and ground heights. No rendering and no playing: players live in the renderer and audio modules.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefAUDIO" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" Scope="public" />
+            <Dependency Name="gucefCORE" Scope="public" />
+            <Dependency Name="gucefMATH" Scope="public" />
+            <Dependency Name="gucefVFS" Scope="public" />
+            <Dependency Name="gucefAUDIO" Scope="public" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_SFX_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

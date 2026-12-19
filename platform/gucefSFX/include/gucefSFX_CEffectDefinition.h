@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX: GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
+#ifndef GUCEF_SFX_CEFFECTDEFINITION_H
+#define GUCEF_SFX_CEFFECTDEFINITION_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -60,10 +60,10 @@
 #define GUCEF_MATH_CTPIECEWISELINEARCURVE_H
 #endif /* GUCEF_MATH_CTPIECEWISELINEARCURVE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#include "pluginglueOGRE_ogreline.h"
-#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
+#ifndef GUCEF_SFX_MACROS_H
+#include "gucefSFX_macros.h"
+#define GUCEF_SFX_MACROS_H
+#endif /* GUCEF_SFX_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -72,8 +72,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+namespace SFX {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -84,13 +83,13 @@ namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 /** What a layer of an effect draws */
 enum EEffectLayerKind
 {
-    EFFECTLAYERKIND_PARTICLE = 0    ,   /**< an Ogre particle system from a template (ParticleFX scripts) */
+    EFFECTLAYERKIND_PARTICLE = 0    ,   /**< a particle system from a named template */
     EFFECTLAYERKIND_BEAM            ,   /**< a jittering BillboardChain from the attach point to one or more targets */
     EFFECTLAYERKIND_TRAIL           ,   /**< a RibbonTrail following the attach point */
-    EFFECTLAYERKIND_GROUNDDECAL     ,   /**< a flat quad on the ground: AOE rings, fields, telegraphs, auras */
+    EFFECTLAYERKIND_GROUNDDECAL     ,   /**< a flat quad on the ground: rings, fields, area markers */
     EFFECTLAYERKIND_ICON            ,   /**< a camera facing billboard from an atlas, with an optional stack count */
-    EFFECTLAYERKIND_TINT            ,   /**< colours the target's own entity: status tint, rim, hit flash, dissolve */
-    EFFECTLAYERKIND_MESHSHELL       ,   /**< a mesh around the target: ice block, shield bubble, cage */
+    EFFECTLAYERKIND_TINT            ,   /**< colours the target's own entity: tint, rim, flash, dissolve */
+    EFFECTLAYERKIND_MESHSHELL       ,   /**< a mesh around the target: a block, a bubble, a cage */
     EFFECTLAYERKIND_LIGHT           ,   /**< a point light with optional flicker */
 
     EFFECTLAYERKIND_COUNT
@@ -116,7 +115,7 @@ enum EEffectOrient
 {
     EFFECTORIENT_ATTACH = 0     ,   /**< the attach point's: the socket (bone and socket rotation), the yaw of the target
                                          for ground layers, the orientation at the start for world layers */
-    EFFECTORIENT_WORLD          ,   /**< the world axes: up stays up however the socket turns (lightning to the sky) */
+    EFFECTORIENT_WORLD          ,   /**< the world axes: up stays up however the socket turns (a bolt that points to the sky) */
     EFFECTORIENT_FACING         ,   /**< the heading (yaw) of the target: its front, whatever the pose of the socket */
     EFFECTORIENT_AIM            ,   /**< -Z toward the aim point of the play, else the first beam target, with +Y as
                                          close to world up as it gets; the attach point's when there is neither */
@@ -137,8 +136,10 @@ typedef MATH::CTPiecewiseLinearCurve< Float32, 8 > TEffectCurve;
 /**
  *  One layer of an effect. The common members apply to every kind; the kind members only to their kind and are kept
  *  (and serialized) only when they differ from their defaults.
+ *  A struct, not a class: a plain record of data with public members and no invariants, which editors change field by
+ *  field and the definition serializes as a whole.
  */
-struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectLayer
+struct GUCEF_SFX_PUBLIC_CPP SEffectLayer
 {
     CORE::CString name;                         /**< unique within the effect, for editors and logs */
     TEffectLayerKind kind;
@@ -169,15 +170,15 @@ struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectLayer
     UInt32 beamSegments;                        /**< per hop */
     Float32 beamJitter;                         /**< sideways amplitude, in world units */
     Float32 beamJitterRate;                     /**< noise speed, in noise cells per second */
-    UInt32 beamMaxHops;                         /**< chain lightning: the targets it jumps to in order, at most this many */
+    UInt32 beamMaxHops;                         /**< chained beams: the targets it jumps to in order, at most this many */
 
     // EFFECTLAYERKIND_TRAIL
     Float32 trailLength;                        /**< world units */
     UInt32 trailElements;
 
     // EFFECTLAYERKIND_GROUNDDECAL
-    bool decalUsePlayRadius;                    /**< the radius comes from the play parameters (the gameplay radius) */
-    CORE::CString fillMaterial;                 /**< telegraph fill: a second, inner quad of this material whose radius is
+    bool decalUsePlayRadius;                    /**< the radius comes from the play parameters (the radius of the application) */
+    CORE::CString fillMaterial;                 /**< area marker fill: a second, inner quad of this material whose radius is
                                                      fillCurve times the decal radius; empty: no fill quad */
     TEffectCurve fillCurve;                     /**< fill over layer time, 0..1 */
 
@@ -194,7 +195,7 @@ struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectLayer
     Float32 tintStrength;                       /**< 0..1, how far the target's colour moves to the tint colour */
     Float32 tintFlashRate;                      /**< pulses per second, on a phase shared by the whole player; 0: steady */
     Int32 tintPriority;
-    TEffectCurve tintDissolveCurve;             /**< 0..1 dissolve over layer time (death); empty: none */
+    TEffectCurve tintDissolveCurve;             /**< 0..1 dissolve over layer time (a fade out of the target); empty: none */
 
     // EFFECTLAYERKIND_MESHSHELL
     CORE::CString mesh;
@@ -217,7 +218,7 @@ struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectLayer
  *  An effect: a list of layers with a lifetime and the information the player's budget and LOD use. Authored as
  *  data, in the stand-alone DataNode form ".gupvfx" (JSON), and played by CEffectPlayer.
  */
-class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectDefinition : public CORE::CIDataNodeSerializable
+class GUCEF_SFX_PUBLIC_CPP CEffectDefinition : public CORE::CIDataNodeSerializable
 {
     public:
 
@@ -233,8 +234,8 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectDefinition : public CORE::CIDa
     bool looping;                               /**< restarts after duration */
     Float32 fadeOutTime;                        /**< seconds a non-immediate stop takes: emitters off, alpha to 0 */
     Int32 priority;                             /**< higher wins when the budget is exceeded */
-    bool neverEvict;                            /**< the budget never stops it (gameplay telegraphs); it still counts */
-    CORE::CString category;                     /**< budget category, such as "status", "area", "attack" */
+    bool neverEvict;                            /**< the budget never stops it (area markers the application relies on); it still counts */
+    CORE::CString category;                     /**< budget category, such as "status", "area", "impact" */
     Float32 lodDistance;                        /**< beyond this camera distance only ICON and TINT layers play; <= 0: no LOD */
     Float32 cullDistance;                       /**< beyond this camera distance nothing plays; <= 0: never */
     TLayerVector layers;
@@ -252,7 +253,7 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectDefinition : public CORE::CIDa
 
     /**
      *  The time the layers of a non-looping effect play, plus its fade out; the duration for looping ones. Particles
-     *  emitted near the end live on after it: their lifetimes are in the particle templates, which only Ogre knows.
+     *  emitted near the end live on after it: their lifetimes are in the particle templates, which the renderer holds.
      */
     Float32 GetLength( void ) const;
 
@@ -283,10 +284,9 @@ typedef CORE::CTSharedPtr< const CEffectDefinition, MT::CMutex > TEffectDefiniti
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
+}; /* namespace SFX */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
+#endif /* GUCEF_SFX_CEFFECTDEFINITION_H ? */

@@ -30,10 +30,10 @@
 #include "gucefAUDIO_CNullAudioDriver.h"
 #include "AssetConverterLib_CVfsPaths.h"
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H
-#include "pluginglueOGRE_CSpecialEffectPlayer.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H ? */
+#ifndef GUCEF_SFX_CVFSAUDIOFXCLIPLOADER_H
+#include "gucefSFX_CVfsAudioFxClipLoader.h"
+#define GUCEF_SFX_CVFSAUDIOFXCLIPLOADER_H
+#endif /* GUCEF_SFX_CVFSAUDIOFXCLIPLOADER_H ? */
 
 #include "AssetWorkbenchLib_CAudioPreview.h"
 
@@ -62,7 +62,7 @@ CAudioPreview::CAudioPreview( void )
     : m_engine()
     , m_player()
     , m_library()
-    , m_loader( GUCEF_NEW PLUGINGLUE::OGRE::CVfsAudioFxClipLoader() )
+    , m_loader( GUCEF_NEW SFX::CVfsAudioFxClipLoader() )
     , m_stage( GUCEF_NULL )
     , m_driverName()
     , m_fileHandle( 0 )

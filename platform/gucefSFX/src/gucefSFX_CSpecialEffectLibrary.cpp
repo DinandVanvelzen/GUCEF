@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX: GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -52,6 +52,11 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
@@ -62,7 +67,7 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
-#include "pluginglueOGRE_CEffectLibrary.h"
+#include "gucefSFX_CSpecialEffectLibrary.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,8 +76,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+namespace SFX {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -92,7 +96,7 @@ LookupJsonCodec( CORE::CDStoreCodecRegistry::TDStoreCodecPtr& codec )
 
     if ( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( DataStoreCodecType, codec, false ) && !codec.IsNULL() )
         return true;
-    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: No data store codec for \"" << DataStoreCodecType << "\" is registered" );
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: No data store codec for \"" << DataStoreCodecType << "\" is registered" );
     return false;
 }
 
@@ -116,15 +120,37 @@ FindDocumentNode( const CORE::CDataNode& node, const CORE::CString& format )
     return GUCEF_NULL;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** True when the path ends with the extension (with its dot), whatever the case */
+bool
+HasExtension( const CORE::CString& path, const CORE::CString& extension )
+{GUCEF_TRACE;
+
+    return path.Length() > extension.Length() && path.Lowercase().CutChars( path.Length() - extension.Length(), true ) == extension;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The paths of the files with this extension in a VFS folder */
+bool
+ListFiles( VFS::CVFS::TStringVector& files, const CORE::CString& vfsDir, bool recursive, const CORE::CString& extension )
+{GUCEF_TRACE;
+
+    return VFS::CVfsGlobal::Instance()->GetVfs().GetFileList( files, vfsDir, recursive, true, CORE::CString( "*" ) + extension, GUCEF_UINT32MAX );
+}
+
+/*-------------------------------------------------------------------------*/
+
 }
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      IMPLEMENTATION                                                     //
+//      CSpecialEffectLibrary                                              //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CEffectLibrary::CEffectLibrary( void )
+CSpecialEffectLibrary::CSpecialEffectLibrary( void )
     : m_definitions()
 {GUCEF_TRACE;
 
@@ -132,7 +158,7 @@ CEffectLibrary::CEffectLibrary( void )
 
 /*-------------------------------------------------------------------------*/
 
-CEffectLibrary::~CEffectLibrary()
+CSpecialEffectLibrary::~CSpecialEffectLibrary()
 {GUCEF_TRACE;
 
 }
@@ -140,43 +166,31 @@ CEffectLibrary::~CEffectLibrary()
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLibrary::Add( const CEffectDefinition& definition )
+CSpecialEffectLibrary::Add( const CSpecialEffectDefinition& definition, bool* replaced )
 {GUCEF_TRACE;
+
+    if ( GUCEF_NULL != replaced )
+        *replaced = false;
 
     CORE::CString problem;
     if ( !definition.Validate( problem ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: Not added, invalid " << problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: Not added, invalid " << problem );
         return false;
     }
+    if ( GUCEF_NULL != replaced )
+        *replaced = m_definitions.find( definition.id ) != m_definitions.end();
+
     // the shared pointer of a const type is made from one of the plain type
-    CORE::CTSharedPtr< CEffectDefinition, MT::CMutex > copy( GUCEF_NEW CEffectDefinition( definition ) );
-    m_definitions[ definition.id ] = TEffectDefinitionPtr( copy );
+    CORE::CTSharedPtr< CSpecialEffectDefinition, MT::CMutex > copy( GUCEF_NEW CSpecialEffectDefinition( definition ) );
+    m_definitions[ definition.id ] = TSpecialEffectDefinitionPtr( copy );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLibrary::Add( const TEffectDefinitionPtr& definition )
-{GUCEF_TRACE;
-
-    if ( definition.IsNULL() )
-        return false;
-    CORE::CString problem;
-    if ( !definition->Validate( problem ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: Not added, invalid " << problem );
-        return false;
-    }
-    m_definitions[ definition->id ] = definition;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CEffectLibrary::Remove( const CORE::CString& id )
+CSpecialEffectLibrary::Remove( const CORE::CString& id )
 {GUCEF_TRACE;
 
     TDefinitionMap::iterator i = m_definitions.find( id );
@@ -189,7 +203,7 @@ CEffectLibrary::Remove( const CORE::CString& id )
 /*-------------------------------------------------------------------------*/
 
 void
-CEffectLibrary::Clear( void )
+CSpecialEffectLibrary::Clear( void )
 {GUCEF_TRACE;
 
     m_definitions.clear();
@@ -197,20 +211,20 @@ CEffectLibrary::Clear( void )
 
 /*-------------------------------------------------------------------------*/
 
-TEffectDefinitionPtr
-CEffectLibrary::Find( const CORE::CString& id ) const
+TSpecialEffectDefinitionPtr
+CSpecialEffectLibrary::Find( const CORE::CString& id ) const
 {GUCEF_TRACE;
 
     TDefinitionMap::const_iterator i = m_definitions.find( id );
     if ( i == m_definitions.end() )
-        return TEffectDefinitionPtr();
+        return TSpecialEffectDefinitionPtr();
     return (*i).second;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLibrary::Contains( const CORE::CString& id ) const
+CSpecialEffectLibrary::Contains( const CORE::CString& id ) const
 {GUCEF_TRACE;
 
     return m_definitions.find( id ) != m_definitions.end();
@@ -218,17 +232,8 @@ CEffectLibrary::Contains( const CORE::CString& id ) const
 
 /*-------------------------------------------------------------------------*/
 
-UInt32
-CEffectLibrary::GetCount( void ) const
-{GUCEF_TRACE;
-
-    return (UInt32) m_definitions.size();
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
-CEffectLibrary::GetIds( TStringVector& ids ) const
+CSpecialEffectLibrary::GetIds( TStringVector& ids ) const
 {GUCEF_TRACE;
 
     ids.clear();
@@ -243,7 +248,7 @@ CEffectLibrary::GetIds( TStringVector& ids ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLibrary::LoadFile( const CORE::CString& vfsPath, bool* replaced )
+CSpecialEffectLibrary::LoadFile( const CORE::CString& vfsPath, bool* replaced )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL != replaced )
@@ -252,46 +257,109 @@ CEffectLibrary::LoadFile( const CORE::CString& vfsPath, bool* replaced )
     CORE::CDataNode tree;
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, DataStoreCodecType ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The file " << vfsPath << " cannot be read as " << DataStoreCodecType );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " cannot be read as " << DataStoreCodecType );
         return false;
     }
-    CEffectDefinition definition;
+    CSpecialEffectDefinition definition;
     if ( !ReadDefinition( tree, definition ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The file " << vfsPath << " is no valid effect definition" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " is no valid special effect definition" );
         return false;
     }
-    const bool existed = Contains( definition.id );
-    if ( !Add( definition ) )
+    bool existed = false;
+    if ( !Add( definition, &existed ) )
         return false;
     if ( GUCEF_NULL != replaced )
         *replaced = existed;
     if ( existed )
-        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "EffectLibrary: The file " << vfsPath << " replaced the effect \"" << definition.id << "\"" );
+        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " replaced the special effect \"" << definition.id << "\"" );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
-UInt32
-CEffectLibrary::LoadDirectory( const CORE::CString& vfsDir, bool recursive, TStringVector* failed )
+bool
+CSpecialEffectLibrary::LoadAudioFile( const CORE::CString& vfsPath, AUDIO::CAudioFxLibrary& audio, bool* replaced )
 {GUCEF_TRACE;
 
-    VFS::CVFS::TStringVector files;
-    const CORE::CString extension = CORE::CString( "." ) + CEffectDefinition::FileExtension;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().GetFileList( files, vfsDir, recursive, true, CORE::CString( "*" ) + extension, GUCEF_UINT32MAX ) )
-        return 0;
+    if ( GUCEF_NULL != replaced )
+        *replaced = false;
+
+    CORE::CDataNode tree;
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, DataStoreCodecType ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " cannot be read as " << DataStoreCodecType );
+        return false;
+    }
+    AUDIO::CAudioFxDefinition definition;
+    if ( !AUDIO::CAudioFxLibrary::ReadDefinition( tree, definition ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The file " << vfsPath << " is no valid audio effect definition" );
+        return false;
+    }
+    AUDIO::CAudioFxLibrary::ResolveClips( definition, CORE::StripFilename( vfsPath ) );
+    return audio.Add( definition, replaced );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CSpecialEffectLibrary::LoadDirectory( const CORE::CString& vfsDir, bool recursive, CEffectLibrary* visual, AUDIO::CAudioFxLibrary* audio, TStringVector* failed )
+{GUCEF_TRACE;
 
     UInt32 read = 0;
-    for ( size_t i=0; i<files.size(); ++i )
+
     {
-        const CORE::CString& path = files[ i ];
-        if ( path.Length() <= extension.Length() || path.Lowercase().CutChars( path.Length() - extension.Length(), true ) != extension )
-            continue;
-        if ( LoadFile( path ) )
-            ++read;
-        else if ( GUCEF_NULL != failed )
-            failed->push_back( path );
+        const CORE::CString extension = CORE::CString( "." ) + CSpecialEffectDefinition::FileExtension;
+        VFS::CVFS::TStringVector files;
+        if ( ListFiles( files, vfsDir, recursive, extension ) )
+        {
+            for ( size_t i=0; i<files.size(); ++i )
+            {
+                if ( !HasExtension( files[ i ], extension ) )
+                    continue;
+                if ( LoadFile( files[ i ] ) )
+                    ++read;
+                else if ( GUCEF_NULL != failed )
+                    failed->push_back( files[ i ] );
+            }
+        }
+    }
+
+    if ( GUCEF_NULL != visual )
+    {
+        const CORE::CString extension = CORE::CString( "." ) + CEffectDefinition::FileExtension;
+        VFS::CVFS::TStringVector files;
+        if ( ListFiles( files, vfsDir, recursive, extension ) )
+        {
+            for ( size_t i=0; i<files.size(); ++i )
+            {
+                if ( !HasExtension( files[ i ], extension ) )
+                    continue;
+                if ( visual->LoadFile( files[ i ] ) )
+                    ++read;
+                else if ( GUCEF_NULL != failed )
+                    failed->push_back( files[ i ] );
+            }
+        }
+    }
+
+    if ( GUCEF_NULL != audio )
+    {
+        const CORE::CString extension = ".gupafx";
+        VFS::CVFS::TStringVector files;
+        if ( ListFiles( files, vfsDir, recursive, extension ) )
+        {
+            for ( size_t i=0; i<files.size(); ++i )
+            {
+                if ( !HasExtension( files[ i ], extension ) )
+                    continue;
+                if ( LoadAudioFile( files[ i ], *audio ) )
+                    ++read;
+                else if ( GUCEF_NULL != failed )
+                    failed->push_back( files[ i ] );
+            }
+        }
     }
     return read;
 }
@@ -299,34 +367,16 @@ CEffectLibrary::LoadDirectory( const CORE::CString& vfsDir, bool recursive, TStr
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLibrary::SaveFile( const CEffectDefinition& definition, const CORE::CString& vfsPath )
+CSpecialEffectLibrary::ReadDefinition( const CORE::CDataNode& document, CSpecialEffectDefinition& definition )
 {GUCEF_TRACE;
 
-    CORE::CDataNode document( "effect", GUCEF_DATATYPE_OBJECT );
-    CORE::CDataNodeSerializableSettings settings;
-    if ( !definition.Serialize( document, settings ) )
-        return false;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( vfsPath, document, DataStoreCodecType, true ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The effect \"" << definition.id << "\" cannot be written to " << vfsPath );
-        return false;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CEffectLibrary::ReadDefinition( const CORE::CDataNode& document, CEffectDefinition& definition )
-{GUCEF_TRACE;
-
-    const CORE::CDataNode* node = FindDocumentNode( document, CEffectDefinition::FormatName );
+    const CORE::CDataNode* node = FindDocumentNode( document, CSpecialEffectDefinition::FormatName );
     if ( GUCEF_NULL == node )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The data is no effect definition, no member \"format\" with value \"" << CEffectDefinition::FormatName << "\"" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The data is no special effect definition, no member \"format\" with value \"" << CSpecialEffectDefinition::FormatName << "\"" );
         return false;
     }
-    CEffectDefinition parsed;
+    CSpecialEffectDefinition parsed;
     CORE::CDataNodeSerializableSettings settings;
     if ( !parsed.Deserialize( *node, settings ) )
         return false;
@@ -337,7 +387,7 @@ CEffectLibrary::ReadDefinition( const CORE::CDataNode& document, CEffectDefiniti
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLibrary::ReadDefinitionFromJson( const CORE::CString& json, CEffectDefinition& definition )
+CSpecialEffectLibrary::ReadDefinitionFromJson( const CORE::CString& json, CSpecialEffectDefinition& definition )
 {GUCEF_TRACE;
 
     CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
@@ -350,7 +400,7 @@ CEffectLibrary::ReadDefinitionFromJson( const CORE::CString& json, CEffectDefini
     CORE::CDynamicBufferAccess access( buffer );
     if ( !codec->BuildDataTree( &tree, &access ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The text is not valid JSON" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectLibrary: The text is not valid JSON" );
         return false;
     }
     return ReadDefinition( tree, definition );
@@ -359,14 +409,14 @@ CEffectLibrary::ReadDefinitionFromJson( const CORE::CString& json, CEffectDefini
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectLibrary::WriteDefinitionToJson( const CEffectDefinition& definition, CORE::CString& json )
+CSpecialEffectLibrary::WriteDefinitionToJson( const CSpecialEffectDefinition& definition, CORE::CString& json )
 {GUCEF_TRACE;
 
     CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
     if ( !LookupJsonCodec( codec ) )
         return false;
 
-    CORE::CDataNode document( "effect", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode document( "specialeffect", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNodeSerializableSettings settings;
     if ( !definition.Serialize( document, settings ) )
         return false;
@@ -385,14 +435,14 @@ CEffectLibrary::WriteDefinitionToJson( const CEffectDefinition& definition, CORE
     return true;
 }
 
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
+}; /* namespace SFX */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

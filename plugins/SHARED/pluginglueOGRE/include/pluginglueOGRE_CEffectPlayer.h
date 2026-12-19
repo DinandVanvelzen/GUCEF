@@ -25,10 +25,20 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#include "pluginglueOGRE_CEffectDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
+#ifndef GUCEF_SFX_CEFFECTDEFINITION_H
+#include "gucefSFX_CEffectDefinition.h"
+#define GUCEF_SFX_CEFFECTDEFINITION_H
+#endif /* GUCEF_SFX_CEFFECTDEFINITION_H ? */
+
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
+
+#ifndef GUCEF_SFX_CIEFFECTGROUNDPROBE_H
+#include "gucefSFX_CIEffectGroundProbe.h"
+#define GUCEF_SFX_CIEFFECTGROUNDPROBE_H
+#endif /* GUCEF_SFX_CIEFFECTGROUNDPROBE_H ? */
 
 #ifndef GUCEF_CORE_CNOTIFIER_H
 #include "CNotifier.h"
@@ -63,9 +73,7 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CEffectLibrary;
 class CEffectPlayerImpl;
-class CIEffectGroundProbe;
 
 /** Identifies a playing effect: an index and a generation, so a handle of an ended effect never names a newer one. 0 is no effect. */
 typedef UInt32 TEffectHandle;
@@ -210,7 +218,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
      *  Binds the player to a scene and a library. 'worldParent' (the root node for NULL) parents the nodes of all
      *  effects. False without a scene manager or library, or when already initialized.
      */
-    bool Initialize( Ogre::SceneManager* sceneManager, const CEffectLibrary* library, Ogre::SceneNode* worldParent = GUCEF_NULL );
+    bool Initialize( Ogre::SceneManager* sceneManager, const SFX::CEffectLibrary* library, Ogre::SceneNode* worldParent = GUCEF_NULL );
 
     /** Ends every effect (EFFECTENDREASON_SHUTDOWN), releases every target and destroys every Ogre object the player made */
     void Shutdown( void );
@@ -243,9 +251,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
                           const SPlayParams& params = SPlayParams() );
 
     /** Starts a definition that need not be in the library (an editor's unsaved one) */
-    TEffectHandle Play( const TEffectDefinitionPtr& definition, TEffectTargetId target, const SPlayParams& params = SPlayParams() );
+    TEffectHandle Play( const SFX::TEffectDefinitionPtr& definition, TEffectTargetId target, const SPlayParams& params = SPlayParams() );
 
-    TEffectHandle PlayAt( const TEffectDefinitionPtr& definition, const Ogre::Vector3& position, const Ogre::Quaternion& orientation = Ogre::Quaternion::IDENTITY,
+    TEffectHandle PlayAt( const SFX::TEffectDefinitionPtr& definition, const Ogre::Vector3& position, const Ogre::Quaternion& orientation = Ogre::Quaternion::IDENTITY,
                           const SPlayParams& params = SPlayParams() );
 
     /** Stops an effect: immediately, or by fading out over its fadeOutTime. False for a handle that is not playing */
@@ -263,10 +271,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
     Float32 GetAge( TEffectHandle handle ) const;
 
     /** The definition of a playing effect; NULL when it is not playing */
-    TEffectDefinitionPtr GetDefinition( TEffectHandle handle ) const;
+    SFX::TEffectDefinitionPtr GetDefinition( TEffectHandle handle ) const;
 
     /** The library given to Initialize(), NULL when not initialized: lets callers look up a definition before playing it */
-    const CEffectLibrary* GetLibrary( void ) const;
+    const SFX::CEffectLibrary* GetLibrary( void ) const;
 
     /** The target of a playing effect; 0 for none or when it is not playing */
     TEffectTargetId GetTarget( TEffectHandle handle ) const;
@@ -300,7 +308,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
      *  else the base of the target; the ground point for EFFECTATTACH_GROUND. What follows a target without being a layer
      *  (the sounds of a special effect) asks this. False for an unknown target or EFFECTATTACH_WORLD
      */
-    bool GetAttachPoint( TEffectTargetId target, TEffectAttach attach, const CORE::CString& socket,
+    bool GetAttachPoint( TEffectTargetId target, SFX::TEffectAttach attach, const CORE::CString& socket,
                          const Ogre::Vector3& offset, Ogre::Vector3& position ) const;
 
     /**
@@ -336,7 +344,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
     void SetGroundHeight( Float32 height );
 
     /** NULL: the flat ground height everywhere */
-    void SetGroundProbe( const CIEffectGroundProbe* probe );
+    void SetGroundProbe( const SFX::CIEffectGroundProbe* probe );
 
     /** The budget of a category; categories without one have no limit */
     void SetBudget( const CORE::CString& category, const SBudget& budget );

@@ -30,7 +30,7 @@
 #include "OgreCodec.h"
 
 #include "AssetConverterLib_CCanonicalJson.h"
-#include "pluginglueOGRE_CEffectDefinition.h"
+#include "gucefSFX_CEffectDefinition.h"
 #include "OgrePlugin_GucefParticleFX_CTrailRenderer.h"
 #include "OgrePlugin_GucefParticleFX_CParticleAffectors.h"
 
@@ -482,20 +482,20 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( VfsFileExists( effectPath ) && ReportHasFile( report, effectPath ) );
         CORE::CDataNode document;
         ASSERT_TRUE( CCanonicalJson::Load( effectPath, document ) );
-        PLUGINGLUE::OGRE::CEffectDefinition effect;
+        SFX::CEffectDefinition effect;
         ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
         CORE::CString problem;
         ASSERT_TRUE( effect.Validate( problem ) );
         ASSERT_TRUE( !effect.id.IsNULLOrEmpty() && effect.id.HasSubstr( "campfire" ) >= 0 );
         // the flames loop: the effect plays until stopped; the ash is a sub-emitter and no layer
         ASSERT_TRUE( effect.duration <= 0.0f && 2 == effect.layers.size() );
-        const PLUGINGLUE::OGRE::SEffectLayer* flames = effect.FindLayer( "Flames" );
-        const PLUGINGLUE::OGRE::SEffectLayer* sparks = effect.FindLayer( "Sparks" );
+        const SFX::SEffectLayer* flames = effect.FindLayer( "Flames" );
+        const SFX::SEffectLayer* sparks = effect.FindLayer( "Sparks" );
         ASSERT_TRUE( GUCEF_NULL != flames && GUCEF_NULL != sparks && GUCEF_NULL == effect.FindLayer( "Ash" ) );
         if ( GUCEF_NULL != flames && GUCEF_NULL != sparks )
         {
-            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == flames->kind && PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET == flames->attach && flames->socket.IsNULLOrEmpty() );
-            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTORIENT_ATTACH == flames->orient );
+            ASSERT_TRUE( SFX::EFFECTLAYERKIND_PARTICLE == flames->kind && SFX::EFFECTATTACH_SOCKET == flames->attach && flames->socket.IsNULLOrEmpty() );
+            ASSERT_TRUE( SFX::EFFECTORIENT_ATTACH == flames->orient );
             ASSERT_TRUE( flames->particleTemplate == CORE::CString( TemplateName( script, 0 ) ) && sparks->particleTemplate == CORE::CString( TemplateName( script, 1 ) ) );
             // the prewarm of 2 s at simulation speed 2 is 1 s of play; looping systems play for as long as the effect
             ASSERT_TRUE( Near( flames->particlePrewarm, 1.0f ) && flames->duration <= 0.0f && Near( flames->startTime, 0.0f ) );
@@ -910,20 +910,20 @@ PerformCookerParticlesTests( void )
 
         CORE::CDataNode document;
         ASSERT_TRUE( CCanonicalJson::Load( GetProfileDir( "glow" ) + "/pack/Fx/Glow/Glow.gupvfx", document ) );
-        PLUGINGLUE::OGRE::CEffectDefinition effect;
+        SFX::CEffectDefinition effect;
         ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
         CORE::CString problem;
         ASSERT_TRUE( effect.Validate( problem ) );
         ASSERT_TRUE( 2 == effect.layers.size() );
-        const PLUGINGLUE::OGRE::SEffectLayer* light = effect.FindLayer( "Lamp" );
-        const PLUGINGLUE::OGRE::SEffectLayer* ground = effect.FindLayer( "Ring" );
+        const SFX::SEffectLayer* light = effect.FindLayer( "Lamp" );
+        const SFX::SEffectLayer* ground = effect.FindLayer( "Ring" );
         ASSERT_TRUE( GUCEF_NULL != light && GUCEF_NULL != ground );
         if ( GUCEF_NULL != light && GUCEF_NULL != ground )
         {
-            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT == light->kind && light->particleTemplate.IsNULLOrEmpty() );
+            ASSERT_TRUE( SFX::EFFECTLAYERKIND_LIGHT == light->kind && light->particleTemplate.IsNULLOrEmpty() );
             ASSERT_TRUE( Near( light->lightRange, 3.0f ) && Near( light->duration, 1.5f ) && Near( light->offset.y, 1.0f ) );
             ASSERT_TRUE( Near( light->colour.r, 1.0f ) && Near( light->colour.g, 0.5f ) && Near( light->colour.b, 0.0f ) );
-            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL == ground->kind && PLUGINGLUE::OGRE::EFFECTATTACH_GROUND == ground->attach );
+            ASSERT_TRUE( SFX::EFFECTLAYERKIND_GROUNDDECAL == ground->kind && SFX::EFFECTATTACH_GROUND == ground->attach );
             ASSERT_TRUE( Near( ground->size, 2.0f ) && ground->duration <= 0.0f );
             ASSERT_TRUE( !ground->material.IsNULLOrEmpty() && materials.HasSubstr( "material \"" + ground->material + "\"" ) >= 0 );
         }

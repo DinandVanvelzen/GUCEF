@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRENEXT_TestApp: Test application for the OgreNext glue modules (pluginglueOGRENEXT)
+ *  gucefSFX_TestApp: GUCEF test application for the SFX module
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -22,6 +22,13 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
@@ -32,30 +39,13 @@
 #define GUCEF_VFS_H
 #endif /* GUCEF_VFS_H ? */
 
-#ifndef GUCEF_TEST_FRAMEWORK_H
-#include "gucef_test_framework.h"
-#define GUCEF_TEST_FRAMEWORK_H
-#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
-#include <math.h>
-
-#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_MACROS_H
-#include "pluginglueOGRECOMMON_macros.h"
-#define GUCEF_PLUGINGLUE_OGRECOMMON_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_MACROS_H ? */
-
-#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#include "pluginglueOGRE_ogreline.h"
-#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
-
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
-
-#include "TestOgreNextSupport.h"
-#include "TestOgreNextEffectDefinitions.h"
+#include "TestSupport.h"
+#include "TestEffectDefinitions.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -83,14 +73,28 @@ using namespace GUCEF;
 
 namespace {
 
-/** The namespace of the effect definitions of the OgreNext line, from the macro of the shared headers */
-namespace EFFECT = GUCEF::PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE;
+typedef SFX::CEffectDefinition     TDefinition;
+typedef SFX::SEffectLayer          TLayer;
+typedef SFX::CEffectLibrary        TLibrary;
 
-typedef EFFECT::CEffectDefinition     TDefinition;
-typedef EFFECT::SEffectLayer          TLayer;
-typedef EFFECT::CEffectLibrary        TLibrary;
+const char* const FountainTemplate = "gucefSFX_TestApp/EffectFountain";
 
-const char* const FountainTemplate = "pluginglueOGRENEXT_TestApp/EffectFountain";
+/*-------------------------------------------------------------------------*/
+
+/** Loads the JSON data store codec plugin when no codec for "json" is registered yet; true when there is one */
+bool
+LoadJsonCodec( void )
+{GUCEF_TRACE;
+
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    CORE::CDStoreCodecRegistry& registry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+    if ( registry.TryLookup( "json", codec, false ) && !codec.IsNULL() )
+        return true;
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    if ( !pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginJSONPARSER", "test", true ) )
+        pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginJSONPARSER_d", "test", true );
+    return registry.TryLookup( "json", codec, false ) && !codec.IsNULL();
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -105,19 +109,15 @@ MakeParticleEffect( const char* id )
     def.category = "area";
     TLayer layer;
     layer.name = "sparks";
-    layer.kind = EFFECT::EFFECTLAYERKIND_PARTICLE;
-    layer.attach = EFFECT::EFFECTATTACH_WORLD;
+    layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+    layer.attach = SFX::EFFECTATTACH_WORLD;
     layer.particleTemplate = FountainTemplate;
     layer.worldSpace = false;
     def.layers.push_back( layer );
     return def;
 }
 
-} // anonymous namespace
-
-/*-------------------------------------------------------------------------*/
-
-static void
+void
 TestDefinitionData( void )
 {GUCEF_TRACE;
 
@@ -154,10 +154,10 @@ TestDefinitionData( void )
             ASSERT_TRUE( fabsf( curved.GetSizeAt( 0.5f ) - 4.0f ) < 1e-5f );
             ASSERT_TRUE( 1.0f == curved.GetAlphaAt( 0.5f ) );
 
-            for ( UInt32 k=0; k<EFFECT::EFFECTLAYERKIND_COUNT; ++k )
+            for ( UInt32 k=0; k<SFX::EFFECTLAYERKIND_COUNT; ++k )
             {
-                EFFECT::TEffectLayerKind back = EFFECT::EFFECTLAYERKIND_COUNT;
-                ASSERT_TRUE( TDefinition::StringToLayerKind( TDefinition::LayerKindToString( (EFFECT::TEffectLayerKind) k ), back ) );
+                SFX::TEffectLayerKind back = SFX::EFFECTLAYERKIND_COUNT;
+                ASSERT_TRUE( TDefinition::StringToLayerKind( TDefinition::LayerKindToString( (SFX::TEffectLayerKind) k ), back ) );
                 ASSERT_TRUE( (UInt32) back == k );
             }
         }
@@ -170,7 +170,7 @@ TestDefinitionData( void )
 
 /*-------------------------------------------------------------------------*/
 
-static void
+void
 TestDefinitionSerialization( void )
 {GUCEF_TRACE;
 
@@ -182,13 +182,13 @@ TestDefinitionSerialization( void )
             def.neverEvict = true;
             def.lodDistance = 30.0f;
             def.layers[ 0 ].offset = MATH::TFloat32Vector3D( 1.0f, 2.0f, 3.0f );
-            def.layers[ 0 ].orient = EFFECT::EFFECTORIENT_FACING;
+            def.layers[ 0 ].orient = SFX::EFFECTORIENT_FACING;
             def.layers[ 0 ].rotation = MATH::TFloat32Vector3D( -90.0f, 45.0f, 10.0f );
             def.layers[ 0 ].scaleCurve.AddPoint( 0.0f, 1.0f );
             def.layers[ 0 ].scaleCurve.AddPoint( 1.0f, 0.5f );
             TLayer tint = TLayer();
             tint.name = "t";
-            tint.kind = EFFECT::EFFECTLAYERKIND_TINT;
+            tint.kind = SFX::EFFECTLAYERKIND_TINT;
             tint.colour = MATH::TFloat32LinearColour( 1.0f, 0.5f, 0.25f, 1.0f );
             tint.tintPriority = 3;
             tint.tintDissolveCurve.AddPoint( 0.0f, 0.0f );
@@ -203,10 +203,10 @@ TestDefinitionSerialization( void )
             ASSERT_TRUE( 2 == back.layers.size() );
             ASSERT_TRUE( back.layers[ 0 ].offset.x == 1.0f && back.layers[ 0 ].offset.y == 2.0f && back.layers[ 0 ].offset.z == 3.0f );
             ASSERT_TRUE( back.layers[ 0 ].scaleCurve == def.layers[ 0 ].scaleCurve );
-            ASSERT_TRUE( EFFECT::EFFECTORIENT_FACING == back.layers[ 0 ].orient );
+            ASSERT_TRUE( SFX::EFFECTORIENT_FACING == back.layers[ 0 ].orient );
             ASSERT_TRUE( -90.0f == back.layers[ 0 ].rotation.x && 45.0f == back.layers[ 0 ].rotation.y && 10.0f == back.layers[ 0 ].rotation.z );
-            ASSERT_TRUE( EFFECT::EFFECTORIENT_ATTACH == back.layers[ 1 ].orient && 0.0f == back.layers[ 1 ].rotation.y );
-            ASSERT_TRUE( back.layers[ 1 ].kind == EFFECT::EFFECTLAYERKIND_TINT && 3 == back.layers[ 1 ].tintPriority );
+            ASSERT_TRUE( SFX::EFFECTORIENT_ATTACH == back.layers[ 1 ].orient && 0.0f == back.layers[ 1 ].rotation.y );
+            ASSERT_TRUE( back.layers[ 1 ].kind == SFX::EFFECTLAYERKIND_TINT && 3 == back.layers[ 1 ].tintPriority );
             ASSERT_TRUE( back.layers[ 1 ].tintDissolveCurve == tint.tintDissolveCurve );
             ASSERT_TRUE( 0.5f == back.layers[ 1 ].colour.g );
 
@@ -218,10 +218,10 @@ TestDefinitionSerialization( void )
             ASSERT_TRUE( fromJson.id == def.id && 2 == fromJson.layers.size() && fromJson.layers[ 1 ].tintDissolveCurve == tint.tintDissolveCurve );
             ASSERT_TRUE( fromJson.priority == 4 && fromJson.neverEvict && 30.0f == fromJson.lodDistance );
             ASSERT_TRUE( fromJson.layers[ 0 ].scaleCurve == def.layers[ 0 ].scaleCurve && 1.0f == fromJson.layers[ 0 ].offset.x && 3.0f == fromJson.layers[ 0 ].offset.z );
-            ASSERT_TRUE( EFFECT::EFFECTORIENT_FACING == fromJson.layers[ 0 ].orient && 45.0f == fromJson.layers[ 0 ].rotation.y );
+            ASSERT_TRUE( SFX::EFFECTORIENT_FACING == fromJson.layers[ 0 ].orient && 45.0f == fromJson.layers[ 0 ].rotation.y );
             ASSERT_TRUE( json.HasSubstr( "\"orient\"" ) > -1 );
             TDefinition badOrient = def;
-            badOrient.layers[ 0 ].orient = EFFECT::EFFECTORIENT_COUNT;
+            badOrient.layers[ 0 ].orient = SFX::EFFECTORIENT_COUNT;
             CORE::CString problem;
             ASSERT_FALSE( badOrient.Validate( problem ) );
             ASSERT_FALSE( TLibrary::ReadDefinitionFromJson( "{ \"format\": \"nonsense\" }", fromJson ) );
@@ -236,7 +236,7 @@ TestDefinitionSerialization( void )
 
 /*-------------------------------------------------------------------------*/
 
-static void
+void
 TestLibrary( void )
 {GUCEF_TRACE;
 
@@ -249,7 +249,7 @@ TestLibrary( void )
             ASSERT_TRUE( library.Add( MakeParticleEffect( "fx/one" ) ) );
             ASSERT_TRUE( library.Add( MakeParticleEffect( "fx/two" ) ) );
             ASSERT_TRUE( 2 == library.GetCount() && library.Contains( "fx/one" ) );
-            EFFECT::TEffectDefinitionPtr found = library.Find( "fx/two" );
+            SFX::TEffectDefinitionPtr found = library.Find( "fx/two" );
             ASSERT_TRUE( found && found->id == "fx/two" );
             ASSERT_FALSE( library.Find( "fx/none" ) );
             TLibrary::TStringVector ids;
@@ -276,7 +276,7 @@ TestLibrary( void )
 
 /*-------------------------------------------------------------------------*/
 
-static void
+void
 TestLibraryFiles( void )
 {GUCEF_TRACE;
 
@@ -286,7 +286,7 @@ TestLibraryFiles( void )
             ASSERT_TRUE( LoadJsonCodec() );
             const CORE::CString dir = MakeCleanTestDir( "effects_vfs" );
             VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-            ASSERT_TRUE( vfs.AddRoot( dir, "ognx_test_effects", true, false, "/effects" ) );
+            ASSERT_TRUE( vfs.AddRoot( dir, "sfx_test_effects", true, false, "/effects" ) );
 
             TDefinition one = MakeParticleEffect( "fx/file/one" );
             one.priority = 3;
@@ -317,7 +317,7 @@ TestLibraryFiles( void )
             ASSERT_TRUE( 2 == library.LoadDirectory( "/effects", true, &failed ) );
             ASSERT_TRUE( library.Contains( "fx/file/two" ) && 1 == failed.size() );
 
-            vfs.UnmountArchiveByName( "ognx_test_effects" );
+            vfs.UnmountArchiveByName( "sfx_test_effects" );
         }
         catch ( ... )
         {
@@ -326,38 +326,20 @@ TestLibraryFiles( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
-/*-------------------------------------------------------------------------*/
-
-/*-------------------------------------------------------------------------*/
-
-static void
-TestLineNames( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Effect definition: the classes of the shared sources live in the namespace of the OgreNext line" )
-        try
-        {
-            ASSERT_TRUE( 1 == GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT );
-            ASSERT_TRUE( CORE::CString( "OgreNext" ) == CORE::CString( GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAME ) );
-            PLUGINGLUE::OGRENEXT::CEffectLibrary* library = static_cast< EFFECT::CEffectLibrary* >( GUCEF_NULL );
-            ASSERT_TRUE( GUCEF_NULL == library );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
 }
 
-/*-------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      GLOBAL                                                             //
+//                                                                         //
+//-------------------------------------------------------------------------*/
 
 void
 PerformEffectDefinitionTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRENEXT.EffectDefinitions" );
+    GUCEF_TESTFW_SUITE_SCOPE( "gucefSFX.EffectDefinitions" );
 
-    TestLineNames();
     TestDefinitionData();
     TestDefinitionSerialization();
     TestLibrary();

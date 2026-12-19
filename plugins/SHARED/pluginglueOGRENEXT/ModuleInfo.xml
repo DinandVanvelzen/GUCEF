@@ -20,7 +20,6 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
-            <Dependency Name="gucefAUDIO" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />
@@ -34,7 +33,6 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
-            <Dependency Name="gucefAUDIO" />
             <Dependency Name="OgreNextMain" />
             <Dependency Name="OgreNextHlmsPbs" />
             <Dependency Name="OgreNextHlmsUnlit" />

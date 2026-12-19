@@ -28,8 +28,6 @@ set( HEADER_FILES
   include/pluginglueOGRE_CDecalBuilder.h
   include/pluginglueOGRE_CDecalClipper.h
   include/pluginglueOGRE_CDecalObject.h
-  include/pluginglueOGRE_CEffectDefinition.h
-  include/pluginglueOGRE_CEffectLibrary.h
   include/pluginglueOGRE_CEffectNodeSocketSource.h
   include/pluginglueOGRE_CEffectPlayer.h
   include/pluginglueOGRE_CEffectTarget.h
@@ -49,8 +47,6 @@ set( HEADER_FILES
   include/pluginglueOGRE_CGupTerrainSurfaceFactory.h
   include/pluginglueOGRE_CHeightFogSubRenderState.h
   include/pluginglueOGRE_CHeightFogSubRenderStateFactory.h
-  include/pluginglueOGRE_CIEffectGroundProbe.h
-  include/pluginglueOGRE_CIEffectSocketSource.h
   include/pluginglueOGRE_CImpostorDefinition.h
   include/pluginglueOGRE_CImpostorMath.h
   include/pluginglueOGRE_CImpostorSubRenderState.h
@@ -113,7 +109,6 @@ set( HEADER_FILES
   include/pluginglueOGRE_CSkyReflectionSubRenderState.h
   include/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.h
   include/pluginglueOGRE_CSkyRenderable.h
-  include/pluginglueOGRE_CSpecialEffectDefinition.h
   include/pluginglueOGRE_CSpecialEffectPlayer.h
   include/pluginglueOGRE_CTerrainBuilder.h
   include/pluginglueOGRE_CTerrainDefinition.h
@@ -127,6 +122,7 @@ set( HEADER_FILES
   include/pluginglueOGRE_UserDataFunctions.h
   include/pluginglueOGRE_config.h
   include/pluginglueOGRE_macros.h
+  include/pluginglueOGRE_ogreline.h
   include/pluginglueOGRE_pluginAPI.h
   src/pluginglueOGRE_CEffectObjectPool.h
   src/pluginglueOGRE_CEffectPlayerImpl.h
@@ -148,7 +144,6 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CDecalBuilder.cpp
   src/pluginglueOGRE_CDecalClipper.cpp
   src/pluginglueOGRE_CDecalObject.cpp
-  src/pluginglueOGRE_CEffectDefinition.cpp
   src/pluginglueOGRE_CEffectLayerBeam.cpp
   src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
   src/pluginglueOGRE_CEffectLayerIcon.cpp
@@ -157,7 +152,6 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CEffectLayerParticle.cpp
   src/pluginglueOGRE_CEffectLayerTint.cpp
   src/pluginglueOGRE_CEffectLayerTrail.cpp
-  src/pluginglueOGRE_CEffectLibrary.cpp
   src/pluginglueOGRE_CEffectNodeSocketSource.cpp
   src/pluginglueOGRE_CEffectObjectPool.cpp
   src/pluginglueOGRE_CEffectPlayer.cpp
@@ -178,8 +172,6 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CGupTerrainSurfaceFactory.cpp
   src/pluginglueOGRE_CHeightFogSubRenderState.cpp
   src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp
-  src/pluginglueOGRE_CIEffectGroundProbe.cpp
-  src/pluginglueOGRE_CIEffectSocketSource.cpp
   src/pluginglueOGRE_CImpostorDefinition.cpp
   src/pluginglueOGRE_CImpostorMath.cpp
   src/pluginglueOGRE_CImpostorSubRenderState.cpp
@@ -242,7 +234,6 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CSkyReflectionSubRenderState.cpp
   src/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.cpp
   src/pluginglueOGRE_CSkyRenderable.cpp
-  src/pluginglueOGRE_CSpecialEffectDefinition.cpp
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp
   src/pluginglueOGRE_CTerrainBuilder.cpp
   src/pluginglueOGRE_CTerrainDefinition.cpp
@@ -282,8 +273,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefMATERIAL gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefMATERIAL gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_BUILD_MODULE;MODULE_CONSENSUS_NAME=pluginglueOGRE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRE;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
@@ -342,6 +333,7 @@ GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOME
 GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
 GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
 include_directories( include )

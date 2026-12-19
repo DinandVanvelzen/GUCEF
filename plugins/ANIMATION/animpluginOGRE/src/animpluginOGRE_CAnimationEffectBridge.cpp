@@ -44,15 +44,15 @@
 #define GUCEF_ANIMATION_CANIMATIONNAMETABLE_H
 #endif /* GUCEF_ANIMATION_CANIMATIONNAMETABLE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#include "pluginglueOGRE_CEffectDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
+#ifndef GUCEF_SFX_CEFFECTDEFINITION_H
+#include "gucefSFX_CEffectDefinition.h"
+#define GUCEF_SFX_CEFFECTDEFINITION_H
+#endif /* GUCEF_SFX_CEFFECTDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#include "pluginglueOGRE_CEffectLibrary.h"
-#define GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTLIBRARY_H ? */
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
 #include "pluginglueOGRE_COgreParticleStepping.h"
@@ -272,10 +272,10 @@ CAnimationEffectBridge::PlayFromPayload( const CORE::CString& payload, Int32 sou
     params.seed = seed;
     params.socketOverride = socket.IsNULLOrEmpty() ? GUCEF_NULL : socket.C_String();
     // an event whose effect is unknown, or found long after it ended, starts nothing: the library says so before Play()
-    const PLUGINGLUE::OGRE::CEffectLibrary* library = m_player->GetLibrary();
+    const SFX::CEffectLibrary* library = m_player->GetLibrary();
     if ( GUCEF_NULL != library && params.startAge > 0.0f )
     {
-        const PLUGINGLUE::OGRE::TEffectDefinitionPtr definition = library->Find( effectId );
+        const SFX::TEffectDefinitionPtr definition = library->Find( effectId );
         if ( definition.IsNULL() )
             return 0;
         // GetLength() excludes the particle tail: allow the longest particle lifetime the stepping supports past it

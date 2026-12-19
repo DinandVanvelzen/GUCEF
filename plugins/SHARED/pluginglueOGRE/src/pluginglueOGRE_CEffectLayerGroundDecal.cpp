@@ -109,7 +109,7 @@ class CEffectGroundDecalLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectGroundDecalLayer( const SEffectLayer& layer )
+    explicit CEffectGroundDecalLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_decal()
         , m_fill()
@@ -264,7 +264,7 @@ class CEffectGroundDecalLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateGroundDecalLayer( const SEffectLayer& layer )
+CreateGroundDecalLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectGroundDecalLayer( layer );

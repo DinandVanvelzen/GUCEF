@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS" } )
 
 configuration( {} )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS" } )
 
 
 configuration( {} )
@@ -118,8 +118,6 @@ files( {
   "include/pluginglueOGRE_CDecalBuilder.h",
   "include/pluginglueOGRE_CDecalClipper.h",
   "include/pluginglueOGRE_CDecalObject.h",
-  "include/pluginglueOGRE_CEffectDefinition.h",
-  "include/pluginglueOGRE_CEffectLibrary.h",
   "include/pluginglueOGRE_CEffectNodeSocketSource.h",
   "include/pluginglueOGRE_CEffectPlayer.h",
   "include/pluginglueOGRE_CEffectTarget.h",
@@ -139,8 +137,6 @@ files( {
   "include/pluginglueOGRE_CGupTerrainSurfaceFactory.h",
   "include/pluginglueOGRE_CHeightFogSubRenderState.h",
   "include/pluginglueOGRE_CHeightFogSubRenderStateFactory.h",
-  "include/pluginglueOGRE_CIEffectGroundProbe.h",
-  "include/pluginglueOGRE_CIEffectSocketSource.h",
   "include/pluginglueOGRE_CImpostorDefinition.h",
   "include/pluginglueOGRE_CImpostorMath.h",
   "include/pluginglueOGRE_CImpostorSubRenderState.h",
@@ -203,7 +199,6 @@ files( {
   "include/pluginglueOGRE_CSkyReflectionSubRenderState.h",
   "include/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.h",
   "include/pluginglueOGRE_CSkyRenderable.h",
-  "include/pluginglueOGRE_CSpecialEffectDefinition.h",
   "include/pluginglueOGRE_CSpecialEffectPlayer.h",
   "include/pluginglueOGRE_CTerrainBuilder.h",
   "include/pluginglueOGRE_CTerrainDefinition.h",
@@ -217,6 +212,7 @@ files( {
   "include/pluginglueOGRE_UserDataFunctions.h",
   "include/pluginglueOGRE_config.h",
   "include/pluginglueOGRE_macros.h",
+  "include/pluginglueOGRE_ogreline.h",
   "include/pluginglueOGRE_pluginAPI.h",
   "src/pluginglueOGRE_CEffectObjectPool.h",
   "src/pluginglueOGRE_CEffectPlayerImpl.h"
@@ -242,7 +238,6 @@ files( {
   "src/pluginglueOGRE_CDecalBuilder.cpp",
   "src/pluginglueOGRE_CDecalClipper.cpp",
   "src/pluginglueOGRE_CDecalObject.cpp",
-  "src/pluginglueOGRE_CEffectDefinition.cpp",
   "src/pluginglueOGRE_CEffectLayerBeam.cpp",
   "src/pluginglueOGRE_CEffectLayerGroundDecal.cpp",
   "src/pluginglueOGRE_CEffectLayerIcon.cpp",
@@ -251,7 +246,6 @@ files( {
   "src/pluginglueOGRE_CEffectLayerParticle.cpp",
   "src/pluginglueOGRE_CEffectLayerTint.cpp",
   "src/pluginglueOGRE_CEffectLayerTrail.cpp",
-  "src/pluginglueOGRE_CEffectLibrary.cpp",
   "src/pluginglueOGRE_CEffectNodeSocketSource.cpp",
   "src/pluginglueOGRE_CEffectObjectPool.cpp",
   "src/pluginglueOGRE_CEffectPlayer.cpp",
@@ -272,8 +266,6 @@ files( {
   "src/pluginglueOGRE_CGupTerrainSurfaceFactory.cpp",
   "src/pluginglueOGRE_CHeightFogSubRenderState.cpp",
   "src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp",
-  "src/pluginglueOGRE_CIEffectGroundProbe.cpp",
-  "src/pluginglueOGRE_CIEffectSocketSource.cpp",
   "src/pluginglueOGRE_CImpostorDefinition.cpp",
   "src/pluginglueOGRE_CImpostorMath.cpp",
   "src/pluginglueOGRE_CImpostorSubRenderState.cpp",
@@ -336,7 +328,6 @@ files( {
   "src/pluginglueOGRE_CSkyReflectionSubRenderState.cpp",
   "src/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.cpp",
   "src/pluginglueOGRE_CSkyRenderable.cpp",
-  "src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
   "src/pluginglueOGRE_CSpecialEffectPlayer.cpp",
   "src/pluginglueOGRE_CTerrainBuilder.cpp",
   "src/pluginglueOGRE_CTerrainDefinition.cpp",
@@ -353,7 +344,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefSFX/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../dependencies/Ogre/Components/Paging/include", "../../../dependencies/Ogre/Components/Terrain/include", "../../../dependencies/Ogre/Components/Terrain/src", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )

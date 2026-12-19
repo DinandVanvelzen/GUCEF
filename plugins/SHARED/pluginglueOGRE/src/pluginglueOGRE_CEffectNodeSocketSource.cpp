@@ -33,6 +33,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#include "pluginglueOGRECOMMON_SfxConversion.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H ? */
+
 #include "pluginglueOGRE_CEffectNodeSocketSource.h"
 
 /*-------------------------------------------------------------------------//
@@ -52,7 +57,7 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 CEffectNodeSocketSource::CEffectNodeSocketSource( void )
-    : CIEffectSocketSource()
+    : SFX::CIEffectSocketSource()
     , m_sockets()
 {GUCEF_TRACE;
 
@@ -148,7 +153,7 @@ CEffectNodeSocketSource::GetSocketCount( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CEffectNodeSocketSource::GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const
+CEffectNodeSocketSource::GetSocketWorldTransform( UInt32 socketIndex, MATH::TFloat32Vector3D& position, MATH::TFloat32Quaternion& orientation ) const
 {GUCEF_TRACE;
 
     if ( socketIndex >= m_sockets.size() )
@@ -164,8 +169,8 @@ CEffectNodeSocketSource::GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vect
 
     if ( GUCEF_NULL == socket.entity )
     {
-        position = localPosition;
-        orientation = localOrientation;
+        GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( localPosition, position );
+        GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( localOrientation, orientation );
         return true;
     }
 
@@ -173,8 +178,8 @@ CEffectNodeSocketSource::GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vect
     if ( GUCEF_NULL == parent )
         return false;
     const Ogre::Quaternion parentOrientation = parent->_getDerivedOrientation();
-    position = parent->_getDerivedPosition() + parentOrientation * ( parent->_getDerivedScale() * localPosition );
-    orientation = parentOrientation * localOrientation;
+    GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( parent->_getDerivedPosition() + parentOrientation * ( parent->_getDerivedScale() * localPosition ), position );
+    GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::AssignToMath( parentOrientation * localOrientation, orientation );
     return true;
 }
 

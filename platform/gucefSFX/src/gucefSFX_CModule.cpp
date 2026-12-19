@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: Generic GUCEF Ogre 'glue' module for functionality shared between plugins
+ *  gucefSFX: GUCEF module providing engine independent definitions of special effects: visual and audio effect layers, libraries and the interfaces the players use
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,27 +16,15 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CIEFFECTGROUNDPROBE_H
-#define GUCEF_PLUGINGLUE_OGRE_CIEFFECTGROUNDPROBE_H
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      INCLUDES                                                           //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#include "pluginglueOGRE_ogreline.h"
-#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
+#include <string.h>
 
-#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
-#include "OgreVector3.h"
-#else
-#include "OgreVector.h"
-#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
-
-
+#include "gucefSFX_CModule.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -45,29 +33,58 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace PLUGINGLUE {
-namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+namespace SFX {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      CLASSES                                                            //
+//      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/**
- *  The height of the ground under a point, for effect layers attached to the ground (EFFECTATTACH_GROUND) and for
- *  ground decals. Without a probe the player uses its flat ground height (CEffectPlayer::SetGroundHeight).
- *  Called on the thread that renders, at most once per ground layer per Update(): no allocation.
- */
-class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CIEffectGroundProbe
+#define GUCEF_SFX_STRINGIFY2( x ) #x
+#define GUCEF_SFX_STRINGIFY( x ) GUCEF_SFX_STRINGIFY2( x )
+
+/*-------------------------------------------------------------------------*/
+
+static bool g_moduleLoaded = false;
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModule::Load( void )
 {
-    public:
+    g_moduleLoaded = true;
+    return true;
+}
 
-    virtual ~CIEffectGroundProbe();
+/*-------------------------------------------------------------------------*/
 
-    /** False when there is no ground under the point; the player then uses its flat ground height */
-    virtual bool GetGroundHeight( const Ogre::Vector3& worldPoint, Float32& height ) const = 0;
-};
+bool
+CModule::Unload( void )
+{
+    g_moduleLoaded = false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SfxModuleLoadProbe( void )
+{
+    return g_moduleLoaded;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SfxModulePublicSpecProbe( void )
+{
+    #ifdef GUCEF_SFX_BUILD_MODULE
+    return 0 == strcmp( GUCEF_SFX_STRINGIFY( GUCEF_SFX_PUBLIC_CPP ), GUCEF_SFX_STRINGIFY( GUCEF_EXPORT ) );
+    #else
+    return false;
+    #endif
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -75,10 +92,7 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CIEffectGroundProbe
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
-}; /* namespace PLUGINGLUE */
-}; /* namespace GUCEF */
+}  /* namespace SFX */
+}  /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
-
-#endif /* GUCEF_PLUGINGLUE_OGRE_CIEFFECTGROUNDPROBE_H ? */

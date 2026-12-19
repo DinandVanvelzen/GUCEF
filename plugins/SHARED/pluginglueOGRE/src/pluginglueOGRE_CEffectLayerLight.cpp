@@ -66,7 +66,7 @@ class CEffectLightLayer : public CIEffectLayerInstance
 {
     public:
 
-    explicit CEffectLightLayer( const SEffectLayer& layer )
+    explicit CEffectLightLayer( const SFX::SEffectLayer& layer )
         : CIEffectLayerInstance( layer )
         , m_object()
         , m_light( GUCEF_NULL )
@@ -163,7 +163,7 @@ class CEffectLightLayer : public CIEffectLayerInstance
 //-------------------------------------------------------------------------*/
 
 CIEffectLayerInstance*
-CreateLightLayer( const SEffectLayer& layer )
+CreateLightLayer( const SFX::SEffectLayer& layer )
 {GUCEF_TRACE;
 
     return GUCEF_NEW CEffectLightLayer( layer );

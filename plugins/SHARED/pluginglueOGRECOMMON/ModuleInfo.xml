@@ -17,6 +17,7 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
         </Dependencies>
         <Compiler MinCppStandard="14" />
     </Module>

@@ -1,9 +1,10 @@
 <PROJECTGENERATOR>
-    <!-- the archive and stream adapter tests are shared from pluginglueOGRE_TestApp: their sources here, their headers through
+    <!-- the archive, stream adapter and conversion tests are shared from pluginglueOGRE_TestApp: their sources here, their headers through
          the files of the same name in include/common (an include folder of the other test application would shadow the headers of this one that have the same names) -->
     <INCLUDES PLATFORM="All">
         <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp" TYPE="FILE" />
         <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp" TYPE="FILE" />
         <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp" TYPE="FILE" />
+        <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestSfxConversion.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

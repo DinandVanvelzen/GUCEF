@@ -25,10 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
-#include "pluginglueOGRE_CIEffectSocketSource.h"
-#define GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CIEFFECTSOCKETSOURCE_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#include "pluginglueOGRE_macros.h"
+#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+
+#ifndef GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#include "gucefSFX_CIEffectSocketSource.h"
+#define GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
+#endif /* GUCEF_SFX_CIEFFECTSOCKETSOURCE_H ? */
 
 
 /*-------------------------------------------------------------------------//
@@ -58,7 +63,7 @@ namespace OGRE {
  *
  *  Holds raw Ogre pointers: remove the sockets (or release the target in the player) before the nodes or entities go.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectNodeSocketSource : public CIEffectSocketSource
+class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectNodeSocketSource : public SFX::CIEffectSocketSource
 {
     public:
 
@@ -79,7 +84,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectNodeSocketSource : public CIEffect
 
     virtual UInt32 FindSocket( const CORE::CString& name ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetSocketCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
-    virtual bool GetSocketWorldTransform( UInt32 socketIndex, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool GetSocketWorldTransform( UInt32 socketIndex, MATH::TFloat32Vector3D& position, MATH::TFloat32Quaternion& orientation ) const GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
