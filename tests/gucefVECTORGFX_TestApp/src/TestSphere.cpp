@@ -618,6 +618,15 @@ PerformSphereTests( void )
         ASSERT_TRUE( shader.RenderRows( GUCEF_NULL, frame, 0, split, &parts[ 0 ] ) );
         ASSERT_TRUE( parts == rgba );
         ASSERT_FALSE( shader.RenderRows( GUCEF_NULL, frame, size - 1, 2, &parts[ 0 ] ) );
+
+        // as many finely rendered pixels per radius at another supersampling make another picture
+        ASSERT_TRUE( shader.Prepare( instance, 30.0, 0.0, true, 2, frame ) );
+        ASSERT_TRUE( shader.Prepare( instance, 60.0, 0.0, true, 1, frame ) );
+        GUCEF::vector< UInt8 > kept( (size_t) frame.GetSize() * frame.GetSize() * 4 ), fresh;
+        UInt32 freshSize = 0;
+        ASSERT_TRUE( shader.RenderRows( GUCEF_NULL, frame, 0, frame.GetSize(), &kept[ 0 ] ) );
+        ASSERT_TRUE( shader.Render( GUCEF_NULL, instance, 60.0, 0.0, true, 1, fresh, freshSize ) );
+        ASSERT_TRUE( freshSize == frame.GetSize() && fresh == kept );
     }
     catch ( ... )
     {

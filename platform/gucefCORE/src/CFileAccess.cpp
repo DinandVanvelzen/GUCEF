@@ -227,8 +227,7 @@ CFileAccess::Open( void )
 
     Close();
         
-    m_file = fopen( m_filename.C_String() ,
-                    m_mode.C_String()    );                      
+    m_file = OpenFileStream( m_filename, m_mode.C_String() );
     SetFileNotInheritable( m_file );
 }
 
@@ -266,7 +265,7 @@ CFileAccess::Open( const CString& file ,
     }
     
     errno = 0;
-    m_file = fopen( m_filename.C_String(), mode );
+    m_file = OpenFileStream( m_filename, mode );
     SetFileNotInheritable( m_file );
     if ( m_file == GUCEF_NULL && 0 != errno )
     {
@@ -402,7 +401,7 @@ CFileAccess::Open( const CString& file               ,
      *  The other platforms have no way to give a file its meta-data while it is opened: the file is opened as it is without the
      *  meta-data, which the caller applies once it wrote the content (SetFileMetaData(), as CVFS::CopyFile() does)
      */
-    m_file = fopen( m_filename.C_String(), mode );
+    m_file = OpenFileStream( m_filename, mode );
     SetFileNotInheritable( m_file );
 
     #endif
@@ -768,7 +767,7 @@ CFileAccess::SetFileToUse( const CString& filename  ,
         }
     }
 
-    m_file = fopen( filename.C_String(), mode );
+    m_file = OpenFileStream( filename, mode );
     SetFileNotInheritable( m_file );
     if ( GUCEF_NULL != m_file )
     {

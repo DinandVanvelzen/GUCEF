@@ -54,6 +54,7 @@
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
 
+#include "gucefCORE_CSubFileAccess.h"
 #include "gucefCORE_CRollingFileAccess.h"
 #include "dvcppfileutils.h"
 
@@ -283,6 +284,47 @@ PerformFileAccessTests( void )
             memset( buffer, 0, sizeof( buffer ) );
             ASSERT_TRUE( reader.Read( buffer, 1, payloadSize ) == payloadSize );
             ASSERT_TRUE( 0 == memcmp( buffer, payload, payloadSize ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A file with a name outside ASCII is written and read under that name by each way of opening it" )
+        try
+        {
+            // an e with an accent and a euro sign: two and three bytes in UTF-8
+            const CORE::CString namedPath = CORE::CombinePath( dir, "name_\xC3\xA9_\xE2\x82\xAC.bin" );
+            CORE::DeleteFile( namedPath );
+
+            CORE::CFileAccess output( namedPath, "wb" );
+            ASSERT_TRUE( output.IsValid() );
+            ASSERT_TRUE( 3 == output.Write( "abc", 1, 3 ) );
+            output.Close();
+            ASSERT_TRUE( CORE::FileExists( namedPath ) );
+            ASSERT_TRUE( 3 == CORE::FileSize( namedPath ) );
+
+            CORE::CString content;
+            ASSERT_TRUE( CORE::LoadTextFileAsString( namedPath, content ) );
+            ASSERT_TRUE( "abc" == content );
+
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( namedPath, "de" ) );
+            CORE::CDynamicBuffer buffer;
+            ASSERT_TRUE( buffer.LoadContentFromFile( namedPath ) );
+            ASSERT_TRUE( 2 == buffer.GetDataSize() );
+            ASSERT_TRUE( buffer.AppendContentToFile( namedPath ) );
+            ASSERT_TRUE( 4 == CORE::FileSize( namedPath ) );
+
+            CORE::CSubFileAccess window;
+            ASSERT_TRUE( window.Load( namedPath, 2, 2 ) );
+            char readBuffer[ 4 ] = { 0 };
+            ASSERT_TRUE( 2 == window.Read( readBuffer, 1, 2 ) );
+            ASSERT_TRUE( 0 == memcmp( readBuffer, "de", 2 ) );
+            window.Close();
+
+            ASSERT_TRUE( CORE::DeleteFile( namedPath ) );
+            ASSERT_FALSE( CORE::FileExists( namedPath ) );
         }
         catch ( ... )
         {

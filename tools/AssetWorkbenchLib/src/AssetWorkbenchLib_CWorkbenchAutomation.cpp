@@ -1273,6 +1273,9 @@ CWorkbenchAutomation::CaptureCamera( const CPhotoboothSettings& settings, CPhoto
     const Float32 fieldOfView = controller.GetFieldOfView();
     const Float32 aspect = controller.GetAspectRatio();
 
+    // the handle of the selected joint follows a pose set since the last frame of the view
+    m_shell.GetJointEditTool().Update();
+
     CPhotoboothSceneSetup::ApplyCamera( settings, controller );
     model.Update( controller );
     // the names of the joints are sized for the picture

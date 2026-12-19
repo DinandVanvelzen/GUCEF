@@ -254,6 +254,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CSphereFrame
     Float64 m_cloudTurns;                   /**< the same for the clouds */
     Float64 m_geometryR;
     UInt32 m_geometryFine;
+    UInt32 m_geometrySupersampling;
 };
 
 /*-------------------------------------------------------------------------//

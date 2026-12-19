@@ -1332,6 +1332,13 @@ DeleteFile( const CString& path )
     CString actualPath = RelativePath( path );
     return 0 == ::unlink( actualPath.C_String() );
 
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    CString actualPath = RelativePath( path );
+    if ( ::MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS, actualPath.C_String(), -1, NULL, 0 ) > 0 )
+        return FALSE != ::DeleteFileW( ToWString( actualPath ).c_str() );
+    return 0 != Delete_File( actualPath.C_String() );
+
     #else
 
     CString actualPath = RelativePath( path );
@@ -2766,6 +2773,22 @@ ReadMountedSecretFile( const CString& path                     ,
     return false;
 
     #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+FILE*
+OpenFileStream( const CString& filename, const char* mode )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    if ( ::MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS, filename.C_String(), -1, NULL, 0 ) > 0 )
+        return ::_wfopen( ToWString( filename ).c_str(), ToWString( mode ).c_str() );
+
+    #endif
+
+    return fopen( filename.C_String(), mode );
 }
 
 /*-------------------------------------------------------------------------*/

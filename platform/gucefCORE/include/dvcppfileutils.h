@@ -153,6 +153,16 @@ GetFileMetaData( const CString& filePath     ,
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  fopen() for a file name held in a CString, which is UTF-8. On MS Windows fopen() reads a name in the ANSI
+ *  code page, so the name is opened through the wide character API there. A name that is not valid UTF-8 is
+ *  taken to be in the ANSI code page.
+ */
+GUCEF_CORE_PUBLIC_CPP FILE*
+OpenFileStream( const CString& filename, const char* mode );
+
+/*-------------------------------------------------------------------------*/
+
 GUCEF_CORE_PUBLIC_CPP bool
 FileExists( const CString& filename );
 

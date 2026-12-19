@@ -1183,6 +1183,14 @@ PerformMailLobbyTests( void )
         ASSERT_TRUE( table.P( 1 ).provider->GetMatchInfo( id, info ) );
         const MULTIPLAY::CMatchParticipant* carol = info.FindParticipant( table.P( 2 ).identity.userId );
         ASSERT_TRUE( GUCEF_NULL != carol && carol->IsSpectator() && !carol->IsIncompatible() );
+        // a choice to watch carries no reason, neither where it was made nor where it was told
+        for ( UInt32 viewer=0; viewer<4; ++viewer )
+        {
+            MULTIPLAY::CMatchInfo seen;
+            ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, seen ) );
+            const MULTIPLAY::CMatchParticipant* watcher = seen.FindParticipant( table.P( 2 ).identity.userId );
+            ASSERT_TRUE( GUCEF_NULL != watcher && watcher->statusReason.ByteSize() <= 1 );
+        }
         bool told = false;
         for ( size_t n=0; n<table.P( 1 ).recorder.lobby.size(); ++n )
             told = told || table.P( 1 ).recorder.lobby[ n ].code == "PLAYER_SPECTATING";

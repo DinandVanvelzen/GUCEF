@@ -71,7 +71,8 @@ CSphereFrame::CSphereFrame( void )
       m_fastBuilds( 0 ) ,
       m_fastHeight( 0 ) ,
       m_surfaceTurns( 0.0 ) ,
-      m_cloudTurns( 0.0 )
+      m_cloudTurns( 0.0 ) ,
+      m_geometrySupersampling( 0 )
 {GUCEF_TRACE;
 
 }

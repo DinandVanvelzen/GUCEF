@@ -281,7 +281,8 @@ CSphereShader::Prepare( const CSphereInstance& inst, Float64 radius, Float64 tur
     const CMatrix3D cspin = RotationAboutAxis( unitY, turn * 2.0 * SPHERE_PI * ( inst.GetCloudSpeed() - 1.0 ) * s.GetCloudDrift() );
     frame.m_cloudFrame = inst.GetCloudRotation() * cspin;
     frame.m_hueShift = CSphereHueShift( inst.GetHueShift(), inst.GetSaturationScale() ).GetMatrix();
-    if ( frame.m_geometryOf != this || frame.m_geometryGeneration != m_generation || frame.m_geometryR != frame.m_r || frame.m_geometryFine != frame.m_fineSize )
+    if ( frame.m_geometryOf != this || frame.m_geometryGeneration != m_generation || frame.m_geometryR != frame.m_r || frame.m_geometryFine != frame.m_fineSize ||
+         frame.m_geometrySupersampling != frame.m_supersampling )
         BuildGeometry( frame );
     return true;
 }
@@ -394,6 +395,7 @@ CSphereShader::BuildGeometry( CSphereFrame& frame ) const
     frame.m_geometryGeneration = m_generation;
     frame.m_geometryR = frame.m_r;
     frame.m_geometryFine = frame.m_fineSize;
+    frame.m_geometrySupersampling = frame.m_supersampling;
     ++frame.m_geometryBuilds;
 }
 

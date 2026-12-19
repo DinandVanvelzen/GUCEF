@@ -1977,7 +1977,7 @@ WriteStringAsTextFile( const CString& filePath              ,
         }
     }
 
-    FILE* fptr = fopen( filePath.C_String(), "wb" );
+    FILE* fptr = OpenFileStream( filePath, "wb" );
     if ( GUCEF_NULL != fptr )
     {
         if ( !contentToWrite->IsNULLOrEmpty() )
@@ -1999,7 +1999,7 @@ LoadTextFileAsString( const CString& filePath ,
 
     fileContent.Clear();
 
-    FILE* fptr = fopen( filePath.C_String(), "rb" );
+    FILE* fptr = OpenFileStream( filePath, "rb" );
     if ( GUCEF_NULL != fptr )
     {
         char charBuffer[ 1024 ];

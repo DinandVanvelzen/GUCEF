@@ -726,7 +726,7 @@ CDynamicBuffer::WriteContentToFile( const CORE::CString& filepath ,
     
     const char* mode = overwrite ? "wb" : "rb+";
 
-    FILE* fptr = fopen( filepath.C_String(), mode );
+    FILE* fptr = OpenFileStream( filepath, mode );
     if ( GUCEF_NULL != fptr )
     {
         fseek( fptr, (long) offset, SEEK_SET );
@@ -754,7 +754,7 @@ bool
 CDynamicBuffer::AppendContentToFile( const CORE::CString& filepath ) const
 {GUCEF_TRACE;
     
-    FILE* fptr = fopen( filepath.C_String(), "ab" );
+    FILE* fptr = OpenFileStream( filepath, "ab" );
     if ( GUCEF_NULL != fptr )
     {
         // fwrite() of zero items reports 0: nothing to write is no failure, an empty buffer makes an empty file
