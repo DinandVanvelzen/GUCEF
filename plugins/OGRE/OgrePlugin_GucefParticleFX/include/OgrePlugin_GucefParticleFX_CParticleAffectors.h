@@ -93,6 +93,18 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CParticleAffectorUtils
 
     /** The values at the time of keys of 1 + 'width' numbers: linear between keys, the end values outside them */
     static void Evaluate( const std::vector< float >& keys, unsigned int width, float time, float* out );
+
+    /**
+     *  The colour codec of high dynamic range particle colours in the 8 bit colour of a particle (Ogre::Particle::mColour).
+     *  With the scale K: encode stores rgb as pow( clamp( rgb / K, 0, 1 ), 1 / 2.2 ) and the alpha clamped to 0..1;
+     *  decode gives pow( stored, 2.2 ) * K and the alpha. The shaders (GucefHdrColour.glsl) implement the same decode.
+     *  'rgba' are 4 floats; 'scale' must be above 0.
+     */
+    static void EncodeHdrColour( const float rgba[ 4 ], float scale, float encoded[ 4 ] );
+    static void DecodeHdrColour( const float encoded[ 4 ], float scale, float rgba[ 4 ] );
+
+    /** The brightest channel becomes 1 and the alpha is multiplied with it (up to 1): a colour above 1 keeps its energy of an additive blend */
+    static void FoldHdrColour( float rgba[ 4 ] );
 };
 
 /*-------------------------------------------------------------------------*/
@@ -109,7 +121,8 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CColourCurveAffector : pu
     std::vector< float > keys;              /**< t r g b a */
     Ogre::ColourValue randomMin;
     Ogre::ColourValue randomMax;
-    bool hdrFold;                           /**< colours brighter than 1 keep their energy in the alpha */
+    bool hdrFold;                           /**< colours brighter than 1 keep their energy in the alpha; ignored with hdrScale */
+    float hdrScale;                         /**< above 0: the colour is stored with EncodeHdrColour and this scale, so channels up to it reach the shaders; 0: off */
 
     private:
 

@@ -89,6 +89,9 @@ CTParameter< CColourCurveAffector > g_randomMax( GetRandomMax, SetRandomMax );
 Ogre::String GetHdrFold( const CColourCurveAffector& a ) { return Ogre::StringConverter::toString( a.hdrFold ); }
 void SetHdrFold( CColourCurveAffector& a, const Ogre::String& v ) { a.hdrFold = Ogre::StringConverter::parseBool( v, false ); }
 CTParameter< CColourCurveAffector > g_hdrFold( GetHdrFold, SetHdrFold );
+Ogre::String GetHdrScale( const CColourCurveAffector& a ) { return Ogre::StringConverter::toString( a.hdrScale ); }
+void SetHdrScale( CColourCurveAffector& a, const Ogre::String& v ) { const float scale = Ogre::StringConverter::parseReal( v, 0.0f ); a.hdrScale = scale > 0.0f ? scale : 0.0f; }
+CTParameter< CColourCurveAffector > g_hdrScale( GetHdrScale, SetHdrScale );
 
 /* the parameters of the size curve */
 Ogre::String GetSizeKeys( const CSizeCurveAffector& a ) { return CParticleAffectorUtils::KeysToString( a.keys ); }
@@ -255,12 +258,52 @@ CParticleAffectorUtils::Evaluate( const std::vector< float >& keys, unsigned int
 
 /*-------------------------------------------------------------------------*/
 
+void
+CParticleAffectorUtils::EncodeHdrColour( const float rgba[ 4 ], float scale, float encoded[ 4 ] )
+{
+    for ( unsigned int i=0; i<3; ++i )
+    {
+        float v = scale > 0.0f ? rgba[ i ] / scale : 0.0f;
+        v = v < 0.0f ? 0.0f : ( v > 1.0f ? 1.0f : v );
+        encoded[ i ] = std::pow( v, 1.0f / 2.2f );
+    }
+    encoded[ 3 ] = rgba[ 3 ] < 0.0f ? 0.0f : ( rgba[ 3 ] > 1.0f ? 1.0f : rgba[ 3 ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CParticleAffectorUtils::DecodeHdrColour( const float encoded[ 4 ], float scale, float rgba[ 4 ] )
+{
+    for ( unsigned int i=0; i<3; ++i )
+        rgba[ i ] = std::pow( encoded[ i ] < 0.0f ? 0.0f : encoded[ i ], 2.2f ) * scale;
+    rgba[ 3 ] = encoded[ 3 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CParticleAffectorUtils::FoldHdrColour( float rgba[ 4 ] )
+{
+    const float k = rgba[ 0 ] > rgba[ 1 ] ? ( rgba[ 0 ] > rgba[ 2 ] ? rgba[ 0 ] : rgba[ 2 ] ) : ( rgba[ 1 ] > rgba[ 2 ] ? rgba[ 1 ] : rgba[ 2 ] );
+    if ( k > 1.0f )
+    {
+        rgba[ 0 ] /= k;
+        rgba[ 1 ] /= k;
+        rgba[ 2 ] /= k;
+        rgba[ 3 ] = rgba[ 3 ] * k > 1.0f ? 1.0f : rgba[ 3 ] * k;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 CColourCurveAffector::CColourCurveAffector( Ogre::ParticleSystem* system )
     : Ogre::ParticleAffector( system )
     , keys()
     , randomMin( Ogre::ColourValue::White )
     , randomMax( Ogre::ColourValue::White )
     , hdrFold( false )
+    , hdrScale( 0.0f )
 {
     mType = "GucefColourCurve";
     if ( createParamDictionary( "GucefColourCurveAffector" ) )
@@ -270,6 +313,7 @@ CColourCurveAffector::CColourCurveAffector( Ogre::ParticleSystem* system )
         dictionary->addParameter( Ogre::ParameterDef( "random_min", "the lower random colour a particle is multiplied with", Ogre::PT_COLOURVALUE ), &g_randomMin );
         dictionary->addParameter( Ogre::ParameterDef( "random_max", "the upper random colour a particle is multiplied with", Ogre::PT_COLOURVALUE ), &g_randomMax );
         dictionary->addParameter( Ogre::ParameterDef( "hdr_fold", "colours brighter than 1 keep their energy in the alpha", Ogre::PT_BOOL ), &g_hdrFold );
+        dictionary->addParameter( Ogre::ParameterDef( "hdr_scale", "above 0: colours up to this scale are stored gamma encoded in the particle colour for the shaders of GucefHdrColour", Ogre::PT_REAL ), &g_hdrScale );
     }
 }
 
@@ -283,18 +327,20 @@ CColourCurveAffector::Apply( Ogre::Particle* particle ) const
     const float random = CParticleAffectorUtils::RandomOf( particle, ColourSalt );
     const Ogre::ColourValue factor = randomMin + ( randomMax - randomMin ) * random;
     Ogre::ColourValue colour( rgba[ 0 ] * factor.r, rgba[ 1 ] * factor.g, rgba[ 2 ] * factor.b, rgba[ 3 ] * factor.a );
+    if ( hdrScale > 0.0f )
+    {
+        const float in[ 4 ] = { colour.r, colour.g, colour.b, colour.a };
+        float out[ 4 ];
+        CParticleAffectorUtils::EncodeHdrColour( in, hdrScale, out );
+        colour = Ogre::ColourValue( out[ 0 ], out[ 1 ], out[ 2 ], out[ 3 ] );
+    }
+    else
     if ( hdrFold )
     {
-        // the brightest channel becomes 1, the alpha carries the factor: the light of an additive particle (colour x alpha) stays
-        // the same while the alpha stays below 1
-        const float k = colour.r > colour.g ? ( colour.r > colour.b ? colour.r : colour.b ) : ( colour.g > colour.b ? colour.g : colour.b );
-        if ( k > 1.0f )
-        {
-            colour.r /= k;
-            colour.g /= k;
-            colour.b /= k;
-            colour.a = colour.a * k > 1.0f ? 1.0f : colour.a * k;
-        }
+        // the light of an additive particle (colour x alpha) stays the same while the alpha stays below 1
+        float in[ 4 ] = { colour.r, colour.g, colour.b, colour.a };
+        CParticleAffectorUtils::FoldHdrColour( in );
+        colour = Ogre::ColourValue( in[ 0 ], in[ 1 ], in[ 2 ], in[ 3 ] );
     }
     colour.saturate();
     GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_SET_PARTICLE_COLOUR( particle, colour );

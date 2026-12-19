@@ -81,6 +81,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CGucefParticleFxPlugin : publi
     std::vector< Ogre::ParticleAffectorFactory* > m_factories;
     Ogre::ParticleSystemRendererFactory* m_ribbonFactory;
     Ogre::ParticleSystemRendererFactory* m_trailFactory;
+    Ogre::ParticleSystemRendererFactory* m_meshFactory;
 };
 
 /*-------------------------------------------------------------------------//

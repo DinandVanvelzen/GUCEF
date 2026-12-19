@@ -40,6 +40,11 @@
 #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H
 #endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H ? */
 
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CMESHPARTICLERENDERERFACTORY_H
+#include "OgrePlugin_GucefParticleFX_CMeshParticleRendererFactory.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CMESHPARTICLERENDERERFACTORY_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CMESHPARTICLERENDERERFACTORY_H ? */
+
 #ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTRAILRENDERER_H
 #include "OgrePlugin_GucefParticleFX_CTrailRenderer.h"
 #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTRAILRENDERER_H
@@ -68,6 +73,7 @@ CGucefParticleFxPlugin::CGucefParticleFxPlugin( void )
     , m_factories()
     , m_ribbonFactory( GUCEF_NULL )
     , m_trailFactory( GUCEF_NULL )
+    , m_meshFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -108,7 +114,9 @@ CGucefParticleFxPlugin::install( void )
     manager.addRendererFactory( m_ribbonFactory );
     m_trailFactory = OGRE_NEW CTrailRendererFactory();
     manager.addRendererFactory( m_trailFactory );
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgrePlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit and the renderers gucef_ribbon and gucef_trail" );
+    m_meshFactory = OGRE_NEW CMeshParticleRendererFactory();
+    manager.addRendererFactory( m_meshFactory );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgrePlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit and the renderers gucef_ribbon, gucef_trail and gucef_mesh" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -141,6 +149,8 @@ CGucefParticleFxPlugin::uninstall( void )
     m_ribbonFactory = GUCEF_NULL;
     OGRE_DELETE m_trailFactory;
     m_trailFactory = GUCEF_NULL;
+    OGRE_DELETE m_meshFactory;
+    m_meshFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------//
