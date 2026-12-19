@@ -591,8 +591,8 @@ def run_task(agent, directory, task, environment, gate=None, question=False, fil
         private = dict(files or {})
         if agent.task_file:
             private["task"] = task
-        for name, text in private.items():
-            write_private_file(os.path.join(socket_dir, name), text)
+        for file_name, text in private.items():
+            write_private_file(os.path.join(socket_dir, file_name), text)
         server = socket_server(os.path.join(socket_dir, "llm.sock"), llm, limit)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         if task_gate is not None:

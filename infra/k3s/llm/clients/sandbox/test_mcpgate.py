@@ -942,6 +942,8 @@ class TaskFileTest(ProfileTestBase):
         self.assertEqual(code, 0, output.getvalue())
         arguments = seen["arguments"]
         self.assertEqual(arguments[-3:], ["gucef-trueforge-agent:local", "--task-file", "/run/llm/task"])
+        # the container is named after the agent and this process, not after one of the files of the run
+        self.assertRegex(arguments[arguments.index("--name") + 1], r"^trueforge-agent-%d-[0-9a-f]{8}$" % os.getpid())
         self.assertIn("TF_TASK_INSTRUCTIONS_FILE=/run/llm/instructions", arguments)
         self.assertFalse(any("SECRET-TASK-TEXT" in a or "SECRET-INSTRUCTIONS" in a for a in arguments), arguments)
         self.assertFalse(any(a.startswith("TF_TASK_INSTRUCTIONS=") for a in arguments))

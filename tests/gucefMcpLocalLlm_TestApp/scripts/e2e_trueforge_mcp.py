@@ -307,8 +307,8 @@ def real_servers(clients, common, directory, llm, programs):
         check(listed["llm"] == ["ask_local_llm", "local_llm_status"],
               "TrueForge lists the read-only tools of gucefMcpLocalLlm itself", listed)
         if "ci" in listed:
-            check(listed["ci"] == ["ci_describe", "ci_images", "ci_job_details", "ci_release_status", "ci_report",
-                                   "ci_resolve_repo", "ci_status"],
+            check(listed["ci"] == ["ci_artifacts", "ci_describe", "ci_images", "ci_job_details", "ci_release_status",
+                                   "ci_report", "ci_resolve_repo", "ci_status"],
                   "TrueForge lists the read-only tools of gucefMcpCi itself", listed)
         session = api(ui.port, "POST", "/api/v1/sessions", {"agent": {"name": "local-operator"}})["data"]["id"]
         asked = [("local_llm_status", "{}", "fake-model"),
@@ -455,8 +455,8 @@ def run(clients, image, *programs):
                   for name in ("gucef-llm", "gucef-ci")}
         check(listed["gucef-llm"] == ["ask_local_llm", "list_local_models", "local_llm_status", "switch_local_model"],
               "TrueForge lists the exposed tools of the LLM server only", listed)
-        check(listed["gucef-ci"] == ["ci_cancel", "ci_describe", "ci_images", "ci_job_details", "ci_release_status",
-                                     "ci_report", "ci_resolve_repo", "ci_status"],
+        check(listed["gucef-ci"] == ["ci_artifacts", "ci_cancel", "ci_describe", "ci_images", "ci_job_details",
+                                     "ci_release_status", "ci_report", "ci_resolve_repo", "ci_status"],
               "TrueForge lists the exposed tools of the CI server only", listed)
         settings = json.dumps(api(port, "GET", "/api/v1/settings/mcp-servers"))
         check(test_mcpgate.TOKEN not in settings, "TrueForge has no token of the MCP servers", settings)
