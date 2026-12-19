@@ -39,6 +39,13 @@
 #                   service gup-patching, with the settings made from what is installed (patching\install.ps1): the
 #                   lab products are then updated from the signed releases the hub of the lab pushes
 #   -ReleaseKey FILE  the public key the releases are checked against (the file release-key.pub of the medium)
+#   -WithRunner     set up the Forgejo CI build runner from what gucefLabLink receives from the lab (scheduled task
+#                   gucef-lablink-runner-sync every 10 minutes + immediate sync)
+#   -ForgejoRunnerBin PATH  path to forgejo-runner.exe (or directory containing it) to install to
+#                   %ProgramFiles%\gucef-forgejo-runner\forgejo-runner.exe
+#   -ForgejoUrl URL override the Forgejo instance URL
+#   -RunnerTokenFile FILE  override the Forgejo runner registration token file
+#   -RunnerLabels LABELS   override the Forgejo runner labels
 # Settings: config.env next to this script, the same file as for install.sh
 # (see config.env.example). Building needs cmake, ninja and the compiler of
 # Visual Studio in the PATH (a Developer PowerShell).
@@ -51,7 +58,12 @@ param(
     [switch] $Upgrade,
     [switch] $NoFirewall,
     [string] $PatchingPrebuilt = "",
-    [string] $ReleaseKey = ""
+    [string] $ReleaseKey = "",
+    [switch] $WithRunner,
+    [string] $ForgejoRunnerBin = "",
+    [string] $ForgejoUrl = "",
+    [string] $RunnerTokenFile = "",
+    [string] $RunnerLabels = ""
 )
 
 Set-StrictMode -Version 2.0
@@ -241,6 +253,7 @@ $ClusterName = Get-Setting $settings "LAB_CLUSTER_NAME" $env:COMPUTERNAME.ToLowe
 $CiRegistry = Get-Setting $settings "LAB_CI_REGISTRY" ""
 $CiGatewayUrl = Get-Setting $settings "LAB_CI_GATEWAY_URL" ""
 $Ci = ( Get-Setting $settings "LAB_CI" "true" ) -eq "true"
+$Runner = ( Get-Setting $settings "LAB_RUNNER" "true" ) -eq "true"
 
 # ---------------------------------------------------------------------------
 # Build, or the built files
@@ -274,7 +287,7 @@ try
         foreach ( $build in $builds )
         {
             $source = Join-Path $GucefRoot ( "projects\CMake\targets\" + $build.Target )
-            & cmake -S $source -B $build.Dir -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON *>> $buildLog
+            & cmake -S $source -B $build.Dir -G Ninja "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON *>> $buildLog
             if ( $LASTEXITCODE -eq 0 ) { & cmake --build $build.Dir *>> $buildLog }
             if ( $LASTEXITCODE -ne 0 )
             {
@@ -291,6 +304,33 @@ try
     Get-ChildItem -LiteralPath $BinDir -Filter "*.dll" | Copy-Item -Destination $Stage
     Copy-Item -LiteralPath ( Join-Path $ScriptDir "README.md" ) -Destination $Stage
     if ( $checkout ) { Copy-Item -LiteralPath ( Join-Path $GucefRoot "tools\gucefLabLink\README.md" ) -Destination ( Join-Path $Stage "gucefLabLink.md" ) }
+
+    # runner sync and handlers (staged alongside the installation so the scheduled task runs from current\scripts)
+    $stageScripts = Join-Path $Stage "scripts"
+    $stageHandlers = Join-Path $stageScripts "runner-handlers"
+    $stageForgejoRunner = Join-Path $stageScripts "forgejo-runner"
+    if ( Test-Path -LiteralPath ( Join-Path $ScriptDir "runner-sync.ps1" ) )
+    {
+        New-Item -ItemType Directory -Force -Path $stageHandlers, $stageForgejoRunner | Out-Null
+        Copy-Item -LiteralPath ( Join-Path $ScriptDir "runner-sync.ps1" ) -Destination $stageScripts
+        if ( Test-Path -LiteralPath ( Join-Path $ScriptDir "runner-handlers" ) )
+        {
+            Get-ChildItem -LiteralPath ( Join-Path $ScriptDir "runner-handlers" ) -Filter "*.ps1" | Copy-Item -Destination $stageHandlers
+        }
+        $forgejoRunnerSrc = Join-Path $ScriptDir "forgejo-runner"
+        if ( -not ( Test-Path -LiteralPath ( Join-Path $forgejoRunnerSrc "setup.ps1" ) ) )
+        {
+            $forgejoRunnerSrc = Join-Path $K3sDir "forgejo\runner\windows"
+        }
+        if ( Test-Path -LiteralPath ( Join-Path $forgejoRunnerSrc "setup.ps1" ) )
+        {
+            Copy-Item -LiteralPath ( Join-Path $forgejoRunnerSrc "setup.ps1" ) -Destination $stageForgejoRunner
+        }
+        if ( Test-Path -LiteralPath ( Join-Path $forgejoRunnerSrc "uninstall.ps1" ) )
+        {
+            Copy-Item -LiteralPath ( Join-Path $forgejoRunnerSrc "uninstall.ps1" ) -Destination $stageForgejoRunner
+        }
+    }
 
     $Version = Get-DirectoryVersion $Stage
     $Current = Join-Path $InstallRoot "current"
@@ -357,6 +397,7 @@ if ( $Role -eq "cluster" ) { $lines += "cluster-name = $ClusterName" }
 if ( $Role -eq "cluster" -and $CiRegistry -ne "" ) { $lines += "ci-registry = `"$CiRegistry`"" }
 if ( $Role -eq "cluster" -and $CiGatewayUrl -ne "" ) { $lines += "ci-gateway-url = $CiGatewayUrl" }
 if ( $Role -eq "machine" -and -not $Ci ) { $lines += "no-ci" }
+if ( $Role -eq "machine" -and -not $Runner ) { $lines += "no-runner" }
 $NewConfig = ( $lines -join "`r`n" ) + "`r`n"
 
 $ConfigChanged = $false
@@ -451,8 +492,8 @@ Invoke-Sc "description $Service `"Links this machine to the k3s cluster of the h
 Invoke-Sc "failure $Service reset= 86400 actions= restart/10000/restart/30000/restart/60000" | Out-Null
 Invoke-Sc "failureflag $Service 1" | Out-Null
 
-$service = Get-Service -Name $Service
-if ( $service.Status -ne "Running" )
+$svc = Get-Service -Name $Service
+if ( $svc.Status -ne "Running" )
 {
     Start-Service -Name $Service
 }
@@ -479,9 +520,71 @@ if ( $PatchingPrebuilt -ne "" -or $Upgrade )
     {
         $patchingArguments = @( "-Prebuilt", $PatchingPrebuilt )
         if ( $ReleaseKey -ne "" ) { $patchingArguments += @( "-ReleaseKey", $ReleaseKey ) }
-        if ( $Upgrade ) { $patchingArguments += "-Upgrade" }
+        if ( $Upgrade -and $null -ne ( Get-Service -Name "gup-patching" -ErrorAction SilentlyContinue ) ) { $patchingArguments += "-Upgrade" }
         & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $PatchingScript @patchingArguments
         if ( $LASTEXITCODE -ne 0 ) { Fail "the update service could not be set up (exit code $LASTEXITCODE)." }
+    }
+}
+
+# ---- the Forgejo build runner: set up from what gucefLabLink receives from the lab, synced every 10 minutes
+$RunnerConf = Join-Path $StateDir "runner.conf"
+$kWithRunner = $false
+$kForgejoUrl = ""
+$kRunnerLabels = ""
+$kForgejoRunnerBin = ""
+if ( Test-Path -LiteralPath $RunnerConf )
+{
+    $prevRunner = Read-Settings $RunnerConf
+    if ( $prevRunner.ContainsKey( "K_WITH_RUNNER" ) ) { $kWithRunner = ( $prevRunner[ "K_WITH_RUNNER" ] -eq "true" ) }
+    if ( $prevRunner.ContainsKey( "K_FORGEJO_URL" ) ) { $kForgejoUrl = $prevRunner[ "K_FORGEJO_URL" ] }
+    if ( $prevRunner.ContainsKey( "K_RUNNER_LABELS" ) ) { $kRunnerLabels = $prevRunner[ "K_RUNNER_LABELS" ] }
+    if ( $prevRunner.ContainsKey( "K_FORGEJO_RUNNER_BIN" ) ) { $kForgejoRunnerBin = $prevRunner[ "K_FORGEJO_RUNNER_BIN" ] }
+}
+if ( $WithRunner ) { $kWithRunner = $true }
+if ( $ForgejoUrl -ne "" ) { $kForgejoUrl = $ForgejoUrl }
+if ( $RunnerLabels -ne "" ) { $kRunnerLabels = $RunnerLabels }
+
+if ( $ForgejoRunnerBin -ne "" )
+{
+    $srcRunnerExe = $ForgejoRunnerBin
+    if ( Test-Path -LiteralPath $srcRunnerExe -PathType Container ) { $srcRunnerExe = Join-Path $srcRunnerExe "forgejo-runner.exe" }
+    if ( -not ( Test-Path -LiteralPath $srcRunnerExe -PathType Leaf ) ) { Fail "$srcRunnerExe is not there." }
+    $runnerInstallDir = Join-Path $env:ProgramFiles "gucef-forgejo-runner"
+    New-Item -ItemType Directory -Force -Path $runnerInstallDir | Out-Null
+    $installedRunnerExe = Join-Path $runnerInstallDir "forgejo-runner.exe"
+    Copy-Item -LiteralPath $srcRunnerExe -Destination $installedRunnerExe -Force
+    $kForgejoRunnerBin = $installedRunnerExe
+}
+
+$runnerConfLines = @()
+if ( $kWithRunner ) { $runnerConfLines += "K_WITH_RUNNER=true" }
+if ( $kForgejoUrl -ne "" ) { $runnerConfLines += "K_FORGEJO_URL=$kForgejoUrl" }
+if ( $kRunnerLabels -ne "" ) { $runnerConfLines += "K_RUNNER_LABELS=$kRunnerLabels" }
+if ( $kForgejoRunnerBin -ne "" ) { $runnerConfLines += "K_FORGEJO_RUNNER_BIN=$kForgejoRunnerBin" }
+if ( $runnerConfLines.Count -gt 0 )
+{
+    [System.IO.File]::WriteAllText( $RunnerConf, ( $runnerConfLines -join "`r`n" ) + "`r`n", ( New-Object System.Text.UTF8Encoding( $false ) ) )
+    & icacls.exe $RunnerConf /inheritance:r /grant:r "${SystemSid}:F" "${AdministratorsSid}:F" /Q | Out-Null
+}
+
+$SyncTaskName = "gucef-lablink-runner-sync"
+$SyncScript = Join-Path $InstallRoot "current\scripts\runner-sync.ps1"
+if ( $kWithRunner -and ( Test-Path -LiteralPath $SyncScript -PathType Leaf ) )
+{
+    try
+    {
+        $taskAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument ( "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File " + ( Quote $SyncScript ) )
+        $taskTrigger = New-ScheduledTaskTrigger -Once -At ( Get-Date ) -RepetitionInterval ( New-TimeSpan -Minutes 10 )
+        $taskPrincipal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+        $taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+        Register-ScheduledTask -TaskName $SyncTaskName -Action $taskAction -Trigger $taskTrigger -Principal $taskPrincipal -Settings $taskSettings -Force | Out-Null
+        Write-Host "The Forgejo build runner follows what the lab gives this machine ($SyncTaskName, every 10 minutes)."
+        # Run via the scheduled task (SYSTEM) so it can read SYSTEM-owned C:\ProgramData\gucef-mcp\runner
+        Start-ScheduledTask -TaskName $SyncTaskName
+    }
+    catch
+    {
+        Write-Host "WARNING: could not register scheduled task $SyncTaskName ($($_.Exception.Message))."
     }
 }
 

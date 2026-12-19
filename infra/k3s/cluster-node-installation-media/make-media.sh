@@ -73,6 +73,10 @@
 #                  and GUPPatchingService_bootstrap.ini of a Windows build: the
 #                  setup program also sets up the update service (with the public
 #                  key of --release-key), untested on Windows
+#   --windows-runner-bin FILE  path to forgejo-runner.exe for Windows to bundle
+#                  in the setup program (default: downloads the official release)
+#   --no-windows-runner  exclude the Forgejo CI runner component from the
+#                  Windows setup program
 #   --release-repository DIR  publish signed releases of the products into this
 #                  repository directory (made when it is not there)
 #   --release-key FILE  the private key file of PatchSetGenerator keygen, which signs the
@@ -105,6 +109,9 @@ WITH_SECRET=false
 SKIP_TESTS=false
 WINDOWS_BIN=""
 WINDOWS_PATCHING_BIN=""
+WINDOWS_RUNNER_BIN=""
+WINDOWS_RUNNER_VERSION="13.2.1"
+NO_WINDOWS_RUNNER=false
 RELEASE_REPOSITORY=""
 RELEASE_KEY=""
 RELEASE_CHANNEL="stable"
@@ -121,6 +128,8 @@ while [ $# -gt 0 ]; do
         --skip-tests) SKIP_TESTS=true ;;
         --windows-bin) WINDOWS_BIN="$2"; shift ;;
         --windows-patching-bin) WINDOWS_PATCHING_BIN="$2"; shift ;;
+        --windows-runner-bin) WINDOWS_RUNNER_BIN="$2"; shift ;;
+        --no-windows-runner) NO_WINDOWS_RUNNER=true ;;
         --release-repository) RELEASE_REPOSITORY="$2"; shift ;;
         --release-key) RELEASE_KEY="$2"; shift ;;
         --release-channel) RELEASE_CHANNEL="$2"; shift ;;
@@ -532,6 +541,33 @@ if [ -n "${WINDOWS_BIN}" ]; then
     WINDOWS_PATCHING_OPTIONS=()
     [ -n "${WINDOWS_PATCHING_BIN}" ] && WINDOWS_PATCHING_OPTIONS+=("-DPATCHING_BIN_DIR=${WINDOWS_PATCHING_BIN}")
     [ -n "${WINDOWS_PATCHING_BIN}" ] && [ -n "${PUBLIC_KEY_FILE}" ] && WINDOWS_PATCHING_OPTIONS+=("-DRELEASE_PUBLIC_KEY=${PUBLIC_KEY_FILE}")
+    if ${NO_WINDOWS_RUNNER}; then
+        WINDOWS_PATCHING_OPTIONS+=("-DWITH_RUNNER=OFF")
+    else
+        WINDOWS_PATCHING_OPTIONS+=("-DWITH_RUNNER=ON")
+        if [ -z "${WINDOWS_RUNNER_BIN}" ]; then
+            RUNNER_CACHE="${WORK_DIR}/windows-runner"
+            as_builder mkdir -p "${RUNNER_CACHE}"
+            CACHED_RUNNER="${RUNNER_CACHE}/forgejo-runner-${WINDOWS_RUNNER_VERSION}-windows-amd64.exe"
+            if [ -s "${CACHED_RUNNER}" ] && [ "$(head -c 2 "${CACHED_RUNNER}" 2>/dev/null)" = "MZ" ]; then
+                WINDOWS_RUNNER_BIN="${CACHED_RUNNER}"
+            elif command -v go > /dev/null 2>&1; then
+                echo "Building forgejo-runner ${WINDOWS_RUNNER_VERSION} (windows/amd64) with Go"
+                RUNNER_MAJOR="${WINDOWS_RUNNER_VERSION%%.*}"
+                if as_builder env CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOBIN="${RUNNER_CACHE}/gobin" \
+                    go install "code.forgejo.org/forgejo/runner/v${RUNNER_MAJOR}@v${WINDOWS_RUNNER_VERSION}" >> "${LOG_DIR}/package-windows.log" 2>&1; then
+                    BUILT_RUNNER="${RUNNER_CACHE}/gobin/windows_amd64/runner.exe"
+                    [ -f "${BUILT_RUNNER}" ] || BUILT_RUNNER="${RUNNER_CACHE}/gobin/runner.exe"
+                    if [ -f "${BUILT_RUNNER}" ] && [ "$(head -c 2 "${BUILT_RUNNER}" 2>/dev/null)" = "MZ" ]; then
+                        as_builder mv "${BUILT_RUNNER}" "${CACHED_RUNNER}"
+                        WINDOWS_RUNNER_BIN="${CACHED_RUNNER}"
+                    fi
+                fi
+            fi
+            [ -n "${WINDOWS_RUNNER_BIN}" ] || echo "NOTE: forgejo-runner.exe is not bundled (install Go or pass --windows-runner-bin FILE); runner scripts are still included."
+        fi
+        [ -n "${WINDOWS_RUNNER_BIN}" ] && WINDOWS_PATCHING_OPTIONS+=("-DFORGEJO_RUNNER_BIN=${WINDOWS_RUNNER_BIN}")
+    fi
     as_builder cmake -S "${K3S_DIR}/lablink/windows-installer" -B "${WINDOWS_WORK}" -DLABLINK_BIN_DIR="${WINDOWS_BIN}" "${WINDOWS_PATCHING_OPTIONS[@]}" \
         > "${LOG_DIR}/package-windows.log" 2>&1 &&
     as_builder cpack --config "${WINDOWS_WORK}/CPackConfig.cmake" -B "${WORK_DIR}/windows-installer" >> "${LOG_DIR}/package-windows.log" 2>&1

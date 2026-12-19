@@ -149,7 +149,7 @@ try
     elseif ( $ownRelease )
     {
         # the update service has put a release of its own there: it is newer than a package unless the operator says otherwise
-        Write-Host "The update service runs a release of its own in $Current: the package is not installed over it."
+        Write-Host "The update service runs a release of its own in ${Current}: the package is not installed over it."
     }
     else
     {

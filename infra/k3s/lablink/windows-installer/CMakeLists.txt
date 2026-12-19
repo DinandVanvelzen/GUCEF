@@ -23,6 +23,8 @@
 #                    (optional): the setup program then also sets up the Windows service gup-patching (the update service)
 #   RELEASE_PUBLIC_KEY  file with the public key of the releases of the lab (64 hex digits), made by PatchSetGenerator
 #                    keygen (the .pub file) (optional; without it the update service is installed and not started)
+#   WITH_RUNNER      include the Forgejo CI runner setup component in the installer (default ON)
+#   FORGEJO_RUNNER_BIN  path to forgejo-runner.exe (or directory containing it) to bundle in the installer (optional)
 # ---------------------------------------------------------------------------
 
 cmake_minimum_required( VERSION 3.15 )
@@ -32,6 +34,8 @@ set( LABLINK_BIN_DIR "" CACHE PATH "Directory with gucefLabLink.exe and the DLLs
 set( LABLINK_VERSION "" CACHE STRING "Version of the package, default: that of the program" )
 set( PATCHING_BIN_DIR "" CACHE PATH "Directory with GUPPatchingService.exe and its DLLs of a Windows build (optional)" )
 set( RELEASE_PUBLIC_KEY "" CACHE FILEPATH "The public key of the releases of the lab (optional)" )
+option( WITH_RUNNER "Include the Forgejo CI runner setup component in the installer" ON )
+set( FORGEJO_RUNNER_BIN "" CACHE FILEPATH "Path to forgejo-runner.exe (or directory containing it) to bundle (optional)" )
 
 if( NOT LABLINK_BIN_DIR OR NOT EXISTS "${LABLINK_BIN_DIR}/gucefLabLink.exe" )
     message( FATAL_ERROR "LABLINK_BIN_DIR must be the directory with gucefLabLink.exe of a Windows build: \"${LABLINK_BIN_DIR}\"" )
@@ -72,7 +76,7 @@ foreach( plugin codecspluginMONOCYPHER dstorepluginJSONPARSER tablecodecpluginPA
     endif()
 endforeach()
 
-install( FILES "${LABLINK_BIN_DIR}/gucefLabLink.exe" ${lablinkDlls} DESTINATION bin )
+install( FILES "${LABLINK_BIN_DIR}/gucefLabLink.exe" ${lablinkDlls} DESTINATION bin COMPONENT lablink )
 
 # the update service: its program and plugins, the scripts that set it up, the public key of the releases
 set( PATCHING_ENABLED OFF )
@@ -85,13 +89,13 @@ if( PATCHING_BIN_DIR )
     if( NOT patchingIni )
         message( FATAL_ERROR "${PATCHING_BIN_DIR}/GUPPatchingService_bootstrap.ini (the list of plugins) is missing" )
     endif()
-    install( FILES "${PATCHING_BIN_DIR}/GUPPatchingService.exe" ${patchingDlls} ${patchingIni} DESTINATION patching/bin )
-    install( FILES "${K3S_LABLINK_DIR}/../patching/install.ps1" "${K3S_LABLINK_DIR}/../patching/uninstall.ps1" DESTINATION scripts/patching )
+    install( FILES "${PATCHING_BIN_DIR}/GUPPatchingService.exe" ${patchingDlls} ${patchingIni} DESTINATION patching/bin COMPONENT patching )
+    install( FILES "${K3S_LABLINK_DIR}/../patching/install.ps1" "${K3S_LABLINK_DIR}/../patching/uninstall.ps1" DESTINATION scripts/patching COMPONENT patching )
     if( RELEASE_PUBLIC_KEY )
         if( NOT EXISTS "${RELEASE_PUBLIC_KEY}" )
             message( FATAL_ERROR "RELEASE_PUBLIC_KEY ${RELEASE_PUBLIC_KEY} is not there" )
         endif()
-        install( FILES "${RELEASE_PUBLIC_KEY}" DESTINATION patching RENAME release-key.pub )
+        install( FILES "${RELEASE_PUBLIC_KEY}" DESTINATION patching RENAME release-key.pub COMPONENT patching )
     endif()
     set( PATCHING_ENABLED ON )
 endif()
@@ -100,7 +104,38 @@ install( FILES
     "${K3S_LABLINK_DIR}/uninstall.ps1"
     "${K3S_LABLINK_DIR}/README.md"
     "${K3S_LABLINK_DIR}/config.env.example"
-    DESTINATION scripts )
+    DESTINATION scripts
+    COMPONENT lablink )
+
+# the Forgejo CI runner component (optional in the NSIS Components page, selected by default)
+if( WITH_RUNNER )
+    foreach( runnerScript
+        "${K3S_LABLINK_DIR}/runner-sync.ps1"
+        "${K3S_LABLINK_DIR}/runner-handlers/forgejo.ps1"
+        "${K3S_LABLINK_DIR}/../forgejo/runner/windows/setup.ps1"
+        "${K3S_LABLINK_DIR}/../forgejo/runner/windows/uninstall.ps1" )
+        if( NOT EXISTS "${runnerScript}" )
+            message( FATAL_ERROR "${runnerScript} is missing" )
+        endif()
+    endforeach()
+    install( FILES "${K3S_LABLINK_DIR}/runner-sync.ps1" DESTINATION scripts COMPONENT runner )
+    install( FILES "${K3S_LABLINK_DIR}/runner-handlers/forgejo.ps1" DESTINATION scripts/runner-handlers COMPONENT runner )
+    install( FILES
+        "${K3S_LABLINK_DIR}/../forgejo/runner/windows/setup.ps1"
+        "${K3S_LABLINK_DIR}/../forgejo/runner/windows/uninstall.ps1"
+        DESTINATION scripts/forgejo-runner
+        COMPONENT runner )
+    if( FORGEJO_RUNNER_BIN )
+        set( resolvedRunnerExe "${FORGEJO_RUNNER_BIN}" )
+        if( IS_DIRECTORY "${resolvedRunnerExe}" )
+            set( resolvedRunnerExe "${resolvedRunnerExe}/forgejo-runner.exe" )
+        endif()
+        if( NOT EXISTS "${resolvedRunnerExe}" )
+            message( FATAL_ERROR "FORGEJO_RUNNER_BIN ${resolvedRunnerExe} is not there" )
+        endif()
+        install( FILES "${resolvedRunnerExe}" DESTINATION forgejo-runner RENAME forgejo-runner.exe COMPONENT runner )
+    endif()
+endif()
 
 # ---------------------------------------------------------------------------
 # CPack
@@ -113,7 +148,30 @@ set( CPACK_PACKAGE_VERSION "${LABLINK_VERSION}" )
 set( CPACK_PACKAGE_FILE_NAME "gucefLabLink-${LABLINK_VERSION}-setup" )
 set( CPACK_PACKAGE_INSTALL_DIRECTORY "gucef-lablink-setup" )
 set( CPACK_PACKAGE_INSTALL_REGISTRY_KEY "gucefLabLink" )
-set( CPACK_MONOLITHIC_INSTALL ON )
+set( installerComponents lablink )
+if( PATCHING_ENABLED )
+    list( APPEND installerComponents patching )
+endif()
+if( WITH_RUNNER )
+    list( APPEND installerComponents runner )
+endif()
+if( PATCHING_ENABLED OR WITH_RUNNER )
+    set( CPACK_MONOLITHIC_INSTALL OFF )
+    set( CPACK_COMPONENTS_ALL ${installerComponents} )
+    set( CPACK_COMPONENT_LABLINK_DISPLAY_NAME "GUCEF Lab Link" )
+    set( CPACK_COMPONENT_LABLINK_DESCRIPTION "Installs the gucefLabLink Windows service." )
+    set( CPACK_COMPONENT_LABLINK_REQUIRED ON )
+    if( PATCHING_ENABLED )
+        set( CPACK_COMPONENT_PATCHING_DISPLAY_NAME "Update Service (gup-patching)" )
+        set( CPACK_COMPONENT_PATCHING_DESCRIPTION "Installs GUPPatchingService to receive signed updates from the lab hub." )
+    endif()
+    if( WITH_RUNNER )
+        set( CPACK_COMPONENT_RUNNER_DISPLAY_NAME "Forgejo CI Runner" )
+        set( CPACK_COMPONENT_RUNNER_DESCRIPTION "Sets up the Forgejo Actions build runner automatically from LabLink once this machine is approved." )
+    endif()
+else()
+    set( CPACK_MONOLITHIC_INSTALL ON )
+endif()
 set( CPACK_STRIP_FILES FALSE )
 
 set( programFiles86 "ProgramFiles(x86)" )     # the parentheses cannot be written in $ENV{} directly

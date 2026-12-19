@@ -44,6 +44,21 @@ if ( $null -ne $existing )
         exit 1
     }
 }
+# remove the runner sync scheduled task and the Forgejo runner service, if installed
+if ( $null -ne ( Get-ScheduledTask -TaskName "gucef-lablink-runner-sync" -ErrorAction SilentlyContinue ) )
+{
+    Unregister-ScheduledTask -TaskName "gucef-lablink-runner-sync" -Confirm:$false
+    Write-Host "Removed scheduled task gucef-lablink-runner-sync."
+}
+$RunnerUninstall = Join-Path ( Split-Path -Parent $MyInvocation.MyCommand.Path ) "forgejo-runner\uninstall.ps1"
+if ( -not ( Test-Path -LiteralPath $RunnerUninstall ) ) { $RunnerUninstall = Join-Path $InstallRoot "current\scripts\forgejo-runner\uninstall.ps1" }
+if ( -not ( Test-Path -LiteralPath $RunnerUninstall ) ) { $RunnerUninstall = Join-Path ( Split-Path -Parent ( Split-Path -Parent $MyInvocation.MyCommand.Path ) ) "forgejo\runner\windows\uninstall.ps1" }
+if ( ( Test-Path -LiteralPath $RunnerUninstall ) -and ( ( $null -ne ( Get-ScheduledTask -TaskName "gucef-forgejo-runner" -ErrorAction SilentlyContinue ) ) -or ( $null -ne ( Get-Service -Name "gucef-forgejo-runner" -ErrorAction SilentlyContinue ) ) -or $Purge ) )
+{
+    if ( $Purge ) { & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $RunnerUninstall -Purge }
+    else { & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $RunnerUninstall }
+}
+
 Get-NetFirewallRule -Group $FirewallGroup -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 $current = Join-Path $InstallRoot "current"
 if ( Test-Path -LiteralPath $current ) { ( Get-Item -LiteralPath $current ).Delete() }

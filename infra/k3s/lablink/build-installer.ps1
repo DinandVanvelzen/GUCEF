@@ -7,18 +7,23 @@
 # gucefLabLink, see README.md.
 #
 # Usage (a Developer PowerShell; an administrator is not needed):
-#   .\build-installer.ps1 [-Prebuilt DIR] [-OutDir DIR] [-Version X.Y.Z] [-WithPatching | -PatchingPrebuilt DIR] [-ReleaseKey FILE]
+#   .\build-installer.ps1 [-Prebuilt DIR] [-OutDir DIR] [-Version X.Y.Z] [-PatchingPrebuilt DIR] [-NoPatching] [-ReleaseKey FILE]
+#                         [-ForgejoRunnerBin FILE] [-ForgejoRunnerVersion VER] [-NoRunner]
 #   -Prebuilt DIR  pack the built files in DIR (gucefLabLink.exe and its DLLs,
 #                  as a Windows build puts them in its bin directory) instead
 #                  of building
 #   -OutDir DIR    where the setup program goes; default:
 #                  common\bin\lablink-windows-installer of this checkout
 #   -Version X.Y.Z the version of the package; default: that of the program
-#   -WithPatching  also build the update service GUPPatchingService and put it in the setup program, which then sets up the
-#                  Windows service gup-patching (the lab products are updated from the signed releases of the hub)
-#   -PatchingPrebuilt DIR  the same with the built files in DIR (GUPPatchingService.exe, its DLLs and
+#   -WithPatching  (default) build and include GUPPatchingService
+#   -NoPatching    exclude GUPPatchingService from the setup program
+#   -PatchingPrebuilt DIR  use prebuilt GUPPatchingService files in DIR (GUPPatchingService.exe, its DLLs and
 #                  GUPPatchingService_bootstrap.ini) instead of building
 #   -ReleaseKey FILE  the public key of the releases of the lab (the .pub file of PatchSetGenerator keygen)
+#   -ForgejoRunnerBin FILE  path to forgejo-runner.exe (or directory containing it) to bundle; without it, the official
+#                  Windows release of -ForgejoRunnerVersion is downloaded and cached
+#   -ForgejoRunnerVersion VER  Forgejo runner version to download when -ForgejoRunnerBin is omitted (default: 13.2.1)
+#   -NoRunner      exclude the Forgejo CI runner component from the setup program
 # Needs cmake, and for building ninja and the compiler of Visual Studio, in the
 # PATH. NSIS (makensis.exe, https://nsis.sourceforge.io, winget install
 # NSIS.NSIS) makes the setup program; without it a ZIP is made.
@@ -29,8 +34,12 @@ param(
     [string] $OutDir = "",
     [string] $Version = "",
     [switch] $WithPatching,
+    [switch] $NoPatching,
     [string] $PatchingPrebuilt = "",
-    [string] $ReleaseKey = ""
+    [string] $ReleaseKey = "",
+    [string] $ForgejoRunnerBin = "",
+    [string] $ForgejoRunnerVersion = "13.2.1",
+    [switch] $NoRunner
 )
 
 Set-StrictMode -Version 2.0
@@ -70,8 +79,17 @@ else
     $buildLog = Join-Path $Work "build.log"
     Remove-Item -LiteralPath $buildLog -Force -ErrorAction SilentlyContinue
     Write-Host "Building gucefLabLink from $GucefRoot (log: $buildLog)"
-    & cmake -S $source -B $AppDir -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON *>> $buildLog
-    if ( $LASTEXITCODE -eq 0 ) { & cmake --build $AppDir *>> $buildLog }
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try
+    {
+        & cmake -S $source -B $AppDir -G Ninja "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON *>> $buildLog
+        if ( $LASTEXITCODE -eq 0 ) { & cmake --build $AppDir *>> $buildLog }
+    }
+    finally
+    {
+        $ErrorActionPreference = $prevPref
+    }
     if ( $LASTEXITCODE -ne 0 )
     {
         Select-String -LiteralPath $buildLog -Pattern "error" | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
@@ -81,31 +99,143 @@ else
 }
 if ( -not ( Test-Path -LiteralPath ( Join-Path $BinDir "gucefLabLink.exe" ) ) ) { Fail "$BinDir\gucefLabLink.exe is not there." }
 
-# the update service
+# the update service (included by default unless -NoPatching is passed)
 $PatchingDir = ""
-if ( $PatchingPrebuilt -ne "" )
+if ( -not $NoPatching )
 {
-    $PatchingDir = ( Resolve-Path -LiteralPath $PatchingPrebuilt ).Path
-}
-elseif ( $WithPatching )
-{
-    $patchingSource = Join-Path $GucefRoot "projects\CMake\targets\GUCEF_exe_GUPPatchingService"
-    if ( -not ( Test-Path -LiteralPath $patchingSource ) ) { Fail "$patchingSource is not there: run this from a checkout, or give -PatchingPrebuilt DIR." }
+    if ( $PatchingPrebuilt -ne "" )
+    {
+        $PatchingDir = ( Resolve-Path -LiteralPath $PatchingPrebuilt ).Path
+    }
+    else
+    {
+        $patchingSource = Join-Path $GucefRoot "projects\CMake\targets\GUCEF_exe_GUPPatchingService"
+        if ( -not ( Test-Path -LiteralPath $patchingSource ) ) { Fail "$patchingSource is not there: run this from a checkout, or give -PatchingPrebuilt DIR." }
     New-Item -ItemType Directory -Force -Path $Work | Out-Null
     $PatchingBuild = Join-Path $Work "patching"
     $patchingLog = Join-Path $Work "build-patching.log"
     Remove-Item -LiteralPath $patchingLog -Force -ErrorAction SilentlyContinue
     Write-Host "Building GUPPatchingService from $GucefRoot (log: $patchingLog)"
-    & cmake -S $patchingSource -B $PatchingBuild -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON *>> $patchingLog
-    if ( $LASTEXITCODE -eq 0 ) { & cmake --build $PatchingBuild *>> $patchingLog }
-    if ( $LASTEXITCODE -ne 0 )
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try
     {
-        Select-String -LiteralPath $patchingLog -Pattern "error" | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
-        Fail "the build of GUPPatchingService failed, see $patchingLog."
+        & cmake -S $patchingSource -B $PatchingBuild -G Ninja "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON *>> $patchingLog
+        if ( $LASTEXITCODE -eq 0 ) { & cmake --build $PatchingBuild *>> $patchingLog }
     }
-    $PatchingDir = Join-Path $PatchingBuild "bin"
+    finally
+    {
+        $ErrorActionPreference = $prevPref
+    }
+        if ( $LASTEXITCODE -ne 0 )
+        {
+            Select-String -LiteralPath $patchingLog -Pattern "error" | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
+            Fail "the build of GUPPatchingService failed, see $patchingLog."
+        }
+        $PatchingDir = Join-Path $PatchingBuild "bin"
+    }
 }
 if ( $PatchingDir -ne "" -and -not ( Test-Path -LiteralPath ( Join-Path $PatchingDir "GUPPatchingService.exe" ) ) ) { Fail "$PatchingDir\GUPPatchingService.exe is not there." }
+
+# the Forgejo CI runner binary (included by default unless -NoRunner is passed)
+function Test-PeExecutable( [string] $path )
+{
+    if ( -not ( Test-Path -LiteralPath $path -PathType Leaf ) ) { return $false }
+    if ( ( Get-Item -LiteralPath $path ).Length -lt 65536 ) { return $false }
+    $bytes = [System.IO.File]::ReadAllBytes( $path )
+    return ( $bytes.Length -ge 2 -and $bytes[ 0 ] -eq 0x4D -and $bytes[ 1 ] -eq 0x5A )
+}
+
+$RunnerExe = ""
+if ( -not $NoRunner )
+{
+    if ( $ForgejoRunnerBin -ne "" )
+    {
+        $resolved = ( Resolve-Path -LiteralPath $ForgejoRunnerBin ).Path
+        if ( Test-Path -LiteralPath $resolved -PathType Container ) { $resolved = Join-Path $resolved "forgejo-runner.exe" }
+        if ( -not ( Test-PeExecutable $resolved ) ) { Fail "$resolved is not a valid Windows executable." }
+        $RunnerExe = $resolved
+    }
+    else
+    {
+        $onPath = Get-Command "forgejo-runner.exe" -ErrorAction SilentlyContinue
+        if ( $null -ne $onPath -and ( Test-PeExecutable $onPath.Source ) )
+        {
+            $RunnerExe = $onPath.Source
+        }
+        else
+        {
+            $runnerArch = if ( $env:PROCESSOR_ARCHITECTURE -eq "ARM64" ) { "arm64" } else { "amd64" }
+            $runnerCache = Join-Path $Work "forgejo-runner"
+            New-Item -ItemType Directory -Force -Path $runnerCache | Out-Null
+            $cachedExe = Join-Path $runnerCache "forgejo-runner-$ForgejoRunnerVersion-windows-$runnerArch.exe"
+            if ( Test-PeExecutable $cachedExe )
+            {
+                $RunnerExe = $cachedExe
+            }
+            else
+            {
+                Remove-Item -LiteralPath $cachedExe -Force -ErrorAction SilentlyContinue
+                $goExe = ""
+                $goCmd = Get-Command "go" -ErrorAction SilentlyContinue
+                if ( $null -ne $goCmd ) { $goExe = $goCmd.Source }
+                elseif ( Test-Path -LiteralPath ( Join-Path $env:ProgramFiles "Go\bin\go.exe" ) -PathType Leaf )
+                {
+                    $goExe = Join-Path $env:ProgramFiles "Go\bin\go.exe"
+                }
+                else
+                {
+                    $portableGoRoot = Join-Path $Work "go"
+                    $portableGoExe = Join-Path $portableGoRoot "bin\go.exe"
+                    if ( -not ( Test-Path -LiteralPath $portableGoExe -PathType Leaf ) )
+                    {
+                        Write-Host "Fetching portable Go toolchain for windows/$runnerArch"
+                        $releases = Invoke-RestMethod "https://go.dev/dl/?mode=json" -UseBasicParsing
+                        $winZip = $releases[ 0 ].files | Where-Object { $_.os -eq "windows" -and $_.arch -eq $runnerArch -and $_.kind -eq "archive" } | Select-Object -First 1
+                        if ( $null -eq $winZip ) { Fail "could not find a Go Windows $runnerArch archive on go.dev" }
+                        $zipPath = Join-Path $Work $winZip.filename
+                        Invoke-WebRequest -Uri ( "https://go.dev/dl/" + $winZip.filename ) -OutFile "$zipPath.tmp" -UseBasicParsing
+                        $actualHash = ( Get-FileHash -Algorithm SHA256 -LiteralPath "$zipPath.tmp" ).Hash.ToLowerInvariant()
+                        if ( $actualHash -ne $winZip.sha256.ToLowerInvariant() )
+                        {
+                            Remove-Item -LiteralPath "$zipPath.tmp" -Force -ErrorAction SilentlyContinue
+                            Fail "SHA-256 mismatch for $($winZip.filename)"
+                        }
+                        Move-Item -LiteralPath "$zipPath.tmp" -Destination $zipPath -Force
+                        if ( Test-Path -LiteralPath $portableGoRoot ) { Remove-Item -LiteralPath $portableGoRoot -Recurse -Force }
+                        Expand-Archive -LiteralPath $zipPath -DestinationPath $Work -Force
+                        Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+                    }
+                    if ( Test-Path -LiteralPath $portableGoExe -PathType Leaf ) { $goExe = $portableGoExe }
+                }
+
+                if ( $goExe -eq "" ) { Fail "could not obtain Go to build forgejo-runner.exe. Pass -ForgejoRunnerBin FILE or -NoRunner." }
+
+                $major = ( $ForgejoRunnerVersion -split '\.' )[ 0 ]
+                Write-Host "Building forgejo-runner $ForgejoRunnerVersion (windows/$runnerArch) with Go"
+                $goBin = Join-Path $runnerCache "gobin"
+                New-Item -ItemType Directory -Force -Path $goBin | Out-Null
+                $prevGoBin = $env:GOBIN; $prevCgo = $env:CGO_ENABLED; $prevOs = $env:GOOS; $prevArch = $env:GOARCH; $prevGoCache = $env:GOCACHE; $prevGoPath = $env:GOPATH
+                $env:GOBIN = $goBin; $env:CGO_ENABLED = "0"; $env:GOOS = "windows"; $env:GOARCH = $runnerArch
+                $env:GOCACHE = Join-Path $runnerCache "gocache"; $env:GOPATH = Join-Path $runnerCache "gopath"
+                try
+                {
+                    & $goExe install "code.forgejo.org/forgejo/runner/v$major@v$ForgejoRunnerVersion"
+                    if ( $LASTEXITCODE -ne 0 ) { Fail "go install of forgejo-runner $ForgejoRunnerVersion failed." }
+                    $built = Join-Path $goBin "runner.exe"
+                    if ( -not ( Test-Path -LiteralPath $built ) ) { $built = Join-Path $goBin "forgejo-runner.exe" }
+                    if ( -not ( Test-PeExecutable $built ) ) { Fail "built forgejo-runner.exe is missing or invalid." }
+                    Move-Item -LiteralPath $built -Destination $cachedExe -Force
+                    $RunnerExe = $cachedExe
+                }
+                finally
+                {
+                    $env:GOBIN = $prevGoBin; $env:CGO_ENABLED = $prevCgo; $env:GOOS = $prevOs; $env:GOARCH = $prevArch; $env:GOCACHE = $prevGoCache; $env:GOPATH = $prevGoPath
+                }
+            }
+        }
+    }
+}
 
 New-Item -ItemType Directory -Force -Path $Work, $OutDir | Out-Null
 $PackageDir = Join-Path $Work "package"
@@ -114,6 +244,15 @@ $arguments = @( "-S", $InstallerSource, "-B", $PackageDir, "-G", "Ninja", "-DLAB
 if ( $Version -ne "" ) { $arguments += "-DLABLINK_VERSION=$Version" }
 if ( $PatchingDir -ne "" ) { $arguments += "-DPATCHING_BIN_DIR=$PatchingDir" }
 if ( $ReleaseKey -ne "" ) { $arguments += "-DRELEASE_PUBLIC_KEY=$( ( Resolve-Path -LiteralPath $ReleaseKey ).Path )" }
+if ( $NoRunner )
+{
+    $arguments += "-DWITH_RUNNER=OFF"
+}
+else
+{
+    $arguments += "-DWITH_RUNNER=ON"
+    if ( $RunnerExe -ne "" ) { $arguments += "-DFORGEJO_RUNNER_BIN=$RunnerExe" }
+}
 & cmake @arguments
 if ( $LASTEXITCODE -ne 0 ) { Fail "the installer project could not be configured." }
 & cpack --config ( Join-Path $PackageDir "CPackConfig.cmake" ) -B $OutDir

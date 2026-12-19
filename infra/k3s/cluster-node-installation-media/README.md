@@ -93,6 +93,10 @@ installed by hand again: see "Updating the lab" in [../lablink/README.md](../lab
 `--windows-bin DIR` (the bin directory of a Windows build of gucefLabLink: `gucefLabLink.exe` and its DLLs) adds
 `windows/` with the setup program `gucefLabLink-<version>-setup.exe`, which installs the Windows service on a PC when run
 as an administrator (`lablink/windows-installer`, CPack with NSIS; `makensis` is needed, Ubuntu: `sudo apt-get install
-nsis`, otherwise a ZIP of the same files is made). A medium made with `--with-secret` also gets
-`windows/setup-with-lab-secret.cmd`. The Windows build itself cannot be made on the machine that makes the medium; on
-Windows `lablink/build-installer.ps1` builds and packs in one go. A Mac has its own medium, see "macOS" below.
+nsis`, otherwise a ZIP of the same files is made). By default it also includes the Forgejo CI runner component
+(`forgejo-runner.exe`, `runner-sync.ps1` scheduled every 10 minutes via `gucef-lablink-runner-sync`, and
+`forgejo/runner/windows/setup.ps1`) selectable in the NSIS Components page (or `/WITH_RUNNER` / `/NO_RUNNER`;
+`--windows-runner-bin FILE` supplies a local `forgejo-runner.exe`, `--no-windows-runner` omits it). A medium made with
+`--with-secret` also gets `windows/setup-with-lab-secret.cmd`. The Windows build itself cannot be made on the machine
+that makes the medium; on Windows `lablink/build-installer.ps1` builds and packs in one go. A Mac has its own medium,
+see "macOS" above.
