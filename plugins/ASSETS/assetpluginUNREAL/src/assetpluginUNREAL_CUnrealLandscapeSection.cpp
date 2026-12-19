@@ -72,6 +72,10 @@ CUnrealLandscapeSection::CUnrealLandscapeSection( void )
     , isProxy( false )
     , actorName()
     , materialPath()
+    , castShadows( true )
+    , lod0ScreenSize( 0.0f )
+    , lod0Distribution( 0.0f )
+    , lodDistribution( 0.0f )
     , editLayerCount( 0 )
     , runtimeVirtualTextures()
     , components()
@@ -96,6 +100,8 @@ CUnrealLandscapeSection::Clear( void )
     rootScale[ 0 ] = rootScale[ 1 ] = rootScale[ 2 ] = 1.0;
     sectionOffset[ 0 ] = sectionOffset[ 1 ] = 0;
     materialPath = CORE::CString::Empty;
+    castShadows = true;
+    lod0ScreenSize = lod0Distribution = lodDistribution = 0.0f;
     editLayerCount = 0;
     runtimeVirtualTextures.clear();
     components.clear();

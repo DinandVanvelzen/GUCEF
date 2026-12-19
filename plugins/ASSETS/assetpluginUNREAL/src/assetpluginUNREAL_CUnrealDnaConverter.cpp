@@ -188,7 +188,7 @@ FitNeutralPose( const CUnrealDnaReader::SDefinition& definition, const GUCEF::ve
         const MATH::TFloat32Matrix4D rotation = PoseMatrix( noTranslation, &quaternions[ (size_t) j * 4 ] );
         local[ j ] = p == j ? pose : local[ p ] * pose;
         rotations[ j ] = p == j ? rotation : rotations[ p ] * rotation;
-        GUCEF::map< CORE::CString, UInt32 >::const_iterator found = jointByName.find( definition.joints[ j ] );
+        GUCEF::map< CORE::CString, UInt32 >::const_iterator found = jointByName.find( definition.joints[ j ].Lowercase() );
         if ( found == jointByName.end() )
             continue;
         const MATH::TFloat32Matrix4D actual = scene.GetWorldMatrix( scene.skins[ skinIndex ].joints[ (*found).second ] );
@@ -221,6 +221,81 @@ FitNeutralPose( const CUnrealDnaReader::SDefinition& definition, const GUCEF::ve
         fit.errorWorld += sqrt( dw );
         fit.angleError += acos( cosine );
         ++fit.matched;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** How well the neutral pose of a DNA agrees with the vertices that only one joint of the DNA moves */
+struct SVertexFit
+{
+    UInt32 joints;                  /**< joints that are the only influence on at least MinVertices vertices of the first level */
+    Float64 errorLocal;             /**< sum of the distances (cm) of those joints to the centre of their vertices under the reading local to the parent */
+    Float64 errorWorld;             /**< the same under the reading as world space */
+
+    SVertexFit( void ) : joints( 0 ), errorLocal( 0.0 ), errorWorld( 0.0 ) {}
+};
+
+/**
+ *  A DNA that shares no joint with a skin can still say how its neutral translations are to be read: the positions of the neutral mesh are in
+ *  world space, and a joint that alone moves a set of vertices (an eye, the teeth of the jaw) lies in the middle of that set. The reading under
+ *  which the joints lie closest to the middle of their vertices is the one of the DNA.
+ */
+static void
+FitNeutralPoseToVertices( const CUnrealDnaReader& dna, const GUCEF::vector< UInt32 >& order, const ASSETCONVERTER::CAssetRigLogic& rig, SVertexFit& fit )
+{GUCEF_TRACE;
+
+    static const UInt32 MinVertices = 8;
+    fit = SVertexFit();
+    const CUnrealDnaReader::SDefinition& definition = dna.GetDefinition();
+    const size_t jointCount = definition.joints.size();
+    if ( !dna.HasGeometry() || definition.meshLods.lods.empty() || definition.meshLods.lods[ 0 ] >= definition.meshLods.indices.size() )
+        return;
+    GUCEF::vector< Float64 > sums( jointCount * 3, 0.0 );
+    GUCEF::vector< UInt32 > counts( jointCount, 0 );
+    const CUnrealDnaReader::TUInt16Vector& meshes = definition.meshLods.indices[ definition.meshLods.lods[ 0 ] ];
+    for ( size_t i=0; i<meshes.size(); ++i )
+    {
+        if ( meshes[ i ] >= dna.GetMeshes().size() )
+            continue;
+        const CUnrealDnaReader::SMesh& mesh = dna.GetMeshes()[ meshes[ i ] ];
+        const UInt32 positionCount = mesh.GetPositionCount();
+        if ( mesh.skinStarts.size() != (size_t) positionCount + 1 )
+            continue;
+        for ( UInt32 p=0; p<positionCount; ++p )
+            for ( UInt32 k=mesh.skinStarts[ p ]; k<mesh.skinStarts[ p + 1 ] && k<mesh.skinWeights.size() && k<mesh.skinJoints.size(); ++k )
+                if ( mesh.skinWeights[ k ] >= 0.99f && mesh.skinJoints[ k ] < jointCount )
+                {
+                    const UInt32 j = mesh.skinJoints[ k ];
+                    sums[ (size_t) j * 3 ] += mesh.positions[ 0 ][ p ];
+                    sums[ (size_t) j * 3 + 1 ] += mesh.positions[ 2 ][ p ];      // (x, y, z) of the DNA is (x, z, y) in the engine
+                    sums[ (size_t) j * 3 + 2 ] += mesh.positions[ 1 ][ p ];
+                    ++counts[ j ];
+                }
+    }
+    GUCEF::vector< Float32 > quaternions( jointCount * 4 );
+    for ( size_t j=0; j<jointCount; ++j )
+        rig.GetNeutralRotation( (UInt32) j, &quaternions[ j * 4 ] );
+    GUCEF::vector< MATH::TFloat32Matrix4D > local( jointCount );
+    for ( size_t k=0; k<jointCount; ++k )
+    {
+        const UInt32 j = order[ k ];
+        const UInt32 p = definition.jointHierarchy[ j ];
+        const Float32* t = &rig.neutralTranslations[ (size_t) j * 3 ];
+        const MATH::TFloat32Matrix4D pose = PoseMatrix( t, &quaternions[ (size_t) j * 4 ] );
+        local[ j ] = p == j ? pose : local[ p ] * pose;
+        if ( counts[ j ] < MinVertices )
+            continue;
+        Float64 dl = 0.0, dw = 0.0;
+        for ( UInt32 a=0; a<3; ++a )
+        {
+            const Float64 centre = sums[ (size_t) j * 3 + a ] / counts[ j ];
+            dl += ( centre - local[ j ]( a, 3 ) ) * ( centre - local[ j ]( a, 3 ) );
+            dw += ( centre - t[ a ] ) * ( centre - t[ a ] );
+        }
+        fit.errorLocal += sqrt( dl );
+        fit.errorWorld += sqrt( dw );
+        ++fit.joints;
     }
 }
 
@@ -438,7 +513,8 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
         const UInt32 corners = source.faceStarts[ f + 1 ] - first;
         for ( UInt32 k=1; k+1<corners; ++k )
         {
-            const UInt32 c[ 3 ] = { source.faceCorners[ first ], source.faceCorners[ first + k ], source.faceCorners[ first + k + 1 ] };
+            // the axis swap (x, y, z) -> (x, z, y) mirrors the mesh: the corner order is reversed so the front side stays the outside
+            const UInt32 c[ 3 ] = { source.faceCorners[ first ], source.faceCorners[ first + k + 1 ], source.faceCorners[ first + k ] };
             for ( UInt32 i=0; i<3; ++i )
             {
                 if ( c[ i ] >= vertexCount )
@@ -517,6 +593,156 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
 
 /*-------------------------------------------------------------------------*/
 
+/** The indices of a LOD mapping at 'lod' (the 'lods' entry names the list), empty past the mapping */
+static CUnrealDnaReader::TUInt16Vector
+IndicesAtLod( const CUnrealDnaReader::SLodMapping& mapping, size_t lod )
+{GUCEF_TRACE;
+    if ( lod >= mapping.lods.size() || mapping.lods[ lod ] >= mapping.indices.size() )
+        return CUnrealDnaReader::TUInt16Vector();
+    return mapping.indices[ mapping.lods[ lod ] ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Leaves out the ML joint rotation attributes that are Euler angles into a joint with Euler angles, with a warning that names them: RigLogic
+ *  runs them through its quaternion adapter, which reads 4 values of a 3 value attribute, which the public source does not define
+ */
+static void
+RefuseEulerIntoEulerRotations( ASSETCONVERTER::CAssetRigLogic& rig, ASSETCONVERTER::CConversionReport& report, const CORE::CString& subject )
+{GUCEF_TRACE;
+
+    typedef ANIMATION::CRigLogicDefinition D;
+    D::SMlBehavior& ml = rig.ml;
+    const size_t pairs = ml.jointParameterKeys.size() < ml.jointParameterValues.size() ? ml.jointParameterKeys.size() : ml.jointParameterValues.size();
+    bool quaternionValues = false;
+    for ( size_t i=0; i<pairs; ++i )
+        if ( D::MLJOINTPARAMETER_ROTATIONTYPE == ml.jointParameterKeys[ i ] && ml.jointParameterValues[ i ] <= D::ROTATION_QUATERNION )
+        {
+            quaternionValues = D::ROTATION_QUATERNION == ml.jointParameterValues[ i ];
+            break;
+        }
+    if ( quaternionValues )
+        return;
+    const UInt32 attributeCount = 9;
+    D::TUInt16Vector inputs, outputs;
+    UInt32 refused = 0;
+    for ( size_t i=0; i<ml.jointInputs.size() && i<ml.jointOutputs.size(); ++i )
+    {
+        const UInt32 joint = ml.jointOutputs[ i ] / attributeCount;
+        const UInt32 attribute = ml.jointOutputs[ i ] % attributeCount;
+        const bool quaternionJoint = joint < rig.jointRotationRepresentations.size() && D::ROTATION_QUATERNION == rig.jointRotationRepresentations[ joint ];
+        if ( attribute >= 3 && attribute < 6 && !quaternionJoint )
+        {
+            ++refused;
+            continue;
+        }
+        inputs.push_back( ml.jointInputs[ i ] );
+        outputs.push_back( ml.jointOutputs[ i ] );
+    }
+    if ( 0 == refused )
+        return;
+    ml.jointInputs = inputs;
+    ml.jointOutputs = outputs;
+    report.AddWarning( SourceName, subject, "The DNA layer mlbe has " + CORE::UInt32ToString( refused ) + " machine learned joint rotation attributes of Euler angles into joints with Euler angles: "
+                       "left out, since RigLogic runs them through its quaternion adapter, which reads 4 values of a 3 value attribute, and the public source defines no other evaluation" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The machine learned behaviour of the DNA in the form of the runtime, as the DNA reader of RigLogic presents it: the operation sets of
+ *  mlbe when it holds types (with its joints), else, when mlbh holds networks, one type of 3 sets with an operation per network: set 0
+ *  gathers the inputs of the network, set 1 runs it (depending on its gather), set 2 scatters its outputs (depending on it), each set
+ *  with the LOD mapping of the networks; the joints of mlbe are not used then. The ML joints get the coordinate system, rotation unit and
+ *  joint LOD mapping of the DNA. The mask of a network is the first mesh region (meshes
+ *  in order, regions in order) that lists it; the regions are named "<mesh>/<region>".
+ */
+static void
+BuildMachineLearning( const CUnrealDnaReader& dna, UInt32 lodCount, ANIMATION::CRigLogicDefinition::SMlBehavior& ml )
+{GUCEF_TRACE;
+
+    typedef ANIMATION::CRigLogicDefinition D;
+    const CUnrealDnaReader::SMachineLearning& source = dna.GetMachineLearning();
+    ml = D::SMlBehavior();
+    const size_t meshCount = dna.HasDefinition() ? dna.GetDefinition().meshes.size() : 0;
+    const size_t regionMeshes = meshCount < source.regionNames.size() ? meshCount : source.regionNames.size();
+    for ( size_t m=0; m<regionMeshes; ++m )
+        for ( size_t r=0; r<source.regionNames[ m ].size(); ++r )
+            ml.regionNames.push_back( dna.GetDefinition().meshes[ m ] + "/" + source.regionNames[ m ][ r ] );
+    for ( size_t n=0; n<source.networks.size(); ++n )
+    {
+        D::SMlNetwork network;
+        network.layers = source.networks[ n ].layers;
+        UInt32 flat = 0;
+        for ( size_t m=0; m<regionMeshes && D::InvalidIndex == network.maskIndex; ++m )
+            for ( size_t r=0; r<source.regionNames[ m ].size() && D::InvalidIndex == network.maskIndex; ++r, ++flat )
+                if ( m < source.regionNetworks.size() && r < source.regionNetworks[ m ].size() )
+                    for ( size_t k=0; k<source.regionNetworks[ m ][ r ].size(); ++k )
+                        if ( source.regionNetworks[ m ][ r ][ k ] == n )
+                            network.maskIndex = flat;
+        ml.networks.push_back( network );
+    }
+    if ( !source.types.empty() )
+    {
+        for ( size_t t=0; t<source.types.size(); ++t )
+        {
+            D::SMlType type;
+            for ( size_t s=0; s<source.types[ t ].sets.size(); ++s )
+            {
+                D::SMlOperationSet set;
+                set.operations = source.types[ t ].sets[ s ];
+                for ( UInt32 lod=0; lod<lodCount; ++lod )
+                    set.lodOperations.push_back( s < source.types[ t ].setLods.size() ? IndicesAtLod( source.types[ t ].setLods[ s ], lod ) : CUnrealDnaReader::TUInt16Vector() );
+                type.sets.push_back( set );
+            }
+            ml.types.push_back( type );
+        }
+        ml.jointInputs = source.jointInputs;
+        ml.jointOutputs = source.jointOutputs;
+        ml.jointParameterKeys = source.jointParameterKeys;
+        ml.jointParameterValues = source.jointParameterValues;
+        if ( !ml.jointInputs.empty() )
+        {
+            // the axes, the rotation unit and the joint LOD mapping of the DNA, which the ML joints are evaluated against
+            const CUnrealDnaReader::SDescriptor& descriptor = dna.GetDescriptor();
+            ml.coordinateSystem.assign( descriptor.coordinateSystem, descriptor.coordinateSystem + 3 );
+            ml.rotationsInRadians = 1 == descriptor.rotationUnit;
+            if ( dna.HasDefinition() )
+                for ( UInt32 lod=0; lod<lodCount; ++lod )
+                    ml.lodJoints.push_back( IndicesAtLod( dna.GetDefinition().jointLods, lod ) );
+        }
+    }
+    else if ( !source.networks.empty() )
+    {
+        D::SMlType type;
+        type.sets.resize( 3 );
+        for ( size_t n=0; n<source.networks.size(); ++n )
+        {
+            D::SMlOperation gather, mlp, scatter;
+            gather.type = D::MLOPERATION_GATHER;
+            gather.parameters.assign( source.networks[ n ].inputIndices.begin(), source.networks[ n ].inputIndices.end() );
+            mlp.type = D::MLOPERATION_MLP;
+            mlp.parameters.push_back( (UInt32) n );
+            mlp.dependencySets.push_back( 0 );
+            mlp.dependencyOperations.push_back( (UInt16) n );
+            scatter.type = D::MLOPERATION_SCATTER;
+            scatter.parameters.assign( source.networks[ n ].outputIndices.begin(), source.networks[ n ].outputIndices.end() );
+            scatter.dependencySets.push_back( 1 );
+            scatter.dependencyOperations.push_back( (UInt16) n );
+            type.sets[ 0 ].operations.push_back( gather );
+            type.sets[ 1 ].operations.push_back( mlp );
+            type.sets[ 2 ].operations.push_back( scatter );
+        }
+        for ( size_t s=0; s<3; ++s )
+            for ( UInt32 lod=0; lod<lodCount; ++lod )
+                type.sets[ s ].lodOperations.push_back( IndicesAtLod( source.networkLods, lod ) );
+        ml.types.push_back( type );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  The joint matrix of a DNA lists only the rows that have values: an output that no input moves is left out, so a triple
  *  (the translation, the rotation or the scale of a joint) can have one or two rows. Converting the axes recombines the three
@@ -570,12 +796,46 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
                               SFaceResult& out                                     )
 {GUCEF_TRACE;
 
+    return AddDna( dna, characterName, assembly, false, scene, report, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealDnaConverter::AddBodyRig( const CUnrealDnaReader& dna                          ,
+                                 const CORE::CString& characterName                   ,
+                                 const CUnrealCharacterAssembler::SResult& assembly   ,
+                                 ASSETCONVERTER::CAssetScene& scene                   ,
+                                 ASSETCONVERTER::CConversionReport& report            ,
+                                 SFaceResult& out                                     )
+{GUCEF_TRACE;
+
+    return AddDna( dna, characterName, &assembly, true, scene, report, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealDnaConverter::AddDna( const CUnrealDnaReader& dna                          ,
+                             const CORE::CString& characterName                   ,
+                             const CUnrealCharacterAssembler::SResult* assembly   ,
+                             bool rigOnly                                         ,
+                             ASSETCONVERTER::CAssetScene& scene                   ,
+                             ASSETCONVERTER::CConversionReport& report            ,
+                             SFaceResult& out                                     )
+{GUCEF_TRACE;
+
     out = SFaceResult();
-    const CORE::CString subject = characterName + " face DNA";
+    const CORE::CString subject = characterName + ( rigOnly ? " body DNA" : " face DNA" );
     const CUnrealDnaReader::SDescriptor& descriptor = dna.GetDescriptor();
-    if ( !dna.HasDefinition() || !dna.HasGeometry() )
+    if ( !dna.HasDefinition() || ( !rigOnly && !dna.HasGeometry() ) )
     {
-        report.AddError( SourceName, subject, "The DNA has no " + CORE::CString( dna.HasDefinition() ? "geometry" : "definition" ) + " layer: no face can be made from it" );
+        report.AddError( SourceName, subject, "The DNA has no " + CORE::CString( dna.HasDefinition() ? "geometry" : "definition" ) + " layer: no " + CORE::CString( rigOnly ? "rig" : "face" ) + " can be made from it" );
+        return false;
+    }
+    if ( rigOnly && GUCEF_NULL == assembly )
+    {
+        report.AddError( SourceName, subject, "The rig of a body DNA is put on the skin of an assembled character, there is none" );
         return false;
     }
     if ( 0 != descriptor.translationUnit || 0 != descriptor.rotationUnit )
@@ -601,7 +861,7 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
 
     // the rig logic holds the neutral pose; converting it to the axes of the engine gives the quaternions for the joints below
     ASSETCONVERTER::CAssetRigLogic rig;
-    rig.name = characterName + "_face";
+    rig.name = characterName + ( rigOnly ? "_body" : "_face" );
     rig.lodCount = descriptor.lodCount;
     rig.guiControls = definition.guiControls;
     rig.rawControls = definition.rawControls;
@@ -654,6 +914,7 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
         for ( size_t l=0; l<rbf.solverLods.lods.size(); ++l )
             rig.rbfLodSolvers.push_back( rbf.solverLods.lods[ l ] < rbf.solverLods.indices.size() ? rbf.solverLods.indices[ rbf.solverLods.lods[ l ] ] : CUnrealDnaReader::TUInt16Vector() );
     }
+    BuildMachineLearning( dna, descriptor.lodCount, rig.ml );
     CORE::CString unevaluated;
     if ( dna.HasJointRepresentations() )
     {
@@ -677,6 +938,7 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
         if ( quaternions > 0 && representations.rotation.size() == jointCount )
             rig.jointRotationRepresentations = representations.rotation;
     }
+    RefuseEulerIntoEulerRotations( rig, report, subject );
     if ( dna.HasDescriptorExt() )
     {
         static const char* const sequences[ 6 ] = { "XYZ", "XZY", "YXZ", "YZX", "ZXY", "ZYX" };
@@ -725,7 +987,7 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
     {
         const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ out.skinIndex ];
         for ( size_t j=0; j<skin.joints.size(); ++j )
-            jointByName[ scene.nodes[ skin.joints[ j ] ].name ] = (UInt32) j;
+            jointByName[ scene.nodes[ skin.joints[ j ] ].name.Lowercase() ] = (UInt32) j;
     }
 
     // local or world neutral translations: the joints the skin has say which reading puts them where they are
@@ -776,7 +1038,21 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
             }
         }
         else
-            report.AddApproximation( SourceName, subject, "The skin shares no joint with the DNA: its neutral translations are read as local to the parent, which nothing here confirms" );
+        {
+            // no joint of the skin to compare with: the vertices of the DNA say which reading puts its joints in the middle of what they move
+            SVertexFit vertexFit;
+            if ( !rigOnly )
+                FitNeutralPoseToVertices( dna, order, rig, vertexFit );
+            if ( vertexFit.joints > 0 )
+            {
+                out.worldTranslations = vertexFit.errorWorld < vertexFit.errorLocal;
+                report.AddInfo( SourceName, subject, "The skin shares no joint with the DNA; the neutral translations of the joints are read as " + CORE::CString( out.worldTranslations ? "world space" : "local to the parent" ) + ": the " + CORE::UInt32ToString( vertexFit.joints ) +
+                                " joints that alone move at least 8 vertices lie " + CORE::FloatToString( (Float32) ( ( out.worldTranslations ? vertexFit.errorWorld : vertexFit.errorLocal ) / vertexFit.joints ) ) + " cm from the centre of those vertices on average under it, " +
+                                CORE::FloatToString( (Float32) ( ( out.worldTranslations ? vertexFit.errorLocal : vertexFit.errorWorld ) / vertexFit.joints ) ) + " cm under the other reading" );
+            }
+            else
+                report.AddApproximation( SourceName, subject, "The skin shares no joint with the DNA and no joint alone moves enough vertices to measure: its neutral translations are read as local to the parent, which nothing here confirms" );
+        }
         if ( completed > 0 )
             report.AddInfo( SourceName, subject, CORE::UInt32ToString( completed ) + " rows of zeros were added to the joint matrix: the DNA leaves out the rows that no input moves, converting the axes needs the three rows of a translation, rotation or scale" );
     }
@@ -788,7 +1064,7 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
     {
         const UInt32 j = order[ k ];
         const UInt32 p = definition.jointHierarchy[ j ];
-        GUCEF::map< CORE::CString, UInt32 >::const_iterator found = jointByName.find( definition.joints[ j ] );
+        GUCEF::map< CORE::CString, UInt32 >::const_iterator found = jointByName.find( definition.joints[ j ].Lowercase() );
         if ( found != jointByName.end() )
         {
             out.skinJointOfDnaJoint[ j ] = (*found).second;
@@ -823,71 +1099,75 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
         ++out.addedJoints;
     }
 
-    // the levels of detail: a mesh per level with a submesh per DNA mesh of the level
-    // 'lods' of a mapping holds, per level of detail, the index of the list of the mapping that the level uses
-    const UInt32 levels = (UInt32) definition.meshLods.lods.size();
-    if ( 0 == levels )
-    {
-        report.AddError( SourceName, subject, "The DNA maps no meshes to levels of detail" );
-        return false;
-    }
-    out.holderNode = scene.AddNode( characterName + "_face", (Int32) out.rootNode );
-    out.meshFirst = (UInt32) scene.meshes.size();
-    out.levelCount = levels;
-    GUCEF::map< CORE::CString, Int32 > materialOfKind;
-    ASSETCONVERTER::CAssetLodGroup group;
+    // the levels of detail: a mesh per level with a submesh per DNA mesh of the level; the rig of a body DNA has none, the body is the skeletal mesh of the character
+    UInt32 levels = 0;
     UInt32 vertices0 = 0;
-    for ( UInt32 l=0; l<levels; ++l )
+    if ( !rigOnly )
     {
-        ASSETCONVERTER::CAssetMesh mesh;
-        mesh.name = levels > 1 ? characterName + "_face_LOD" + CORE::UInt32ToString( l ) : characterName + "_face";
-        if ( definition.meshLods.lods[ l ] >= definition.meshLods.indices.size() )
+        // 'lods' of a mapping holds, per level of detail, the index of the list of the mapping that the level uses
+        levels = (UInt32) definition.meshLods.lods.size();
+        if ( 0 == levels )
         {
-            report.AddError( SourceName, subject, "The level " + CORE::UInt32ToString( l ) + " uses the mesh list " + CORE::UInt32ToString( definition.meshLods.lods[ l ] ) + " of " + CORE::UInt64ToString( definition.meshLods.indices.size() ) );
+            report.AddError( SourceName, subject, "The DNA maps no meshes to levels of detail" );
             return false;
         }
-        const CUnrealDnaReader::TUInt16Vector& levelMeshes = definition.meshLods.indices[ definition.meshLods.lods[ l ] ];
-        for ( size_t i=0; i<levelMeshes.size(); ++i )
+        out.holderNode = scene.AddNode( characterName + "_face", (Int32) out.rootNode );
+        out.meshFirst = (UInt32) scene.meshes.size();
+        out.levelCount = levels;
+        GUCEF::map< CORE::CString, Int32 > materialOfKind;
+        ASSETCONVERTER::CAssetLodGroup group;
+        for ( UInt32 l=0; l<levels; ++l )
         {
-            const UInt32 index = levelMeshes[ i ];
-            if ( index >= dna.GetMeshes().size() || index >= definition.meshes.size() )
+            ASSETCONVERTER::CAssetMesh mesh;
+            mesh.name = levels > 1 ? characterName + "_face_LOD" + CORE::UInt32ToString( l ) : characterName + "_face";
+            if ( definition.meshLods.lods[ l ] >= definition.meshLods.indices.size() )
             {
-                report.AddError( SourceName, subject, "The level " + CORE::UInt32ToString( l ) + " names the mesh " + CORE::UInt32ToString( index ) + " of " + CORE::UInt64ToString( dna.GetMeshes().size() ) );
+                report.AddError( SourceName, subject, "The level " + CORE::UInt32ToString( l ) + " uses the mesh list " + CORE::UInt32ToString( definition.meshLods.lods[ l ] ) + " of " + CORE::UInt64ToString( definition.meshLods.indices.size() ) );
                 return false;
             }
-            ASSETCONVERTER::CAssetSubMesh subMesh;
-            if ( !BuildSubMesh( dna.GetMeshes()[ index ], definition, out.skinJointOfDnaJoint, subMesh, out.morphTargets ) )
+            const CUnrealDnaReader::TUInt16Vector& levelMeshes = definition.meshLods.indices[ definition.meshLods.lods[ l ] ];
+            for ( size_t i=0; i<levelMeshes.size(); ++i )
             {
-                report.AddError( SourceName, subject, "The mesh " + definition.meshes[ index ] + " names positions, texture coordinates, normals, corners or joints beyond its data" );
-                return false;
+                const UInt32 index = levelMeshes[ i ];
+                if ( index >= dna.GetMeshes().size() || index >= definition.meshes.size() )
+                {
+                    report.AddError( SourceName, subject, "The level " + CORE::UInt32ToString( l ) + " names the mesh " + CORE::UInt32ToString( index ) + " of " + CORE::UInt64ToString( dna.GetMeshes().size() ) );
+                    return false;
+                }
+                ASSETCONVERTER::CAssetSubMesh subMesh;
+                if ( !BuildSubMesh( dna.GetMeshes()[ index ], definition, out.skinJointOfDnaJoint, subMesh, out.morphTargets ) )
+                {
+                    report.AddError( SourceName, subject, "The mesh " + definition.meshes[ index ] + " names positions, texture coordinates, normals, corners or joints beyond its data" );
+                    return false;
+                }
+                const CORE::CString kind = GetMeshKind( definition.meshes[ index ] );
+                GUCEF::map< CORE::CString, Int32 >::const_iterator material = materialOfKind.find( kind );
+                if ( material == materialOfKind.end() )
+                {
+                    ASSETCONVERTER::CAssetMaterial created;
+                    created.name = characterName + "_" + kind;
+                    scene.materials.push_back( created );
+                    material = materialOfKind.insert( std::pair< CORE::CString, Int32 >( kind, (Int32) scene.materials.size() - 1 ) ).first;
+                    if ( "head" == kind )
+                        out.headMaterial = (*material).second;
+                }
+                subMesh.materialIndex = (*material).second;
+                if ( 0 == l )
+                    vertices0 += subMesh.GetVertexCount();
+                mesh.subMeshes.push_back( subMesh );
             }
-            const CORE::CString kind = GetMeshKind( definition.meshes[ index ] );
-            GUCEF::map< CORE::CString, Int32 >::const_iterator material = materialOfKind.find( kind );
-            if ( material == materialOfKind.end() )
-            {
-                ASSETCONVERTER::CAssetMaterial created;
-                created.name = characterName + "_" + kind;
-                scene.materials.push_back( created );
-                material = materialOfKind.insert( std::pair< CORE::CString, Int32 >( kind, (Int32) scene.materials.size() - 1 ) ).first;
-                if ( "head" == kind )
-                    out.headMaterial = (*material).second;
-            }
-            subMesh.materialIndex = (*material).second;
-            if ( 0 == l )
-                vertices0 += subMesh.GetVertexCount();
-            mesh.subMeshes.push_back( subMesh );
+            scene.meshes.push_back( mesh );
+            const UInt32 meshNode = scene.AddNode( mesh.name, (Int32) out.holderNode );
+            scene.nodes[ meshNode ].mesh = (Int32) scene.meshes.size() - 1;
+            scene.nodes[ meshNode ].skin = (Int32) out.skinIndex;
+            group.AddLevel( meshNode, -1.0f );
         }
-        scene.meshes.push_back( mesh );
-        const UInt32 meshNode = scene.AddNode( mesh.name, (Int32) out.holderNode );
-        scene.nodes[ meshNode ].mesh = (Int32) scene.meshes.size() - 1;
-        scene.nodes[ meshNode ].skin = (Int32) out.skinIndex;
-        group.AddLevel( meshNode, -1.0f );
-    }
-    if ( levels > 1 )
-    {
-        scene.lodGroups.push_back( group );
-        scene.nodes[ out.holderNode ].lodGroup = (Int32) scene.lodGroups.size() - 1;
-        report.AddApproximation( SourceName, subject, "the DNA states no screen sizes for its levels of detail: the levels are in the order of the DNA" );
+        if ( levels > 1 )
+        {
+            scene.lodGroups.push_back( group );
+            scene.nodes[ out.holderNode ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+            report.AddApproximation( SourceName, subject, "the DNA states no screen sizes for its levels of detail: the levels are in the order of the DNA" );
+        }
     }
 
     // the rig logic of the skin: the output joints are those of the skin
@@ -911,14 +1191,25 @@ CUnrealDnaConverter::AddFace( const CUnrealDnaReader& dna                       
     scene.rigLogics.push_back( rig );
     out.rigLogic = (Int32) scene.rigLogics.size() - 1;
 
-    report.AddInfo( SourceName, subject, "Face from the DNA " + CORE::UInt32ToString( dna.GetGeneration() ) + "." + CORE::UInt32ToString( dna.GetVersion() ) + " (" + descriptor.databaseName + "): " + CORE::UInt32ToString( levels ) + " levels, " +
-                    CORE::UInt32ToString( vertices0 ) + " vertices on level 0, " + CORE::UInt64ToString( jointCount ) + " joints (" + CORE::UInt32ToString( out.mergedJoints ) + " in the skin already, " + CORE::UInt32ToString( out.addedJoints ) + " added), " +
-                    CORE::UInt32ToString( out.morphTargets ) + " blend shape targets as morph targets, " + CORE::UInt64ToString( definition.guiControls.size() ) + " GUI controls and " + CORE::UInt64ToString( definition.rawControls.size() ) + " raw controls in the rig logic" );
+    if ( rigOnly )
+    {
+        report.AddInfo( SourceName, subject, "Rig of the body from the DNA " + CORE::UInt32ToString( dna.GetGeneration() ) + "." + CORE::UInt32ToString( dna.GetVersion() ) + " (" + descriptor.databaseName + "): " + CORE::UInt64ToString( jointCount ) + " joints (" +
+                        CORE::UInt32ToString( out.mergedJoints ) + " in the skin already, " + CORE::UInt32ToString( out.addedJoints ) + " added), " + CORE::UInt64ToString( definition.rawControls.size() ) + " raw controls, " + CORE::UInt64ToString( rig.rbfSolvers.size() ) + " RBF solvers, " +
+                        CORE::UInt64ToString( rig.twists.size() ) + " twists and " + CORE::UInt64ToString( rig.swings.size() ) + " swings in the rig logic; the " + CORE::UInt64ToString( dna.GetMeshes().size() ) + " body meshes of the DNA are not added: the skeletal mesh of the character is its body" );
+    }
+    else
+    {
+        report.AddInfo( SourceName, subject, "Face from the DNA " + CORE::UInt32ToString( dna.GetGeneration() ) + "." + CORE::UInt32ToString( dna.GetVersion() ) + " (" + descriptor.databaseName + "): " + CORE::UInt32ToString( levels ) + " levels, " +
+                        CORE::UInt32ToString( vertices0 ) + " vertices on level 0, " + CORE::UInt64ToString( jointCount ) + " joints (" + CORE::UInt32ToString( out.mergedJoints ) + " in the skin already, " + CORE::UInt32ToString( out.addedJoints ) + " added), " +
+                        CORE::UInt32ToString( out.morphTargets ) + " blend shape targets as morph targets, " + CORE::UInt64ToString( definition.guiControls.size() ) + " GUI controls and " + CORE::UInt64ToString( definition.rawControls.size() ) + " raw controls in the rig logic" +
+                        ( dna.GetFaceWindingOrder() >= 0 ? ", face winding order byte " + CORE::Int32ToString( dna.GetFaceWindingOrder() ) : CORE::CString() ) );
+    }
     const CORE::CString undecoded = dna.GetUndecodedSectionIds();
     if ( !undecoded.IsNULLOrEmpty() )
-        report.AddWarning( SourceName, subject, "The DNA layers " + undecoded + " (twist and swing joint behaviour, the neural networks of the machine learned behaviour, the extra layers of bodies) are not decoded and not evaluated: the joint and blend shape values that depend on them are missing" );
+        report.AddWarning( SourceName, subject, "The DNA layers " + undecoded + " are not decoded and not evaluated: the joint and blend shape values that depend on them are missing" );
 
-    report.AddApproximation( SourceName, subject, "the texture coordinates are taken as DNA V up, flipped to V down, and the winding of the faces is kept: neither is confirmed against a reference render" );
+    if ( !rigOnly )
+        report.AddApproximation( SourceName, subject, "the texture coordinates are taken as DNA V up, flipped to V down and the corner order of the faces is reversed for the axis swap: both agree with the engine mesh of the same head in a real character, no reference render of the DNA itself exists" );
     return true;
 }
 

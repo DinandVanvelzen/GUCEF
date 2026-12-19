@@ -164,6 +164,22 @@ BuildCheapContrast( MATERIAL::CMaterialGraph& graph, const CUnrealEngineFunction
     return result >= 0;
 }
 
+/** FlattenNormal( Normal, Flatness ): lerp( Normal, ( 0, 0, 1 ), Flatness ), without normalisation */
+static bool
+BuildFlattenNormal( MATERIAL::CMaterialGraph& graph, const CUnrealEngineFunctionLibrary::TInputMap& inputs, Int32& result )
+{GUCEF_TRACE;
+
+    const Int32 normal = InputOf( inputs, "normal" );
+    const Int32 flatness = InputOf( inputs, "flatness" );
+    if ( normal < 0 || flatness < 0 || 3 != graph.nodes[ normal ].width || 1 != graph.nodes[ flatness ].width )
+        return false;
+    const Float32 flat[ 3 ] = { 0.0f, 0.0f, 1.0f };
+    GUCEF::vector< Int32 > operands;
+    operands.push_back( normal ); operands.push_back( graph.AddConstant( flat, 3 ) ); operands.push_back( flatness );
+    result = AddOp( graph, "lerp", operands );
+    return result >= 0;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -175,7 +191,7 @@ CUnrealEngineFunctionLibrary::IsKnown( const CORE::CString& functionName )
 {GUCEF_TRACE;
 
     static const char* const known[] = { "ObjectPivotPoint", "MakeFloat2", "MakeFloat3", "MakeFloat4", "BreakOutFloat2Components",
-                                         "BreakOutFloat3Components", "BreakOutFloat4Components", "CheapContrast", GUCEF_NULL };
+                                         "BreakOutFloat3Components", "BreakOutFloat4Components", "CheapContrast", "FlattenNormal", GUCEF_NULL };
     for ( const char* const* name = known; GUCEF_NULL != *name; ++name )
         if ( functionName == *name )
             return true;
@@ -209,6 +225,8 @@ CUnrealEngineFunctionLibrary::Build( const CORE::CString& functionName  ,
         return BuildBreakOut( graph, inputs, 4, outputName, result );
     if ( "CheapContrast" == functionName )
         return BuildCheapContrast( graph, inputs, result );
+    if ( "FlattenNormal" == functionName )
+        return BuildFlattenNormal( graph, inputs, result );
     return false;
 }
 

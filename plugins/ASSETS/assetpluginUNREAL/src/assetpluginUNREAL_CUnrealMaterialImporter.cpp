@@ -52,6 +52,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSUBSURFACEPROFILECONVERTER_H
+#include "assetpluginUNREAL_CUnrealSubsurfaceProfileConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSUBSURFACEPROFILECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSUBSURFACEPROFILECONVERTER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
 #include "AssetConverterLib_CAssetMaterialGraph.h"
 #define ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
@@ -210,9 +215,18 @@ CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath     
             CUnrealMaterialLowering lowering( resolved );
             const bool hasOffset = lowering.HasWorldPositionOffset();
             hasGraph = lowering.Lower( graph );
+            CORE::CString profileProblem;
+            if ( hasGraph && "subsurfaceProfile" == graph.shadingModel )
+            {
+                // the graph names the profile by its object path: the scene holds the converted profile under that name
+                if ( CUnrealSubsurfaceProfileConverter::AddProfileOfPath( graph.subsurfaceProfile, resolver, scene, profileProblem ) < 0 )
+                    hasGraph = false;
+                else
+                    report.AddInfo( "unreal", material.name, "subsurface profile " + graph.subsurfaceProfile + ": the transmission of the engine (the extinction scale and normal scale applied to the shadow depth) is carried as the regular transmission of the profile, which the runtime applies when the graph has a thickness output; this material has none" );
+            }
             if ( !hasGraph )
             {
-                report.AddInfo( "unreal", material.name, "material graph: " + JoinNames( lowering.GetUnsupported() ) + " is not supported: the material uses its PBR factors" );
+                report.AddInfo( "unreal", material.name, "material graph: " + ( profileProblem.IsNULLOrEmpty() ? JoinNames( lowering.GetUnsupported() ) : "the shading model subsurfaceProfile (" + profileProblem + ")" ) + " is not supported: the material uses its PBR factors" );
                 if ( hasOffset )
                 {
                     hasGraph = lowering.LowerWorldPositionOffset( graph );

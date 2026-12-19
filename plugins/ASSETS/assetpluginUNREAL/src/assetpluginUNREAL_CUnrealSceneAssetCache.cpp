@@ -481,7 +481,7 @@ CUnrealSceneAssetCache::ConvertParticleSystem( const CORE::CString& systemPath, 
         }
         for ( size_t n=0; n<reader.GetNotes().size(); ++n )
             m_report->AddInfo( SourceName, system.name, reader.GetNotes()[ n ] );
-        converted = CUnrealCascadeConverter::AddToScene( package, system, *m_resolver, *m_scene, *m_report, root );
+        converted = CUnrealCascadeConverter::AddToScene( package, system, *m_resolver, *m_scene, *m_report, root, m_provider );
     }
     else
         converted = CUnrealNiagaraSystemConverter::AddToScene( package, systemExport, *m_resolver, *m_scene, *m_report, root, m_provider, m_textureFolder );

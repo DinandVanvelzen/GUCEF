@@ -40,6 +40,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANCHARACTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANCHARACTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
+#include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -88,6 +93,29 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMetaHumanTextures
                               CIUnrealOodleProvider* provider = GUCEF_NULL  );
 
     /**
+     *  Opens the package of a texture by its object path (the archive that holds it is mounted and known to the resolver).
+     *  @param textureExport receives the export of the Texture2D
+     *  @param error receives the reason when the package cannot be used
+     */
+    static bool OpenTexturePackage( const CORE::CString& objectPath, const CUnrealObjectPathResolver& resolver, CUnrealPackage& package, Int32& textureExport, CORE::CString& error );
+
+    /**
+     *  The textures of SkinSettings.TextureOverrides replace the textures of the character of the same group and type when the
+     *  character enables them (bEnableTextureOverrides): each is converted from its package of the archive and takes the place of
+     *  that texture in 'textureIndices'. An override that cannot be converted is skipped with the reason.
+     *  @param textureFolder the folder of the VFS that receives the image files of the converted textures
+     *  @return the number of overrides that are applied
+     */
+    static UInt32 ApplyOverrides( const CUnrealMetaHumanCharacter& character      ,
+                                  const CORE::CString& characterName              ,
+                                  const CUnrealObjectPathResolver& resolver       ,
+                                  CIUnrealOodleProvider* provider                 ,
+                                  const CORE::CString& textureFolder              ,
+                                  ASSETCONVERTER::CAssetScene& scene              ,
+                                  ASSETCONVERTER::CConversionReport& report       ,
+                                  GUCEF::vector< Int32 >& textureIndices          );
+
+    /**
      *  Puts the textures on the materials where the names make it clear (see above).
      *  @param unassigned receives the names of the textures of the scene that no material uses
      *  @return the number of material slots filled
@@ -102,7 +130,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMetaHumanTextures
      *  The combined body of a character lays out the head in UV tile 1001 (u from 0 to 1) and the rest of the body in tile 1002
      *  (u from 1 to 2); its one material slot takes the face textures for the first and the body textures for the second. When the
      *  submeshes of the body material use both tiles, the triangles of tile 1001 move to a new material (the body material with
-     *  the given face textures, named <body material>_UDIM1001). The UVs of tile 1002 become those of its textures (u - 1), as a
+     *  the given face textures, named <body material>_UDIM1001; the slots of a texture that is not given, a negative index, stay empty).
+     *  The UVs of tile 1002 become those of its textures (u - 1), as a
      *  UDIM lookup does; the textures clamp at their edges. Triangles that cross tiles stay with the body material.
      *  @return the number of triangles that moved to the material of the head
      */

@@ -939,7 +939,7 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
         const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
         for ( size_t j=0; j<skin.joints.size(); ++j )
             if ( skin.joints[ j ] < scene.nodes.size() )
-                jointByName.insert( std::pair< CORE::CString, UInt32 >( scene.nodes[ skin.joints[ j ] ].name, (UInt32) j ) );
+                jointByName.insert( std::pair< CORE::CString, UInt32 >( scene.nodes[ skin.joints[ j ] ].name.Lowercase(), (UInt32) j ) );
         const CUnrealReferenceSkeleton::TBoneVector& skeletonBones = outfit.GetSkeleton().GetBones();
         UInt32 influences = 1;
         for ( UInt32 v=0; v<simCount; ++v )
@@ -953,7 +953,7 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
             for ( UInt32 n=0; n<boneStarts[ v + 1 ] - boneStarts[ v ]; ++n )
             {
                 const Int32 bone = bones[ boneStarts[ v ] + n ];
-                GUCEF::map< CORE::CString, UInt32 >::const_iterator joint = bone >= 0 && (size_t) bone < skeletonBones.size() ? jointByName.find( skeletonBones[ (size_t) bone ].name ) : jointByName.end();
+                GUCEF::map< CORE::CString, UInt32 >::const_iterator joint = bone >= 0 && (size_t) bone < skeletonBones.size() ? jointByName.find( skeletonBones[ (size_t) bone ].name.Lowercase() ) : jointByName.end();
                 if ( joint == jointByName.end() )
                 {
                     report.AddError( "unreal", subject, "The simulation vertex " + CORE::UInt32ToString( v ) + " names the bone " + CORE::Int32ToString( bone ) + ", which is not a joint of the skin of the garment" );
@@ -1314,7 +1314,7 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
         const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
         for ( size_t b=0; b<jointMap.size(); ++b )
             for ( size_t j=0; j<skin.joints.size(); ++j )
-                if ( skin.joints[ j ] < scene.nodes.size() && scene.nodes[ skin.joints[ j ] ].name == outfit.GetSkeleton().GetBones()[ b ].name )
+                if ( skin.joints[ j ] < scene.nodes.size() && scene.nodes[ skin.joints[ j ] ].name.Equals( outfit.GetSkeleton().GetBones()[ b ].name, false ) )
                 {
                     jointMap[ b ] = (UInt32) j;
                     break;

@@ -292,7 +292,13 @@ CUnrealMaterialGraph::ReadAt( CUnrealPackage& package, UInt32 objectExport, cons
             const CORE::CDataNode* child = materialRoot->GetChildAtIndex( i );
             SLink link;
             if ( LinkOf( *child, link ) )
-                outputs[ child->GetName() ] = link;
+            {
+                // CustomizedUVs is a fixed array of 8 inputs: the elements are repeated properties, element n has the attribute "index" n (0 has none)
+                CORE::CString name = child->GetName();
+                if ( "CustomizedUVs" == name )
+                    name += CORE::UInt32ToString( child->GetAttributeValue( "index" ).AsUInt32( 0 ) );
+                outputs[ name ] = link;
+            }
         }
     }
 

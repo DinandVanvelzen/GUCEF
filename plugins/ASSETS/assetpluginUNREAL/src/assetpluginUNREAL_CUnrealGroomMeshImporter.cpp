@@ -272,6 +272,13 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
                 continue;
             }
             const CORE::CString own = CUnrealGroomConverter::GeometryTypeOf( values.GetString( "HairGroupsLOD/" + CORE::Int32ToString( group ) + "/LODs/" + CORE::Int32ToString( lod ) + "/GeometryType" ) );
+            if ( groomNow.lods[ (size_t) lod ].geometryType != geometry && ( own.IsNULLOrEmpty() || own == groomNow.lods[ (size_t) lod ].geometryType ) )
+            {
+                // the level draws another kind of geometry in the group as well as in the table: the engine does not use the source there
+                report.AddInfo( SourceName, subject, "The source gives " + geometry + " for level " + CORE::Int32ToString( lod ) + " of group " + CORE::Int32ToString( group ) + ", but that level is " + groomNow.lods[ (size_t) lod ].geometryType +
+                                " in the asset: the engine does not draw the source at that level, not imported" );
+                continue;
+            }
             if ( groomNow.lods[ (size_t) lod ].geometryType != geometry || ( !own.IsNULLOrEmpty() && own != geometry ) )
             {
                 report.AddSkipped( SourceName, subject, "The source gives " + geometry + " for level " + CORE::Int32ToString( lod ) + " of group " + CORE::Int32ToString( group ) + ", but that level is " +

@@ -152,6 +152,7 @@ CUnrealNiagaraEmitterReader::CUnrealNiagaraEmitterReader( void )
     , m_graph()
     , m_constants()
     , m_modules()
+    , m_stages()
     , m_renderers()
     , m_usages()
     , m_exportProperties()
@@ -278,6 +279,107 @@ CUnrealNiagaraEmitterReader::CollectModules( void )
 
 /*-------------------------------------------------------------------------*/
 
+CUnrealNiagaraEmitterReader::SSimulationStage::SSimulationStage( void )
+    : name()
+    , className()
+    , enabled( true )
+    , iterations( 1 )
+    , executeBehavior( "Always" )
+    , iterationSource( "Particles" )
+    , modulesFound( false )
+    , matchedByOrder( false )
+    , modules()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraEmitterReader::CollectSimulationStages( const CORE::CDataNode& data )
+{GUCEF_TRACE;
+
+    m_stages.clear();
+    const CORE::CDataNode* stages = data.FindChild( "SimulationStages" );
+    if ( GUCEF_NULL == stages )
+        return;
+    static const char* const usage = "ParticleSimulationStageScript";
+    UInt32 position = 0;
+    for ( const CORE::CDataNode* reference = stages->GetFirstChild(); GUCEF_NULL != reference; reference = reference->GetNext(), ++position )
+    {
+        const Int32 stageExport = ExportOf( reference );
+        const CORE::CDataNode* props = stageExport >= 0 ? GetExportProperties( (UInt32) stageExport ) : GUCEF_NULL;
+        if ( GUCEF_NULL == props )
+            continue;
+        SSimulationStage stage;
+        stage.className = m_package->GetClassName( m_package->GetExports()[ (size_t) stageExport ] );
+        const CORE::CDataNode* value = props->FindChild( "SimulationStageName" );
+        stage.name = GUCEF_NULL != value ? value->GetValue().AsString( CORE::CString::Empty, true ) : m_package->GetExports()[ (size_t) stageExport ].objectName;
+        value = props->FindChild( "bEnabled" );
+        stage.enabled = GUCEF_NULL == value || value->GetValue().AsBool( true, true );
+        value = props->FindChild( "Iterations" );
+        if ( GUCEF_NULL != value )
+            stage.iterations = (UInt32) value->GetValue().AsInt32( 1, true );
+        value = props->FindChild( "ExecuteBehavior" );
+        if ( GUCEF_NULL != value )
+        {
+            const CORE::CString text = value->GetValue().AsString( CORE::CString::Empty, true );
+            const Int32 colon = text.HasChar( ':', false );
+            stage.executeBehavior = colon < 0 ? text : text.SubstrFromRange( (UInt32) colon + 1, text.Length() );
+        }
+        value = props->FindChild( "IterationSource" );
+        if ( GUCEF_NULL != value )
+        {
+            const CORE::CString text = value->GetValue().AsString( CORE::CString::Empty, true );
+            const Int32 colon = text.HasChar( ':', false );
+            stage.iterationSource = colon < 0 ? text : text.SubstrFromRange( (UInt32) colon + 1, text.Length() );
+        }
+
+        // the script of the stage ends in the output node with the usage id of the script; a script without a usage id
+        // has the output node at the position of the stage among the stage outputs
+        const Int32 scriptExport = ExportOf( props->FindChild( "Script" ) );
+        const CORE::CDataNode* scriptProps = scriptExport >= 0 ? GetExportProperties( (UInt32) scriptExport ) : GUCEF_NULL;
+        const CORE::CString usageId = GUCEF_NULL != scriptProps ? CUnrealNiagaraGraph::GuidText( scriptProps->FindChild( "UsageId" ) ) : CORE::CString::Empty;
+        Int32 output = -1;
+        if ( !usageId.IsNULLOrEmpty() )
+            output = m_graph.FindOutput( usage, usageId );
+        else
+        {
+            UInt32 seen = 0;
+            for ( size_t n=0; n<m_graph.GetNodes().size() && output < 0; ++n )
+                if ( "Output" == m_graph.GetNodes()[ n ].className && m_graph.GetNodes()[ n ].usage == usage && seen++ == position )
+                    output = (Int32) n;
+            stage.matchedByOrder = output >= 0;
+        }
+        stage.modulesFound = output >= 0;
+        GUCEF::vector< UInt32 > nodes;
+        m_graph.GetModulesOfOutput( output, nodes );
+        for ( size_t n=0; n<nodes.size(); ++n )
+        {
+            const CUnrealNiagaraGraph::CNode& node = m_graph.GetNodes()[ nodes[ n ] ];
+            SModule module;
+            module.usage = usage;
+            module.functionName = node.functionName;
+            module.scriptName = "Assignment" == node.className ? CORE::CString( "SetVariables" ) : node.scriptName;
+            module.scriptPath = node.functionScript;
+            module.node = nodes[ n ];
+            stage.modules.push_back( module );
+        }
+        m_stages.push_back( stage );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnrealNiagaraEmitterReader::TSimulationStageVector&
+CUnrealNiagaraEmitterReader::GetSimulationStages( void ) const
+{GUCEF_TRACE;
+
+    return m_stages;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealNiagaraEmitterReader::ReadEmitter( CUnrealPackage& package, UInt32 emitterExport, const CUnrealNiagaraParameterStore& userParameters )
 {GUCEF_TRACE;
@@ -330,6 +432,7 @@ CUnrealNiagaraEmitterReader::ReadEmitter( CUnrealPackage& package, UInt32 emitte
     if ( !ReadScripts( *data ) )
         return false;
     CollectModules();
+    CollectSimulationStages( *data );
     return true;
 }
 

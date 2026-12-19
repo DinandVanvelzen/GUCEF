@@ -67,10 +67,11 @@ namespace UNREAL {
  *  - twsw: the twist and swing setups (per setup the blend weights, the output joints, the 4 input controls of the quaternion and
  *    the twist axis),
  *  - dsce: the rotation sequence and the per axis rotation signs of the Euler angles (and the face winding order),
- *  - mlbh: the names of the machine learned controls; the neural networks that follow are not decoded.
- *  The other layers (mlbe: machine learned behaviour of joints) and the
- *  neural networks of mlbh are kept as the bytes of their section, with their id and version words: their layout is not decoded,
- *  and a consumer names them as not evaluated. A layer whose bytes are all zero holds no entries: it is empty and not listed
+ *  - mlbh: the machine learned behaviour: the names of the machine learned controls, the LOD mapping of the neural networks, the
+ *    mesh regions with the networks of each, and the neural networks (each with a byte size that must match what it spans),
+ *  - mlbe: the machine learned operation sets per type with their LOD mappings, and the machine learned joints.
+ *  The other layers are kept as the bytes of their section, with their id and version words: their layout is not decoded, and a
+ *  consumer names them as not evaluated. A layer whose bytes are all zero holds no entries: it is empty and not listed
  *  by GetUndecodedSectionIds().
  *  A file of another generation or version, or a layer that does not end where its section ends, is refused by name.
  */
@@ -163,6 +164,32 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
         CORE::CString::StringVector poseControlNames;
     };
 
+    /** A neural network of mlbh: the inputs it reads and the inputs it writes (the legacy form without mlbe types), and its layers */
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMlNetwork
+    {
+        TUInt16Vector outputIndices;
+        TUInt16Vector inputIndices;
+        ANIMATION::CRigLogicDefinition::SMlLayer::TVector layers;
+    };
+
+    /** A machine learned type of mlbe: per operation set its LOD mapping and its operations */
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMlType
+    {
+        GUCEF::vector< SLodMapping > setLods;
+        GUCEF::vector< ANIMATION::CRigLogicDefinition::SMlOperation::TVector > sets;
+    };
+
+    /** The machine learned behaviour as mlbh and mlbe state it */
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMachineLearning
+    {
+        SLodMapping networkLods;
+        GUCEF::vector< CORE::CString::StringVector > regionNames;          /**< per mesh its regions */
+        GUCEF::vector< GUCEF::vector< TUInt16Vector > > regionNetworks;    /**< per mesh, per region the networks */
+        GUCEF::vector< SMlNetwork > networks;
+        GUCEF::vector< SMlType > types;
+        TUInt16Vector jointParameterKeys, jointParameterValues, jointInputs, jointOutputs;
+    };
+
     /** The representation of the outputs of every joint (jbmd): 0 is the default (vector translation, Euler angle rotation, vector scale) */
     struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SJointRepresentations
     {
@@ -229,8 +256,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     /** The names of the machine learned controls (the first list of mlbh): inputs of the behaviour after the raw controls and the PSDs */
     const CORE::CString::StringVector& GetMlControlNames( void ) const;
 
-    /** Whether mlbh holds neural networks (bytes after the control names that are not zero): they are not decoded */
-    bool HasMlNetworks( void ) const;
+    /** The machine learned behaviour of mlbh and mlbe; empty lists when the layers are absent */
+    const SMachineLearning& GetMachineLearning( void ) const;
 
     bool HasJointRepresentations( void ) const;
     const SJointRepresentations& GetJointRepresentations( void ) const;
@@ -260,6 +287,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     /** The rotation direction per axis of dsce, +1 or -1 */
     const Float32* GetRotationSigns( void ) const;
 
+    /** The face winding order byte of dsce, -1 when the file does not store it */
+    Int32 GetFaceWindingOrder( void ) const;
+
     /** The ids of the sections whose layout is not decoded, "rbfb, rbfe", empty for none */
     CORE::CString GetUndecodedSectionIds( void ) const;
 
@@ -271,7 +301,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     bool ReadGeometry( const UInt8* data, UInt32 size, CORE::CString& error );
     bool ReadRbfSolvers( const UInt8* data, UInt32 size, CORE::CString& error );
     bool ReadRbfPoses( const UInt8* data, UInt32 size, CORE::CString& error );
-    bool ReadMachineLearning( const UInt8* data, UInt32 size, bool& hasNetworks );
+    bool ReadMachineLearning( const UInt8* data, UInt32 size, CORE::CString& error );
+    bool ReadMachineLearningExt( const UInt8* data, UInt32 size, CORE::CString& error );
     bool ReadJointRepresentations( const UInt8* data, UInt32 size, CORE::CString& error );
     bool ReadTwistSwing( const UInt8* data, UInt32 size, CORE::CString& error );
     bool ReadDescriptorExt( const UInt8* data, UInt32 size, CORE::CString& error );
@@ -298,7 +329,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     bool m_hasRbfSolvers;
     bool m_hasRbfPoses;
     CORE::CString::StringVector m_mlControlNames;
-    bool m_hasMlNetworks;
+    SMachineLearning m_ml;
     SJointRepresentations m_jointRepresentations;
     bool m_hasJointRepresentations;
     TTwistSwingVector m_twists;
@@ -307,6 +338,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     bool m_hasDescriptorExt;
     UInt32 m_rotationSequence;
     Float32 m_rotationSigns[ 3 ];
+    Int32 m_faceWindingOrder;
 };
 
 /*-------------------------------------------------------------------------//

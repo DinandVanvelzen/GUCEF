@@ -148,8 +148,9 @@ Int32
 CUnrealReferenceSkeleton::FindBone( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
+    // a name of the engine (FName) is compared without regard to case: one skeleton may write the root as Root where another writes root
     for ( size_t i=0; i<m_bones.size(); ++i )
-        if ( m_bones[ i ].name == name )
+        if ( m_bones[ i ].name.Equals( name, false ) )
             return (Int32) i;
     return -1;
 }

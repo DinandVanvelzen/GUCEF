@@ -36,6 +36,7 @@
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
 #include "assetpluginUNREAL_CUnrealParameterCollectionConverter.h"
+#include "assetpluginUNREAL_CUnrealSubsurfaceProfileConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H ? */
 
@@ -247,6 +248,139 @@ BuildCollectionPackage( GUCEF::vector< UInt8 >& bytes )
     p.None();
     writer.AddExport( collectionClass, 0, "MPC_Test", body );
     writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The material /Game/Skin/M_Skin with the shading model MSM_SubsurfaceProfile and the profile /Game/Skin/SSP_Face; its EmissiveColor is a constant */
+static void
+BuildProfileMaterialPackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Skin/M_Skin";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Material" );
+    const Int32 constantClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionConstant" );
+    const Int32 profilePackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Skin/SSP_Face" );
+    const Int32 profileObject = writer.AddImport( "/Script/Engine", "SubsurfaceProfile", profilePackage, "SSP_Face" );
+
+    CTestByteWriter material;
+    writer.BeginBody( material );
+    CTestPropertyWriter m( material, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = m.Begin( "ShadingModel", T( "ByteProperty", T( "EMaterialShadingModel" ) ) );
+    writer.names.WriteName( material, "MSM_SubsurfaceProfile" );
+    m.End( o );
+    o = m.Begin( "SubsurfaceProfile", T( "ObjectProperty" ) );
+    material.I32( profileObject );
+    m.End( o );
+    CTestPropertyWriter::SOpen link = m.Begin( "EmissiveColor", StructType( "ColorMaterialInput" ), false, 0, true );
+    material.I32( 2 ); material.I32( 0 ); writer.names.WriteName( material, "None" );
+    for ( UInt32 i=0; i<5; ++i ) material.I32( 0 );
+    material.U32( 0 ); material.U8( 0 ); material.U8( 0 ); material.U8( 0 ); material.U8( 255 );
+    m.End( link );
+    m.None();
+    const Int32 materialExport = writer.AddExport( materialClass, 0, "M_Skin", material );
+
+    CTestByteWriter constant;
+    writer.BeginBody( constant );
+    CTestPropertyWriter c( constant, writer.names, writer.ue4, writer.ue5 );
+    o = c.Begin( "R", T( "FloatProperty" ) );
+    constant.F32( 0.5f );
+    c.End( o );
+    c.None();
+    writer.AddExport( constantClass, materialExport, "MaterialExpressionConstant_0", constant );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A SubsurfaceProfile package /Game/Skin/SSP_Face: the struct Settings with bEnableBurley and MeanFreePathDistance 0.1 as the packs store it; 'all' adds every other field of the Burley parametrisation */
+static void
+BuildProfilePackage( GUCEF::vector< UInt8 >& bytes, bool burley, bool all, float worldUnitScale )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Skin/SSP_Face";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 profileClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SubsurfaceProfile" );
+
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen settings = p.Begin( "Settings", StructType( "SubsurfaceProfileStruct" ) );
+    CTestPropertyWriter::SOpen a;
+    if ( all )
+    {
+        a = p.Begin( "SurfaceAlbedo", StructType( "LinearColor" ), false, 0, true ); body.F32( 0.9f ); body.F32( 0.7f ); body.F32( 0.5f ); body.F32( 1.0f ); p.End( a );
+        a = p.Begin( "MeanFreePathColor", StructType( "LinearColor" ), false, 0, true ); body.F32( 1.0f ); body.F32( 0.3f ); body.F32( 0.2f ); body.F32( 1.0f ); p.End( a );
+    }
+    a = p.Begin( "MeanFreePathDistance", T( "FloatProperty" ) ); body.F32( 0.1f ); p.End( a );
+    if ( all )
+    {
+        a = p.Begin( "WorldUnitScale", T( "FloatProperty" ) ); body.F32( worldUnitScale ); p.End( a );
+        a = p.Begin( "bEnableMeanFreePath", T( "BoolProperty" ), true ); p.End( a );
+        a = p.Begin( "Tint", StructType( "LinearColor" ), false, 0, true ); body.F32( 1.0f ); body.F32( 0.5f ); body.F32( 0.25f ); body.F32( 1.0f ); p.End( a );
+        a = p.Begin( "BoundaryColorBleed", StructType( "LinearColor" ), false, 0, true ); body.F32( 1.0f ); body.F32( 1.0f ); body.F32( 1.0f ); body.F32( 1.0f ); p.End( a );
+        a = p.Begin( "TransmissionTintColor", StructType( "LinearColor" ), false, 0, true ); body.F32( 0.5f ); body.F32( 0.5f ); body.F32( 0.5f ); body.F32( 1.0f ); p.End( a );
+        a = p.Begin( "ExtinctionScale", T( "FloatProperty" ) ); body.F32( 2.0f ); p.End( a );
+        a = p.Begin( "NormalScale", T( "FloatProperty" ) ); body.F32( 0.5f ); p.End( a );
+        a = p.Begin( "ScatteringDistribution", T( "FloatProperty" ) ); body.F32( 0.0f ); p.End( a );
+        a = p.Begin( "IOR", T( "FloatProperty" ) ); body.F32( 1.4f ); p.End( a );
+        a = p.Begin( "Roughness0", T( "FloatProperty" ) ); body.F32( 0.75f ); p.End( a );
+        a = p.Begin( "Roughness1", T( "FloatProperty" ) ); body.F32( 1.3f ); p.End( a );
+        a = p.Begin( "LobeMix", T( "FloatProperty" ) ); body.F32( 0.85f ); p.End( a );
+    }
+    a = p.Begin( "bEnableBurley", T( "BoolProperty" ), burley ); p.End( a );
+    p.None();
+    p.End( settings );
+    p.None();
+    writer.AddExport( profileClass, 0, "SSP_Face", body );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A struct node of the tree of the property reader / of the defaults of the settings: a colour has the attributes r, g, b */
+static void
+AddColourField( CORE::CDataNode& parent, const char* name, float r, float g, float b )
+{
+    CORE::CDataNode* node = parent.AddChild( name, GUCEF_DATATYPE_OBJECT );
+    node->SetAttribute( "r", r );
+    node->SetAttribute( "g", g );
+    node->SetAttribute( "b", b );
+}
+
+static void
+AddFloatField( CORE::CDataNode& parent, const char* name, float value )
+{
+    CORE::CDataNode* node = parent.AddChild( name );
+    node->SetValue( CORE::CVariant( value ) );
+}
+
+static void
+AddBoolField( CORE::CDataNode& parent, const char* name, bool value )
+{
+    CORE::CDataNode* node = parent.AddChild( name );
+    node->SetValue( CORE::CVariant( value ) );
+}
+
+/** The engine defaults of the fields a pack leaves out, as the settings of a conversion give them (the values are those of the test) */
+static void
+BuildProfileDefaults( CORE::CDataNode& defaults )
+{
+    AddBoolField( defaults, "bEnableMeanFreePath", true );
+    AddFloatField( defaults, "WorldUnitScale", 1.0f );
+    AddColourField( defaults, "SurfaceAlbedo", 0.9f, 0.7f, 0.5f );
+    AddColourField( defaults, "MeanFreePathColor", 1.0f, 0.3f, 0.2f );
+    AddColourField( defaults, "Tint", 1.0f, 1.0f, 1.0f );
+    AddColourField( defaults, "BoundaryColorBleed", 1.0f, 1.0f, 1.0f );
+    AddColourField( defaults, "TransmissionTintColor", 1.0f, 1.0f, 1.0f );
+    AddFloatField( defaults, "ExtinctionScale", 1.0f );
+    AddFloatField( defaults, "NormalScale", 0.08f );
+    AddFloatField( defaults, "ScatteringDistribution", 0.0f );
+    AddFloatField( defaults, "IOR", 1.55f );
+    AddFloatField( defaults, "Roughness0", 0.75f );
+    AddFloatField( defaults, "Roughness1", 1.3f );
+    AddFloatField( defaults, "LobeMix", 0.85f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -565,6 +699,115 @@ PerformUnrealMaterialAssetsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "MaterialAssets: a SubsurfaceProfile with every Burley field stored is a profile in metres; a profile as the packs store it needs the defaults of the engine" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildProfilePackage( bytes, true, true, 1.0f );
+        CUnrealPackage package;
+        ASSERT_TRUE( WriteAndOpen( "SSP_Face", bytes, package ) );
+        CAssetSubsurfaceProfile profile;
+        CORE::CString problem;
+        ASSERT_TRUE( CUnrealSubsurfaceProfileConverter::Read( package, 0, GUCEF_NULL, profile, problem ) );
+        ASSERT_TRUE( "/Game/Skin/SSP_Face.SSP_Face" == profile.name && "unreal" == profile.source && "burley" == profile.model && "regular" == profile.transmissionMode );
+        // the mean free path: MeanFreePathColor times MeanFreePathDistance in centimetres, in metres: ( 1, 0.3, 0.2 ) * 0.1 cm = ( 0.001, 0.0003, 0.0002 ) m
+        ASSERT_TRUE( Near( profile.meanFreePath[ 0 ], 0.001f ) && Near( profile.meanFreePath[ 1 ], 0.0003f ) && Near( profile.meanFreePath[ 2 ], 0.0002f ) );
+        ASSERT_TRUE( Near( profile.surfaceAlbedo[ 0 ], 0.9f ) && Near( profile.surfaceAlbedo[ 1 ], 0.7f ) && Near( profile.surfaceAlbedo[ 2 ], 0.5f ) );
+        ASSERT_TRUE( Near( profile.tint[ 0 ], 1.0f ) && Near( profile.tint[ 1 ], 0.5f ) && Near( profile.tint[ 2 ], 0.25f ) );
+        ASSERT_TRUE( Near( profile.transmissionTint[ 1 ], 0.5f ) && Near( profile.extinctionScale, 2.0f ) && Near( profile.normalScale, 0.5f ) );
+        ASSERT_TRUE( Near( profile.ior, 1.4f ) && Near( profile.roughness0, 0.75f ) && Near( profile.roughness1, 1.3f ) && Near( profile.lobeMix, 0.85f ) );
+        ASSERT_TRUE( profile.GetUnsupportedControls().IsNULLOrEmpty() );
+        // the Burley scale of the red channel with the albedo 0.9 and the extinction scale 2: d = l / ( 2 s( A ) ), s( 0.9 ) = 1.85 - 0.9 + 7 * 0.1^3 = 0.957
+        Float32 scales[ 3 ] = { 0.0f, 0.0f, 0.0f };
+        profile.GetBurleyScales( scales );
+        ASSERT_TRUE( std::fabs( scales[ 0 ] - 0.001f / ( 2.0f * 0.957f ) ) < 1e-7f );
+
+        // the scene entry once, by the object path
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( 0 == CUnrealSubsurfaceProfileConverter::AddToScene( package, 0, scene, report ) );
+        ASSERT_TRUE( 0 == CUnrealSubsurfaceProfileConverter::AddToScene( package, 0, scene, report ) && 1 == scene.subsurfaceProfiles.size() );
+        ASSERT_TRUE( 0 == CUnrealSubsurfaceProfileConverter::FindProfile( scene, "/Game/Skin/SSP_Face.SSP_Face" ) && -1 == CUnrealSubsurfaceProfileConverter::FindProfile( scene, "/Game/Skin/Other.Other" ) );
+
+        // by the object path through the resolver
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Skin/SSP_Face", WorkVfsPath( "materialassets/SSP_Face.uasset" ) );
+        CAssetScene other;
+        ASSERT_TRUE( 0 == CUnrealSubsurfaceProfileConverter::AddProfileOfPath( "/Game/Skin/SSP_Face.SSP_Face", resolver, other, problem ) && 1 == other.subsurfaceProfiles.size() );
+        ASSERT_TRUE( -1 == CUnrealSubsurfaceProfileConverter::AddProfileOfPath( "/Game/Skin/Missing.Missing", resolver, other, problem ) && problem.HasSubstr( "is not in the pack" ) >= 0 );
+        ASSERT_TRUE( -1 == CUnrealSubsurfaceProfileConverter::AddProfileOfPath( CORE::CString::Empty, resolver, other, problem ) && problem.HasSubstr( "names no subsurface profile" ) >= 0 );
+
+        // a profile as the real packs store it (bEnableBurley and MeanFreePathDistance only): refused naming the fields, converted with the defaults of the engine
+        GUCEF::vector< UInt8 > sparseBytes;
+        BuildProfilePackage( sparseBytes, true, false, 1.0f );
+        CUnrealPackage sparse;
+        ASSERT_TRUE( WriteAndOpen( "SSP_Sparse", sparseBytes, sparse ) );
+        ASSERT_FALSE( CUnrealSubsurfaceProfileConverter::Read( sparse, 0, GUCEF_NULL, profile, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "SurfaceAlbedo" ) >= 0 && problem.HasSubstr( "MeanFreePathColor" ) >= 0 && problem.HasSubstr( "WorldUnitScale" ) >= 0 && problem.HasSubstr( "MeanFreePathDistance" ) < 0 );
+        CORE::CDataNode defaults( "defaults" );
+        BuildProfileDefaults( defaults );
+        ASSERT_TRUE( CUnrealSubsurfaceProfileConverter::Read( sparse, 0, &defaults, profile, problem ) );
+        ASSERT_TRUE( Near( profile.meanFreePath[ 0 ], 0.001f ) && Near( profile.meanFreePath[ 1 ], 0.0003f ) && Near( profile.ior, 1.55f ) && Near( profile.normalScale, 0.08f ) );
+        CAssetScene viaSettings;
+        viaSettings.settings.AddChild( CUnrealSubsurfaceProfileConverter::DefaultsSettingName, GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( -1 == CUnrealSubsurfaceProfileConverter::AddToScene( sparse, 0, viaSettings, report ) );
+        ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "not converted" ) >= 1 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialAssets: a SubsurfaceProfile that is not Burley, uses the diffuse mean free path or a world unit scale other than 1 is refused by name" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildProfilePackage( bytes, false, true, 1.0f );
+        CUnrealPackage separable;
+        ASSERT_TRUE( WriteAndOpen( "SSP_Separable", bytes, separable ) );
+        CAssetSubsurfaceProfile profile;
+        CORE::CString problem;
+        ASSERT_FALSE( CUnrealSubsurfaceProfileConverter::Read( separable, 0, GUCEF_NULL, profile, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "separable" ) >= 0 && problem.HasSubstr( "bEnableBurley" ) >= 0 );
+
+        GUCEF::vector< UInt8 > scaled;
+        BuildProfilePackage( scaled, true, true, 2.5f );
+        CUnrealPackage scaledPackage;
+        ASSERT_TRUE( WriteAndOpen( "SSP_Scaled", scaled, scaledPackage ) );
+        ASSERT_FALSE( CUnrealSubsurfaceProfileConverter::Read( scaledPackage, 0, GUCEF_NULL, profile, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "WorldUnitScale is 2.5" ) >= 0 && problem.HasSubstr( "MeanFreePathDistance" ) >= 0 );
+
+        // the diffuse mean free path: the defaults say the switch is off
+        GUCEF::vector< UInt8 > sparse;
+        BuildProfilePackage( sparse, true, false, 1.0f );
+        CUnrealPackage sparsePackage;
+        ASSERT_TRUE( WriteAndOpen( "SSP_Diffuse", sparse, sparsePackage ) );
+        CORE::CDataNode defaults( "defaults" );
+        BuildProfileDefaults( defaults );
+        defaults.FindChild( "bEnableMeanFreePath" )->SetValue( CORE::CVariant( false ) );
+        ASSERT_FALSE( CUnrealSubsurfaceProfileConverter::Read( sparsePackage, 0, &defaults, profile, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "diffuse mean free path" ) >= 0 );
+
+        // a scaling that is no unit scale leaves a defaults world unit scale of 1 as it is; one that is not 1 is refused
+        defaults.FindChild( "bEnableMeanFreePath" )->SetValue( CORE::CVariant( true ) );
+        defaults.FindChild( "WorldUnitScale" )->SetValue( CORE::CVariant( 2.229f ) );
+        ASSERT_FALSE( CUnrealSubsurfaceProfileConverter::Read( sparsePackage, 0, &defaults, profile, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "WorldUnitScale is 2.229" ) >= 0 );
+
+        // an export that is no profile
+        GUCEF::vector< UInt8 > collection;
+        BuildCollectionPackage( collection );
+        CUnrealPackage notProfile;
+        ASSERT_TRUE( WriteAndOpen( "MPC_Not", collection, notProfile ) );
+        ASSERT_FALSE( CUnrealSubsurfaceProfileConverter::Read( notProfile, 0, GUCEF_NULL, profile, problem ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "LandscapeGrass: a grass input Lerp( layer A, layer B, 0.25 ) is 0.75 A + 0.25 B per vertex; a plain layer sample names the layer; grass maps survive the terrain round trip" )
     try
     {
@@ -634,6 +877,53 @@ PerformUnrealMaterialAssetsTests( void )
         ASSERT_TRUE( back.Deserialize( node ) );
         ASSERT_TRUE( 2 == back.grassMaps.size() && back.grassMaps[ 0 ].density.sources == terrain.grassMaps[ 0 ].density.sources && 0 == back.grassMaps[ 1 ].layer );
         ASSERT_TRUE( back.grassMaps[ 0 ].grassType == "/Game/Grass/GT_Mixed.GT_Mixed" && back.grassMaps[ 0 ].IsValid() && back.grassMaps[ 1 ].IsValid() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialAssets: a material with the shading model subsurfaceProfile converts the profile it names with its graph; without the profile in the pack it keeps its PBR factors and the report names the profile" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildProfilePackage( bytes, true, true, 1.0f );
+        ASSERT_TRUE( WriteWorkFile( "materialassets/SSP_Face.uasset", bytes ) );
+        bytes.clear();
+        BuildProfileMaterialPackage( bytes );
+        ASSERT_TRUE( WriteWorkFile( "materialassets/M_Skin.uasset", bytes ) );
+
+        // the profile is in the pack: the graph names it and the scene holds the profile once
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Skin/SSP_Face", WorkVfsPath( "materialassets/SSP_Face.uasset" ) );
+        resolver.AddPackage( "/Game/Skin/M_Skin", WorkVfsPath( "materialassets/M_Skin.uasset" ) );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( 0 == CUnrealMaterialImporter::AddMaterialOfPath( "/Game/Skin/M_Skin.M_Skin", "slot", resolver, scene, report ) );
+        ASSERT_TRUE( 1 == scene.materialGraphs.size() );
+        ASSERT_TRUE( "subsurfaceProfile" == scene.materialGraphs[ 0 ].shadingModel && "/Game/Skin/SSP_Face.SSP_Face" == scene.materialGraphs[ 0 ].subsurfaceProfile );
+        ASSERT_TRUE( 1 == scene.subsurfaceProfiles.size() && 0 == CUnrealSubsurfaceProfileConverter::FindProfile( scene, "/Game/Skin/SSP_Face.SSP_Face" ) );
+        ASSERT_TRUE( "burley" == scene.subsurfaceProfiles[ 0 ].model );
+        // a second material of the pack with the same profile reuses the entry
+        ASSERT_TRUE( CUnrealMaterialImporter::AddMaterialOfPath( "/Game/Skin/M_Skin.M_Skin", "other", resolver, scene, report ) >= 0 );
+        ASSERT_TRUE( 1 == scene.subsurfaceProfiles.size() );
+
+        // the profile is not in the pack: no graph, the report names the profile and the material keeps its PBR factors
+        CUnrealObjectPathResolver lacking;
+        lacking.AddPackage( "/Game/Skin/M_Skin", WorkVfsPath( "materialassets/M_Skin.uasset" ) );
+        CAssetScene without;
+        CConversionReport withoutReport;
+        ASSERT_TRUE( 0 == CUnrealMaterialImporter::AddMaterialOfPath( "/Game/Skin/M_Skin.M_Skin", "slot", lacking, without, withoutReport ) );
+        ASSERT_TRUE( without.materialGraphs.empty() && without.subsurfaceProfiles.empty() && 1 == without.materials.size() );
+        bool named = false;
+        for ( size_t e=0; e<withoutReport.GetEntries().size(); ++e )
+            for ( size_t i=0; i<withoutReport.GetEntries()[ e ].items.size(); ++i )
+            {
+                const CORE::CString& message = withoutReport.GetEntries()[ e ].items[ i ].message;
+                named = named || ( message.HasSubstr( "/Game/Skin/SSP_Face.SSP_Face" ) >= 0 && message.HasSubstr( "is not in the pack" ) >= 0 );
+            }
+        ASSERT_TRUE( named );
     }
     catch ( ... )
     {

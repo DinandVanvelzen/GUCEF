@@ -27,6 +27,8 @@
 
 #include "gucef_test_framework.h"
 #include "assetpluginUNREAL_CUnrealDnaConverter.h"
+#include "AssetConverterLib_CRigLogicConverter.h"
+#include "gucefANIMATION_CRigLogicInstance.h"
 #include "TestUnrealDna.h"
 
 using namespace GUCEF;
@@ -191,38 +193,126 @@ WriteMesh( CDnaWriter& w, UInt32 vertices, bool withTargets )
     }
 }
 
+/** A mesh of 10 vertices around (0, y, 10) that the jaw (joint 2) alone moves: no targets */
+void
+WriteCloudMesh( CDnaWriter& w, Float32 y )
+{
+    const UInt32 n = 10;
+    w.U32( 0 );
+    Float32 px[ 10 ], py[ 10 ], pz[ 10 ], u[ 10 ], v[ 10 ];
+    UInt32 layout[ 10 ], normalLayout[ 10 ];
+    for ( UInt32 i=0; i<n; ++i )
+    {
+        px[ i ] = ( (Float32) ( i % 5 ) - 2.0f ) * 0.2f;
+        py[ i ] = y + ( i < 5 ? -0.5f : 0.5f );
+        pz[ i ] = 10.0f;
+        u[ i ] = (Float32) i / 10.0f;
+        v[ i ] = 0.5f;
+        layout[ i ] = i;
+        normalLayout[ i ] = 0;
+    }
+    w.F32s( px, n ); w.F32s( py, n ); w.F32s( pz, n );
+    w.F32s( u, n ); w.F32s( v, n );
+    const Float32 nx[ 1 ] = { 0 }, ny[ 1 ] = { 0 }, nz[ 1 ] = { 1 };
+    w.F32s( nx, 1 ); w.F32s( ny, 1 ); w.F32s( nz, 1 );
+    w.U32s( layout, n ); w.U32s( layout, n ); w.U32s( normalLayout, n );
+    w.U32( 1 );
+    w.U32s( layout, n );
+    w.U16( 1 );
+    w.U32( n );
+    for ( UInt32 p=0; p<n; ++p )
+    {
+        const Float32 wt[ 1 ] = { 1.0f };
+        const UInt16 jt[ 1 ] = { 2 };
+        w.F32s( wt, 1 ); w.U16s( jt, 1 );
+    }
+    w.U32( 0 );
+}
+
 /** The flavours of the whole file that BuildDna() makes besides the plain one */
 enum EDnaFlavor
 {
     DNAFLAVOR_PLAIN = 0,
     DNAFLAVOR_ML_CONTROL = 1,           /**< mlbh names one machine learned control: the pose controls move up one input */
-    DNAFLAVOR_ML_NETWORK = 2,           /**< mlbh holds bytes after the names: a neural network */
+    DNAFLAVOR_ML_NETWORK = 2,           /**< mlbh holds a neural network (leaky ReLU 0.25 of 2 raw_a + raw_b + 0.5 into input 3) in the mesh region "lips" of mesh 0 */
     DNAFLAVOR_QUATERNION_JOINT = 4,     /**< jbmd gives joint 2 another rotation representation */
     DNAFLAVOR_NO_RBFE = 8,              /**< rbfe is left out */
     DNAFLAVOR_TWIST_SWING = 16,         /**< twsw holds entries */
     DNAFLAVOR_BAD_SOLVER_SIZE = 32,     /**< the byte size that rbfb states for its solver is wrong */
     DNAFLAVOR_DESCRIPTOR_EXT = 64,      /**< the layer dsce: sequence yzx, signs +1, -1, +1, face winding */
-    DNAFLAVOR_BAD_DESCRIPTOR_EXT = 128  /**< dsce names a sequence beyond the six */
+    DNAFLAVOR_BAD_DESCRIPTOR_EXT = 128, /**< dsce names a sequence beyond the six */
+    DNAFLAVOR_ML_EXT = 256,             /**< mlbe holds one type (gather, MLP, scatter of the network; none at LOD 1) and one ML joint attribute */
+    DNAFLAVOR_BAD_NETWORK_SIZE = 512,   /**< the byte size that mlbh states for its network is wrong */
+    DNAFLAVOR_CLOUD_LOCAL = 1024,       /**< the first mesh holds 10 vertices that only the jaw moves, around the jaw as the local reading of the translations puts it */
+    DNAFLAVOR_CLOUD_WORLD = 2048        /**< the same around the jaw as the world reading puts it */
 };
 
 /** The whole file; 'cutGeometry' drops the last bytes of the geometry layer, 'version' is the one of the header */
 void
 BuildDna( GUCEF::vector< UInt8 >& out, UInt32 version, UInt32 translationUnit, UInt32 axisZ, Float32 rootY, Float32 spineY, UInt32 cutGeometry, bool swapMeshLods = false, UInt32 flavor = DNAFLAVOR_PLAIN )
 {
-    CDnaWriter desc, defn, bhvr, geom, mlbh, rbfb, rbfe, jbmd, twsw, dsce;
+    CDnaWriter desc, defn, bhvr, geom, mlbh, rbfb, rbfe, jbmd, twsw, dsce, mlbe;
     WriteDescriptor( desc, translationUnit, axisZ );
     WriteDefinition( defn, rootY, spineY, swapMeshLods );
     WriteBehavior( bhvr );
     geom.U32( 2 );
-    WriteMesh( geom, 4, true );
+    if ( flavor & DNAFLAVOR_CLOUD_LOCAL )
+        WriteCloudMesh( geom, rootY + spineY + 50.0f );
+    else if ( flavor & DNAFLAVOR_CLOUD_WORLD )
+        WriteCloudMesh( geom, 50.0f );
+    else
+        WriteMesh( geom, 4, true );
     WriteMesh( geom, 3, false );
 
-    // machine learned behaviour: the names of the controls, then the (here empty) lists of the networks
+    // machine learned behaviour: the names of the controls, the LOD mapping of the networks, the mesh regions (names per mesh, networks
+    // per mesh and region) and the networks (a byte size, output and input indices, layers: biases, weights, activation id and parameters)
     const UInt32 ml = ( flavor & DNAFLAVOR_ML_CONTROL ) ? 1 : 0;
     const char* const mlNames[ 1 ] = { "ml_a" };
     mlbh.Texts( mlNames, ml );
-    for ( UInt32 i=0; i<5; ++i )
-        mlbh.U32( ( flavor & DNAFLAVOR_ML_NETWORK ) && 4 == i ? 1 : 0 );
+    if ( flavor & DNAFLAVOR_ML_NETWORK )
+    {
+        const UInt16 lods[ 2 ] = { 0, 0 }, list[ 1 ] = { 0 };
+        const UInt16* lists[ 1 ] = { list };
+        const UInt32 sizes[ 1 ] = { 1 };
+        mlbh.Mapping( lods, 2, lists, sizes, 1 );
+        const char* const regions[ 1 ] = { "lips" };
+        mlbh.U32( 2 ); mlbh.Texts( regions, 1 ); mlbh.Texts( regions, 0 );
+        mlbh.U32( 2 ); mlbh.U32( 1 ); mlbh.U16s( list, 1 ); mlbh.U32( 0 );
+        mlbh.U32( 1 );
+        CDnaWriter network;
+        const UInt16 outputs[ 1 ] = { 3 }, inputs[ 2 ] = { 0, 1 };
+        const Float32 biases[ 1 ] = { 0.5f }, weights[ 2 ] = { 2.0f, 1.0f }, parameters[ 1 ] = { 0.25f };
+        network.U16s( outputs, 1 ); network.U16s( inputs, 2 );
+        network.U32( 1 ); network.F32s( biases, 1 ); network.F32s( weights, 2 ); network.U16( 2 ); network.F32s( parameters, 1 );
+        mlbh.U32( (UInt32) network.bytes.size() + ( ( flavor & DNAFLAVOR_BAD_NETWORK_SIZE ) ? 2 : 0 ) );
+        mlbh.bytes.insert( mlbh.bytes.end(), network.bytes.begin(), network.bytes.end() );
+    }
+    else
+        for ( UInt32 i=0; i<5; ++i )
+            mlbh.U32( 0 );
+    // the extension: per type the LOD mappings of the sets, the operations of each set (parameters, dependency sets and operations,
+    // type), then the joints (parameter keys and values, input and output indices); empty, as the real files have it, without the flavour
+    if ( flavor & DNAFLAVOR_ML_EXT )
+    {
+        mlbe.U32( 1 );
+        mlbe.U32( 3 );
+        const UInt16 lods[ 2 ] = { 0, 1 }, list[ 1 ] = { 0 };
+        const UInt16* lists[ 2 ] = { list, list };
+        const UInt32 sizes[ 2 ] = { 1, 0 };
+        for ( UInt32 s=0; s<3; ++s )
+            mlbe.Mapping( lods, 2, lists, sizes, 2 );
+        const UInt32 gather[ 2 ] = { 0, 1 }, mlp[ 1 ] = { 0 }, scatter[ 1 ] = { 3 };
+        const UInt16 set0[ 1 ] = { 0 }, set1[ 1 ] = { 1 }, op0[ 1 ] = { 0 };
+        mlbe.U32( 3 );
+        mlbe.U32( 1 ); mlbe.U32s( gather, 2 ); mlbe.U16s( set0, 0 ); mlbe.U16s( op0, 0 ); mlbe.U16( 1 );
+        mlbe.U32( 1 ); mlbe.U32s( mlp, 1 ); mlbe.U16s( set0, 1 ); mlbe.U16s( op0, 1 ); mlbe.U16( 3 );
+        mlbe.U32( 1 ); mlbe.U32s( scatter, 1 ); mlbe.U16s( set1, 1 ); mlbe.U16s( op0, 1 ); mlbe.U16( 2 );
+        const UInt16 keys[ 1 ] = { 1 }, values[ 1 ] = { 1 }, jointInputs[ 1 ] = { 3 }, jointOutputs[ 1 ] = { 1 };     // the y translation of joint 0
+        mlbe.U16s( keys, 1 ); mlbe.U16s( values, 1 ); mlbe.U16s( jointInputs, 1 ); mlbe.U16s( jointOutputs, 1 );
+    }
+    else
+        for ( UInt32 i=0; i<5; ++i )
+            mlbe.U32( 0 );
 
     // one interpolative solver of two poses on the two raw controls, radius 45 degrees
     {
@@ -279,11 +369,11 @@ BuildDna( GUCEF::vector< UInt8 >& out, UInt32 version, UInt32 translationUnit, U
     }
 
     geom.bytes.resize( geom.bytes.size() - cutGeometry );
-    const CDnaWriter* sections[ 10 ] = { &desc, &defn, &bhvr, &geom, &mlbh, &rbfb, &rbfe, &jbmd, &twsw, &dsce };
-    const char* ids[ 10 ] = { "desc", "defn", "bhvr", "geom", "mlbh", "rbfb", "rbfe", "jbmd", "twsw", "dsce" };
+    const CDnaWriter* sections[ 11 ] = { &desc, &defn, &bhvr, &geom, &mlbh, &rbfb, &rbfe, &jbmd, &twsw, &dsce, &mlbe };
+    const char* ids[ 11 ] = { "desc", "defn", "bhvr", "geom", "mlbh", "rbfb", "rbfe", "jbmd", "twsw", "dsce", "mlbe" };
     GUCEF::vector< const CDnaWriter* > written;
     GUCEF::vector< const char* > writtenIds;
-    for ( UInt32 s=0; s<10; ++s )
+    for ( UInt32 s=0; s<11; ++s )
         if ( !( ( flavor & DNAFLAVOR_NO_RBFE ) && 6 == s ) && !( 9 == s && !( flavor & ( DNAFLAVOR_DESCRIPTOR_EXT | DNAFLAVOR_BAD_DESCRIPTOR_EXT ) ) ) )
         {
             written.push_back( sections[ s ] );
@@ -383,7 +473,7 @@ PerformUnrealDnaTests( void )
             CUnrealDnaReader dna;
             CORE::CString error;
             ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
-            ASSERT_TRUE( 2 == dna.GetGeneration() && 5 == dna.GetVersion() && 9 == dna.GetSections().size() );
+            ASSERT_TRUE( 2 == dna.GetGeneration() && 5 == dna.GetVersion() && 10 == dna.GetSections().size() );
             const CUnrealDnaReader::SDescriptor& d = dna.GetDescriptor();
             ASSERT_TRUE( "Test" == d.name && 1 == d.archetype && 2 == d.gender && 3 == d.age && 1 == d.metadata.size() && "k" == d.metadata[ 0 ].first && "v" == d.metadata[ 0 ].second );
             ASSERT_TRUE( 0 == d.translationUnit && 0 == d.coordinateSystem[ 0 ] && 2 == d.coordinateSystem[ 1 ] && 4 == d.coordinateSystem[ 2 ] && 2 == d.lodCount && 1 == d.maxLod && "A1" == d.complexity && "MH.6" == d.databaseName );
@@ -400,10 +490,10 @@ PerformUnrealDnaTests( void )
             ASSERT_TRUE( 4 == mesh.GetPositionCount() && 1 == mesh.GetFaceCount() && 4 == mesh.faceCorners.size() && 2 == mesh.maxInfluences && 6 == mesh.skinWeights.size() && 2 == mesh.targets.size() );
             ASSERT_TRUE( 3 == dna.GetMeshes()[ 1 ].GetPositionCount() && 0 == dna.GetMeshes()[ 1 ].targets.size() );
             ASSERT_TRUE( 1 == dna.GetSections()[ 0 ].versionA && 1 == dna.GetSections()[ 0 ].versionB && 0 == dna.GetSections()[ 4 ].versionB && 2 == dna.GetSolverPoseNames().size() && "headTurnDownU" == dna.GetSolverPoseNames()[ 1 ] );
-            ASSERT_TRUE( dna.GetUndecodedSectionIds().IsNULLOrEmpty() && dna.FindSection( "twsw" )->decoded && !dna.HasDescriptorExt() && dna.GetTwists().empty() && dna.GetSwings().empty() && dna.FindSection( "rbfb" )->decoded && dna.FindSection( "geom" )->decoded );
+            ASSERT_TRUE( dna.GetUndecodedSectionIds().IsNULLOrEmpty() && dna.FindSection( "twsw" )->decoded && !dna.HasDescriptorExt() && -1 == dna.GetFaceWindingOrder() && dna.GetTwists().empty() && dna.GetSwings().empty() && dna.FindSection( "rbfb" )->decoded && dna.FindSection( "geom" )->decoded );
 
             // the RBF layers: one interpolative solver of two poses on the two raw controls, the poses with what they read and write
-            ASSERT_TRUE( dna.HasRbf() && 1 == dna.GetRbf().solvers.size() && 2 == dna.GetRbf().poses.size() && 0 == dna.GetMlControlNames().size() && !dna.HasMlNetworks() );
+            ASSERT_TRUE( dna.HasRbf() && 1 == dna.GetRbf().solvers.size() && 2 == dna.GetRbf().poses.size() && 0 == dna.GetMlControlNames().size() && dna.GetMachineLearning().networks.empty() && dna.GetMachineLearning().types.empty() );
             const CAssetRigLogic::SRbfSolver& solver = dna.GetRbf().solvers[ 0 ];
             ASSERT_TRUE( "solver_a" == solver.name && 2 == solver.rawControls.size() && 1 == solver.rawControls[ 1 ] && 2 == solver.poses.size() && 1 == solver.poses[ 1 ] && 4 == solver.targetValues.size() && Near( solver.targetValues[ 2 ], 1.0, 1e-6 ) );
             ASSERT_TRUE( Near( solver.radius, 45.0, 1e-6 ) && Near( solver.weightThreshold, 0.001, 1e-6 ) && 1 == solver.solverType && !solver.automaticRadius && 0 == solver.distanceMethod && 0 == solver.functionType && 2 == solver.twistAxis );
@@ -458,13 +548,35 @@ PerformUnrealDnaTests( void )
             // a machine learned control: its name is read and the pose controls follow it (the DNA numbers them that way)
             BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_ML_CONTROL );
             ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
-            ASSERT_TRUE( 1 == dna.GetMlControlNames().size() && "ml_a" == dna.GetMlControlNames()[ 0 ] && !dna.HasMlNetworks() && dna.GetUndecodedSectionIds().IsNULLOrEmpty() );
+            ASSERT_TRUE( 1 == dna.GetMlControlNames().size() && "ml_a" == dna.GetMlControlNames()[ 0 ] && dna.GetMachineLearning().networks.empty() && dna.GetUndecodedSectionIds().IsNULLOrEmpty() );
             ASSERT_TRUE( 4 == dna.GetRbf().poses[ 0 ].outputControls[ 0 ] && 5 == dna.GetRbf().poses[ 1 ].outputControls[ 0 ] );
 
-            // a neural network: the layer is named as not decoded, its control names stay
-            BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_ML_CONTROL | DNAFLAVOR_ML_NETWORK );
+            // a neural network with its mesh region and LOD mapping, and the extension with its operation sets and joints, are decoded
+            BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_ML_CONTROL | DNAFLAVOR_ML_NETWORK | DNAFLAVOR_ML_EXT );
             ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
-            ASSERT_TRUE( dna.HasMlNetworks() && "mlbh" == dna.GetUndecodedSectionIds() && 1 == dna.GetMlControlNames().size() && !dna.FindSection( "mlbh" )->decoded && !dna.FindSection( "mlbh" )->empty );
+            ASSERT_TRUE( dna.GetUndecodedSectionIds().IsNULLOrEmpty() && 1 == dna.GetMlControlNames().size() && dna.FindSection( "mlbh" )->decoded && dna.FindSection( "mlbe" )->decoded );
+            {
+                const CUnrealDnaReader::SMachineLearning& ml = dna.GetMachineLearning();
+                ASSERT_TRUE( 2 == ml.networkLods.lods.size() && 1 == ml.networkLods.indices.size() && 2 == ml.regionNames.size() && 1 == ml.regionNames[ 0 ].size() && "lips" == ml.regionNames[ 0 ][ 0 ] );
+                ASSERT_TRUE( 2 == ml.regionNetworks.size() && 1 == ml.regionNetworks[ 0 ].size() && 0 == ml.regionNetworks[ 0 ][ 0 ][ 0 ] && ml.regionNetworks[ 1 ].empty() );
+                ASSERT_TRUE( 1 == ml.networks.size() && 1 == ml.networks[ 0 ].outputIndices.size() && 3 == ml.networks[ 0 ].outputIndices[ 0 ] && 2 == ml.networks[ 0 ].inputIndices.size() );
+                ASSERT_TRUE( 1 == ml.networks[ 0 ].layers.size() && 2 == ml.networks[ 0 ].layers[ 0 ].activation && 0.25f == ml.networks[ 0 ].layers[ 0 ].activationParameters[ 0 ] && 2.0f == ml.networks[ 0 ].layers[ 0 ].weights[ 0 ] && 0.5f == ml.networks[ 0 ].layers[ 0 ].biases[ 0 ] );
+                ASSERT_TRUE( 1 == ml.types.size() && 3 == ml.types[ 0 ].setLods.size() && 3 == ml.types[ 0 ].sets.size() && 3 == ml.types[ 0 ].sets[ 1 ][ 0 ].type && 0 == ml.types[ 0 ].sets[ 1 ][ 0 ].dependencySets[ 0 ] );
+                ASSERT_TRUE( 2 == ml.types[ 0 ].sets[ 0 ][ 0 ].parameters.size() && 3 == ml.types[ 0 ].sets[ 2 ][ 0 ].parameters[ 0 ] && 1 == ml.types[ 0 ].sets[ 2 ][ 0 ].dependencySets[ 0 ] );
+                ASSERT_TRUE( 1 == ml.jointInputs.size() && 3 == ml.jointInputs[ 0 ] && 1 == ml.jointOutputs[ 0 ] && 1 == ml.jointParameterKeys[ 0 ] && 1 == ml.jointParameterValues[ 0 ] );
+            }
+            // a network of another size than it states, a cut extension
+            BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_ML_CONTROL | DNAFLAVOR_ML_NETWORK | DNAFLAVOR_BAD_NETWORK_SIZE );
+            ASSERT_FALSE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
+            ASSERT_TRUE( error.HasSubstr( "'mlbh'" ) >= 0 && error.HasSubstr( "neural network 0" ) >= 0 );
+            BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_ML_CONTROL | DNAFLAVOR_ML_NETWORK | DNAFLAVOR_ML_EXT );
+            {
+                CUnrealDnaReader probe;
+                ASSERT_TRUE( probe.Read( &bytes[ 0 ], bytes.size(), error ) );
+                bytes[ probe.FindSection( "mlbe" )->offset + 7 ] = 0x40;       // the count of the LOD mappings of the type
+            }
+            ASSERT_FALSE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
+            ASSERT_TRUE( error.HasSubstr( "'mlbe'" ) >= 0 );
 
             // twist and swing setups and the descriptor extension are decoded
             BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_TWIST_SWING | DNAFLAVOR_DESCRIPTOR_EXT );
@@ -472,7 +584,7 @@ PerformUnrealDnaTests( void )
             ASSERT_TRUE( dna.GetUndecodedSectionIds().IsNULLOrEmpty() && dna.HasTwistSwing() && 1 == dna.GetTwists().size() && 1 == dna.GetSwings().size() );
             ASSERT_TRUE( 1 == dna.GetTwists()[ 0 ].twistAxis && 2 == dna.GetSwings()[ 0 ].twistAxis && 1 == dna.GetTwists()[ 0 ].outputJoints.size() && 2 == dna.GetTwists()[ 0 ].outputJoints[ 0 ] &&
                          4 == dna.GetSwings()[ 0 ].inputControls.size() && 3 == dna.GetSwings()[ 0 ].inputControls[ 3 ] && Near( dna.GetTwists()[ 0 ].blendWeights[ 0 ], 0.5, 1e-6 ) );
-            ASSERT_TRUE( dna.HasDescriptorExt() && 3 == dna.GetRotationSequence() && Near( dna.GetRotationSigns()[ 0 ], 1.0, 1e-6 ) && Near( dna.GetRotationSigns()[ 1 ], -1.0, 1e-6 ) && Near( dna.GetRotationSigns()[ 2 ], 1.0, 1e-6 ) );
+            ASSERT_TRUE( dna.HasDescriptorExt() && 3 == dna.GetRotationSequence() && Near( dna.GetRotationSigns()[ 0 ], 1.0, 1e-6 ) && Near( dna.GetRotationSigns()[ 1 ], -1.0, 1e-6 ) && Near( dna.GetRotationSigns()[ 2 ], 1.0, 1e-6 ) && 0 == dna.GetFaceWindingOrder() );
             BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_BAD_DESCRIPTOR_EXT );
             ASSERT_FALSE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
             ASSERT_TRUE( error.HasSubstr( "dsce" ) >= 0 );
@@ -531,13 +643,111 @@ PerformUnrealDnaTests( void )
             ASSERT_TRUE( 1 == rig.mlControls.size() && 2 == rig.rbfPoseControls.size() && 3 == rig.solverInputCount && 5 == rig.rbfPoses[ 1 ].outputControls[ 0 ] );
             CORE::CString problem;
             ASSERT_TRUE( rig.IsValid( problem ) );
-            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "mlbh" ) && 0 == CountReportItems( report, REPORTITEM_WARNING, "jbmd" ) && 0 == CountReportItems( report, REPORTITEM_WARNING, "twsw" ) );
+            ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_WARNING, "mlbh" ) && 0 == CountReportItems( report, REPORTITEM_WARNING, "jbmd" ) && 0 == CountReportItems( report, REPORTITEM_WARNING, "twsw" ) );
             ASSERT_FALSE( rig.extras.GetAttributeValueOrChildValueByName( "jointRepresentationNonDefault" ).AsBool( false ) );
-            ASSERT_TRUE( GUCEF_NULL != rig.solvers.FindChild( "mlbh" ) && GUCEF_NULL == rig.solvers.FindChild( "twsw" ) && GUCEF_NULL == rig.solvers.FindChild( "rbfb" ) );
+            ASSERT_TRUE( GUCEF_NULL == rig.solvers.FindChild( "mlbh" ) && GUCEF_NULL == rig.solvers.FindChild( "twsw" ) && GUCEF_NULL == rig.solvers.FindChild( "rbfb" ) );
             // the quaternion joint, the twist and swing setups and the descriptor extension reach the rig; the rotation of the quaternion joint stays in the axes of the DNA
             ASSERT_TRUE( 3 == rig.jointRotationRepresentations.size() && 1 == rig.jointRotationRepresentations[ 2 ] && 0 == rig.jointRotationRepresentations[ 1 ] );
             ASSERT_TRUE( 1 == rig.twists.size() && 1 == rig.swings.size() && 2 == rig.swings[ 0 ].twistAxis && 2 == rig.twists[ 0 ].outputJoints[ 0 ] && 4 == rig.twists[ 0 ].inputControls.size() );
             ASSERT_TRUE( 9 == rig.quaternionSpace.size() && Near( rig.quaternionSpaceDeterminant, -1.0, 1e-6 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DNA converter: the neural network of mlbh (legacy form) and the operation sets of mlbe drive the ML control, the ML joints of mlbe a joint output in the runtime" )
+        try
+        {
+            // the network: leaky ReLU (0.25) of 2 raw_a + raw_b + 0.5 into input 3 (ml_a: 2 raw controls, 1 PSD, then the ML control);
+            // raw_a = -1, raw_b = 0.5: -2 + 0.5 + 0.5 = -1, times 0.25 = -0.25; raw_a = 1, raw_b = 0.5: 2 + 0.5 + 0.5 = 3
+            for ( int pass=0; pass<2; ++pass )
+            {
+                GUCEF::vector< UInt8 > bytes;
+                BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_ML_CONTROL | DNAFLAVOR_ML_NETWORK | ( 1 == pass ? DNAFLAVOR_ML_EXT : 0 ) );
+                CUnrealDnaReader dna;
+                CORE::CString error;
+                ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
+                CAssetScene scene;
+                CConversionReport report;
+                CUnrealDnaConverter::SFaceResult face;
+                ASSERT_TRUE( CUnrealDnaConverter::AddFace( dna, "Test", GUCEF_NULL, scene, report, face ) );
+                const CAssetRigLogic& rig = scene.rigLogics[ 0 ];
+                ASSERT_TRUE( 1 == rig.ml.regionNames.size() && "head_lod0_mesh/lips" == rig.ml.regionNames[ 0 ] && 1 == rig.ml.networks.size() && 0 == rig.ml.networks[ 0 ].maskIndex );
+                ASSERT_TRUE( 1 == rig.ml.types.size() && 3 == rig.ml.types[ 0 ].sets.size() && 2 == rig.ml.types[ 0 ].sets[ 1 ].lodOperations.size() );
+                if ( 0 == pass )
+                {
+                    // the legacy form: gather, MLP and scatter per network, the LOD mapping of the networks for every set, no joints
+                    ASSERT_TRUE( 2 == rig.ml.types[ 0 ].sets[ 0 ].operations[ 0 ].parameters.size() && ANIMATION::CRigLogicDefinition::MLOPERATION_MLP == rig.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].type );
+                    ASSERT_TRUE( 3 == rig.ml.types[ 0 ].sets[ 2 ].operations[ 0 ].parameters[ 0 ] && 1 == rig.ml.types[ 0 ].sets[ 2 ].lodOperations[ 1 ].size() && rig.ml.jointInputs.empty() );
+                }
+                else
+                    ASSERT_TRUE( rig.ml.types[ 0 ].sets[ 1 ].lodOperations[ 1 ].empty() && 1 == rig.ml.jointInputs.size() );
+
+                ANIMATION::CRigLogicDefinition definition;
+                CConversionReport toRuntime;
+                ASSERT_TRUE( CRigLogicConverter::ToDefinition( rig, &scene, definition, toRuntime, "test" ) );
+                ASSERT_TRUE( 1 == definition.GetContent().mlControlNames.size() );
+                ANIMATION::CRigLogicInstance instance;
+                ASSERT_TRUE( instance.Bind( definition ) );
+                instance.SetRawControl( 0, -1.0f );
+                instance.SetRawControl( 1, 0.5f );
+                instance.Evaluate( 0 );
+                ASSERT_TRUE( Near( instance.GetInputs()[ 3 ], -0.25, 1e-6 ) );
+                instance.SetRawControl( 0, 1.0f );
+                instance.Evaluate( 0 );
+                ASSERT_TRUE( Near( instance.GetInputs()[ 3 ], 3.0, 1e-6 ) );
+                if ( 1 == pass )
+                {
+                    // the ML joint of mlbe adds the ML control (3) to the y translation of joint 0, which the conversion of the axes (x z y) moves to z;
+                    // the rig without the ML joint gives the rest of the joint outputs
+                    ASSERT_TRUE( 3 == definition.GetContent().ml.coordinateSystem.size() && 2 == definition.GetContent().ml.coordinateSystem[ 1 ] && !definition.GetContent().ml.rotationsInRadians );
+                    ASSERT_TRUE( 2 == definition.GetContent().ml.lodJoints.size() && 9 == definition.GetContent().ml.outputSpace.size() && 1.0f == definition.GetContent().ml.outputSpace[ 5 ] );
+                    ASSERT_TRUE( 0 == CountReportItems( toRuntime, REPORTITEM_WARNING, "machine learned joints" ) && 0 == CountReportItems( report, REPORTITEM_WARNING, "mlbe" ) );
+                    CAssetScene plainScene = scene;
+                    plainScene.rigLogics[ 0 ].ml.jointInputs.clear();
+                    plainScene.rigLogics[ 0 ].ml.jointOutputs.clear();
+                    ANIMATION::CRigLogicDefinition plainDefinition;
+                    ASSERT_TRUE( CRigLogicConverter::ToDefinition( plainScene.rigLogics[ 0 ], &plainScene, plainDefinition, toRuntime, "test" ) );
+                    ANIMATION::CRigLogicInstance plain;
+                    ASSERT_TRUE( plain.Bind( plainDefinition ) );
+                    plain.SetRawControl( 0, 1.0f );
+                    plain.SetRawControl( 1, 0.5f );
+                    plain.Evaluate( 0 );
+                    for ( UInt32 o=0; o<9; ++o )
+                        ASSERT_TRUE( Near( instance.GetJointDeltas()[ o ] - plain.GetJointDeltas()[ o ], 2 == o ? 3.0 : 0.0, 1e-5 ) );
+                }
+                // the region mask 0 writes the default value 0
+                ASSERT_TRUE( instance.SetMlRegionMask( 0, 0.0f ) );
+                instance.Evaluate( 0 );
+                ASSERT_TRUE( 0.0f == instance.GetInputs()[ 3 ] );
+                // LOD 1: the legacy mapping runs the network, the mlbe mapping runs nothing and the value stays
+                instance.SetMlRegionMask( 0, 1.0f );
+                instance.Evaluate( 1 );
+                ASSERT_TRUE( Near( instance.GetInputs()[ 3 ], 0 == pass ? 3.0 : 0.0, 1e-6 ) );
+            }
+
+            // an ML joint rotation of Euler angles into a joint with Euler angles is left out by name: the rotation type value (the last 2 bytes
+            // of the keys, values, inputs and outputs lists at the end of mlbe: values[ 0 ] 14 bytes from the end) to Euler angles, the output to rx of joint 0
+            GUCEF::vector< UInt8 > bytes;
+            BuildDna( bytes, 5, 0, 4, 0, 100, 0, false, DNAFLAVOR_ML_CONTROL | DNAFLAVOR_ML_NETWORK | DNAFLAVOR_ML_EXT );
+            CUnrealDnaReader dna;
+            CORE::CString error;
+            ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
+            const UInt32 end = dna.FindSection( "mlbe" )->offset + dna.FindSection( "mlbe" )->size;
+            bytes[ end - 14 ] = 0; bytes[ end - 13 ] = 0;
+            bytes[ end - 2 ] = 0; bytes[ end - 1 ] = 3;
+            ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
+            ASSERT_TRUE( 0 == dna.GetMachineLearning().jointParameterValues[ 0 ] && 3 == dna.GetMachineLearning().jointOutputs[ 0 ] );
+            CAssetScene scene;
+            CConversionReport report;
+            CUnrealDnaConverter::SFaceResult face;
+            ASSERT_TRUE( CUnrealDnaConverter::AddFace( dna, "Test", GUCEF_NULL, scene, report, face ) );
+            ASSERT_TRUE( scene.rigLogics[ 0 ].ml.jointInputs.empty() && 1 == CountReportItems( report, REPORTITEM_WARNING, "Euler angles into joints with Euler angles" ) );
+            ANIMATION::CRigLogicDefinition definition;
+            CConversionReport toRuntime;
+            ASSERT_TRUE( CRigLogicConverter::ToDefinition( scene.rigLogics[ 0 ], &scene, definition, toRuntime, "test" ) );
         }
         catch ( ... )
         {
@@ -564,6 +774,13 @@ PerformUnrealDnaTests( void )
             // (x, y, z) of the DNA is (x, z, y): the corner (1, 1, 0) is (1, 0, 1), the V runs down
             ASSERT_TRUE( Near( head.positions[ 6 ], 1.0, 1e-6 ) && Near( head.positions[ 7 ], 0.0, 1e-6 ) && Near( head.positions[ 8 ], 1.0, 1e-6 ) );
             ASSERT_TRUE( Near( head.normals[ 1 ], 1.0, 1e-6 ) && Near( head.normals[ 2 ], 0.0, 1e-6 ) && Near( head.uvSets[ 0 ][ 5 ], 0.75, 1e-6 ) );
+            // the axis swap mirrors the mesh: the corners of the quad 0 1 2 3 come out as 0 2 1 and 0 3 2, and the front side faces the way the normal of the DNA points (+Y here)
+            ASSERT_TRUE( 6 == head.indices.size() && 0 == head.indices[ 0 ] && 2 == head.indices[ 1 ] && 1 == head.indices[ 2 ] && 0 == head.indices[ 3 ] && 3 == head.indices[ 4 ] && 2 == head.indices[ 5 ] );
+            {
+                const Float32* a = &head.positions[ 0 ]; const Float32* b = &head.positions[ head.indices[ 1 ] * 3 ]; const Float32* c = &head.positions[ head.indices[ 2 ] * 3 ];
+                const Float32 faceNormalY = ( b[ 2 ] - a[ 2 ] ) * ( c[ 0 ] - a[ 0 ] ) - ( b[ 0 ] - a[ 0 ] ) * ( c[ 2 ] - a[ 2 ] );
+                ASSERT_TRUE( faceNormalY > 0.0f );
+            }
             ASSERT_TRUE( 2 == head.morphTargets.size() && "bs_open" == head.morphTargets[ 0 ].name && "bs_wide" == head.morphTargets[ 1 ].name && 12 == head.morphTargets[ 0 ].positionDeltas.size() );
             ASSERT_TRUE( Near( head.morphTargets[ 0 ].positionDeltas[ 2 * 3 + 2 ], 0.25, 1e-6 ) && Near( head.morphTargets[ 0 ].positionDeltas[ 3 * 3 + 1 ], 0.5, 1e-6 ) && Near( head.morphTargets[ 0 ].positionDeltas[ 0 ], 0.0, 1e-6 ) );
             ASSERT_TRUE( 12 == head.morphTargets[ 0 ].normalDeltas.size() && 2 == face.morphTargets );
@@ -586,6 +803,46 @@ PerformUnrealDnaTests( void )
             ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
             ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_WARNING, "not decoded" ) && 0 == CountReportItems( report, REPORTITEM_WARNING, "jbmd" ) );
             ASSERT_TRUE( Near( scene.nodes[ scene.skins[ 0 ].joints[ 2 ] ].transform.position.y, 10.0, 1e-5 ) && Near( scene.nodes[ scene.skins[ 0 ].joints[ 2 ] ].transform.position.z, 50.0, 1e-5 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DNA converter: a DNA that shares no joint with a skin reads its neutral translations from the vertices that only one joint moves" )
+        try
+        {
+            for ( UInt32 world=0; world<2; ++world )
+            {
+                GUCEF::vector< UInt8 > bytes;
+                BuildDna( bytes, 5, 0, 4, 10, 100, 0, false, 0 == world ? DNAFLAVOR_CLOUD_LOCAL : DNAFLAVOR_CLOUD_WORLD );
+                CUnrealDnaReader dna;
+                CORE::CString error;
+                ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
+                CAssetScene scene;
+                CConversionReport report;
+                CUnrealDnaConverter::SFaceResult face;
+                ASSERT_TRUE( CUnrealDnaConverter::AddFace( dna, "Test", GUCEF_NULL, scene, report, face ) );
+                ASSERT_TRUE( ( 1 == world ) == face.worldTranslations );
+                ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, 0 == world ? "read as local to the parent: the 1 joints that alone move at least 8 vertices" : "read as world space: the 1 joints that alone move at least 8 vertices" ) );
+                ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_APPROXIMATION, "nothing here confirms" ) );
+                // the jaw lies where the vertices are: (0, 10, 160) local, (0, 10, 50) world, in the axes of the engine
+                const MATH::TFloat32Matrix4D jaw = scene.GetWorldMatrix( scene.skins[ 0 ].joints[ 2 ] );
+                ASSERT_TRUE( Near( jaw( 2, 3 ), 0 == world ? 160.0 : 50.0, 1e-3 ) );
+            }
+
+            // the plain test DNA has too few vertices that one joint alone moves: the reading stays an approximation, named
+            GUCEF::vector< UInt8 > plain;
+            BuildDna( plain, 5, 0, 4, 10, 100, 0 );
+            CUnrealDnaReader dna;
+            CORE::CString error;
+            ASSERT_TRUE( dna.Read( &plain[ 0 ], plain.size(), error ) );
+            CAssetScene scene;
+            CConversionReport report;
+            CUnrealDnaConverter::SFaceResult face;
+            ASSERT_TRUE( CUnrealDnaConverter::AddFace( dna, "Test", GUCEF_NULL, scene, report, face ) );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_APPROXIMATION, "no joint alone moves enough vertices to measure" ) );
         }
         catch ( ... )
         {
@@ -623,6 +880,41 @@ PerformUnrealDnaTests( void )
                     ASSERT_TRUE( Near( jaw( 1, 3 ) - spine( 1, 3 ), 10.0, 1e-4 ) && Near( jaw( 2, 3 ) - spine( 2, 3 ), 50.0, 1e-4 ) );
                 ASSERT_TRUE( 1 == scene.rigLogics.size() && 3 == scene.rigLogics[ 0 ].jointOfOutput.size() && 1 == scene.rigLogics[ 0 ].skin + 1 );
             }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DNA converter: the rig of a body DNA goes on the skin of the body without meshes, next to the rig of the face" )
+        try
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildDna( bytes, 5, 0, 4, 10, 100, 0 );
+            CUnrealDnaReader dna;
+            CORE::CString error;
+            ASSERT_TRUE( dna.Read( &bytes[ 0 ], bytes.size(), error ) );
+            CAssetScene scene;
+            CUnrealCharacterAssembler::SResult assembly;
+            MakeBodyScene( scene, assembly, 10.0f, 100.0f );
+            const size_t meshesBefore = scene.meshes.size();
+            const size_t nodesBefore = scene.nodes.size();
+            CConversionReport report;
+            CUnrealDnaConverter::SFaceResult body;
+            ASSERT_TRUE( CUnrealDnaConverter::AddBodyRig( dna, "Test", assembly, scene, report, body ) );
+            // the joints the skin has are merged, the rig logic is named for the body and holds the behaviour, no mesh or LOD group is added
+            ASSERT_TRUE( 2 == body.mergedJoints && 1 == body.addedJoints && meshesBefore == scene.meshes.size() && 0 == body.levelCount && 0 == body.morphTargets );
+            ASSERT_TRUE( 1 == scene.rigLogics.size() && "Test_body" == scene.rigLogics[ 0 ].name && 0 == body.rigLogic && scene.rigLogics[ 0 ].skin == (Int32) assembly.skinIndex );
+            ASSERT_TRUE( 3 == scene.rigLogics[ 0 ].jointOfOutput.size() && 1 == scene.rigLogics[ 0 ].jointGroups.size() && 1 == scene.rigLogics[ 0 ].rbfSolvers.size() );
+            ASSERT_TRUE( scene.lodGroups.empty() && nodesBefore + 1 == scene.nodes.size() );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "Rig of the body from the DNA" ) && 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+            ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_APPROXIMATION, "texture coordinates" ) );
+
+            // a face and a body rig make two rig logics on the one skin
+            CUnrealDnaConverter::SFaceResult face;
+            ASSERT_TRUE( CUnrealDnaConverter::AddFace( dna, "Test", &assembly, scene, report, face ) );
+            ASSERT_TRUE( 2 == scene.rigLogics.size() && "Test_face" == scene.rigLogics[ 1 ].name );
         }
         catch ( ... )
         {

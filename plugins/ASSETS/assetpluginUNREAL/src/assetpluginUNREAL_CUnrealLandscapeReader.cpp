@@ -248,6 +248,10 @@ CUnrealLandscapeReader::Read( CUnrealPackage& package                           
     out.isProxy = className != "Landscape";
     out.landscapeGuid = actor.GetString( "LandscapeGuid" );
     out.materialPath = actor.GetString( "LandscapeMaterial" );
+    out.castShadows = actor.GetBool( "CastShadow", true ) && actor.GetBool( "bCastDynamicShadow", true );
+    out.lod0ScreenSize = (Float32) actor.GetDouble( "LOD0ScreenSize", 0.0 );
+    out.lod0Distribution = (Float32) actor.GetDouble( "LOD0DistributionSetting", 0.0 );
+    out.lodDistribution = (Float32) actor.GetDouble( "LODDistributionSetting", 0.0 );
     out.sectionOffset[ 0 ] = (Int32) actor.GetComponent( "LandscapeSectionOffset", "x", 0.0 );
     out.sectionOffset[ 1 ] = (Int32) actor.GetComponent( "LandscapeSectionOffset", "y", 0.0 );
     const UInt32 virtualTextureCount = actor.GetCount( "RuntimeVirtualTextures" );

@@ -199,6 +199,8 @@ CUnrealMetaHumanCharacter::CUnrealMetaHumanCharacter( void )
     , presetCharacters()
     , settings( "settings" )
     , textures()
+    , textureOverridesEnabled( false )
+    , textureOverrides()
     , records()
     , payloadsAssigned( 0 )
     , m_error()
@@ -227,6 +229,8 @@ CUnrealMetaHumanCharacter::Clear( void )
     settings.Clear();
     settings.SetName( "settings" );
     textures.clear();
+    textureOverridesEnabled = false;
+    textureOverrides.clear();
     records.clear();
     payloadsAssigned = 0;
     m_error.Clear();
@@ -269,6 +273,30 @@ AddTextures( const CORE::CDataNode* map, const char* group, CUnrealMetaHumanChar
             texture.gammaSpace = info.GetInt32( "GammaSpace", 0 );
         }
         textures.push_back( texture );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The elements of a map property from texture type to texture object */
+static void
+AddTextureOverrides( const CORE::CDataNode* map, const char* group, CUnrealMetaHumanCharacter::TTextureOverrideVector& overrides )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == map )
+        return;
+    for ( CORE::CDataNode::const_iterator i = map->ConstBegin(); i != map->ConstEnd(); ++i )
+    {
+        const CORE::CDataNode* key = (*i)->FindChild( "key" );
+        const CORE::CDataNode* value = (*i)->FindChild( "value" );
+        if ( GUCEF_NULL == key || GUCEF_NULL == value )
+            continue;
+        CUnrealMetaHumanCharacter::STextureOverride texture;
+        texture.group = group;
+        texture.type = WithoutEnumType( key->GetValue().AsString() );
+        // an object reference carries its package index as the value and its object path as the attribute "path"; a soft reference is the path itself
+        texture.objectPath = GUCEF_NULL != value->GetAttribute( "path" ) ? value->GetAttributeValue( "path" ).AsString() : value->GetValue().AsString();
+        overrides.push_back( texture );
     }
 }
 
@@ -346,6 +374,16 @@ CUnrealMetaHumanCharacter::Read( CUnrealPackage& package, UInt32 exportIndex )
     // the textures, in the order of the two maps
     AddTextures( values.Find( "SynthesizedFaceTexturesInfo" ), "face", textures );
     AddTextures( values.Find( "HighResBodyTexturesInfo" ), "body", textures );
+
+    // the textures that replace the synthesized ones: the skin settings hold them directly, or in a struct of their own (TextureMaterialOverrides)
+    static const char* const overrideRoots[] = { "SkinSettings", "SkinSettings/TextureMaterialOverrides", GUCEF_NULL };
+    for ( UInt32 r=0; GUCEF_NULL != overrideRoots[ r ]; ++r )
+    {
+        const CORE::CString root = overrideRoots[ r ];
+        textureOverridesEnabled = textureOverridesEnabled || values.GetBool( root + "/bEnableTextureOverrides", false );
+        AddTextureOverrides( values.Find( root + "/TextureOverrides/Face" ), "face", textureOverrides );
+        AddTextureOverrides( values.Find( root + "/TextureOverrides/Body" ), "body", textureOverrides );
+    }
 
     // the native data: the flag of the object guid, then editor bulk data records
     if ( reader.ReadBool32() )

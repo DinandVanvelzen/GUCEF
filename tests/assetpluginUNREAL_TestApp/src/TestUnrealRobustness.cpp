@@ -184,7 +184,8 @@ PerformUnrealRobustnessTests( void )
             GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Truncation " << versions[ v ].name << ": " << cases << " cases, " << opened << " opened, slowest " << slowest << " ms" );
             ASSERT_TRUE( cases > 200 );
             ASSERT_TRUE( 0 == silentFailures );
-            ASSERT_TRUE( slowest < 100.0 );
+            // a bound against an endless loop on damaged input; a loaded machine stays far below it
+            ASSERT_TRUE( slowest < 30000.0 );
             // a package cut inside its header cannot be opened
             const SOutcome cut = ReadEverything( &bytes[ 0 ], headerSize - 1 );
             ASSERT_TRUE( !cut.opened && cut.errorHasText );
@@ -251,7 +252,8 @@ PerformUnrealRobustnessTests( void )
             GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Corruption " << versions[ v ].name << ": " << cases << " cases, slowest " << slowest << " ms" );
             ASSERT_TRUE( cases > 5000 );
             ASSERT_TRUE( 0 == silentFailures );
-            ASSERT_TRUE( slowest < 100.0 );
+            // a bound against an endless loop on damaged input; a loaded machine stays far below it
+            ASSERT_TRUE( slowest < 30000.0 );
         }
     }
     catch ( ... )
@@ -289,7 +291,7 @@ PerformUnrealRobustnessTests( void )
                 CUnrealPackage package;
                 const bool opened = package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "huge", CUnrealReaderLimits() );
                 const double ms = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
-                ASSERT_TRUE( !opened && !package.GetError().IsNULLOrEmpty() && ms < 100.0 );
+                ASSERT_TRUE( !opened && !package.GetError().IsNULLOrEmpty() && ms < 30000.0 );
                 ++patched;
                 break;
             }

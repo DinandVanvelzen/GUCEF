@@ -97,6 +97,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeSection
     Float64 rootScale[ 3 ];
     Int32 sectionOffset[ 2 ];               /**< quads, of a proxy */
     CORE::CString materialPath;             /**< the landscape material, empty for none */
+    bool castShadows;                       /**< CastShadow and bCastDynamicShadow of the actor (true when not saved) */
+    Float32 lod0ScreenSize;                 /**< LOD0ScreenSize of the actor; 0: not saved, the engine default */
+    Float32 lod0Distribution;               /**< LOD0DistributionSetting; 0: not saved */
+    Float32 lodDistribution;                /**< LODDistributionSetting; 0: not saved */
     UInt32 editLayerCount;                  /**< the edit layers of the actor; their content is not composited */
     CORE::CString::StringVector runtimeVirtualTextures;     /**< the object paths of the RuntimeVirtualTextures property of the actor: the virtual textures the landscape renders into */
     TComponentVector components;

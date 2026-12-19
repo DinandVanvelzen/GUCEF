@@ -37,6 +37,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALIMPORTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALIMPORTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALDEFERREDPACKAGES_H
+#include "assetpluginUNREAL_CUnrealDeferredPackages.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALDEFERREDPACKAGES_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALDEFERREDPACKAGES_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
@@ -189,6 +194,37 @@ PerformUnrealImporterTests( void )
     {
         ERRORHERE;
     }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Importer: the packages of a character archive that references take in are counted when a reference leads to them and skipped by name when none does" )
+        try
+        {
+            ASSERT_TRUE( CUnrealDeferredPackages::IsReferenceDriven( "Texture2D" ) && CUnrealDeferredPackages::IsReferenceDriven( "StaticMesh" ) && CUnrealDeferredPackages::IsReferenceDriven( "MaterialFunction" ) && CUnrealDeferredPackages::IsReferenceDriven( "PhysicsAsset" ) );
+            ASSERT_FALSE( CUnrealDeferredPackages::IsReferenceDriven( "SkeletalMesh" ) || CUnrealDeferredPackages::IsReferenceDriven( "GroomAsset" ) || CUnrealDeferredPackages::IsReferenceDriven( "ChaosOutfitAsset" ) );
+
+            CUnrealDeferredPackages packages;
+            packages.Add( "Texture2D", "T_Used", "/vfs/Content/T_Used.uasset", CORE::CString::Empty );
+            packages.Add( "Texture2D", "T_Loose", "/vfs/Content/T_Loose.uasset", CORE::CString::Empty );
+            packages.Add( "StaticMesh", "SM_Cards", "/vfs/Content/SM_Cards.uasset", CORE::CString::Empty );
+            packages.Add( "Texture2D", "T_Oodle", "/vfs/Content/T_Oodle.uasset", "needs the Oodle tool" );
+            ASSERT_TRUE( 4 == packages.GetCount() );
+
+            CAssetScene scene;
+            scene.AddReference( "usesTexture", "/vfs/Content/T_Used.uasset", "/Game/T_Used.T_Used" );
+            scene.AddReference( "usesMesh", "/vfs/Content/SM_Cards.uasset", "/Game/SM_Cards.SM_Cards" );
+            scene.AddUnresolvedReference( "usesTexture", "/Engine/EngineResources/T_Engine.T_Engine" );
+            CConversionReport report;
+            ASSERT_TRUE( 2 == packages.Report( scene, "Test", report ) );
+            ASSERT_TRUE( 2 == CountReportItems( report, REPORTITEM_SKIPPED, "Class " ) );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "nothing that is converted of the character refers to this asset" ) );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "needs the Oodle tool" ) );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 packages of class Texture2D are converted where the character uses them" ) );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 packages of class StaticMesh are converted where the character uses them" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Importer: the index of a pack maps the package names of its files to their paths" )

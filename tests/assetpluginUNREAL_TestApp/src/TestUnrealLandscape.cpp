@@ -24,6 +24,8 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
+#include <exception>
 
 #include "gucef_test_framework.h"
 
@@ -71,6 +73,11 @@
 #include "TestUnrealWriter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPECONVERTER_H
+#include "assetpluginUNREAL_CUnrealLandscapeConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPECONVERTER_H ? */
 
 #include "TestUnrealLandscape.h"
 
@@ -124,11 +131,15 @@ struct SLandscapeSpec
     CORE::CString virtualTexture;           /**< the object name of a RuntimeVirtualTexture in /Game/RVT that the actor lists in RuntimeVirtualTextures; empty: none */
     bool landscapeListsVirtualTexture;      /**< the actor writes the RuntimeVirtualTextures property for 'virtualTexture' (default true) */
     bool withVolume;                        /**< a map with a RuntimeVirtualTextureVolume actor whose component names 'virtualTexture' */
+    bool noDynamicShadow;                   /**< the actor writes bCastDynamicShadow false */
+    Float64 lod[ 3 ];                       /**< LOD0ScreenSize, LOD0DistributionSetting and LODDistributionSetting of the actor; 0: not written */
 
     SLandscapeSpec( void )
         : componentSize( 0 ), subsectionSize( 0 ), numSubsections( 0 ), heightWidth( 0 ), heightHeight( 0 ), heightmapRaw(), components()
         , listComponents( false ), proxy( false ), withRoot( false ), inWorld( false ), virtualTexture(), landscapeListsVirtualTexture( true ), withVolume( false )
+        , noDynamicShadow( false )
     {
+        lod[ 0 ] = lod[ 1 ] = lod[ 2 ] = 0.0;
     }
 };
 
@@ -240,6 +251,22 @@ BuildLandscapePackage( const SLandscapeSpec& spec, GUCEF::vector< UInt8 >& bytes
             CTestPropertyWriter::SOpen o = p.Begin( "LandscapeGuid", StructType( "Guid" ), false, 0, p.IsNewLayout() );
             body.Guid( CUnrealGuid( 1, 2, 3, 4 ) );
             p.End( o );
+        }
+        if ( spec.noDynamicShadow )
+        {
+            CTestPropertyWriter::SOpen o = p.Begin( "bCastDynamicShadow", T( "BoolProperty" ), false );
+            p.End( o );
+        }
+        {
+            const char* const lodNames[ 3 ] = { "LOD0ScreenSize", "LOD0DistributionSetting", "LODDistributionSetting" };
+            for ( UInt32 k=0; k<3; ++k )
+            {
+                if ( spec.lod[ k ] <= 0.0 )
+                    continue;
+                CTestPropertyWriter::SOpen o = p.Begin( lodNames[ k ], T( "FloatProperty" ) );
+                body.F32( (Float32) spec.lod[ k ] );
+                p.End( o );
+            }
         }
         if ( spec.listComponents )
         {
@@ -880,6 +907,93 @@ PerformUnrealLandscapeTests( void )
                     ++lines;
         ASSERT_TRUE( 1 == lines );
         ASSERT_TRUE( 0 == report.GetItemCount( ASSETCONVERTER::REPORTITEM_ERROR ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape: the shadow flag and the level of detail values of the actor are read, an actor without them has the defaults, the importer gives them to the terrain" )
+    try
+    {
+        SLandscapeSpec spec;
+        MakeTwoComponentSpec( spec );
+        spec.inWorld = true;
+        GUCEF::vector< UInt8 > plain;
+        BuildLandscapePackage( spec, plain );
+        CUnrealPackage plainPackage;
+        ASSERT_TRUE( plainPackage.OpenMemory( &plain[ 0 ], (UInt32) plain.size(), "L_Test.umap" ) );
+        CUnrealLandscapeReader reader;
+        CUnrealLandscapeSection defaults;
+        ASSERT_TRUE( reader.Read( plainPackage, 0, GUCEF_NULL, GUCEF_NULL, defaults ) );
+        ASSERT_TRUE( defaults.castShadows && 0.0f == defaults.lod0ScreenSize && 0.0f == defaults.lod0Distribution && 0.0f == defaults.lodDistribution );
+
+        spec.noDynamicShadow = true;
+        spec.lod[ 0 ] = 1.25;
+        spec.lod[ 1 ] = 2.5;
+        spec.lod[ 2 ] = 3.5;
+        GUCEF::vector< UInt8 > bytes;
+        BuildLandscapePackage( spec, bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "L_Test.umap" ) );
+        CUnrealLandscapeSection section;
+        ASSERT_TRUE( reader.Read( package, 0, GUCEF_NULL, GUCEF_NULL, section ) );
+        ASSERT_TRUE( !section.castShadows && 1.25f == section.lod0ScreenSize && 2.5f == section.lod0Distribution && 3.5f == section.lodDistribution );
+
+        ASSERT_TRUE( WriteWorkFile( "landscape_lod/Content/Maps/L_Test.umap", bytes ) );
+        ASSETCONVERTER::TAssetImporterPtr importer;
+        ASSERT_TRUE( ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "unreal", importer ) );
+        ASSETCONVERTER::CAssetPackManifest manifest;
+        manifest.id = "landscapelod";
+        manifest.source = WorkVfsPath( "landscape_lod" );
+        manifest.importer = "unreal";
+        manifest.intermediate = WorkVfsPath( "landscape_lod_intermediate" );
+        ASSETCONVERTER::CAssetPackContext context;
+        ASSERT_TRUE( context.Open( manifest ) );
+        ASSETCONVERTER::CAssetScene scene;
+        ASSETCONVERTER::CConversionReport report;
+        ASSERT_TRUE( importer->Import( WorkVfsPath( "landscape_lod/Content/Maps/L_Test.umap" ), context, scene, report ) );
+        ASSERT_TRUE( 1 == scene.terrains.size() );
+        if ( 1 != scene.terrains.size() )
+            throw std::exception();
+        ASSERT_TRUE( !scene.terrains[ 0 ].castShadows && 1.25f == scene.terrains[ 0 ].lod0ScreenSize && 2.5f == scene.terrains[ 0 ].lod0Distribution && 3.5f == scene.terrains[ 0 ].lodDistribution );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape: the pan of the layer coordinates is the offset of the terrain layer: the coordinates of the runtime equal the coordinates of the material plus the pan at any rotation" )
+    try
+    {
+        const Float32 pan[ 2 ] = { 0.25f, -0.5f };
+        const Float32 repeatLength[ 2 ] = { 8.0f, 4.0f };
+        const Float32 rotations[ 5 ] = { 0.0f, 0.5235988f, 1.5707964f, -0.7853982f, 3.1415927f };
+        for ( UInt32 r=0; r<5; ++r )
+        {
+            Float32 offset[ 2 ] = { 0.0f, 0.0f };
+            CUnrealLandscapeConverter::GetLayerOffset( pan, repeatLength, rotations[ r ], offset );
+            const Float32 c = cosf( rotations[ r ] );
+            const Float32 s = sinf( rotations[ r ] );
+            const Float32 points[ 3 ][ 2 ] = { { 3.0f, 5.0f }, { 0.0f, 0.0f }, { -7.5f, 11.25f } };
+            for ( UInt32 k=0; k<3; ++k )
+            {
+                // the runtime: rotate( position + offset, rotation ) / repeatLength; the material: rotate( position ) / repeatLength + pan
+                const Float32 x = points[ k ][ 0 ] + offset[ 0 ];
+                const Float32 z = points[ k ][ 1 ] + offset[ 1 ];
+                const Float32 runtimeU = ( c * x - s * z ) / repeatLength[ 0 ];
+                const Float32 runtimeV = ( s * x + c * z ) / repeatLength[ 1 ];
+                const Float32 materialU = ( c * points[ k ][ 0 ] - s * points[ k ][ 1 ] ) / repeatLength[ 0 ] + pan[ 0 ];
+                const Float32 materialV = ( s * points[ k ][ 0 ] + c * points[ k ][ 1 ] ) / repeatLength[ 1 ] + pan[ 1 ];
+                ASSERT_TRUE( fabsf( runtimeU - materialU ) < 1.0e-4f && fabsf( runtimeV - materialV ) < 1.0e-4f );
+            }
+        }
+        // no rotation: the pan in metres
+        Float32 plain[ 2 ] = { 1.0f, 1.0f };
+        CUnrealLandscapeConverter::GetLayerOffset( pan, repeatLength, 0.0f, plain );
+        ASSERT_TRUE( fabsf( plain[ 0 ] - 2.0f ) < 1.0e-5f && fabsf( plain[ 1 ] + 2.0f ) < 1.0e-5f );
     }
     catch ( ... )
     {

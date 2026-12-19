@@ -445,7 +445,7 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
     for ( size_t s=0; s<scene.particleSystems.size(); ++s )
     {
         const ASSETCONVERTER::CAssetParticleSystem& system = scene.particleSystems[ s ];
-        if ( ASSETCONVERTER::PARTICLERENDER_MESH == system.renderer.mode || ASSETCONVERTER::PARTICLERENDER_NONE == system.renderer.mode )
+        if ( ASSETCONVERTER::PARTICLERENDER_NONE == system.renderer.mode )
             continue;
         if ( system.renderer.material >= 0 && (size_t) system.renderer.material < scene.materials.size() )
             materials[ system.renderer.material ].push_back( s );
@@ -606,8 +606,12 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
         texture.name = material.name + " graph";
         texture.sources.push_back( file );
         texture.usage = ASSETCONVERTER::TEXTUREUSAGE_COLOUR;
-        texture.wrapS = IMAGE::WRAPMODE_CLAMP;
-        texture.wrapT = IMAGE::WRAPMODE_CLAMP;
+        // the picture of a sprite covers its quad once; a mesh has the UV set of its own, which can run outside 0..1
+        bool meshes = false;
+        for ( size_t i=0; i<systems.size(); ++i )
+            meshes = meshes || ASSETCONVERTER::PARTICLERENDER_MESH == scene.particleSystems[ systems[ i ] ].renderer.mode;
+        texture.wrapS = meshes ? IMAGE::WRAPMODE_REPEAT : IMAGE::WRAPMODE_CLAMP;
+        texture.wrapT = meshes ? IMAGE::WRAPMODE_REPEAT : IMAGE::WRAPMODE_CLAMP;
         scene.textures.push_back( texture );
         material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( (Int32) scene.textures.size() - 1 );
         for ( UInt32 c=0; c<4; ++c )
@@ -636,6 +640,8 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
                                      "; the baked texture compresses it into 0..1 with its brightest value at 1" );
         if ( !evaluator.GetApproximations().empty() )
             report.AddApproximation( SourceName, material.name, "The baked material graph is a still picture: " + ListOf( evaluator.GetApproximations() ) );
+        if ( meshes )
+            report.AddApproximation( SourceName, material.name, "The material graph is baked over the unit square of the first UV set: mesh particles whose UVs run outside the unit square show the picture repeated there, which is the graph only where the graph repeats itself" );
     }
 
     // the textures the graphs sample that could not be read

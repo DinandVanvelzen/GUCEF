@@ -432,6 +432,10 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
     out.ditherOpacityMask = GUCEF_NULL != dither && dither->GetValue().AsBool( false );
     const CORE::CDataNode* fullyRough = root.FindChild( "bFullyRough" );
     out.fullyRough = GUCEF_NULL != fullyRough && fullyRough->GetValue().AsBool( false );
+    const CORE::CDataNode* customizedUVs = root.FindChild( "NumCustomizedUVs" );
+    out.numCustomizedUVs = GUCEF_NULL != customizedUVs ? (UInt32) customizedUVs->GetValue().AsInt32( 0 ) : 0;
+    if ( out.numCustomizedUVs > 8 )
+        out.numCustomizedUVs = 8;
 
     // the outputs of the material: on the material itself, or in its editor-only data (UE 5.1 and later); the material wins
     CORE::CDataNode merged( root );

@@ -85,6 +85,12 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealObjectPathResolver
     static CORE::CString ObjectNameOf( const CORE::CString& objectPath );
 
     /**
+     *  PackageNameOfFile() for a file of a pack: the path is relative to the source folder of the pack; when it holds no Content
+     *  folder itself and the source folder is (below) one, the source folder is taken into the path.
+     */
+    static CORE::CString PackageNameOfPackFile( const CORE::CString& summaryPackageName, const CORE::CString& sourceRoot, const CORE::CString& packPath );
+
+    /**
      *  The package name of a package file: the one its summary carries, or, when the summary carries none (packages of UE 4 store
      *  "None"), the one its place gives: the path below a folder "Content" with /Game in front, below "Plugins/<Name>/Content" with
      *  /<Name> in front, without the extension. Empty when neither is there.

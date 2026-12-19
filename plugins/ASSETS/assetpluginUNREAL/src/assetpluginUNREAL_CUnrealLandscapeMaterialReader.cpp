@@ -71,8 +71,10 @@ struct SCoords
     Float32 u;
     Float32 v;
     Float32 rotation;
+    Float32 pan[ 2 ];                   /**< MappingPanU, MappingPanV of the layer coordinates, scaled by the multiplications after them: an offset in texture coordinate units that the graph evaluator does not apply */
+    Float32 addPan[ 2 ];                /**< constants that the graph adds to the coordinates, scaled by the multiplications after them: the graph evaluator applies these */
 
-    SCoords( void ) : u( 1.0f ), v( 1.0f ), rotation( 0.0f ) {}
+    SCoords( void ) : u( 1.0f ), v( 1.0f ), rotation( 0.0f ) { pan[ 0 ] = pan[ 1 ] = 0.0f; addPan[ 0 ] = addPan[ 1 ] = 0.0f; }
 };
 
 /** What the walk from a layer input to its texture found */
@@ -419,8 +421,8 @@ class CWalker
             out.rotation = GUCEF_NULL != rotation ? rotation->GetValue().AsFloat32( 0.0f ) : 0.0f;
             const CORE::CDataNode* panU = node->properties.FindChild( "MappingPanU" );
             const CORE::CDataNode* panV = node->properties.FindChild( "MappingPanV" );
-            if ( ( GUCEF_NULL != panU && 0.0f != panU->GetValue().AsFloat32( 0.0f ) ) || ( GUCEF_NULL != panV && 0.0f != panV->GetValue().AsFloat32( 0.0f ) ) )
-                Note( "LandscapeLayerCoords with MappingPanU or MappingPanV: the pan is not applied to the pictures of the layer" );
+            out.pan[ 0 ] = GUCEF_NULL != panU ? panU->GetValue().AsFloat32( 0.0f ) : 0.0f;
+            out.pan[ 1 ] = GUCEF_NULL != panV ? panV->GetValue().AsFloat32( 0.0f ) : 0.0f;
             return;
         }
         if ( c.HasSubstr( "WorldPosition" ) >= 0 )
@@ -459,8 +461,8 @@ class CWalker
             Coordinates( frame, *other, out, depth + 1 );
             const Float32 fu = value[ 0 ];
             const Float32 fv = count > 1 ? value[ 1 ] : value[ 0 ];
-            if ( "Multiply" == c ) { out.u *= fu; out.v *= fv; }
-            else if ( 0.0f != fu && 0.0f != fv ) { out.u /= fu; out.v /= fv; }
+            if ( "Multiply" == c ) { out.u *= fu; out.v *= fv; out.pan[ 0 ] *= fu; out.pan[ 1 ] *= fv; out.addPan[ 0 ] *= fu; out.addPan[ 1 ] *= fv; }
+            else if ( 0.0f != fu && 0.0f != fv ) { out.u /= fu; out.v /= fv; out.pan[ 0 ] /= fu; out.pan[ 1 ] /= fv; out.addPan[ 0 ] /= fu; out.addPan[ 1 ] /= fv; }
             return;
         }
         if ( "ComponentMask" == c || "Reroute" == c )
@@ -474,10 +476,37 @@ class CWalker
         }
         if ( "Add" == c )
         {
+            // coordinates plus a constant: the constant pans the coordinates
             const TLink* a = Input( *node, "A" );
+            const TLink* b = Input( *node, "B" );
+            Float32 value[ 4 ]; UInt32 count = 0;
+            const TLink* other = GUCEF_NULL;
+            if ( GUCEF_NULL != a && GUCEF_NULL != b )
+            {
+                if ( Constant( frame, *b, value, count ) )
+                    other = a;
+                else if ( Constant( frame, *a, value, count ) )
+                    other = b;
+            }
+            else if ( GUCEF_NULL != a && node->properties.FindChild( "ConstB" ) != GUCEF_NULL )
+            {
+                value[ 0 ] = node->properties.FindChild( "ConstB" )->GetValue().AsFloat32( 0.0f ); count = 1; other = a;
+            }
+            else if ( GUCEF_NULL != b && node->properties.FindChild( "ConstA" ) != GUCEF_NULL )
+            {
+                value[ 0 ] = node->properties.FindChild( "ConstA" )->GetValue().AsFloat32( 0.0f ); count = 1; other = b;
+            }
+            if ( GUCEF_NULL != other && count > 0 )
+            {
+                Coordinates( frame, *other, out, depth + 1 );
+                out.addPan[ 0 ] += value[ 0 ];
+                out.addPan[ 1 ] += count > 1 ? value[ 1 ] : value[ 0 ];
+                return;
+            }
             if ( GUCEF_NULL != a )
             {
                 Coordinates( frame, *a, out, depth + 1 );
+                Note( "texture coordinates plus a value that is not a constant: the added value is not applied to the pictures of the layer" );
                 return;
             }
         }
@@ -572,6 +601,8 @@ CUnrealLandscapeMaterialReader::SLayerSurface::SLayerSurface( void )
 
     tint[ 0 ] = tint[ 1 ] = tint[ 2 ] = 1.0f;
     uvPerQuad[ 0 ] = uvPerQuad[ 1 ] = 1.0f;
+    pan[ 0 ] = pan[ 1 ] = 0.0f;
+    addPan[ 0 ] = addPan[ 1 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -700,6 +731,10 @@ CUnrealLandscapeMaterialReader::ReadGraph( const CUnrealResolvedMaterial& materi
             surface.uvPerQuad[ 0 ] = colour.coords.u;
             surface.uvPerQuad[ 1 ] = colour.coords.v;
             surface.rotation = colour.coords.rotation;
+            surface.pan[ 0 ] = colour.coords.pan[ 0 ];
+            surface.pan[ 1 ] = colour.coords.pan[ 1 ];
+            surface.addPan[ 0 ] = colour.coords.addPan[ 0 ];
+            surface.addPan[ 1 ] = colour.coords.addPan[ 1 ];
         }
         else
             notes.push_back( "layer " + surface.layerName + ": no base colour texture found, the layer stays grey" );

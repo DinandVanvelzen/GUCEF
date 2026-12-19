@@ -127,6 +127,15 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeConverter
     static bool HoldsLandscapeActor( const CUnrealPackage& package );
 
     /**
+     *  The offset of a terrain layer (CAssetTerrainLayer::offset, metres) for the pan of the layer coordinates of a landscape material
+     *  (MappingPanU, MappingPanV: texture repeats, added to the coordinates in texture units). The coordinates of a terrain layer are
+     *  rotate( position + offset, rotation ) / repeatLength, so the offset is the pan in metres turned back by the rotation (radians).
+     *  The order of the pan against the scale and the rotation is that of the Epic documentation of the node, which does not state
+     *  it: the pan is taken as added to the coordinates after the scale and the rotation.
+     */
+    static void GetLayerOffset( const Float32 pan[ 2 ], const Float32 repeatLength[ 2 ], Float32 rotation, Float32 offset[ 2 ] );
+
+    /**
      *  Adds to the terrain a grass map (CAssetTerrain::grassMaps) per grass output entry of the landscape material that has a
      *  grass type and a connected input. An input that is a LandscapeLayerSample of a layer of the terrain names that layer;
      *  any other input is evaluated at every vertex with the weights of all layers (CUnrealMaterialGraphEvaluator::SetLandscapeWeights(),

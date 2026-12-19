@@ -90,9 +90,13 @@ namespace UNREAL {
  *  expression) are lowered per attribute from the layer and blend functions of the pack, see LayerStackAttribute(); the
  *  parameters of a layer or blend are separate IR parameters named "name@L<i>" / "name@B<i>".
  *
+ *  The shading model subsurfaceProfile gives the graph the object path of the profile (SubsurfaceProfile of the material or of
+ *  the instance that overrides it) in "subsurfaceProfile", which the importer converts (CUnrealSubsurfaceProfileConverter).
+ *  The Opacity input of that model (the mask of the scattering in the engine) and a translucent blend mode are refused.
+ *
  *  Nothing is approximated: an expression, an engine function, an output or a setting that has no exact IR counterpart,
  *  or that the runtime pixel stage refuses (shading models clearCoat, hair, eye, thinTranslucent, singleLayerWater,
- *  subsurfaceProfile, preintegratedSkin, perPixel; pixel depth offset, refraction, customized UVs, anisotropy and tangent of other
+ *  preintegratedSkin, perPixel; pixel depth offset, refraction, customized UVs, anisotropy and tangent of other
  *  models than the lit default model;
  *  dithered opacity mask; the scene inputs pixelNormalWS, pixelDepth, sceneDepth, sceneColor, sceneTexture,
  *  screenPosition; domains other than surface), is named in GetUnsupported() and the lowering fails: the material then
@@ -180,6 +184,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
     CUnrealMaterialLowering& operator=( const CUnrealMaterialLowering& src );   /**< not implemented */
 
     bool Unsupported( const CORE::CString& what );
+    /** The properties of the surface a decal changes (the EDecalAffects bits) for a DecalBlendMode value; false for a mode whose properties are not known */
+    static bool DecalAffects( const CORE::CString& mode, UInt32& affects );
+
     /** The value of an operand of Op() that is not given; -1 is an operand whose lowering failed */
     static const Int32 NoOperand = -1000;
 
@@ -197,7 +204,14 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
     Int32 SceneInput( const CUnrealMaterialGraph::SNode& node, bool& handled );
     Int32 Parameter( Int32 frame, const CUnrealMaterialGraph::SNode& node );
     Int32 CollectionParameter( const CUnrealMaterialGraph::SNode& node );
-    Int32 TextureSample( Int32 frame, const CUnrealMaterialGraph::SNode& node );
+    /** The node of the texture coordinate 'set': the mesh coordinates, in the pixel stage the customised coordinate when the material has one (-1 named when it is not exact) */
+    Int32 TexCoord( UInt32 set );
+    /** The sample of a texture expression for its output pin 'outputIndex' (0 RGB, 1 R, 2 G, 3 B, 4 A); the sampler type Normal unpacks the texel */
+    Int32 TextureSample( Int32 frame, const CUnrealMaterialGraph::SNode& node, Int32 outputIndex );
+    /** The sample2d of the texel of a texture expression, before the unpacking of its sampler type */
+    Int32 TexelSample( Int32 frame, const CUnrealMaterialGraph::SNode& node );
+    /** The unpacked normal of a texel of the sampler type Normal: ( 2 xy - 1, sqrt( saturate( 1 - dot( xy, xy ) ) ), 1 ) */
+    Int32 UnpackNormalTexel( Int32 texel );
     /** The texture object of a texture expression; with an address (wrap or clamp) the graph texture "<name>#<address>" */
     Int32 TextureObject( Int32 frame, const CUnrealMaterialGraph::SNode& node, const char* address = GUCEF_NULL );
     /** The texture object a sample reads with its SamplerSource: the texture itself for SSM_FromTextureAsset, else the graph
@@ -265,10 +279,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialLowering
     CORE::CString::StringSet m_unsupported;
     TStackMap m_stacks;                         /**< the stacks of the layer stack expressions met, by frame and export index */
     TStackCache m_stackCache;
-    CORE::CString::StringSet m_layerInputRead;  /**< the attributes the layer being lowered read from its own bundle input */
     const CUnrealLandscapeMaterialReader::SLayerSurface* m_landscapeLayer;  /**< the layer of the landscape layer mode, NULL in the other modes */
     Float32 m_quadSize[ 2 ];                    /**< landscape layer mode: the size of a quad along the columns and the rows, source units */
     CORE::CString::StringSet m_landscapeDropped;
+    TNodeCache m_customizedUVs;             /**< the node of the customised texture coordinate by index, -2 when the material gives none */
 };
 
 /*-------------------------------------------------------------------------//

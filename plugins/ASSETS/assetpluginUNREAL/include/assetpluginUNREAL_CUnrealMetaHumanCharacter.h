@@ -99,6 +99,15 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMetaHumanCharacter
     };
     typedef GUCEF::vector< STexture > TTextureVector;
 
+    /** A texture of SkinSettings.TextureOverrides: it replaces the texture of the character of the same group and type */
+    struct STextureOverride
+    {
+        CORE::CString group;            /**< face or body */
+        CORE::CString type;             /**< the type without the enumeration, Basecolor or Body_Normal */
+        CORE::CString objectPath;       /**< the object path of the texture */
+    };
+    typedef GUCEF::vector< STextureOverride > TTextureOverrideVector;
+
     /** One editor bulk data record behind the properties, with what the payload header says */
     struct SRecord
     {
@@ -154,6 +163,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMetaHumanCharacter
     CORE::CString::StringVector presetCharacters;
     CORE::CDataNode settings;                   /**< compact copy of SkinSettings, EyesSettings, MakeupSettings and HeadModelSettings */
     TTextureVector textures;
+    bool textureOverridesEnabled;               /**< SkinSettings.bEnableTextureOverrides */
+    TTextureOverrideVector textureOverrides;    /**< SkinSettings.TextureOverrides, the face textures then the body textures */
     TRecordVector records;                      /**< the editor bulk data records behind the properties, in file order */
     UInt32 payloadsAssigned;
 

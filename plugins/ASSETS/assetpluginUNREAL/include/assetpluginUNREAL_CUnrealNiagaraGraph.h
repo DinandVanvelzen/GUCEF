@@ -72,6 +72,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraGraph
         CORE::CString functionScript;       /**< the object path of the script a function call runs */
         CORE::CString scriptName;           /**< the object name of that script: SpawnRate, Multiply_Float, ... */
         CORE::CString usage;                /**< of an output node: the usage without the enum prefix, as ParticleSpawnScript */
+        CORE::CString usageId;              /**< of an output node: ScriptTypeId as text, tells the output nodes of the same usage apart (simulation stages) */
         CORE::CString inputName;            /**< of an input node: the name of its variable */
         Int32 dataInterface;                /**< of an input node: the export index of its data interface, -1 for none */
         bool enabled;
@@ -100,8 +101,20 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraGraph
     /** The index of the output node of the usage (ParticleSpawnScript, EmitterUpdateScript, ...), -1 when there is none */
     Int32 FindOutput( const CORE::CString& usage ) const;
 
+    /** As above for the output node of the usage with this usage id (empty: any), -1 when there is none */
+    Int32 FindOutput( const CORE::CString& usage, const CORE::CString& usageId ) const;
+
+    /** The text of a guid property as the property reader gives it: its value, or its parts in order */
+    static CORE::CString GuidText( const CORE::CDataNode* guid );
+
     /** The enabled modules (function calls and assignments) of the script of the usage, in the order they run */
     void GetModules( const CORE::CString& usage, GUCEF::vector< UInt32 >& nodes ) const;
+
+    /** The enabled modules of the script that ends in the output node (an index into the nodes), in the order they run */
+    void GetModulesOfOutput( Int32 output, GUCEF::vector< UInt32 >& nodes ) const;
+
+    /** The enabled modules of the script of the usage with this usage id (empty: any) */
+    void GetModules( const CORE::CString& usage, const CORE::CString& usageId, GUCEF::vector< UInt32 >& nodes ) const;
 
     /** The pin that gives the value of the input "<function>.<input>" that the stack sets; false when it is not set */
     bool FindOverride( const CORE::CString& name, SPinLocation& source ) const;

@@ -175,6 +175,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALDEFERREDPACKAGES_H
+#include "assetpluginUNREAL_CUnrealDeferredPackages.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALDEFERREDPACKAGES_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALDEFERREDPACKAGES_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALDNACONVERTER_H
 #include "assetpluginUNREAL_CUnrealDnaConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALDNACONVERTER_H
@@ -329,6 +334,11 @@
 #include "assetpluginUNREAL_CUnrealParameterCollectionConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSUBSURFACEPROFILECONVERTER_H
+#include "assetpluginUNREAL_CUnrealSubsurfaceProfileConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSUBSURFACEPROFILECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSUBSURFACEPROFILECONVERTER_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCONCURRENCYCONVERTER_H
 #include "assetpluginUNREAL_CUnrealSoundConcurrencyConverter.h"
@@ -583,6 +593,7 @@ struct SImportState
     CORE::CString::StringVector groomBindingPackages;           /**< the package of each groom binding */
     CUnrealDnaReader* faceDna;                                  /**< the DNA of the face in the character asset, null for none */
     CUnrealDnaReader* bodyDna;                                  /**< the DNA of the body (engine 5.7), null for none */
+    CUnrealDeferredPackages deferred;                           /**< packages of an archive whose use is decided when the character is made */
 
     SImportState( void ) : scene( GUCEF_NULL ), report( GUCEF_NULL ), resolver( GUCEF_NULL ), meshCount( 0 ), sceneFactsSet( false ), assemble( false ), character( GUCEF_NULL ), haveCharacter( false ), socketCount( 0 ), virtualBoneCount( 0 ), provider( GUCEF_NULL ), textureCount( 0 ), soundCount( 0 ), wardrobeItems(), faceDna( GUCEF_NULL ), bodyDna( GUCEF_NULL ) {}
     ~SImportState() { for ( size_t i=0; i<pending.size(); ++i ) delete pending[ i ]; delete character; delete faceDna; delete bodyDna; for ( size_t g=0; g<grooms.size(); ++g ) delete grooms[ g ]; }
@@ -1110,7 +1121,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             for ( size_t n=0; n<reader.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             UInt32 rootNode = 0;
-            CUnrealCascadeConverter::AddToScene( package, cascade, *state.resolver, scene, report, rootNode );
+            CUnrealCascadeConverter::AddToScene( package, cascade, *state.resolver, scene, report, rootNode, state.provider );
             continue;
         }
         if ( "Blueprint" == className && !state.assemble )
@@ -1164,21 +1175,21 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             // the texture of the rows, then the curves of the rows as data
             Int32 textureIndex = -1;
             if ( CUnrealTextureConverter::AddToScene( package, (Int32) i, state.provider, state.textureFolder, scene, report, textureIndex, true ) )
-            {
                 ++state.textureCount;
-                report.AddWarning( "unreal", exports[ i ].objectName, "Curve atlas: the half-float (RGBA16F) texture is written with 8 bits per channel: values above 1 are clipped and the precision is 8 bit (the half-float texture output is not built)" );
-            }
             CUnrealCurveConverter::AddAtlasCurves( package, (UInt32) i, *state.resolver, scene, report );
             continue;
         }
-        if ( ( "SubsurfaceProfile" == className || "TextureLightProfile" == className ) && !state.assemble )
+        if ( "SubsurfaceProfile" == className && !state.assemble )
         {
-            // not converted until the engine rules are read: the defaults of FSubsurfaceProfileStruct and the Burley parameter conversion;
-            // the angles of the IES texture texels and the brightness to candela of the light profile
-            report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": " + CORE::CString( "SubsurfaceProfile" == className ?
-                               "the defaults of the profile fields that are not stored and the conversion of the Burley parameters of the engine are not verified" :
-                               "the mapping of the texels of the IES texture to angles and the brightness to candela of the engine are not verified" ) +
-                               ": the asset is not converted" );
+            CUnrealSubsurfaceProfileConverter::AddToScene( package, (UInt32) i, scene, report );
+            continue;
+        }
+        if ( "TextureLightProfile" == className && !state.assemble )
+        {
+            // 256 texels of a profile normalised to its peak with a TextureMultiplier; no angle mapping of the texels makes the multiplier
+            // integrate the profile to 1 over the sphere (checked on the profiles of real packs), and the source IES files are not in a pack
+            report.AddSkipped( "unreal", exports[ i ].objectName, "Class TextureLightProfile: the mapping of the texels of the IES texture to angles is not verifiable from the asset "
+                               "(neither the angle nor the cosine of the angle makes TextureMultiplier integrate the profile to 1 over the sphere) and the engine does not publish it: the asset is not converted" );
             continue;
         }
         if ( "SoundConcurrency" == className && !state.assemble )
@@ -1394,13 +1405,18 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": a material function is converted with the materials that use it" );
             continue;
         }
+        if ( state.assemble && CUnrealDeferredPackages::IsReferenceDriven( className ) )
+        {
+            const UInt32 oodle = ( "Texture2D" == className || "StaticMesh" == className ) ? CountOodlePayloads( package ) : 0;
+            state.deferred.Add( className, exports[ i ].objectName, vfsPath, oodle > 0 && !state.provider->IsAvailable() ?
+                                CUnrealCapabilities::GetNeedsOodleText() + ": its data is in " + CORE::UInt32ToString( oodle ) + " payloads of the package trailer that are compressed with Oodle" : CORE::CString::Empty );
+            continue;
+        }
         if ( !state.reportedClasses.insert( className ).second )
             continue;
         const UInt32 oodlePayloads = ( "Texture2D" == className || "StaticMesh" == className || "TextureCube" == className ) ? CountOodlePayloads( package ) : 0;
         if ( oodlePayloads > 0 && !state.provider->IsAvailable() )
             report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": " + CUnrealCapabilities::GetNeedsOodleText() + ": its data is in " + CORE::UInt32ToString( oodlePayloads ) + " payloads of the package trailer that are compressed with Oodle" );
-        else if ( oodlePayloads > 0 && state.assemble )
-            report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": not part of the assembly of the character: its textures and meshes (the conformal head and body, their textures) are not imported with the assembly" );
         else
             report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": the asset kind is not yet supported by the Unreal importer; the properties can be read" );
     }
@@ -1457,27 +1473,10 @@ static bool
 ReadHiddenFaceMap( const CUnrealWardrobeItem& item, SImportState& state, CUnrealHiddenFaceMap& map, CORE::CString& file, CORE::CString& error )
 {GUCEF_TRACE;
 
-    CORE::CString vfsPath;
-    if ( !state.resolver->ResolveReference( item.bodyHiddenFaceMap, ASSETCONVERTER::CAssetReference::KindUsesTexture, vfsPath ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
-    {
-        error = "the texture is not in the pack";
-        return false;
-    }
     CUnrealPackage package;
-    if ( !package.Open( vfsPath ) )
-    {
-        error = "the texture package cannot be read: " + package.GetError();
-        return false;
-    }
     Int32 textureExport = -1;
-    for ( size_t e=0; e<package.GetExports().size() && textureExport < 0; ++e )
-        if ( package.GetExports()[ e ].outerIndex.IsNull() && "Texture2D" == package.GetClassName( package.GetExports()[ e ] ) )
-            textureExport = (Int32) e;
-    if ( textureExport < 0 )
-    {
-        error = "the package holds no Texture2D";
+    if ( !CUnrealMetaHumanTextures::OpenTexturePackage( item.bodyHiddenFaceMap, *state.resolver, package, textureExport, error ) )
         return false;
-    }
     CUnrealTextureConverter::SResult result;
     CUnrealHiddenFaceMap::TByteVector pixels;
     if ( !CUnrealTextureConverter::ConvertWithPixels( package, (UInt32) textureExport, state.provider, state.report, state.textureFolder, result, pixels ) )
@@ -1897,9 +1896,9 @@ ReadDnaRecords( CUnrealPackage& package, const CORE::CString& characterName, SIm
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The face of the character from its DNA. A body of the DNA of a 5.7 character is the same body as the skeletal mesh body of the
- *  character when it has one (reported); a character without a body mesh gets the face only (the body of the 5.6 characters is
- *  made by the tools of the engine from the state data and is not in the package).
+ *  The face of the character from its DNA. The body DNA of a 5.7 character gives its rig to the skin of the body when the character has
+ *  a skeletal mesh body (the body meshes of the DNA are not added: the skeletal mesh is the body); a character without a body mesh gets
+ *  the face only (the body of the 5.6 characters is made by the tools of the engine from the state data and is not in the package).
  *  @return the result of the face when it was added
  */
 static bool
@@ -1912,8 +1911,17 @@ AddFaceOfCharacter( const CORE::CString& characterName, const CUnrealCharacterAs
     if ( !CUnrealDnaConverter::AddFace( *state.faceDna, characterName, assembly, *state.scene, report, face ) )
         return false;
     if ( GUCEF_NULL != state.bodyDna )
-        report.AddSkipped( "unreal", characterName, "The body DNA of the character (" + CORE::UInt64ToString( state.bodyDna->GetMeshes().size() ) + " meshes, " + CORE::UInt64ToString( state.bodyDna->GetDefinition().joints.size() ) +
-                           " joints) is not converted: " + CORE::CString( GUCEF_NULL != assembly ? "the body of the character is its skeletal mesh" : "the body meshes and the body rig logic of the DNA are not made into a character yet" ) );
+    {
+        if ( GUCEF_NULL != assembly )
+        {
+            // the rig of the body DNA on the skin of the body: the skeletal mesh of the character is the body
+            CUnrealDnaConverter::SFaceResult bodyRig;
+            CUnrealDnaConverter::AddBodyRig( *state.bodyDna, characterName, *assembly, *state.scene, report, bodyRig );
+        }
+        else
+            report.AddSkipped( "unreal", characterName, "The body DNA of the character (" + CORE::UInt64ToString( state.bodyDna->GetMeshes().size() ) + " meshes, " + CORE::UInt64ToString( state.bodyDna->GetDefinition().joints.size() ) +
+                               " joints) is not converted: the character has no skeletal mesh to be its body, and the body meshes of the DNA are not made into a character" );
+    }
     else if ( GUCEF_NULL == assembly )
         report.AddInfo( "unreal", characterName, "Body: generated by the MetaHuman tools from the body state, not in the pack; the character is the face" );
     return true;
@@ -1962,6 +1970,8 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         state.meshCount = 1;
         scene.name = characterName;
         scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+        if ( GUCEF_NULL != character )
+            state.textureCount += CUnrealMetaHumanTextures::ApplyOverrides( *character, characterName, *state.resolver, state.provider, state.textureFolder, scene, report, state.textureIndices );
         AttachFaceTextures( face, state );
         if ( GUCEF_NULL != character )
         {
@@ -2050,7 +2060,9 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         else if ( !FindGroomBindingOfSource( item.packageName, state ).IsNULLOrEmpty() )
             report.AddSkipped( "unreal", item.mesh.name, "Groom binding source mesh of " + FindGroomBindingOfSource( item.packageName, state ) + ": the groom is bound to the body of the character" );
         else if ( !CUnrealCharacterAssembler::IsCompatible( state.pending[ (size_t) body ]->mesh.skeleton, item.mesh.skeleton ) )
-            report.AddSkipped( "unreal", item.mesh.name, "Not skinned onto the body: its skeleton of " + CORE::UInt64ToString( item.mesh.skeleton.GetBones().size() ) + " bones does not fit the skeleton of " + state.pending[ (size_t) body ]->mesh.name );
+            report.AddSkipped( "unreal", item.mesh.name, "Not skinned onto the body: its skeleton of " + CORE::UInt64ToString( item.mesh.skeleton.GetBones().size() ) + " bones (first bone " + ( item.mesh.skeleton.GetBones().empty() ? CORE::CString( "none" ) : item.mesh.skeleton.GetBones()[ 0 ].name ) +
+                               ") does not fit the skeleton of " + state.pending[ (size_t) body ]->mesh.name + " (" + CORE::UInt64ToString( state.pending[ (size_t) body ]->mesh.skeleton.GetBones().size() ) + " bones, first bone " +
+                               ( state.pending[ (size_t) body ]->mesh.skeleton.GetBones().empty() ? CORE::CString( "none" ) : state.pending[ (size_t) body ]->mesh.skeleton.GetBones()[ 0 ].name ) + ")" );
         else if ( item.mesh.lods.empty() )
             report.AddSkipped( "unreal", item.mesh.name, "The garment has no LOD models" );
         else
@@ -2129,6 +2141,7 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
     CORE::CString::StringVector unassigned;
     if ( GUCEF_NULL != character )
     {
+        state.textureCount += CUnrealMetaHumanTextures::ApplyOverrides( *character, characterName, *state.resolver, state.provider, state.textureFolder, scene, report, state.textureIndices );
         CUnrealMetaHumanTextures::AttachToMaterials( *character, state.textureIndices, scene, report, unassigned );
         CORE::CDataNode record( CUnrealPresentationHints::CharacterKey );
         CUnrealMetaHumanTextures::DescribeCharacter( *character, characterName, state.textureIndices, scene, record );
@@ -2231,6 +2244,7 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
             CUnrealTextureConverter::AttachToMaterials( resolver, state.provider, state.textureFolder, out, report );
         if ( !out.particleSystems.empty() )
             CUnrealParticleMaterialBaker::Bake( resolver, state.provider, state.textureFolder, out, report );
+        state.deferred.Report( out, state.assetName, report );
         vfs.UnmountArchiveByName( mountName );
     }
     else
@@ -2277,7 +2291,7 @@ CUnrealImporter::IndexPack( ASSETCONVERTER::CAssetPackContext& context )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "assetpluginUNREAL: The package " << files[ i ] << " is not indexed: " << package.GetError() );
             continue;
         }
-        const CORE::CString packageName = CUnrealObjectPathResolver::PackageNameOfFile( package.GetSummary().packageName, files[ i ] );
+        const CORE::CString packageName = CUnrealObjectPathResolver::PackageNameOfPackFile( package.GetSummary().packageName, context.GetSourceRoot(), files[ i ] );
         if ( !packageName.IsNULLOrEmpty() )
         {
             context.SetIndexEntry( PackageIndexName, packageName, files[ i ] );

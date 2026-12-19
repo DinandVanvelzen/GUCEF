@@ -174,6 +174,19 @@ CUnrealObjectPathResolver::ObjectNameOf( const CORE::CString& objectPath )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CUnrealObjectPathResolver::PackageNameOfPackFile( const CORE::CString& summaryPackageName, const CORE::CString& sourceRoot, const CORE::CString& packPath )
+{GUCEF_TRACE;
+
+    // a pack whose source folder is the Content folder lists its files below it: the place of the file is the root and the path together
+    const CORE::CString name = PackageNameOfFile( summaryPackageName, packPath );
+    if ( !name.IsNULLOrEmpty() || sourceRoot.IsNULLOrEmpty() )
+        return name;
+    return PackageNameOfFile( summaryPackageName, sourceRoot + "/" + packPath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CUnrealObjectPathResolver::PackageNameOfFile( const CORE::CString& summaryPackageName, const CORE::CString& path )
 {GUCEF_TRACE;
 

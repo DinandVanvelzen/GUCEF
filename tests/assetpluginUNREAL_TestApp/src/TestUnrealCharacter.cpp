@@ -83,6 +83,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALTEXTURE_H
+#include "TestUnrealTexture.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALTEXTURE_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALTEXTURE_H ? */
+
 #include "TestUnrealCharacter.h"
 
 /*-------------------------------------------------------------------------//
@@ -207,12 +212,25 @@ WriteTextureMap( CTestPackageWriter& package, CTestPropertyWriter& p, CTestByteW
 
 /** A package with a MetaHumanCharacter export: viewport, name, skin and the two texture maps; behind the properties 24 records (4 of state, 9 face, 11 body) */
 static void
-BuildCharacterPackage( GUCEF::vector< UInt8 >& bytes, GUCEF::vector< GUCEF::vector< UInt8 > >& payloadBytes )
+BuildCharacterPackage( GUCEF::vector< UInt8 >& bytes, GUCEF::vector< GUCEF::vector< UInt8 > >& payloadBytes, UInt32 overridesLayout = 0 )
 {
     CTestPackageWriter writer( -9, 522, 1018 );
     writer.packageName = "/Game/EditableCharacters/Testy/Testy";
     const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/MetaHumanCharacter" );
     writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MetaHumanCharacter" );
+    Int32 overrideTextures[ 3 ] = { 0, 0, 0 };
+    const bool withOverrides = 0 != overridesLayout;
+    if ( withOverrides )
+    {
+        const char* const overrideNames[ 3 ] = { "T_Face_D", "T_Face_Missing", "T_Body_D" };
+        const Int32 enginePackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+        for ( UInt32 t=0; t<3; ++t )
+        {
+            const Int32 texturePackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, CORE::CString( "/Game/Textures/" ) + overrideNames[ t ] );
+            writer.AddImport( "/Script/CoreUObject", "Class", enginePackage, "Texture2D" );
+            overrideTextures[ t ] = writer.AddImport( "/Script/Engine", "Texture2D", texturePackage, overrideNames[ t ] );
+        }
+    }
 
     // the payloads in the order of the records: state data, the face textures in the order of the enumeration, the body textures
     GUCEF::vector< UInt32 > payloads;
@@ -244,6 +262,40 @@ BuildCharacterPackage( GUCEF::vector< UInt8 >& bytes, GUCEF::vector< GUCEF::vect
         a = p.Begin( "FaceTextureIndex", T( "IntProperty" ) ); body.I32( 7 ); p.End( a );
         p.None();
         p.End( skin );
+        if ( withOverrides )
+        {
+            // layout 1: the flag and the maps in the skin settings; layout 2: in the struct TextureMaterialOverrides of the skin settings
+            CTestPropertyWriter::SOpen wrapper;
+            if ( 2 == overridesLayout )
+                wrapper = p.Begin( "TextureMaterialOverrides", StructType( "MetaHumanCharacterTextureMaterialOverrides" ) );
+            a = p.Begin( "bEnableTextureOverrides", T( "BoolProperty" ), true ); p.End( a );
+            CTestPropertyWriter::SOpen overrides = p.Begin( "TextureOverrides", StructType( "MetaHumanCharacterTextureOverrides" ) );
+            for ( UInt32 g=0; g<2; ++g )
+            {
+                const bool face = 0 == g;
+                const char* const enumName = face ? "EFaceTextureType" : "EBodyTextureType";
+                CTestPropertyWriter::SOpen map = p.Begin( face ? "Face" : "Body", T( "MapProperty", T( "EnumProperty", T( enumName ), T( "ByteProperty" ) ), T( "ObjectProperty" ) ) );
+                body.I32( 0 );
+                body.I32( face ? 2 : 1 );
+                if ( face )
+                {
+                    writer.names.WriteName( body, "EFaceTextureType::Basecolor" ); body.I32( overrideTextures[ 0 ] );
+                    writer.names.WriteName( body, "EFaceTextureType::Normal" ); body.I32( overrideTextures[ 1 ] );
+                }
+                else
+                {
+                    writer.names.WriteName( body, "EBodyTextureType::Body_Basecolor" ); body.I32( overrideTextures[ 2 ] );
+                }
+                p.End( map );
+            }
+            p.None();
+            p.End( overrides );
+            if ( 2 == overridesLayout )
+            {
+                p.None();
+                p.End( wrapper );
+            }
+        }
         p.None();
     }
     p.End( o );
@@ -445,6 +497,94 @@ PerformUnrealCharacterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Character: the texture overrides of the skin settings are read; they replace the texture of the same group and type when the character enables them, and what the pack lacks is skipped by name" )
+    try
+    {
+        GUCEF::vector< GUCEF::vector< UInt8 > > payloadBytes;
+        CUnrealMetaHumanCharacter character;
+        for ( UInt32 layout=1; layout<=2; ++layout )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildCharacterPackage( bytes, payloadBytes, layout );
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "Testy.uasset" ) );
+            ASSERT_TRUE( character.Read( package, 0 ) );
+            ASSERT_TRUE( character.textureOverridesEnabled && 3 == character.textureOverrides.size() );
+            ASSERT_TRUE( "face" == character.textureOverrides[ 0 ].group && "Basecolor" == character.textureOverrides[ 0 ].type && "/Game/Textures/T_Face_D.T_Face_D" == character.textureOverrides[ 0 ].objectPath );
+            ASSERT_TRUE( "face" == character.textureOverrides[ 1 ].group && "Normal" == character.textureOverrides[ 1 ].type && "/Game/Textures/T_Face_Missing.T_Face_Missing" == character.textureOverrides[ 1 ].objectPath );
+            ASSERT_TRUE( "body" == character.textureOverrides[ 2 ].group && "Body_Basecolor" == character.textureOverrides[ 2 ].type && "/Game/Textures/T_Body_D.T_Body_D" == character.textureOverrides[ 2 ].objectPath );
+        }
+
+        // a character without the overrides has none
+        GUCEF::vector< UInt8 > plainBytes;
+        BuildCharacterPackage( plainBytes, payloadBytes );
+        CUnrealPackage plainPackage;
+        CUnrealMetaHumanCharacter plain;
+        ASSERT_TRUE( plainPackage.OpenMemory( &plainBytes[ 0 ], (UInt32) plainBytes.size(), "Plain.uasset" ) && plain.Read( plainPackage, 0 ) );
+        ASSERT_TRUE( !plain.textureOverridesEnabled && plain.textureOverrides.empty() );
+
+        // the pack holds the face and body base colour textures, not the face normal map
+        GUCEF::vector< UInt8 > textureBytes;
+        BuildSyntheticTexturePackage( 4, 2, textureBytes );
+        ASSERT_TRUE( WriteWorkFile( "overridetest/Content/Textures/T_Face_D.uasset", textureBytes ) && WriteWorkFile( "overridetest/Content/Textures/T_Body_D.uasset", textureBytes ) );
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Textures/T_Face_D", WorkVfsPath( "overridetest/Content/Textures/T_Face_D.uasset" ) );
+        resolver.AddPackage( "/Game/Textures/T_Body_D", WorkVfsPath( "overridetest/Content/Textures/T_Body_D.uasset" ) );
+        const CORE::CString folder = WorkVfsPath( "overridetest/out" );
+
+        // the character knows the types of the overrides, with no texture of its own
+        character.textures.clear();
+        const char* const types[ 3 ][ 2 ] = { { "face", "Basecolor" }, { "face", "Normal" }, { "body", "Body_Basecolor" } };
+        for ( UInt32 t=0; t<3; ++t )
+        {
+            CUnrealMetaHumanCharacter::STexture texture;
+            texture.group = types[ t ][ 0 ];
+            texture.type = types[ t ][ 1 ];
+            character.textures.push_back( texture );
+        }
+
+        // the character that does not enable them keeps its textures
+        {
+            CUnrealMetaHumanCharacter disabled;
+            disabled.textures = character.textures;
+            disabled.textureOverrides = character.textureOverrides;
+            CAssetScene scene;
+            CConversionReport report;
+            GUCEF::vector< Int32 > indices( 3, -1 );
+            ASSERT_TRUE( 0 == CUnrealMetaHumanTextures::ApplyOverrides( disabled, "Testy", resolver, GUCEF_NULL, folder, scene, report, indices ) );
+            ASSERT_TRUE( scene.textures.empty() && -1 == indices[ 0 ] && 1 == CountReportItems( report, REPORTITEM_INFO, "does not enable them" ) );
+        }
+
+        // enabled: the face and body base colour are the override textures, the missing face normal map is skipped by name
+        {
+            CAssetScene scene;
+            CConversionReport report;
+            GUCEF::vector< Int32 > indices( 3, -1 );
+            ASSERT_TRUE( 2 == CUnrealMetaHumanTextures::ApplyOverrides( character, "Testy", resolver, GUCEF_NULL, folder, scene, report, indices ) );
+            ASSERT_TRUE( 2 == scene.textures.size() && 3 == indices.size() );
+            ASSERT_TRUE( 0 == indices[ 0 ] && -1 == indices[ 1 ] && 1 == indices[ 2 ] );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "T_Face_Missing" ) && 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+            ASSERT_TRUE( 3 == CountReportItems( report, REPORTITEM_INFO, "override" ) );
+        }
+
+        // an override of a type the character does not have is skipped by name
+        {
+            CUnrealMetaHumanCharacter other;
+            other.textureOverridesEnabled = true;
+            other.textureOverrides = character.textureOverrides;
+            CAssetScene scene;
+            CConversionReport report;
+            GUCEF::vector< Int32 > indices;
+            ASSERT_TRUE( 0 == CUnrealMetaHumanTextures::ApplyOverrides( other, "Testy", resolver, GUCEF_NULL, folder, scene, report, indices ) );
+            ASSERT_TRUE( 3 == CountReportItems( report, REPORTITEM_SKIPPED, "does not have" ) && scene.textures.empty() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Character: the portrait framing from bounds and head bounds, with the numbers a viewer uses" )
     try
     {
@@ -530,7 +670,15 @@ PerformUnrealCharacterTests( void )
 
         CConversionReport report;
         ASSERT_TRUE( 0 == CUnrealMetaHumanTextures::SplitHeadTile( 1, 0, 1, scene, report ) );     // the cloth material has no tiles
-        ASSERT_TRUE( 0 == CUnrealMetaHumanTextures::SplitHeadTile( 0, -1, -1, scene, report ) );   // no face textures
+        // a character without face textures still has its head tile: the material of the head has no textures then
+        {
+            CAssetScene withoutFace( scene );
+            CConversionReport withoutReport;
+            ASSERT_TRUE( 3 == CUnrealMetaHumanTextures::SplitHeadTile( 0, -1, -1, withoutFace, withoutReport ) );
+            ASSERT_TRUE( 3 == withoutFace.materials.size() && "body_shader_shader_UDIM1001" == withoutFace.materials[ 2 ].name );
+            ASSERT_TRUE( withoutFace.materials[ 2 ].baseColorTexture.textureIndex < 0 && withoutFace.materials[ 2 ].normalTexture.textureIndex < 0 );
+            ASSERT_TRUE( 2 == withoutFace.materials[ 0 ].baseColorTexture.textureIndex && 1 == CountReportItems( withoutReport, REPORTITEM_INFO, "without face textures" ) );
+        }
         ASSERT_TRUE( 3 == CUnrealMetaHumanTextures::SplitHeadTile( 0, 0, 1, scene, report ) );
         ASSERT_TRUE( 3 == scene.materials.size() && "body_shader_shader_UDIM1001" == scene.materials[ 2 ].name );
         ASSERT_TRUE( 0 == scene.materials[ 2 ].baseColorTexture.textureIndex && 1 == scene.materials[ 2 ].normalTexture.textureIndex );

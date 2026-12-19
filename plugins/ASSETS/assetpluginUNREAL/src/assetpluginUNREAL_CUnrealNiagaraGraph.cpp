@@ -171,6 +171,7 @@ CUnrealNiagaraGraph::Load( CUnrealPackage& package, UInt32 graphExportIndex )
         value = node.properties.FindChild( "ScriptType" );
         if ( GUCEF_NULL != value )
             node.usage = AfterLast( value->GetValue().AsString( CORE::CString::Empty, true ), ':' );
+        node.usageId = GuidText( node.properties.FindChild( "ScriptTypeId" ) );
         value = node.properties.FindChild( "Input" );
         if ( GUCEF_NULL != value )
             node.inputName = value->GetAttributeValue( "name" ).AsString( CORE::CString::Empty, true );
@@ -232,10 +233,33 @@ Int32
 CUnrealNiagaraGraph::FindOutput( const CORE::CString& usage ) const
 {GUCEF_TRACE;
 
+    return FindOutput( usage, CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealNiagaraGraph::FindOutput( const CORE::CString& usage, const CORE::CString& usageId ) const
+{GUCEF_TRACE;
+
     for ( size_t n=0; n<m_nodes.size(); ++n )
-        if ( "Output" == m_nodes[ n ].className && m_nodes[ n ].usage == usage )
+        if ( "Output" == m_nodes[ n ].className && m_nodes[ n ].usage == usage && ( usageId.IsNULLOrEmpty() || m_nodes[ n ].usageId == usageId ) )
             return (Int32) n;
     return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CUnrealNiagaraGraph::GuidText( const CORE::CDataNode* guid )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == guid )
+        return CORE::CString::Empty;
+    CORE::CString text = guid->GetValue().AsString( CORE::CString::Empty, true );
+    for ( const CORE::CDataNode* part = guid->GetFirstChild(); GUCEF_NULL != part; part = part->GetNext() )
+        text += "-" + part->GetValue().AsString( CORE::CString::Empty, true );
+    return text;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -244,9 +268,26 @@ void
 CUnrealNiagaraGraph::GetModules( const CORE::CString& usage, GUCEF::vector< UInt32 >& nodes ) const
 {GUCEF_TRACE;
 
+    GetModules( usage, CORE::CString::Empty, nodes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraGraph::GetModules( const CORE::CString& usage, const CORE::CString& usageId, GUCEF::vector< UInt32 >& nodes ) const
+{GUCEF_TRACE;
+
+    GetModulesOfOutput( FindOutput( usage, usageId ), nodes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraGraph::GetModulesOfOutput( Int32 output, GUCEF::vector< UInt32 >& nodes ) const
+{GUCEF_TRACE;
+
     nodes.clear();
-    const Int32 output = FindOutput( usage );
-    if ( output < 0 )
+    if ( output < 0 || (size_t) output >= m_nodes.size() )
         return;
 
     // from the output back to the input over the parameter map pins

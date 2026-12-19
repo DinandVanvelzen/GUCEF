@@ -59,7 +59,9 @@ namespace UNREAL {
  *  The functions: ObjectPivotPoint (the pivot of the object, the instance when instanced), MakeFloat2, MakeFloat3,
  *  MakeFloat4 (inputs X, Y, Z, W appended), BreakOutFloat2Components, BreakOutFloat3Components,
  *  BreakOutFloat4Components (outputs R, G, B, A of the input), CheapContrast (saturate( lerp( -Contrast, 1 + Contrast,
- *  In ) )).
+ *  In ) )), FlattenNormal (lerp( Normal, ( 0, 0, 1 ), Flatness ): the Epic pages name the inputs Normal and Flatness and
+ *  Flatness 0 as full strength, 1 as flat; a public description states the function as a lerp with ( 0, 0, 1 ) and none
+ *  names a normalisation, so none is applied; both inputs must be connected).
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealEngineFunctionLibrary
 {

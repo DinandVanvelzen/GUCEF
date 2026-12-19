@@ -44,8 +44,19 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAMESHRENDERER_H
+#include "assetpluginUNREAL_CUnrealNiagaraMeshRenderer.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAMESHRENDERER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAMESHRENDERER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALENGINEMESHES_H
+#include "assetpluginUNREAL_CUnrealEngineMeshes.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALENGINEMESHES_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALENGINEMESHES_H ? */
+
 #include "assetpluginUNREAL_CUnrealSoundCueConverter.h"
 #include "assetpluginUNREAL_CUnrealObjectProperties.h"
+#include "assetpluginUNREAL_CUnrealNiagaraGasConverter.h"
 #include "assetpluginUNREAL_CUnrealNiagaraSystemConverter.h"
 
 /*-------------------------------------------------------------------------//
@@ -111,6 +122,25 @@ DropBlendModeNote( ASSETCONVERTER::CConversionReport& report, const CORE::CStrin
 
 /*-------------------------------------------------------------------------*/
 
+/** The blend mode of the particles from the blend mode of the material; the renderer draws additive and modulating materials with that blend */
+static void
+ApplyMaterialBlend( ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, Int32 material, ASSETCONVERTER::CAssetParticleSystem& out )
+{GUCEF_TRACE;
+
+    const CORE::CString blend = scene.materials[ (size_t) material ].source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
+    if ( "BLEND_Additive" == blend )
+        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ADDITIVE;
+    else
+    if ( "BLEND_Modulate" == blend )
+        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_MULTIPLY;
+    else
+        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ALPHA;
+    if ( "BLEND_Additive" == blend || "BLEND_Modulate" == blend )
+        DropBlendModeNote( report, scene.materials[ (size_t) material ].name, blend );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The particle attribute a binding of a renderer reads ("Particles.LightColor"), empty when the binding is not there */
 static CORE::CString
 BoundAttributeOf( const CORE::CDataNode* rendererProperties, const char* binding )
@@ -133,8 +163,10 @@ class CMapping
     const CUnrealNiagaraEmitterReader& emitter;
     CORE::CString::StringVector& notes;
     mutable V meshStart;            /**< the mesh scale at the spawn (x, y, z) */
+    mutable bool meshScaleUniform;  /**< one random factor for the three axes */
     mutable V meshOverLife;         /**< the scale of the mesh scale over the age */
     mutable bool meshOverLifeSet;
+    mutable TSystem meshAxes;       /**< what the mesh modules say: the rotation of the meshes and their index */
     mutable V ribbonWidth;          /**< the ribbon width at the spawn */
     mutable V ribbonOverLife;       /**< the scale of the ribbon width over the age */
     mutable bool ribbonOverLifeSet;
@@ -147,6 +179,7 @@ class CMapping
         : emitter( reader )
         , notes( out )
         , meshStart( V::Scalar( 1.0f ) )
+        , meshScaleUniform( true )
         , meshOverLife( V::Scalar( 1.0f ) )
         , meshOverLifeSet( false )
         , ribbonWidth( V::Scalar( DEFAULT_RIBBON_WIDTH ) )
@@ -458,6 +491,7 @@ MapInitialize( const CMapping& mapping, const CUnrealNiagaraEmitterReader::SModu
         default: break;
     }
     mapping.meshStart = meshScale;
+    mapping.meshScaleUniform = 1 == meshMode || 3 == meshMode;
 
     // the ribbon width (InitializeParticle and InitializeRibbon)
     if ( mapping.emitter.HasInput( module.functionName, "Ribbon Width" ) )
@@ -680,6 +714,16 @@ MapAssignments( const CMapping& mapping, const CUnrealNiagaraEmitterReader::SMod
                 mapping.meshOverLife = scale;
                 mapping.meshOverLifeSet = true;
             }
+            continue;
+        }
+        if ( "Particles.MeshOrientation" == target && spawn )
+        {
+            CUnrealNiagaraMeshRenderer::ApplyOrientationAssignment( mapping.Get( module, target, V::Scalar( 0.0f ) ), mapping.meshAxes, mapping.notes );
+            continue;
+        }
+        if ( "Particles.MeshIndex" == target && spawn )
+        {
+            CUnrealNiagaraMeshRenderer::ApplyMeshIndex( mapping.Get( module, target, V::Scalar( 0.0f ) ), mapping.meshAxes, mapping.notes );
             continue;
         }
         if ( "Particles.RibbonWidth" == target )
@@ -1662,6 +1706,27 @@ CUnrealNiagaraSystemConverter::MapEmitter( const CUnrealNiagaraEmitterReader& em
                 skipped.push_back( module.functionName + " (a velocity added every frame)" );
             continue;
         }
+        if ( "InitialMeshOrientation" == name )
+        {
+            const V vector = mapping.Get( module, "Orientation Vector", V::Scalar( 0.0f ) );
+            const V axis = mapping.Get( module, "Orientation Axis", V::Scalar( 0.0f ) );
+            const V rotation = mapping.Get( module, "Rotation", V::Scalar( 0.0f ) );
+            const bool hasVector = mapping.emitter.HasInput( module.functionName, "Orientation Vector" );
+            const bool hasAxis = mapping.emitter.HasInput( module.functionName, "Orientation Axis" );
+            const bool hasRotation = mapping.emitter.HasInput( module.functionName, "Rotation" );
+            CUnrealNiagaraMeshRenderer::ApplyInitialOrientation( hasVector ? &vector : GUCEF_NULL, hasAxis ? &axis : GUCEF_NULL, hasRotation ? &rotation : GUCEF_NULL, module.functionName, mapping.meshAxes, notes );
+            continue;
+        }
+        if ( "UpdateMeshOrientation" == name )
+        {
+            CUnrealNiagaraMeshRenderer::ApplyUpdateOrientation( mapping.Get( module, "Rotation Rate", V::Scalar( 0.0f ) ), mapping.Get( module, "Rotation Vector", V::Scalar( 0.0f ) ), module.functionName, mapping.meshAxes, notes );
+            continue;
+        }
+        if ( "MeshRotationForce" == name )
+        {
+            skipped.push_back( module.functionName + " (a rotational force on the mesh: the engine does not document how the torque and the lever radius turn into a rotation, the meshes do not accelerate)" );
+            continue;
+        }
         if ( "SetVariables" == name )
         {
             CORE::CString::StringVector unmapped;
@@ -1672,7 +1737,7 @@ CUnrealNiagaraSystemConverter::MapEmitter( const CUnrealNiagaraEmitterReader& em
         }
         bool mapped = false;
         MapUpdateModule( mapping, module, out, mapped );
-        if ( !mapped && "ParticleState" != name && "EmitterState" != name && "SolveForcesAndVelocity" != name && "CameraOffset" != name )
+        if ( !mapped && "ParticleState" != name && "EmitterState" != name && "SolveForcesAndVelocity" != name && "CameraOffset" != name && "AlignSpriteToMeshOrientation" != name )
             skipped.push_back( module.functionName );
     }
     out.rateOverTime = rate.ToCurve( 0 );
@@ -1698,12 +1763,36 @@ CUnrealNiagaraSystemConverter::MapEmitter( const CUnrealNiagaraEmitterReader& em
 
     // the same particles drawn as meshes: sized by the mesh scale, a mesh taken as 100 centimetres across
     meshOut = out;
-    meshOut.startSize3D = false;
-    meshOut.startSize = V::Combine( mapping.meshStart.GetComponent( 0 ), V::Scalar( 100.0f ), V::OPERATION_MULTIPLY ).ToCurve( 0 );
+    CUnrealNiagaraMeshRenderer::ApplyScale( mapping.meshStart, mapping.meshScaleUniform, meshOut );
     meshOut.sizeOverLifetimeEnabled = mapping.meshOverLifeSet;
     meshOut.sizeOverLifetimeSeparate = false;
     if ( mapping.meshOverLifeSet )
+    {
         meshOut.sizeOverLifetime = mapping.meshOverLife.GetComponent( 0 ).ToCurve( 0 );
+        if ( mapping.meshOverLife.components > 1 && ( std::fabs( mapping.meshOverLife.GetAverage( 1 ) - mapping.meshOverLife.GetAverage( 0 ) ) > 1e-3f || std::fabs( mapping.meshOverLife.GetAverage( 2 ) - mapping.meshOverLife.GetAverage( 0 ) ) > 1e-3f ) )
+            notes.push_back( "the mesh scale over the lifetime differs per axis: the curve of the first axis scales the three" );
+    }
+    // the rotations and the mesh index of the mesh modules
+    meshOut.startRotation3D = mapping.meshAxes.startRotation3D;
+    if ( mapping.meshAxes.startRotation3D )
+    {
+        meshOut.startRotationX = mapping.meshAxes.startRotationX;
+        meshOut.startRotationY = mapping.meshAxes.startRotationY;
+        meshOut.startRotation = mapping.meshAxes.startRotation;
+    }
+    meshOut.angularVelocity3D = mapping.meshAxes.angularVelocity3D;
+    if ( mapping.meshAxes.angularVelocity3D )
+    {
+        meshOut.angularVelocityX = mapping.meshAxes.angularVelocityX;
+        meshOut.angularVelocityY = mapping.meshAxes.angularVelocityY;
+        meshOut.angularVelocity = mapping.meshAxes.angularVelocity;
+    }
+    meshOut.meshParticles.meshes = mapping.meshAxes.meshParticles.meshes;
+    if ( GUCEF_NULL != mapping.meshAxes.source.GetAttribute( "meshIndexLow" ) )
+    {
+        meshOut.source.SetAttribute( "meshIndexLow", mapping.meshAxes.source.GetAttributeValue( "meshIndexLow" ).AsInt32() );
+        meshOut.source.SetAttribute( "meshIndexHigh", mapping.meshAxes.source.GetAttributeValue( "meshIndexHigh" ).AsInt32() );
+    }
 
     // the same particles drawn as a ribbon: sized by the ribbon width
     ribbonOut = out;
@@ -1720,6 +1809,30 @@ CUnrealNiagaraSystemConverter::MapEmitter( const CUnrealNiagaraEmitterReader& em
         for ( size_t s=0; s<skipped.size(); ++s )
             text += ( 0 == s ? "" : ", " ) + skipped[ s ];
         notes.push_back( text );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The names of the emitters whose particles feed the gas of a Grid3D gas emitter of the system: they keep a particle system without a renderer */
+static void
+FindGasSourceEmitters( CUnrealPackage& package, const CORE::CDataNode& handles, const CUnrealNiagaraParameterStore& user, CORE::CString::StringVector& names )
+{GUCEF_TRACE;
+
+    for ( const CORE::CDataNode* handle = handles.GetFirstChild(); GUCEF_NULL != handle; handle = handle->GetNext() )
+    {
+        const CORE::CDataNode* enabled = handle->FindChild( "bIsEnabled" );
+        if ( GUCEF_NULL != enabled && !enabled->GetValue().AsBool( true, true ) )
+            continue;
+        const CORE::CDataNode* versioned = handle->FindChild( "VersionedInstance" );
+        const CORE::CDataNode* instance = GUCEF_NULL != versioned ? versioned->FindChild( "Emitter" ) : handle->FindChild( "Instance" );
+        const CUnrealPackageIndex index( GUCEF_NULL != instance ? instance->GetValue().AsInt32( 0, true ) : 0 );
+        CUnrealNiagaraEmitterReader probe;
+        if ( !index.IsExport() || !probe.ReadEmitter( package, index.ToExportIndex(), user ) || !CUnrealNiagaraGasConverter::IsGasEmitter( probe ) )
+            continue;
+        const CORE::CString source = CUnrealNiagaraGasConverter::FindSourceEmitter( probe );
+        if ( !source.IsNULLOrEmpty() )
+            names.push_back( source );
     }
 }
 
@@ -1754,8 +1867,12 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
         return false;
     }
     scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+    CUnrealParticleMeshCache meshCache( resolver, provider, scene, report );
     rootNode = scene.AddNode( systemName );
     UInt32 converted = 0;
+    CORE::CString::StringVector gasSourceEmitters;
+    FindGasSourceEmitters( package, *handles, user, gasSourceEmitters );
+    CUnrealNiagaraGasConverter::TPendingSourceVector gasSources;
     for ( const CORE::CDataNode* handle = handles->GetFirstChild(); GUCEF_NULL != handle; handle = handle->GetNext() )
     {
         const CORE::CString handleName = GUCEF_NULL != handle->FindChild( "Name" ) ? handle->FindChild( "Name" )->GetValue().AsString( CORE::CString::Empty, true ) : CORE::CString( "emitter" );
@@ -1778,6 +1895,14 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
         if ( !emitter.ReadEmitter( package, index.ToExportIndex(), user ) )
         {
             report.AddWarning( SourceName, subject, emitter.GetError() );
+            continue;
+        }
+
+        // a NiagaraFluids gas emitter is a gas simulation at a node of its own: its mesh renderer is the volume box
+        if ( CUnrealNiagaraGasConverter::IsGasEmitter( emitter ) )
+        {
+            if ( CUnrealNiagaraGasConverter::AddToScene( emitter, user, subject, handleName, rootNode, scene, report, gasSources ) )
+                ++converted;
             continue;
         }
 
@@ -1809,6 +1934,7 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
                 continue;
             }
             const bool meshRenderer = "NiagaraMeshRendererProperties" == rendererClass;
+            bool meshMaterialSet = false;
             const bool ribbonRenderer = "NiagaraRibbonRendererProperties" == rendererClass;
             ASSETCONVERTER::CAssetParticleSystem out = meshRenderer ? meshBase : ( ribbonRenderer ? ribbonBase : base );
             if ( "NiagaraSpriteRendererProperties" == rendererClass || "NiagaraRibbonRendererProperties" == rendererClass )
@@ -1833,6 +1959,25 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
                 }
                 else
                     out.textureSheet.enabled = false;
+                bool alignsToOrientation = false;
+                const CUnrealNiagaraEmitterReader::TModuleVector& emitterModules = emitter.GetModules();
+                for ( size_t m=0; m<emitterModules.size() && !alignsToOrientation; ++m )
+                    alignsToOrientation = "AlignSpriteToMeshOrientation" == emitterModules[ m ].scriptName;
+                if ( alignsToOrientation && !ribbonRenderer )
+                {
+                    // sprites that follow Particles.MeshOrientation are meshes: a quad with the orientation modules of the emitter
+                    const Int32 quad = meshCache.GetMesh( package, CUnrealEngineMeshes::GetSpriteQuadPath(), 0, subject );
+                    if ( quad >= 0 )
+                    {
+                        ASSETCONVERTER::CAssetParticleSystem aligned = meshBase;
+                        aligned.textureSheet = out.textureSheet;
+                        aligned.renderer.sortMode = out.renderer.sortMode;
+                        CUnrealNiagaraMeshRenderer::ApplySpriteQuad( out, quad, aligned, notes );
+                        out = aligned;
+                    }
+                    else
+                        notes.push_back( "the sprites are aligned to Particles.MeshOrientation: the quad that draws them cannot be made, they face the camera" );
+                }
                 if ( ribbonRenderer )
                 {
                     // a ribbon connects the particles of the emitter in the order of their age
@@ -1845,8 +1990,12 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
             else
             if ( "NiagaraMeshRendererProperties" == rendererClass )
             {
-                out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_MESH;
-                notes.push_back( "the meshes of the mesh renderer are drawn as billboards" );
+                if ( !CUnrealNiagaraMeshRenderer::ReadRenderer( package, *rendererProperties, subject, meshCache, resolver, scene, report, out, notes ) )
+                {
+                    report.AddSkipped( SourceName, subject, "the mesh renderer has no mesh that can be made: the particles are not drawn" );
+                    continue;
+                }
+                meshMaterialSet = true;
             }
             else
             if ( "NiagaraLightRendererProperties" == rendererClass )
@@ -1891,21 +2040,12 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
                 if ( !slotMaterials.empty() && slotMaterials[ 0 ] >= 0 )
                 {
                     out.renderer.material = slotMaterials[ 0 ];
-                    const CORE::CString blend = scene.materials[ (size_t) slotMaterials[ 0 ] ].source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
-                    if ( "BLEND_Additive" == blend )
-                        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ADDITIVE;
-                    else
-                    if ( "BLEND_Modulate" == blend )
-                        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_MULTIPLY;
-                    if ( "BLEND_Additive" == blend || "BLEND_Modulate" == blend )
-                        DropBlendModeNote( report, scene.materials[ (size_t) slotMaterials[ 0 ] ].name, blend );
-                    else
-                    if ( "BLEND_Opaque" == blend || "BLEND_Masked" == blend )
-                        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ALPHA;
-                    else
-                        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ALPHA;
+                    ApplyMaterialBlend( scene, report, slotMaterials[ 0 ], out );
                 }
             }
+            else
+            if ( meshMaterialSet && out.renderer.material >= 0 )
+                ApplyMaterialBlend( scene, report, out.renderer.material, out );
             out.renderer.useParticleColour = true;
 
             const UInt32 node = scene.AddNode( renderers.size() > 1 ? handleName + "_" + CORE::UInt32ToString( (UInt32) r ) : handleName, (Int32) rootNode );
@@ -1922,7 +2062,10 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
             const CUnrealNiagaraEmitterReader::TModuleVector& modules = emitter.GetModules();
             for ( size_t m=0; m<modules.size() && !particleSounds; ++m )
                 particleSounds = ( "PlayAudio" == modules[ m ].scriptName || "PlayPersistentAudio" == modules[ m ].scriptName ) && 0 == modules[ m ].usage.HasSubstr( "Particle" );
-            if ( particleSounds )
+            bool feedsGas = false;
+            for ( size_t g=0; g<gasSourceEmitters.size() && !feedsGas; ++g )
+                feedsGas = gasSourceEmitters[ g ] == handleName;
+            if ( particleSounds || feedsGas )
             {
                 ASSETCONVERTER::CAssetParticleSystem silent = base;
                 silent.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE;
@@ -1957,6 +2100,7 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
         for ( size_t n=0; n<notes.size(); ++n )
             report.AddApproximation( SourceName, subject, notes[ n ] );
     }
+    CUnrealNiagaraGasConverter::ResolveSources( rootNode, gasSources, scene, report, systemName );
     if ( 0 == converted )
     {
         report.AddSkipped( SourceName, systemName, "no emitter of the Niagara system can be drawn" );

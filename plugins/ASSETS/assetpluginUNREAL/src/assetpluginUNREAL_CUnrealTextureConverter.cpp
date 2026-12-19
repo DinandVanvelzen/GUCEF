@@ -45,6 +45,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef ASSETCONVERTERLIB_CDDSIMAGEWRITER_H
+#include "AssetConverterLib_CDdsImageWriter.h"
+#define ASSETCONVERTERLIB_CDDSIMAGEWRITER_H
+#endif /* ASSETCONVERTERLIB_CDDSIMAGEWRITER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAPABILITIES_H
 #include "assetpluginUNREAL_CUnrealCapabilities.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAPABILITIES_H
@@ -114,6 +119,7 @@ CUnrealTextureConverter::SResult::SResult( void )
     , fileSize( 0 )
     , reducedTo8Bit( false )
     , greyAsOneChannel( false )
+    , halfFloat( false )
     , unsupported( false )
     , providerMissing( false )
     , cancelled( false )
@@ -424,13 +430,35 @@ CUnrealTextureConverter::ConvertSource( CUnrealPackage& package                 
             result.error = "The source pixel format " + source.format + " is not supported";
             return false;
         }
-        result.greyAsOneChannel = ReduceGreyToOneChannel( pixels, result.channels, result.bitsPerChannel );
         result.width = source.width;
         result.height = source.height;
-        if ( !CUnrealPngWriter::Write( &pixels[ 0 ], result.width, result.height, result.channels, result.bitsPerChannel, image ) )
+        if ( "TSF_RGBA16F" == source.format && !folder.IsNULLOrEmpty() )
         {
-            result.error = "The PNG file cannot be made of the raw source";
-            return false;
+            // half floats stay half floats: a half float DDS file holds every value of the source (curve atlases hold values above 1)
+            GUCEF::vector< Float32 > texels( (size_t) source.width * source.height * 4 );
+            for ( size_t i=0; i<texels.size(); ++i )
+                texels[ i ] = MATH::CFloat16::FromBits( (UInt16) ( (UInt32) bytes[ i * 2 ] | ( (UInt32) bytes[ i * 2 + 1 ] << 8 ) ) ).ToFloat32();
+            CORE::CDynamicBuffer dds( 4096, true );
+            if ( !ASSETCONVERTER::CDdsImageWriter::ToBuffer( source.width, source.height, &texels[ 0 ], dds ) )
+            {
+                result.error = "The DDS file cannot be made of the half float source";
+                return false;
+            }
+            image.CopyFrom( dds.GetDataSize(), dds.GetConstBufferPtr() );
+            extension = "dds";
+            result.channels = 4;
+            result.bitsPerChannel = 16;
+            result.reducedTo8Bit = false;
+            result.halfFloat = true;
+        }
+        else
+        {
+            result.greyAsOneChannel = ReduceGreyToOneChannel( pixels, result.channels, result.bitsPerChannel );
+            if ( !CUnrealPngWriter::Write( &pixels[ 0 ], result.width, result.height, result.channels, result.bitsPerChannel, image ) )
+            {
+                result.error = "The PNG file cannot be made of the raw source";
+                return false;
+            }
         }
         if ( GUCEF_NULL != pixelsOut )
             pixelsOut->swap( pixels );
@@ -557,7 +585,8 @@ CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    
     if ( result.reducedTo8Bit )
         report.AddApproximation( SourceName, name, "the source has 16 bits per channel; the image file has 8" );
     report.AddInfo( SourceName, name, "texture " + CORE::UInt32ToString( result.width ) + " x " + CORE::UInt32ToString( result.height ) + ", " + CORE::UInt32ToString( result.channels ) + " channels, source " + result.sourceFormat +
-                    ( result.greyAsOneChannel ? " (equal colour channels and opaque alpha: written as one grey channel)" : "" ) );
+                    ( result.greyAsOneChannel ? " (equal colour channels and opaque alpha: written as one grey channel)" : "" ) +
+                    ( result.halfFloat ? " (written as half floats, every value of the source is kept)" : "" ) );
     return true;
 }
 

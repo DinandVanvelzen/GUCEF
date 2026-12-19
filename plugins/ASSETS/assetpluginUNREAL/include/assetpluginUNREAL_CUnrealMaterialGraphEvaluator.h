@@ -222,6 +222,12 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     /** The only output of a layer or blend function; false (and named) when it has none or several */
     bool OutputLinkOf( const CUnrealMaterialGraph& function, const CORE::CString& path, CUnrealMaterialGraph::SLink& link );
     bool StaticSwitchValue( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out );
+    /**
+     *  The texture coordinate 'index' as the pixel stage reads it: the material input CustomizedUVs<index> evaluated with the mesh
+     *  coordinates (u, v) as its texture coordinates when the material customises that coordinate (NumCustomizedUVs) and gives
+     *  the input, else the mesh coordinates
+     */
+    bool TexCoord( UInt32 index, SValue& out );
     bool LandscapeExpression( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out, bool& handled );
     /** The MakeMaterialAttributes node the material output "MaterialAttributes" comes from, NULL when it is not one */
     const CUnrealMaterialGraph::SNode* AttributesNode( void ) const;
@@ -244,11 +250,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     TStackCache m_stackCache;
     TStackMap m_stacks;
     bool m_attributeSet;                    /**< set while a walk of a bundle meets an attribute that a bundle sets */
-    CORE::CString::StringSet m_layerInputRead;      /**< the attributes the layer function being evaluated reads from its own bundle input */
     UInt32 m_depth;
     CORE::CString::StringSet m_unsupported;
     CORE::CString::StringSet m_approximations;
     CORE::CString::StringSet m_sampled;
+    SValue m_customized[ 8 ];               /**< the customised texture coordinates of the point being evaluated */
+    bool m_customizedKnown[ 8 ];
+    bool m_isVertexStage;                   /**< true while the customised texture coordinates are evaluated: the coordinates read are those of the mesh */
 };
 
 /*-------------------------------------------------------------------------//

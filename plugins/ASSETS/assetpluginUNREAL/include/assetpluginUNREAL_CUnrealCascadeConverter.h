@@ -30,6 +30,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPACKAGE_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPACKAGE_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CIUNREALOODLEPROVIDER_H
+#include "assetpluginUNREAL_CIUnrealOodleProvider.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CIUNREALOODLEPROVIDER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CIUNREALOODLEPROVIDER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
@@ -80,7 +85,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCascadeConverter
 {
     public:
 
-    static bool AddToScene( CUnrealPackage& package, const CUnrealCascade& cascade, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, UInt32& rootNode );
+    static bool AddToScene( CUnrealPackage& package, const CUnrealCascade& cascade, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, UInt32& rootNode, CIUnrealOodleProvider* provider = GUCEF_NULL );
 
     private:
     CUnrealCascadeConverter( void );    /**< only static members */

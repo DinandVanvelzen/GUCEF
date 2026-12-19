@@ -42,6 +42,16 @@
 #define ASSETCONVERTERLIB_H
 #endif /* ASSETCONVERTERLIB_H ? */
 
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPACKAGE_H
 #include "assetpluginUNREAL_CUnrealPackage.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPACKAGE_H
@@ -471,6 +481,36 @@ PerformUnrealTextureTests( void )
             ASSERT_TRUE( 4 == result.channels && 1 == result.width && 2 == result.height && result.reducedTo8Bit && 8 == pixels.size() );
             if ( 8 == pixels.size() )
                 ASSERT_TRUE( 255 == pixels[ 0 ] && 0 == pixels[ 1 ] && 0 == pixels[ 2 ] && 255 == pixels[ 3 ] && 0 == pixels[ 4 ] && 255 == pixels[ 5 ] && 0 == pixels[ 6 ] && 255 == pixels[ 7 ] );
+        }
+
+        // a curve atlas written to a folder keeps every value: a half float DDS file with the half floats of the source, values above 1 included
+        {
+            const UInt16 halves[ 8 ] = { 0x4100, 0xC000, 0x0001, 0x3C00, 0x7BFF, 0x0000, 0x3555, 0x4900 };       // 2.5, -2, the smallest subnormal, 1, 65504, 0, 1/3, 10
+            GUCEF::vector< UInt8 > raw( 16 ), bytes;
+            for ( UInt32 i=0; i<8; ++i )
+            {
+                raw[ i * 2 ] = (UInt8) ( halves[ i ] & 0xFF );
+                raw[ i * 2 + 1 ] = (UInt8) ( halves[ i ] >> 8 );
+            }
+            BuildTexturePackage( "TSCF_None", "TSF_RGBA16F", 1, 2, raw, false, bytes, "CurveLinearColorAtlas" );
+            CUnrealPackage atlasPackage;
+            ASSERT_TRUE( atlasPackage.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "CA_Test.uasset" ) );
+            CUnrealTextureConverter::SResult result;
+            ASSERT_TRUE( CUnrealTextureConverter::Convert( atlasPackage, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) );
+            ASSERT_TRUE( result.halfFloat && !result.reducedTo8Bit && 16 == result.bitsPerChannel && 4 == result.channels && 1 == result.width && 2 == result.height );
+            ASSERT_TRUE( result.file.HasSubstr( ".dds" ) > 0 );
+            GUCEF::vector< UInt8 > file;
+            ASSERT_TRUE( ReadVfsFile( result.file, file ) && file.size() == result.fileSize );
+            CORE::CDynamicBuffer fileBuffer( (UInt32) file.size(), true );
+            fileBuffer.CopyFrom( (UInt32) file.size(), &file[ 0 ] );
+            CORE::CDynamicBufferAccess access( &fileBuffer, false );
+            IMAGE::CDdsFile dds;
+            ASSERT_TRUE( dds.Load( access ) && IMAGE::CDdsFile::FORMAT_RGBA16F == dds.GetFormat() && 1 == dds.GetWidth() && 2 == dds.GetHeight() );
+            const UInt8* texels = dds.GetLevelData( 0, 0 );
+            ASSERT_TRUE( GUCEF_NULL != texels );
+            if ( GUCEF_NULL != texels )
+                for ( UInt32 i=0; i<8; ++i )
+                    ASSERT_TRUE( raw[ i * 2 ] == texels[ i * 2 ] && raw[ i * 2 + 1 ] == texels[ i * 2 + 1 ] );
         }
 
         // forms that are not known, formats that are not handled

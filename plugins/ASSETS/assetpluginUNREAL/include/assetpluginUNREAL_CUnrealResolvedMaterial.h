@@ -121,6 +121,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     bool tangentSpaceNormal;                    /**< bTangentSpaceNormal of the master, true unless it says false */
     bool ditherOpacityMask;                     /**< DitherOpacityMask of the master */
     bool fullyRough;                            /**< bFullyRough of the master */
+    UInt32 numCustomizedUVs;                    /**< NumCustomizedUVs of the master, 0 .. 8: the inputs CustomizedUVs0 .. n-1 are active, 0 when not stored */
     CUnrealMaterialGraph graph;                 /**< the expressions of the master material, empty when the chain ends before it */
     TTextureMap atlasPaths;                     /**< the parameter key of a curve atlas row parameter to the object path of the atlas texture its value selects a row of */
     TScalarMap atlasRows;                       /**< the same keys to the texture coordinate v of the centre of the row: (row + 0.5) / TextureHeight */

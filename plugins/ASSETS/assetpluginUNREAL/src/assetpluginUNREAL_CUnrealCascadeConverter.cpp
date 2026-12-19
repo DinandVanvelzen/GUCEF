@@ -59,6 +59,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAMESHRENDERER_H
+#include "assetpluginUNREAL_CUnrealNiagaraMeshRenderer.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAMESHRENDERER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAMESHRENDERER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
 #include "assetpluginUNREAL_CUnrealStaticMeshConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
@@ -196,6 +201,20 @@ KeyTimes( const TCurve* curves, UInt32 count, GUCEF::vector< Float32 >& times )
 
 /*-------------------------------------------------------------------------*/
 
+/** The blend mode of the particles from the blend mode of their material */
+void
+ApplyBlend( const ASSETCONVERTER::CAssetScene& scene, Int32 material, TSystem& out )
+{
+    const CORE::CString blend = scene.materials[ (size_t) material ].source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
+    if ( blend == "BLEND_Additive" )
+        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ADDITIVE;
+    else
+    if ( blend == "BLEND_Modulate" )
+        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_MULTIPLY;
+    else
+        out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ALPHA;
+}
+
 /** The conversion of the modules of one emitter into a particle system */
 class CMapper
 {
@@ -221,6 +240,16 @@ class CMapper
     void MapModule( const CUnrealCascade::SModule& module, TSystem& out );
     void MapTypeData( const CUnrealCascade::SEmitter& emitter, TSystem& out );
     void Finish( TSystem& out );
+
+    /**
+     *  The mesh of a mesh emitter (ParticleModuleTypeDataMesh: Mesh, the pre-rotation Pitch, Yaw and Roll in degrees, the camera
+     *  facing and the axis lock, bOverrideMaterial) into 'out'; the materials of a ParticleModuleMeshMaterial come with the mesh
+     */
+    void MapMeshTypeData( const CUnrealObjectProperties& typeData, const CUnrealCascade::SEmitter& emitter, const CORE::CString& subject, Int32 emitterMaterial,
+                          CUnrealParticleMeshCache& meshCache, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene,
+                          ASSETCONVERTER::CConversionReport& report, TSystem& out );
+
+    CORE::CString::StringVector m_meshMaterialPaths;    /**< the materials of a ParticleModuleMeshMaterial */
 
     CORE::CString::StringVector m_unmapped;     /**< the classes of modules that have no counterpart */
     bool m_light;                               /**< a Light module is in the emitter */
@@ -775,6 +804,40 @@ CMapper::MapModule( const CUnrealCascade::SModule& module, TSystem& out )
         }
         return;
     }
+    if ( IsModule( name, "MeshRotation" ) )
+    {
+        // as the rotation module of the sprites: Cascade rotates in turns, the particle system in degrees; the three turns are about the mesh axes
+        TCurve turns[ 3 ];
+        if ( ReadSpawnVector( properties, "StartRotation", turns ) )
+        {
+            out.startRotation3D = true;
+            turns[ 0 ].Scale( 360.0f ); turns[ 1 ].Scale( 360.0f ); turns[ 2 ].Scale( 360.0f );
+            out.startRotationX = turns[ 0 ];
+            out.startRotationY = turns[ 1 ];
+            out.startRotation = turns[ 2 ];
+        }
+        return;
+    }
+    if ( IsModule( name, "MeshRotationRate" ) )
+    {
+        TCurve rate[ 3 ];
+        if ( ReadSpawnVector( properties, "StartRotationRate", rate ) )
+        {
+            out.angularVelocity3D = true;
+            rate[ 0 ].Scale( 360.0f ); rate[ 1 ].Scale( 360.0f ); rate[ 2 ].Scale( 360.0f );
+            out.angularVelocityX = rate[ 0 ];
+            out.angularVelocityY = rate[ 1 ];
+            out.angularVelocity = rate[ 2 ];
+        }
+        return;
+    }
+    if ( IsModule( name, "MeshMaterial" ) )
+    {
+        const UInt32 count = properties.GetCount( "MeshMaterials" );
+        for ( UInt32 m=0; m<count; ++m )
+            m_meshMaterialPaths.push_back( properties.GetString( "MeshMaterials/" + CORE::UInt32ToString( m ) ) );
+        return;
+    }
     if ( IsModule( name, "AccelerationConstant" ) )
     {
         out.gravity[ 0 ] += (Float32) properties.GetComponent( "Acceleration", "x" );
@@ -884,7 +947,6 @@ CMapper::MapTypeData( const CUnrealCascade::SEmitter& emitter, TSystem& out )
     if ( Contains( typeData, "Mesh" ) )
     {
         out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_MESH;
-        m_notes.push_back( "the meshes of the mesh emitter are drawn as billboards" );
     }
     else
     if ( Contains( typeData, "Ribbon" ) || Contains( typeData, "AnimTrail" ) || Contains( typeData, "Beam" ) )
@@ -895,6 +957,122 @@ CMapper::MapTypeData( const CUnrealCascade::SEmitter& emitter, TSystem& out )
     }
     else
         m_notes.push_back( "the type data " + typeData + " is not carried: the emitter is a sprite emitter" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMapper::MapMeshTypeData( const CUnrealObjectProperties& typeData, const CUnrealCascade::SEmitter& emitter, const CORE::CString& subject, Int32 emitterMaterial,
+                          CUnrealParticleMeshCache& meshCache, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene,
+                          ASSETCONVERTER::CConversionReport& report, TSystem& out )
+{GUCEF_TRACE;
+
+    typedef ASSETCONVERTER::CAssetParticleSystem::SMeshEntry TEntry;
+    GUCEF::vector< Int32 > slotMaterials;
+    const Int32 mesh = meshCache.GetMesh( m_package, typeData.GetString( "Mesh" ), 0, subject, &slotMaterials );
+    out.meshParticles.meshes.clear();
+    if ( mesh < 0 )
+    {
+        m_notes.push_back( "the mesh of the mesh emitter cannot be made: the particles are drawn as billboards" );
+        out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_BILLBOARD;
+        return;
+    }
+    TEntry entry;
+    entry.mesh = mesh;
+    // the pre-rotation of the mesh, in degrees
+    CUnrealNiagaraMeshRenderer::RotatorToQuaternion( (Float32) typeData.GetDouble( "Pitch", 0.0 ), (Float32) typeData.GetDouble( "Yaw", 0.0 ), (Float32) typeData.GetDouble( "Roll", 0.0 ), entry.rotation );
+    out.meshParticles.meshes.push_back( entry );
+    out.renderer.mesh = mesh;
+
+    // the materials: the material of the emitter when it overrides those of the mesh, else a ParticleModuleMeshMaterial, else the mesh's own
+    GUCEF::vector< Int32 > materials;
+    const size_t subMeshes = scene.meshes[ (size_t) mesh ].subMeshes.size();
+    if ( typeData.GetBool( "bOverrideMaterial", false ) )
+        materials.assign( subMeshes, emitterMaterial );
+    else
+    if ( !m_meshMaterialPaths.empty() )
+    {
+        for ( size_t m=0; m<subMeshes; ++m )
+        {
+            const CORE::CString& path = m_meshMaterialPaths[ m < m_meshMaterialPaths.size() ? m : m_meshMaterialPaths.size() - 1 ];
+            materials.push_back( path.IsNULLOrEmpty() || path.Equals( "None", false ) ? -1 : CUnrealMaterialImporter::AddMaterialOfPath( path, emitter.name + "_mesh" + CORE::UInt32ToString( (UInt32) m ), resolver, scene, report ) );
+        }
+    }
+    out.meshParticles.overrideMaterials = materials;
+    out.renderer.material = emitterMaterial;
+    for ( size_t m=0; m<materials.size(); ++m )
+        if ( materials[ m ] >= 0 )
+        {
+            out.renderer.material = materials[ m ];
+            break;
+        }
+    if ( out.renderer.material < 0 )
+        for ( size_t m=0; m<slotMaterials.size(); ++m )
+            if ( slotMaterials[ m ] >= 0 )
+            {
+                out.renderer.material = slotMaterials[ m ];
+                break;
+            }
+
+    // the facing: the X axis of the mesh towards the camera, with the axis lock of the module
+    const CORE::CString alignment = typeData.GetString( "MeshAlignment" );
+    const CORE::CString facingOption = typeData.GetString( "CameraFacingOption" );
+    const CORE::CString lockOption = typeData.GetString( "AxisLockOption" );
+    const bool lockedAlignment = Contains( alignment, "LockedAxis" );
+    const bool cameraFacing = typeData.GetBool( "bCameraFacing", false ) || lockedAlignment;
+    out.meshParticles.facingAxis[ 0 ] = 1.0f; out.meshParticles.facingAxis[ 1 ] = 0.0f; out.meshParticles.facingAxis[ 2 ] = 0.0f;
+    out.meshParticles.upAxis[ 0 ] = 0.0f; out.meshParticles.upAxis[ 1 ] = 0.0f; out.meshParticles.upAxis[ 2 ] = 1.0f;
+    if ( cameraFacing )
+    {
+        out.meshParticles.facing = ASSETCONVERTER::PARTICLEMESHFACING_CAMERAPOSITION;
+        out.meshParticles.lockedAxisSpace = ASSETCONVERTER::PARTICLESPACE_WORLD;
+        Float32 axis[ 3 ] = { 0.0f, 0.0f, 0.0f };
+        bool locked = false;
+        if ( Contains( facingOption, "XAxisFacing_ZUp" ) )                    { axis[ 2 ] = 1.0f; locked = true; }
+        else if ( Contains( facingOption, "XAxisFacing_NegativeZUp" ) )       { axis[ 2 ] = -1.0f; locked = true; }
+        else if ( Contains( facingOption, "XAxisFacing_YUp" ) )               { axis[ 1 ] = 1.0f; locked = true; }
+        else if ( Contains( facingOption, "XAxisFacing_NegativeYUp" ) )       { axis[ 1 ] = -1.0f; locked = true; }
+        else if ( !facingOption.IsNULLOrEmpty() && !Contains( facingOption, "XAxisFacing_NoUp" ) )
+            m_notes.push_back( "the camera facing option " + facingOption + " of the mesh emitter is not carried: the mesh faces the camera with its X axis" );
+        if ( !locked && ( lockedAlignment || Contains( facingOption, "LockedAxis" ) ) )
+        {
+            // an axis lock of the module; none locks X (documented: EPAL_NONE is treated as EPAL_X)
+            if ( Contains( lockOption, "ROTATE" ) )
+                m_notes.push_back( "the axis lock " + lockOption + " of the mesh emitter turns the particles about the axis: it is not carried" );
+            else
+            {
+                const bool negative = Contains( lockOption, "NEGATIVE" );
+                const UInt32 component = Contains( lockOption, "_Y" ) ? 1 : ( Contains( lockOption, "_Z" ) ? 2 : 0 );
+                axis[ component ] = negative ? -1.0f : 1.0f;
+                locked = true;
+            }
+        }
+        if ( locked )
+        {
+            out.meshParticles.lockedAxisEnabled = true;
+            for ( UInt32 c=0; c<3; ++c )
+                out.meshParticles.lockedAxis[ c ] = axis[ c ];
+        }
+    }
+    else
+    if ( !lockOption.IsNULLOrEmpty() && !Contains( lockOption, "NONE" ) )
+        m_notes.push_back( "the axis lock " + lockOption + " of the mesh emitter is not carried: the mesh keeps its orientation" );
+    // the size of the particles is the scale of the mesh (1: its own size): the system holds centimetres, a factor of 1 is 100 of them
+    out.meshParticles.scaleMin[ 0 ] = out.meshParticles.scaleMin[ 1 ] = out.meshParticles.scaleMin[ 2 ] = 1.0f;
+    out.meshParticles.scaleMax[ 0 ] = out.meshParticles.scaleMax[ 1 ] = out.meshParticles.scaleMax[ 2 ] = 1.0f;
+    const Float32 sizeX = out.startSize.GetAverage();
+    if ( out.startSize3D && sizeX > 1e-6f )
+    {
+        const Float32 ratios[ 3 ] = { 1.0f, out.startSizeY.GetAverage() / sizeX, out.startSizeZ.GetAverage() / sizeX };
+        for ( UInt32 c=0; c<3; ++c )
+            out.meshParticles.scaleMin[ c ] = out.meshParticles.scaleMax[ c ] = ratios[ c ];
+        out.meshParticles.scaleUniform = false;
+        m_notes.push_back( "the start size of the mesh emitter differs per axis: the ratios of the mean sizes scale the three axes" );
+    }
+    out.startSize3D = false;
+    out.startSize.Scale( 100.0f );
+    if ( out.sizeOverLifetimeSeparate )
+        m_notes.push_back( "the size over the lifetime of the mesh emitter differs per axis: the curve of X scales the three axes" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -939,7 +1117,7 @@ CMapper::Finish( TSystem& out )
 //-------------------------------------------------------------------------*/
 
 bool
-CUnrealCascadeConverter::AddToScene( CUnrealPackage& package, const CUnrealCascade& cascade, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, UInt32& rootNode )
+CUnrealCascadeConverter::AddToScene( CUnrealPackage& package, const CUnrealCascade& cascade, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, UInt32& rootNode, CIUnrealOodleProvider* provider )
 {GUCEF_TRACE;
 
     if ( cascade.emitters.empty() )
@@ -949,6 +1127,7 @@ CUnrealCascadeConverter::AddToScene( CUnrealPackage& package, const CUnrealCasca
     }
 
     CUnrealExportPropertyCache cache;
+    CUnrealParticleMeshCache meshCache( resolver, provider, scene, report );
     scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
     rootNode = scene.AddNode( cascade.name );
     UInt32 converted = 0;
@@ -1002,19 +1181,28 @@ CUnrealCascadeConverter::AddToScene( CUnrealPackage& package, const CUnrealCasca
             const Int32 material = CUnrealMaterialImporter::AddMaterialOfPath( materialPath, emitter.name, resolver, scene, report );
             out.renderer.material = material;
             if ( material >= 0 )
-            {
-                const CORE::CString blend = scene.materials[ (size_t) material ].source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
-                if ( blend == "BLEND_Additive" )
-                    out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ADDITIVE;
-                else
-                if ( blend == "BLEND_Modulate" )
-                    out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_MULTIPLY;
-                else
-                    out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ALPHA;
-            }
+                ApplyBlend( scene, material, out );
         }
         else
+        if ( ASSETCONVERTER::PARTICLERENDER_MESH != out.renderer.mode )
             notes.push_back( "the emitter has no material: the particles are drawn with a default material" );
+
+        // the mesh of a mesh emitter
+        if ( ASSETCONVERTER::PARTICLERENDER_MESH == out.renderer.mode )
+        {
+            const CORE::CDataNode* typeRoot = emitter.typeDataExport >= 0 ? cache.Get( package, emitter.typeDataExport ) : GUCEF_NULL;
+            if ( GUCEF_NULL == typeRoot )
+            {
+                notes.push_back( "the type data of the mesh emitter cannot be read: the particles are drawn as billboards" );
+                out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_BILLBOARD;
+            }
+            else
+            {
+                mapper.MapMeshTypeData( CUnrealObjectProperties( *typeRoot ), emitter, subject, out.renderer.material, meshCache, resolver, scene, report, out );
+                if ( out.renderer.material >= 0 && ASSETCONVERTER::PARTICLERENDER_MESH == out.renderer.mode )
+                    ApplyBlend( scene, out.renderer.material, out );
+            }
+        }
 
         const UInt32 node = scene.AddNode( emitter.name, (Int32) rootNode );
         scene.particleSystems.push_back( out );

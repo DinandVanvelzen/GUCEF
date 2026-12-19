@@ -356,12 +356,15 @@ CUnrealMaterialGraphEvaluator::CUnrealMaterialGraphEvaluator( const CUnrealResol
     , m_stackCache()
     , m_stacks()
     , m_attributeSet( false )
-    , m_layerInputRead()
     , m_depth( 0 )
     , m_unsupported()
     , m_approximations()
     , m_sampled()
+    , m_isVertexStage( false )
 {GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<8; ++i )
+        m_customizedKnown[ i ] = false;
 
     for ( UInt32 c=0; c<4; ++c )
         m_particleColour[ c ] = 1.0f;
@@ -433,6 +436,8 @@ CUnrealMaterialGraphEvaluator::EvaluateInput( Int32 nodeExport, const CORE::CStr
     m_cache.clear();
     m_stackCache.clear();
     m_depth = 0;
+    for ( UInt32 i=0; i<8; ++i )
+        m_customizedKnown[ i ] = false;
     const CUnrealMaterialGraph::SNode* node = m_material.graph.FindNode( nodeExport );
     if ( GUCEF_NULL == node )
         return Fail( "the expression " + CORE::Int32ToString( nodeExport ) + " is not in the graph" );
@@ -646,6 +651,8 @@ CUnrealMaterialGraphEvaluator::Evaluate( const CORE::CString& output, Float32 u,
     m_cache.clear();
     m_stackCache.clear();
     m_depth = 0;
+    for ( UInt32 i=0; i<8; ++i )
+        m_customizedKnown[ i ] = false;
     CUnrealMaterialGraph::TLinkMap::const_iterator i = m_material.graph.outputs.find( output );
     if ( ( i == m_material.graph.outputs.end() || !(*i).second.IsConnected() ) && GUCEF_NULL != AttributesNode() )
     {
@@ -808,6 +815,58 @@ CUnrealMaterialGraphEvaluator::Sample( const CORE::CString& texture, const SValu
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealMaterialGraphEvaluator::TexCoord( UInt32 index, SValue& out )
+{GUCEF_TRACE;
+
+    const Float32 mesh[ 2 ] = { m_u, m_v };
+    out = SValue::Vector( mesh, 2 );
+    if ( m_isVertexStage || index >= m_material.numCustomizedUVs || index >= 8 )
+        return true;
+    if ( m_customizedKnown[ index ] )
+    {
+        out = m_customized[ index ];
+        return true;
+    }
+
+    // the input of the material, evaluated in the vertex stage: its texture coordinates are those of the mesh
+    const CORE::CString input = "CustomizedUVs" + CORE::UInt32ToString( index );
+    CUnrealMaterialGraphEvaluator vertex( m_material, m_sampler );
+    vertex.m_isVertexStage = true;
+    vertex.m_u = m_u;
+    vertex.m_v = m_v;
+    vertex.m_depth = 0;
+    SFrame frame = { &m_material.graph, GUCEF_NULL, GUCEF_NULL };
+    bool ok = true, given = false;
+    CUnrealMaterialGraph::TLinkMap::const_iterator pin = m_material.graph.outputs.find( input );
+    CUnrealMaterialGraph::TLinkMap::const_iterator bundle = m_material.graph.outputs.find( "MaterialAttributes" );
+    if ( pin != m_material.graph.outputs.end() && (*pin).second.IsConnected() )
+    {
+        given = true;
+        ok = vertex.LinkValue( frame, (*pin).second, out );
+    }
+    else
+    if ( bundle != m_material.graph.outputs.end() && (*bundle).second.IsConnected() )
+    {
+        vertex.m_attributeSet = false;
+        ok = vertex.AttributeOf( frame, (*bundle).second, input, out );
+        given = vertex.m_attributeSet;
+    }
+    m_unsupported.insert( vertex.m_unsupported.begin(), vertex.m_unsupported.end() );
+    m_approximations.insert( vertex.m_approximations.begin(), vertex.m_approximations.end() );
+    m_sampled.insert( vertex.m_sampled.begin(), vertex.m_sampled.end() );
+    if ( !given )
+        out = SValue::Vector( mesh, 2 );
+    if ( ok )
+    {
+        m_customized[ index ] = out;
+        m_customizedKnown[ index ] = true;
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealMaterialGraphEvaluator::StaticSwitchValue( const SFrame& frame, const N& node, SValue& out )
 {GUCEF_TRACE;
 
@@ -839,8 +898,9 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
     }
     const SValue zero = SValue::Scalar( 0.0f );
     const SValue one = SValue::Scalar( 1.0f );
-    const Float32 uvValues[ 2 ] = { m_u, m_v };
-    const SValue uv = SValue::Vector( uvValues, 2 );
+    SValue uv;
+    if ( !TexCoord( 0, uv ) )
+        return false;
     SValue a, b, t;
 
     // arithmetic with the constants of the expression for inputs that are not connected
@@ -1119,6 +1179,16 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
             StaticSwitchValue( frame, node, condition );
         return Link( frame, node, condition.v[ 0 ] > 0.5f ? "A" : "B", zero, out );
     }
+    if ( "FeatureLevelSwitch" == c )
+    {
+        // the override input of SM5 (ERHIFeatureLevel 3) when connected, else the Default input
+        CUnrealMaterialGraph::TLinkMap::const_iterator level = node.inputs.find( "Inputs[3]" );
+        if ( level == node.inputs.end() || !(*level).second.IsConnected() )
+            level = node.inputs.find( "Default" );
+        if ( level == node.inputs.end() || !(*level).second.IsConnected() )
+            return Fail( "a feature level switch whose input for SM5 and whose Default input are not connected" );
+        return LinkValue( frame, (*level).second, out );
+    }
     if ( "Reroute" == c || "NamedRerouteDeclaration" == c )
         return Link( frame, node, "Input", zero, out );
     if ( "NamedRerouteUsage" == c )
@@ -1158,7 +1228,10 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
     }
     if ( "TextureCoordinate" == c )
     {
-        const Float32 values[ 2 ] = { m_u * Property( node, "UTiling", 1.0f ), m_v * Property( node, "VTiling", 1.0f ) };
+        SValue coordinate;
+        if ( !TexCoord( (UInt32) Property( node, "CoordinateIndex", 0.0f ), coordinate ) )
+            return false;
+        const Float32 values[ 2 ] = { coordinate.Get( 0 ) * Property( node, "UTiling", 1.0f ), coordinate.Get( 1 ) * Property( node, "VTiling", 1.0f ) };
         out = SValue::Vector( values, 2 );
         return true;
     }
@@ -1178,6 +1251,7 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
     }
     if ( "Rotator" == c )
     {
+        Approximate( "the speed of the rotator is taken as turns per second: the documentation of the engine gives no unit" );
         SValue time;
         if ( !Link( frame, node, "Coordinate", uv, a ) || !Link( frame, node, "Time", zero, time ) )
             return false;
@@ -1202,7 +1276,20 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
         if ( !Link( frame, node, "TextureObject", zero, object ) || !Link( frame, node, "Coordinates", uv, coordinates ) )
             return false;
         const CORE::CString texture = object.texture.IsNULLOrEmpty() ? TextureOf( frame, node ) : object.texture;
-        return Sample( texture, coordinates, out );
+        if ( !Sample( texture, coordinates, out ) )
+            return false;
+        const CORE::CDataNode* samplerType = node.properties.FindChild( "SamplerType" );
+        if ( GUCEF_NULL != samplerType && "SAMPLERTYPE_Normal" == samplerType->GetValue().AsString() )
+        {
+            // two channels of the texel give x and y in -1 .. 1, z is rebuilt (the alpha of a normal map is not part of the unpacked normal)
+            if ( 4 == outputIndex )
+                return Fail( "the alpha output of a texture sample of the sampler type SAMPLERTYPE_Normal" );
+            const Float32 x = out.v[ 0 ] * 2.0f - 1.0f, y = out.v[ 1 ] * 2.0f - 1.0f;
+            const Float32 rest = 1.0f - ( x * x + y * y );
+            const Float32 unpacked[ 4 ] = { x, y, (Float32) sqrt( (double) ( rest > 0.0f ? ( rest < 1.0f ? rest : 1.0f ) : 0.0f ) ), 1.0f };
+            out = SValue::Vector( unpacked, 4 );
+        }
+        return true;
     }
     if ( "TextureSampleParameterSubUV" == c || "ParticleSubUV" == c )
     {
@@ -1510,10 +1597,19 @@ CUnrealMaterialGraphEvaluator::AttributeOf( const SFrame& frame, const CUnrealMa
                     done = true;
                 }
         }
+        if ( !done && 1 == frame.kind && GUCEF_NULL != frame.caller && GUCEF_NULL != frame.stackNode )
+        {
+            // the input of a layer function is the Input pin of the stack expression, which the engine pipes to every layer
+            const CUnrealMaterialGraph::SNode* stackNode = static_cast< const CUnrealMaterialGraph::SNode* >( frame.stackNode );
+            i = stackNode->inputs.find( "Input" );
+            if ( i != stackNode->inputs.end() && (*i).second.IsConnected() )
+            {
+                ok = AttributeOf( *frame.caller, (*i).second, attribute, out );
+                done = true;
+            }
+        }
         if ( !done )
         {
-            if ( 1 == frame.kind )
-                m_layerInputRead.insert( attribute );
             i = node->inputs.find( "Preview" );
             ok = i != node->inputs.end() ? AttributeOf( frame, (*i).second, attribute, out ) : AttributeDefault( attribute, out );
         }
@@ -1552,6 +1648,36 @@ CUnrealMaterialGraphEvaluator::AttributeOf( const SFrame& frame, const CUnrealMa
         }
         if ( !hasOutput && graph != m_material.graph.functions.end() )
             Fail( "the output " + outputName + " of the function " + path );
+    }
+    else
+    if ( "StaticSwitchParameter" == c || "StaticSwitch" == c )
+    {
+        // the bundle of the chosen input of the compile time switch
+        SValue condition;
+        bool known = true;
+        if ( "StaticSwitch" == c )
+            known = Link( frame, *node, "Value", SValue::Scalar( BoolProperty( *node, "DefaultValue", false ) ? 1.0f : 0.0f ), condition );
+        else
+            StaticSwitchValue( frame, *node, condition );
+        if ( known )
+        {
+            i = node->inputs.find( condition.v[ 0 ] > 0.5f ? "A" : "B" );
+            if ( i == node->inputs.end() || !(*i).second.IsConnected() )
+                Fail( "a static switch whose chosen input is not connected" );
+            else
+                ok = AttributeOf( frame, (*i).second, attribute, out );
+        }
+    }
+    else
+    if ( "FeatureLevelSwitch" == c )
+    {
+        i = node->inputs.find( "Inputs[3]" );
+        if ( i == node->inputs.end() || !(*i).second.IsConnected() )
+            i = node->inputs.find( "Default" );
+        if ( i == node->inputs.end() || !(*i).second.IsConnected() )
+            Fail( "a feature level switch whose input for SM5 and whose Default input are not connected" );
+        else
+            ok = AttributeOf( frame, (*i).second, attribute, out );
     }
     else
     if ( "MaterialAttributeLayers" == c )
@@ -1624,9 +1750,6 @@ CUnrealMaterialGraphEvaluator::LayerStackAttribute( const SFrame& frame, Int32 e
         known = m_stacks.insert( TStackMap::value_type( &node, stack ) ).first;
     }
     const CUnrealResolvedMaterial::SLayerStack& stack = (*known).second;
-    const CUnrealMaterialGraph::TLinkMap::const_iterator input = node.inputs.find( "Input" );
-    if ( input != node.inputs.end() && (*input).second.IsConnected() )
-        return Fail( "the material layer stack with a connected Input pin (the engine binding of that pin to the layers is not verified)" );
     GUCEF::vector< UInt32 > order;
     VisibleLayers( stack, order );
     if ( order.empty() )
@@ -1709,32 +1832,7 @@ CUnrealMaterialGraphEvaluator::LayerAttribute( const SFrame& frame, const N& nod
         return false;
     SFrame inner = { &function, GUCEF_NULL, &frame, 1, (Int32) layer, level, &stack, &node };
 
-    // what the layer reads from its own bundle input while it is evaluated
-    const CORE::CString::StringSet outerRead = m_layerInputRead;
-    m_layerInputRead.clear();
-    const bool ok = AttributeOf( inner, output, attribute, out );
-    const CORE::CString::StringSet read = m_layerInputRead;
-    m_layerInputRead = outerRead;
-    if ( !ok || 0 == level )
-        return ok;
-
-    // The engine feeds a layer function no bundle (the input takes its preview), or the stack below it: the two agree for
-    // every attribute that no layer below sets. An attribute that the layer passes through and a layer below sets is not
-    // verified.
-    for ( CORE::CString::StringSet::const_iterator r = read.begin(); r != read.end(); ++r )
-    {
-        const bool outerSet = m_attributeSet;
-        m_attributeSet = false;
-        SValue below;
-        const bool belowOk = StackAttribute( frame, node, stack, level - 1, *r, below );
-        const bool belowSet = m_attributeSet;
-        m_attributeSet = outerSet || belowSet;
-        if ( !belowOk )
-            return false;
-        if ( belowSet )
-            return Fail( "the layer " + CORE::UInt32ToString( layer ) + " of the material layer stack passes the attribute " + *r + " of its input through while a layer below sets it (the engine binding of the input of a layer function is not verified)" );
-    }
-    return true;
+    return AttributeOf( inner, output, attribute, out );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1861,8 +1959,9 @@ CUnrealMaterialGraphEvaluator::EngineFunction( const SFrame& frame, const N& cal
 
     const SValue zero = SValue::Scalar( 0.0f );
     const SValue one = SValue::Scalar( 1.0f );
-    const Float32 uvValues[ 2 ] = { m_u, m_v };
-    const SValue uv = SValue::Vector( uvValues, 2 );
+    SValue uv;
+    if ( !TexCoord( 0, uv ) )
+        return false;
     const Float32 centreValues[ 2 ] = { 0.5f, 0.5f };
     const SValue centre = SValue::Vector( centreValues, 2 );
     SValue a, b, t;
@@ -1921,6 +2020,23 @@ CUnrealMaterialGraphEvaluator::EngineFunction( const SFrame& frame, const N& cal
         out = a;
         for ( UInt32 i=0; i<a.count; ++i )
             out.v[ i ] = MATH::Clamp01< Float32 >( -k + a.v[ i ] * ( 1.0f + 2.0f * k ) );
+        return true;
+    }
+    if ( "FlattenNormal" == function )
+    {
+        // lerp( Normal, ( 0, 0, 1 ), Flatness ): Flatness 0 keeps the normal, 1 is the flat normal; no normalisation
+        bool hasNormal = false, hasFlatness = false;
+        for ( CUnrealMaterialGraph::TLinkMap::const_iterator i = call.inputs.begin(); i != call.inputs.end(); ++i )
+        {
+            hasNormal = hasNormal || ( (*i).second.inputName.Equals( "Normal", false ) && (*i).second.IsConnected() );
+            hasFlatness = hasFlatness || ( (*i).second.inputName.Equals( "Flatness", false ) && (*i).second.IsConnected() );
+        }
+        if ( !hasNormal || !hasFlatness )
+            return Fail( "the engine function FlattenNormal without its inputs Normal and Flatness" );
+        const Float32 flat[ 3 ] = { 0.0f, 0.0f, 1.0f };
+        if ( !CallInput( frame, call, "Normal", zero, a ) || !CallInput( frame, call, "Flatness", zero, t ) )
+            return false;
+        out = MixValues( a, SValue::Vector( flat, 3 ), t );
         return true;
     }
     if ( "HueShift" == function )

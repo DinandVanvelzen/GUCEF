@@ -157,7 +157,7 @@ CUnrealCharacterAssembler::CompareSkeletons( const CUnrealReferenceSkeleton& sha
         const CUnrealReferenceSkeleton::SBone& sharedBone = shared.GetBones()[ (size_t) index ];
         const CORE::CString parentInShared = ParentNameOf( shared, sharedBone );
         const CORE::CString parentInOther = ParentNameOf( other, bones[ b ] );
-        if ( parentInShared != parentInOther )
+        if ( !parentInShared.Equals( parentInOther, false ) )
         {
             ++differing;
             if ( texts.size() < MaxMismatchTexts )
@@ -186,7 +186,7 @@ CUnrealCharacterAssembler::IsCompatible( const CUnrealReferenceSkeleton& shared,
 {GUCEF_TRACE;
 
     const CUnrealReferenceSkeleton::TBoneVector& bones = other.GetBones();
-    if ( bones.empty() || shared.GetBones().empty() || bones[ 0 ].name != shared.GetBones()[ 0 ].name )
+    if ( bones.empty() || shared.GetBones().empty() || !bones[ 0 ].name.Equals( shared.GetBones()[ 0 ].name, false ) )
         return false;
     size_t found = 0;
     for ( size_t b=0; b<bones.size(); ++b )
@@ -313,7 +313,7 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
     GUCEF::map< CORE::CString, UInt32 > jointByName;
     const CUnrealReferenceSkeleton::TBoneVector& bodyBones = body.mesh->skeleton.GetBones();
     for ( size_t b=0; b<bodyBones.size(); ++b )
-        jointByName[ bodyBones[ b ].name ] = (UInt32) b;
+        jointByName[ bodyBones[ b ].name.Lowercase() ] = (UInt32) b;
 
     result.bodyHolderNode = scene.AddNode( body.mesh->name, (Int32) result.rootNode );
     scene.nodes[ result.bodyHolderNode ].extras.SetAttribute( ASSETCONVERTER::CLayerPenetrationValidator::PartAttribute, ASSETCONVERTER::CLayerPenetrationValidator::BodyPart );
@@ -351,7 +351,7 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
         UInt32 added = 0;
         for ( size_t b=0; b<bones.size(); ++b )
         {
-            GUCEF::map< CORE::CString, UInt32 >::const_iterator found = jointByName.find( bones[ b ].name );
+            GUCEF::map< CORE::CString, UInt32 >::const_iterator found = jointByName.find( bones[ b ].name.Lowercase() );
             if ( found != jointByName.end() )
             {
                 jointMap[ b ] = (*found).second;
@@ -365,7 +365,7 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
             skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( node ).InverseAffine() );
             result.jointNodes.push_back( node );
             jointMap[ b ] = (UInt32) result.jointNodes.size() - 1;
-            jointByName[ bones[ b ].name ] = jointMap[ b ];
+            jointByName[ bones[ b ].name.Lowercase() ] = jointMap[ b ];
             ++added;
         }
         result.extraJoints += added;

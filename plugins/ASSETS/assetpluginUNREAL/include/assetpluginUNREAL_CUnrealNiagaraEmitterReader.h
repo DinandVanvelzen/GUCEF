@@ -85,6 +85,22 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraEmitterReader
     };
     typedef GUCEF::vector< SModule > TModuleVector;
 
+    /** A simulation stage of the emitter: a pass of a script over the particles or over the cells of a data interface */
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSimulationStage
+    {
+        CORE::CString name;             /**< SimulationStageName */
+        CORE::CString className;        /**< NiagaraSimulationStageGeneric, ... */
+        bool enabled;                   /**< bEnabled */
+        UInt32 iterations;              /**< Iterations */
+        CORE::CString executeBehavior;  /**< Always, OnSimulationReset, NotOnSimulationReset (the enumerator without its prefix) */
+        CORE::CString iterationSource;  /**< Particles, DataInterface, ... */
+        bool modulesFound;              /**< the output node of the stage script is in the graph */
+        bool matchedByOrder;            /**< the stage script has no usage id: its output node is the one at the position of the stage */
+        TModuleVector modules;          /**< of the stage script, in the order they run */
+        SSimulationStage( void );
+    };
+    typedef GUCEF::vector< SSimulationStage > TSimulationStageVector;
+
     CUnrealNiagaraEmitterReader( void );
 
     /**
@@ -103,6 +119,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraEmitterReader
     const CORE::CDataNode& GetProperties( void ) const;
 
     const TModuleVector& GetModules( void ) const;
+
+    /** The simulation stages in the order the emitter lists them (SimulationStages) */
+    const TSimulationStageVector& GetSimulationStages( void ) const;
 
     /** The module of the script asset (by its name) of a usage, GUCEF_NULL when the stack has none */
     const SModule* FindModule( const CORE::CString& scriptName, const CORE::CString& usage = CORE::CString::Empty ) const;
@@ -179,6 +198,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraEmitterReader
     bool ReadGraphOfScript( Int32 scriptExport );
     Int32 ExportOf( const CORE::CDataNode* reference ) const;
     void CollectModules( void );
+    void CollectSimulationStages( const CORE::CDataNode& data );
 
     CUnrealPackage* m_package;
     const CUnrealNiagaraParameterStore* m_user;
@@ -189,6 +209,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraEmitterReader
     CUnrealNiagaraGraph m_graph;
     CUnrealNiagaraParameterStore m_constants;
     TModuleVector m_modules;
+    TSimulationStageVector m_stages;
     GUCEF::vector< UInt32 > m_renderers;
     CORE::CString::StringVector m_usages;
     mutable GUCEF::map< UInt32, CORE::CDataNode > m_exportProperties;

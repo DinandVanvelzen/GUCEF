@@ -1262,6 +1262,13 @@ PerformUnrealLegacyFormTests( void )
         ASSERT_TRUE( "/Effects/Fire/NS_Fire" == CUnrealObjectPathResolver::PackageNameOfFile( "None", "Plugins/Effects/Content/Fire/NS_Fire.uasset" ) );
         ASSERT_TRUE( "/Game/Stored/Name" == CUnrealObjectPathResolver::PackageNameOfFile( "/Game/Stored/Name", "Content/Elsewhere/Other.uasset" ) );
         ASSERT_TRUE( CUnrealObjectPathResolver::PackageNameOfFile( "None", "Loose/Thing.uasset" ).IsNULLOrEmpty() );
+        // a pack whose source folder is the Content folder lists its files below it: the source folder completes the place
+        ASSERT_TRUE( "/Game/Props/MI_Box" == CUnrealObjectPathResolver::PackageNameOfPackFile( "None", "pk/Content", "Props/MI_Box.uasset" ) );
+        ASSERT_TRUE( "/Effects/Fire/NS_Fire" == CUnrealObjectPathResolver::PackageNameOfPackFile( "", "pk/Plugins/Effects/Content", "Fire/NS_Fire.uasset" ) );
+        ASSERT_TRUE( "/Game/Props/MI_Box" == CUnrealObjectPathResolver::PackageNameOfPackFile( "None", "pk", "Content/Props/MI_Box.uasset" ) );
+        ASSERT_TRUE( "/Game/Stored/Name" == CUnrealObjectPathResolver::PackageNameOfPackFile( "/Game/Stored/Name", "pk/Content", "Elsewhere/Other.uasset" ) );
+        ASSERT_TRUE( CUnrealObjectPathResolver::PackageNameOfPackFile( "None", "pk/Loose", "Thing.uasset" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( CUnrealObjectPathResolver::PackageNameOfPackFile( "None", CORE::CString::Empty, "Thing.uasset" ).IsNULLOrEmpty() );
 
         // a texture whose source lies outside the package: an error of the asset, not a skip
         GUCEF::vector< UInt8 > png( 64, 1 );

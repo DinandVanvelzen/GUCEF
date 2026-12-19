@@ -405,6 +405,97 @@ Convert( const SForm& form, bool secondEmitterOnly, SResult& result )
     return true;
 }
 
+/** The fixture of a mesh emitter: ParticleModuleTypeDataMesh with the engine cube (a mesh no pack holds), the yaw 90 pre-rotation, camera facing with the Z up lock, and a mesh rotation module of (0.5, 0.25, 0) turns */
+static void
+BuildMeshPackage( const SForm& form, const char* meshPath, bool lockedAlignment, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( form.legacy, form.ue4, form.ue5 );
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 floatConstant = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "DistributionFloatConstant" );
+    const Int32 vectorConstant = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "DistributionVectorConstant" );
+    const Int32 meshTypeClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "ParticleModuleTypeDataMesh" );
+    const Int32 meshRotationClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "ParticleModuleMeshRotation" );
+    const Int32 requiredClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "ParticleModuleRequired" );
+    const Int32 spawnClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "ParticleModuleSpawn" );
+    const Int32 levelClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "ParticleLODLevel" );
+    const Int32 emitterClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "ParticleSpriteEmitter" );
+    const Int32 systemClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "ParticleSystem" );
+    const Int32 meshPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, meshPath );
+    const CORE::CString meshName = CORE::CString( meshPath ).SubstrFromRange( (UInt32) CORE::CString( meshPath ).HasChar( '/', false ) + 1, (UInt32) CORE::CString( meshPath ).Length() );
+    const Int32 meshImport = writer.AddImport( "/Script/Engine", "StaticMesh", meshPackage, meshName.C_String() );
+
+    #define BEGIN_BODY CTestByteWriter body; writer.BeginBody( body ); CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    // export 0: the required module
+    { BEGIN_BODY WriteFloatProperty( p, body, "EmitterDuration", 2.0 ); WriteIntProperty( p, body, "EmitterLoops", 0 ); p.None(); writer.AddExport( requiredClass, 0, "ParticleModuleRequired_0", body ); }
+    // export 1: the rate
+    { BEGIN_BODY WriteFloatProperty( p, body, "Constant", 10.0 ); p.None(); writer.AddExport( floatConstant, 0, "DistributionFloatConstant_Rate", body ); }
+    // export 2: the spawn module
+    { BEGIN_BODY WriteRaw( p, body, "Rate", "RawDistributionFloat", 2 ); p.None(); writer.AddExport( spawnClass, 0, "ParticleModuleSpawn_0", body ); }
+    // export 3: the type data
+    {
+        BEGIN_BODY
+        WriteObjectProperty( p, body, "Mesh", meshImport );
+        WriteFloatProperty( p, body, "Yaw", 90.0 );
+        WriteBoolProperty( p, "bCameraFacing", true );
+        WriteEnumProperty( writer, p, body, "CameraFacingOption", "EMeshCameraFacingOptions", "XAxisFacing_ZUp" );
+        if ( lockedAlignment )
+            WriteEnumProperty( writer, p, body, "MeshAlignment", "EMeshScreenAlignment", "PSMA_MeshFaceCameraWithLockedAxis" );
+        p.None();
+        writer.AddExport( meshTypeClass, 0, "ParticleModuleTypeDataMesh_0", body );
+    }
+    // export 4: the turns of the mesh rotation; export 5: the module
+    { BEGIN_BODY WriteVectorProperty( writer, p, body, "Constant", 0.5, 0.25, 0 ); p.None(); writer.AddExport( vectorConstant, 0, "DistributionVectorConstant_Rotation", body ); }
+    { BEGIN_BODY WriteBoolProperty( p, "bSpawnModule", true ); WriteRaw( p, body, "StartRotation", "RawDistributionVector", 5 ); p.None(); writer.AddExport( meshRotationClass, 0, "ParticleModuleMeshRotation_0", body ); }
+    // export 6: level 0; export 7: the emitter; export 8: the system
+    {
+        BEGIN_BODY
+        WriteIntProperty( p, body, "Level", 0 );
+        WriteObjectProperty( p, body, "RequiredModule", 1 );
+        WriteObjectProperty( p, body, "SpawnModule", 3 );
+        WriteObjectProperty( p, body, "TypeDataModule", 4 );
+        const Int32 modules[ 1 ] = { 6 };
+        WriteObjectArray( p, body, "Modules", modules, 1 );
+        p.None();
+        writer.AddExport( levelClass, 0, "ParticleLODLevel_0", body );
+    }
+    {
+        BEGIN_BODY
+        WriteNameProperty( writer, p, body, "EmitterName", "Debris" );
+        const Int32 levels[ 1 ] = { 7 };
+        WriteObjectArray( p, body, "LODLevels", levels, 1 );
+        p.None();
+        writer.AddExport( emitterClass, 0, "ParticleSpriteEmitter_0", body );
+    }
+    {
+        BEGIN_BODY
+        const Int32 emitters[ 1 ] = { 8 };
+        WriteObjectArray( p, body, "Emitters", emitters, 1 );
+        p.None();
+        writer.AddExport( systemClass, 0, "PS_Mesh", body );
+    }
+    #undef BEGIN_BODY
+    writer.Build( bytes );
+}
+
+static bool
+ConvertMesh( const SForm& form, const char* meshPath, bool lockedAlignment, SResult& result )
+{
+    GUCEF::vector< UInt8 > bytes;
+    BuildMeshPackage( form, meshPath, lockedAlignment, bytes );
+    CUnrealPackage package;
+    if ( bytes.empty() || !package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "system" ) )
+        return false;
+    CUnrealCascadeReader reader;
+    CUnrealCascade cascade;
+    result.read = reader.Read( package, 8, cascade );
+    if ( !result.read )
+        return false;
+    CUnrealObjectPathResolver resolver;
+    result.report.SelectAsset( "PS_Mesh" );
+    result.converted = CUnrealCascadeConverter::AddToScene( package, cascade, resolver, result.scene, result.report, result.rootNode );
+    return true;
+}
+
 static Int32
 ChildNamed( const CAssetScene& scene, UInt32 parent, const char* name )
 {
@@ -566,6 +657,56 @@ PerformUnrealCascadeConverterTests( void )
         ASSERT_TRUE( !result.converted );
         ASSERT_TRUE( 0 == result.scene.particleSystems.size() );
         ASSERT_TRUE( CountItems( result.report, REPORTITEM_SKIPPED, "no emitter of the particle system can be drawn" ) > 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CascadeConverter: a mesh emitter becomes mesh particles: the mesh with its pre-rotation, the camera facing with the axis lock, the rotation in turns; a mesh that cannot be made is reported and the emitter falls back to billboards" )
+    try
+    {
+        for ( UInt32 f=0; f<FormCount; ++f )
+        {
+            SResult result;
+            ASSERT_TRUE( ConvertMesh( Forms[ f ], "/Engine/BasicShapes/Cube", false, result ) );
+            ASSERT_TRUE( result.converted && 1 == result.scene.particleSystems.size() );
+            if ( 1 != result.scene.particleSystems.size() )
+                continue;
+            const CAssetParticleSystem& system = result.scene.particleSystems[ 0 ];
+            ASSERT_TRUE( PARTICLERENDER_MESH == system.renderer.mode );
+            ASSERT_TRUE( 1 == system.meshParticles.meshes.size() && 1 == result.scene.meshes.size() );
+            if ( 1 == system.meshParticles.meshes.size() )
+            {
+                // the mesh is not placed in the scene: it is the mesh of the particles
+                ASSERT_TRUE( system.meshParticles.meshes[ 0 ].mesh >= 0 && system.meshParticles.meshes[ 0 ].mesh == system.renderer.mesh );
+                // the pre-rotation Yaw of 90 degrees is a quarter turn about Z
+                ASSERT_TRUE( Near( 0.70710678f, system.meshParticles.meshes[ 0 ].rotation[ 2 ], 1e-4 ) && Near( 0.70710678f, system.meshParticles.meshes[ 0 ].rotation[ 3 ], 1e-4 ) );
+            }
+            ASSERT_TRUE( PARTICLEMESHFACING_CAMERAPOSITION == system.meshParticles.facing );
+            ASSERT_TRUE( system.meshParticles.lockedAxisEnabled && Near( 1.0f, system.meshParticles.lockedAxis[ 2 ], 1e-4 ) );
+            // the mesh rotation module: turns about the mesh axes, in degrees
+            ASSERT_TRUE( system.startRotation3D && Near( 180.0f, system.startRotationX.GetAverage(), 1e-4 ) && Near( 90.0f, system.startRotationY.GetAverage(), 1e-4 ) && Near( 0.0f, system.startRotation.GetAverage(), 1e-4 ) );
+            // the size of a mesh particle is its scale: 1 is the own size of the mesh, 100 centimetres per unit
+            ASSERT_TRUE( system.startSize.GetMaximum() > 0.0f && Near( 1.0f, system.meshParticles.scaleMin[ 0 ], 1e-4 ) );
+            ASSERT_TRUE( 0 == CountItems( result.report, REPORTITEM_APPROXIMATION, "drawn as billboards" ) );
+            ASSERT_TRUE( CountItems( result.report, REPORTITEM_APPROXIMATION, "/Engine/BasicShapes/Cube" ) > 0 );
+        }
+
+        // the same emitter with the alignment that locks an axis
+        SResult locked;
+        ASSERT_TRUE( ConvertMesh( Forms[ 1 ], "/Engine/BasicShapes/Cube", true, locked ) );
+        ASSERT_TRUE( 1 == locked.scene.particleSystems.size() && locked.scene.particleSystems[ 0 ].meshParticles.lockedAxisEnabled );
+
+        // an editor mesh with no documented size is refused by name and the emitter is drawn as billboards
+        SResult refused;
+        ASSERT_TRUE( ConvertMesh( Forms[ 1 ], "/Engine/EditorMeshes/EditorSphere", false, refused ) );
+        ASSERT_TRUE( 1 == refused.scene.particleSystems.size() );
+        if ( 1 == refused.scene.particleSystems.size() )
+            ASSERT_TRUE( PARTICLERENDER_MESH != refused.scene.particleSystems[ 0 ].renderer.mode );
+        ASSERT_TRUE( CountItems( refused.report, REPORTITEM_SKIPPED, "EditorSphere" ) > 0 );
+        ASSERT_TRUE( 0 == refused.scene.meshes.size() );
     }
     catch ( ... )
     {

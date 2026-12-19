@@ -84,6 +84,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMeshConverter
      */
     static bool TurnsTriangles( void );
 
+    /**
+     *  Makes the mesh of a level of detail: a sub mesh per section with the material of its slot, the triangle order turned as
+     *  TurnsTriangles() says, in the source system of the scene. 'numberedName' adds the level to the name of the mesh. False
+     *  when the level does not exist. Puts nothing in a scene.
+     */
+    static bool MakeMesh( const CUnrealStaticMesh& mesh, UInt32 lodIndex, bool numberedName, const GUCEF::vector< Int32 >& slotMaterials, ASSETCONVERTER::CAssetMesh& assetMesh );
+
     static bool AddToScene( const CUnrealStaticMesh& mesh                  ,
                             const GUCEF::vector< Int32 >& slotMaterials    ,
                             ASSETCONVERTER::CAssetScene& scene             ,

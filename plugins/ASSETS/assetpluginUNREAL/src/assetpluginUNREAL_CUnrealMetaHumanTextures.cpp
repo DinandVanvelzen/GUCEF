@@ -39,6 +39,11 @@
 
 #include <math.h>
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
+#include "assetpluginUNREAL_CUnrealTextureConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANTEXTURES_H
 #include "assetpluginUNREAL_CUnrealMetaHumanTextures.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANTEXTURES_H
@@ -203,11 +208,99 @@ UvTileOf( const ASSETCONVERTER::CAssetSubMesh& subMesh, size_t triangle )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CUnrealMetaHumanTextures::OpenTexturePackage( const CORE::CString& objectPath, const CUnrealObjectPathResolver& resolver, CUnrealPackage& package, Int32& textureExport, CORE::CString& error )
+{GUCEF_TRACE;
+
+    CORE::CString vfsPath;
+    if ( !resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindUsesTexture, vfsPath ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
+    {
+        error = "the texture is not in the pack";
+        return false;
+    }
+    if ( !package.Open( vfsPath ) )
+    {
+        error = "the texture package cannot be read: " + package.GetError();
+        return false;
+    }
+    textureExport = -1;
+    for ( size_t e=0; e<package.GetExports().size() && textureExport < 0; ++e )
+        if ( package.GetExports()[ e ].outerIndex.IsNull() && "Texture2D" == package.GetClassName( package.GetExports()[ e ] ) )
+            textureExport = (Int32) e;
+    if ( textureExport < 0 )
+    {
+        error = "the package holds no Texture2D";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUnrealMetaHumanTextures::ApplyOverrides( const CUnrealMetaHumanCharacter& character      ,
+                                          const CORE::CString& characterName              ,
+                                          const CUnrealObjectPathResolver& resolver       ,
+                                          CIUnrealOodleProvider* provider                 ,
+                                          const CORE::CString& textureFolder              ,
+                                          ASSETCONVERTER::CAssetScene& scene              ,
+                                          ASSETCONVERTER::CConversionReport& report       ,
+                                          GUCEF::vector< Int32 >& textureIndices          )
+{GUCEF_TRACE;
+
+    if ( character.textureOverrides.empty() )
+        return 0;
+    if ( !character.textureOverridesEnabled )
+    {
+        report.AddInfo( SourceName, characterName, CORE::UInt64ToString( character.textureOverrides.size() ) + " texture overrides are stored in the skin settings, and the character does not enable them: the textures of the character stay" );
+        return 0;
+    }
+    if ( textureIndices.size() != character.textures.size() )
+        textureIndices.resize( character.textures.size(), -1 );
+    UInt32 applied = 0;
+    for ( size_t o=0; o<character.textureOverrides.size(); ++o )
+    {
+        const CUnrealMetaHumanCharacter::STextureOverride& item = character.textureOverrides[ o ];
+        const CORE::CString subject = characterName + " " + item.group + " " + item.type;
+        Int32 target = -1;
+        for ( size_t t=0; t<character.textures.size() && target < 0; ++t )
+            if ( character.textures[ t ].group == item.group && character.textures[ t ].type == item.type )
+                target = (Int32) t;
+        if ( target < 0 )
+        {
+            report.AddSkipped( SourceName, subject, "The skin settings override a texture of a type that the character does not have: " + item.objectPath );
+            continue;
+        }
+        CUnrealPackage package;
+        Int32 textureExport = -1;
+        CORE::CString error;
+        if ( !OpenTexturePackage( item.objectPath, resolver, package, textureExport, error ) )
+        {
+            report.AddSkipped( SourceName, subject, "The texture override " + item.objectPath + " is not converted: " + error );
+            continue;
+        }
+        Int32 textureIndex = -1;
+        if ( !CUnrealTextureConverter::AddToScene( package, textureExport, provider, textureFolder, scene, report, textureIndex, true ) || textureIndex < 0 )
+        {
+            report.AddSkipped( SourceName, subject, "The texture override " + item.objectPath + " cannot be converted" );
+            continue;
+        }
+        textureIndices[ (size_t) target ] = textureIndex;
+        ++applied;
+        report.AddInfo( SourceName, subject, "The texture is the override " + CUnrealObjectPathResolver::ObjectNameOf( item.objectPath ) + " of the skin settings" );
+    }
+    if ( applied > 0 )
+        report.AddInfo( SourceName, characterName, CORE::UInt32ToString( applied ) + " textures of the character are the overrides of its skin settings" );
+    return applied;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CUnrealMetaHumanTextures::SplitHeadTile( UInt32 bodyMaterial, Int32 faceBaseColour, Int32 faceNormal, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( bodyMaterial >= scene.materials.size() || ( faceBaseColour < 0 && faceNormal < 0 ) )
+    if ( bodyMaterial >= scene.materials.size() )
         return 0;
 
     // only a body whose submeshes use both tiles is laid out this way
@@ -234,10 +327,8 @@ CUnrealMetaHumanTextures::SplitHeadTile( UInt32 bodyMaterial, Int32 faceBaseColo
     // the material of the head: the body material with the face textures
     ASSETCONVERTER::CAssetMaterial head( scene.materials[ bodyMaterial ] );
     head.name = scene.materials[ bodyMaterial ].name + "_UDIM1001";
-    if ( faceBaseColour >= 0 )
-        head.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( faceBaseColour );
-    if ( faceNormal >= 0 )
-        head.normalTexture = ASSETCONVERTER::CAssetTextureReference( faceNormal );
+    head.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( faceBaseColour );
+    head.normalTexture = ASSETCONVERTER::CAssetTextureReference( faceNormal );
     scene.materials.push_back( head );
     const Int32 headMaterial = (Int32) scene.materials.size() - 1;
 
@@ -307,7 +398,7 @@ CUnrealMetaHumanTextures::SplitHeadTile( UInt32 bodyMaterial, Int32 faceBaseColo
             }
         }
     }
-    report.AddInfo( SourceName, scene.materials[ bodyMaterial ].name, "the material takes its textures by UV tile: tile 1001 (u 0 to 1) is the head with the face textures, tile 1002 (u 1 to 2) the body with the body textures; " +
+    report.AddInfo( SourceName, scene.materials[ bodyMaterial ].name, "the material takes its textures by UV tile: tile 1001 (u 0 to 1) is the head " + CORE::CString( faceBaseColour >= 0 || faceNormal >= 0 ? "with the face textures" : "without face textures: the character has none" ) + ", tile 1002 (u 1 to 2) the body with the body textures; " +
         CORE::UInt32ToString( moved ) + " triangles of tile 1001 use the material " + head.name + ", the UVs of " + CORE::UInt32ToString( shifted ) + " vertices of tile 1002 are those of its texture (u - 1)" +
         ( spanning > 0 ? ", " + CORE::UInt32ToString( spanning ) + " triangles that cross tiles stay with the body" : CORE::CString() ) );
     if ( spanning > 0 )

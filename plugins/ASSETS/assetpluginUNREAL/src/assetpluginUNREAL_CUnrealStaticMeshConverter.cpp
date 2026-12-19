@@ -69,6 +69,38 @@ CUnrealStaticMeshConverter::TurnsTriangles( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealStaticMeshConverter::MakeMesh( const CUnrealStaticMesh& mesh, UInt32 lodIndex, bool numberedName, const GUCEF::vector< Int32 >& slotMaterials, ASSETCONVERTER::CAssetMesh& assetMesh )
+{GUCEF_TRACE;
+
+    if ( lodIndex >= mesh.lods.size() )
+        return false;
+    const CUnrealStaticMesh::SLod& lod = mesh.lods[ lodIndex ];
+    assetMesh = ASSETCONVERTER::CAssetMesh();
+    assetMesh.name = numberedName ? mesh.name + "_LOD" + CORE::UInt32ToString( lodIndex ) : mesh.name;
+    for ( size_t s=0; s<lod.sections.size(); ++s )
+    {
+        const CUnrealStaticMesh::SSection& section = lod.sections[ s ];
+        if ( section.indices.empty() )
+            continue;
+        ASSETCONVERTER::CAssetSubMesh subMesh;
+        subMesh.materialIndex = section.slot >= 0 && (size_t) section.slot < slotMaterials.size() ? slotMaterials[ (size_t) section.slot ] : -1;
+        subMesh.positions = section.positions;
+        subMesh.normals = section.normals;
+        subMesh.tangents = section.tangents;
+        subMesh.colours = section.colours;
+        for ( UInt32 u=0; u<lod.uvSetCount && u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
+            subMesh.uvSets[ u ] = section.uvSets[ u ];
+        subMesh.indices = section.indices;
+        if ( TurnsTriangles() )
+            subMesh.ReverseWinding();
+        assetMesh.subMeshes.push_back( subMesh );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealStaticMeshConverter::AddToScene( const CUnrealStaticMesh& mesh                  ,
                                         const GUCEF::vector< Int32 >& slotMaterials    ,
                                         ASSETCONVERTER::CAssetScene& scene             ,
@@ -96,25 +128,7 @@ CUnrealStaticMeshConverter::AddToScene( const CUnrealStaticMesh& mesh           
         if ( lod.generated )
             continue;
         ASSETCONVERTER::CAssetMesh assetMesh;
-        assetMesh.name = authored > 1 ? mesh.name + "_LOD" + CORE::UInt32ToString( (UInt32) l ) : mesh.name;
-        for ( size_t s=0; s<lod.sections.size(); ++s )
-        {
-            const CUnrealStaticMesh::SSection& section = lod.sections[ s ];
-            if ( section.indices.empty() )
-                continue;
-            ASSETCONVERTER::CAssetSubMesh subMesh;
-            subMesh.materialIndex = section.slot >= 0 && (size_t) section.slot < slotMaterials.size() ? slotMaterials[ (size_t) section.slot ] : -1;
-            subMesh.positions = section.positions;
-            subMesh.normals = section.normals;
-            subMesh.tangents = section.tangents;
-            subMesh.colours = section.colours;
-            for ( UInt32 u=0; u<lod.uvSetCount && u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-                subMesh.uvSets[ u ] = section.uvSets[ u ];
-            subMesh.indices = section.indices;
-            if ( TurnsTriangles() )
-                subMesh.ReverseWinding();
-            assetMesh.subMeshes.push_back( subMesh );
-        }
+        MakeMesh( mesh, (UInt32) l, authored > 1, slotMaterials, assetMesh );
         scene.meshes.push_back( assetMesh );
         const UInt32 meshNode = scene.AddNode( assetMesh.name, (Int32) holder );
         scene.nodes[ meshNode ].mesh = (Int32) scene.meshes.size() - 1;

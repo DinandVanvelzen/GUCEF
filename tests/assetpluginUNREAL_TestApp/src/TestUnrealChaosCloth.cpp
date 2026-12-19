@@ -805,6 +805,41 @@ PerformUnrealChaosClothTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Chaos cloth asset on a skin that writes its joint names in another case: the bones of the simulation vertices are joints by name without regard to case" )
+        try
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildClothAssetPackage( COLLECTION_SIMULATED, false, 0.0f, bytes );
+            CAssetScene scene;
+            CConversionReport report;
+            ASSERT_TRUE( ImportPackage( "chaos/CA_Case.uasset", bytes, scene, report ) );
+            ASSERT_TRUE( 1 == scene.cloths.size() );
+            const CAssetCloth first = scene.cloths[ 0 ];
+            ASSERT_TRUE( first.skin >= 0 && !first.simJoints.empty() );
+
+            // the joints of the skin are named in capitals, the skeleton of the asset keeps its own case
+            const CAssetSkin& skin = scene.skins[ (size_t) first.skin ];
+            for ( size_t j=0; j<skin.joints.size(); ++j )
+                scene.nodes[ skin.joints[ j ] ].name = scene.nodes[ skin.joints[ j ] ].name.Uppercase();
+
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "CA_Case.uasset" ) );
+            CUnrealChaosClothReader reader;
+            CORE::CString error;
+            ASSERT_TRUE( reader.ReadClothAsset( package, 0, error ) );
+            Int32 clothIndex = -1;
+            CConversionReport second;
+            ASSERT_TRUE( CUnrealOutfitConverter::AddCloth( reader, 0, 0, (UInt32) first.mesh, (UInt32) first.skin, CUnrealOutfitConverter::TUInt32Vector(), GUCEF_NULL, scene, second, clothIndex ) );
+            ASSERT_TRUE( clothIndex >= 0 && 0 == CountReportItems( second, REPORTITEM_ERROR, "" ) );
+            const CAssetCloth& again = scene.cloths[ (size_t) clothIndex ];
+            ASSERT_TRUE( again.simJoints == first.simJoints && again.simWeights == first.simWeights );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Chaos cloth asset with render vertices off the simulation mesh: each on its nearest simulation triangle, given back in the reference pose" )
         try
         {

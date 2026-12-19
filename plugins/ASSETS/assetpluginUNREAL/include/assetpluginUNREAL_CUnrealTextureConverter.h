@@ -73,8 +73,9 @@ namespace UNREAL {
  *   - TSCF_PNG and TSCF_JPEG: the file as it is stored (its sizes and channels are read from its header; the texture baker decodes it
  *     with the image codecs of gucefIMAGE).
  *   - TSCF_None with the formats TSF_G8, TSF_BGRA8, TSF_RGBA8, TSF_RGBA16, TSF_G16, TSF_RGBA16F, TSF_BGRE8 and TSF_RGBE8: raw pixels,
- *     written as a PNG file; 16 bit, floating point and shared exponent channels are reduced to 8 bits (values above 1 are clipped)
- *     and the report says so.
+ *     written as a PNG file; 16 bit and shared exponent channels are reduced to 8 bits (values above 1 are clipped) and the
+ *     report says so. TSF_RGBA16F (curve atlases) is written as a half float DDS file that holds every value (SResult::halfFloat);
+ *     the pixels of ConvertWithPixels() are its 8 bit reduction.
  *   - TSCF_UEDELTA, the form of the MetaHuman textures of UE 5.6 and later: raw pixels behind a row prediction, reversed by
  *     CUnrealDeltaTextureDecoder and then written as the raw formats are. Formats and sizes whose layout is not established are
  *     reported as unsupported with the reason, before the payload is read.
@@ -106,6 +107,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureConverter
         UInt64 fileSize;
         bool reducedTo8Bit;
         bool greyAsOneChannel;          /**< four equal 8 bit channels with opaque alpha were written as one grey channel */
+        bool halfFloat;                 /**< the image file is a DDS file of half floats (R16G16B16A16_FLOAT) that holds every value of a TSF_RGBA16F source */
         bool unsupported;               /**< the source is a form this reader does not decode (see error) */
         bool providerMissing;           /**< the oodle tool or the zlib codec is not there (see error) */
         bool cancelled;

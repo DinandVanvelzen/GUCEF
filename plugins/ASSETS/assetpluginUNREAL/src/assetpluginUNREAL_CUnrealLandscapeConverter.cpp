@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <algorithm>
+#include <math.h>
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPECONVERTER_H
 #include "assetpluginUNREAL_CUnrealLandscapeConverter.h"
@@ -423,11 +424,22 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
             if ( occlusion >= 0 && 0 == surface.occlusionChannel )
                 material.occlusionTexture = ASSETCONVERTER::CAssetTextureReference( occlusion );
         }
+        // the pan the layer offset holds: the MappingPan of the coordinates always (the bake does not apply it); the constants added to the coordinates when the
+        // pictures are the textures as they are (a bake has them in its picture)
+        CUnrealLandscapeMaterialReader::SLayerSurface placed = surface;
+        const bool hasAddedPan = 0.0f != surface.addPan[ 0 ] || 0.0f != surface.addPan[ 1 ];
+        if ( !baked )
+        {
+            placed.pan[ 0 ] += surface.addPan[ 0 ];
+            placed.pan[ 1 ] += surface.addPan[ 1 ];
+            if ( hasAddedPan && "HeightBlend" == surface.blendType && surface.heightConnected )
+                report.AddApproximation( SourceName, material.name, "the height of the layer " + layer.name + " is evaluated with the constant that the material adds to its coordinates, the pictures of the layer are offset by it: the height is shifted against them" );
+        }
         if ( "HeightBlend" == surface.blendType )
             AddLayerHeight( resolved, surface, layer.name, bakeSize, sampler, folder, terrain.name, material, scene, report );
         layer.material = (Int32) scene.materials.size();
         scene.materials.push_back( material );
-        AddLayerGraph( resolved, surface, terrain, (UInt32) layer.material, resolver, scene, report );
+        AddLayerGraph( resolved, placed, terrain, (UInt32) layer.material, resolver, scene, report );
         layer.blendMode = BlendModeOf( surface.blendType );
         UInt32 grassCount = 0;
         for ( size_t g=0; g<grassOutputs.size(); ++g )
@@ -447,6 +459,7 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
         layer.repeatLength[ 0 ] = terrain.spacing[ 0 ] / repeatU;
         layer.repeatLength[ 1 ] = terrain.spacing[ 1 ] / repeatV;
         layer.rotation = surface.rotation * 3.14159265f / 180.0f;
+        CUnrealLandscapeConverter::GetLayerOffset( placed.pan, layer.repeatLength, layer.rotation, layer.offset );
     }
     CUnrealLandscapeConverter::AddGrassMaps( resolved, grassOutputs, layerWeights, sampler, resolver, folder, terrain, report );
 }
@@ -475,6 +488,19 @@ SafeFileName( const CORE::CString& text )
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+void
+CUnrealLandscapeConverter::GetLayerOffset( const Float32 pan[ 2 ], const Float32 repeatLength[ 2 ], Float32 rotation, Float32 offset[ 2 ] )
+{GUCEF_TRACE;
+
+    const Float32 panMetres[ 2 ] = { pan[ 0 ] * repeatLength[ 0 ], pan[ 1 ] * repeatLength[ 1 ] };
+    const Float32 cosine = cosf( rotation );
+    const Float32 sine = sinf( rotation );
+    offset[ 0 ] = cosine * panMetres[ 0 ] + sine * panMetres[ 1 ];
+    offset[ 1 ] = -sine * panMetres[ 0 ] + cosine * panMetres[ 1 ];
+}
+
+/*-------------------------------------------------------------------------*/
 
 bool
 CUnrealLandscapeConverter::HoldsLandscapeActor( const CUnrealPackage& package )
@@ -667,6 +693,10 @@ CUnrealLandscapeConverter::AddToScene( const GUCEF::vector< CUnrealPackage* >& p
         for ( size_t s=0; s<groups[ g ].size(); ++s )
             if ( !groups[ g ][ s ].isProxy )
                 root = &groups[ g ][ s ];
+        terrain.castShadows = root->castShadows;
+        terrain.lod0ScreenSize = root->lod0ScreenSize;
+        terrain.lod0Distribution = root->lod0Distribution;
+        terrain.lodDistribution = root->lodDistribution;
         AddLayerPhysicalMaterials( terrain, resolver, scene, report );
         AddLayerMaterials( terrain, layerWeights, root->materialPath, resolver, provider, folder, scene, report );
 

@@ -219,7 +219,8 @@ WriteSource( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter
 /**
  *  A GroomAsset of 2 hair groups (the strands of WriteHairDescription). Level table: group 0 has cards at level 0 and helmet meshes at
  *  level 1; group 1 has cards at both. Sources: cards for (0, 0) and (1, 0); helmet meshes for (0, 1) and (1, 1); a card for level 5
- *  and one for group 4, that the groom cannot carry. Group 0 uses the material slot HairSlot.
+ *  and one for group 4, that the groom cannot carry; a helmet mesh for (0, 0), a level that is cards in the group and in the table, which
+ *  the engine does not draw. Group 0 uses the material slot HairSlot.
  */
 static void
 BuildGroomPackage( GUCEF::vector< UInt8 >& bytes )
@@ -273,7 +274,8 @@ BuildGroomPackage( GUCEF::vector< UInt8 >& bytes )
     WriteSource( writer, p, body, 4, 0, meshImport );
     EndStructArray( p, o, inner );
 
-    o = BeginStructArray( p, body, "HairGroupsMeshes", "HairGroupsMeshesSourceDescription", 2, inner );
+    o = BeginStructArray( p, body, "HairGroupsMeshes", "HairGroupsMeshesSourceDescription", 3, inner );
+    WriteSource( writer, p, body, 0, 0, meshImport );
     WriteSource( writer, p, body, 0, 1, meshImport );
     WriteSource( writer, p, body, 1, 1, meshImport );
     EndStructArray( p, o, inner );
@@ -563,6 +565,10 @@ PerformUnrealGroomTests( void )
             ASSERT_TRUE( 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_SKIPPED, "names group 4" ) );
             ASSERT_TRUE( 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_SKIPPED, "gives meshes for level 1 of group 1" ) );
             ASSERT_TRUE( 0 == CountItems( report, ASSETCONVERTER::REPORTITEM_ERROR, "" ) );
+
+            // a source for a level that draws another geometry in the asset is not drawn by the engine: information, not a refusal
+            ASSERT_TRUE( 1 == CountItems( report, ASSETCONVERTER::REPORTITEM_INFO, "the engine does not draw the source at that level" ) );
+            ASSERT_TRUE( 0 == CountItems( report, ASSETCONVERTER::REPORTITEM_SKIPPED, "gives meshes for level 0 of group 0" ) );
 
             // the same groom without a binding: the mesh is imported and not skinned
             ASSETCONVERTER::CAssetScene freeScene;

@@ -188,8 +188,7 @@ CUnrealMaterialLowering::LandscapeExpression( Int32 frame, const CUnrealMaterial
         bool ok = true;
         if ( !( scale > 0.0f ) )
             ok = Unsupported( "LandscapeLayerCoords with a mapping scale that is not positive" );
-        if ( 0.0f != FloatProperty( node, "MappingPanU", 0.0f ) || 0.0f != FloatProperty( node, "MappingPanV", 0.0f ) )
-            ok = Unsupported( "LandscapeLayerCoords with MappingPanU or MappingPanV (the terrain layer has no pan of its coordinates)" );
+        const Float32 pan[ 2 ] = { FloatProperty( node, "MappingPanU", 0.0f ), FloatProperty( node, "MappingPanV", 0.0f ) };
         if ( "TCMT_Auto" != mapping && "TCMT_XY" != mapping )
             ok = Unsupported( "LandscapeLayerCoords with the mapping " + mapping + " (the layer coordinates of the terrain lie in the plane of the landscape)" );
         if ( "LCCT_None" != custom )
@@ -202,8 +201,13 @@ CUnrealMaterialLowering::LandscapeExpression( Int32 frame, const CUnrealMaterial
         if ( NearlyEqual( repeats, layer.uvPerQuad[ 0 ] ) && NearlyEqual( repeats, layer.uvPerQuad[ 1 ] ) && NearlyEqual( rotation, layer.rotation ) )
         {
             // the coordinates the layer has: the repeats per quad and the rotation of the layer
+            // (the offset of the layer holds the pan of the coordinates of the layer: only a difference is added)
             attributes.SetAttribute( "set", 0 );
-            return m_graph->AddNode( "texCoord", GUCEF::vector< Int32 >(), 2, &attributes );
+            const Int32 coordinates = m_graph->AddNode( "texCoord", GUCEF::vector< Int32 >(), 2, &attributes );
+            if ( NearlyEqual( pan[ 0 ], layer.pan[ 0 ] ) && NearlyEqual( pan[ 1 ], layer.pan[ 1 ] ) )
+                return coordinates;
+            const Float32 difference[ 2 ] = { pan[ 0 ] - layer.pan[ 0 ], pan[ 1 ] - layer.pan[ 1 ] };
+            return Op( "add", coordinates, Constant( difference, 2 ) );
         }
         if ( 0.0f != rotation )
         {
@@ -214,7 +218,10 @@ CUnrealMaterialLowering::LandscapeExpression( Int32 frame, const CUnrealMaterial
         attributes.SetAttribute( "set", 1 );
         const Int32 position = m_graph->AddNode( "texCoord", GUCEF::vector< Int32 >(), 2, &attributes );
         const Float32 factors[ 2 ] = { m_graph->unitsPerMetre / m_quadSize[ 0 ] * repeats, m_graph->unitsPerMetre / m_quadSize[ 1 ] * repeats };
-        return Op( "mul", position, Constant( factors, 2 ) );
+        const Int32 scaled = Op( "mul", position, Constant( factors, 2 ) );
+        if ( 0.0f == pan[ 0 ] && 0.0f == pan[ 1 ] )
+            return scaled;
+        return Op( "add", scaled, Constant( pan, 2 ) );
     }
 
     handled = false;

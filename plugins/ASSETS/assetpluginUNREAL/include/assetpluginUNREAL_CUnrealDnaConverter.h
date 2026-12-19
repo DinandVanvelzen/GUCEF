@@ -62,10 +62,10 @@ namespace UNREAL {
  *    of the area weighted normals of base plus delta and of the base;
  *  - the behaviour as a CAssetRigLogic on the skin: the controls, the joint matrix, the outputs, the neutral pose, in the
  *    axes of the engine, with the RBF solvers and their poses (the radius in radians), the machine learned control names
- *    and the pose control names (solverInputCount is their sum); the layers that are not evaluated (twist and swing,
- *    the neural networks of the machine learned behaviour, the extra layers of bodies, joints with a representation of the
- *    outputs other than the default of the layer jbmd) are named in the report; the first three are listed in the solvers of
- *    the rig, the last marks the rig so that it is not converted into a runtime definition.
+ *    and the pose control names (solverInputCount is their sum), the twists and swings, the joint representations (quaternion joints) and the machine learned behaviour (mlbh, mlbe; see
+ *    CAssetRigLogic::ml); the layers that have no evaluation (joints with a translation or scale representation other than a vector, a
+ *    rotation representation other than Euler angles or a quaternion) are named in the report and mark the rig so that it is not converted
+ *    into a runtime definition.
  *  The neutral translations of the joints are local to the parent or in world space: the joints the skin already has
  *  decide it (the reading under which their positions agree), a DNA that shares none is read as local.
  *  The joint frames of the skin can be those of the DNA turned by one rotation O (the frames of the body of a MetaHuman are those of
@@ -113,6 +113,20 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaConverter
                          SFaceResult& out                                     );
 
     /**
+     *  The rig of a body DNA (5.7 characters) on the skin of the assembled character: the joints merge into the skin by name, the
+     *  behaviour (raw controls, joint matrix, RBF solvers with their poses, twist and swing, quaternion joints, machine learned layers) becomes a
+     *  CAssetRigLogic named "<character>_body", in the axes and frames of the skin as the face is. No meshes are added: the body of the
+     *  character is its skeletal mesh. SFaceResult::skinJointOfDnaJoint and rigLogic are set, the mesh members are not.
+     *  @return false when the DNA has no definition or is refused by name; the reason is in the report
+     */
+    static bool AddBodyRig( const CUnrealDnaReader& dna                          ,
+                            const CORE::CString& characterName                   ,
+                            const CUnrealCharacterAssembler::SResult& assembly   ,
+                            ASSETCONVERTER::CAssetScene& scene                   ,
+                            ASSETCONVERTER::CConversionReport& report            ,
+                            SFaceResult& out                                     );
+
+    /**
      *  Hides the triangles of the body that the face replaces: the submeshes of the body whose material carries the head
      *  tile of the combined body (the name ends in _UDIM1001), in a hidden face set that is active.
      *  @return the number of triangles hidden
@@ -126,6 +140,15 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaConverter
     static CORE::CString GetMeshKind( const CORE::CString& meshName );
 
     private:
+
+    /** AddFace() and AddBodyRig(): 'rigOnly' leaves out the meshes, the levels and the morph targets */
+    static bool AddDna( const CUnrealDnaReader& dna                          ,
+                        const CORE::CString& characterName                   ,
+                        const CUnrealCharacterAssembler::SResult* assembly   ,
+                        bool rigOnly                                         ,
+                        ASSETCONVERTER::CAssetScene& scene                   ,
+                        ASSETCONVERTER::CConversionReport& report            ,
+                        SFaceResult& out                                     );
 
     CUnrealDnaConverter( void );     /**< only static members */
 };

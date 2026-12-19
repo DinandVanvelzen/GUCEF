@@ -1265,6 +1265,46 @@ PerformUnrealMeshTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Character: bone names are compared without regard to case, as the names of the engine are: a garment that writes Root for root fits the body and uses its joints" )
+    try
+    {
+        SLayout layout = { true, 7, true, true, true };
+        GUCEF::vector< UInt8 > bytes;
+        BuildMeshPackage( -9, 522, 1018, layout, bytes );
+        CUnrealSkeletalMesh body, garment;
+        CORE::CString problem;
+        ASSERT_TRUE( ReadMeshFromBytes( bytes, body, problem ) && ReadMeshFromBytes( bytes, garment, problem ) );
+        body.name = "SKM_Body";
+        garment.name = "SKM_Garment";
+
+        CUnrealReferenceSkeleton::TBoneVector bones = garment.skeleton.GetBones();
+        for ( size_t b=0; b<bones.size(); ++b )
+            bones[ b ].name = bones[ b ].name.Uppercase();
+        garment.skeleton.SetBones( bones );
+        ASSERT_TRUE( body.skeleton.GetBones()[ 0 ].name != garment.skeleton.GetBones()[ 0 ].name );
+        ASSERT_TRUE( 0 == body.skeleton.FindBone( garment.skeleton.GetBones()[ 0 ].name ) && body.skeleton.FindBone( garment.skeleton.GetBones()[ 1 ].name ) == 1 && body.skeleton.FindBone( "no_such_bone" ) < 0 );
+        ASSERT_TRUE( CUnrealCharacterAssembler::IsCompatible( body.skeleton, garment.skeleton ) );
+
+        UInt32 missing = 0;
+        CORE::CString::StringVector texts;
+        ASSERT_TRUE( 0 == CUnrealCharacterAssembler::CompareSkeletons( body.skeleton, garment.skeleton, missing, texts ) && 0 == missing && texts.empty() );
+
+        GUCEF::vector< Int32 > slots( 2, 0 );
+        CAssetScene scene;
+        CConversionReport report;
+        CUnrealCharacterAssembler::TPartVector garments;
+        garments.push_back( CUnrealCharacterAssembler::SPart( &garment, &slots ) );
+        CUnrealCharacterAssembler::SResult result;
+        ASSERT_TRUE( CUnrealCharacterAssembler::Assemble( "Testy", CUnrealCharacterAssembler::SPart( &body, &slots ), garments, scene, report, result ) );
+        ASSERT_TRUE( 0 == result.extraJoints && 0 == result.mismatches && body.skeleton.GetBones().size() == scene.skins[ 0 ].joints.size() );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_WARNING, "" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Character: garments whose skeleton differs are skinned by name, extra bones become extra joints and every mismatch is reported" )
     try
     {

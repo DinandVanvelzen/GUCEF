@@ -49,6 +49,7 @@
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPELAYERBAKER_H ? */
 
 #include <math.h>
+#include <exception>
 
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefVFS_CVFS.h"
@@ -593,14 +594,13 @@ PerformUnrealLandscapeMaterialTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Landscape layer lowering: pan, a rotation that is not the layer's and other mappings are named, the inputs without a terrain output are named" )
+    GUCEF_TESTFW_TESTCASE( "Landscape layer lowering: a rotation that is not the layer's and other mappings are named, the inputs without a terrain output are named" )
     try
     {
         const char* const names[] = { "Rock" };
         const char* const types[] = { "LB_HeightBlend" };
         const Float32 quadSize[ 2 ] = { 100.0f, 100.0f };
         const struct { const char* property; Float32 number; const char* text; const char* expected; } cases[] = {
-            { "MappingPanU", 0.5f, GUCEF_NULL, "MappingPanU" },
             { "MappingRotation", 20.0f, GUCEF_NULL, "rotation" },
             { "MappingType", 0.0f, "TCMT_XZ", "TCMT_XZ" },
             { "CustomUVType", 0.0f, "LCCT_CustomUV1", "LCCT_CustomUV1" } };
@@ -650,6 +650,110 @@ PerformUnrealLandscapeMaterialTests( void )
         MATERIAL::CMaterialGraph functionGraph;
         ASSERT_TRUE( inFunction.LowerLandscapeLayer( functionGraph, insideFunction, quadSize ) );
         ASSERT_TRUE( functionGraph.outputs.end() == functionGraph.outputs.find( "layerHeight" ) && 2 == inFunction.GetLandscapeDropped().size() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape layer lowering: the pan of the layer coordinates is added to the coordinates of the layer by the difference with the pan the layer already has" )
+    try
+    {
+        const char* const names[] = { "Rock" };
+        const char* const types[] = { "LB_HeightBlend" };
+        const Float32 quadSize[ 2 ] = { 200.0f, 200.0f };
+        const struct { Float32 nodePan[ 2 ]; Float32 layerPan[ 2 ]; Float32 layerRepeats; Float32 expected; } cases[] = {
+            { { 0.25f, 0.5f }, { 0.0f, 0.0f }, 0.125f, 0.3f + 0.25f },      // the layer has no pan: all of it is added to texCoord 0
+            { { 0.25f, 0.5f }, { 0.25f, 0.5f }, 0.125f, 0.3f },             // the layer has the pan in its offset: nothing is added
+            { { 0.75f, 0.0f }, { 0.25f, 0.0f }, 0.125f, 0.3f + 0.5f },      // the difference
+            { { 0.0f, 0.0f }, { 0.25f, 0.0f }, 0.125f, 0.3f - 0.25f },      // the layer has a pan the node does not: taken off
+            { { 0.5f, 0.0f }, { 0.0f, 0.0f }, 0.5f, 0.25f + 0.5f } };       // other repeats than the layer: the position of texCoord 1 scaled, plus the whole pan
+        for ( size_t c=0; c<sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
+        {
+            CUnrealResolvedMaterial material;
+            CUnrealMaterialGraph& g = material.graph;
+            SetOutput( g, "BaseColor", 20 );
+            TNode& blend = AddBlend( g, 20, names, types, 1 );
+            Connect( blend, "Layers[0].LayerInput", 2 );
+            SetConstant3( AddExpression( g, 2, "Constant3Vector" ), 0.5f, 0.5f, 0.5f );
+            TNode& coords = AddExpression( g, 12, "LandscapeLayerCoords" );
+            SetProperty( coords, "MappingScale", CORE::CVariant( 8.0f ) );
+            SetProperty( coords, "MappingPanU", CORE::CVariant( cases[ c ].nodePan[ 0 ] ) );
+            SetProperty( coords, "MappingPanV", CORE::CVariant( cases[ c ].nodePan[ 1 ] ) );
+            ConnectMasked( blend, "Layers[0].HeightInput", 12, 0 );
+            CUnrealMaterialLowering lowering( material );
+            MATERIAL::CMaterialGraph graph;
+            CUnrealLandscapeMaterialReader::SLayerSurface layer = MakeLayer( "Rock", "HeightBlend", 20, 0, cases[ c ].layerRepeats, 0.0f, true );
+            layer.pan[ 0 ] = cases[ c ].layerPan[ 0 ];
+            layer.pan[ 1 ] = cases[ c ].layerPan[ 1 ];
+            ASSERT_TRUE( lowering.LowerLandscapeLayer( graph, layer, quadSize ) );
+            ASSERT_TRUE( lowering.GetUnsupported().empty() );
+            MATERIAL::CMaterialGraphEvaluator::SContext context;
+            context.uv[ 0 ][ 0 ] = 0.3f; context.uv[ 0 ][ 1 ] = 0.9f;
+            context.uv[ 1 ][ 0 ] = 4.0f; context.uv[ 1 ][ 1 ] = 8.0f;
+            Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            UInt32 width = 0;
+            ASSERT_TRUE( Evaluate( graph, "layerHeight", context, out, width ) && 1 == width && NearTo( out[ 0 ], cases[ c ].expected ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Landscape material: MappingPanU and MappingPanV are the pan of the layer, scaled by a multiplication after them; a constant added to the coordinates is kept apart from it" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        SetOutput( g, "BaseColor", 20 );
+        const char* const names[] = { "Grass", "Rock", "Mud" };
+        const char* const types[] = { "LB_WeightBlend", "LB_WeightBlend", "LB_WeightBlend" };
+        TNode& blend = AddBlend( g, 20, names, types, 3 );
+        Connect( blend, "Layers[0].LayerInput", 2 );
+        Connect( blend, "Layers[1].LayerInput", 3 );
+        Connect( blend, "Layers[2].LayerInput", 4 );
+        // Grass: layer coordinates of scale 8 with a pan
+        TNode& grass = AddExpression( g, 2, "TextureSample" );
+        grass.properties.AddChild( "Texture" )->SetAttribute( "path", CORE::CString( "/Game/T_Grass_D" ) );
+        Connect( grass, "Coordinates", 5 );
+        TNode& grassCoords = AddExpression( g, 5, "LandscapeLayerCoords" );
+        SetProperty( grassCoords, "MappingScale", CORE::CVariant( 8.0f ) );
+        SetProperty( grassCoords, "MappingPanU", CORE::CVariant( 0.25f ) );
+        SetProperty( grassCoords, "MappingPanV", CORE::CVariant( -0.5f ) );
+        // Rock: the layer coordinates with a pan, plus a constant of 0.5, times 2
+        TNode& rock = AddExpression( g, 3, "TextureSample" );
+        rock.properties.AddChild( "Texture" )->SetAttribute( "path", CORE::CString( "/Game/T_Rock_D" ) );
+        Connect( rock, "Coordinates", 6 );
+        TNode& times = AddExpression( g, 6, "Multiply" );
+        Connect( times, "A", 7 );
+        SetProperty( times, "ConstB", CORE::CVariant( 2.0f ) );
+        TNode& plus = AddExpression( g, 7, "Add" );
+        Connect( plus, "A", 8 );
+        SetProperty( plus, "ConstB", CORE::CVariant( 0.5f ) );
+        TNode& rockCoords = AddExpression( g, 8, "LandscapeLayerCoords" );
+        SetProperty( rockCoords, "MappingScale", CORE::CVariant( 4.0f ) );
+        SetProperty( rockCoords, "MappingPanU", CORE::CVariant( 0.125f ) );
+        // Mud: without a pan
+        TNode& mud = AddExpression( g, 4, "TextureSample" );
+        mud.properties.AddChild( "Texture" )->SetAttribute( "path", CORE::CString( "/Game/T_Mud_D" ) );
+        Connect( mud, "Coordinates", 9 );
+        TNode& mudCoords = AddExpression( g, 9, "LandscapeLayerCoords" );
+        SetProperty( mudCoords, "MappingScale", CORE::CVariant( 8.0f ) );
+
+        CUnrealLandscapeMaterialReader::TLayerSurfaceVector layers;
+        CORE::CString::StringVector notes;
+        CORE::CString error;
+        ASSERT_TRUE( CUnrealLandscapeMaterialReader::ReadGraph( material, layers, notes, error ) );
+        ASSERT_TRUE( 3 == layers.size() );
+        if ( 3 != layers.size() )
+            throw std::exception();
+        ASSERT_TRUE( 0.125f == layers[ 0 ].uvPerQuad[ 0 ] && 0.25f == layers[ 0 ].pan[ 0 ] && -0.5f == layers[ 0 ].pan[ 1 ] && 0.0f == layers[ 0 ].addPan[ 0 ] && 0.0f == layers[ 0 ].addPan[ 1 ] );
+        // ( coordinates( scale 4, pan 0.125 ) + 0.5 ) * 2: the repeats 0.5, the pan 0.25 and the added constant 1.0 (the evaluator applies the constant, not the pan)
+        ASSERT_TRUE( 0.5f == layers[ 1 ].uvPerQuad[ 0 ] && 0.25f == layers[ 1 ].pan[ 0 ] && 0.0f == layers[ 1 ].pan[ 1 ] && 1.0f == layers[ 1 ].addPan[ 0 ] && 1.0f == layers[ 1 ].addPan[ 1 ] );
+        ASSERT_TRUE( 0.0f == layers[ 2 ].pan[ 0 ] && 0.0f == layers[ 2 ].pan[ 1 ] && 0.0f == layers[ 2 ].addPan[ 0 ] );
     }
     catch ( ... )
     {

@@ -216,7 +216,7 @@ UInt32 CUnrealDnaReader::SMesh::GetFaceCount( void ) const { return faceStarts.e
 /*-------------------------------------------------------------------------*/
 
 CUnrealDnaReader::CUnrealDnaReader( void )
-    : m_generation( 0 ), m_version( 0 ), m_sections(), m_hasDefinition( false ), m_hasBehavior( false ), m_hasGeometry( false ), m_descriptor(), m_definition(), m_behavior(), m_meshes(), m_rbf(), m_hasRbfSolvers( false ), m_hasRbfPoses( false ), m_mlControlNames(), m_hasMlNetworks( false ), m_jointRepresentations(), m_hasJointRepresentations( false ), m_twists(), m_swings(), m_hasTwistSwing( false ), m_hasDescriptorExt( false ), m_rotationSequence( 0 )
+    : m_generation( 0 ), m_version( 0 ), m_sections(), m_hasDefinition( false ), m_hasBehavior( false ), m_hasGeometry( false ), m_descriptor(), m_definition(), m_behavior(), m_meshes(), m_rbf(), m_hasRbfSolvers( false ), m_hasRbfPoses( false ), m_mlControlNames(), m_ml(), m_jointRepresentations(), m_hasJointRepresentations( false ), m_twists(), m_swings(), m_hasTwistSwing( false ), m_hasDescriptorExt( false ), m_rotationSequence( 0 ), m_faceWindingOrder( -1 )
 {GUCEF_TRACE;
     m_rotationSigns[ 0 ] = m_rotationSigns[ 1 ] = m_rotationSigns[ 2 ] = 1.0f;
 
@@ -238,13 +238,15 @@ CUnrealDnaReader::Clear( void )
     m_meshes.clear();
     m_rbf = SRbf();
     m_rbfPoseIo.clear();
-    m_hasRbfSolvers = m_hasRbfPoses = m_hasMlNetworks = m_hasJointRepresentations = false;
+    m_hasRbfSolvers = m_hasRbfPoses = m_hasJointRepresentations = false;
     m_mlControlNames.clear();
+    m_ml = SMachineLearning();
     m_jointRepresentations = SJointRepresentations();
     m_twists.clear();
     m_swings.clear();
     m_hasTwistSwing = m_hasDescriptorExt = false;
     m_rotationSequence = 0;
+    m_faceWindingOrder = -1;
     m_rotationSigns[ 0 ] = m_rotationSigns[ 1 ] = m_rotationSigns[ 2 ] = 1.0f;
 }
 
@@ -347,12 +349,9 @@ CUnrealDnaReader::Read( const void* bytes, UInt64 size, CORE::CString& error )
         else if ( "dsce" == section.id )
             ok = ReadDescriptorExt( at, section.size, error ), section.decoded = ok, m_hasDescriptorExt = ok;
         else if ( "mlbh" == section.id )
-        {
-            ok = ReadMachineLearning( at, section.size, m_hasMlNetworks );
-            if ( !ok )
-                error = "The DNA layer 'mlbh' is damaged: it does not start with the names of the machine learned controls";
-            section.decoded = ok && !m_hasMlNetworks;
-        }
+            ok = ReadMachineLearning( at, section.size, error ), section.decoded = ok;
+        else if ( "mlbe" == section.id )
+            ok = ReadMachineLearningExt( at, section.size, error ), section.decoded = ok;
         if ( !section.decoded )
         {
             section.bytes.assign( at, at + section.size );
@@ -611,17 +610,109 @@ CUnrealDnaReader::ReadRbfPoses( const UInt8* data, UInt32 size, CORE::CString& e
 /*-------------------------------------------------------------------------*/
 
 bool
-CUnrealDnaReader::ReadMachineLearning( const UInt8* data, UInt32 size, bool& hasNetworks )
+CUnrealDnaReader::ReadMachineLearning( const UInt8* data, UInt32 size, CORE::CString& error )
 {GUCEF_TRACE;
 
+    // RawMachineLearnedBehavior: the control names, the LOD mapping of the networks, the mesh regions (per mesh the region names,
+    // then per mesh per region the networks), then the networks (RawNeuralNetwork: a byte size of what follows, the output and the
+    // input indices, the layers: biases, weights, then the activation function id and its parameters)
     CCursor c( data, size );
+    SMachineLearning& ml = m_ml;
+    ml.networkLods = SLodMapping();
+    ml.regionNames.clear();
+    ml.regionNetworks.clear();
+    ml.networks.clear();
     c.Strings( m_mlControlNames );
-    hasNetworks = false;
-    if ( !c.IsOk() )
+    ReadLodMapping( c, ml.networkLods );
+    const UInt32 meshCount = c.Count( 4 );
+    ml.regionNames.assign( meshCount, CORE::CString::StringVector() );
+    for ( UInt32 m=0; m<meshCount && c.IsOk(); ++m )
+        c.Strings( ml.regionNames[ m ] );
+    const UInt32 indexMeshCount = c.Count( 4 );
+    ml.regionNetworks.assign( indexMeshCount, GUCEF::vector< TUInt16Vector >() );
+    for ( UInt32 m=0; m<indexMeshCount && c.IsOk(); ++m )
+    {
+        const UInt32 regionCount = c.Count( 4 );
+        ml.regionNetworks[ m ].assign( regionCount, TUInt16Vector() );
+        for ( UInt32 r=0; r<regionCount && c.IsOk(); ++r )
+            c.U16s( ml.regionNetworks[ m ][ r ] );
+    }
+    const UInt32 networkCount = c.Count( 4 );
+    ml.networks.assign( networkCount, SMlNetwork() );
+    for ( UInt32 n=0; n<networkCount && c.IsOk(); ++n )
+    {
+        SMlNetwork& network = ml.networks[ n ];
+        const UInt32 byteSize = c.U32();
+        const UInt32 start = c.GetPosition();
+        c.U16s( network.outputIndices );
+        c.U16s( network.inputIndices );
+        const UInt32 layerCount = c.Count( 4 );
+        network.layers.assign( layerCount, ANIMATION::CRigLogicDefinition::SMlLayer() );
+        for ( UInt32 l=0; l<layerCount && c.IsOk(); ++l )
+        {
+            ANIMATION::CRigLogicDefinition::SMlLayer& layer = network.layers[ l ];
+            c.F32s( layer.biases );
+            c.F32s( layer.weights );
+            layer.activation = c.U16();
+            c.F32s( layer.activationParameters );
+        }
+        if ( c.IsOk() && c.GetPosition() - start != byteSize )
+            c.Fail( "neural network " + CORE::UInt32ToString( n ) + " states " + CORE::UInt32ToString( byteSize ) + " bytes and spans " + CORE::UInt32ToString( c.GetPosition() - start ) );
+    }
+    if ( !c.IsAtEnd() )
+    {
+        error = SectionFailure( "mlbh", c );
         return false;
-    for ( UInt32 b=c.GetPosition(); b<size; ++b )
-        if ( 0 != data[ b ] )
-            hasNetworks = true;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealDnaReader::ReadMachineLearningExt( const UInt8* data, UInt32 size, CORE::CString& error )
+{GUCEF_TRACE;
+
+    // RawMachineLearnedBehaviorExt: per type the LOD mappings of its operation sets, then per set the operations (RawMLOperation: the
+    // parameters, the dependency set and operation indices, the operation type); then the joints (parameter keys and values, input
+    // and output indices)
+    CCursor c( data, size );
+    SMachineLearning& ml = m_ml;
+    ml.types.clear();
+    const UInt32 typeCount = c.Count( 4 );
+    ml.types.assign( typeCount, SMlType() );
+    for ( UInt32 t=0; t<typeCount && c.IsOk(); ++t )
+    {
+        SMlType& type = ml.types[ t ];
+        const UInt32 lodCount = c.Count( 4 );
+        type.setLods.assign( lodCount, SLodMapping() );
+        for ( UInt32 l=0; l<lodCount && c.IsOk(); ++l )
+            ReadLodMapping( c, type.setLods[ l ] );
+        const UInt32 setCount = c.Count( 4 );
+        type.sets.assign( setCount, ANIMATION::CRigLogicDefinition::SMlOperation::TVector() );
+        for ( UInt32 s=0; s<setCount && c.IsOk(); ++s )
+        {
+            const UInt32 operationCount = c.Count( 4 );
+            type.sets[ s ].assign( operationCount, ANIMATION::CRigLogicDefinition::SMlOperation() );
+            for ( UInt32 o=0; o<operationCount && c.IsOk(); ++o )
+            {
+                ANIMATION::CRigLogicDefinition::SMlOperation& operation = type.sets[ s ][ o ];
+                c.U32s( operation.parameters );
+                c.U16s( operation.dependencySets );
+                c.U16s( operation.dependencyOperations );
+                operation.type = c.U16();
+            }
+        }
+    }
+    c.U16s( ml.jointParameterKeys );
+    c.U16s( ml.jointParameterValues );
+    c.U16s( ml.jointInputs );
+    c.U16s( ml.jointOutputs );
+    if ( !c.IsAtEnd() )
+    {
+        error = SectionFailure( "mlbe", c );
+        return false;
+    }
     return true;
 }
 
@@ -698,8 +789,9 @@ CUnrealDnaReader::ReadDescriptorExt( const UInt8* data, UInt32 size, CORE::CStri
         if ( c.IsOk() && sign != 1 && sign != -1 )
             c.Fail( "a rotation sign of dsce is neither 1 nor -1" );
     }
+    m_faceWindingOrder = -1;
     if ( c.IsOk() && c.GetRemaining() == 1 )
-        c.U8();
+        m_faceWindingOrder = (Int32) c.U8();
     if ( !c.IsAtEnd() || m_rotationSequence > 5 )
     {
         error = SectionFailure( "dsce", c );
@@ -798,7 +890,7 @@ bool CUnrealDnaReader::HasRbf( void ) const { return m_hasRbfSolvers && m_hasRbf
 const CUnrealDnaReader::SRbf& CUnrealDnaReader::GetRbf( void ) const { return m_rbf; }
 const CORE::CString::StringVector& CUnrealDnaReader::GetSolverPoseNames( void ) const { return m_rbf.poseControlNames; }
 const CORE::CString::StringVector& CUnrealDnaReader::GetMlControlNames( void ) const { return m_mlControlNames; }
-bool CUnrealDnaReader::HasMlNetworks( void ) const { return m_hasMlNetworks; }
+const CUnrealDnaReader::SMachineLearning& CUnrealDnaReader::GetMachineLearning( void ) const { return m_ml; }
 bool CUnrealDnaReader::HasJointRepresentations( void ) const { return m_hasJointRepresentations; }
 bool CUnrealDnaReader::HasTwistSwing( void ) const { return m_hasTwistSwing; }
 const CUnrealDnaReader::TTwistSwingVector& CUnrealDnaReader::GetTwists( void ) const { return m_twists; }
@@ -806,6 +898,7 @@ const CUnrealDnaReader::TTwistSwingVector& CUnrealDnaReader::GetSwings( void ) c
 bool CUnrealDnaReader::HasDescriptorExt( void ) const { return m_hasDescriptorExt; }
 UInt32 CUnrealDnaReader::GetRotationSequence( void ) const { return m_rotationSequence; }
 const Float32* CUnrealDnaReader::GetRotationSigns( void ) const { return m_rotationSigns; }
+Int32 CUnrealDnaReader::GetFaceWindingOrder( void ) const { return m_faceWindingOrder; }
 const CUnrealDnaReader::SJointRepresentations& CUnrealDnaReader::GetJointRepresentations( void ) const { return m_jointRepresentations; }
 
 /*-------------------------------------------------------------------------*/

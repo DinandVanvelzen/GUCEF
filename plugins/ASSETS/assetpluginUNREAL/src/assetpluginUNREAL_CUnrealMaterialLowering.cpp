@@ -146,6 +146,24 @@ ObjectName( const CORE::CString& path )
     return dot >= 0 ? path.SubstrFromRange( (UInt32) dot + 1, path.Length() ) : path;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The link a FeatureLevelSwitch gives for the feature level SM5 of the desktop runtime: its override input of that level when it
+ *  is connected, else the Default input (the Epic API page: "Default connection, used when a certain feature level doesn't have an
+ *  override"). The override inputs are indexed by ERHIFeatureLevel, SM5 is 3. Null when the input that applies is not connected.
+ */
+static const CUnrealMaterialGraph::SLink*
+FeatureLevelLink( const N& node )
+{GUCEF_TRACE;
+
+    CUnrealMaterialGraph::TLinkMap::const_iterator i = node.inputs.find( "Inputs[3]" );
+    if ( i != node.inputs.end() && (*i).second.IsConnected() )
+        return &(*i).second;
+    i = node.inputs.find( "Default" );
+    return i != node.inputs.end() && (*i).second.IsConnected() ? &(*i).second : GUCEF_NULL;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -165,9 +183,9 @@ CUnrealMaterialLowering::CUnrealMaterialLowering( const CUnrealResolvedMaterial&
     , m_unsupported()
     , m_stacks()
     , m_stackCache()
-    , m_layerInputRead()
     , m_landscapeLayer( GUCEF_NULL )
     , m_landscapeDropped()
+    , m_customizedUVs()
 {GUCEF_TRACE;
 
     m_quadSize[ 0 ] = m_quadSize[ 1 ] = 1.0f;
@@ -287,7 +305,10 @@ CUnrealMaterialLowering::Op( const char* op, Int32 a, Int32 b, Int32 c, Int32 d,
     const UInt32 width = MATERIAL::CMaterialGraph::WidthOf( op, widths, GUCEF_NULL != attributes ? *attributes : empty );
     if ( 0 == width )
     {
-        Unsupported( CORE::CString( "operands with component counts that do not match (" ) + op + ")" );
+        CORE::CString counts;
+        for ( size_t w=0; w<widths.size(); ++w )
+            counts += ( w > 0 ? ", " : "" ) + CORE::UInt32ToString( widths[ w ] );
+        Unsupported( CORE::CString( "operands with component counts that do not match (" ) + op + ": " + counts + ")" );
         return -1;
     }
     return m_graph->AddNode( op, operands, width, attributes );
@@ -641,18 +662,18 @@ CUnrealMaterialLowering::TextureObject( Int32 frame, const N& node, const char* 
         path = PathProperty( node, "Texture" );
     if ( path.IsNULLOrEmpty() )
     {
-        Unsupported( "a texture sample without a texture" );
+        // a master material that names no default texture for a texture parameter and that no instance of the chain gives one: the engine cannot compile it either
+        Unsupported( "a texture sample without a texture" + ( baseName.IsNULLOrEmpty() ? CORE::CString() : " (the texture parameter " + baseName + " has no texture in the material and in its instances)" ) );
         return -1;
     }
     const CORE::CString samplerType = TextProperty( node, "SamplerType", "SAMPLERTYPE_Color" );
     bool srgb = true;
     if ( "SAMPLERTYPE_LinearColor" == samplerType || "SAMPLERTYPE_LinearGrayscale" == samplerType || "SAMPLERTYPE_Masks" == samplerType ||
-         "SAMPLERTYPE_Alpha" == samplerType || "SAMPLERTYPE_Data" == samplerType )
-        srgb = false;
+         "SAMPLERTYPE_Alpha" == samplerType || "SAMPLERTYPE_Data" == samplerType || "SAMPLERTYPE_Normal" == samplerType )
+        srgb = false;       // a normal map holds vectors: linear; the unpacking is that of TextureSample()
     else
     if ( "SAMPLERTYPE_Color" != samplerType && "SAMPLERTYPE_Grayscale" != samplerType )
     {
-        // normal maps (SAMPLERTYPE_Normal) are stored as BC5 / two channels with z reconstructed: not one IR sample
         Unsupported( "the texture sampler type " + samplerType );
         return -1;
     }
@@ -742,8 +763,130 @@ CUnrealMaterialLowering::AddressedTexture( const CORE::CString& name, const char
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  How an IR value depends on what the vertex stage interpolates: 0 does not depend on a per vertex attribute, 1 is an affine
+ *  function of the texture coordinates and vertex colours, 2 is anything else. An affine function of an interpolated attribute
+ *  has the same value whether it is computed per vertex and interpolated or per pixel.
+ */
+static UInt32
+InterpolationClass( const MATERIAL::CMaterialGraph& graph, Int32 node, GUCEF::map< Int32, UInt32 >& memo )
+{GUCEF_TRACE;
+
+    GUCEF::map< Int32, UInt32 >::const_iterator known = memo.find( node );
+    if ( known != memo.end() )
+        return (*known).second;
+    const MATERIAL::CMaterialGraph::SNode& n = graph.nodes[ (size_t) node ];
+    UInt32 result = 2;
+    static const char* const uniform[] = { "const", "bool", "param", "textureObject", "collectionParam", "time", "objectPosition", "objectBounds",
+                                           "objectRadius", "objectOrientation", "cameraPosition", "perInstanceRandom", "perInstanceFade",
+                                           "viewSize", "exposure", "sunDirection", "sunIlluminance", GUCEF_NULL };
+    static const char* const pure[] = { "add", "sub", "mul", "div", "min", "max", "pow", "fmod", "atan2", "step", "abs", "sign", "floor", "ceil", "frac",
+                                        "round", "saturate", "oneMinus", "negate", "sqrt", "rsqrt", "exp", "exp2", "log", "log2", "sin", "cos", "tan",
+                                        "asin", "acos", "atan", "clamp", "lerp", "smoothstep", "remap", "if", "dot", "cross", "length", "distance",
+                                        "normalize", "swizzle", "append", "transform", "rotateAboutAxis", "sample2d", "sampleCube", "textureSize", "noise", GUCEF_NULL };
+    bool isUniform = false, isPure = false;
+    for ( const char* const* u = uniform; GUCEF_NULL != *u; ++u )
+        isUniform = isUniform || n.op == *u;
+    for ( const char* const* p = pure; GUCEF_NULL != *p; ++p )
+        isPure = isPure || n.op == *p;
+    if ( isUniform )
+        result = 0;
+    else
+    if ( "texCoord" == n.op || "vertexColor" == n.op )
+        result = 1;
+    else
+    if ( isPure )
+    {
+        GUCEF::vector< UInt32 > c;
+        for ( size_t i=0; i<n.in.size(); ++i )
+            c.push_back( InterpolationClass( graph, n.in[ i ], memo ) );
+        UInt32 worst = 0;
+        for ( size_t i=0; i<c.size(); ++i )
+            worst = c[ i ] > worst ? c[ i ] : worst;
+        if ( 0 == worst )
+            result = 0;                                     // a function of values that are the same for every vertex and pixel
+        else
+        if ( 2 != worst )
+        {
+            // an affine function of the attributes stays affine through these ops, under the conditions on the operands
+            const CORE::CString& op = n.op;
+            if ( "add" == op || "sub" == op || "negate" == op || "oneMinus" == op || "swizzle" == op || "append" == op )
+                result = 1;
+            else
+            if ( "mul" == op )
+                result = 0 == c[ 0 ] || 0 == c[ 1 ] ? 1 : 2;
+            else
+            if ( "div" == op )
+                result = 0 == c[ 1 ] ? 1 : 2;
+            else
+            if ( "dot" == op )
+                result = 0 == c[ 0 ] || 0 == c[ 1 ] ? 1 : 2;
+            else
+            if ( "lerp" == op )
+                result = 0 == c[ 2 ] ? 1 : 2;
+        }
+    }
+    memo[ node ] = result;
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
-CUnrealMaterialLowering::TextureSample( Int32 frame, const N& node )
+CUnrealMaterialLowering::TexCoord( UInt32 set )
+{GUCEF_TRACE;
+
+    // a texture coordinate of the pixel stage that the material customises (UMaterial::NumCustomizedUVs, the input CustomizedUVs<set>):
+    // the engine computes it per vertex and interpolates it. It is lowered here as the expression itself with the mesh coordinates
+    // as its input, evaluated per pixel, which is the same value when the expression is affine in the mesh coordinates and
+    // vertex colours; any other expression is refused by name.
+    if ( m_isPixelStage && set < m_material.numCustomizedUVs && set < 8 )
+    {
+        const CORE::CString input = "CustomizedUVs" + CORE::UInt32ToString( set );
+        const CORE::CString key = CORE::UInt32ToString( set );
+        TNodeCache::const_iterator cached = m_customizedUVs.find( key );
+        if ( cached != m_customizedUVs.end() )
+        {
+            if ( (*cached).second != -2 )
+                return (*cached).second;
+        }
+        else
+        {
+            const bool outerSet = m_attributeSet;
+            m_isPixelStage = false;
+            const Int32 customized = MaterialInput( input );
+            m_isPixelStage = true;
+            m_attributeSet = outerSet;
+            Int32 result = customized;
+            if ( customized >= 0 )
+            {
+                GUCEF::map< Int32, UInt32 > memo;
+                if ( 2 == InterpolationClass( *m_graph, customized, memo ) )
+                {
+                    Unsupported( "the customized texture coordinate " + CORE::UInt32ToString( set ) + " (" + input + " is not an affine function of the mesh texture coordinates: the engine interpolates the value of the vertices, which is not the value of the pixel)" );
+                    result = -1;
+                }
+                else
+                if ( 2 != WidthOf( customized ) )
+                {
+                    Unsupported( "the customized texture coordinate " + CORE::UInt32ToString( set ) + " of " + CORE::UInt32ToString( WidthOf( customized ) ) + " components" );
+                    result = -1;
+                }
+            }
+            m_customizedUVs[ key ] = result;
+            if ( result != -2 )
+                return result;
+        }
+    }
+    CORE::CDataNode attributes;
+    attributes.SetAttribute( "set", (Int32) set );
+    return m_graph->AddNode( "texCoord", GUCEF::vector< Int32 >(), 2, &attributes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealMaterialLowering::TexelSample( Int32 frame, const N& node )
 {GUCEF_TRACE;
 
     Int32 texture = Input( frame, node, "TextureObject", -2 );
@@ -754,11 +897,16 @@ CUnrealMaterialLowering::TextureSample( Int32 frame, const N& node )
     }
     else
         texture = SamplerTexture( node, texture );
-    CORE::CDataNode texCoord;
-    texCoord.SetAttribute( "set", (Int32) Property( node, "ConstCoordinate", 0.0f ) );
-    Int32 uv = IsConnected( node, "Coordinates" ) ? Input( frame, node, "Coordinates", -1 ) : m_graph->AddNode( "texCoord", GUCEF::vector< Int32 >(), 2, &texCoord );
+    Int32 uv = IsConnected( node, "Coordinates" ) ? Input( frame, node, "Coordinates", -1 ) : TexCoord( (UInt32) Property( node, "ConstCoordinate", 0.0f ) );
     if ( texture < 0 || uv < 0 )
         return -1;
+    if ( 1 == WidthOf( uv ) )
+    {
+        // a scalar on a coordinate input is replicated to both components (the engine casts a float1 to a wider type by replication)
+        uv = Op( "append", uv, uv );
+        if ( uv < 0 )
+            return -1;
+    }
     const CORE::CString mode = TextProperty( node, "MipValueMode", "TMVM_None" );
     CORE::CDataNode attributes;
     if ( m_isPixelStage )
@@ -795,6 +943,38 @@ CUnrealMaterialLowering::TextureSample( Int32 frame, const N& node )
     }
     attributes.SetAttribute( "mip", "level" );
     return Op( "sample2d", texture, uv, level, NoOperand, &attributes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealMaterialLowering::UnpackNormalTexel( Int32 texel )
+{GUCEF_TRACE;
+
+    // the unpacking of the engine for a normal map (BC5 holds two channels, z is rebuilt): xy = 2 rg - 1, z = sqrt( saturate( 1 - xy . xy ) )
+    CORE::CDataNode rg;
+    rg.SetAttribute( "mask", "xy" );
+    const Int32 packed = Op( "swizzle", texel, NoOperand, NoOperand, NoOperand, &rg );
+    const Int32 xy = Op( "sub", Op( "mul", packed, Constant( 2.0f ) ), Constant( 1.0f ) );
+    const Int32 z = Op( "sqrt", Op( "saturate", Op( "sub", Constant( 1.0f ), Op( "dot", xy, xy ) ) ) );
+    return Op( "append", xy, z, Constant( 1.0f ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealMaterialLowering::TextureSample( Int32 frame, const N& node, Int32 outputIndex )
+{GUCEF_TRACE;
+
+    const Int32 texel = TexelSample( frame, node );
+    if ( texel < 0 || "SAMPLERTYPE_Normal" != TextProperty( node, "SamplerType", "SAMPLERTYPE_Color" ) )
+        return texel;
+    if ( 4 == outputIndex )
+    {
+        Unsupported( "the alpha output of a texture sample of the sampler type SAMPLERTYPE_Normal (a normal map has no alpha: the engine unpacks two channels)" );
+        return -1;
+    }
+    return UnpackNormalTexel( texel );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1190,6 +1370,16 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
         }
         return Input( frame, node, input, -1 );
     }
+    if ( "FeatureLevelSwitch" == c )
+    {
+        const CUnrealMaterialGraph::SLink* chosen = FeatureLevelLink( node );
+        if ( GUCEF_NULL == chosen )
+        {
+            Unsupported( "a feature level switch whose input for SM5 and whose Default input are not connected" );
+            return -1;
+        }
+        return LinkNode( frame, *chosen );
+    }
     if ( "Reroute" == c || "NamedRerouteDeclaration" == c )
         return Input( frame, node, "Input", -1 );
     if ( "NamedRerouteUsage" == c )
@@ -1224,9 +1414,9 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
             Unsupported( "the unmirrored texture coordinate" );
             return -1;
         }
-        CORE::CDataNode attributes;
-        attributes.SetAttribute( "set", (Int32) Property( node, "CoordinateIndex", 0.0f ) );
-        const Int32 uv = m_graph->AddNode( "texCoord", GUCEF::vector< Int32 >(), 2, &attributes );
+        const Int32 uv = TexCoord( (UInt32) Property( node, "CoordinateIndex", 0.0f ) );
+        if ( uv < 0 )
+            return -1;
         const Float32 tiling[ 2 ] = { Property( node, "UTiling", 1.0f ), Property( node, "VTiling", 1.0f ) };
         if ( 1.0f == tiling[ 0 ] && 1.0f == tiling[ 1 ] )
             return uv;
@@ -1234,9 +1424,7 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
     }
     if ( "Panner" == c )
     {
-        CORE::CDataNode texCoord;
-        texCoord.SetAttribute( "set", (Int32) Property( node, "ConstCoordinate", 0.0f ) );
-        const Int32 uv = IsConnected( node, "Coordinate" ) ? Input( frame, node, "Coordinate", -1 ) : m_graph->AddNode( "texCoord", GUCEF::vector< Int32 >(), 2, &texCoord );
+        const Int32 uv = IsConnected( node, "Coordinate" ) ? Input( frame, node, "Coordinate", -1 ) : TexCoord( (UInt32) Property( node, "ConstCoordinate", 0.0f ) );
         CORE::CDataNode gameTime;
         gameTime.SetAttribute( "kind", "game" );
         const Int32 time = IsConnected( node, "Time" ) ? Input( frame, node, "Time", -1 ) : m_graph->AddNode( "time", GUCEF::vector< Int32 >(), 1, &gameTime );
@@ -1273,6 +1461,47 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
         const Int32 radius = Op( "max", InputOrConstant( frame, node, "Radius", "AttenuationRadius", 256.0f ), Constant( 0.00001f ) );
         const Int32 hardness = Op( "mul", InputOrConstant( frame, node, "Hardness", "HardnessPercent", 100.0f ), Constant( 0.01f ) );
         return Op( "sphereMask", Input( frame, node, "A", -1 ), Input( frame, node, "B", -1 ), radius, hardness );
+    }
+    if ( "BumpOffset" == c )
+    {
+        // UMaterialExpressionBumpOffset (class documentation): Coordinate + Eye.xy * ( Height - ReferencePlane ) * HeightRatio, Eye the
+        // camera vector in tangent space (the offset is added to texture coordinates, whose axes are the tangent and bitangent).
+        // HeightRatioInput supersedes the HeightRatio property. The documented default of the reference plane is 0.5. A package
+        // stores a property only when it differs from the engine default and no public page states the default of HeightRatio
+        // (the material expression page names 0.02 to 0.1 as typical values only): without a stored HeightRatio or an input the
+        // ratio is unknown and the expression is refused by name.
+        if ( !IsConnected( node, "Height" ) )
+        {
+            Unsupported( "a BumpOffset without its Height input" );
+            return -1;
+        }
+        if ( GUCEF_NULL == node.properties.FindChild( "HeightRatio" ) && !IsConnected( node, "HeightRatioInput" ) )
+        {
+            Unsupported( "a BumpOffset without a stored HeightRatio and without a HeightRatioInput (the package omits the engine default of the ratio and no public Epic documentation states it)" );
+            return -1;
+        }
+        const Int32 coordinate = IsConnected( node, "Coordinate" ) ? Input( frame, node, "Coordinate", -1 ) : TexCoord( (UInt32) Property( node, "ConstCoordinate", 0.0f ) );
+        Int32 height = Input( frame, node, "Height", -1 );
+        if ( coordinate < 0 || height < 0 )
+            return -1;
+        if ( WidthOf( height ) > 1 )
+        {
+            // the height is a scalar: the first component of a colour
+            CORE::CDataNode first;
+            first.SetAttribute( "mask", "x" );
+            height = Op( "swizzle", height, NoOperand, NoOperand, NoOperand, &first );
+        }
+        const GUCEF::vector< Int32 > none;
+        CORE::CDataNode toTangent;
+        toTangent.SetAttribute( "from", "world" );
+        toTangent.SetAttribute( "to", "tangent" );
+        toTangent.SetAttribute( "kind", "vector" );
+        const Int32 eye = Op( "transform", m_graph->AddNode( "cameraVector", none, 3 ), NoOperand, NoOperand, NoOperand, &toTangent );
+        CORE::CDataNode xy;
+        xy.SetAttribute( "mask", "xy" );
+        const Int32 eyeXY = Op( "swizzle", eye, NoOperand, NoOperand, NoOperand, &xy );
+        const Int32 offset = Op( "mul", Op( "sub", height, Constant( Property( node, "ReferencePlane", 0.5f ) ) ), InputOrConstant( frame, node, "HeightRatioInput", "HeightRatio", 0.0f ) );
+        return Op( "add", coordinate, Op( "mul", eyeXY, offset ) );
     }
     if ( "Fresnel" == c )
     {
@@ -1323,9 +1552,54 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
         return m_graph->AddNode( "twoSidedSign", GUCEF::vector< Int32 >(), 1 );
     }
 
+    // the opaque scene seen by a translucent surface: PixelDepth and SceneDepth are the distance along the view axis (the w of the clip position) in
+    // the unit of the world, DepthFade is Opacity * saturate( ( SceneDepth - PixelDepth ) / FadeDistance ), SceneColor is the colour of the scene
+    // without the exposure of the camera; the UVs of SceneDepth and SceneColor are viewport UVs, the origin at the upper left corner
+    if ( "PixelDepth" == c || "SceneDepth" == c || "SceneColor" == c || "DepthFade" == c )
+    {
+        if ( !m_isPixelStage )
+        {
+            Unsupported( "the expression " + c + " in the world position offset (the scene is read per pixel)" );
+            return -1;
+        }
+        if ( "PixelDepth" == c )
+            return m_graph->AddNode( "pixelDepth", GUCEF::vector< Int32 >(), 1 );
+        if ( "DepthFade" == c )
+            return Op( "depthFade", InputOrConstant( frame, node, "InOpacity", "OpacityDefault", 1.0f ), InputOrConstant( frame, node, "FadeDistance", "FadeDistanceDefault", 100.0f ) );
+        const CORE::CString inputMode = TextProperty( node, "InputMode", "Coordinates" );
+        if ( inputMode.HasSubstr( "OffsetFraction" ) >= 0 || "1" == inputMode )
+        {
+            Unsupported( "the expression " + c + " with the input mode OffsetFraction (the offset as a fraction of the viewport is relative to the pixel, the runtime reads the scene at coordinates)" );
+            return -1;
+        }
+        GUCEF::vector< Int32 > noOperands;
+        if ( !IsConnected( node, "Input" ) )
+            return m_graph->AddNode( "SceneDepth" == c ? "sceneDepth" : "sceneColor", noOperands, "SceneDepth" == c ? 1 : 3 );
+        const Int32 viewportUv = Input( frame, node, "Input", -1 );
+        if ( viewportUv < 0 )
+            return -1;
+        if ( WidthOf( viewportUv ) < 2 )
+        {
+            Unsupported( "the expression " + c + " with a UV of one component" );
+            return -1;
+        }
+        // the runtime reads the scene at the position of the viewport with the origin at the lower left corner: v = 1 - v
+        CORE::CDataNode maskX, maskY;
+        maskX.SetAttribute( "mask", "x" );
+        maskY.SetAttribute( "mask", "y" );
+        const Int32 u = Op( "swizzle", viewportUv, NoOperand, NoOperand, NoOperand, &maskX );
+        const Int32 v = Op( "oneMinus", Op( "swizzle", viewportUv, NoOperand, NoOperand, NoOperand, &maskY ) );
+        const Int32 uv = Op( "append", u, v );
+        if ( uv < 0 )
+            return -1;
+        GUCEF::vector< Int32 > uvOperand;
+        uvOperand.push_back( uv );
+        return m_graph->AddNode( "SceneDepth" == c ? "sceneDepth" : "sceneColor", uvOperand, "SceneDepth" == c ? 1 : 3 );
+    }
+
     // the inputs the pixel stage of the runtime does not have: named, never replaced
-    static const char* const sceneInputs[] = { "PixelNormalWS", "ReflectionVectorWS", "PixelDepth", "SceneDepth", "SceneColor", "SceneTexture",
-                                               "ScreenPosition", "DepthFade", "DitherTemporalAA", "ViewSize", "EyeAdaptation", "EyeAdaptationInverse",
+    static const char* const sceneInputs[] = { "PixelNormalWS", "ReflectionVectorWS", "SceneTexture",
+                                               "ScreenPosition", "DitherTemporalAA", "ViewSize", "EyeAdaptation", "EyeAdaptationInverse",
                                                "SkyAtmosphereLightDirection", "SkyAtmosphereLightIlluminance", "DistanceToNearestSurface",
                                                "DistanceFieldGradient", "PreSkinnedPosition", "PreSkinnedNormal", GUCEF_NULL };
     for ( const char* const* i = sceneInputs; GUCEF_NULL != *i; ++i )
@@ -1362,7 +1636,7 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
     if ( "TextureObject" == c || "TextureObjectParameter" == c )
         return TextureObject( frame, node );
     if ( "TextureSample" == c || "TextureSampleParameter2D" == c )
-        return TextureSample( frame, node );
+        return TextureSample( frame, node, outputIndex );
 
     // functions and attribute bundles
     if ( "MaterialFunctionCall" == c )
@@ -1378,14 +1652,74 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
     if ( "FunctionOutput" == c )
         return Input( frame, node, "A", Constant( 0.0f ) );
 
+    if ( "CurveAtlasRowParameter" == c )
+    {
+        // the atlas texture sampled at ( InputTime, v of the row of the curve ), as the evaluator does; the atlas is a half float texture
+        // (the importer writes every value of the RGBA16F source, the cooker keeps them) and the row is a parameter of its own: the
+        // graph is shared by the instances of the master and each instance picks a row
+        const CORE::CString baseName = TextProperty( node, "ParameterName", "" );
+        if ( baseName.IsNULLOrEmpty() )
+        {
+            Unsupported( "a curve atlas row parameter without a name" );
+            return -1;
+        }
+        const CORE::CString key = ParameterKey( frame, baseName );
+        CUnrealResolvedMaterial::TScalarMap::const_iterator row = m_material.atlasRows.find( key );
+        CUnrealResolvedMaterial::TTextureMap::const_iterator atlas = m_material.atlasPaths.find( key );
+        if ( row == m_material.atlasRows.end() || atlas == m_material.atlasPaths.end() )
+        {
+            Unsupported( "the curve atlas row parameter " + key + " without the row of its curve in its atlas" );
+            return -1;
+        }
+        CORE::CString::StringMap::const_iterator known = m_textures.find( key );
+        if ( known != m_textures.end() && (*known).second != (*atlas).second )
+        {
+            Unsupported( "the curve atlas row parameter " + key + " with two atlases" );
+            return -1;
+        }
+        m_textures[ key ] = (*atlas).second;
+        if ( !m_graph->HasTexture( key ) )
+            m_graph->AddTexture( key, "2d", false );
+        const Int32 texture = m_graph->AddTextureNode( key );
+        const CORE::CString rowKey = key + "@row";
+        const Float32 rowDefault = (Float32) (*row).second;
+        if ( 0 == m_graph->GetParameterWidth( rowKey ) )
+            m_graph->AddParameter( rowKey, "float", &rowDefault, 1 );
+        const TFloatVector rowValue( &rowDefault, &rowDefault + 1 );
+        TValueMap::const_iterator given = m_parameterValues.find( rowKey );
+        if ( given != m_parameterValues.end() && (*given).second != rowValue )
+        {
+            Unsupported( "the curve atlas row parameter " + key + " with two rows (material function instances)" );
+            return -1;
+        }
+        m_parameterValues[ rowKey ] = rowValue;
+        Int32 time = InputOrConstant( frame, node, "InputTime", GUCEF_NULL, 0.0f );
+        if ( time < 0 )
+            return -1;
+        if ( WidthOf( time ) > 1 )
+        {
+            CORE::CDataNode first;
+            first.SetAttribute( "mask", "x" );
+            time = Op( "swizzle", time, NoOperand, NoOperand, NoOperand, &first );
+        }
+        const Int32 uv = Op( "append", time, m_graph->AddParameterNode( rowKey ) );
+        CORE::CDataNode attributes;
+        if ( m_isPixelStage )
+        {
+            attributes.SetAttribute( "mip", "default" );
+            return Op( "sample2d", texture, uv, NoOperand, NoOperand, &attributes );
+        }
+        attributes.SetAttribute( "mip", "level" );
+        return Op( "sample2d", texture, uv, Constant( 0.0f ), NoOperand, &attributes );
+    }
+
     // expressions whose engine code is not verifiable here: named with the reason
     struct SRefused { const char* className; const char* reason; };
     static const SRefused refused[] = {
-        { "Rotator", "the unit of its Speed (radians or turns per second) is not verified" },
-        { "BumpOffset", "the tangent space scale of its camera vector and the engine defaults of its height inputs are not verified" },
-        { "BlackBody", "the intensity scale the engine applies to the black body colour is not verified" },
-        { "Noise", "the hash and gradient tables and the filter width fade of the engine noise are not verified, the IR noise is not bit exact to them" },
-        { "CurveAtlasRowParameter", "the curve atlas texture is converted to 8 bits per channel: curve values above 1 would be clipped" },
+        { "Rotator", "the Epic documentation gives its Speed as the clockwise rotation speed without a unit (radians or turns per second)" },
+        { "BlackBody", "no public documentation states the intensity scale of its colour; the IR black body is the Planckian chromaticity at luminance 1" },
+        { "Noise", "the Epic documentation lists the properties of the noise but not its algorithm (hash and gradient tables, filter width fade); the IR noise is not bit exact to it" },
+        { "Custom", "its Code property is HLSL source: the runtime shades in GLSL and has no HLSL front end, so the code is not translated; a faithful translation needs the types, intrinsics and semantics of HLSL, which are not approximated" },
         { GUCEF_NULL, GUCEF_NULL } };
     for ( const SRefused* r = refused; GUCEF_NULL != r->className; ++r )
         if ( c == r->className )
@@ -1476,11 +1810,6 @@ CUnrealMaterialLowering::LayerStackAttribute( Int32 frame, Int32 exportIndex, co
         known = m_stacks.insert( TStackMap::value_type( key, stack ) ).first;
     }
     const CUnrealResolvedMaterial::SLayerStack& stack = (*known).second;
-    if ( IsConnected( node, "Input" ) )
-    {
-        Unsupported( "the material layer stack with a connected Input pin (the engine binding of that pin to the layers is not verified)" );
-        return -1;
-    }
     GUCEF::vector< UInt32 > order;
     VisibleLayers( stack, order );
     for ( size_t o=0; o<order.size(); ++o )
@@ -1557,34 +1886,7 @@ CUnrealMaterialLowering::LayerAttribute( Int32 frame, Int32 exportIndex, const C
         return -1;
     const Int32 inner = FrameOfStack( frame, exportIndex, 1, (Int32) layer, level, stack, function );
 
-    // what the layer reads from its own bundle input while it is lowered
-    const CORE::CString::StringSet outerRead = m_layerInputRead;
-    m_layerInputRead.clear();
-    const Int32 result = AttributeOf( inner, output, attribute );
-    const CORE::CString::StringSet read = m_layerInputRead;
-    m_layerInputRead = outerRead;
-    if ( result < 0 || 0 == level )
-        return result;
-
-    // The engine feeds a layer function no bundle (the input takes its preview), or the stack below it: the two agree for
-    // every attribute that no layer below sets. An attribute that the layer passes through and a layer below sets is not
-    // verified.
-    for ( CORE::CString::StringSet::const_iterator r = read.begin(); r != read.end(); ++r )
-    {
-        const bool outerSet = m_attributeSet;
-        m_attributeSet = false;
-        const Int32 below = StackAttribute( frame, exportIndex, stack, level - 1, *r );
-        const bool belowSet = m_attributeSet;
-        m_attributeSet = outerSet || belowSet;
-        if ( below < 0 )
-            return -1;
-        if ( belowSet )
-        {
-            Unsupported( "the layer " + CORE::UInt32ToString( layer ) + " of the material layer stack passes the attribute " + *r + " of its input through while a layer below sets it (the engine binding of the input of a layer function is not verified)" );
-            return -1;
-        }
-    }
-    return result;
+    return AttributeOf( inner, output, attribute );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1733,10 +2035,22 @@ CUnrealMaterialLowering::AttributeOf( Int32 frame, const CUnrealMaterialGraph::S
                     done = true;
                 }
         }
+        if ( !done && 1 == f.kind && f.caller >= 0 )
+        {
+            // the input of a layer function is the Input pin of the stack expression, which the engine pipes to every layer
+            CUnrealMaterialGraph::TNodeMap::const_iterator stackNode = m_frames[ f.caller ].graph->nodes.find( f.callNode );
+            if ( stackNode != m_frames[ f.caller ].graph->nodes.end() )
+            {
+                i = (*stackNode).second.inputs.find( "Input" );
+                if ( i != (*stackNode).second.inputs.end() && (*i).second.IsConnected() )
+                {
+                    result = AttributeOf( f.caller, (*i).second, attribute );
+                    done = true;
+                }
+            }
+        }
         if ( !done )
         {
-            if ( 1 == f.kind )
-                m_layerInputRead.insert( attribute );
             i = node->inputs.find( "Preview" );
             result = i != node->inputs.end() ? AttributeOf( frame, (*i).second, attribute ) : AttributeDefault( attribute );
         }
@@ -1769,6 +2083,31 @@ CUnrealMaterialLowering::AttributeOf( Int32 frame, const CUnrealMaterialGraph::S
             if ( !hasOutput )
                 Unsupported( "the output " + outputName + " of the function " + path );
         }
+    }
+    else
+    if ( "StaticSwitchParameter" == c || "StaticSwitch" == c )
+    {
+        // a compile time choice between two bundles: the bundle of the chosen input; the switch value is the value of the parameter
+        // of the instance chain (SwitchValue), or the static bool the input of a StaticSwitch gives
+        bool value = false;
+        const bool known = "StaticSwitch" == c ? StaticValue( frame, *node, "Value", value ) : ( value = SwitchValue( *node, frame ), true );
+        if ( known )
+        {
+            i = node->inputs.find( value ? "A" : "B" );
+            if ( i == node->inputs.end() || !(*i).second.IsConnected() )
+                Unsupported( "a static switch whose chosen input is not connected" );
+            else
+                result = AttributeOf( frame, (*i).second, attribute );
+        }
+    }
+    else
+    if ( "FeatureLevelSwitch" == c )
+    {
+        const CUnrealMaterialGraph::SLink* chosen = FeatureLevelLink( *node );
+        if ( GUCEF_NULL == chosen )
+            Unsupported( "a feature level switch whose input for SM5 and whose Default input are not connected" );
+        else
+            result = AttributeOf( frame, *chosen, attribute );
     }
     else
     if ( "MaterialAttributeLayers" == c )
@@ -1817,6 +2156,13 @@ CUnrealMaterialLowering::MaterialInput( const CORE::CString& input )
         else
             ++c;
     }
+    for ( TNodeCache::iterator c = m_customizedUVs.begin(); c != m_customizedUVs.end(); )
+    {
+        if ( (*c).second >= (Int32) nodeCount )
+            m_customizedUVs.erase( c++ );
+        else
+            ++c;
+    }
     return -2;
 }
 
@@ -1857,6 +2203,49 @@ CUnrealMaterialLowering::LowerOutput( const char* input, const char* output, UIn
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealMaterialLowering::DecalAffects( const CORE::CString& mode, UInt32& affects )
+{GUCEF_TRACE;
+
+    typedef MATERIAL::CMaterialGraph TGraph;
+    affects = TGraph::DECAL_AFFECTS_ALL;
+    if ( mode.IsNULLOrEmpty() || "DBM_Translucent" == mode )
+        return true;
+    if ( "DBM_Stain" == mode )
+        affects = TGraph::DECAL_AFFECTS_BASECOLOUR;
+    else
+    if ( "DBM_Normal" == mode )
+        affects = TGraph::DECAL_AFFECTS_NORMAL;
+    else
+    if ( "DBM_Emissive" == mode || "DBM_DBuffer_Emissive" == mode )
+        affects = TGraph::DECAL_AFFECTS_EMISSIVE;
+    else
+    if ( "DBM_AmbientOcclusion" == mode )
+        affects = TGraph::DECAL_AFFECTS_OCCLUSION;
+    else
+    if ( "DBM_AlphaComposite" == mode || "DBM_DBuffer_AlphaComposite" == mode )
+        affects = TGraph::DECAL_AFFECTS_BASECOLOUR | TGraph::DECAL_AFFECTS_NORMAL | TGraph::DECAL_AFFECTS_ROUGHNESS;
+    else
+    if ( "DBM_DBuffer_EmissiveAlphaComposite" == mode )
+        affects = TGraph::DECAL_AFFECTS_BASECOLOUR | TGraph::DECAL_AFFECTS_EMISSIVE;
+    else
+    if ( mode.HasSubstr( "DBM_DBuffer_" ) == 0 )
+    {
+        // Color, Normal and Roughness in the name, in any combination
+        const CORE::CString parts = mode.SubstrFromRange( 12, mode.Length() );
+        affects = 0;
+        if ( parts.HasSubstr( "Color" ) >= 0 ) affects |= TGraph::DECAL_AFFECTS_BASECOLOUR;
+        if ( parts.HasSubstr( "Normal" ) >= 0 ) affects |= TGraph::DECAL_AFFECTS_NORMAL;
+        if ( parts.HasSubstr( "Roughness" ) >= 0 ) affects |= TGraph::DECAL_AFFECTS_ROUGHNESS;
+        return 0 != affects;
+    }
+    else
+        return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealMaterialLowering::LowerSettings( void )
 {GUCEF_TRACE;
 
@@ -1865,13 +2254,29 @@ CUnrealMaterialLowering::LowerSettings( void )
     if ( m.materialDomain.IsNULLOrEmpty() || "MD_Surface" == m.materialDomain )
         m_graph->domain = "surface";
     else
-        ok = Unsupported( "the material domain " + m.materialDomain + " (the runtime has the surface domain)" );
+    if ( "MD_DeferredDecal" == m.materialDomain )
+    {
+        // a decal is drawn as projected geometry over the surface with the outputs of the graph (the decal domain of the runtime); the decal blend mode names
+        // the properties of the surface the decal changes
+        m_graph->domain = "decal";
+        UInt32 affects = 0;
+        if ( !DecalAffects( m.decalBlendMode, affects ) )
+            ok = Unsupported( "the decal blend mode " + m.decalBlendMode + " (the properties of the surface it changes are not published)" );
+        else
+            m_graph->SetDecalAffects( affects );
+    }
+    else
+    if ( "MD_LightFunction" == m.materialDomain )
+        ok = Unsupported( "the material domain MD_LightFunction (a light function multiplies the light of a light source by the emissive colour of the material evaluated in the projection space of the light; "
+                          "the lights of the runtime take no material, only a light profile: the per light evaluation of a graph is not part of the lighting state)" );
+    else
+        ok = Unsupported( "the material domain " + m.materialDomain + " (the runtime has the surface and the decal domain)" );
 
     // shading models: those the lighting state of the runtime has, the others by their IR name
     struct SName { const char* unreal; const char* ir; };
     static const SName models[] = { { "MSM_DefaultLit", "defaultLit" }, { "MSM_Unlit", "unlit" }, { "MSM_Subsurface", "subsurface" },
-                                    { "MSM_TwoSidedFoliage", "twoSidedFoliage" }, { "MSM_Cloth", "cloth" }, { GUCEF_NULL, GUCEF_NULL } };
-    static const SName refusedModels[] = { { "MSM_SubsurfaceProfile", "subsurfaceProfile" }, { "MSM_PreintegratedSkin", "preintegratedSkin" },
+                                    { "MSM_TwoSidedFoliage", "twoSidedFoliage" }, { "MSM_Cloth", "cloth" }, { "MSM_SubsurfaceProfile", "subsurfaceProfile" }, { GUCEF_NULL, GUCEF_NULL } };
+    static const SName refusedModels[] = { { "MSM_PreintegratedSkin", "preintegratedSkin" },
                                            { "MSM_ClearCoat", "clearCoat" }, { "MSM_Hair", "hair" }, { "MSM_Eye", "eye" },
                                            { "MSM_ThinTranslucent", "thinTranslucent" }, { "MSM_SingleLayerWater", "singleLayerWater" },
                                            { "MSM_FromMaterialExpression", "perPixel" }, { GUCEF_NULL, GUCEF_NULL } };
@@ -1887,7 +2292,20 @@ CUnrealMaterialLowering::LowerSettings( void )
         for ( const SName* s = refusedModels; GUCEF_NULL != s->unreal; ++s )
             if ( model == s->unreal )
                 name = s->ir;
-        ok = Unsupported( "the shading model " + name + " (" + model + ": the lighting state of the runtime does not have it)" );
+        CORE::CString reason = "the lighting state of the runtime does not have it";
+        if ( "hair" == name )
+            reason = "the lighting state of the runtime has the model hair (its graph outputs are baseColor, roughness, specular, metallic as the scatter and customData0 as the backlit), "
+                     "but the engine's assignment of the hair inputs (Scatter, Backlit, Tangent) to the material inputs is not verified against the engine source, so the hair material is not lowered";
+        ok = Unsupported( "the shading model " + name + " (" + model + ": " + reason + ")" );
+    }
+
+    // the profile of the shading model subsurfaceProfile: the asset the material (or the instance that overrides it) names
+    if ( "subsurfaceProfile" == irModel )
+    {
+        if ( m.subsurfaceProfile.IsNULLOrEmpty() )
+            ok = Unsupported( "the shading model subsurfaceProfile without a subsurface profile (the material names none: what the engine renders then is not verified)" );
+        else
+            m_graph->subsurfaceProfile = m.subsurfaceProfile;
     }
 
     static const SName blends[] = { { "BLEND_Opaque", "opaque" }, { "BLEND_Masked", "masked" }, { "BLEND_Translucent", "translucent" },
@@ -1912,13 +2330,18 @@ CUnrealMaterialLowering::LowerSettings( void )
 
     // lit translucency: the runtime lights a translucent surface per pixel, as TLM_SurfacePerPixelLighting
     const bool translucent = "opaque" != m_graph->blend && "masked" != m_graph->blend && !m_graph->blend.IsNULLOrEmpty();
+    if ( translucent && "subsurfaceProfile" == m_graph->shadingModel )
+        ok = Unsupported( "the shading model subsurfaceProfile with the blend mode " + blend + " (the engine applies the profile to opaque and masked surfaces; the translucent case is not verified)" );
+    if ( translucent && "unlit" != m_graph->shadingModel && "decal" == m_graph->domain )
+        m_graph->translucencyLighting = "surfacePerPixel";      // the translucency lighting mode is a setting of surfaces: a decal is drawn over the surface it covers
+    else
     if ( translucent && "unlit" != m_graph->shadingModel )
     {
         const CORE::CString mode = m.translucencyLightingMode.IsNULLOrEmpty() ? CORE::CString( "TLM_VolumetricNonDirectional" ) : m.translucencyLightingMode;
         if ( "TLM_SurfacePerPixelLighting" == mode )
             m_graph->translucencyLighting = "surfacePerPixel";
         else
-            ok = Unsupported( "the translucency lighting mode " + mode + " (the runtime lights translucent surfaces per pixel: TLM_SurfacePerPixelLighting)" );
+            ok = Unsupported( "the translucency lighting mode " + mode + " (the runtime lights translucent surfaces per pixel: TLM_SurfacePerPixelLighting; the Epic documentation describes the other modes as lighting accumulated in a volume, a blurry result of limited distance, which per pixel lighting does not reproduce)" );
     }
     return ok;
 }
@@ -1941,7 +2364,7 @@ CUnrealMaterialLowering::Begin( MATERIAL::CMaterialGraph& graph )
     m_unsupported.clear();
     m_stacks.clear();
     m_stackCache.clear();
-    m_layerInputRead.clear();
+    m_customizedUVs.clear();
 
     CFrame material;
     material.graph = &m_material.graph;
@@ -1967,8 +2390,8 @@ CUnrealMaterialLowering::Finish( MATERIAL::CMaterialGraph& graph )
     m_graph = GUCEF_NULL;
 
     // the inputs the material graph state of the runtime does not have (CMaterialGraphCompiler): named, no graph
-    static const char* const refused[] = { "particleColor", "particleRandom", "dynamicParameter", "pixelNormalWS", "reflectionVectorWS", "pixelDepth",
-                                           "screenPosition", "dither", "sceneDepth", "sceneColor", "sceneTexture", "depthFade", "pom", "viewSize",
+    static const char* const refused[] = { "particleColor", "particleRandom", "dynamicParameter", "pixelNormalWS", "reflectionVectorWS",
+                                           "screenPosition", "dither", "sceneTexture", "pom", "viewSize",
                                            "exposure", "sunDirection", "sunIlluminance", "lightVector", "decalPosition", "custom", GUCEF_NULL };
     for ( size_t n=0; n<graph.nodes.size(); ++n )
         for ( const char* const* r = refused; GUCEF_NULL != *r; ++r )
@@ -2079,6 +2502,13 @@ CUnrealMaterialLowering::Lower( MATERIAL::CMaterialGraph& graph )
         LowerOutput( "AmbientOcclusion", "ambientOcclusion", 1, true );
     }
     LowerOutput( "EmissiveColor", "emissive", 3, true );
+    if ( "subsurfaceProfile" == model )
+    {
+        // the opacity of this model masks the scattering of the profile; the pixel stage of the runtime lights the profile without a mask
+        if ( -2 != MaterialInput( "Opacity" ) )
+            Unsupported( "the material input Opacity of the shading model subsurfaceProfile (it masks the scattering of the profile in the engine; the runtime has no scattering mask)" );
+    }
+    else
     if ( translucent || subsurfaceLike )
         LowerOutput( "Opacity", "opacity", 1, true );
     if ( masked )
@@ -2094,8 +2524,8 @@ CUnrealMaterialLowering::Lower( MATERIAL::CMaterialGraph& graph )
         LowerOutput( "Tangent", "tangent", 3, false );
 
     // inputs the engine uses that the runtime does not have
-    static const char* const missing[] = { "Anisotropy", "Tangent", "PixelDepthOffset", "CustomizedUVs0", "CustomizedUVs1", "CustomizedUVs2",
-                                           "CustomizedUVs3", "CustomizedUVs4", "CustomizedUVs5", "CustomizedUVs6", "CustomizedUVs7", GUCEF_NULL };
+    // (the customised texture coordinates are lowered where a texture coordinate reads them: TexCoord())
+    static const char* const missing[] = { "Anisotropy", "Tangent", "PixelDepthOffset", GUCEF_NULL };
     for ( const char* const* i = missing; GUCEF_NULL != *i; ++i )
     {
         if ( "defaultLit" == model && ( CORE::CString( "Anisotropy" ) == *i || CORE::CString( "Tangent" ) == *i ) )
@@ -2104,7 +2534,8 @@ CUnrealMaterialLowering::Lower( MATERIAL::CMaterialGraph& graph )
             Unsupported( CORE::CString( "the material input " ) + *i + " (the material graph state of the runtime does not have it)" );
     }
     if ( translucent && -2 != MaterialInput( "Refraction" ) )
-        Unsupported( "the material input Refraction (the runtime has no scene colour behind a translucent surface)" );
+        Unsupported( "the material input Refraction (the offset of the scene colour behind the surface that Unreal Engine computes from this pin, in the mode IOR and in the mode PixelNormalOffset, is not published; "
+                     "the runtime refracts with Snell's law at the pixel normal, which is not claimed to be the same picture)" );
     return Finish( graph );
 }
 

@@ -315,6 +315,29 @@ SameOutput( const CUnrealResolvedMaterial& material, const char* input, const ch
 
 /*-------------------------------------------------------------------------*/
 
+/** Lowers the whole material and evaluates the IR output 'output' on the CPU at the mesh texture coordinate (u, v); false when the lowering refuses */
+static bool
+IrOutput( const CUnrealResolvedMaterial& material, const char* output, Float32 u, Float32 v, Float32 out[ 4 ], UInt32& width )
+{
+    CUnrealMaterialLowering lowering( material );
+    MATERIAL::CMaterialGraph graph;
+    if ( !lowering.Lower( graph ) )
+        return false;
+    CUvTextures textures;
+    MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+    const CUnrealMaterialLowering::TValueMap& values = lowering.GetParameterValues();
+    for ( CUnrealMaterialLowering::TValueMap::const_iterator i = values.begin(); i != values.end(); ++i )
+        evaluator.SetParameter( (*i).first, &(*i).second[ 0 ], (UInt32) (*i).second.size() );
+    MATERIAL::CMaterialGraphEvaluator::SContext context;
+    context.uv[ 0 ][ 0 ] = context.uv[ 1 ][ 0 ] = u;
+    context.uv[ 0 ][ 1 ] = context.uv[ 1 ][ 1 ] = v;
+    for ( UInt32 c=0; c<4; ++c )
+        out[ c ] = 0.0f;
+    return evaluator.Evaluate( output, context, out, width ) && 0 != width && evaluator.GetProblems().empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Whether the whole lowering fails and names 'text' */
 static bool
 HasUnsupportedOutput( const CUnrealResolvedMaterial& material, const CORE::CString& text )
@@ -483,6 +506,70 @@ BuildTextureMaterialPackage( const char* samplerSource, GUCEF::vector< UInt8 >& 
     q.End( o );
     o = q.Begin( "SamplerSource", CTestType( "ByteProperty", CTestType( "ESamplerSourceMode" ) ) );
     writer.names.WriteName( sample, samplerSource );
+    q.End( o );
+    q.None();
+    writer.AddExport( sampleClass, materialExport, "MaterialExpressionTextureSample_0", sample );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The package of the material /Game/Materials/M_Custom with NumCustomizedUVs 1: export 0 the Material whose fixed array CustomizedUVs
+ *  has the element 0 on export 1 (a Constant2Vector 0.3, 0.7) and the element 1 on export 2 (a Constant2Vector 0.9, 0.1), whose
+ *  EmissiveColor is export 3, a TextureSample without coordinates
+ */
+static void
+BuildCustomizedUvMaterialPackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Materials/M_Custom";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Material" );
+    const Int32 vectorClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionConstant2Vector" );
+    const Int32 sampleClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionTextureSample" );
+    const Int32 texturePackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Textures/T_Tex" );
+    const Int32 textureObject = writer.AddImport( "/Script/Engine", "Texture2D", texturePackage, "T_Tex" );
+
+    CTestByteWriter material;
+    writer.BeginBody( material );
+    CTestPropertyWriter m( material, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = m.Begin( "NumCustomizedUVs", CTestType( "IntProperty" ) );
+    material.I32( 1 );
+    m.End( o );
+    for ( Int32 element=0; element<2; ++element )
+    {
+        CTestPropertyWriter::SOpen link = m.Begin( "CustomizedUVs", StructType( "Vector2MaterialInput" ), false, element, true );
+        material.I32( element + 2 ); material.I32( 0 ); writer.names.WriteName( material, "None" );
+        for ( UInt32 i=0; i<5; ++i ) material.I32( 0 );
+        material.U32( 0 ); material.F32( 0.0f ); material.F32( 0.0f );
+        m.End( link );
+    }
+    WriteMaterialInput( writer, m, material, "EmissiveColor", 3 );
+    m.None();
+    const Int32 materialExport = writer.AddExport( materialClass, 0, "M_Custom", material );
+
+    static const float values[ 2 ][ 2 ] = { { 0.3f, 0.7f }, { 0.9f, 0.1f } };
+    for ( UInt32 v=0; v<2; ++v )
+    {
+        CTestByteWriter vector;
+        writer.BeginBody( vector );
+        CTestPropertyWriter c( vector, writer.names, writer.ue4, writer.ue5 );
+        o = c.Begin( "R", CTestType( "FloatProperty" ) );
+        vector.F32( values[ v ][ 0 ] );
+        c.End( o );
+        o = c.Begin( "G", CTestType( "FloatProperty" ) );
+        vector.F32( values[ v ][ 1 ] );
+        c.End( o );
+        c.None();
+        writer.AddExport( vectorClass, materialExport, 0 == v ? "MaterialExpressionConstant2Vector_0" : "MaterialExpressionConstant2Vector_1", vector );
+    }
+
+    CTestByteWriter sample;
+    writer.BeginBody( sample );
+    CTestPropertyWriter q( sample, writer.names, writer.ue4, writer.ue5 );
+    o = q.Begin( "Texture", CTestType( "ObjectProperty" ) );
+    sample.I32( textureObject );
     q.End( o );
     q.None();
     writer.AddExport( sampleClass, materialExport, "MaterialExpressionTextureSample_0", sample );
@@ -1179,25 +1266,30 @@ PerformUnrealMaterialLayerStackTests( void )
         ASSERT_FALSE( LowerAndEvaluateOutput( unnamed, "roughness", out, width, &names ) );
         ASSERT_TRUE( Mentions( names, "names neither the top nor the bottom layer" ) );
 
-        // the Input pin of the stack expression is connected
+        // the Input pin of the stack expression is piped to every layer: layer 1 passes the metallic of its input through
         CUnrealResolvedMaterial connected;
-        AddLayerFunction( connected, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( connected, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, true, 0.7f );
         AddLayerFunction( connected, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
         AddBlendFunction( connected, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
         SetStack( connected, "/Game/Layers/MLB_Mix.MLB_Mix" );
-        AddExpression( connected.graph, 2, "MakeMaterialAttributes" );
+        CUnrealMaterialGraph::SNode& bundle = AddExpression( connected.graph, 2, "SetMaterialAttributes" );
+        AddScalar( connected.graph, 3, 0.4f );
+        Connect( bundle, "Inputs[1]", 3 );
+        bundle.properties.AddChild( "AttributeSetTypes", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty )->SetValue( CUnrealMaterialAttributes::GuidOf( "Metallic" ) );
         Connect( connected.graph.nodes[ 1 ], "Input", 2 );
-        ASSERT_FALSE( LowerAndEvaluateOutput( connected, "roughness", out, width, &names ) );
-        ASSERT_TRUE( Mentions( names, "connected Input pin" ) );
+        ASSERT_TRUE( LowerAndEvaluateOutput( connected, "metallic", out, width, &names ) );
+        ASSERT_TRUE( out[ 0 ] > 0.6249f && out[ 0 ] < 0.6251f );        // 0.7 * 0.75 + 0.4 * 0.25
+        ASSERT_TRUE( LowerAndEvaluateOutput( connected, "roughness", out, width ) );
+        ASSERT_TRUE( out[ 0 ] > 0.3499f && out[ 0 ] < 0.3501f );
 
-        // layer 0 sets the metallic, layer 1 passes the metallic of its input through: the engine binding of the input is not verified
+        // without an Input pin the input of a layer takes its preview: layer 1 passes metallic 0
         CUnrealResolvedMaterial passed;
         AddLayerFunction( passed, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, true, 0.7f );
         AddLayerFunction( passed, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
         AddBlendFunction( passed, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
         SetStack( passed, "/Game/Layers/MLB_Mix.MLB_Mix" );
-        ASSERT_FALSE( LowerAndEvaluateOutput( passed, "metallic", out, width, &names ) );
-        ASSERT_TRUE( Mentions( names, "passes the attribute Metallic of its input through" ) );
+        ASSERT_TRUE( LowerAndEvaluateOutput( passed, "metallic", out, width ) );
+        ASSERT_TRUE( out[ 0 ] > 0.5249f && out[ 0 ] < 0.5251f );        // 0.7 * 0.75
 
         // the blend function is not in the pack
         CUnrealResolvedMaterial missing;
@@ -1338,25 +1430,30 @@ PerformUnrealMaterialLayerStackTests( void )
         ASSERT_FALSE( EvaluateOutput( unnamed, "Roughness", out, width, &names ) );
         ASSERT_TRUE( Mentions( names, "names neither the top nor the bottom layer" ) );
 
+        // the Input pin of the stack expression is piped to every layer: layer 1 passes the metallic of its input through
         CUnrealResolvedMaterial connected;
-        AddLayerFunction( connected, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
+        AddLayerFunction( connected, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, true, 0.7f );
         AddLayerFunction( connected, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
         AddBlendFunction( connected, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
         SetStack( connected, "/Game/Layers/MLB_Mix.MLB_Mix" );
-        AddExpression( connected.graph, 2, "MakeMaterialAttributes" );
+        CUnrealMaterialGraph::SNode& bundle = AddExpression( connected.graph, 2, "SetMaterialAttributes" );
+        AddScalar( connected.graph, 3, 0.4f );
+        Connect( bundle, "Inputs[1]", 3 );
+        bundle.properties.AddChild( "AttributeSetTypes", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty )->SetValue( CUnrealMaterialAttributes::GuidOf( "Metallic" ) );
         Connect( connected.graph.nodes[ 1 ], "Input", 2 );
-        ASSERT_FALSE( EvaluateOutput( connected, "Roughness", out, width, &names ) );
-        ASSERT_TRUE( Mentions( names, "connected Input pin" ) );
+        ASSERT_TRUE( EvaluateOutput( connected, "Metallic", out, width, &names ) );
+        ASSERT_TRUE( out[ 0 ] > 0.6249f && out[ 0 ] < 0.6251f );        // 0.7 * 0.75 + 0.4 * 0.25
+        ASSERT_TRUE( EvaluateOutput( connected, "Roughness", out, width ) );
+        ASSERT_TRUE( out[ 0 ] > 0.3499f && out[ 0 ] < 0.3501f );
 
+        // without an Input pin the input of a layer takes its preview: layer 1 passes metallic 0
         CUnrealResolvedMaterial passed;
         AddLayerFunction( passed, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, true, 0.7f );
         AddLayerFunction( passed, "/Game/Layers/ML_B.ML_B", 0.8f, 0.0f, 0.0f, 1.0f, false, 0.0f );
         AddBlendFunction( passed, "/Game/Layers/MLB_Mix.MLB_Mix", "Bottom Layer", "Top Layer", 0.25f );
         SetStack( passed, "/Game/Layers/MLB_Mix.MLB_Mix" );
-        ASSERT_FALSE( EvaluateOutput( passed, "Metallic", out, width, &names ) );
-        ASSERT_TRUE( Mentions( names, "passes the attribute Metallic of its input through" ) );
-        // an attribute no layer below sets is the same through either binding of the input
-        ASSERT_TRUE( EvaluateOutput( passed, "Roughness", out, width ) );
+        ASSERT_TRUE( EvaluateOutput( passed, "Metallic", out, width ) );
+        ASSERT_TRUE( out[ 0 ] > 0.5249f && out[ 0 ] < 0.5251f );        // 0.7 * 0.75
 
         CUnrealResolvedMaterial missing;
         AddLayerFunction( missing, "/Game/Layers/ML_A.ML_A", 0.2f, 1.0f, 0.0f, 0.0f, false, 0.0f );
@@ -1501,6 +1598,168 @@ PerformUnrealMaterialLayerStackTests( void )
         for ( size_t i=0; i<missing.problems.size(); ++i )
             named = named || missing.problems[ i ].HasSubstr( "curve atlas row of Row" ) >= 0;
         ASSERT_TRUE( named );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: BumpOffset is Coordinate + Eye.xy * ( Height - ReferencePlane ) * HeightRatio with the camera vector in tangent space" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        AddScalar( g, 1, 0.9f );
+        CUnrealMaterialGraph::SNode& bump = AddExpression( g, 2, "BumpOffset" );
+        Connect( bump, "Height", 1 );
+        SetProperty( bump, "HeightRatio", 0.1f );
+        AddScalar( g, 3, 0.0f );
+        CUnrealMaterialGraph::SNode& append = AddExpression( g, 4, "AppendVector" );
+        Connect( append, "A", 2 );
+        Connect( append, "B", 3 );
+        SetOutput( g, "EmissiveColor", 4 );
+
+        MATERIAL::CMaterialGraphEvaluator::SContext context;
+        context.uv[ 0 ][ 0 ] = 0.25f; context.uv[ 0 ][ 1 ] = 0.75f;
+        context.cameraPosition[ 0 ] = 0.0f; context.cameraPosition[ 1 ] = 0.6f; context.cameraPosition[ 2 ] = 0.8f;
+        CUvTextures textures;
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+
+        // a surface with the normal +Z and the tangent +X: the camera vector in tangent space is ( 0, 0.6, 0.8 ); the reference plane is 0.5
+        {
+            CUnrealMaterialLowering lowering( material );
+            MATERIAL::CMaterialGraph graph;
+            ASSERT_TRUE( lowering.Lower( graph ) );
+            MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+            ASSERT_TRUE( evaluator.Evaluate( "emissive", context, out, width ) && 3 == width && evaluator.GetProblems().empty() );
+            ASSERT_TRUE( Near( out[ 0 ], 0.25f ) && Near( out[ 1 ], 0.75f + 0.6f * 0.4f * 0.1f ) );
+        }
+
+        // HeightRatioInput supersedes the property
+        AddScalar( g, 5, 0.2f );
+        Connect( bump, "HeightRatioInput", 5 );
+        {
+            CUnrealMaterialLowering lowering( material );
+            MATERIAL::CMaterialGraph graph;
+            ASSERT_TRUE( lowering.Lower( graph ) );
+            MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+            ASSERT_TRUE( evaluator.Evaluate( "emissive", context, out, width ) && Near( out[ 1 ], 0.75f + 0.6f * 0.4f * 0.2f ) );
+        }
+
+        // the documented default of the reference plane is 0.5 when the package does not store it
+        CUnrealResolvedMaterial defaults;
+        AddScalar( defaults.graph, 1, 0.9f );
+        CUnrealMaterialGraph::SNode& plain = AddExpression( defaults.graph, 2, "BumpOffset" );
+        Connect( plain, "Height", 1 );
+        SetProperty( plain, "HeightRatio", 0.05f );
+        AddScalar( defaults.graph, 3, 0.0f );
+        CUnrealMaterialGraph::SNode& plainAppend = AddExpression( defaults.graph, 4, "AppendVector" );
+        Connect( plainAppend, "A", 2 );
+        Connect( plainAppend, "B", 3 );
+        SetOutput( defaults.graph, "EmissiveColor", 4 );
+        {
+            CUnrealMaterialLowering lowering( defaults );
+            MATERIAL::CMaterialGraph graph;
+            ASSERT_TRUE( lowering.Lower( graph ) );
+            MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+            ASSERT_TRUE( evaluator.Evaluate( "emissive", context, out, width ) && Near( out[ 1 ], 0.75f + 0.6f * 0.4f * 0.05f ) );
+        }
+
+        // no stored HeightRatio and no HeightRatioInput: the default of the engine is not documented, refused by name
+        CUnrealResolvedMaterial noRatio;
+        AddScalar( noRatio.graph, 1, 0.9f );
+        CUnrealMaterialGraph::SNode& noRatioBump = AddExpression( noRatio.graph, 2, "BumpOffset" );
+        Connect( noRatioBump, "Height", 1 );
+        AddScalar( noRatio.graph, 3, 0.0f );
+        CUnrealMaterialGraph::SNode& noRatioAppend = AddExpression( noRatio.graph, 4, "AppendVector" );
+        Connect( noRatioAppend, "A", 2 );
+        Connect( noRatioAppend, "B", 3 );
+        SetOutput( noRatio.graph, "EmissiveColor", 4 );
+        ASSERT_TRUE( HasUnsupportedOutput( noRatio, "BumpOffset without a stored HeightRatio and without a HeightRatioInput" ) );
+
+        // no height: refused by name
+        CUnrealResolvedMaterial noHeight;
+        AddExpression( noHeight.graph, 1, "BumpOffset" );
+        AddScalar( noHeight.graph, 3, 0.0f );
+        CUnrealMaterialGraph::SNode& noHeightAppend = AddExpression( noHeight.graph, 4, "AppendVector" );
+        Connect( noHeightAppend, "A", 1 );
+        Connect( noHeightAppend, "B", 3 );
+        SetOutput( noHeight.graph, "EmissiveColor", 4 );
+        ASSERT_TRUE( HasUnsupportedOutput( noHeight, "BumpOffset without its Height input" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: a curve atlas row parameter samples its atlas at ( input time, row ) with the row as a parameter of the instance" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        AddScalar( g, 1, 0.6f );
+        CUnrealMaterialGraph::SNode& row = AddExpression( g, 2, "CurveAtlasRowParameter" );
+        SetProperty( row, "ParameterName", CORE::CString( "Row" ) );
+        Connect( row, "InputTime", 1 );
+        SetOutput( g, "EmissiveColor", 2 );
+
+        // without the row of its curve the material is refused by name
+        ASSERT_TRUE( HasUnsupportedOutput( material, "the curve atlas row parameter Row without the row of its curve in its atlas" ) );
+
+        material.atlasPaths[ "Row" ] = "/Game/Curves/CA_Atlas.CA_Atlas";
+        material.atlasRows[ "Row" ] = 0.75;
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.3f, 0.3f ) );
+
+        CUnrealMaterialLowering lowering( material );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( lowering.Lower( graph ) );
+        // the atlas is bound as a linear texture of the graph and the row is a parameter with the value of the instance
+        ASSERT_TRUE( lowering.GetTextures().end() != lowering.GetTextures().find( "Row" ) && "/Game/Curves/CA_Atlas.CA_Atlas" == lowering.GetTextures().find( "Row" )->second );
+        ASSERT_TRUE( graph.HasTexture( "Row" ) );
+        const CUnrealMaterialLowering::TValueMap& values = lowering.GetParameterValues();
+        ASSERT_TRUE( values.end() != values.find( "Row@row" ) && 1 == values.find( "Row@row" )->second.size() && Near( 0.75f, values.find( "Row@row" )->second[ 0 ] ) );
+
+        // another instance of the master picks another row: only the value of the parameter changes
+        CUvTextures textures;
+        MATERIAL::CMaterialGraphEvaluator evaluator( graph, textures );
+        const Float32 other = 0.25f;
+        evaluator.SetParameter( "Row@row", &other, 1 );
+        MATERIAL::CMaterialGraphEvaluator::SContext context;
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+        ASSERT_TRUE( evaluator.Evaluate( "emissive", context, out, width ) && 3 == width && Near( out[ 0 ], 0.6f ) && Near( out[ 1 ], 0.25f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: the world position offset alone binds the textures it samples like the whole lowering" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        CUnrealMaterialGraph& g = material.graph;
+        CUnrealMaterialGraph::SNode& sample = AddExpression( g, 1, "TextureSampleParameter2D" );
+        SetProperty( sample, "ParameterName", "WindTex" );
+        SetObjectProperty( sample, "Texture", "/Game/Textures/T_Wind.T_Wind" );
+        SetProperty( sample, "SamplerType", "SAMPLERTYPE_LinearColor" );
+        AddConstant3( g, 2, 1.0f, 2.0f, 3.0f );
+        CUnrealMaterialGraph::SNode& mul = AddExpression( g, 3, "Multiply" );
+        Connect( mul, "A", 1 );
+        MaskRgb( mul, "A" );
+        Connect( mul, "B", 2 );
+        SetOutput( g, "WorldPositionOffset", 3 );
+
+        CUnrealMaterialLowering offsetOnly( material );
+        MATERIAL::CMaterialGraph offsetGraph;
+        ASSERT_TRUE( offsetOnly.LowerWorldPositionOffset( offsetGraph ) );
+        ASSERT_TRUE( 1 == offsetOnly.GetTextures().size() );
+        ASSERT_TRUE( "/Game/Textures/T_Wind.T_Wind" == offsetOnly.GetTextures().find( "WindTex" )->second );
+        ASSERT_TRUE( offsetGraph.HasTexture( "WindTex" ) );
     }
     catch( ... )
     {
@@ -2125,24 +2384,105 @@ PerformUnrealMaterialLoweringTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: the shading model subsurfaceProfile names the profile; the opacity input, a missing profile and a translucent blend are refused by name" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        // the lit material of the helper connects Opacity and OpacityMask for the models that do not use them: the profile model uses Opacity
+        material.graph.outputs.erase( "Opacity" );
+        material.shadingModel = "MSM_SubsurfaceProfile";
+        material.subsurfaceProfile = "/Game/Skin/SSP_Face.SSP_Face";
+        CUnrealMaterialLowering lowering( material );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( lowering.Lower( graph ) );
+        ASSERT_TRUE( "subsurfaceProfile" == graph.shadingModel && "/Game/Skin/SSP_Face.SSP_Face" == graph.subsurfaceProfile );
+        ASSERT_TRUE( graph.outputs.end() == graph.outputs.find( "opacity" ) && graph.outputs.end() == graph.outputs.find( "subsurfaceColor" ) && graph.outputs.end() != graph.outputs.find( "baseColor" ) );
+        CORE::CString problem;
+        ASSERT_TRUE( graph.Validate( problem ) );
+
+        // the Opacity input masks the scattering in the engine: connected, it is named
+        CUnrealResolvedMaterial masked = material;
+        AddScalar( masked.graph, 40, 0.5f );
+        SetOutput( masked.graph, "Opacity", 40 );
+        ASSERT_TRUE( HasUnsupportedOutput( masked, "the material input Opacity of the shading model subsurfaceProfile" ) );
+
+        // no profile named
+        CUnrealResolvedMaterial without = material;
+        without.subsurfaceProfile.Clear();
+        ASSERT_TRUE( HasUnsupportedOutput( without, "the shading model subsurfaceProfile without a subsurface profile" ) );
+
+        // translucent blend modes
+        CUnrealResolvedMaterial translucent = material;
+        translucent.blendMode = "BLEND_Translucent";
+        ASSERT_TRUE( HasUnsupportedOutput( translucent, "the shading model subsurfaceProfile with the blend mode BLEND_Translucent" ) );
+
+        // masked is lowered
+        CUnrealResolvedMaterial clip = material;
+        clip.blendMode = "BLEND_Masked";
+        MATERIAL::CMaterialGraph maskedGraph;
+        CUnrealMaterialLowering clipLowering( clip );
+        ASSERT_TRUE( clipLowering.Lower( maskedGraph ) && "masked" == maskedGraph.blend && maskedGraph.outputs.end() != maskedGraph.outputs.find( "opacityMask" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "MaterialLowering: what the runtime pixel stage refuses is named and gives no graph" )
     try
     {
         static const char* const models[][ 2 ] = { { "MSM_ClearCoat", "clearCoat" }, { "MSM_Hair", "hair" }, { "MSM_Eye", "eye" },
                                                    { "MSM_ThinTranslucent", "thinTranslucent" }, { "MSM_SingleLayerWater", "singleLayerWater" },
-                                                   { "MSM_SubsurfaceProfile", "subsurfaceProfile" }, { "MSM_PreintegratedSkin", "preintegratedSkin" },
+                                                   { "MSM_PreintegratedSkin", "preintegratedSkin" },
                                                    { "MSM_FromMaterialExpression", "perPixel" } };
-        for ( UInt32 m=0; m<8; ++m )
+        for ( UInt32 m=0; m<7; ++m )
         {
             CUnrealResolvedMaterial material;
             MakeLitMaterial( material );
             material.shadingModel = models[ m ][ 0 ];
             ASSERT_TRUE( HasUnsupportedOutput( material, CORE::CString( "the shading model " ) + models[ m ][ 1 ] ) );
         }
-        CUnrealResolvedMaterial decal;
-        MakeLitMaterial( decal );
-        decal.materialDomain = "MD_DeferredDecal";
-        ASSERT_TRUE( HasUnsupportedOutput( decal, "the material domain MD_DeferredDecal" ) );
+        // the decal domain: the graph is a decal graph that changes the properties of the surface its blend mode names
+        {
+            const char* const modes[][ 2 ] = { { "", "63" }, { "DBM_Translucent", "63" }, { "DBM_Stain", "1" }, { "DBM_Normal", "2" }, { "DBM_Emissive", "32" },
+                                               { "DBM_DBuffer_ColorNormalRoughness", "7" }, { "DBM_DBuffer_Color", "1" }, { "DBM_DBuffer_NormalRoughness", "6" },
+                                               { "DBM_AmbientOcclusion", "16" }, { "DBM_DBuffer_AlphaComposite", "7" } };
+            for ( UInt32 m=0; m<sizeof( modes ) / sizeof( modes[ 0 ] ); ++m )
+            {
+                CUnrealResolvedMaterial decal;
+                MakeLitMaterial( decal );
+                decal.materialDomain = "MD_DeferredDecal";
+                decal.decalBlendMode = modes[ m ][ 0 ];
+                MATERIAL::CMaterialGraph decalGraph;
+                CUnrealMaterialLowering decalLowering( decal );
+                ASSERT_TRUE( decalLowering.Lower( decalGraph ) );
+                ASSERT_TRUE( "decal" == decalGraph.domain );
+                ASSERT_TRUE( (UInt32) CORE::StringToUInt32( modes[ m ][ 1 ] ) == decalGraph.GetDecalAffects() );
+            }
+            // a translucent decal needs no translucency lighting mode
+            CUnrealResolvedMaterial translucentDecal;
+            MakeLitMaterial( translucentDecal );
+            translucentDecal.materialDomain = "MD_DeferredDecal";
+            translucentDecal.blendMode = "BLEND_Translucent";
+            MATERIAL::CMaterialGraph translucentGraph;
+            CUnrealMaterialLowering translucentLowering( translucentDecal );
+            ASSERT_TRUE( translucentLowering.Lower( translucentGraph ) && "surfacePerPixel" == translucentGraph.translucencyLighting );
+            CUnrealResolvedMaterial unknown;
+            MakeLitMaterial( unknown );
+            unknown.materialDomain = "MD_DeferredDecal";
+            unknown.decalBlendMode = "DBM_MadeUp";
+            ASSERT_TRUE( HasUnsupportedOutput( unknown, "the decal blend mode DBM_MadeUp" ) );
+            CUnrealResolvedMaterial lightFunction;
+            MakeLitMaterial( lightFunction );
+            lightFunction.materialDomain = "MD_LightFunction";
+            ASSERT_TRUE( HasUnsupportedOutput( lightFunction, "the material domain MD_LightFunction" ) );
+            CUnrealResolvedMaterial postProcess;
+            MakeLitMaterial( postProcess );
+            postProcess.materialDomain = "MD_PostProcess";
+            ASSERT_TRUE( HasUnsupportedOutput( postProcess, "the material domain MD_PostProcess" ) );
+        }
         CUnrealResolvedMaterial depth;
         MakeLitMaterial( depth );
         SetOutput( depth.graph, "PixelDepthOffset", 5 );
@@ -2157,6 +2497,12 @@ PerformUnrealMaterialLoweringTests( void )
         AddExpression( noise.graph, 30, "Noise" );
         SetOutput( noise.graph, "Roughness", 30 );
         ASSERT_TRUE( HasUnsupportedOutput( noise, "the expression Noise" ) );
+        CUnrealResolvedMaterial custom;
+        MakeLitMaterial( custom );
+        AddExpression( custom.graph, 30, "Custom" );
+        SetProperty( custom.graph.nodes[ 30 ], "Code", "return 1;" );
+        SetOutput( custom.graph, "Roughness", 30 );
+        ASSERT_TRUE( HasUnsupportedOutput( custom, "the expression Custom (its Code property is HLSL source" ) );
         CUnrealResolvedMaterial lit;
         MakeLitMaterial( lit );
         lit.blendMode = "BLEND_Translucent";
@@ -2350,6 +2696,446 @@ PerformUnrealMaterialLoweringTests( void )
         ASSERT_TRUE( named );
     }
     catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: a static switch between two attribute bundles takes the bundle the switch value names (instance value or default)" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        CUnrealMaterialGraph& g = material.graph;
+        g.outputs.clear();
+        AddConstant3( g, 1, 1.0f, 0.0f, 0.0f );
+        AddConstant3( g, 2, 0.0f, 0.5f, 0.0f );
+        CUnrealMaterialGraph::SNode& bundleA = AddExpression( g, 3, "MakeMaterialAttributes" );
+        Connect( bundleA, "EmissiveColor", 1 );
+        CUnrealMaterialGraph::SNode& bundleB = AddExpression( g, 4, "MakeMaterialAttributes" );
+        Connect( bundleB, "EmissiveColor", 2 );
+        CUnrealMaterialGraph::SNode& select = AddExpression( g, 5, "StaticSwitchParameter" );
+        SetProperty( select, "ParameterName", "UseRed" );
+        SetProperty( select, "DefaultValue", true );
+        Connect( select, "A", 3 );
+        Connect( select, "B", 4 );
+        SetOutput( g, "MaterialAttributes", 5 );
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+
+        // the default of the parameter picks A
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.5f, 0.5f, out, width ) && 3 == width && NearVector( out, 1.0f, 0.0f, 0.0f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.5f, 0.5f ) );
+
+        // an instance that switches it off picks B
+        material.switches[ "UseRed" ] = false;
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.5f, 0.5f, out, width ) && NearVector( out, 0.0f, 0.5f, 0.0f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.5f, 0.5f ) );
+
+        // a StaticSwitch whose value comes from a static bool
+        CUnrealMaterialGraph::SNode& flag = AddExpression( g, 6, "StaticBool" );
+        SetProperty( flag, "DefaultValue", false );
+        CUnrealMaterialGraph::SNode& staticSwitch = AddExpression( g, 7, "StaticSwitch" );
+        Connect( staticSwitch, "Value", 6 );
+        Connect( staticSwitch, "A", 3 );
+        Connect( staticSwitch, "B", 4 );
+        SetOutput( g, "MaterialAttributes", 7 );
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.5f, 0.5f, out, width ) && NearVector( out, 0.0f, 0.5f, 0.0f ) );
+        flag.properties.FindChild( "DefaultValue" )->SetValue( CORE::CVariant( true ) );
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.5f, 0.5f, out, width ) && NearVector( out, 1.0f, 0.0f, 0.0f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.5f, 0.5f ) );
+
+        // the chosen input is not connected: named
+        select.inputs.erase( "B" );
+        SetOutput( g, "MaterialAttributes", 5 );
+        ASSERT_TRUE( HasUnsupportedOutput( material, "a static switch whose chosen input is not connected" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: FlattenNormal is lerp( Normal, ( 0, 0, 1 ), Flatness ); a call without both inputs is refused by name" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        CUnrealMaterialGraph& g = material.graph;
+        AddConstant3( g, 20, 0.6f, 0.0f, 0.8f );
+        AddScalar( g, 21, 0.25f );
+        CUnrealMaterialGraph::SNode& flatten = AddExpression( g, 22, "MaterialFunctionCall" );
+        SetObjectProperty( flatten, "MaterialFunction", "/Engine/Functions/Engine_MaterialFunctions01/Texturing/FlattenNormal.FlattenNormal" );
+        Connect( flatten, "FunctionInputs[0].Input", 20, "Normal" );
+        Connect( flatten, "FunctionInputs[1].Input", 21, "Flatness" );
+        SetOutput( g, "Normal", 22 );
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+
+        // 0.25 of the way to the flat normal: ( 0.6 * 0.75, 0, 0.8 * 0.75 + 0.25 ) in tangent space
+        ASSERT_TRUE( IrOutput( material, "normal", 0.5f, 0.5f, out, width ) && 3 == width && NearVector( out, 0.45f, 0.0f, 0.85f ) );
+        ASSERT_TRUE( SameOutput( material, "Normal", "normal", 0.5f, 0.5f ) );
+
+        // flatness 0 returns the normal, flatness 1 the flat normal, flatness 2 goes through it (the lerp is not clamped)
+        g.nodes[ 21 ].properties.FindChild( "R" )->SetValue( CORE::CVariant( 0.0f ) );
+        ASSERT_TRUE( IrOutput( material, "normal", 0.5f, 0.5f, out, width ) && NearVector( out, 0.6f, 0.0f, 0.8f ) );
+        g.nodes[ 21 ].properties.FindChild( "R" )->SetValue( CORE::CVariant( 1.0f ) );
+        ASSERT_TRUE( IrOutput( material, "normal", 0.5f, 0.5f, out, width ) && NearVector( out, 0.0f, 0.0f, 1.0f ) );
+        g.nodes[ 21 ].properties.FindChild( "R" )->SetValue( CORE::CVariant( 2.0f ) );
+        ASSERT_TRUE( IrOutput( material, "normal", 0.5f, 0.5f, out, width ) && NearVector( out, -0.6f, 0.0f, 1.2f ) );
+
+        // an input that is not connected: the preview values of the engine function are not in the pack
+        flatten.inputs.erase( "FunctionInputs[1].Input" );
+        ASSERT_TRUE( HasUnsupportedOutput( material, "the engine function FlattenNormal with these inputs" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: a feature level switch takes its SM5 input, else its Default input; both missing is refused by name" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        CUnrealMaterialGraph& g = material.graph;
+        AddScalar( g, 20, 0.2f );
+        AddScalar( g, 21, 0.7f );
+        CUnrealMaterialGraph::SNode& levels = AddExpression( g, 22, "FeatureLevelSwitch" );
+        Connect( levels, "Default", 20 );
+        Connect( levels, "Inputs[1]", 20 );
+        SetOutput( g, "Roughness", 22 );
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+        // no SM5 override: the Default input
+        ASSERT_TRUE( IrOutput( material, "roughness", 0.5f, 0.5f, out, width ) && Near( out[ 0 ], 0.2f ) );
+        // the SM5 override (ERHIFeatureLevel 3)
+        Connect( levels, "Inputs[3]", 21 );
+        ASSERT_TRUE( IrOutput( material, "roughness", 0.5f, 0.5f, out, width ) && Near( out[ 0 ], 0.7f ) );
+        ASSERT_TRUE( SameOutput( material, "Roughness", "roughness", 0.5f, 0.5f ) );
+        // through a bundle
+        CUnrealMaterialGraph::SNode& bundle = AddExpression( g, 23, "MakeMaterialAttributes" );
+        Connect( bundle, "Roughness", 21 );
+        CUnrealMaterialGraph::SNode& other = AddExpression( g, 24, "MakeMaterialAttributes" );
+        Connect( other, "Roughness", 20 );
+        CUnrealMaterialGraph::SNode& bundles = AddExpression( g, 25, "FeatureLevelSwitch" );
+        Connect( bundles, "Default", 24 );
+        Connect( bundles, "Inputs[3]", 23 );
+        g.outputs.clear();
+        SetOutput( g, "MaterialAttributes", 25 );
+        ASSERT_TRUE( IrOutput( material, "roughness", 0.5f, 0.5f, out, width ) && Near( out[ 0 ], 0.7f ) );
+        ASSERT_TRUE( SameOutput( material, "Roughness", "roughness", 0.5f, 0.5f ) );
+        // no usable input
+        levels.inputs.clear();
+        g.outputs.clear();
+        SetOutput( g, "Roughness", 22 );
+        ASSERT_TRUE( HasUnsupportedOutput( material, "a feature level switch whose input for SM5 and whose Default input are not connected" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: the sampler type Normal unpacks two channels to a tangent space normal with z rebuilt, linear; the alpha pin is refused" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        CUnrealMaterialGraph& g = material.graph;
+        CUnrealMaterialGraph::SNode& sample = AddExpression( g, 20, "TextureSample" );
+        SetObjectProperty( sample, "Texture", "/Game/Textures/T_Normal.T_Normal" );
+        SetProperty( sample, "SamplerType", "SAMPLERTYPE_Normal" );
+        g.outputs.clear();
+        SetOutput( g, "Normal", 20 );
+        CUnrealMaterialGraph::SLink& pin = g.outputs[ "Normal" ];
+        pin.masked = true;
+        pin.components[ 0 ] = pin.components[ 1 ] = pin.components[ 2 ] = true;
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+
+        // the texture reads ( u, v, 0.5, 1 ): at ( 0.75, 0.25 ) the unpacked xy is ( 0.5, -0.5 ) and z = sqrt( 1 - 0.25 - 0.25 )
+        ASSERT_TRUE( IrOutput( material, "normal", 0.75f, 0.25f, out, width ) && 3 == width && NearVector( out, 0.5f, -0.5f, 0.70710678f ) );
+        ASSERT_TRUE( SameOutput( material, "Normal", "normal", 0.75f, 0.25f ) );
+        // xy longer than 1: z is 0
+        ASSERT_TRUE( IrOutput( material, "normal", 0.95f, 0.95f, out, width ) && NearVector( out, 0.9f, 0.9f, 0.0f ) );
+        // the texture of the graph is linear
+        CUnrealMaterialLowering lowering( material );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( lowering.Lower( graph ) && 1 == graph.textures.GetNrOfDirectChildNodes() );
+        ASSERT_FALSE( graph.textures.GetFirstChild()->GetAttributeValueOrChildValueByName( "srgb" ).AsBool( true ) );
+        // a colour sampler keeps the texel as it is, sRGB
+        sample.properties.FindChild( "SamplerType" )->SetValue( CORE::CVariant( "SAMPLERTYPE_Color" ) );
+        CUnrealMaterialLowering colour( material );
+        MATERIAL::CMaterialGraph colourGraph;
+        ASSERT_TRUE( colour.Lower( colourGraph ) && colourGraph.textures.GetFirstChild()->GetAttributeValueOrChildValueByName( "srgb" ).AsBool( false ) );
+        ASSERT_TRUE( IrOutput( material, "normal", 0.75f, 0.25f, out, width ) && NearVector( out, 0.75f, 0.25f, 0.5f ) );
+
+        // the alpha pin of a normal sample: refused
+        sample.properties.FindChild( "SamplerType" )->SetValue( CORE::CVariant( "SAMPLERTYPE_Normal" ) );
+        g.outputs.clear();
+        CUnrealMaterialGraph::SLink alpha;
+        alpha.node = 20;
+        alpha.outputIndex = 4;
+        g.outputs[ "Roughness" ] = alpha;
+        ASSERT_TRUE( HasUnsupportedOutput( material, "the alpha output of a texture sample of the sampler type SAMPLERTYPE_Normal" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: a scalar on the coordinate input of a texture sample is replicated to both coordinates" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        CUnrealMaterialGraph& g = material.graph;
+        AddScalar( g, 20, 0.25f );
+        CUnrealMaterialGraph::SNode& sample = AddExpression( g, 21, "TextureSample" );
+        SetObjectProperty( sample, "Texture", "/Game/Textures/T_Any.T_Any" );
+        Connect( sample, "Coordinates", 20, "" );
+        g.outputs.clear();
+        SetOutput( g, "EmissiveColor", 21 );
+        CUnrealMaterialGraph::SLink& pin = g.outputs[ "EmissiveColor" ];
+        pin.masked = true;
+        pin.components[ 0 ] = pin.components[ 1 ] = pin.components[ 2 ] = true;
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+
+        // the texture reads ( u, v, 0.5, 1 ): at the coordinate ( 0.25, 0.25 ) both the lowered graph and the evaluator give ( 0.25, 0.25, 0.5 )
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.9f, 0.1f, out, width ) && 3 == width && NearVector( out, 0.25f, 0.25f, 0.5f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.9f, 0.1f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: customised texture coordinates that are affine in the mesh coordinates are evaluated per pixel; others are refused by name; inactive inputs are ignored" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        CUnrealMaterialGraph& g = material.graph;
+        g.outputs.clear();
+        // CustomizedUVs0 = TextureCoordinate0 * ( 2, 3 ) + ( 0.1, 0.2 ); the sample without coordinates reads the customised set 0
+        AddExpression( g, 20, "TextureCoordinate" );
+        CUnrealMaterialGraph::SNode& scale = AddExpression( g, 21, "Constant2Vector" );
+        SetProperty( scale, "R", 2.0f );
+        SetProperty( scale, "G", 3.0f );
+        CUnrealMaterialGraph::SNode& multiply = AddExpression( g, 22, "Multiply" );
+        Connect( multiply, "A", 20 );
+        Connect( multiply, "B", 21 );
+        CUnrealMaterialGraph::SNode& shift = AddExpression( g, 23, "Constant2Vector" );
+        SetProperty( shift, "R", 0.1f );
+        SetProperty( shift, "G", 0.2f );
+        CUnrealMaterialGraph::SNode& add = AddExpression( g, 24, "Add" );
+        Connect( add, "A", 22 );
+        Connect( add, "B", 23 );
+        SetOutput( g, "CustomizedUVs0", 24 );
+        CUnrealMaterialGraph::SNode& sample = AddExpression( g, 25, "TextureSample" );
+        SetObjectProperty( sample, "Texture", "/Game/Textures/T_Any.T_Any" );
+        SetOutput( g, "EmissiveColor", 25 );
+        CUnrealMaterialGraph::SLink& emissive = g.outputs[ "EmissiveColor" ];
+        emissive.masked = true;
+        emissive.components[ 0 ] = emissive.components[ 1 ] = emissive.components[ 2 ] = true;
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+
+        // the material customises no coordinate: the input is not active in the engine and the sample reads the mesh coordinates
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.25f, 0.5f, out, width ) && NearVector( out, 0.25f, 0.5f, 0.5f ) );
+        // one customised coordinate: the texture is read at ( 0.25 * 2 + 0.1, 0.5 * 3 + 0.2 ) = ( 0.6, 1.7 )
+        material.numCustomizedUVs = 1;
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.25f, 0.5f, out, width ) && 3 == width && NearVector( out, 0.6f, 1.7f, 0.5f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.25f, 0.5f ) );
+
+        // a texture coordinate expression of that index reads it with its tiling; an index the material does not customise reads the mesh coordinates
+        CUnrealMaterialGraph::SNode& coordinate = AddExpression( g, 26, "TextureCoordinate" );
+        SetProperty( coordinate, "UTiling", 2.0f );
+        CUnrealMaterialGraph::SNode& tiled = AddExpression( g, 27, "TextureSample" );
+        SetObjectProperty( tiled, "Texture", "/Game/Textures/T_Any.T_Any" );
+        Connect( tiled, "Coordinates", 26 );
+        SetOutput( g, "EmissiveColor", 27 );
+        g.outputs[ "EmissiveColor" ].masked = true;
+        g.outputs[ "EmissiveColor" ].components[ 0 ] = g.outputs[ "EmissiveColor" ].components[ 1 ] = g.outputs[ "EmissiveColor" ].components[ 2 ] = true;
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.25f, 0.5f, out, width ) && NearVector( out, 1.2f, 1.7f, 0.5f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.25f, 0.5f ) );
+        SetProperty( coordinate, "CoordinateIndex", 1.0f );
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.25f, 0.5f, out, width ) && NearVector( out, 0.5f, 0.5f, 0.5f ) );
+
+        // an expression of the vertex values that is not affine, TextureCoordinate0 * TextureCoordinate0, is refused by name
+        CUnrealResolvedMaterial squared = material;
+        CUnrealMaterialGraph& q = squared.graph;
+        q.outputs.clear();
+        CUnrealMaterialGraph::SNode& square = AddExpression( q, 30, "Multiply" );
+        Connect( square, "A", 20 );
+        Connect( square, "B", 20 );
+        SetOutput( q, "CustomizedUVs0", 30 );
+        SetOutput( q, "EmissiveColor", 25 );
+        ASSERT_TRUE( HasUnsupportedOutput( squared, "is not an affine function of the mesh texture coordinates" ) );
+
+        // a function of values that do not depend on the vertex is exact whatever it is: TextureCoordinate0 + Sine( 0.5 )
+        CUnrealResolvedMaterial uniform = material;
+        CUnrealMaterialGraph& u = uniform.graph;
+        u.outputs.clear();
+        AddScalar( u, 31, 0.5f );
+        CUnrealMaterialGraph::SNode& sine = AddExpression( u, 32, "Sine" );
+        Connect( sine, "Input", 31 );
+        SetProperty( sine, "Period", 4.0f );
+        CUnrealMaterialGraph::SNode& offset = AddExpression( u, 33, "Add" );
+        Connect( offset, "A", 20 );
+        Connect( offset, "B", 32 );
+        SetOutput( u, "CustomizedUVs0", 33 );
+        SetOutput( u, "EmissiveColor", 25 );
+        u.outputs[ "EmissiveColor" ].masked = true;
+        u.outputs[ "EmissiveColor" ].components[ 0 ] = u.outputs[ "EmissiveColor" ].components[ 1 ] = u.outputs[ "EmissiveColor" ].components[ 2 ] = true;
+        // sin( 0.5 * 2 pi / 4 ) = sin( pi / 4 )
+        ASSERT_TRUE( IrOutput( uniform, "emissive", 0.25f, 0.5f, out, width ) && Near( out[ 0 ], 0.25f + 0.70710678f ) && Near( out[ 1 ], 0.5f + 0.70710678f ) );
+        ASSERT_TRUE( SameOutput( uniform, "EmissiveColor", "emissive", 0.25f, 0.5f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: the fixed array CustomizedUVs of a material package gives the inputs CustomizedUVs0 .. 7 and the sample without coordinates reads the customised set" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildCustomizedUvMaterialPackage( bytes );
+        ASSERT_TRUE( WriteWorkFile( "customuv/M_Custom.uasset", bytes ) );
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Materials/M_Custom", WorkVfsPath( "customuv/M_Custom.uasset" ) );
+        CUnrealResolvedMaterial resolved;
+        ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "customuv/M_Custom.uasset" ), resolver, resolved ) );
+        ASSERT_TRUE( 1 == resolved.numCustomizedUVs );
+        CUnrealMaterialGraph::TLinkMap::const_iterator first = resolved.graph.outputs.find( "CustomizedUVs0" );
+        CUnrealMaterialGraph::TLinkMap::const_iterator second = resolved.graph.outputs.find( "CustomizedUVs1" );
+        ASSERT_TRUE( first != resolved.graph.outputs.end() && second != resolved.graph.outputs.end() );
+        ASSERT_TRUE( first->second.node != second->second.node && resolved.graph.outputs.end() == resolved.graph.outputs.find( "CustomizedUVs" ) );
+
+        // only the first coordinate is customised: the sample reads ( 0.3, 0.7 ) wherever the mesh coordinate is
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+        resolved.graph.outputs[ "EmissiveColor" ].masked = true;
+        resolved.graph.outputs[ "EmissiveColor" ].components[ 0 ] = resolved.graph.outputs[ "EmissiveColor" ].components[ 1 ] = resolved.graph.outputs[ "EmissiveColor" ].components[ 2 ] = true;
+        ASSERT_TRUE( IrOutput( resolved, "emissive", 0.9f, 0.2f, out, width ) && NearVector( out, 0.3f, 0.7f, 0.5f ) );
+        ASSERT_TRUE( SameOutput( resolved, "EmissiveColor", "emissive", 0.9f, 0.2f ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: PixelDepth, SceneDepth, SceneColor and DepthFade of a translucent material are lowered to the scene inputs of the runtime in centimetres; SceneColor viewport UVs have their origin flipped; the input mode OffsetFraction and the Refraction pin are refused by name" )
+    try
+    {
+        MATERIAL::CMaterialGraphEvaluator::SContext context;
+        context.pixelDepth = 3.0f;      // metres
+        context.sceneDepth = 3.25f;
+        context.sceneColour[ 0 ] = 0.2f;
+        context.sceneColour[ 1 ] = 0.4f;
+        context.sceneColour[ 2 ] = 0.6f;
+        Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        UInt32 width = 0;
+
+        // DepthFade( 0.8, 50 cm ) with the scene 25 cm behind the surface: 0.8 * 0.5
+        CUnrealResolvedMaterial fade;
+        MakeLitMaterial( fade );
+        fade.blendMode = "BLEND_Translucent";
+        fade.translucencyLightingMode = "TLM_SurfacePerPixelLighting";
+        CUnrealMaterialGraph::SNode& depthFade = AddExpression( fade.graph, 40, "DepthFade" );
+        SetProperty( depthFade, "OpacityDefault", 0.8f );
+        SetProperty( depthFade, "FadeDistanceDefault", 50.0f );
+        SetOutput( fade.graph, "Opacity", 40 );
+        MATERIAL::CMaterialGraph fadeGraph;
+        CUnrealMaterialLowering fadeLowering( fade );
+        ASSERT_TRUE( fadeLowering.Lower( fadeGraph ) );
+        {
+            CUvTextures textures;
+            MATERIAL::CMaterialGraphEvaluator evaluator( fadeGraph, textures );
+            ASSERT_TRUE( evaluator.Evaluate( "opacity", context, out, width ) && 1 == width );
+            ASSERT_TRUE( ::fabs( out[ 0 ] - 0.4f ) < 1.0e-4f );
+            // the surface behind the scene: no fade
+            MATERIAL::CMaterialGraphEvaluator::SContext behind = context;
+            behind.sceneDepth = 2.0f;
+            ASSERT_TRUE( evaluator.Evaluate( "opacity", behind, out, width ) && ::fabs( out[ 0 ] ) < 1.0e-6f );
+            // the fade distance and the opacity of the inputs
+            CUnrealResolvedMaterial wired = fade;
+            AddScalar( wired.graph, 41, 0.5f );
+            AddScalar( wired.graph, 42, 100.0f );
+            CUnrealMaterialGraph::SNode& wiredFade = AddExpression( wired.graph, 43, "DepthFade" );
+            Connect( wiredFade, "InOpacity", 41 );
+            Connect( wiredFade, "FadeDistance", 42 );
+            SetOutput( wired.graph, "Opacity", 43 );
+            MATERIAL::CMaterialGraph wiredGraph;
+            CUnrealMaterialLowering wiredLowering( wired );
+            ASSERT_TRUE( wiredLowering.Lower( wiredGraph ) );
+            MATERIAL::CMaterialGraphEvaluator wiredEvaluator( wiredGraph, textures );
+            ASSERT_TRUE( wiredEvaluator.Evaluate( "opacity", context, out, width ) && ::fabs( out[ 0 ] - 0.125f ) < 1.0e-4f );
+        }
+
+        // PixelDepth and SceneDepth in centimetres
+        for ( UInt32 which=0; which<2; ++which )
+        {
+            CUnrealResolvedMaterial depth;
+            MakeLitMaterial( depth );
+            depth.blendMode = "BLEND_Translucent";
+            depth.translucencyLightingMode = "TLM_SurfacePerPixelLighting";
+            AddExpression( depth.graph, 40, 0 == which ? "PixelDepth" : "SceneDepth" );
+            SetOutput( depth.graph, "Opacity", 40 );
+            MATERIAL::CMaterialGraph depthGraph;
+            CUnrealMaterialLowering depthLowering( depth );
+            ASSERT_TRUE( depthLowering.Lower( depthGraph ) );
+            CUvTextures textures;
+            MATERIAL::CMaterialGraphEvaluator evaluator( depthGraph, textures );
+            ASSERT_TRUE( evaluator.Evaluate( "opacity", context, out, width ) && ::fabs( out[ 0 ] - ( 0 == which ? 300.0f : 325.0f ) ) < 1.0e-2f );
+        }
+
+        // SceneColor without UVs: the colour of the pixel; with viewport UVs: v = 1 - v for the runtime
+        CUnrealResolvedMaterial colour;
+        MakeLitMaterial( colour );
+        colour.blendMode = "BLEND_Translucent";
+        colour.translucencyLightingMode = "TLM_SurfacePerPixelLighting";
+        AddExpression( colour.graph, 40, "SceneColor" );
+        SetOutput( colour.graph, "EmissiveColor", 40 );
+        MATERIAL::CMaterialGraph colourGraph;
+        CUnrealMaterialLowering colourLowering( colour );
+        ASSERT_TRUE( colourLowering.Lower( colourGraph ) );
+        {
+            CUvTextures textures;
+            MATERIAL::CMaterialGraphEvaluator evaluator( colourGraph, textures );
+            ASSERT_TRUE( evaluator.Evaluate( "emissive", context, out, width ) && 3 == width );
+            ASSERT_TRUE( ::fabs( out[ 0 ] - 0.2f ) < 1.0e-5f && ::fabs( out[ 1 ] - 0.4f ) < 1.0e-5f && ::fabs( out[ 2 ] - 0.6f ) < 1.0e-5f );
+        }
+        CUnrealResolvedMaterial uvColour = colour;
+        CUnrealMaterialGraph::SNode& uvNode = AddExpression( uvColour.graph, 41, "Constant2Vector" );
+        SetProperty( uvNode, "R", 0.25f );
+        SetProperty( uvNode, "G", 0.75f );
+        Connect( uvColour.graph.nodes[ 40 ], "Input", 41 );
+        MATERIAL::CMaterialGraph uvGraph;
+        CUnrealMaterialLowering uvLowering( uvColour );
+        ASSERT_TRUE( uvLowering.Lower( uvGraph ) );
+        Int32 sceneNode = -1;
+        for ( size_t n=0; n<uvGraph.nodes.size(); ++n )
+            if ( uvGraph.nodes[ n ].op == "sceneColor" )
+                sceneNode = (Int32) n;
+        ASSERT_TRUE( sceneNode >= 0 && 1 == uvGraph.nodes[ (size_t) sceneNode ].in.size() );
+        const MATERIAL::CMaterialGraph::SNode& appended = uvGraph.nodes[ (size_t) uvGraph.nodes[ (size_t) sceneNode ].in[ 0 ] ];
+        ASSERT_TRUE( appended.op == "append" && 2 == appended.in.size() && uvGraph.nodes[ (size_t) appended.in[ 1 ] ].op == "oneMinus" );
+
+        // refused by name
+        CUnrealResolvedMaterial offset = colour;
+        SetProperty( offset.graph.nodes[ 40 ], "InputMode", "OffsetFraction" );
+        ASSERT_TRUE( HasUnsupportedOutput( offset, "the expression SceneColor with the input mode OffsetFraction" ) );
+    }
+    catch( ... )
     {
         ERRORHERE;
     }
