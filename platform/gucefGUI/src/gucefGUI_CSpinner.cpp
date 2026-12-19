@@ -24,6 +24,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <stdio.h>
+#include <string>
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -51,6 +52,20 @@ namespace GUI {
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The characters of a text, none for an empty one */
+std::string
+AsStdString( const CString& text )
+{
+    const char* chars = text.C_String();
+    return GUCEF_NULL != chars ? std::string( chars ) : std::string();
+}
+
+}; /* anonymous namespace */
+
+/*-------------------------------------------------------------------------*/
 
 CSpinner::CSpinner( void )
     : CWidget( "Spinner" )
@@ -151,8 +166,19 @@ bool
 CSpinner::StepValue( Int32 steps )
 {GUCEF_TRACE;
 
+    CommitTypedText();
     Float32 value = Clamp( GetValueFloat32() + (Float32) steps * GetFloatProperty( EWidgetProperty_Step ) );
     return ChangeValueByUser( EWidgetProperty_Value, CORE::FloatToString( value ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpinner::SetToLimit( bool maximum )
+{GUCEF_TRACE;
+
+    CancelTypedText();
+    return ChangeValueByUser( EWidgetProperty_Value, CORE::FloatToString( GetFloatProperty( maximum ? EWidgetProperty_Max : EWidgetProperty_Min ) ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -172,6 +198,224 @@ CSpinner::GetValueText( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CSpinner::IsTyping( void ) const
+{GUCEF_TRACE;
+
+    return GetBoolProperty( EWidgetProperty_CaretVisible );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CSpinner::GetDisplayText( void ) const
+{GUCEF_TRACE;
+
+    return IsTyping() ? GetProperty( EWidgetProperty_Text ) : GetValueText();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSpinner::CancelTypedText( void )
+{GUCEF_TRACE;
+
+    if ( !IsTyping() )
+        return;
+    SetBoolProperty( EWidgetProperty_CaretVisible, false );
+    SetProperty( EWidgetProperty_Text, CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpinner::CommitTypedText( void )
+{GUCEF_TRACE;
+
+    if ( !IsTyping() )
+        return false;
+    const CString typed = GetProperty( EWidgetProperty_Text );
+    CancelTypedText();
+
+    // a sign or a point alone is no number: the value stays
+    bool hasDigit = false;
+    const char* chars = typed.C_String();
+    for ( UInt32 i=0; GUCEF_NULL != chars && '\0' != chars[ i ]; ++i )
+        if ( chars[ i ] >= '0' && chars[ i ] <= '9' )
+            hasDigit = true;
+    if ( !hasDigit )
+        return false;
+    ChangeValueByUser( EWidgetProperty_Value, CORE::FloatToString( Clamp( CORE::StringToFloat( typed, GetValueFloat32() ) ) ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpinner::TypeText( const CString& text )
+{GUCEF_TRACE;
+
+    if ( GetBoolProperty( EWidgetProperty_ReadOnly ) )
+        return false;
+
+    // digits, a minus sign in front when the value can be below 0, one point when the value has decimals; the first key replaces the number
+    static const size_t MaxTypedLength = 15;
+    std::string typed;
+    if ( IsTyping() )
+        typed = AsStdString( GetPropertyRef( EWidgetProperty_Text ) );
+    const bool negative = GetFloatProperty( EWidgetProperty_Min ) < 0.0f;
+    const bool fraction = GetIntProperty( EWidgetProperty_Decimals ) > 0;
+    bool accepted = false;
+    const char* chars = text.C_String();
+    for ( UInt32 i=0; GUCEF_NULL != chars && '\0' != chars[ i ] && typed.size() < MaxTypedLength; ++i )
+    {
+        const char c = chars[ i ];
+        if ( c >= '0' && c <= '9' )
+            typed += c;
+        else
+        if ( '-' == c && negative && typed.empty() )
+            typed += c;
+        else
+        if ( ( '.' == c || ',' == c ) && fraction && std::string::npos == typed.find( '.' ) )
+            typed += '.';
+        else
+            continue;
+        accepted = true;
+    }
+    if ( !accepted )
+        return false;
+    SetProperty( EWidgetProperty_Text, typed.c_str() );
+    SetBoolProperty( EWidgetProperty_CaretVisible, true );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpinner::RemoveLastTyped( void )
+{GUCEF_TRACE;
+
+    if ( GetBoolProperty( EWidgetProperty_ReadOnly ) )
+        return false;
+    std::string typed = AsStdString( GetDisplayText() );
+    if ( !typed.empty() )
+        typed.erase( typed.size() - 1 );
+    SetProperty( EWidgetProperty_Text, typed.c_str() );
+    SetBoolProperty( EWidgetProperty_CaretVisible, true );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSpinner::EButtonLayout
+CSpinner::GetButtonLayout( void ) const
+{GUCEF_TRACE;
+
+    const CString& buttons = GetPropertyRef( EWidgetProperty_SpinButtons );
+    if ( buttons == "Left" )
+        return LAYOUT_LEFT;
+    if ( buttons == "Right" )
+        return LAYOUT_RIGHT;
+    if ( buttons == "None" )
+        return LAYOUT_NONE;
+    return LAYOUT_SIDES;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CSpinner::GetButtonWidth( EButtonLayout layout, bool minMax ) const
+{GUCEF_TRACE;
+
+    const Int32 width = GetRect().width, height = GetRect().height;
+
+    // how many buttons lie side by side: the step buttons are one beside the number at each end, or one column; the Max and Min buttons the same
+    const Int32 pairs = ( LAYOUT_NONE == layout ? 0 : 1 ) + ( minMax ? 1 : 0 );
+    const Int32 columns = LAYOUT_SIDES == layout ? pairs * 2 : pairs;
+    if ( 0 == columns )
+        return 0;
+
+    Int32 wanted = GetIntProperty( EWidgetProperty_ArrowWidth );
+    if ( wanted <= 0 )
+    {
+        if ( LAYOUT_SIDES == layout && !minMax )
+            return width / 4;
+        // a button over the whole height is as wide as it is high; half that high it is a little wider than high
+        wanted = LAYOUT_SIDES == layout ? height : ( height * 3 ) / 4;
+        if ( wanted < 12 )
+            wanted = 12;
+    }
+    // the number keeps half of the box
+    const Int32 most = ( width / 2 ) / columns;
+    if ( wanted > most )
+        wanted = most;
+    return wanted > 0 ? wanted : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpinner::GetPartRect( EPart part, CRect& rect ) const
+{GUCEF_TRACE;
+
+    const Int32 width = GetRect().width, height = GetRect().height;
+    const EButtonLayout layout = GetButtonLayout();
+    const bool minMax = GetBoolProperty( EWidgetProperty_MinMaxButtons );
+    const Int32 w = GetButtonWidth( layout, minMax );
+    const Int32 upper = height / 2, lower = height - upper;
+    const bool stepButtons = LAYOUT_NONE != layout && w > 0;
+    const bool limitButtons = minMax && w > 0;
+
+    rect = CRect( 0, 0, 0, 0 );
+    if ( LAYOUT_SIDES == layout )
+    {
+        // Min and down at the left, up and Max at the right, the Max and Min buttons at the outside
+        const Int32 inset = limitButtons ? w : 0;
+        switch ( part )
+        {
+            case PART_MIN:      if ( !limitButtons ) return false; rect = CRect( 0, 0, w, height ); return true;
+            case PART_MAX:      if ( !limitButtons ) return false; rect = CRect( width - w, 0, w, height ); return true;
+            case PART_DOWN:     if ( !stepButtons ) return false; rect = CRect( inset, 0, w, height ); return true;
+            case PART_UP:       if ( !stepButtons ) return false; rect = CRect( width - inset - w, 0, w, height ); return true;
+            case PART_VALUE:    rect = CRect( inset + w, 0, width - 2 * ( inset + w ), height ); return rect.width > 0;
+            default:            return false;
+        }
+    }
+
+    // the buttons in columns at one side: the step buttons next to the number, the Max and Min buttons at the outside
+    const bool atLeft = LAYOUT_LEFT == layout;
+    const Int32 taken = ( stepButtons ? w : 0 ) + ( limitButtons ? w : 0 );
+    const Int32 stepX = atLeft ? ( limitButtons ? w : 0 ) : width - taken;
+    const Int32 limitX = atLeft ? 0 : width - w;
+    switch ( part )
+    {
+        case PART_UP:       if ( !stepButtons ) return false; rect = CRect( stepX, 0, w, upper ); return true;
+        case PART_DOWN:     if ( !stepButtons ) return false; rect = CRect( stepX, upper, w, lower ); return true;
+        case PART_MAX:      if ( !limitButtons ) return false; rect = CRect( limitX, 0, w, upper ); return true;
+        case PART_MIN:      if ( !limitButtons ) return false; rect = CRect( limitX, upper, w, lower ); return true;
+        case PART_VALUE:    rect = CRect( atLeft ? taken : 0, 0, width - taken, height ); return rect.width > 0;
+        default:            return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSpinner::EPart
+CSpinner::GetPartAt( Int32 localX, Int32 localY ) const
+{GUCEF_TRACE;
+
+    static const EPart parts[] = { PART_UP, PART_DOWN, PART_MAX, PART_MIN, PART_VALUE };
+    for ( UInt32 i=0; i<sizeof( parts ) / sizeof( parts[ 0 ] ); ++i )
+    {
+        CRect rect;
+        if ( GetPartRect( parts[ i ], rect ) && localX >= rect.left && localX < rect.left + rect.width && localY >= rect.top && localY < rect.top + rect.height )
+            return parts[ i ];
+    }
+    return PART_NONE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CSpinner::GetNaturalSize( Int32& width, Int32& height ) const
 {GUCEF_TRACE;
 
@@ -179,8 +423,23 @@ CSpinner::GetNaturalSize( Int32& width, Int32& height ) const
     if ( GUCEF_NULL == GetContext() )
         return false;
     GetContext()->MeasureText( GetProperty( EWidgetProperty_Font ), CORE::FloatToString( GetFloatProperty( EWidgetProperty_Max ) ), 0, width, height );
-    width += 32;
     height += 4;
+
+    // room for the buttons beside the number: the two of the default layout as before, otherwise what the columns take at this height
+    const EButtonLayout layout = GetButtonLayout();
+    const bool minMax = GetBoolProperty( EWidgetProperty_MinMaxButtons );
+    if ( LAYOUT_SIDES == layout && !minMax )
+    {
+        width += 32;
+        return true;
+    }
+    Int32 button = GetIntProperty( EWidgetProperty_ArrowWidth );
+    if ( button <= 0 )
+        button = LAYOUT_SIDES == layout ? height : ( height * 3 ) / 4;
+    if ( button < 12 )
+        button = 12;
+    const Int32 pairs = ( LAYOUT_NONE == layout ? 0 : 1 ) + ( minMax ? 1 : 0 );
+    width += 8 + button * ( LAYOUT_SIDES == layout ? pairs * 2 : pairs );
     return true;
 }
 
@@ -190,18 +449,26 @@ bool
 CSpinner::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventData )
 {GUCEF_TRACE;
 
+    if ( KeyboardFocusLostEvent == eventId )
+    {
+        // leaving the box takes what was typed
+        CommitTypedText();
+        return true;
+    }
     if ( MouseClickEvent == eventId )
     {
         CPointerEventData* pointer = static_cast< CPointerEventData* >( &eventData );
         if ( MOUSEBUTTON_LEFT != pointer->button && MOUSEBUTTON_RIGHT != pointer->button )
             return false;
-        Int32 part = GetRect().width / 4;
         Int32 steps = MOUSEBUTTON_RIGHT == pointer->button ? 10 : 1;
-        if ( pointer->localX < part )
-            return StepValue( -steps );
-        if ( pointer->localX >= GetRect().width - part )
-            return StepValue( steps );
-        return false;
+        switch ( GetPartAt( pointer->localX, pointer->localY ) )
+        {
+            case PART_UP:       return StepValue( steps );
+            case PART_DOWN:     return StepValue( -steps );
+            case PART_MAX:      return SetToLimit( true );
+            case PART_MIN:      return SetToLimit( false );
+            default:            return false;
+        }
     }
     if ( MouseWheelEvent == eventId )
         return StepValue( static_cast< CWheelEventData* >( &eventData )->delta );
@@ -212,12 +479,35 @@ CSpinner::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventD
             return StepValue( 1 );
         if ( NAVIGATION_DOWN == direction || NAVIGATION_LEFT == direction )
             return StepValue( -1 );
+        return false;
+    }
+    if ( TextInputEvent == eventId )
+        return TypeText( static_cast< CTextEventData* >( &eventData )->text );
+    if ( KeyDownEvent == eventId )
+    {
+        CKeyEventData* key = static_cast< CKeyEventData* >( &eventData );
+        if ( INPUT::KEYCODE_BACK == key->keyCode )
+            return RemoveLastTyped();
+        if ( INPUT::KEYCODE_RETURN == key->keyCode || INPUT::KEYCODE_NUMPADENTER == key->keyCode )
+        {
+            // Enter takes the number; with nothing typed the key is for whoever else wants it
+            if ( !IsTyping() )
+                return false;
+            CommitTypedText();
+            return true;
+        }
+        if ( INPUT::KEYCODE_ESCAPE == key->keyCode )
+        {
+            if ( !IsTyping() )
+                return false;
+            CancelTypedText();
+            return true;
+        }
     }
     return false;
 }
 
 /*-------------------------------------------------------------------------*/
-
 const CString&
 CSpinner::GetClassTypeName( void ) const
 {GUCEF_TRACE;

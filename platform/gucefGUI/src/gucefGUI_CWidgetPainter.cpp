@@ -499,6 +499,34 @@ DownArrow( CWidgetPainter::TCommandVector& commands, const CRect& box, const CCo
         Line( commands, cx - 3 + i, cy - 1 + i, cx + 3 - i, cy - 1 + i, colour );
 }
 
+/** A small arrow pointing up */
+void
+UpArrow( CWidgetPainter::TCommandVector& commands, const CRect& box, const CColour& colour )
+{
+    Int32 cx = box.left + box.width / 2;
+    Int32 cy = box.top + box.height / 2;
+    for ( Int32 i=0; i<4; ++i )
+        Line( commands, cx - 3 + i, cy + 2 - i, cx + 3 - i, cy + 2 - i, colour );
+}
+
+/** A small arrow against a bar: up to the bar for the highest value, down to the bar for the lowest */
+void
+LimitArrow( CWidgetPainter::TCommandVector& commands, const CRect& box, bool up, const CColour& colour )
+{
+    Int32 cx = box.left + box.width / 2;
+    Int32 cy = box.top + box.height / 2;
+    if ( up )
+    {
+        Line( commands, cx - 3, cy - 3, cx + 3, cy - 3, colour );
+        UpArrow( commands, CRect( box.left, box.top + 2, box.width, box.height ), colour );
+    }
+    else
+    {
+        Line( commands, cx - 3, cy + 3, cx + 3, cy + 3, colour );
+        DownArrow( commands, CRect( box.left, box.top - 2, box.width, box.height ), colour );
+    }
+}
+
 /** The glyph of the fold button of a window: a chevron up that rolls the window up, down that unrolls it, two pixels thick */
 void
 FoldChevron( CWidgetPainter::TCommandVector& commands, const CRect& box, bool collapsed, const CColour& colour )
@@ -1355,12 +1383,52 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
             Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
             Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
         }
-        Int32 part = area.width / 4;
-        CColour colour = TextColourOf( widget );
-        PaintText( context, CFontOf( widget ), "-", CRect( 0, 0, part, area.height ), "Center", "Center", false, colour, commands );
-        PaintText( context, CFontOf( widget ), "+", CRect( area.width - part, 0, part, area.height ), "Center", "Center", false, colour, commands );
-        PaintText( context, CFontOf( widget ), spinner->GetValueText(), area, "Center", "Center", false, colour, commands,
+        // the buttons where the widget has them: a minus and a plus beside the number, or arrows above each other at one side,
+        // and the buttons to the lowest and the highest value at the outside of them
+        const CColour colour = TextColourOf( widget );
+        const CColour glyph = ColourOr( widget, EWidgetProperty_ArrowColour, colour );
+        const bool beside = spinner->GetPropertyRef( EWidgetProperty_SpinButtons ) != "Left" && spinner->GetPropertyRef( EWidgetProperty_SpinButtons ) != "Right";
+        static const CSpinner::EPart buttons[] = { CSpinner::PART_UP, CSpinner::PART_DOWN, CSpinner::PART_MAX, CSpinner::PART_MIN };
+        for ( UInt32 i=0; i<sizeof( buttons ) / sizeof( buttons[ 0 ] ); ++i )
+        {
+            CRect part;
+            if ( !spinner->GetPartRect( buttons[ i ], part ) )
+                continue;
+            part.left += area.left;
+            part.top += area.top;
+            PaintSkin( widget, context, EWidgetProperty_ButtonSkin, part, commands );
+            switch ( buttons[ i ] )
+            {
+                case CSpinner::PART_UP:
+                    if ( beside ) PaintText( context, CFontOf( widget ), "+", part, "Center", "Center", false, glyph, commands );
+                    else UpArrow( commands, part, glyph );
+                    break;
+                case CSpinner::PART_DOWN:
+                    if ( beside ) PaintText( context, CFontOf( widget ), "-", part, "Center", "Center", false, glyph, commands );
+                    else DownArrow( commands, part, glyph );
+                    break;
+                case CSpinner::PART_MAX:    LimitArrow( commands, part, true, glyph ); break;
+                default:                    LimitArrow( commands, part, false, glyph ); break;
+            }
+        }
+
+        // the number in the room the buttons leave; what is typed has a caret behind it
+        CRect value;
+        if ( !spinner->GetPartRect( CSpinner::PART_VALUE, value ) )
+            return;
+        value.left += area.left;
+        value.top += area.top;
+        const CString text = spinner->GetDisplayText();
+        PaintText( context, CFontOf( widget ), text, value, "Center", "Center", false, colour, commands,
                    TEXTOVERFLOW_CLIP, CDrawSurface::TEXTFLAG_NUMERIC, false );
+        if ( spinner->IsTyping() && widget.HasFocus() )
+        {
+            Int32 textWidth = 0, textHeight = 0;
+            context.MeasureText( CFontOf( widget ), text, 0, textWidth, textHeight );
+            const Int32 lineHeight = context.GetLineHeight( CFontOf( widget ) );
+            const Int32 caretX = value.left + ( value.width + textWidth ) / 2 + 1;
+            Fill( commands, CRect( caretX, value.top + ( value.height - lineHeight ) / 2, 1, lineHeight ), colour );
+        }
         return;
     }
     if ( const CSlider* slider = AsType< CSlider >( widget ) )

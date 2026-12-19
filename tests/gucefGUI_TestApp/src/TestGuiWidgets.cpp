@@ -310,6 +310,114 @@ PerformGuiWidgetTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Widgets: A spinner has its arrows above each other at the side it is told, the Max and Min buttons beside them, and takes typed digits, the wheel and Escape" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateNullContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CWidget* screen = MakeScreen( context );
+
+        GUI::CSpinner* spinner = static_cast< GUI::CSpinner* >( context->CreateWidget( "Spinner", "Colonists", screen ) );
+        spinner->SetProperty( "Size", "0,120 0,24" );
+        spinner->SetProperty( "Max", "250" );
+        spinner->SetProperty( "SpinButtons", "Right" );
+        spinner->SetProperty( "MinMaxButtons", "true" );
+        context->FlushChanges();
+
+        // columns of 18 (three quarters of the height) at the right: the arrows next to the number, Max and Min at the outside
+        GUI::CRect part;
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_UP, part ) && GUI::CRect( 84, 0, 18, 12 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_DOWN, part ) && GUI::CRect( 84, 12, 18, 12 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MAX, part ) && GUI::CRect( 102, 0, 18, 12 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MIN, part ) && GUI::CRect( 102, 12, 18, 12 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_VALUE, part ) && GUI::CRect( 0, 0, 84, 24 ) == part );
+        ASSERT_TRUE( GUI::CSpinner::PART_VALUE == spinner->GetPartAt( 83, 23 ) && GUI::CSpinner::PART_NONE == spinner->GetPartAt( 120, 5 ) );
+
+        CCounter changed( spinner, GUI::CWidget::ValueChangedEvent );
+        Click( context, 90, 5 );
+        ASSERT_TRUE( 1 == spinner->GetValueInt32() );
+        Click( context, 90, 5, GUI::MOUSEBUTTON_RIGHT );
+        ASSERT_TRUE( 11 == spinner->GetValueInt32() );
+        Click( context, 90, 18 );
+        ASSERT_TRUE( 10 == spinner->GetValueInt32() );
+        Click( context, 110, 5 );
+        ASSERT_TRUE( 250 == spinner->GetValueInt32() );
+        Click( context, 110, 18 );
+        ASSERT_TRUE( 0 == spinner->GetValueInt32() && 5 == changed.count );
+
+        // digits replace the number once they are entered, clamped; other characters are not taken, and the value stays until then
+        Click( context, 20, 12 );
+        ASSERT_TRUE( spinner->HasFocus() && 5 == changed.count );
+        context->InjectText( "4x-.2" );
+        ASSERT_TRUE( spinner->IsTyping() && "42" == spinner->GetDisplayText() && 0 == spinner->GetValueInt32() );
+        context->InjectKey( INPUT::KEYCODE_BACK, true, 0 );
+        ASSERT_TRUE( "4" == spinner->GetDisplayText() );
+        context->InjectText( "00" );
+        context->InjectKey( INPUT::KEYCODE_RETURN, true, 0 );
+        ASSERT_TRUE( !spinner->IsTyping() && 250 == spinner->GetValueInt32() && "250" == spinner->GetDisplayText() && 6 == changed.count );
+
+        // Escape drops what was typed; Backspace starts from the number that is shown
+        context->InjectText( "7" );
+        context->InjectKey( INPUT::KEYCODE_ESCAPE, true, 0 );
+        ASSERT_TRUE( !spinner->IsTyping() && 250 == spinner->GetValueInt32() );
+        context->InjectKey( INPUT::KEYCODE_BACK, true, 0 );
+        ASSERT_TRUE( spinner->IsTyping() && "25" == spinner->GetDisplayText() );
+
+        // the wheel takes what was typed and steps from it
+        context->InjectMouseMove( 20, 12 );
+        context->InjectMouseWheel( -2 );
+        ASSERT_TRUE( !spinner->IsTyping() && 23 == spinner->GetValueInt32() );
+
+        // a minus sign and a point only where the value can have them
+        spinner->SetProperty( "Min", "-5" );
+        spinner->SetProperty( "Decimals", "1" );
+        context->InjectText( "-1,5." );
+        ASSERT_TRUE( "-1.5" == spinner->GetDisplayText() );
+        ASSERT_TRUE( spinner->CommitTypedText() && "-1.5" == spinner->GetValueText() );
+        spinner->SetProperty( "Min", "0" );
+        spinner->SetProperty( "Decimals", "0" );
+        spinner->SetValueInt32( 23 );
+
+        // a box that is not typed in
+        spinner->SetProperty( "ReadOnly", "true" );
+        context->InjectText( "5" );
+        ASSERT_TRUE( !spinner->IsTyping() && 23 == spinner->GetValueInt32() );
+        spinner->SetProperty( "ReadOnly", "false" );
+
+        // at the left the order is mirrored
+        spinner->SetProperty( "SpinButtons", "Left" );
+        context->FlushChanges();
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MAX, part ) && GUI::CRect( 0, 0, 18, 12 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_DOWN, part ) && GUI::CRect( 18, 12, 18, 12 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_VALUE, part ) && GUI::CRect( 36, 0, 84, 24 ) == part );
+
+        // without step buttons the Max and Min buttons stay, at the right
+        spinner->SetProperty( "SpinButtons", "None" );
+        context->FlushChanges();
+        ASSERT_FALSE( spinner->GetPartRect( GUI::CSpinner::PART_UP, part ) );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MIN, part ) && GUI::CRect( 102, 12, 18, 12 ) == part );
+
+        // beside the number: Min and down at the left, up and Max at the right, the number keeps half of the box
+        spinner->SetProperty( "SpinButtons", "Sides" );
+        context->FlushChanges();
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MIN, part ) && GUI::CRect( 0, 0, 15, 24 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_DOWN, part ) && GUI::CRect( 15, 0, 15, 24 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_UP, part ) && GUI::CRect( 90, 0, 15, 24 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MAX, part ) && GUI::CRect( 105, 0, 15, 24 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_VALUE, part ) && GUI::CRect( 30, 0, 60, 24 ) == part );
+
+        // a width of the buttons of its own
+        spinner->SetProperty( "ArrowWidth", "10" );
+        context->FlushChanges();
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_UP, part ) && GUI::CRect( 100, 0, 10, 24 ) == part );
+        context->DestroyWidget( screen );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Widgets: A group box places its children below its caption and is as high as they need; an option follows the check box it depends on" )
     try
     {

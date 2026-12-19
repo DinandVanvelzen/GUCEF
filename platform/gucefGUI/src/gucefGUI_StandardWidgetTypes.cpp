@@ -409,12 +409,20 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     combobox.AddProperty( Prop( EWidgetProperty_Expanded, PD::VALUETYPE_BOOL, "false", RUNTIMEFLAGS, "State", "Whether the list is open" ) );
     registry.RegisterType( combobox );
 
-    CWidgetTypeInfo spinner = Type( "Spinner", "Widget", "Common", &CSpinner::Create, "A number stepped up and down" );
+    CWidgetTypeInfo spinner = Type( "Spinner", "Widget", "Common", &CSpinner::Create, "A number in a box that is stepped up and down, typed, or set to its lowest or highest value" );
     spinner.AddProperty( Prop( EWidgetProperty_Value, PD::VALUETYPE_FLOAT, "0", DEFAULTFLAGS, "Value", "The number" ) );
     spinner.AddProperty( Prop( EWidgetProperty_Min, PD::VALUETYPE_FLOAT, "0", DEFAULTFLAGS, "Value", "The lowest value" ) );
     spinner.AddProperty( Prop( EWidgetProperty_Max, PD::VALUETYPE_FLOAT, "100", DEFAULTFLAGS, "Value", "The highest value" ) );
     spinner.AddProperty( Prop( EWidgetProperty_Step, PD::VALUETYPE_FLOAT, "1", DEFAULTFLAGS, "Value", "How much one step changes the value" ) );
     spinner.AddProperty( Prop( EWidgetProperty_Decimals, PD::VALUETYPE_INT, "0", DEFAULTFLAGS, "Value", "Digits shown after the point" ) );
+    spinner.AddProperty( Prop( EWidgetProperty_ReadOnly, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Value", "The number cannot be typed; the buttons, the wheel and the keys still step it" ) );
+    spinner.AddProperty( EnumProp( EWidgetProperty_SpinButtons, "Sides", "Sides,Left,Right,None", LAYOUTFLAGS, "Look", "Where the step buttons are: one down at the left and one up at the right of the number (Sides), an up arrow above a down arrow at the left or at the right of the box, or none" ) );
+    spinner.AddProperty( Prop( EWidgetProperty_MinMaxButtons, PD::VALUETYPE_BOOL, "false", LAYOUTFLAGS, "Look", "Two more buttons that set the value to Max and to Min, beside the step buttons at the outside of them" ) );
+    spinner.AddProperty( Prop( EWidgetProperty_ArrowWidth, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Look", "Width of a button in logical pixels; 0 for a width that follows the size of the box" ) );
+    spinner.AddProperty( Prop( EWidgetProperty_ArrowColour, PD::VALUETYPE_COLOUR, "", DEFAULTFLAGS, "Look", "Colour of the glyphs of the buttons; the colour of the text when not set" ) );
+    spinner.AddProperty( Prop( EWidgetProperty_ButtonSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws each button; empty for buttons that are their glyph alone" ) );
+    spinner.AddProperty( Prop( EWidgetProperty_Text, PD::VALUETYPE_STRING, "", RUNTIMEFLAGS, "State", "What the user typed and did not enter yet" ) );
+    spinner.AddProperty( Prop( EWidgetProperty_CaretVisible, PD::VALUETYPE_BOOL, "false", RUNTIMEFLAGS, "State", "Whether the user is typing a number: the box then shows Text with a caret, not the value" ) );
     AddTextProperties( spinner, "255,255,255,255" );
     spinner.AddProperty( Prop( EWidgetProperty_Focusable, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Input", "Whether the widget can get the keyboard focus" ) );
     registry.RegisterType( spinner );
