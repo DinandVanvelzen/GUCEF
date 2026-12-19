@@ -24,8 +24,22 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
-#include <stdio.h>
 #include <vector>
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTGLOBAL_H
+#include "gucefINPUT_CInputGlobal.h"
+#define GUCEF_INPUT_CINPUTGLOBAL_H
+#endif /* GUCEF_INPUT_CINPUTGLOBAL_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTCONTROLLER_H
+#include "CInputController.h"
+#define GUCEF_INPUT_CINPUTCONTROLLER_H
+#endif /* GUCEF_INPUT_CINPUTCONTROLLER_H ? */
 
 #ifndef OIS_OISALL_H
 #include "OIS.h"
@@ -81,7 +95,7 @@ struct SContextData
     std::vector< OIS::Keyboard* > keyboards;
     std::vector< OIS::Mouse* > mice;
     std::vector< OIS::JoyStick* > joysticks;
-    OIS::JoyStickListener* joystickListener;
+    GUCEF::vector< CJoyStickListener* > joystickListeners;
     OIS::MouseListener* mouseListener;
     OIS::KeyListener* keyboardListener;
 };
@@ -118,30 +132,26 @@ ParseArgListItemUInt32( const int argc    ,
                         const char* key   )
 {
     const char* value = GetArgListItem( argc, argv, key );
-    if ( GUCEF_NULL != value )
-    {
-        UInt32 result = 0UL;
-        sscanf( value, "%d", &result );
-        return result;
-    }
-    return 0;
+    return GUCEF_NULL != value ? CORE::StringToUInt32( value, 0 ) : 0;
 }
 
 /*--------------------------------------------------------------------------*/
 
-void*
-ParseArgListItemPointer( const int argc    ,
-                         const char** argv ,
-                         const char* key   )
+/** The window handle: a number (the X11 window) or a pointer as text (a Windows HWND such as "000000000012ABCD") */
+size_t
+ParseArgListItemWindowHandle( const int argc    ,
+                              const char** argv ,
+                              const char* key   )
 {
     const char* value = GetArgListItem( argc, argv, key );
-    if ( GUCEF_NULL != value )
-    {
-        void* result = GUCEF_NULL;
-        sscanf( value, "%p", &result );
-        return result;
-    }
-    return 0;
+    if ( GUCEF_NULL == value )
+        return 0;
+    bool isDecimal = '\0' != value[ 0 ];
+    for ( const char* c=value; '\0' != *c && isDecimal; ++c )
+        isDecimal = *c >= '0' && *c <= '9';
+    if ( isDecimal )
+        return (size_t) CORE::StringToUInt64( value, 0 );
+    return (size_t) CORE::StringToPointer( value, GUCEF_NULL );
 }
 
 /*---------------------------------------------------------------------------*/
@@ -241,7 +251,7 @@ INPUTDRIVERPLUG_CreateContext( void* plugdata                   ,
                                const char** argv                ,
                                const TInputCallbacks* callbacks ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {
-    size_t handle = (size_t) ParseArgListItemUInt32( argc, argv, "-WINDOW" );
+    size_t handle = ParseArgListItemWindowHandle( argc, argv, "-WINDOW" );
     if ( 0 != handle )
     {
         TContextData* data = new TContextData;
@@ -258,7 +268,6 @@ INPUTDRIVERPLUG_CreateContext( void* plugdata                   ,
             return 0;
         }
 
-        data->joystickListener = new CJoyStickListener( *callbacks );
         data->mouseListener = new CMouseListener( *callbacks );
         data->keyboardListener = new CKeyboardListener( *callbacks );
 
@@ -276,8 +285,8 @@ INPUTDRIVERPLUG_CreateContext( void* plugdata                   ,
             {
             }
         }
-        UInt32 windowWidth = ParseArgListItemUInt32( argc, argv, "WINDOW_WIDTH" );
-        UInt32 windowHeight = ParseArgListItemUInt32( argc, argv, "WINDOW_HEIGHT" );
+        UInt32 windowWidth = ParseArgListItemUInt32( argc, argv, "-WINDOW_WIDTH" );
+        UInt32 windowHeight = ParseArgListItemUInt32( argc, argv, "-WINDOW_HEIGHT" );
         UInt32 miceCount = (UInt32) data->inputManager->getNumberOfDevices( OIS::OISMouse );
         for ( UInt32 i=0; i<miceCount; ++i )
         {
@@ -296,15 +305,19 @@ INPUTDRIVERPLUG_CreateContext( void* plugdata                   ,
             {
             }
         }
+        // a joystick is a gamepad when the mapping database of the input controller has a mapping with its name
+        const CGamepadMappingDatabase& mappingDatabase = CInputGlobal::Instance()->GetInputController().GetGamepadMappingDatabase();
         UInt32 joystickCount = (UInt32) data->inputManager->getNumberOfDevices( OIS::OISJoyStick );
         for ( UInt32 i=0; i<joystickCount; ++i )
         {
             try
             {
                 OIS::JoyStick* joystick = static_cast< OIS::JoyStick* >( data->inputManager->createInputObject( OIS::OISJoyStick, true ) );
-                joystick->setEventCallback( data->joystickListener );
+                CJoyStickListener* listener = new CJoyStickListener( *callbacks, *joystick, &mappingDatabase );
+                joystick->setEventCallback( listener );
                 data->joysticks.push_back( joystick );
-                data->callbacks.onDeviceAttached( data->callbacks.userData, joystick->getID() );
+                data->joystickListeners.push_back( listener );
+                listener->Attach();
             }
             catch ( OIS::Exception& )
             {
@@ -347,13 +360,15 @@ INPUTDRIVERPLUG_DestroyContext( void* plugdata    ,
             for ( UInt32 i=0; i<data->joysticks.size(); ++i )
             {
                 OIS::JoyStick* joystick = data->joysticks[ i ];
-                data->callbacks.onDeviceDetached( data->callbacks.userData, joystick->getID() );
+                CJoyStickListener* listener = data->joystickListeners[ i ];
+                listener->Detach();
+                joystick->setEventCallback( GUCEF_NULL );
                 data->inputManager->destroyInputObject( joystick );
+                delete listener;
             }
             data->joysticks.clear();
+            data->joystickListeners.clear();
 
-            delete data->joystickListener;
-            data->joystickListener = GUCEF_NULL;
             delete data->mouseListener;
             data->mouseListener = GUCEF_NULL;
             delete data->keyboardListener;

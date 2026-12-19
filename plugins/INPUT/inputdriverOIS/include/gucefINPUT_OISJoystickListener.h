@@ -36,6 +36,16 @@
 #define GUCEF_INPUT_INPUTDRIVERPLUGINSTRUCTS_H
 #endif /* GUCEF_INPUT_INPUTDRIVERPLUGINSTRUCTS_H ? */
 
+#ifndef GUCEF_INPUT_CGAMEPADMAPPINGDATABASE_H
+#include "gucefINPUT_CGamepadMappingDatabase.h"
+#define GUCEF_INPUT_CGAMEPADMAPPINGDATABASE_H
+#endif /* GUCEF_INPUT_CGAMEPADMAPPINGDATABASE_H ? */
+
+#ifndef GUCEF_INPUT_CRAWJOYSTICKREPORTER_H
+#include "gucefINPUT_CRawJoystickReporter.h"
+#define GUCEF_INPUT_CRAWJOYSTICKREPORTER_H
+#endif /* GUCEF_INPUT_CRAWJOYSTICKREPORTER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -51,23 +61,35 @@ namespace INPUT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  The listener of one OIS joystick. The joystick is a gamepad when the mapping database has a mapping with its name
+ *  (OIS gives no vendor or product id), else a raw joystick: buttons by number, axes normalised to -1..1 followed by
+ *  the x and y of each slider, POV hats as hats.
+ */
 class GUCEF_INPUT_PLUGIN_PRIVATE_CPP CJoyStickListener : public OIS::JoyStickListener
 {
     public:
 
-    CJoyStickListener( const TInputCallbacks& callbacks );
+    CJoyStickListener( const TInputCallbacks& callbacks              ,
+                       OIS::JoyStick& joystick                       ,
+                       const CGamepadMappingDatabase* mappingDatabase );
 
     virtual ~CJoyStickListener();
 
+    /** Announces the joystick and reports what it holds */
+    void Attach( void );
+
+    /** Releases what the joystick holds and announces that it is gone */
+    void Detach( void );
+
     virtual bool buttonPressed( const OIS::JoyStickEvent& arg, int button );
-
     virtual bool buttonReleased( const OIS::JoyStickEvent& arg, int button );
-
     virtual bool axisMoved( const OIS::JoyStickEvent& arg, int axis );
-
     virtual bool sliderMoved( const OIS::JoyStickEvent& arg, int id );
-
     virtual bool povMoved( const OIS::JoyStickEvent& arg, int id );
+
+    /** The direction mask of the reporter (1 up, 2 right, 4 down, 8 left) of an OIS POV direction */
+    static UInt32 HatMaskFromPovDirection( int direction );
 
     private:
 
@@ -75,9 +97,12 @@ class GUCEF_INPUT_PLUGIN_PRIVATE_CPP CJoyStickListener : public OIS::JoyStickLis
     CJoyStickListener( const CJoyStickListener& src );
     CJoyStickListener& operator=( const CJoyStickListener& src );
 
-    private:
+    void ReadState( const OIS::JoyStickState& state );
 
     TInputCallbacks m_callbacks;
+    UInt32 m_axisCount;
+    UInt32 m_sliderCount;
+    CRawJoystickReporter m_reporter;
 };
 
 /*-------------------------------------------------------------------------//

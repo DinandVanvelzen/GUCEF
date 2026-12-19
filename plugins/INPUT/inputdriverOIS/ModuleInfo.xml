@@ -7,6 +7,9 @@
             <Dependency Name="OIS" />
 	    </Dependencies>
         <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefINPUT" />
             <Dependency Name="OIS" />
         </Linker>
         <Preprocessor>
