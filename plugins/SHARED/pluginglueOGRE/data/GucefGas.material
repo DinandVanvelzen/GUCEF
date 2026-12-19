@@ -1,0 +1,55 @@
+// The material of the gas volume (CGasVolumeRenderable clones it per volume). The box of the volume is drawn with its
+// front faces culled: the fragment is where the ray leaves the box, the program marches from where the ray enters it (or
+// from the camera inside the box). The result is premultiplied: colour already holds the opacity.
+
+material GucefGas/Volume
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_write off
+            scene_blend one one_minus_src_alpha
+            cull_hardware anticlockwise
+
+            vertex_program_ref GucefGas/RaymarchVP
+            {
+            }
+
+            fragment_program_ref GucefGas/RaymarchFP
+            {
+            }
+
+            texture_unit density
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+
+            texture_unit temperature
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+
+            texture_unit ramp
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+
+            texture_unit light0
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+
+            texture_unit light1
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}

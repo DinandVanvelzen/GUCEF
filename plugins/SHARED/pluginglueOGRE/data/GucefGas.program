@@ -1,0 +1,23 @@
+// The programs of the gas volume (CGasVolumeRenderable): a ray march through the density and temperature grids of the gas
+// simulation (CGasGridSolver). Every source includes OgreUnifiedShader.h, so one source serves GLSL, GLSL ES, HLSL and the
+// Vulkan GLSL dialect.
+
+vertex_program GucefGas/RaymarchVP glsl glsles hlsl glslang
+{
+    source GucefGasRaymarch_vs.glsl
+
+    default_params
+    {
+        param_named_auto worldViewProj worldviewproj_matrix
+    }
+}
+
+fragment_program GucefGas/RaymarchFP glsl glsles hlsl glslang
+{
+    source GucefGasRaymarch_ps.glsl
+
+    default_params
+    {
+        param_named_auto cameraObject camera_position_object_space
+    }
+}
