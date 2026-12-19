@@ -483,6 +483,16 @@ Float64ToRoundTripString( const Float64 value );
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  The text of a finite float that reads back as exactly the same float: the shortest of 6 to 9 significant digits
+ *  that does, in the form of printf %g. Same rules as Float64ToRoundTripString: the point is always '.', and
+ *  infinity and NaN give an empty result.
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+Float32ToRoundTripString( const Float32 value );
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  Reads a double from a plain decimal text with the decimal point '.' whatever the locale of the C library is.
  *  Accepted: an optional sign, digits with an optional '.' fraction and an optional exponent. The whole text has to be
  *  the number: no whitespace, no hexadecimal, no "inf" or "nan", and the value has to be finite.

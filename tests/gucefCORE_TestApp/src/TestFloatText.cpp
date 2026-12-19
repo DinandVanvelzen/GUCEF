@@ -197,6 +197,42 @@ PerformFloatTextTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: Float32ToRoundTripString gives the shortest text that reads back as the same float" )
+        try
+        {
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( 0.5f ) == "0.5" );
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( 0.1f ) == "0.1" );
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( -1234.5f ) == "-1234.5" );
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( 3.0f ) == "3" );
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( -0.0f ) == "-0" );
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( (Float32) HUGE_VAL ).IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( (Float32) -HUGE_VAL ).IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::Float32ToRoundTripString( (Float32) ( HUGE_VAL - HUGE_VAL ) ).IsNULLOrEmpty() );
+
+            // every kind of bit pattern reads back exactly, the largest and the smallest values included
+            UInt64 state = 0x2545F4914F6CDD1DULL;
+            for ( UInt32 i=0; i<20000; ++i )
+            {
+                const UInt32 bits = (UInt32) ( NextRandom( state ) >> 16 );
+                Float32 random = 0.0f;
+                memcpy( &random, &bits, sizeof( random ) );
+                if ( random != random || random - random != 0.0f )
+                    continue;
+                CORE::CString text = CORE::Float32ToRoundTripString( random );
+                Float64 read = 0.0;
+                ASSERT_TRUE( CORE::TryParseFloat64Invariant( text, read ) && (Float32) read == random );
+            }
+
+            // the large values are not cut off
+            ASSERT_TRUE( CORE::FloatToString( 3.4e38f ).ByteSize() > 40 );
+            ASSERT_TRUE( CORE::DoubleToString( 1.7e308 ).ByteSize() > 300 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: TryParseFloat64Invariant reads only plain decimal numbers with a point" )
         try
         {
