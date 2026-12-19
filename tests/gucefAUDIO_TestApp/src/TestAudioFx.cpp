@@ -1582,7 +1582,7 @@ PerformAudioFxTests( void )
             AUDIO::CAudioFxDefinition plainBack;
             ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( plainDocument, plainBack ) );
 
-            document.SetAttribute( "version", (UInt32) 4 );
+            document.SetAttribute( "version", (UInt32) 5 );
             AUDIO::CAudioFxDefinition refused;
             ASSERT_FALSE( AUDIO::CAudioFxLibrary::ReadDefinition( document, refused ) );
 
@@ -1592,6 +1592,200 @@ PerformAudioFxTests( void )
             AUDIO::CAudioFxDefinition notANumber = limited;
             notANumber.nodes[ 0 ].limiter.kneeWidthDb = std::numeric_limits< Float32 >::quiet_NaN();
             ASSERT_FALSE( notANumber.Validate( problem ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioFx: An effect with several concurrency groups is written as version 4, reads back, and older versions keep their single group" )
+        try
+        {
+            AUDIO::CAudioFxDefinition grouped = Graph( "grouped" );
+            AddNode( grouped, Node( AUDIO::AUDIOFXNODE_CLIP, "clipA.wav" ) );
+            AUDIO::CAudioFxDefinition::TConcurrencyGroupVector groups( 2 );
+            groups[ 0 ].id = "footsteps";
+            groups[ 0 ].maxInstances = 3;
+            groups[ 0 ].resolution = AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW;
+            groups[ 0 ].volumeScale = 0.5f;
+            groups[ 1 ].id = "actor";
+            groups[ 1 ].maxInstances = 1;
+            groups[ 1 ].retriggerTime = 0.25f;
+            groups[ 1 ].perOwner = true;
+            grouped.SetConcurrencyGroups( groups );
+            // the single members hold the first group
+            ASSERT_TRUE( "footsteps" == grouped.concurrencyGroup && 3 == grouped.maxInstances && AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW == grouped.resolution );
+            ASSERT_TRUE( Close( grouped.concurrencyVolumeScale, 0.5f, 1.0e-6f ) );
+            CORE::CString problem;
+            ASSERT_TRUE( grouped.Validate( problem ) );
+
+            CORE::CDataNode document( "audiofx", GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNodeSerializableSettings serializeSettings;
+            ASSERT_TRUE( grouped.Serialize( document, serializeSettings ) );
+            ASSERT_TRUE( 4 == document.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0, true ) );
+            AUDIO::CAudioFxDefinition back;
+            ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( document, back ) );
+            ASSERT_TRUE( 2 == back.concurrencyGroups.size() );
+            ASSERT_TRUE( grouped.concurrencyGroups[ 0 ] == back.concurrencyGroups[ 0 ] && grouped.concurrencyGroups[ 1 ] == back.concurrencyGroups[ 1 ] );
+            ASSERT_FALSE( back.concurrencyGroups[ 0 ] != grouped.concurrencyGroups[ 0 ] );
+            ASSERT_TRUE( back.concurrencyGroups[ 1 ].perOwner && !back.concurrencyGroups[ 0 ].perOwner );
+            ASSERT_TRUE( "footsteps" == back.concurrencyGroup && 3 == back.maxInstances );
+
+            if ( LoadJsonCodecForTests() )
+            {
+                CORE::CString json;
+                ASSERT_TRUE( AUDIO::CAudioFxLibrary::WriteDefinitionToJson( grouped, json ) );
+                AUDIO::CAudioFxDefinition fromJson;
+                ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinitionFromJson( json, fromJson ) );
+                ASSERT_TRUE( 2 == fromJson.concurrencyGroups.size() && fromJson.concurrencyGroups[ 1 ] == grouped.concurrencyGroups[ 1 ] );
+            }
+
+            // a single group stays in the members, version 2, and reads back as one effective group
+            AUDIO::CAudioFxDefinition single = Graph( "single" );
+            AddNode( single, Node( AUDIO::AUDIOFXNODE_CLIP, "clipA.wav" ) );
+            single.concurrencyGroup = "voices";
+            single.maxInstances = 2;
+            single.retriggerTime = 0.1f;
+            CORE::CDataNode singleDocument( "audiofx", GUCEF_DATATYPE_OBJECT );
+            ASSERT_TRUE( single.Serialize( singleDocument, serializeSettings ) );
+            ASSERT_TRUE( 2 == singleDocument.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0, true ) );
+            ASSERT_TRUE( GUCEF_NULL == singleDocument.FindChild( "concurrencyGroups" ) );
+            AUDIO::CAudioFxDefinition singleBack;
+            ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( singleDocument, singleBack ) );
+            ASSERT_TRUE( singleBack.concurrencyGroups.empty() );
+            AUDIO::CAudioFxDefinition::TConcurrencyGroupVector effective;
+            singleBack.GetConcurrencyGroups( effective );
+            ASSERT_TRUE( 1 == effective.size() && "voices" == effective[ 0 ].id && 2 == effective[ 0 ].maxInstances && Close( effective[ 0 ].retriggerTime, 0.1f, 1.0e-6f ) );
+
+            // an empty list resets the members; a group that is not valid is refused
+            AUDIO::CAudioFxDefinition cleared = grouped;
+            cleared.SetConcurrencyGroups( AUDIO::CAudioFxDefinition::TConcurrencyGroupVector() );
+            ASSERT_TRUE( cleared.concurrencyGroups.empty() && 0 == cleared.maxInstances && cleared.concurrencyGroup.IsNULLOrEmpty() );
+            AUDIO::CAudioFxDefinition invalid = grouped;
+            invalid.concurrencyGroups[ 1 ].retriggerTime = -1.0f;
+            ASSERT_FALSE( invalid.Validate( problem ) );
+            invalid = grouped;
+            invalid.concurrencyGroups[ 0 ].volumeScale = std::numeric_limits< Float32 >::quiet_NaN();
+            ASSERT_FALSE( invalid.Validate( problem ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioFx: The player admits a play by every concurrency group of the effect, per owner for the groups that are, and stops nothing when one group refuses" )
+        try
+        {
+            AUDIO::CAudioEngine engine;
+            ASSERT_TRUE( engine.Initialize( NullParams() ) );
+            CTestClipLoader loader;
+            AddGeneratedClips( loader );
+            AUDIO::CAudioFxPlayer player;
+            ASSERT_TRUE( player.Initialize( &engine, &loader ) );
+
+            AUDIO::SAudioFxNode hum = Node( AUDIO::AUDIOFXNODE_CLIP, "clipA.wav" );
+            hum.loopCount = 0;
+
+            AUDIO::SAudioFxConcurrencyGroup all;
+            all.id = "all";
+            all.maxInstances = 3;
+            all.resolution = AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW;
+            AUDIO::SAudioFxConcurrencyGroup perActor;
+            perActor.id = "perActor";
+            perActor.maxInstances = 1;
+            perActor.resolution = AUDIO::AUDIOFXRESOLUTION_STOP_OLDEST;
+            perActor.perOwner = true;
+
+            AUDIO::CAudioFxDefinition::TConcurrencyGroupVector allFirst;
+            allFirst.push_back( all );
+            allFirst.push_back( perActor );
+            AUDIO::CAudioFxDefinition::TConcurrencyGroupVector actorFirst;
+            actorFirst.push_back( perActor );
+            actorFirst.push_back( all );
+            AUDIO::CAudioFxDefinition x = Graph( "x" );
+            AddNode( x, hum );
+            x.SetConcurrencyGroups( allFirst );
+            AUDIO::CAudioFxDefinition y = Graph( "y" );
+            AddNode( y, hum );
+            y.SetConcurrencyGroups( actorFirst );
+            const AUDIO::TAudioFxDefinitionPtr xPtr = Shared( x );
+            const AUDIO::TAudioFxDefinitionPtr yPtr = Shared( y );
+
+            AUDIO::CAudioFxPlayer::SPlayParams owner1;
+            owner1.owner = 1;
+            AUDIO::CAudioFxPlayer::SPlayParams owner2;
+            owner2.owner = 2;
+            AUDIO::CAudioFxPlayer::SPlayParams owner3;
+            owner3.owner = 3;
+
+            const AUDIO::CAudioFxPlayer::THandle a = player.Play( xPtr, owner1 );
+            ASSERT_TRUE( 0 != a );
+            // the same owner: the group of the owner is full, its oldest play is stopped
+            const AUDIO::CAudioFxPlayer::THandle b = player.Play( xPtr, owner1 );
+            ASSERT_TRUE( 0 != b && !player.IsPlaying( a ) && player.IsPlaying( b ) );
+            // other owners do not touch it
+            const AUDIO::CAudioFxPlayer::THandle c = player.Play( xPtr, owner2 );
+            const AUDIO::CAudioFxPlayer::THandle d = player.Play( xPtr, owner3 );
+            ASSERT_TRUE( 0 != c && 0 != d && player.IsPlaying( b ) && player.IsPlaying( c ) && player.IsPlaying( d ) );
+
+            // the shared group is full and refuses: the per owner group does not stop b for it
+            const UInt32 refusedBefore = player.GetStats().refused;
+            ASSERT_TRUE( 0 == player.Play( xPtr, owner1 ) );
+            ASSERT_TRUE( player.IsPlaying( b ) && refusedBefore + 1 == player.GetStats().refused );
+
+            // the per owner group is asked first: it stops b, which makes room in the shared group
+            const AUDIO::CAudioFxPlayer::THandle e = player.Play( yPtr, owner1 );
+            ASSERT_TRUE( 0 != e && !player.IsPlaying( b ) && player.IsPlaying( e ) && player.IsPlaying( c ) && player.IsPlaying( d ) );
+            player.StopAll();
+
+            // volume scaling per owner
+            AUDIO::SAudioFxConcurrencyGroup ducking;
+            ducking.id = "ducking";
+            ducking.volumeScale = 0.5f;
+            ducking.perOwner = true;
+            AUDIO::CAudioFxDefinition::TConcurrencyGroupVector duckingGroups;
+            duckingGroups.push_back( ducking );
+            AUDIO::CAudioFxDefinition ducked = Graph( "ducked" );
+            AddNode( ducked, hum );
+            ducked.SetConcurrencyGroups( duckingGroups );
+            const AUDIO::TAudioFxDefinitionPtr duckedPtr = Shared( ducked );
+            const AUDIO::CAudioFxPlayer::THandle p1 = player.Play( duckedPtr, owner1 );
+            const AUDIO::CAudioFxPlayer::THandle p2 = player.Play( duckedPtr, owner2 );
+            const AUDIO::CAudioFxPlayer::THandle p3 = player.Play( duckedPtr, owner1 );
+            player.Update( 0.01f );
+            ASSERT_TRUE( Close( FirstVolume( player, p1 ), 0.5f, 1.0e-4f ) );
+            ASSERT_TRUE( Close( FirstVolume( player, p2 ), 1.0f, 1.0e-4f ) && Close( FirstVolume( player, p3 ), 1.0f, 1.0e-4f ) );
+            player.StopAll();
+
+            // retrigger per owner, and a group over all owners
+            AUDIO::SAudioFxConcurrencyGroup retrigger;
+            retrigger.id = "retrigger";
+            retrigger.retriggerTime = 0.5f;
+            retrigger.perOwner = true;
+            AUDIO::CAudioFxDefinition::TConcurrencyGroupVector retriggerGroups;
+            retriggerGroups.push_back( retrigger );
+            AUDIO::CAudioFxDefinition retriggered = Graph( "retriggered" );
+            AddNode( retriggered, hum );
+            retriggered.SetConcurrencyGroups( retriggerGroups );
+            const AUDIO::TAudioFxDefinitionPtr retriggeredPtr = Shared( retriggered );
+            ASSERT_TRUE( 0 != player.Play( retriggeredPtr, owner1 ) );
+            ASSERT_TRUE( 0 == player.Play( retriggeredPtr, owner1 ) );
+            ASSERT_TRUE( 0 != player.Play( retriggeredPtr, owner2 ) );
+            player.Update( 0.6f );
+            ASSERT_TRUE( 0 != player.Play( retriggeredPtr, owner1 ) );
+            player.StopAll();
+
+            retrigger.perOwner = false;
+            retriggerGroups[ 0 ] = retrigger;
+            retriggered.SetConcurrencyGroups( retriggerGroups );
+            const AUDIO::TAudioFxDefinitionPtr globalPtr = Shared( retriggered );
+            ASSERT_TRUE( 0 != player.Play( globalPtr, owner1 ) );
+            ASSERT_TRUE( 0 == player.Play( globalPtr, owner2 ) );
+
+            player.Shutdown();
+            engine.Shutdown();
         }
         catch ( ... )
         {

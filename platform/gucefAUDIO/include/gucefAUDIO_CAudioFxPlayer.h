@@ -149,6 +149,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxPlayer
         TVector3 forward;
         TVector3 up;
         TParameterMap parameters;               /**< the game parameters of this play at its start */
+        UInt64 owner;                           /**< whose play it is (an actor, an emitter); the groups that are per owner count, scale and retrigger the plays of one owner apart; 0: the global owner */
 
         SPlayParams( void );
     };
@@ -312,7 +313,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxPlayer
     GUCEF::set< CString > m_failedClips;
     GUCEF::map< CString, Float32 > m_clipLengths;   /**< of GetLength(), by path */
     TParameterMap m_globalParameters;
-    GUCEF::map< CString, Float64 > m_lastStarts;        /**< per concurrency group: the player time of its last start */
+    GUCEF::map< CString, Float64 > m_lastStarts;        /**< per concurrency group key (the group id, with the owner for a group that is per owner): the player time of its last start */
     Float64 m_time;                                     /**< seconds the player has been updated */
     THandle m_nextHandle;
     UInt64 m_nextOrder;

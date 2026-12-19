@@ -392,6 +392,8 @@ UInt32
 RequiredVersion( const CAudioFxDefinition& definition )
 {GUCEF_TRACE;
 
+    if ( !definition.concurrencyGroups.empty() )
+        return 4;
     for ( size_t i = 0; i < definition.nodes.size(); ++i )
         if ( AUDIOFXNODE_LIMITER == definition.nodes[ i ].kind )
             return 3;
@@ -452,6 +454,52 @@ SAudioFxParameter::SAudioFxParameter( void )
     , defaultValue( 0.0f )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      SAudioFxConcurrencyGroup                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+SAudioFxConcurrencyGroup::SAudioFxConcurrencyGroup( void )
+    : id()
+    , maxInstances( 0 )
+    , resolution( AUDIOFXRESOLUTION_STOP_OLDEST )
+    , volumeScale( 1.0f )
+    , retriggerTime( 0.0f )
+    , perOwner( false )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SAudioFxConcurrencyGroup::operator==( const SAudioFxConcurrencyGroup& other ) const
+{GUCEF_TRACE;
+
+    return id == other.id && maxInstances == other.maxInstances && resolution == other.resolution && volumeScale == other.volumeScale &&
+           retriggerTime == other.retriggerTime && perOwner == other.perOwner;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SAudioFxConcurrencyGroup::operator!=( const SAudioFxConcurrencyGroup& other ) const
+{GUCEF_TRACE;
+
+    return !( *this == other );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SAudioFxConcurrencyGroup::IsValid( void ) const
+{GUCEF_TRACE;
+
+    return (UInt32) resolution < (UInt32) AUDIOFXRESOLUTION_COUNT && IsFiniteNumber( volumeScale ) && volumeScale >= 0.0f &&
+           IsFiniteNumber( retriggerTime ) && retriggerTime >= 0.0f;
 }
 
 /*-------------------------------------------------------------------------//
@@ -1415,6 +1463,7 @@ CAudioFxDefinition::CAudioFxDefinition( void )
     , concurrencyGroup()
     , concurrencyVolumeScale( 1.0f )
     , retriggerTime( 0.0f )
+    , concurrencyGroups()
     , spatial( false )
     , attenuation()
     , dopplerFactor( 1.0f )
@@ -1446,6 +1495,7 @@ CAudioFxDefinition::CAudioFxDefinition( const CAudioFxDefinition& src )
     , concurrencyGroup( src.concurrencyGroup )
     , concurrencyVolumeScale( src.concurrencyVolumeScale )
     , retriggerTime( src.retriggerTime )
+    , concurrencyGroups( src.concurrencyGroups )
     , spatial( src.spatial )
     , attenuation( src.attenuation )
     , dopplerFactor( src.dopplerFactor )
@@ -1489,6 +1539,7 @@ CAudioFxDefinition::operator=( const CAudioFxDefinition& src )
         concurrencyGroup = src.concurrencyGroup;
         concurrencyVolumeScale = src.concurrencyVolumeScale;
         retriggerTime = src.retriggerTime;
+        concurrencyGroups = src.concurrencyGroups;
         spatial = src.spatial;
         attenuation = src.attenuation;
         dopplerFactor = src.dopplerFactor;
@@ -1496,6 +1547,43 @@ CAudioFxDefinition::operator=( const CAudioFxDefinition& src )
         category = src.category;
     }
     return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAudioFxDefinition::GetConcurrencyGroups( TConcurrencyGroupVector& groups ) const
+{GUCEF_TRACE;
+
+    groups.clear();
+    if ( !concurrencyGroups.empty() )
+    {
+        groups = concurrencyGroups;
+        return;
+    }
+    SAudioFxConcurrencyGroup single;
+    single.id = concurrencyGroup;
+    single.maxInstances = maxInstances;
+    single.resolution = resolution;
+    single.volumeScale = concurrencyVolumeScale;
+    single.retriggerTime = retriggerTime;
+    groups.push_back( single );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAudioFxDefinition::SetConcurrencyGroups( const TConcurrencyGroupVector& groups )
+{GUCEF_TRACE;
+
+    concurrencyGroups = groups;
+    const CAudioFxDefinition defaults;
+    const SAudioFxConcurrencyGroup first = groups.empty() ? SAudioFxConcurrencyGroup() : groups[ 0 ];
+    maxInstances = groups.empty() ? defaults.maxInstances : first.maxInstances;
+    resolution = groups.empty() ? defaults.resolution : first.resolution;
+    concurrencyGroup = first.id;
+    concurrencyVolumeScale = groups.empty() ? defaults.concurrencyVolumeScale : first.volumeScale;
+    retriggerTime = groups.empty() ? defaults.retriggerTime : first.retriggerTime;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1540,6 +1628,14 @@ CAudioFxDefinition::Validate( CString& problem ) const
     {
         problem = Where( *this ) + ": the concurrency settings are not valid";
         return false;
+    }
+    for ( size_t g=0; g<concurrencyGroups.size(); ++g )
+    {
+        if ( !concurrencyGroups[ g ].IsValid() )
+        {
+            problem = Where( *this ) + ": the concurrency group " + CORE::UInt32ToString( (UInt32) g ) + " is not valid";
+            return false;
+        }
     }
     CString attenuationProblem;
     if ( !attenuation.Validate( attenuationProblem ) )
@@ -1874,17 +1970,39 @@ CAudioFxDefinition::Serialize( CORE::CDataNode& domRootNode                     
             return false;
     }
 
+    // the single members are the first group when there is a list
+    TConcurrencyGroupVector effectiveGroups;
+    GetConcurrencyGroups( effectiveGroups );
+    const SAudioFxConcurrencyGroup& first = effectiveGroups[ 0 ];
     if ( !WriteFloat( domRootNode, "volume", volume, d.volume ) || !WriteFloat( domRootNode, "pitch", pitch, d.pitch ) ||
-         !WriteUInt32( domRootNode, "maxInstances", maxInstances, d.maxInstances ) ||
-         ( resolution != d.resolution && !domRootNode.SetAttribute( "resolution", CString( ResolutionToString( resolution ) ) ) ) ||
-         !WriteString( domRootNode, "concurrencyGroup", concurrencyGroup ) ||
-         !WriteFloat( domRootNode, "concurrencyVolumeScale", concurrencyVolumeScale, d.concurrencyVolumeScale ) ||
-         !WriteFloat( domRootNode, "retriggerTime", retriggerTime, d.retriggerTime ) ||
+         !WriteUInt32( domRootNode, "maxInstances", first.maxInstances, d.maxInstances ) ||
+         ( first.resolution != d.resolution && !domRootNode.SetAttribute( "resolution", CString( ResolutionToString( first.resolution ) ) ) ) ||
+         !WriteString( domRootNode, "concurrencyGroup", first.id ) ||
+         !WriteFloat( domRootNode, "concurrencyVolumeScale", first.volumeScale, d.concurrencyVolumeScale ) ||
+         !WriteFloat( domRootNode, "retriggerTime", first.retriggerTime, d.retriggerTime ) ||
          !WriteBool( domRootNode, "spatial", spatial, d.spatial ) ||
          !WriteFloat( domRootNode, "dopplerFactor", dopplerFactor, d.dopplerFactor ) ||
          ( priority != d.priority && !domRootNode.SetAttribute( "priority", priority ) ) ||
          ( category != d.category && !domRootNode.SetAttribute( "category", category ) ) )
         return false;
+
+    if ( !concurrencyGroups.empty() )
+    {
+        CORE::CDataNode* groupsNode = domRootNode.AddChild( "concurrencyGroups", GUCEF_DATATYPE_ARRAY );
+        if ( GUCEF_NULL == groupsNode )
+            return false;
+        const SAudioFxConcurrencyGroup groupDefaults;
+        for ( size_t g=0; g<concurrencyGroups.size(); ++g )
+        {
+            const SAudioFxConcurrencyGroup& group = concurrencyGroups[ g ];
+            CORE::CDataNode* node = groupsNode->AddChild( "group", GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == node || !WriteString( *node, "id", group.id ) || !WriteUInt32( *node, "maxInstances", group.maxInstances, groupDefaults.maxInstances ) ||
+                 ( group.resolution != groupDefaults.resolution && !node->SetAttribute( "resolution", CString( ResolutionToString( group.resolution ) ) ) ) ||
+                 !WriteFloat( *node, "volumeScale", group.volumeScale, groupDefaults.volumeScale ) ||
+                 !WriteFloat( *node, "retriggerTime", group.retriggerTime, groupDefaults.retriggerTime ) || !WriteBool( *node, "perOwner", group.perOwner, groupDefaults.perOwner ) )
+                return false;
+        }
+    }
 
     if ( attenuation != d.attenuation )
     {
@@ -1980,6 +2098,30 @@ CAudioFxDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     parsed.concurrencyGroup = ReadString( domRootNode, "concurrencyGroup" );
     parsed.concurrencyVolumeScale = ReadFloat( domRootNode, "concurrencyVolumeScale", parsed.concurrencyVolumeScale );
     parsed.retriggerTime = ReadFloat( domRootNode, "retriggerTime", parsed.retriggerTime );
+    const CORE::CDataNode* groupsNode = domRootNode.FindChild( "concurrencyGroups" );
+    if ( GUCEF_NULL != groupsNode )
+    {
+        const SAudioFxConcurrencyGroup groupDefaults;
+        TConcurrencyGroupVector groups;
+        for ( CORE::CDataNode::const_iterator i = groupsNode->ConstBegin(); i != groupsNode->ConstEnd(); ++i )
+        {
+            const CORE::CDataNode& node = *(*i);
+            SAudioFxConcurrencyGroup group;
+            group.id = ReadString( node, "id" );
+            group.maxInstances = ReadUInt32( node, "maxInstances", group.maxInstances );
+            const CString groupResolution = ReadString( node, "resolution" );
+            if ( !groupResolution.IsNULLOrEmpty() && !StringToResolution( groupResolution, group.resolution ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AudioFxDefinition: audio effect \"" << parsed.id << "\": the resolution \"" << groupResolution << "\" of a concurrency group is not known" );
+                return false;
+            }
+            group.volumeScale = ReadFloat( node, "volumeScale", groupDefaults.volumeScale );
+            group.retriggerTime = ReadFloat( node, "retriggerTime", groupDefaults.retriggerTime );
+            group.perOwner = ReadBool( node, "perOwner", groupDefaults.perOwner );
+            groups.push_back( group );
+        }
+        parsed.SetConcurrencyGroups( groups );
+    }
     parsed.spatial = ReadBool( domRootNode, "spatial", parsed.spatial );
     parsed.dopplerFactor = ReadFloat( domRootNode, "dopplerFactor", parsed.dopplerFactor );
     parsed.priority = ReadInt32( domRootNode, "priority", parsed.priority );
