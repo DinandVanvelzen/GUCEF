@@ -24,6 +24,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetcookerOGRECOMMON" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre.CommonInclude" />
@@ -44,6 +45,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetcookerOGRECOMMON" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreMeshLodGenerator" />

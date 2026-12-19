@@ -73,6 +73,7 @@ CAssetCacheEntry::CAssetCacheEntry( void )
     , cookedBy()
     , dependencies()
     , files()
+    , superseded()
     , cookPending( false )
     , intermediateDir()
     , relocated( false )
@@ -203,6 +204,12 @@ CAssetCacheEntry::Serialize( CORE::CDataNode& node ) const
     CORE::CDataNode* fileList = node.AddChild( "files", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<files.size(); ++i )
         files[ i ].Serialize( *fileList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    if ( !superseded.empty() )
+    {
+        CORE::CDataNode* supersededList = node.AddChild( "superseded", GUCEF_DATATYPE_ARRAY );
+        for ( size_t i=0; i<superseded.size(); ++i )
+            superseded[ i ].Serialize( *supersededList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
     if ( cookPending )
         node.SetAttribute( "cookPending", true );
     if ( !cookedBy.empty() )
@@ -261,6 +268,18 @@ CAssetCacheEntry::Deserialize( const CORE::CDataNode& node )
             CConversionReportFile file;
             if ( file.Deserialize( *(*i) ) )
                 entry.files.push_back( file );
+            ++i;
+        }
+    }
+    const CORE::CDataNode* supersededList = node.FindChild( "superseded" );
+    if ( GUCEF_NULL != supersededList )
+    {
+        CORE::CDataNode::const_iterator i = supersededList->ConstBegin();
+        while ( i != supersededList->ConstEnd() )
+        {
+            CConversionReportFile file;
+            if ( file.Deserialize( *(*i) ) )
+                entry.superseded.push_back( file );
             ++i;
         }
     }

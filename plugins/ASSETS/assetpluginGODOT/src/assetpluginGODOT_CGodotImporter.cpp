@@ -102,7 +102,8 @@ CGodotImporter::GetVersion( void ) const
 {GUCEF_TRACE;
 
     // 3: records the normalized relations of the res:// and uid:// references it resolves, those that are not in the pack kept unresolved
-    return 3;
+    // 4: marks the vertex colours that a material uses as albedo as those of the base colour
+    return 4;
 }
 
 /*-------------------------------------------------------------------------*/

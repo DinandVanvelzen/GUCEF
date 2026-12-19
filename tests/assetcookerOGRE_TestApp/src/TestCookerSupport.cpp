@@ -30,11 +30,17 @@
 #include "OgreParticleSystemManager.h"
 #include "OgreControllerManager.h"
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
 #include "pluginglueOGRE_COgreGlobal.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
 
+#include "common/TestCookerScenes.h"
 #include "TestCookerSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -142,7 +148,8 @@ SetUpCookerTests( void )
     if ( !loaded || !g_shaderGenerator )
         return false;
 
-    g_workRoot = CORE::CombinePath( CORE::TempDir(), "assetcookerOGRE_TestApp" );
+    // a folder of this process: another run of the program can be busy
+    g_workRoot = CORE::CombinePath( CORE::TempDir(), "assetcookerOGRE_TestApp_" + CORE::ToString( CORE::GetOwnProcessId() ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
     CORE::CreateDirs( g_workRoot );
@@ -187,6 +194,16 @@ WorkDiskPath( const CORE::CString& relativePath )
 {GUCEF_TRACE;
 
     return CORE::CombinePath( g_workRoot, relativePath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+RemoveWorkRoot( void )
+{GUCEF_TRACE;
+
+    if ( !g_workRoot.IsNULLOrEmpty() )
+        CORE::DeleteDir( g_workRoot, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -306,38 +323,8 @@ bool
 MakeIntermediate( const CAssetScene& source, const CORE::CString& caseFolder, const CORE::CString& assetPath, CCookSettings::SAsset& asset )
 {GUCEF_TRACE;
 
-    TAssetExporterPtr exporter;
-    if ( !CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetExporter( "gltf", exporter ) )
-        return false;
-    CAssetScene scene( source );
-    scene.name = CVfsPaths::StemOf( assetPath );
-    const CORE::CString intermediate = "work/" + caseFolder + "/inter";
-    const CORE::CString exportDir = CVfsPaths::Join( intermediate, CVfsPaths::FolderOf( assetPath ) );
-    CConversionReport report;
-    CConversionReportEntry& entry = report.SelectAsset( assetPath );
-    if ( !exporter->Export( scene, exportDir, report ) )
-        return false;
-
-    // the sidecar, as the pipeline writes it: the prefabs of the scene among what it holds
     CORE::CreateDirs( WorkDiskPath( caseFolder + "/src" ) );
-    CAssetPackManifest manifest;
-    manifest.id = "pack";
-    manifest.source = "/work/" + caseFolder + "/src";
-    manifest.intermediate = "/" + intermediate;
-    CAssetPackContext context;
-    if ( !context.Open( manifest ) )
-        return false;
-    CORE::CDataNode sidecar;
-    CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, intermediate, sidecar );
-    asset.assetPath = assetPath;
-    asset.sidecarFile = CConversionSidecar::GetPath( intermediate, assetPath );
-    if ( !CCanonicalJson::Store( asset.sidecarFile, sidecar ) )
-        return false;
-    asset.files.clear();
-    asset.files.push_back( CVfsPaths::Join( exportDir, scene.name + ".gltf" ) );
-    asset.files.push_back( CVfsPaths::Join( exportDir, scene.name + ".bin" ) );
-    asset.files.push_back( asset.sidecarFile );
-    return true;
+    return WriteSceneIntermediate( source, "work/" + caseFolder + "/inter", "work/" + caseFolder + "/src", assetPath, asset );
 }
 
 /*-------------------------------------------------------------------------*/

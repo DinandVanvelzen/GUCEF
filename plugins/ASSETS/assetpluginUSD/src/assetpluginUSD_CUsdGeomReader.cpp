@@ -305,6 +305,8 @@ CUsdGeomReader::ReadMesh( const CUsdPrim& prim, ASSETCONVERTER::CAssetMesh& mesh
         GUCEF::vector< UInt32 > source;
         CUsdVertexWelder welder( tupleSize );
         const bool useColours = groups[ g ].IsNULLOrEmpty() && ( hasColours || hasOpacities );
+        // the display color is the colour of a surface without a material
+        sub.coloursAreBaseColour = useColours;
         if ( !groups[ g ].IsNULLOrEmpty() && hasColours )
             colourIgnored = true;
         for ( size_t f=0; f<counts.size(); ++f )

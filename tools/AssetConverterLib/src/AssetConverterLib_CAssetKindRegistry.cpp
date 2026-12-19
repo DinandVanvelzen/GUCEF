@@ -94,7 +94,7 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     static const char* const image[] = { "png", "jpg", "jpeg", "tga", "bmp", "gif", "tif", "tiff", "psd", "webp", "hdr", "exr", "pcx", GUCEF_NULL };
     static const char* const texture[] = { "dds", "ktx", "ktx2", "astc", "pvr", "pkm", "basis", GUCEF_NULL };
     static const char* const material[] = { "material", "mtl", GUCEF_NULL };
-    static const char* const scene[] = { "scene", "umap", GUCEF_NULL };
+    static const char* const scene[] = { "scene", "scene.json", "umap", GUCEF_NULL };
     static const char* const skeleton[] = { "skeleton", GUCEF_NULL };
     static const char* const particle[] = { "particle", GUCEF_NULL };
     static const char* const effect[] = { "gupvfx", GUCEF_NULL };

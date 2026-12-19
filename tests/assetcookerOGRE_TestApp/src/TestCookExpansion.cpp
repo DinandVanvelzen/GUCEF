@@ -246,7 +246,7 @@ PerformCookExpansionTests( void )
     {
         CAssetScene scene;
         CConversionReport report;
-        COutputNames names( "res", CORE::CString::Empty, "Content/Test.uasset", GUCEF_NULL );
+        ASSETCOOKER::OGRECOMMON::COutputNames names( "res", CORE::CString::Empty, "Content/Test.uasset", GUCEF_NULL );
         CInstanceExpansionCook cook( scene, names, "res", report );
         const CInstanceExpansionCook::SSettings& settings = cook.GetSettings();
         ASSERT_TRUE( CInstanceExpansionCook::OUTPUT_BATCHES == settings.output );
@@ -523,7 +523,7 @@ PerformCookExpansionTests( void )
         CAssetScene scene;
         BuildBatchScene( scene, false, FiveXs, 2 );
         CConversionReport report;
-        COutputNames names( "res", CORE::CString::Empty, "Fx/Level.tscn", GUCEF_NULL );
+        ASSETCOOKER::OGRECOMMON::COutputNames names( "res", CORE::CString::Empty, "Fx/Level.tscn", GUCEF_NULL );
         CInstanceExpansionCook cook( scene, names, "pack", report );
         CORE::CDataNode values;
         values.SetAttribute( "instanceBatchOutput", CORE::CString( "expanded" ) );

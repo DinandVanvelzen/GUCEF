@@ -711,6 +711,7 @@ TestAssetKinds( void )
         ASSERT_TRUE( ASSETKIND_EFFECT == kinds.GetKindOfPath( "fx/glow.gupvfx" ) && ASSETKIND_EFFECT == kinds.GetKindOfPath( "GLOW.GUPVFX" ) );
         ASSERT_TRUE( ASSETKIND_SOCKETS == kinds.GetKindOfPath( "a.sockets.json" ) && ASSETKIND_SOCKETS == kinds.GetKindOfPath( "dir.d/A.Sockets.JSON" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "sockets.json" ) );
         ASSERT_TRUE( ASSETKIND_DATA == kinds.GetKindOfPath( "a.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.rigmap.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.bonemask.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.sockets.xml.json" ) );
+        ASSERT_TRUE( ASSETKIND_SCENE == kinds.GetKindOfPath( "dir/House.scene.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "dir/House.scene.gucef.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "scene.json" ) );
         ASSERT_TRUE( ASSETKIND_EFFECT == kinds.GetKindOfExtension( "gupvfx" ) && ASSETKIND_SOCKETS == kinds.GetKindOfExtension( "sockets.json" ) );
         ASSERT_TRUE( "effect" == CAssetKindRegistry::GetKindId( ASSETKIND_EFFECT ) && "sockets" == CAssetKindRegistry::GetKindId( ASSETKIND_SOCKETS ) );
         ASSERT_TRUE( CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_EFFECT ) == CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_PARTICLE ) && CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_SOCKETS ) == CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_PARTICLE ) && CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_DATA ) != CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_SOCKETS ) );
@@ -1308,7 +1309,7 @@ PerformAssetConverterProcessingTests( void )
         ASSERT_TRUE( second.HasTangents() && Near( -1.0f, second.tangents[ 0 ] ) && Near( 1.0f, second.tangents[ 3 ] ) );
         ASSERT_FALSE( scene.meshes[ 0 ].subMeshes[ 2 ].HasTangents() );
         ASSERT_FALSE( scene.meshes[ 0 ].subMeshes[ 3 ].HasTangents() );
-        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_APPROXIMATION, "GenerateTangents" ) && 1 == CountItems( report, REPORTITEM_WARNING, "GenerateTangents" ) );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "GenerateTangents" ) && 1 == CountItems( report, REPORTITEM_WARNING, "GenerateTangents" ) );
 
         // tangents that are there stay
         scene.meshes[ 0 ].subMeshes[ 0 ].tangents[ 0 ] = 0.5f;
@@ -1926,7 +1927,9 @@ PerformAssetConverterProcessingTests( void )
 
         ASSERT_TRUE( baker.Bake( flipped, report ) && baker.Bake( same, report ) && baker.Bake( tagged, report ) && baker.Bake( copied, report ) );
         ASSERT_TRUE( flipped.bakedPath == same.bakedPath && flipped.bakedPath == tagged.bakedPath && flipped.bakedPath != copied.bakedPath );
-        ASSERT_TRUE( "work/baker/textures" == CVfsPaths::FolderOf( flipped.bakedPath ) && CVfsPaths::NameOf( flipped.bakedPath ).HasSubstr( "a.", 0 ) == 0 );
+        ASSERT_TRUE( "work/baker/textures" == CVfsPaths::FolderOf( flipped.bakedPath ) );
+        // the name is the hash of the contents and the chain alone, without the name of the source
+        ASSERT_TRUE( 20 == CVfsPaths::NameOf( flipped.bakedPath ).Length() && "png" == CVfsPaths::ExtensionOf( flipped.bakedPath ) );
         ASSERT_TRUE( 4 == flipped.width && 4 == flipped.height && !flipped.missing );
         ASSERT_TRUE( 2 == baker.GetWrittenCount() && 2 == baker.GetReusedCount() );
         IMAGE::TPixelMapPtr baked;
@@ -1977,6 +1980,7 @@ PerformAssetConverterProcessingTests( void )
             for ( UInt32 k=0; k<5; ++k ) { source.joints.push_back( v * 10 + k ); source.weights.push_back( 0.2f ); }
             for ( UInt32 c=0; c<3; ++c ) { target.positionDeltas.push_back( f * 2.0f ); target.normalDeltas.push_back( 0.0f ); }
         }
+        source.coloursAreBaseColour = true;
         source.morphTargets.push_back( target );
         const UInt32 indices[] = { 0, 1, 2,  2, 1, 3 };
         source.indices.assign( indices, indices + 6 );
@@ -1992,7 +1996,7 @@ PerformAssetConverterProcessingTests( void )
         ASSERT_TRUE( 20 == out.joints[ 0 ] && 24 == out.joints[ 4 ] && 10 == out.joints[ 5 ] && 30 == out.joints[ 10 ] );
         ASSERT_TRUE( 12 == out.tangents.size() && 6 == out.uvSets[ 0 ].size() && 6 == out.uvSets[ 1 ].size() && out.uvSets[ 2 ].empty() );
         ASSERT_TRUE( 0.5f == out.uvSets[ 0 ][ 0 ] && 0.5f == out.uvSets[ 0 ][ 1 ] );
-        ASSERT_TRUE( 12 == out.colours.size() && 0.5f == out.colours[ 0 ] && 12 == out.masks.size() && fabs( out.masks[ 0 ] - 2.0f / 3.0f ) < 1e-6f && 1.0f == out.masks[ 1 ] );
+        ASSERT_TRUE( out.coloursAreBaseColour && out.HasBaseColourTint() && 12 == out.colours.size() && 0.5f == out.colours[ 0 ] && 12 == out.masks.size() && fabs( out.masks[ 0 ] - 2.0f / 3.0f ) < 1e-6f && 1.0f == out.masks[ 1 ] );
         ASSERT_TRUE( 1 == out.morphTargets.size() && "smile" == out.morphTargets[ 0 ].name && 0.5f == out.morphTargets[ 0 ].defaultWeight );
         ASSERT_TRUE( 9 == out.morphTargets[ 0 ].positionDeltas.size() && 4.0f == out.morphTargets[ 0 ].positionDeltas[ 0 ] && out.morphTargets[ 0 ].tangentDeltas.empty() );
 

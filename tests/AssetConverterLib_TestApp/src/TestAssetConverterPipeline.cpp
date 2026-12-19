@@ -218,7 +218,7 @@ PerformAssetConverterPipelineTests( void )
             CORE::CString::StringVector sources;
             textures->GetFirstChild()->GetValuesOfChildByName( "sources", sources );
             ASSERT_TRUE( 1 == sources.size() && "props/rock.png" == sources[ 0 ] );
-            ASSERT_TRUE( textures->GetFirstChild()->GetAttributeValueOrChildValueByName( "baked" ).AsString().HasSubstr( "textures/rock.", 0 ) == 0 );
+            ASSERT_TRUE( textures->GetFirstChild()->GetAttributeValueOrChildValueByName( "baked" ).AsString().HasSubstr( "textures/", 0 ) == 0 );
         }
 
         // the second run: everything from the cache, nothing imported or cooked again

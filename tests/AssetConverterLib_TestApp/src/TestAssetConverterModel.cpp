@@ -389,7 +389,7 @@ PerformAssetConverterModelTests( void )
         ASSERT_TRUE( "unreal" == Attr( pack, "nameHints" ) && 100 == pack.GetAttributeValueOrChildValueByName( "unitsPerMetre" ).AsInt32() );
         ASSERT_TRUE( 1 == manifest.cookTargets.size() && 2 == manifest.cookProfiles.size() );
         ASSERT_TRUE( 2048 == manifest.cookProfiles[ 0 ].maxTextureSize && manifest.cookProfiles[ 0 ].generateMips && !manifest.cookProfiles[ 1 ].generateMips );
-        ASSERT_TRUE( "png" == manifest.cookProfiles[ 1 ].GetTextureFormat( TEXTUREUSAGE_NORMAL ) );
+        ASSERT_TRUE( "BC5" == manifest.cookProfiles[ 0 ].GetTextureFormat( TEXTUREUSAGE_NORMAL ) && "BC3" == manifest.cookProfiles[ 1 ].GetTextureFormat( TEXTUREUSAGE_NORMAL ) );
 
         // written and read again: the same manifest
         CORE::CDataNode written( "manifest", GUCEF_DATATYPE_OBJECT );
@@ -403,6 +403,64 @@ PerformAssetConverterModelTests( void )
         // a manifest needs an id
         CORE::CDataNode noId( "manifest", GUCEF_DATATYPE_OBJECT );
         ASSERT_FALSE( again.Deserialize( noId ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Cook profiles: the presets, the preset a name selects, the settings a document replaces, limits and a round trip" )
+    try
+    {
+        const CCookProfile standard;
+        ASSERT_TRUE( "desktop" == standard.name && "BC7" == standard.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "RGBA16F" == standard.GetTextureFormat( TEXTUREUSAGE_HDR ) && "dds" == standard.container );
+        ASSERT_TRUE( 0 == standard.maxTextureSize && standard.generateMips && standard.hardwareSkinning && MATERIALTIER_FULL == standard.materialTier );
+        ASSERT_TRUE( CCookProfile::MaxBonesPerSubMesh >= standard.maxBonesPerSubMesh && CCookProfile::MaxInfluences == standard.maxInfluences );
+
+        // every preset by its name, the ones for phones and browsers within the limits of their hardware
+        const CORE::CString::StringVector presets = CCookProfile::GetPresetNames();
+        ASSERT_TRUE( 7 == presets.size() );
+        for ( size_t p=0; p<presets.size(); ++p )
+        {
+            const CCookProfile preset( presets[ p ] );
+            ASSERT_TRUE( presets[ p ] == preset.name && preset.maxBonesPerSubMesh > 0 && preset.maxInfluences > 0 );
+            ASSERT_TRUE( "dds" == preset.container || "ktx" == preset.container );
+            ASSERT_TRUE( 0 == p || ( 4 == preset.maxInfluences && preset.maxTextureSize > 0 ) );
+        }
+        const CCookProfile basic( "mobile-es2" );
+        ASSERT_TRUE( MATERIALTIER_BASIC == basic.materialTier && !basic.hardwareSkinning && "png" == basic.GetTextureFormat( TEXTUREUSAGE_COLOUR ) );
+        const CCookProfile mobile( "Mobile" );
+        ASSERT_TRUE( "Mobile" == mobile.name && "ASTC_6x6" == mobile.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "ktx" == mobile.container );
+        const CCookProfile unknown( "console" );
+        ASSERT_TRUE( "console" == unknown.name && "BC7" == unknown.GetTextureFormat( TEXTUREUSAGE_COLOUR ) );
+
+        // a document starts from another preset and replaces what it lists; values out of range are brought into it
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Parse( "{ \"name\": \"console\", \"preset\": \"mobile-es3\", \"textureFormats\": { \"normal\": \"png\" }, \"maxTextureSize\": 4096, \"maxBonesPerSubMesh\": 900, "
+                                               "\"maxInfluences\": 0, \"materialTier\": \"basic\", \"hardwareSkinning\": false, \"minLod\": 2, \"particleScale\": 3 }", document ) );
+        CCookProfile console;
+        ASSERT_TRUE( console.Deserialize( document ) );
+        ASSERT_TRUE( "console" == console.name && "ETC2_RGB" == console.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "png" == console.GetTextureFormat( TEXTUREUSAGE_NORMAL ) && 4096 == console.maxTextureSize );
+        ASSERT_TRUE( 256 == console.maxBonesPerSubMesh && 1 == console.maxInfluences && MATERIALTIER_BASIC == console.materialTier && !console.hardwareSkinning && 2 == console.minLod && 1.0f == console.particleScale );
+
+        // written and read again
+        CORE::CDataNode written( "profile", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( console.Serialize( written ) );
+        CCookProfile again;
+        ASSERT_TRUE( again.Deserialize( written ) );
+        CORE::CDataNode rewritten( "profile", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( again.Serialize( rewritten ) );
+        ASSERT_TRUE( CCanonicalJson::ToJson( written ) == CCanonicalJson::ToJson( rewritten ) );
+
+        // a preset that is not there, a document without a name: refused, with nothing changed
+        CORE::CDataNode wrong( "profile", GUCEF_DATATYPE_OBJECT );
+        ASSERT_FALSE( again.Deserialize( wrong ) );
+        wrong.SetAttribute( "name", "other" );
+        wrong.SetAttribute( "preset", "nothing" );
+        ASSERT_FALSE( again.Deserialize( wrong ) );
+        ASSERT_FALSE( again.ApplyPreset( "nothing" ) );
+        ASSERT_TRUE( "console" == again.name && 4096 == again.maxTextureSize );
     }
     catch ( ... )
     {

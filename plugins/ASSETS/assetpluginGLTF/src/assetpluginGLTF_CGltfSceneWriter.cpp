@@ -202,7 +202,8 @@ CGltfSceneWriter::GetVersion( void )
     // 3: the hidden face sets (extras of the scene "gucefHiddenFaceSets", of the primitives "gucefHiddenBy")
     // 4: the arrays of cloths, grooms and rig logics (extensions GUCEF_cloth, GUCEF_groom, GUCEF_rig_logic) and of baked lighting
     //    (extension GUCEF_baked_lighting, the extras "gucefLightmapBinding" of nodes and the lightmap facts of meshes)
-    return 4;
+    // 5: vertex colours that are not for the base colour as the attribute _COLOR_0
+    return 5;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -638,8 +639,9 @@ CGltfSceneWriter::WritePrimitive( const ASSETCONVERTER::CAssetSubMesh& subMesh, 
         if ( !subMesh.uvSets[ uv ].empty() )
             m_report.AddWarning( SourceName, m_scene.name, "UV set " + CORE::UInt32ToString( uv ) + " does not have two values per vertex and is left out" );
     }
+    // a consumer of glTF multiplies the base colour with COLOR_0: colours that are data have an attribute of the application
     if ( subMesh.colours.size() == (size_t) count * 4 )
-        m_writer.Member( "COLOR_0", m_binary.AddFloats( &subMesh.colours[ 0 ], count, TBuilder::ELEMENT_VEC4, TBuilder::TARGET_ARRAY, false ) );
+        m_writer.Member( subMesh.coloursAreBaseColour ? "COLOR_0" : "_COLOR_0", m_binary.AddFloats( &subMesh.colours[ 0 ], count, TBuilder::ELEMENT_VEC4, TBuilder::TARGET_ARRAY, false ) );
     // masks are data of the materials, not colours: an attribute of the application (a name with an underscore), RGBA
     if ( subMesh.masks.size() == (size_t) count * 4 )
         m_writer.Member( "_MASK_0", m_binary.AddFloats( &subMesh.masks[ 0 ], count, TBuilder::ELEMENT_VEC4, TBuilder::TARGET_ARRAY, false ) );

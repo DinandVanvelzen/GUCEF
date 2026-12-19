@@ -35,7 +35,7 @@
 #include "AssetConverterLib_CAssetLightProfile.h"
 #include "AssetConverterLib_CConversionReport.h"
 #include "AssetConverterLib_CDataFileCodec.h"
-#include "pluginglueOGRE_CLightProfile.h"
+#include "gucefMATERIAL_CLightProfile.h"
 #include "pluginglueOGRE_CLightProfileBinder.h"
 
 #include "TestCookerSupport.h"
@@ -62,7 +62,7 @@ using namespace GUCEF::ASSETCONVERTER;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CLightProfile TRuntimeProfile;
+typedef MATERIAL::CLightProfile TRuntimeProfile;
 
 const CORE::CString LevelFolder = "pack/Fx/Level/";
 const char* const Group = "LightProfileGroup";
@@ -227,7 +227,7 @@ PerformCookLightProfileTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "assetcookerOGRE.LightProfile" );
 
-    GUCEF_TESTFW_TESTCASE( "Light profile: a scene with two lights and one profile gets a .gupies that the runtime CLightProfile evaluates like CAssetLightProfile, the light with the profile has the user data, the other has none" )
+    GUCEF_TESTFW_TESTCASE( "Light profile: a scene with two lights and one profile gets a .gupies that the runtime MATERIAL::CLightProfile evaluates like CAssetLightProfile, the light with the profile has the user data, the other has none" )
     try
     {
         MakeWorkFolder( "ies_one" );

@@ -45,20 +45,25 @@
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H
-#include "assetcookerOGRE_COutputNames.h"
-#define GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#include "assetcookerOGRECOMMON_COutputNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H
-#include "assetcookerOGRE_CTextureCooker.h"
-#define GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H ? */
+#ifndef ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#include "AssetConverterLib_CTextureCooker.h"
+#define ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#endif /* ASSETCONVERTERLIB_CTEXTURECOOKER_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #include "pluginglueOGRE_CTerrainDefinition.h"
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#include "assetcookerOGRE_macros.h"
+#define GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -116,7 +121,7 @@ namespace OGRE {
  *  name.
  *
  *  The grass maps of the terrain (CAssetTerrain::grassMaps) are written as the "grassMaps" array of the definition: per map { "foliage", "grassType", "mode": "weight", "pages" }. 'foliage' is the foliage
- *  definition of the grass type asset (CCookedAssetNames::FoliageOf() of the VFS path the map carries; a map without one links
+ *  definition of the grass type asset (CCookedAssetNames::DataFileOf() of the VFS path the map carries; a map without one links
  *  to the grass types of the foliage definition of this asset by name, else it is reported and left out) and 'grassType' the
  *  name of the grass type in it (the last part of the object path). 'pages' has one entry per page in the order of the pages
  *  of the definition (row by row): the picture of the page ("pageQuads + 1 square, 8 bit grey, 255: weight 1, the vertices of the
@@ -125,8 +130,8 @@ namespace OGRE {
  *  without grass. The layers get the "grass" array { "foliage", "grassType" } of the grass types that grow on them, from the
  *  grass types of their extras that carry a "vfsPath" and from the grass maps that name the layer.
  *
- *  A layer whose material has a material graph marked as the surface of a terrain layer (CMaterialGraphCook::IsTerrainLayer()) takes
- *  its surface from it where the terrain layer stage of the runtime accepts the graph (CMaterialGraphCook::CookTerrainLayer()): the graph
+ *  A layer whose material has a material graph marked as the surface of a terrain layer (OGRECOMMON::CMaterialGraphCook::IsTerrainLayer()) takes
+ *  its surface from it where the terrain layer stage of the runtime accepts the graph (OGRECOMMON::CMaterialGraphCook::CookTerrainLayer()): the graph
  *  file is the "materialGraph" of the layer, its textures and collection files are referenced by the definition, and the pictures of the
  *  layer stay (the composite map and the refusal use them). What the stage refuses is reported with the reason.
  *
@@ -158,8 +163,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     static const UInt32 DefaultMaxLayers = 0;   /**< no cap: a page uses every layer that has weight in it */
     static const UInt32 MaxPageQuads = 512;
 
-    CTerrainCooker( COutputNames& names                         ,
-                    CTextureCooker& textures                    ,
+    CTerrainCooker( OGRECOMMON::COutputNames& names                         ,
+                    ASSETCONVERTER::CTextureCooker& textures                    ,
                     const CORE::CString& resourcePath           ,
                     ASSETCONVERTER::CConversionReport& report   );
 
@@ -168,6 +173,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
 
     /** The texels along both sides of a slice of the layer texture arrays of the runtime (the cook setting terrainTextureArraySize), written as textureArraySize; 0 lets the runtime choose */
     void SetTextureArraySize( UInt32 texels );
+
+    /**
+     *  Whether the pictures of the layers are written a second time as block compressed slices of the texture arrays (the cook
+     *  setting terrainLayerSlices), in the formats of the profile, at one size per kind of picture and with mipmaps. True by
+     *  default. The pictures stay for hardware without the format
+     */
+    void SetWriteSlices( bool writeSlices );
 
     /** The texels per quad of the composite pictures of the pages (the cook setting terrainCompositeTexelsPerQuad); 2 by default, 0 writes none */
     void SetCompositeTexelsPerQuad( UInt32 texelsPerQuad );
@@ -296,6 +308,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     const SCachedPicture& GetCookedPicture( const CORE::CString& resourceName, bool colour );
 
     /** Writes the composite picture of every page and names it in the page; pages whose pictures cannot be read are reported and keep none */
+    /** The slices of the pictures of all layers, see SetWriteSlices() */
+    bool CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+                     CORE::CString::StringVector& references, CORE::CString::StringVector& files );
+
     bool CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
                          CORE::CString::StringVector& references, CORE::CString::StringVector& files );
 
@@ -324,12 +340,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
 
     private:
 
-    COutputNames& m_names;
-    CTextureCooker& m_textures;
+    OGRECOMMON::COutputNames& m_names;
+    ASSETCONVERTER::CTextureCooker& m_textures;
     CORE::CString m_resourcePath;
     ASSETCONVERTER::CConversionReport& m_report;
     UInt32 m_maxLayers;
     UInt32 m_textureArraySize;
+    bool m_writeSlices;
     UInt32 m_compositeTexelsPerQuad;
     UInt32 m_formatVersion;
     TPictureMap m_pictures;

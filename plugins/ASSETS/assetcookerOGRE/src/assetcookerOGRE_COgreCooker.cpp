@@ -77,14 +77,42 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
-#include "assetcookerOGRE_CTextureCooker.h"
+#ifndef ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#include "AssetConverterLib_CTextureCooker.h"
+#define ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#endif /* ASSETCONVERTERLIB_CTEXTURECOOKER_H ? */
+
 #include <OgreMeshManager.h>
 #include <OgreSkeletonManager.h>
 #include <OgreMaterialManager.h>
 
 #include "assetcookerOGRE_CAssetCook.h"
-#include "assetcookerOGRE_COutputNames.h"
-#include "assetcookerOGRE_CMaterialNameRegistry.h"
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CINTERMEDIATEREADER_H
+#include "assetcookerOGRECOMMON_CIntermediateReader.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CINTERMEDIATEREADER_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CINTERMEDIATEREADER_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPASSTHROUGHCOOK_H
+#include "assetcookerOGRECOMMON_CPassThroughCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPASSTHROUGHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPASSTHROUGHCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#include "assetcookerOGRECOMMON_COutputNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALNAMEREGISTRY_H
+#include "assetcookerOGRECOMMON_CMaterialNameRegistry.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALNAMEREGISTRY_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALNAMEREGISTRY_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CSKELETONPLAN_H
+#include "assetcookerOGRECOMMON_CSkeletonPlan.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CSKELETONPLAN_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CSKELETONPLAN_H ? */
+
 #include "assetcookerOGRE_CMeshCooker.h"
 #include "assetcookerOGRE_CSkeletonCooker.h"
 #include "assetcookerOGRE_COgreCookEnvironment.h"
@@ -108,9 +136,7 @@ namespace OGRE {
 
 const CORE::CString COgreCooker::TargetName = "ogre";
 const CORE::CString COgreCooker::CookedAreaName = "gucef-ogre3d";
-const UInt32 COgreCooker::Version = 7;     /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines; 6: files named by their path below the root of the resource group (no pack id), script names made from the path of their definition; 7: the linear factors of lit materials as the pass colours of the metal_roughness stage read them */
-
-static const char* const IntermediateImporter = "gltf";
+const UInt32 COgreCooker::Version = 13;    /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines; 6: files named by their path below the root of the resource group (no pack id), script names made from the path of their definition; 7: the linear factors of lit materials as the pass colours of the metal_roughness stage read them; 8: the rotation of a sheared matrix, and of one that scales an axis to nothing; 9: material variants that ask for the skinning by the GPU, the bone limit and influences of the profile, full normals in the poses; 10: block compressed textures with their mipmaps; 11: welded, ordered and packed vertices, texture names by content, the whole animation of sprite sheets; 12: texture transforms, factors and strengths of all materials, alpha to coverage, tangents by the rules of MikkTSpace, keys within the tolerance of the profile, instance batches of static objects, generated levels that save enough, compressed impostor atlases with mipmaps, compressed slices of terrain layers, light in R11G11B10F, unlit colours encoded for the target, the material tier basic, generated levels without those in front of the minimum level; 13: vertex colours that belong to the base colour in material variants, masked materials with shadow casters of their own, particle materials that work with linear colours */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -245,6 +271,7 @@ COgreCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
         entry->SetAttribute( "mesh", CORE::Int32ToString( node.mesh ) );
         entry->SetAttribute( "skin", CORE::Int32ToString( skin ) );
         entry->SetAttribute( "skeleton", skin >= 0 ? prefix + "/skeleton" + CORE::Int32ToString( skin ) : CORE::CString::Empty );
+        entry->SetAttribute( "meshApi", "v1" );
         for ( size_t m=0; m<made.size(); ++m )
             built.AddChild( "material" )->SetValue( made[ m ] );
     }
@@ -290,57 +317,6 @@ COgreCooker::ReleaseInMemory( const CORE::CDataNode& built )
 
 /*-------------------------------------------------------------------------*/
 
-/**
- *  An effect definition (.gupvfx) or a socket set (.sockets.json) is cooked as it is: the file goes to the folder of its asset in
- *  the output. The id of an effect is a script name of the pack ("material-names.json"), so that the store finds an id that
- *  two packs define. 'file' is the file of the intermediate of the asset that has the kind.
- */
-static bool
-CookPassThroughFile( const ASSETCONVERTER::CCookSettings& settings         ,
-                     const ASSETCONVERTER::CCookSettings::SAsset& asset    ,
-                     ASSETCONVERTER::EAssetKind kind                       ,
-                     const CORE::CString& file                             ,
-                     const CORE::CString& outFolder                        ,
-                     CMaterialNameRegistry& materialNames                  ,
-                     ASSETCONVERTER::CConversionReport& report             )
-{GUCEF_TRACE;
-
-    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    CORE::CDynamicBuffer bytes;
-    if ( !vfs.LoadFile( bytes, file ) )
-    {
-        report.AddError( "assetcookerOGRE", file, "the file cannot be read" );
-        return false;
-    }
-
-    // the stem of a socket set is the name before its compound extension: fx/hero.sockets.json goes to fx/hero/hero.sockets.json
-    const bool isEffect = ASSETCONVERTER::ASSETKIND_EFFECT == kind;
-    CORE::CString namePath = asset.assetPath;
-    if ( !isEffect && namePath.Lowercase().EndsWith( ".sockets.json" ) )
-        namePath = namePath.SubstrFromRange( 0, namePath.Length() - 13 ) + ".json";
-    COutputNames names( settings.resourcePath, settings.variantFolder, namePath, &materialNames );
-    const CORE::CString name = names.MakeFileName( names.GetAssetStem(), isEffect ? "gupvfx" : "sockets.json", "asset" );
-    const CORE::CString outPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, COutputNames::ToOutputPath( name, settings.resourcePath ) );
-    vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( outPath ) );
-    if ( !vfs.StoreAsFile( outPath, bytes, 0, true ) )
-    {
-        report.AddError( "assetcookerOGRE", outPath, "the file cannot be written" );
-        return false;
-    }
-    report.AddOutputFile( outPath, CORE::CString::StringVector(), settings.profile.name );
-
-    if ( isEffect )
-    {
-        CORE::CDataNode document;
-        const CORE::CString id = ASSETCONVERTER::CCanonicalJson::Load( file, document ) ? document.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true ) : CORE::CString::Empty;
-        if ( id.IsNULLOrEmpty() )
-            report.AddWarning( "assetcookerOGRE", file, "the effect has no id: it is not in the script names of the pack" );
-        else if ( id != materialNames.Claim( id, asset.assetPath + "#effect" ) )
-            report.AddWarning( "assetcookerOGRE", file, "the effect id " + id + " is defined by another asset of the pack as well" );
-    }
-    return true;
-}
-
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -358,36 +334,19 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
         return false;
     }
 
-    ASSETCONVERTER::TAssetImporterPtr importer;
-    if ( !ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( IntermediateImporter, importer ) )
-    {
-        report.SelectAsset( CORE::CString::Empty );
-        report.AddError( TargetName, settings.profile.name, "the glTF importer that reads the intermediate is not registered (is assetpluginGLTF loaded?)" );
+    OGRECOMMON::CIntermediateReader reader( TargetName );
+    if ( !reader.Open( intermediateDir, settings.packId, settings.profile.name, report ) )
         return false;
-    }
-
-    // the intermediate as a pack of its own, which is what the importer reads from
-    ASSETCONVERTER::CAssetPackManifest manifest;
-    manifest.id = settings.packId;
-    manifest.source = "/" + ASSETCONVERTER::CVfsPaths::Normalize( intermediateDir );
-    manifest.intermediate = manifest.source;
-    ASSETCONVERTER::CAssetPackContext context;
-    if ( !context.Open( manifest ) )
-    {
-        report.SelectAsset( CORE::CString::Empty );
-        report.AddError( TargetName, intermediateDir, "the intermediate folder cannot be read" );
-        return false;
-    }
 
     // the files name each other by their paths below the root of the resource group that loads them, which start with the
     // resource path; the output folder is where that path ends (or a staging folder that is put there later)
     const CORE::CString outFolder = ASSETCONVERTER::CVfsPaths::Normalize( outDir );
     VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( outDir );
-    CTextureCooker textures( outFolder, settings.resourcePath, intermediateDir, settings.sourceRoot, settings.profile );
+    ASSETCONVERTER::CTextureCooker textures( outFolder, settings.resourcePath, intermediateDir, settings.sourceRoot, settings.profile, TargetName );
 
     // the script names of the pack: those of earlier cooks stay taken
-    const CORE::CString registryPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, CMaterialNameRegistry::FileName );
-    CMaterialNameRegistry materialNames;
+    const CORE::CString registryPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, OGRECOMMON::CMaterialNameRegistry::FileName );
+    OGRECOMMON::CMaterialNameRegistry materialNames;
     if ( !materialNames.Load( registryPath ) )
         report.AddWarning( TargetName, registryPath, "the script names of earlier cooks cannot be read: names of this cook are only unique among its own assets" );
     UInt32 cooked = 0;
@@ -396,31 +355,15 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
         const ASSETCONVERTER::CCookSettings::SAsset& asset = settings.assets[ a ];
         report.SelectAsset( asset.assetPath );
 
-        CORE::CString gltfPath;
-        for ( size_t f=0; f<asset.files.size() && gltfPath.IsNULLOrEmpty(); ++f )
-        {
-            const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( asset.files[ f ] );
-            if ( "gltf" == extension || "glb" == extension )
-                gltfPath = asset.files[ f ];
-        }
+        const CORE::CString gltfPath = OGRECOMMON::CIntermediateReader::FindModelFile( asset );
         if ( gltfPath.IsNULLOrEmpty() )
         {
             // an effect definition or a socket set has no model to cook: its file is copied as it is
-            const ASSETCONVERTER::CAssetKindRegistry& kinds = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetKinds();
             CORE::CString passThrough;
             ASSETCONVERTER::EAssetKind passKind = ASSETCONVERTER::ASSETKIND_OTHER;
-            for ( size_t f=0; f<asset.files.size() && passThrough.IsNULLOrEmpty(); ++f )
+            if ( OGRECOMMON::CIntermediateReader::FindPassThroughFile( asset, passThrough, passKind ) )
             {
-                const ASSETCONVERTER::EAssetKind kind = kinds.GetKindOfPath( asset.files[ f ] );
-                if ( ASSETCONVERTER::ASSETKIND_EFFECT == kind || ASSETCONVERTER::ASSETKIND_SOCKETS == kind )
-                {
-                    passThrough = asset.files[ f ];
-                    passKind = kind;
-                }
-            }
-            if ( !passThrough.IsNULLOrEmpty() )
-            {
-                if ( CookPassThroughFile( settings, asset, passKind, passThrough, outFolder, materialNames, report ) )
+                if ( OGRECOMMON::CPassThroughCook::Cook( settings, asset, passKind, passThrough, outFolder, materialNames, report, "assetcookerOGRE" ) )
                     ++cooked;
                 continue;
             }
@@ -428,52 +371,19 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
             continue;
         }
 
-        // the intermediate back into the model; what the reader finds is only of interest when it is an error
         ASSETCONVERTER::CAssetScene scene;
-        ASSETCONVERTER::CConversionReport readReport;
-        readReport.SelectAsset( asset.assetPath );
-        const bool read = importer->Import( gltfPath, context, scene, readReport );
-        const ASSETCONVERTER::CConversionReportEntry* readEntry = readReport.FindEntry( asset.assetPath );
-        if ( GUCEF_NULL != readEntry )
-            for ( size_t i=0; i<readEntry->items.size(); ++i )
-                if ( ASSETCONVERTER::REPORTITEM_ERROR == readEntry->items[ i ].kind )
-                    report.AddError( readEntry->items[ i ].source, readEntry->items[ i ].subject, readEntry->items[ i ].message );
-        if ( !read )
-        {
-            report.AddError( TargetName, gltfPath, "the intermediate cannot be read back" );
+        if ( !reader.ReadScene( asset.assetPath, gltfPath, scene, report ) )
             continue;
-        }
 
-        // a mesh without normals would be drawn without light: those of its faces, as glTF has it. Only the cooked files get
-        // them, the intermediate and the meshes built in memory keep the vertices of the source
-        for ( size_t m=0; m<scene.meshes.size(); ++m )
-        {
-            bool generated = false;
-            for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
-            {
-                if ( scene.meshes[ m ].subMeshes[ s ].HasNormals() )
-                    continue;
-                scene.meshes[ m ].subMeshes[ s ].GenerateFlatNormals();
-                generated = true;
-            }
-            if ( generated )
-                report.AddInfo( TargetName, scene.meshes[ m ].name, "no normals in the source: the cooked mesh has those of its faces" );
-        }
+        // a mesh without normals would be drawn without light. Only the cooked files get them, the intermediate and the meshes
+        // built in memory keep the vertices of the source
+        reader.AddMissingNormals( scene, report );
 
         // the authored clips of the asset become animations of its skeletons, by the names the runtime files give the bones
-        ASSETCONVERTER::CAuthoredClips::TBoneNameMap boneNames;
-        for ( size_t s=0; s<scene.skins.size(); ++s )
-        {
-            CORE::CString::StringVector names;
-            CSkeletonCooker::GetBoneNames( scene, (UInt32) s, names );
-            for ( size_t j=0; j<names.size(); ++j )
-                boneNames[ names[ j ] ] = scene.skins[ s ].joints[ j ];
-        }
-        ASSETCONVERTER::CAuthoredClips::AddToScene( scene, intermediateDir, asset.assetPath, &boneNames, report );
+        reader.AddAuthoredClips( asset.assetPath, scene, report );
 
         CORE::CDataNode sidecar;
-        if ( !asset.sidecarFile.IsNULLOrEmpty() && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( asset.sidecarFile ) )
-            ASSETCONVERTER::CCanonicalJson::Load( asset.sidecarFile, sidecar );
+        OGRECOMMON::CIntermediateReader::ReadSidecar( asset, sidecar );
 
         CAssetCook cook( settings, asset, outFolder, textures, &materialNames, report );
         if ( cook.Cook( scene, sidecar ) )

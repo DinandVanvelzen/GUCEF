@@ -1,0 +1,7 @@
+<PROJECTGENERATOR>
+    <!-- the synthetic scenes are shared with assetcookerOGRE_TestApp; include/common holds only shared headers -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h" TYPE="FILE" />
+        <ITEM NAME="../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

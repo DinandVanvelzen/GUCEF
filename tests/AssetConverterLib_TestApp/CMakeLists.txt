@@ -37,16 +37,20 @@ if (LINUX32)
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
     include/TestAssetConverterTerrainDetail.h
+    include/TestAssetCookPreparation.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
     include/TestAssetFoliage.h
+    include/TestAssetIndexOrder.h
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetRigLogicConversion.h
     include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
+    include/TestAssetSceneMath.h
+    include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
   )
 
@@ -77,16 +81,20 @@ if (LINUX32)
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
     src/TestAssetConverterTerrainDetail.cpp
+    src/TestAssetCookPreparation.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
     src/TestAssetFoliage.cpp
+    src/TestAssetIndexOrder.cpp
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetRigLogicConversion.cpp
     src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
+    src/TestAssetSceneMath.cpp
+    src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
   )
 
@@ -117,16 +125,20 @@ elseif (LINUX64)
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
     include/TestAssetConverterTerrainDetail.h
+    include/TestAssetCookPreparation.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
     include/TestAssetFoliage.h
+    include/TestAssetIndexOrder.h
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetRigLogicConversion.h
     include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
+    include/TestAssetSceneMath.h
+    include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
   )
 
@@ -157,16 +169,20 @@ elseif (LINUX64)
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
     src/TestAssetConverterTerrainDetail.cpp
+    src/TestAssetCookPreparation.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
     src/TestAssetFoliage.cpp
+    src/TestAssetIndexOrder.cpp
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetRigLogicConversion.cpp
     src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
+    src/TestAssetSceneMath.cpp
+    src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
   )
 
@@ -197,16 +213,20 @@ elseif (WIN32)
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
     include/TestAssetConverterTerrainDetail.h
+    include/TestAssetCookPreparation.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
     include/TestAssetFoliage.h
+    include/TestAssetIndexOrder.h
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetRigLogicConversion.h
     include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
+    include/TestAssetSceneMath.h
+    include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
   )
 
@@ -237,16 +257,20 @@ elseif (WIN32)
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
     src/TestAssetConverterTerrainDetail.cpp
+    src/TestAssetCookPreparation.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
     src/TestAssetFoliage.cpp
+    src/TestAssetIndexOrder.cpp
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetRigLogicConversion.cpp
     src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
+    src/TestAssetSceneMath.cpp
+    src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
   )
 
@@ -277,16 +301,20 @@ elseif (WIN64)
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
     include/TestAssetConverterTerrainDetail.h
+    include/TestAssetCookPreparation.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
     include/TestAssetFoliage.h
+    include/TestAssetIndexOrder.h
     include/TestAssetLook.h
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetRigLogicConversion.h
     include/TestAssetRuntimeVirtualTexture.h
     include/TestAssetSceneClone.h
+    include/TestAssetSceneMath.h
+    include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
   )
 
@@ -317,16 +345,20 @@ elseif (WIN64)
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
     src/TestAssetConverterTerrainDetail.cpp
+    src/TestAssetCookPreparation.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
     src/TestAssetFoliage.cpp
+    src/TestAssetIndexOrder.cpp
     src/TestAssetLook.cpp
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetRigLogicConversion.cpp
     src/TestAssetRuntimeVirtualTexture.cpp
     src/TestAssetSceneClone.cpp
+    src/TestAssetSceneMath.cpp
+    src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
   )
 

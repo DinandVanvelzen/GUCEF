@@ -34,10 +34,20 @@
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCOOKPROFILE_H
+#include "AssetConverterLib_CCookProfile.h"
+#define ASSETCONVERTERLIB_CCOOKPROFILE_H
+#endif /* ASSETCONVERTERLIB_CCOOKPROFILE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETSCENE_H
 #include "AssetConverterLib_CAssetScene.h"
 #define ASSETCONVERTERLIB_CASSETSCENE_H
 #endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CMESHPREPARATION_H
+#include "AssetConverterLib_CMeshPreparation.h"
+#define ASSETCONVERTERLIB_CMESHPREPARATION_H
+#endif /* ASSETCONVERTERLIB_CMESHPREPARATION_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
 #include "assetcookerOGRE_macros.h"
@@ -69,12 +79,15 @@ namespace OGRE {
  *    animation (skeletal, poses with or without normals), and 16 bit indices up to 65535 vertices, else 32 bit.
  *  - Streams: position, normal, tangent (four components, the handedness in w), vertex colour (8 bits per channel) and
  *    up to four UV sets. Where the material of a submesh uses a normal map and the submesh has no tangents, tangents are
- *    generated per triangle from the normal map's UV set (reported: not MikkTSpace).
+ *    generated from the normal map's UV set by the rules of MikkTSpace, which can add vertices.
  *  - Skinning: a mesh whose vertices have at most four influences goes through Ogre (the weights are listed per vertex, a source with
- *    padded zero weights is compacted). A submesh that uses more bones than a submesh of Ogre can address (256: its blend indices have
- *    8 bits) is split by bone subsets (CBoneSubsetSplitter), so a rig of any size works. The mesh links to the skeleton given; the bone
- *    of a weight is the index of its joint in the skin.
- *    A mesh with a vertex of 5 to 16 influences is never reduced: it takes the GUCEF skinning of pluginglueOGRE (CGucefSkinningSubRenderState). Every
+ *    padded zero weights is compacted). A submesh that uses more bones than the profile allows (CCookProfile::maxBonesPerSubMesh, 256 at
+ *    most: the blend indices have 8 bits) is split by bone subsets (CBoneSubsetSplitter), so a rig of any size works. The mesh links to
+ *    the skeleton given; the bone of a weight is the index of its joint in the skin.
+ *    With CCookProfile::hardwareSkinning the materials of its submeshes are variants '<material>/hwskin=<bones>x<weights>' with the line
+ *    'hardware_skinning' of the shader generator, which moves the skinning to the GPU. The bones are rounded up to a multiple of
+ *    BoneCountStep, so that meshes share programs. A submesh without weights keeps its material: Ogre gives it the transform of the node.
+ *    A mesh with a vertex of 5 to 16 influences, of which the profile keeps more than 4 (CCookProfile::maxInfluences), takes the GUCEF skinning of pluginglueOGRE (CGucefSkinningSubRenderState). Every
  *    submesh then holds all influences of every vertex, normalised, as global bone handles (the joint index) in four groups of at most four: the first
  *    in the blend elements, the others in texture coordinate sets (CSkinningLayout), without bone assignments and without a split by bone
  *    subsets (the palette texture holds up to 1024 bones). The materials of its submeshes are variants '<material>/skinned=...' with the line
@@ -85,6 +98,8 @@ namespace OGRE {
  *    the clip, with keys at the key times of the weights (CWeightChannelSampler adds those that step and cubic spline keys need).
  *    Weights at rest other than 0 (node weights or default weights) are added to the rest shape when no clip animates them and
  *    the nodes that use the mesh agree; otherwise they are reported: Ogre has no base weights.
+ *  - Order and size (with a profile): equal vertices are made one, triangles and vertices are put in the order that a GPU draws fast
+ *    (CIndexOrderOptimiser), and Finish() gives the vertices smaller types (CVertexPacker).
  *  - Bounds: the box and sphere of the positions, with the morph offsets added.
  *
  *  Submeshes get their material by name: a material of that name that does not exist yet is made empty in the
@@ -96,13 +111,20 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
-    /** How a submesh is skinned: 'influences' 0 for the skinning of Ogre (4 at most), else the GUCEF skinning with that many influences per vertex */
+    static const UInt32 BoneCountStep = 16;     /**< the bone counts of the 'hardware_skinning' lines are multiples of it, up to the limit of the profile */
+
+    /**
+     *  How a submesh is skinned: 'influences' 0 for the skinning of Ogre (4 at most), else the GUCEF skinning with that many influences per vertex.
+     *  With the skinning of Ogre, 'bones' other than 0 asks for the skinning by the GPU with that many bones and 'weights' per vertex
+     */
     struct SSkinningPlan
     {
         UInt32 influences;              /**< the most influences of a vertex of the submesh, 0 when Ogre skins it */
         TUInt32Vector sets;             /**< the texture coordinate sets of the groups after the first (indices, weights per group) */
         bool normals;                   /**< the vertices have normals, which are skinned */
-        bool tangents;                  /**< the vertices have tangents (given or made), which are skinned */
+        bool tangents;                  /**< the vertices have tangents (given or made), which are skinned; with the skinning of Ogre only for a material graph, a normal map asks for them itself */
+        UInt32 bones;                   /**< the bones a program of Ogre has to take, 0 when the CPU skins or nothing is skinned */
+        UInt32 weights;                 /**< the most weights of a vertex for such a program */
         SSkinningPlan( void );
     };
     typedef GUCEF::vector< SSkinningPlan > TSkinningPlanVector;
@@ -110,6 +132,24 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
     CMeshCooker( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
 
     ~CMeshCooker();
+
+    /**
+     *  The settings of the skinning (hardwareSkinning, maxBonesPerSubMesh and maxInfluences) and of the vertices (optimiseIndices, packVertices),
+     *  before Build(). Without a profile the materials keep their names (no variants), up to 256 bones and 16 influences, and the vertices
+     *  the order and precision of the source: for a caller that has no material script
+     */
+    void SetProfile( const ASSETCONVERTER::CCookProfile& profile );
+
+    /**
+     *  The submeshes that Build() makes of a mesh, with the plan of each: merged by material, the influences that the profile does not keep
+     *  removed, split by bone subsets.
+     *
+     *  @param skeletonBones the bones of the skeleton the mesh will link to, 0 for a mesh without a skin
+     *  @param report where the merging, reduction and splitting, or the reason of a refusal, are told; NULL for nowhere
+     *  @return false when the skinning of the mesh is refused (see the class description)
+     */
+    static bool PrepareSubMeshes( const ASSETCONVERTER::CAssetScene& scene, UInt32 meshIndex, UInt32 skeletonBones, const ASSETCONVERTER::CCookProfile& profile,
+                                  ASSETCONVERTER::CAssetMesh& prepared, TSkinningPlanVector& plans, ASSETCONVERTER::CConversionReport* report );
 
     /**
      *  Builds the mesh under the resource name in the resource group of the cooker.
@@ -134,6 +174,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
      *  no GPU, and a cook on a thread of a pool has no context of the render system to make GPU buffers in
      */
     void SetBufferManager( Ogre::HardwareBufferManagerBase* bufferManager );
+
+    /**
+     *  The last step of a mesh that is written, after its levels of detail are made: orders the triangles of the generated levels
+     *  and packs the vertices, as the profile asks (CLodCooker::OrderLevels, CVertexPacker)
+     */
+    void Finish( void );
 
     Ogre::MeshPtr& GetMesh( void );
 
@@ -162,26 +208,6 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
      */
     static CORE::CString GetHiddenFaceSubMeshName( const ASSETCONVERTER::CAssetScene& scene, UInt32 hiddenBy, UInt32 index );
 
-    /** Merges the submeshes of the mesh that have the same material, the same hidden face sets and the same streams; the number merged away */
-    static UInt32 MergeSubMeshesByMaterial( const ASSETCONVERTER::CAssetMesh& mesh, ASSETCONVERTER::CAssetMesh& merged );
-
-    /** What the reduction of the influences of the vertices of a submesh to the four that Ogre keeps cost */
-    struct SInfluenceReduction
-    {
-        UInt32 reducedVertices;         /**< the vertices that had more than four influences */
-        UInt32 mostInfluences;          /**< the most influences one vertex had */
-        Float64 lostWeightSum;          /**< the sum, over the reduced vertices, of the part of the weight that the dropped influences had */
-        Float32 lostWeightMax;          /**< the biggest such part of one vertex */
-        SInfluenceReduction( void );
-    };
-
-    /**
-     *  Keeps the four strongest influences of every vertex of the submesh and renormalises them to a sum of one; the
-     *  influences of the submesh become four per vertex at most. The weight that the dropped influences had is added
-     *  to 'reduction' (the approximation: a vertex with more influences moves a little differently than in the source).
-     */
-    static void ReduceInfluences( ASSETCONVERTER::CAssetSubMesh& subMesh, SInfluenceReduction& reduction );
-
     /**
      *  How each submesh of the (merged) mesh is skinned: with more than 4 influences on a vertex somewhere in the mesh every submesh takes the GUCEF
      *  skinning, else none ('influences' 0). False with the reason in 'problem' when the mesh cannot be cooked (see the class description).
@@ -190,25 +216,27 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
      */
     static bool PlanSkinning( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetMesh& merged, UInt32 skeletonBones, TSkinningPlanVector& plans, CORE::CString& problem );
 
-    /** The material of a submesh with the GUCEF skinning: '<material>/skinned=<influences>x<uv sets>[n][t]' (normals, tangents) */
+    /**
+     *  The material of a submesh whose vertex colours belong to the base colour (CAssetSubMesh::HasBaseColourTint()):
+     *  '<material>/vertexColour', a variant that multiplies them in; else the material itself
+     */
+    static CORE::CString GetTintedMaterialName( const CORE::CString& baseMaterialName, const ASSETCONVERTER::CAssetSubMesh& subMesh );
+
+    /**
+     *  The material of a skinned submesh: '<material>/skinned=<influences>x<uv sets>[n][t]' (normals, tangents) with the GUCEF skinning,
+     *  '<material>/hwskin=<bones>x<weights>[t]' with the skinning of Ogre by the GPU, else the material itself
+     */
     static CORE::CString GetSkinnedMaterialName( const CORE::CString& baseMaterialName, const SSkinningPlan& plan, UInt32 uvSets );
 
-    /** The arguments of the 'gucef_skinning' line of the material script: influences, sets, normals, tangents */
+    /** The line of the rtshader_system section that asks for the skinning: 'gucef_skinning ...' or 'hardware_skinning ...'; empty when the plan asks for none */
     static CORE::CString GetSkinningScript( const SSkinningPlan& plan );
-
-    /** Tangents (x, y, z, handedness) per vertex from positions, normals and a UV set; false without them */
-    static bool GenerateTangents( ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 uvSet );
 
     private:
 
-    bool BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, const CORE::CString& materialName, bool skinned, const SSkinningPlan& plan, Ogre::AxisAlignedBox& bounds );
+    /** Makes the tangents that a normal map needs; with 'canRenumber' equal vertices are made one before it and vertices can be split */
+    void PrepareTangents( ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 index, bool canRenumber );
 
-    /**
-     *  Adds the shape of the rest weights (those of the nodes that use the mesh, else the default weights of the targets) to the
-     *  positions and normals, when no clip animates the weights and the users agree. True when the rest weights are not 0 and
-     *  could not be baked: the mesh then rests at weight 0
-     */
-    bool BakeRestWeights( ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes );
+    bool BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, const CORE::CString& materialName, bool skinned, const SSkinningPlan& plan, Ogre::AxisAlignedBox& bounds );
 
     void BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes, bool restWeightsUnbaked );
 
@@ -225,7 +253,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
     Ogre::HardwareBufferManagerBase* m_bufferManager;
     GUCEF::vector< Ogre::MaterialPtr > m_madeMaterials;
     CORE::CString m_name;
-    SInfluenceReduction m_reduction;
+    ASSETCONVERTER::CCookProfile m_profile;
+    GUCEF::vector< bool > m_keepsOrder;             /**< per Ogre submesh: blended, the order of its triangles shows */
 };
 
 /*-------------------------------------------------------------------------//

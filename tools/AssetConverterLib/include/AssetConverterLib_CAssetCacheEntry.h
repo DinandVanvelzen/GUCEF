@@ -70,7 +70,10 @@ namespace ASSETCONVERTER {
  *  'cookedBy' names the version of the cooker that made the cooked files of each target; the pipeline cooks an asset again
  *  for the targets that are missing from it or at another version, and imports nothing for that.
  *
- *  It also lists the files the run wrote (intermediate and cooked, with their references). When the key of a new run
+ *  It also lists the files the run wrote (intermediate and cooked, with their references). A cooked file that a later cook of
+ *  its target does not write again (an asset whose meshes or materials got other names) is kept in 'superseded' until that
+ *  cook succeeded; the pipeline then removes it, when it is in the output folder of the run and no asset of the pack names it.
+ * When the key of a new run
  *  differs, CompareWith() names the first part that differs, which goes to the activity log.
  *
  *  The pipeline writes the entry of an asset as soon as its export finished, with cookPending set when cookers are to
@@ -98,6 +101,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCacheEntry
     TPluginVersionMap cookedBy;         /**< cook target and the version of its cooker that made the cooked files of the entry; no part of the key */
     THashMap dependencies;
     TFileVector files;
+    TFileVector superseded;             /**< cooked files of an earlier cook that the last one did not write again, until the pipeline has removed them; no part of the key */
     bool cookPending;
     CORE::CString intermediateDir;      /**< the intermediate folder Load() read the entry from (the recorded paths can name another one, a staging folder); empty else. Not saved, no part of the key */
     bool relocated;                     /**< CAssetPipeline::EvaluateCache() moved recorded paths to the folders the files are in now. Not saved, no part of the key */

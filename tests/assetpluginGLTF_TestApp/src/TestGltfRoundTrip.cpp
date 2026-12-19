@@ -96,7 +96,7 @@ PerformGltfRoundTripTests( void )
         TAssetImporterPtr importer;
         TAssetExporterPtr exporter;
         ASSERT_TRUE( GetPlugins( importer, exporter ) );
-        ASSERT_TRUE( 5 == importer->GetVersion() && 4 == exporter->GetVersion() );
+        ASSERT_TRUE( 6 == importer->GetVersion() && 5 == exporter->GetVersion() );
         CAssetPackContext context;
         ASSERT_TRUE( importer->CanImport( "pack/model.gltf", context ) && importer->CanImport( "pack/model.GLB", context ) );
         ASSERT_FALSE( importer->CanImport( "pack/model.fbx", context ) || importer->CanImport( "pack/model", context ) );
@@ -303,6 +303,54 @@ PerformGltfRoundTripTests( void )
         ASSERT_TRUE( a.influencesPerVertex == b.influencesPerVertex && a.joints == b.joints && a.weights.size() == b.weights.size() );
         for ( size_t i=0; i<a.weights.size(); ++i )
             ASSERT_TRUE( Near( a.weights[ i ], b.weights[ i ], 1e-6f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Round trip: vertex colours of the base colour travel as COLOR_0, colours that are data as the attribute _COLOR_0" )
+    try
+    {
+        MakeWorkFolder( "colours" );
+        CAssetScene source;
+        source.name = "coloured";
+        CAssetMesh mesh;
+        mesh.name = "Coloured";
+        for ( UInt32 s=0; s<2; ++s )
+        {
+            CAssetSubMesh sub;
+            const Float32 corners[ 3 ][ 3 ] = { { 0.0f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f } };
+            for ( UInt32 v=0; v<3; ++v )
+            {
+                for ( UInt32 c=0; c<3; ++c ) sub.positions.push_back( corners[ v ][ c ] );
+                sub.normals.push_back( 0.0f ); sub.normals.push_back( 0.0f ); sub.normals.push_back( 1.0f );
+                sub.colours.push_back( v / 2.0f ); sub.colours.push_back( 0.25f ); sub.colours.push_back( 0.5f ); sub.colours.push_back( 1.0f );
+                sub.indices.push_back( v );
+            }
+            sub.coloursAreBaseColour = 0 == s;
+            mesh.subMeshes.push_back( sub );
+        }
+        source.meshes.push_back( mesh );
+        const UInt32 node = source.AddNode( "Coloured" );
+        source.nodes[ node ].mesh = 0;
+
+        CConversionReport report;
+        CAssetScene result;
+        ASSERT_TRUE( RoundTrip( source, "work/colours/out", result, report ) );
+        CORE::CString problem;
+        ASSERT_TRUE( ValidateWithCgltf( WorkDiskPath( "colours/out/coloured.gltf" ), problem ) );
+        const CORE::CString text = ReadVfsText( "work/colours/out/coloured.gltf" );
+        ASSERT_TRUE( text.HasSubstr( "\"COLOR_0\"" ) >= 0 && text.HasSubstr( "\"_COLOR_0\"" ) >= 0 );
+        ASSERT_TRUE( 1 == result.meshes.size() && 2 == result.meshes[ 0 ].subMeshes.size() );
+        for ( UInt32 s=0; s<2; ++s )
+        {
+            const CAssetSubMesh& back = result.meshes[ 0 ].subMeshes[ s ];
+            ASSERT_TRUE( 12 == back.colours.size() && ( 0 == s ) == back.coloursAreBaseColour && ( 0 == s ) == back.HasBaseColourTint() );
+            for ( UInt32 i=0; i<12; ++i )
+                ASSERT_TRUE( back.colours[ i ] == mesh.subMeshes[ s ].colours[ i ] );
+        }
     }
     catch ( ... )
     {
@@ -590,7 +638,7 @@ PerformGltfRoundTripTests( void )
         const CORE::CString gltfHash = CContentHash::HashFile( "work/det/one/full.gltf" );
         const CORE::CString binHash = CContentHash::HashFile( "work/det/one/full.bin" );
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Golden: full.gltf " << gltfHash << " full.bin " << binHash );
-        ASSERT_TRUE( "6cc3d0d946dc854f36484dcb25810282f04c4f252b0647e0a3ef7227460321af" == gltfHash );
+        ASSERT_TRUE( "380b723bc7f64a07cd335bebc726f4453c9196f822f84ec75e165e63b52ce687" == gltfHash );
         ASSERT_TRUE( "fa0558d083c0a08525e51bf013e61448d24a421d68eeff7b3c5064aab7aef1a3" == binHash );
     }
     catch ( ... )

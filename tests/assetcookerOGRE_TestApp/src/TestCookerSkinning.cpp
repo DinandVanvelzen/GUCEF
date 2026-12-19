@@ -286,7 +286,7 @@ PerformCookerSkinningTests( void )
         CAssetScene scene;
         BuildSkinScene( scene, 4, 24, 1, false );
         CAssetMesh merged;
-        CMeshCooker::MergeSubMeshesByMaterial( scene.meshes[ 0 ], merged );
+        CMeshPreparation::MergeSubMeshesByMaterial( scene.meshes[ 0 ], merged );
         CMeshCooker::TSkinningPlanVector plans;
         CORE::CString problem;
         ASSERT_TRUE( CMeshCooker::PlanSkinning( scene, merged, 24, plans, problem ) && 1 == plans.size() && 0 == plans[ 0 ].influences );
@@ -301,13 +301,13 @@ PerformCookerSkinningTests( void )
                 scene.meshes[ 0 ].subMeshes[ 0 ].joints[ v * 6 + k ] = k;
                 scene.meshes[ 0 ].subMeshes[ 0 ].weights[ v * 6 + k ] = 0.25f;
             }
-        CMeshCooker::MergeSubMeshesByMaterial( scene.meshes[ 0 ], merged );
+        CMeshPreparation::MergeSubMeshesByMaterial( scene.meshes[ 0 ], merged );
         ASSERT_TRUE( CMeshCooker::PlanSkinning( scene, merged, 24, plans, problem ) && 0 == plans[ 0 ].influences );
 
         CAssetScene wide;
         BuildSkinScene( wide, 11, 24, 2, false );
         wide.meshes[ 0 ].subMeshes[ 0 ].tangents.assign( 4 * GridVertices, 0.0f );
-        CMeshCooker::MergeSubMeshesByMaterial( wide.meshes[ 0 ], merged );
+        CMeshPreparation::MergeSubMeshesByMaterial( wide.meshes[ 0 ], merged );
         ASSERT_TRUE( CMeshCooker::PlanSkinning( wide, merged, 24, plans, problem ) && 1 == plans.size() );
         ASSERT_TRUE( 11 == plans[ 0 ].influences && plans[ 0 ].normals && plans[ 0 ].tangents );
         // 11 influences are three groups: four texture coordinate sets after the UV sets 0 and 1, never the tangent set
@@ -339,6 +339,50 @@ PerformCookerSkinningTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Skinning by the GPU: the profile decides on it, on the bones of a submesh and on the influences of a vertex; the materials are variants with a hardware_skinning line" )
+    try
+    {
+        CAssetScene scene;
+        BuildSkinScene( scene, 4, 24, 1, false );
+        CCookProfile profile;
+        CAssetMesh prepared;
+        CMeshCooker::TSkinningPlanVector plans;
+        CConversionReport report;
+        // the bones are rounded up, up to the limit of the profile
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( scene, 0, 24, profile, prepared, plans, &report ) && 1 == plans.size() );
+        ASSERT_TRUE( 0 == plans[ 0 ].influences && 32 == plans[ 0 ].bones && 4 == plans[ 0 ].weights && !plans[ 0 ].tangents );
+        ASSERT_TRUE( "Cloth/hwskin=32x4" == CMeshCooker::GetSkinnedMaterialName( "Cloth", plans[ 0 ], 1 ) && "hardware_skinning 32 4 linear" == CMeshCooker::GetSkinningScript( plans[ 0 ] ) );
+        profile.maxBonesPerSubMesh = 25;
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( scene, 0, 24, profile, prepared, plans, &report ) && 25 == plans[ 0 ].bones );
+        // fewer bones than the submesh uses: split, each part within the limit
+        profile.maxBonesPerSubMesh = 16;
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( scene, 0, 24, profile, prepared, plans, &report ) && 1 < plans.size() && plans.size() == prepared.subMeshes.size() );
+        for ( size_t s=0; s<plans.size(); ++s )
+            ASSERT_TRUE( 0 < plans[ s ].bones && 16 >= plans[ s ].bones );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "use more than 16 bones" ) );
+        // the off switch, and a mesh without a skin: no variant
+        profile.hardwareSkinning = false;
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( scene, 0, 24, profile, prepared, plans, GUCEF_NULL ) && 0 == plans[ 0 ].bones );
+        ASSERT_TRUE( "Cloth" == CMeshCooker::GetSkinnedMaterialName( "Cloth", plans[ 0 ], 1 ) && CMeshCooker::GetSkinningScript( plans[ 0 ] ).IsNULLOrEmpty() );
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( scene, 0, 0, CCookProfile(), prepared, plans, GUCEF_NULL ) && 0 == plans[ 0 ].bones );
+
+        // 11 influences: all of them on the desktop, 8 and 4 when the profile keeps that many
+        CAssetScene wide;
+        BuildSkinScene( wide, 11, 24, 1, false );
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( wide, 0, 24, CCookProfile(), prepared, plans, GUCEF_NULL ) && 11 == plans[ 0 ].influences && 0 == plans[ 0 ].bones );
+        CCookProfile narrow;
+        narrow.maxInfluences = 8;
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( wide, 0, 24, narrow, prepared, plans, GUCEF_NULL ) && 8 == plans[ 0 ].influences );
+        CConversionReport reduced;
+        ASSERT_TRUE( CMeshCooker::PrepareSubMeshes( wide, 0, 24, CCookProfile( "mobile" ), prepared, plans, &reduced ) && 0 == plans[ 0 ].influences && 4 == plans[ 0 ].weights );
+        ASSERT_TRUE( ReportHas( reduced, REPORTITEM_APPROXIMATION, "influences; reduced to the strongest 4" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     const UInt32 counts[ 3 ] = { 8, 12, 16 };
     for ( UInt32 c=0; c<3; ++c )
     {
@@ -354,6 +398,8 @@ PerformCookerSkinningTests( void )
             CAssetScene scene;
             BuildSkinScene( scene, influences, bones, 1, false );
             CCookSettings settings;
+            // the vertices are compared with those of the source by their number
+            settings.profile.optimiseIndices = false;
             CCookSettings::SAsset asset;
             ASSERT_TRUE( MakeIntermediate( scene, folder, "Props/Skin.fbx", asset ) );
             settings.assets.push_back( asset );

@@ -61,6 +61,11 @@ namespace ASSETCONVERTER {
  *  'masks' (4 per vertex, RGBA in 0 to 1) are vertex colours of the source that are data for its materials, not colours to
  *  show: the masks of the regions of a character, for one. They are kept apart from 'colours' because a consumer of glTF
  *  multiplies the base colour with COLOR_0; the glTF file carries them as the attribute _MASK_0.
+ *
+ *  'coloursAreBaseColour' says what 'colours' are for. When set they belong to the surface: a consumer multiplies the base
+ *  colour of the material with them (and its opacity with their alpha), as glTF does with COLOR_0. An importer sets it when
+ *  its source says so. Otherwise the colours are what the source keeps in them (wind weights, blend masks, ...): they are carried,
+ *  a material graph can read them, and nothing else shows them. The glTF file carries such colours as the attribute _COLOR_0.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSubMesh
 {
@@ -84,6 +89,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSubMesh
     TUInt32Vector indices;
     Int32 materialIndex;            /**< into the materials of the scene, -1 for none */
     TMorphTargetVector morphTargets;
+    bool coloursAreBaseColour;      /**< the base colour of the material is multiplied with 'colours' */
     UInt32 hiddenBy;                /**< the bits of the hidden face sets of the scene (CAssetHiddenFaceSet) that hide these triangles; 0: always shown */
 
     CAssetSubMesh( void );
@@ -95,6 +101,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSubMesh
     bool HasTangents( void ) const;
     bool IsSkinned( void ) const;
 
+    /** Whether the colours change what is drawn: they belong to the base colour and one of them is not white */
+    bool HasBaseColourTint( void ) const;
+
     /** The number of different joints with a weight above 0 */
     UInt32 GetUsedJointCount( void ) const;
 
@@ -103,8 +112,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSubMesh
 
     /**
      *  Copies the given triangles (indices of triangles of this submesh) into 'out' with only the vertices they use, in the
-     *  order of first use: every vertex stream, the influences and the morph targets. 'out' gets the material and the hidden face
-     *  sets of this submesh.
+     *  order of first use: every vertex stream, the influences and the morph targets. 'out' gets the material, the use of the
+     *  colours and the hidden face sets of this submesh.
      */
     void ExtractTriangles( const TUInt32Vector& triangles, CAssetSubMesh& out ) const;
 

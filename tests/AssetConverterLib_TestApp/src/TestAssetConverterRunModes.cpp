@@ -823,6 +823,8 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( LoadCacheEntry( "targets", "props/rock.stub", after ) );
         ASSERT_TRUE( 4 == CountCookedFiles( after.files, "stubcook" ) && 4 == CountCookedFiles( after.files, "stubcook2" ) );
         ASSERT_TRUE( SameFilesOfTarget( before.files, after.files, "stubcook2" ) );
+        // one target of two is written into another layout: the files of the earlier layout stay
+        ASSERT_TRUE( VfsFileExists( "work/targets/out/targets/rock.mesh" ) && VfsFileExists( "work/targets/out/stubcook/targets/rock.mesh" ) );
 
         // a cook-only run of one target that is filtered to one asset: the other asset keeps both targets, and the
         // references of the target hold only the files of that target
@@ -842,6 +844,41 @@ PerformAssetConverterRunModeTests( void )
     {
         ERRORHERE;
         CAssetConverterGlobal::Instance()->GetPluginRegistry().UnregisterCooker( "stubcook2" );
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Stale outputs: cooked files of an earlier cook with other names are removed; files the pack still names, files of assets the run left out and files nothing recorded stay" )
+    try
+    {
+        const CORE::CString manifest = WriteStandardPack( "stale", CORE::CString::Empty );
+        CAssetPipeline pipeline;
+        CConversionReport report;
+        ASSERT_TRUE( Run( manifest, pipeline, report ) );
+        ASSERT_TRUE( VfsFileExists( "work/stale/out/stale/rock.mesh" ) && VfsFileExists( "work/stale/out/stale/textures/rock.tex" ) );
+        ASSERT_TRUE( VfsFileExists( "work/stale/out/stale/crate.mesh" ) && VfsFileExists( "work/stale/out/stale/textures/shared.tex" ) );
+        ASSERT_TRUE( WriteWorkFile( "stale/out/stale/byhand.mesh", "not of the converter" ) );
+
+        CAssetPipelineOptions filtered;
+        filtered.mode = PIPELINEMODE_COOK_ONLY;
+        filtered.assetGlobs.push_back( "props/rock*" );
+        GetStubCooker().nameSuffix = "_v2";
+        ASSERT_TRUE( Run( manifest, pipeline, report, filtered ) );
+        ASSERT_TRUE( VfsFileExists( "work/stale/out/stale/rock_v2.mesh" ) && VfsFileExists( "work/stale/out/stale/textures/rock_v2.tex" ) );
+        ASSERT_FALSE( VfsFileExists( "work/stale/out/stale/rock.mesh" ) );
+        ASSERT_FALSE( VfsFileExists( "work/stale/out/stale/textures/rock.tex" ) );
+        ASSERT_TRUE( VfsFileExists( "work/stale/out/stale/rock.material" ) && VfsFileExists( "work/stale/out/stale/textures/shared.tex" ) );
+        ASSERT_TRUE( VfsFileExists( "work/stale/out/stale/crate.mesh" ) && VfsFileExists( "work/stale/out/stale/textures/crate.tex" ) );
+        ASSERT_TRUE( VfsFileExists( "work/stale/out/stale/byhand.mesh" ) );
+
+        CAssetCacheEntry entry;
+        ASSERT_TRUE( LoadCacheEntry( "stale", "props/rock.stub", entry ) );
+        ASSERT_TRUE( entry.superseded.empty() && 4 == CountCookedFiles( entry.files, "stubcook" ) );
+        GetStubCooker().nameSuffix.Clear();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+        GetStubCooker().nameSuffix.Clear();
     }
     GUCEF_TESTFW_TESTCASE_END
 

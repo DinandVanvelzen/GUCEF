@@ -53,6 +53,7 @@ CAssetSubMesh::CAssetSubMesh( void )
     , indices()
     , materialIndex( -1 )
     , morphTargets()
+    , coloursAreBaseColour( false )
     , hiddenBy( 0 )
 {GUCEF_TRACE;
 
@@ -110,6 +111,20 @@ CAssetSubMesh::HasTangents( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CAssetSubMesh::HasBaseColourTint( void ) const
+{GUCEF_TRACE;
+
+    if ( !coloursAreBaseColour )
+        return false;
+    for ( size_t c=0; c<colours.size(); ++c )
+        if ( colours[ c ] < 1.0f )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CAssetSubMesh::IsSkinned( void ) const
 {GUCEF_TRACE;
 
@@ -162,6 +177,7 @@ CAssetSubMesh::ExtractTriangles( const TUInt32Vector& triangles, CAssetSubMesh& 
 
     out = CAssetSubMesh();
     out.materialIndex = materialIndex;
+    out.coloursAreBaseColour = coloursAreBaseColour;
     out.hiddenBy = hiddenBy;
     out.influencesPerVertex = influencesPerVertex;
     const UInt32 vertexCount = GetVertexCount();

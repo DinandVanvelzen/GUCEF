@@ -805,7 +805,12 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
     if ( GUCEF_NULL != cgltf_find_accessor( &primitive, cgltf_attribute_type_texcoord, (cgltf_int) ASSETCONVERTER::CAssetSubMesh::MaxUvSets ) )
         m_report.AddApproximation( SourceName, subject, "more than 4 UV sets: the first 4 are kept" );
 
+    // COLOR_0 multiplies the base colour; colours that are not for the base colour are the attribute _COLOR_0 of the GUCEF converter
     const cgltf_accessor* colours = cgltf_find_accessor( &primitive, cgltf_attribute_type_color, 0 );
+    subMesh.coloursAreBaseColour = GUCEF_NULL != colours;
+    for ( cgltf_size a=0; a<primitive.attributes_count && GUCEF_NULL == colours; ++a )
+        if ( cgltf_attribute_type_custom == primitive.attributes[ a ].type && GUCEF_NULL != primitive.attributes[ a ].name && CORE::CString( "_COLOR_0" ) == primitive.attributes[ a ].name )
+            colours = primitive.attributes[ a ].data;
     if ( GUCEF_NULL != colours )
     {
         const UInt32 components = (UInt32) cgltf_num_components( colours->type );

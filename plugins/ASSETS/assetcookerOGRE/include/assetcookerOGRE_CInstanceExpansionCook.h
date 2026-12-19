@@ -50,20 +50,20 @@
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H
-#include "assetcookerOGRE_COutputNames.h"
-#define GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#include "assetcookerOGRECOMMON_COutputNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H
 #include "assetcookerOGRE_CDotSceneWriter.h"
 #define GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CFOLIAGECOOK_H
-#include "assetcookerOGRE_CFoliageCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CFOLIAGECOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CFOLIAGECOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CFOLIAGECOOK_H
+#include "assetcookerOGRECOMMON_CFoliageCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CFOLIAGECOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CFOLIAGECOOK_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
 #include "assetcookerOGRE_macros.h"
@@ -148,10 +148,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
         SSettings( void );
     };
 
-    typedef CFoliageCook::TFileCallback TFileCallback;
+    typedef OGRECOMMON::CFoliageCook::TFileCallback TFileCallback;
 
     CInstanceExpansionCook( const ASSETCONVERTER::CAssetScene& scene     ,
-                            COutputNames& names                          ,
+                            OGRECOMMON::COutputNames& names                          ,
                             const CORE::CString& resourcePath            ,
                             ASSETCONVERTER::CConversionReport& report    );
 
@@ -161,7 +161,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
      */
     void SetSettings( const CORE::CDataNode& cookSettings );
 
-    /** The metadata of the instance batches (by index) and the foliage types of the sidecar, as CFoliageCook::SetSidecar() reads them */
+    /** The metadata of the instance batches (by index) and the foliage types of the sidecar, as OGRECOMMON::CFoliageCook::SetSidecar() reads them */
     void SetSidecar( const CORE::CDataNode& sidecar );
 
     /** The resource names of the cooked meshes of the scene, by mesh index of the scene; an empty entry is a mesh that was not cooked (as a single mesh) */
@@ -206,7 +206,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
     private:
 
     const ASSETCONVERTER::CAssetScene& m_scene;
-    COutputNames& m_names;
+    OGRECOMMON::COutputNames& m_names;
     CORE::CString m_resourcePath;
     ASSETCONVERTER::CConversionReport& m_report;
     SSettings m_settings;

@@ -38,7 +38,12 @@
 #include "AssetConverterLib_CDdsImageWriter.h"
 #include "AssetConverterLib_CAssetTexture.h"
 #include "TestCookerOutputs.h"
-#include "assetcookerOGRE_CTextureCooker.h"
+
+#ifndef ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#include "AssetConverterLib_CTextureCooker.h"
+#define ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#endif /* ASSETCONVERTERLIB_CTEXTURECOOKER_H ? */
+
 #include "gucefIMAGE_CDdsFile.h"
 #include "gucefMATH_CFloat16.h"
 #include "gucefVFS_CVFS.h"
@@ -629,7 +634,7 @@ PerformCookerOutputsTests( void )
         ASSERT_TRUE( 2 == width && 1 == height );
         const CORE::CString script = ReadVfsText( GetProfileDir( "housesmall", "small" ) + "/" + HouseFolder + "House.material" );
         ASSERT_TRUE( script.HasSubstr( "texture \"pack/tex/wood.png\" 0 gamma" ) >= 0 );
-        ASSERT_TRUE( ReportHas( smallReport, REPORTITEM_APPROXIMATION, "asks for BC7, which is not made yet" ) );
+        ASSERT_TRUE( ReportHas( smallReport, REPORTITEM_INFO, "asks for BC7, for which no image compressor is loaded (plugin imgcompresspluginBC7ENC)" ) );
         DropOgreGroup( HouseGroup );
     }
     catch ( ... )
@@ -740,16 +745,16 @@ PerformCookerOutputsTests( void )
                                     8.0f, 8.0f, 8.0f,     70000.0f, 1.0f, 1.0f,  0.125f, 0.5f, 1000.0f };
         ASSERT_TRUE( WriteTestExr( "/work/floatpic/src/Lightmap-0_comp_light.exr", 3, 2, rgb ) );
         ASSERT_TRUE( WriteTestHdr( "/work/floatpic/src/Sky.hdr", 3, 2, rgb ) );
-        GUCEF::ASSETCOOKER::OGRE::CTextureCooker cooker( "work/floatpic/out", "pack", "", "/work/floatpic/src", CCookProfile() );
+        GUCEF::ASSETCONVERTER::CTextureCooker cooker( "work/floatpic/out", "pack", "", "/work/floatpic/src", CCookProfile(), "ogre" );
         CConversionReport floatReport;
         CORE::CString name;
         UInt32 width = 0, height = 0;
         ASSERT_TRUE( cooker.CookFloatPicture( "/work/floatpic/src/Lightmap-0_comp_light.exr", "page 0", name, width, height, floatReport ) );
         ASSERT_TRUE( 3 == width && 2 == height );
-        ASSERT_TRUE( "pack/Lightmap-0_comp_light.dds" == name );
+        ASSERT_TRUE( "pack/Lightmap-0_comp_light_exr.dds" == name );
         ASSERT_TRUE( ReportHas( floatReport, REPORTITEM_APPROXIMATION, "limited to 65504" ) );
         IMAGE::CDdsFile dds;
-        ASSERT_TRUE( dds.Load( CORE::CombinePath( folder, "out/Lightmap-0_comp_light.dds" ) ) );
+        ASSERT_TRUE( dds.Load( CORE::CombinePath( folder, "out/Lightmap-0_comp_light_exr.dds" ) ) );
         ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_RGBA16F == dds.GetFormat() && 3 == dds.GetWidth() && 2 == dds.GetHeight() && 1 == dds.GetMipCount() && !dds.IsCube() );
         ASSERT_TRUE( Near( 1.0f, HalfAt( dds, 0, 0 ), 1e-6f ) && Near( 0.5f, HalfAt( dds, 0, 1 ), 1e-6f ) && Near( 0.25f, HalfAt( dds, 0, 2 ), 1e-6f ) && Near( 1.0f, HalfAt( dds, 0, 3 ), 1e-6f ) );
         ASSERT_TRUE( Near( 4.0f, HalfAt( dds, 1, 0 ), 1e-6f ) && Near( 100.0f, HalfAt( dds, 1, 1 ), 1e-6f ) && Near( 2.0f, HalfAt( dds, 2, 2 ), 1e-6f ) );
@@ -760,9 +765,9 @@ PerformCookerOutputsTests( void )
         ASSERT_TRUE( cooker.CookFloatPicture( "/work/floatpic/src/Lightmap-0_comp_light.exr", "page 0", name, width, height, floatReport ) && written == cooker.GetWrittenCount() );
         CORE::CString hdrName;
         ASSERT_TRUE( cooker.CookFloatPicture( "/work/floatpic/src/Sky.hdr", "sky", hdrName, width, height, floatReport ) );
-        ASSERT_TRUE( "pack/Sky.dds" == hdrName && 3 == width && 2 == height );
+        ASSERT_TRUE( "pack/Sky_hdr.dds" == hdrName && 3 == width && 2 == height );
         IMAGE::CDdsFile hdr;
-        ASSERT_TRUE( hdr.Load( CORE::CombinePath( folder, "out/Sky.dds" ) ) );
+        ASSERT_TRUE( hdr.Load( CORE::CombinePath( folder, "out/Sky_hdr.dds" ) ) );
         ASSERT_TRUE( Near( 1.0f, HalfAt( hdr, 0, 0 ), 0.02f ) && Near( 8.0f, HalfAt( hdr, 3, 1 ), 0.2f ) && Near( 4.0f, HalfAt( hdr, 1, 0 ), 0.1f ) );
 
         // a picture with 8 bit channels, and a file that is not there, are refused with a report
@@ -794,7 +799,7 @@ PerformCookerOutputsTests( void )
 
         CCookProfile small;
         small.maxTextureSize = 2;
-        GUCEF::ASSETCOOKER::OGRE::CTextureCooker cooker( "work/floatgraph/out", "pack", "", "/work/floatgraph/src", small );
+        GUCEF::ASSETCONVERTER::CTextureCooker cooker( "work/floatgraph/out", "pack", "", "/work/floatgraph/src", small, "ogre" );
         CConversionReport cookReport;
         ASSETCONVERTER::CAssetTexture atlas;
         atlas.name = "Atlas";
@@ -817,9 +822,9 @@ PerformCookerOutputsTests( void )
         hdr.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
         CORE::CString hdrName;
         ASSERT_TRUE( cooker.Cook( hdr, hdrName, cookReport ) );
-        ASSERT_TRUE( "pack/Hdr.dds" == hdrName );
+        ASSERT_TRUE( "pack/Hdr_exr.dds" == hdrName );
         IMAGE::CDdsFile hdrDds;
-        ASSERT_TRUE( hdrDds.Load( CORE::CombinePath( folder, "out/Hdr.dds" ) ) );
+        ASSERT_TRUE( hdrDds.Load( CORE::CombinePath( folder, "out/Hdr_exr.dds" ) ) );
         ASSERT_TRUE( Near( 4.0f, HalfAt( hdrDds, 0, 0 ), 1e-6f ) && Near( 100.0f, HalfAt( hdrDds, 1, 1 ), 1e-6f ) );
     }
     catch ( ... )

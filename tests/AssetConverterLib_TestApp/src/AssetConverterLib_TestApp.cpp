@@ -72,6 +72,10 @@
 #include "TestBakedLighting.h"
 #include "TestAssetMaterialGraph.h"
 #include "TestAssetMaterialData.h"
+#include "TestAssetCookPreparation.h"
+#include "TestAssetTextureEncoder.h"
+#include "TestAssetIndexOrder.h"
+#include "TestAssetSceneMath.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -158,6 +162,10 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetBakedLightingTests();
             PerformAssetMaterialGraphTests();
             PerformAssetMaterialDataTests();
+            PerformAssetCookPreparationTests();
+            PerformAssetTextureEncoderTests();
+            PerformAssetIndexOrderTests();
+            PerformAssetSceneMathTests();
             PerformAssetConverterCliTests();
         }
         TearDownConverterTests();

@@ -33,8 +33,9 @@
 #include "AssetConverterLib_CAssetScene.h"
 #include "AssetConverterLib_CConversionReport.h"
 #include "AssetConverterLib_CCanonicalJson.h"
-#include "assetcookerOGRE_CSequenceCook.h"
-#include "pluginglueOGRE_CLevelSequenceDefinition.h"
+#include "assetcookerOGRECOMMON_CSequenceCook.h"
+#include "assetcookerOGRE_CDotSceneWriter.h"
+#include "gucefSFX_CLevelSequenceDefinition.h"
 
 #include "TestCookerSupport.h"
 #include "TestCookSequence.h"
@@ -61,7 +62,7 @@ using namespace GUCEF::ASSETCOOKER::OGRE;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CLevelSequenceDefinition TDefinition;
+typedef SFX::CLevelSequenceDefinition TDefinition;
 
 const CORE::CString LevelFolder = "pack/Fx/Level/";
 
@@ -281,8 +282,8 @@ PerformCookSequenceTests( void )
     {
         CAssetScene scene;
         CConversionReport report;
-        COutputNames names( "res", CORE::CString::Empty, "Content/Test.uasset", GUCEF_NULL );
-        CSequenceCook cook( scene, names, "res", report );
+        ASSETCOOKER::OGRECOMMON::COutputNames names( "res", CORE::CString::Empty, "Content/Test.uasset", GUCEF_NULL );
+        ASSETCOOKER::OGRECOMMON::CSequenceCook cook( scene, names, "res", report, "ogre" );
         ASSERT_TRUE( cook.GetFiles().empty() );
         CDotSceneWriter writer( scene, report );
         ASSERT_TRUE( cook.Cook( "Test", writer, GUCEF_NULL, GUCEF_NULL ) );
@@ -321,7 +322,7 @@ PerformCookSequenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Sequence: two sequences are .gupseq.json files that CLevelSequenceDefinition loads with equal values, the transform channels are animations named with the stem" )
+    GUCEF_TESTFW_TESTCASE( "Sequence: two sequences are .gupseq.json files that SFX::CLevelSequenceDefinition loads with equal values, the transform channels are animations named with the stem" )
     try
     {
         CConversionReport report;

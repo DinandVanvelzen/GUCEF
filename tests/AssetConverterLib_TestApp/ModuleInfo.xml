@@ -34,6 +34,10 @@
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="vfspluginZIP" />
             <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

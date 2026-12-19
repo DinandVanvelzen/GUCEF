@@ -29,15 +29,10 @@
 #include "OgreHardwareBufferManager.h"
 #include "OgreVertexIndexData.h"
 
-#ifndef GUCEF_GEOMETRY_CTMESHBVH_H
-#include "gucefGEOMETRY_CTMeshBvh.h"
-#define GUCEF_GEOMETRY_CTMESHBVH_H
-#endif /* GUCEF_GEOMETRY_CTMESHBVH_H ? */
-
-#ifndef GUCEF_GEOMETRY_CTTRIANGLEMESH_H
-#include "gucefGEOMETRY_CTTriangleMesh.h"
-#define GUCEF_GEOMETRY_CTTRIANGLEMESH_H
-#endif /* GUCEF_GEOMETRY_CTTRIANGLEMESH_H ? */
+#ifndef ASSETCONVERTERLIB_CSURFACEDEVIATION_H
+#include "AssetConverterLib_CSurfaceDeviation.h"
+#define ASSETCONVERTERLIB_CSURFACEDEVIATION_H
+#endif /* ASSETCONVERTERLIB_CSURFACEDEVIATION_H ? */
 
 #include "assetcookerOGRE_CMeshDeviation.h"
 
@@ -118,40 +113,6 @@ ReadIndices( Ogre::IndexData* data, GUCEF::vector< UInt32 >& indices )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-Float32
-CMeshDeviation::Compute( const Float32* referencePositions, UInt32 referenceVertexCount,
-                         const Float32* surfacePositions, UInt32 surfaceVertexCount, const UInt32* surfaceIndices, UInt32 surfaceIndexCount )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL == referencePositions || 0 == referenceVertexCount || GUCEF_NULL == surfacePositions || GUCEF_NULL == surfaceIndices )
-        return -1.0f;
-    GEOMETRY::TFloat32TriangleMesh mesh;
-    mesh.Reserve( surfaceVertexCount, surfaceIndexCount / 3 );
-    for ( UInt32 v=0; v<surfaceVertexCount; ++v )
-        mesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( surfacePositions[ v*3 ], surfacePositions[ v*3+1 ], surfacePositions[ v*3+2 ] ) );
-    for ( UInt32 i=0; i+2<surfaceIndexCount; i+=3 )
-        if ( surfaceIndices[ i ] < surfaceVertexCount && surfaceIndices[ i+1 ] < surfaceVertexCount && surfaceIndices[ i+2 ] < surfaceVertexCount )
-            mesh.AddTriangle( surfaceIndices[ i ], surfaceIndices[ i+1 ], surfaceIndices[ i+2 ] );
-    if ( mesh.IsEmpty() )
-        return -1.0f;
-    GEOMETRY::TFloat32MeshBvh bvh;
-    if ( !bvh.Build( mesh ) )
-        return -1.0f;
-    Float64 largest = 0.0;
-    for ( UInt32 v=0; v<referenceVertexCount; ++v )
-    {
-        GEOMETRY::TFloat32MeshBvh::TClosestPoint closest;
-        if ( !bvh.GetClosestPoint( GEOMETRY::TFloat32TriangleMesh::TPoint( referencePositions[ v*3 ], referencePositions[ v*3+1 ], referencePositions[ v*3+2 ] ), GUCEFCORE_FLOAT32MAX, closest ) )
-            continue;
-        const Float64 distance = sqrt( (Float64) closest.squaredDistance );
-        if ( distance > largest )
-            largest = distance;
-    }
-    return (Float32) largest;
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CMeshDeviation::CollectLevel( const Ogre::Mesh& mesh, UInt32 lod, GUCEF::vector< Float32 >& positions, GUCEF::vector< UInt32 >& indices )
 {GUCEF_TRACE;
@@ -196,27 +157,7 @@ CMeshDeviation::CollectLevel( const Ogre::Mesh& mesh, UInt32 lod, GUCEF::vector<
             source = &ownPositions;
         }
 
-        // the vertices that the triangles use, in the order of first use
-        GUCEF::map< UInt32, UInt32 > renumber;
-        for ( size_t i=0; i<subIndices.size(); ++i )
-        {
-            const UInt32 old = subIndices[ i ];
-            if ( old * 3 + 2 >= source->size() )
-                break;
-            GUCEF::map< UInt32, UInt32 >::const_iterator found = renumber.find( old );
-            UInt32 index;
-            if ( found == renumber.end() )
-            {
-                index = (UInt32) ( positions.size() / 3 );
-                renumber[ old ] = index;
-                positions.push_back( (*source)[ old*3 ] );
-                positions.push_back( (*source)[ old*3+1 ] );
-                positions.push_back( (*source)[ old*3+2 ] );
-            }
-            else
-                index = (*found).second;
-            indices.push_back( index );
-        }
+        ASSETCONVERTER::CSurfaceDeviation::AppendPart( *source, subIndices, positions, indices );
     }
     indices.resize( ( indices.size() / 3 ) * 3 );
     return !indices.empty();
@@ -232,7 +173,7 @@ CMeshDeviation::Compute( const Ogre::Mesh& reference, UInt32 lodA, const Ogre::M
     GUCEF::vector< UInt32 > referenceIndices, surfaceIndices;
     if ( !CollectLevel( reference, lodA, referencePositions, referenceIndices ) || !CollectLevel( surface, lodB, surfacePositions, surfaceIndices ) )
         return -1.0f;
-    return Compute( &referencePositions[ 0 ], (UInt32) ( referencePositions.size() / 3 ), &surfacePositions[ 0 ], (UInt32) ( surfacePositions.size() / 3 ), &surfaceIndices[ 0 ], (UInt32) surfaceIndices.size() );
+    return ASSETCONVERTER::CSurfaceDeviation::Compute( &referencePositions[ 0 ], (UInt32) ( referencePositions.size() / 3 ), &surfacePositions[ 0 ], (UInt32) ( surfacePositions.size() / 3 ), &surfaceIndices[ 0 ], (UInt32) surfaceIndices.size() );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -30,15 +30,20 @@
 #define ASSETCONVERTERLIB_CASSETSCENE_H
 #endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H
-#include "assetcookerOGRE_CTextureCooker.h"
-#define GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H ? */
+#ifndef ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#include "AssetConverterLib_CTextureCooker.h"
+#define ASSETCONVERTERLIB_CTEXTURECOOKER_H
+#endif /* ASSETCONVERTERLIB_CTEXTURECOOKER_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
-#include "assetcookerOGRE_CMaterialGraphCook.h"
-#define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#include "assetcookerOGRECOMMON_CMaterialGraphCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#include "assetcookerOGRE_macros.h"
+#define GUCEF_ASSETCOOKER_OGRE_MACROS_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -73,6 +78,7 @@ namespace OGRE {
  *                  emissive <emissive factor * strength>        when there is no emissive texture
  *                  scene_blend alpha_blend + depth_write off    alpha mode BLEND
  *                  alpha_rejection greater_equal <cutoff * 255> alpha mode MASK
+ *                  alpha_to_coverage on                         alpha mode MASK, with alphaToCoverage in the profile
  *                  cull_hardware none                           double sided
  *                  lighting off                                 KHR_materials_unlit
  *                  texture_unit BaseColour { texture "<name>" gamma ... }
@@ -80,7 +86,8 @@ namespace OGRE {
  *                  texture_unit Emissive { texture "<name>" gamma ... colour_op add }
  *                  rtshader_system
  *                  {
- *                      lighting_stage metal_roughness [texture "<name>" [occlusion]]
+ *                      lighting_stage metal_roughness [texture "<name>" [occlusion]] or
+ *                      lighting_stage metal_roughness texture_unit MetalRoughness [occlusion]
  *                      texturing_stage late_add_blend           with an emissive texture: added after the lighting
  *                  }
  *              }
@@ -88,8 +95,12 @@ namespace OGRE {
  *      }
  *
  *  A texture unit carries tex_coord_set, tex_address_mode (glTF sampler wrap modes) and, for KHR_texture_transform,
- *  scale and scroll (the scale of Ogre works around the centre of the texture, which the scroll compensates); a
- *  rotation is reported. The metal-roughness stage reads roughness from G, metalness from B and, with "occlusion",
+ *  scale, scroll and rotate (the scale and the rotation of Ogre work around the centre of the texture, which the scroll
+ *  compensates). A metal-roughness texture with a UV set, wrap mode or transform of its own is a texture unit that the stage names;
+ *  the stages of Ogre read the transforms and that unit with the edits of dependencies/Ogre. A normal scale other than 1 is baked
+ *  into a derived normal map, the strength of an occlusion texture into the derived metal-roughness texture, and an unlit
+ *  material multiplies its colour factor in the colour_op_ex and alpha_op_ex of its texture unit.
+ *  The metal-roughness stage reads roughness from G, metalness from B and, with "occlusion",
  *  ambient occlusion from R, and ignores the factors when it has a texture: a separate occlusion texture or factors
  *  other than 1 are therefore baked into a derived texture (CTextureCooker::CookDerived) that packs occlusion, roughness
  *  and metalness with the factors folded in. An emissive texture with a factor other than 1 is derived the same way
@@ -99,7 +110,7 @@ namespace OGRE {
  *  occlusion or emissive texture that is a cube cannot be read by its stage and is left out, which is reported.
  *  Extensions without a counterpart in the RTSS (clearcoat, specular, sheen, transmission, ...) are reported.
  *
- *  A material with a material graph (SetGraphCook(), CMaterialGraphCook) gets the states of pluginglueOGRE in its rtshader_system
+ *  A material with a material graph (SetGraphCook(), OGRECOMMON::CMaterialGraphCook) gets the states of pluginglueOGRE in its rtshader_system
  *  section. With a vertex or a surface output that applies:
  *
  *      rtshader_system
@@ -125,6 +136,11 @@ namespace OGRE {
  *  with a vertex output also gets the material "<name>/caster" (shadow_caster_material of the technique): a pass with
  *  gucef_transform, the alpha rejection and the base colour texture of masked materials, so shadows sway with the wind.
  *
+ *  A masked material gets such a caster too: the default caster of Ogre keeps the programs it was made with first and casts no holes.
+ *  A skinned material (AddSkinnedMaterial()) that Ogre skins gets one when it is masked or two sided: the casters
+ *  that the runtime gives skinned materials by itself are opaque and cull. A caster has the skinning line of its material, and for a
+ *  mask whose opacity takes part in the vertex colours the line 'gucef_vertex_colour alpha'.
+ *
  *  Materials of the decal domain (CAssetMaterial::domain) write the lines CDecalBuilder expects of a decal pass: depth_write off,
  *  depth_func less_equal, depth_bias 1 1 and by blend: translucent 'scene_blend alpha_blend', alphaComposite 'scene_blend one
  *  one_minus_src_alpha', emissive 'scene_blend src_alpha one' (unlit), stain 'scene_blend dest_colour zero' (unlit, the
@@ -140,7 +156,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     static const char* const SubsurfaceSplitSetting;
 
     CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene& scene      ,
-                           CTextureCooker& textures                       ,
+                           ASSETCONVERTER::CTextureCooker& textures                       ,
                            const ASSETCONVERTER::CCookProfile& profile    ,
                            ASSETCONVERTER::CConversionReport& report      );
 
@@ -148,11 +164,14 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     void AddMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material );
 
     /**
-     *  Appends the script of a material for a mesh with the GUCEF skinning: that of AddMaterial() with the line 'skinningScript' (a
-     *  'gucef_skinning ...' line, CMeshCooker::GetSkinningScript()) in its rtshader_system block. A skinned material has that block
-     *  also when it is unlit.
+     *  Appends the script of a material for a skinned mesh: that of AddMaterial() with the line 'skinningScript' (a 'gucef_skinning ...' or
+     *  'hardware_skinning ...' line, CMeshCooker::GetSkinningScript()) in its rtshader_system block. A skinned material has that
+     *  block also when it is unlit. An empty line gives the material of AddMaterial().
+     *  'hasVertexTint': the material is for submeshes whose vertex colours belong to the base colour
+     *  (CAssetSubMesh::HasBaseColourTint()): the line 'gucef_vertex_colour on' multiplies them in. Decals and graphs with surface
+     *  outputs do not get it: the vertices of a decal fade it, and a graph reads the vertex colours with its own nodes.
      */
-    void AddSkinnedMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& skinningScript );
+    void AddSkinnedMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& skinningScript, bool hasVertexTint = false );
 
     /**
      *  Adds a material that draws nothing: one technique without passes (Ogre queues no pass of it, so the triangles are neither
@@ -163,24 +182,25 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     /**
      *  Adds the material a particle system draws with: unlit, the particle colour as the vertex
      *  colour (when the system uses it) times the base colour texture, decoded as sRGB like every colour texture of the
-     *  cooked materials (Ogre refuses one texture with and without the gamma flag; the particle colours are written
-     *  linear to match), no depth writes for blended particles, both sides, and the blend mode of the system. Sprite
+     *  cooked materials (Ogre refuses one texture with and without the gamma flag). The particle colours of the script are as
+     *  authored (sRGB encoded): 'colour_stage ffp linear' decodes them as well and encodes the product for a target
+     *  without sRGB writes. No depth writes for blended particles, both sides, and the blend mode of the system. Sprite
      *  sheets clamp their texture.
      */
     void AddParticleMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system );
 
     /**
      *  Adds the material of a submesh of a mesh particle (renderer gucef_mesh): unlit, the blend mode of the system, the base
-     *  colour texture of the source material (-1: none), the vertex colours of the mesh when it has them. The pass reads the
+     *  colour texture of the source material (-1: none), the vertex colours of the mesh when they belong to its base colour ('meshHasVertexTint'). The pass reads the
      *  per particle matrix from the texture coordinates 'texCoord' to texCoord + 2 (transform_stage instanced) and the sub image
      *  rectangle, the colour and with sub image blending the blend values from the sets after them (gucef_particle_instance); a colour
      *  curve with an HDR scale adds 'hdr'. Triangles are culled when the source material is single sided; a mirrored entry turns the winding.
      */
     void AddMeshParticleMaterial( const CORE::CString& materialName, Int32 sourceMaterial, const ASSETCONVERTER::CAssetParticleSystem& system,
-                                  UInt32 texCoord, bool meshHasVertexColours, bool mirrored );
+                                  UInt32 texCoord, bool meshHasVertexTint, bool mirrored );
 
     /** The cook of material graphs; none (the default): the graph of a material is not applied. Not owned, valid while the writer is used */
-    void SetGraphCook( CMaterialGraphCook* graphCook );
+    void SetGraphCook( OGRECOMMON::CMaterialGraphCook* graphCook );
 
     /**
      *  Whether the runtime that loads the cooked materials has the subsurface compositor (pluginglueOGRE CSubsurfaceCompositor::IsSupported()).
@@ -212,9 +232,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     /** The scene_blend, depth write and alpha rejection lines of a particle pass */
     void WriteParticleBlend( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system );
 
-    bool CookTexture( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name );
+    bool CookTexture( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name, ASSETCONVERTER::CTextureCooker::TReader reader, Float32 alphaCutoff = -1.0f );
 
-    bool CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE::CString& name );
+    /** The colour of a surface: its alpha is an opacity when the material blends or cuts out by it */
+    bool CookColour( const ASSETCONVERTER::CAssetMaterial& material, const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name );
+
+    bool CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE::CString& name, ASSETCONVERTER::CTextureCooker::TReader reader );
 
     void WriteTextureUnit( const CORE::CString& unitName                              ,
                            const CORE::CString& textureName                           ,
@@ -223,7 +246,20 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
                            const CORE::CString& extraLines                            ,
                            const CORE::CString& materialName                          );
 
-    CORE::CString GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& material, bool& occlusion );
+    /** The cooked metal-roughness texture, empty for none, with the reference that has its UV set and transform */
+    CORE::CString GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& material, bool& occlusion, ASSETCONVERTER::CAssetTextureReference& reference );
+
+    /** The cooked normal map with the scale of the reference applied; false when there is none */
+    bool CookNormal( const ASSETCONVERTER::CAssetMaterial& material, CORE::CString& name );
+
+    /** Whether the reference is to a picture that is there and no cube texture */
+    bool IsPicture( const ASSETCONVERTER::CAssetTextureReference& reference ) const;
+
+    /** The alpha of the base colour texture from which a masked material is drawn, below 0 for another one */
+    static Float32 GetTextureCutoff( const ASSETCONVERTER::CAssetMaterial& material );
+
+    /** The lines of a texture unit that multiply the texture by a colour, empty for white */
+    static CORE::CString GetFactorLines( const Float32 rgba[ 4 ], const char* colourSource );
 
     CORE::CString GetEmissive( const ASSETCONVERTER::CAssetMaterial& material );
 
@@ -231,17 +267,23 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
 
     void Line( UInt32 depth, const CORE::CString& text );
 
+    /** A line for every line of the text */
+    void WriteLines( UInt32 depth, const CORE::CString& text );
+
     /** The texture units of a graph: one per texture, named after the graph texture; 'only' (when not empty) lists the names to write */
-    void WriteGraphTextures( const CMaterialGraphCook::SCookedGraph& graph, const CORE::CString::StringVector& only );
+    void WriteGraphTextures( const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph, const CORE::CString::StringVector& only );
 
     /** The blend and depth lines of the blend of a graph */
-    void WriteGraphBlend( const CMaterialGraphCook::SCookedGraph& graph );
+    void WriteGraphBlend( const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph );
 
     /** The lines of the rtshader_system section for the states of pluginglueOGRE */
-    void GetGraphStates( const CMaterialGraphCook::SCookedGraph& graph, bool isSurface, CORE::CString::StringVector& lines ) const;
+    void GetGraphStates( const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph, bool isSurface, CORE::CString::StringVector& lines ) const;
 
-    /** The material "<name>/caster" of a material graph with a vertex output */
-    void AddGraphCaster( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CMaterialGraphCook::SCookedGraph& graph );
+    /** Whether the material needs a shadow caster of its own (see the class description); 'graph' is empty for a material without one */
+    bool NeedsCaster( const ASSETCONVERTER::CAssetMaterial& material, const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph ) const;
+
+    /** The material "<name>/caster": the vertex output of the graph, the skinning, the mask and both sides of the material */
+    void AddCaster( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph );
 
     /** The blend, depth and texture units of the pass of a material of the decal domain; 'unlit' is set when the pass is not lit */
     void WriteDecalPass( const ASSETCONVERTER::CAssetMaterial& material, bool& isUnlit );
@@ -252,16 +294,17 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     private:
 
     const ASSETCONVERTER::CAssetScene& m_scene;
-    CTextureCooker& m_textures;
+    ASSETCONVERTER::CTextureCooker& m_textures;
     ASSETCONVERTER::CCookProfile m_profile;
     ASSETCONVERTER::CConversionReport& m_report;
     CORE::CString m_text;
     CORE::CString::StringVector m_references;
     CORE::CString::StringVector m_graphFiles;
-    CMaterialGraphCook* m_graphCook;
+    OGRECOMMON::CMaterialGraphCook* m_graphCook;
     bool m_subsurfaceSplitAvailable;
     UInt32 m_materialCount;
     CORE::CString m_skinning;           /**< the gucef_skinning line of the material being added, empty for none */
+    bool m_hasVertexTint;               /**< the base colour of the material being added is multiplied with the vertex colours */
 };
 
 /*-------------------------------------------------------------------------//

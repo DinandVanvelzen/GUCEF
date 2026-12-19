@@ -57,30 +57,75 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A cook profile: a named set of output settings, such as "desktop", "android" or "web". Per texture usage the
- *  texture format ("png" until the compressor plugins exist; later "BC7", "BC5", "ASTC_6x6" and the like), the largest
- *  texture size (0 for no limit), whether mip levels are made, and the LOD bias. Each profile cooks into its own
- *  folder: <out>/<profile>.
+ *  A cook profile: a named set of output settings, such as "desktop", "mobile" or "web", for the hardware the output is
+ *  drawn on. Each profile cooks into its own folder: <out>/<profile>.
+ *
+ *  Presets: a profile starts with the settings of the preset that has its name, in any letter case, and with those of
+ *  "desktop" when no preset has it:
+ *
+ *      desktop          BC7, BC5 normals and BC4 masks in DDS, no size limit, 16 influences, full materials
+ *      desktop-legacy   BC1 and BC3, BC5 normals in DDS up to 2048 pixels, 4 influences: hardware without BC7
+ *      mobile           ASTC in KTX up to 2048 pixels, 4 influences: OpenGL ES 3 hardware with ASTC, Vulkan
+ *      mobile-es3       ETC2 in KTX up to 1024 pixels, 60 bones: every OpenGL ES 3.0 hardware
+ *      mobile-es2       PNG up to 1024 pixels, basic materials, skinned by the CPU: OpenGL ES 2.0 hardware
+ *      web              BC1 and BC3 in DDS up to 1024 pixels, 60 bones: browsers on desktop graphics
+ *      web-etc2         ETC2 in KTX up to 1024 pixels, 60 bones: browsers on phone graphics
+ *
+ *  Its document can name another preset to start from ("preset") and replaces the settings it has:
+ *
+ *      { "name": "console", "preset": "desktop", "textureFormats": { "normal": "png" }, "maxTextureSize": 4096 }
+ *
+ *  The format for "hdr" is "RGBA16F" or "R11G11B10F", half the size, for light without alpha.
+ *  A texture format is "png" for uncompressed pictures, which serves to look at the output and turns compression off, or a
+ *  block format of gucefIMAGE ("BC7", "BC1", "ASTC_6x6", "ETC2_RGB", ...). The compressors are plugins (imgcompressplugin...):
+ *  a format without its plugin gives PNG with a remark in the report. A material that reads more channels than the format
+ *  has (a mask with occlusion, roughness and metalness of "BC4") gets the format of colour, with alpha when there is any.
+ *
+ *  A cooker reads the settings it has a use for and says nothing about the others.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CCookProfile
 {
     public:
 
+    static const UInt32 MaxBonesPerSubMesh = 256;   /**< the bones that the 8 bit indices of a vertex address */
+    static const UInt32 MaxInfluences = 16;         /**< the influences of a vertex that a cooked mesh can hold */
+
     CORE::CString name;
     CORE::CString textureFormats[ TEXTUREUSAGE_COUNT ];
-    UInt32 maxTextureSize;
+    CORE::CString alphaTextureFormat;   /**< the format of colour with alpha when it is another one than that of opaque colour; empty: the same */
+    CORE::CString container;            /**< the file format of block compressed textures where the format allows both: "dds" or "ktx"; ASTC and ETC2 are always "ktx" */
+    Float32 textureQuality;             /**< 0 (fast) to 1 (best), for the encoder */
+    UInt32 maxTextureSize;              /**< the largest side in pixels, 0 for no limit */
     bool generateMips;
     Float32 lodBias;
+    UInt32 minLod;                      /**< the first level that is kept of an asset whose LOD settings do not say it */
+    bool packVertices;                  /**< smaller types for the elements of a vertex */
+    bool optimiseIndices;               /**< triangles and vertices in the order that the hardware caches like, equal vertices once */
+    bool hardwareSkinning;              /**< the materials of skinned meshes ask for skinning by the GPU; false: the CPU skins */
+    UInt32 maxBonesPerSubMesh;          /**< 1 to MaxBonesPerSubMesh: a sub mesh that uses more is split */
+    UInt32 maxInfluences;               /**< 1 to MaxInfluences: the strongest influences of a vertex that are kept */
+    TMaterialTier materialTier;         /**< what the materials may cost: basic is the base colour with lighting per vertex; reduced has the materials of full */
+    bool alphaToCoverage;               /**< soft edges for cut out materials on targets with multisampling */
+    Float32 particleScale;              /**< the part of the particles that is kept, 0 to 1 */
+    Float32 animationTolerance;         /**< how far the reduction of skeleton keys can move the end of a chain of bones, as a part of the size of the skeleton; 0 keeps every key */
     CORE::CString platform;     /**< the platform name that platform specific settings of an asset apply to (the MinLod of Unreal LOD settings by platform: "Android", "Mobile"); empty selects by the name of the profile */
 
-    /** The default profile: "desktop", PNG for every usage, mips, no size limit */
+    /** The default profile: "desktop" */
     CCookProfile( void );
 
+    /** A profile with the settings of the preset of this name, those of "desktop" when there is none */
     explicit CCookProfile( const CORE::CString& profileName );
+
+    /** Takes the settings of a preset and keeps the name of the profile. False, with nothing changed, when no preset has the name */
+    bool ApplyPreset( const CORE::CString& presetName );
+
+    static CORE::CString::StringVector GetPresetNames( void );
 
     const CORE::CString& GetTextureFormat( TTextureUsage usage ) const;
 
     bool Serialize( CORE::CDataNode& node ) const;
+
+    /** False, with nothing changed, for a document without a name or with a "preset" that is not there */
     bool Deserialize( const CORE::CDataNode& node );
 };
 

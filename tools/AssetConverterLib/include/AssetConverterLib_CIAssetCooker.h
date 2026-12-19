@@ -101,8 +101,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIAssetCooker
      *  value per material of the scene: the name of an engine material to use for it, empty for the default) and
      *  "defaultMaterial" (for submeshes without a material, or whose material is not named).
      *  'built' gets what was made, for ReleaseInMemory() and for the viewer: "resourceGroup", and per mesh a child "mesh"
-     *  with "name", "mesh" (its index in the scene), "skin" (-1 for none) and "skeleton" (the name of its skeleton, empty
-     *  for none), and per skin a child "skeleton" with "name" and "skin".
+     *  with "name", "mesh" (its index in the scene), "skin" (-1 for none), "skeleton" (the name of its skeleton, empty
+     *  for none) and "meshApi" ("v1" for a mesh that entities show, the meaning of a missing value; "v2" for a mesh of
+     *  OgreNext that items show), per skin a child "skeleton" with "name" and "skin", and per material that was made a
+     *  child "material" with its name as the value.
      *  False when the cooker cannot (the default) or when nothing could be built; what was built is in 'built' either way.
      */
     virtual bool BuildInMemory( const CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, CConversionReport& report );

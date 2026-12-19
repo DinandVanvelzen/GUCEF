@@ -33,8 +33,8 @@
 #include "AssetConverterLib_CAssetScene.h"
 #include "AssetConverterLib_CConversionReport.h"
 #include "AssetConverterLib_CCanonicalJson.h"
-#include "assetcookerOGRE_CSceneLookCook.h"
-#include "pluginglueOGRE_CSceneLookDefinition.h"
+#include "assetcookerOGRECOMMON_CSceneLookCook.h"
+#include "gucefMATERIAL_CSceneLookDefinition.h"
 
 #include "TestCookerSupport.h"
 #include "TestCookLook.h"
@@ -47,7 +47,7 @@
 
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
-using namespace GUCEF::ASSETCOOKER::OGRE;
+using namespace GUCEF::ASSETCOOKER;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -61,8 +61,8 @@ using namespace GUCEF::ASSETCOOKER::OGRE;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CLookSettings TRuntimeLook;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CLookSettings TRuntimeLook;
 
 const CORE::CString LevelFolder = "pack/Fx/Level/";
 const CORE::CString LookResource = "pack/Fx/Level/Level.guplook.json";
@@ -411,14 +411,14 @@ PerformCookLookTests( void )
         CAssetLookSettings source;
         FillLook( source );
         TRuntimeLook mapped;
-        CSceneLookCook::MapLook( source, "pack/lut.png", mapped );
+        OGRECOMMON::CSceneLookCook::MapLook( source, "pack/lut.png", mapped );
         ASSERT_TRUE( SameLook( source, mapped, "pack/lut.png" ) );
         ASSERT_TRUE( TRuntimeLook::WHITEBALANCE_UNITY == mapped.whiteBalanceModel && TRuntimeLook::TONEMAPPER_CUSTOM == mapped.tonemapper );
         ASSERT_TRUE( mapped.notConverted.IsAttribute( "depthOfField" ) );
         // the defaults of the two structures are the same, so a source that sets nothing maps to settings that set nothing
         CAssetLookSettings defaults;
         TRuntimeLook mappedDefaults;
-        CSceneLookCook::MapLook( defaults, CORE::CString::Empty, mappedDefaults );
+        OGRECOMMON::CSceneLookCook::MapLook( defaults, CORE::CString::Empty, mappedDefaults );
         ASSERT_TRUE( SameLook( defaults, mappedDefaults, CORE::CString::Empty ) );
         ASSERT_TRUE( mappedDefaults.IsEmpty() );
         CORE::CString problem;
@@ -438,19 +438,19 @@ PerformCookLookTests( void )
             CAssetLookSettings source;
             source.exposureMode = (CAssetLookSettings::EExposureMode) m;
             TRuntimeLook mapped;
-            CSceneLookCook::MapLook( source, CORE::CString::Empty, mapped );
+            OGRECOMMON::CSceneLookCook::MapLook( source, CORE::CString::Empty, mapped );
             ASSERT_TRUE( m == (UInt32) mapped.exposureMode );
         }
         CAssetLookSettings tonemapped;
         TRuntimeLook out;
         tonemapped.tonemapper = CAssetLookSettings::TONEMAPPER_ACES;
-        CSceneLookCook::MapLook( tonemapped, CORE::CString::Empty, out );
+        OGRECOMMON::CSceneLookCook::MapLook( tonemapped, CORE::CString::Empty, out );
         ASSERT_TRUE( TRuntimeLook::TONEMAPPER_ACES == out.tonemapper );
         tonemapped.tonemapper = CAssetLookSettings::TONEMAPPER_NEUTRAL;
-        CSceneLookCook::MapLook( tonemapped, CORE::CString::Empty, out );
+        OGRECOMMON::CSceneLookCook::MapLook( tonemapped, CORE::CString::Empty, out );
         ASSERT_TRUE( TRuntimeLook::TONEMAPPER_NEUTRAL == out.tonemapper );
         tonemapped.tonemapper = CAssetLookSettings::TONEMAPPER_UNREAL_FILMIC;
-        CSceneLookCook::MapLook( tonemapped, CORE::CString::Empty, out );
+        OGRECOMMON::CSceneLookCook::MapLook( tonemapped, CORE::CString::Empty, out );
         ASSERT_TRUE( TRuntimeLook::TONEMAPPER_UNREAL_FILMIC == out.tonemapper );
 
         CAssetEnvironment environment;
@@ -460,30 +460,30 @@ PerformCookLookTests( void )
         for ( UInt32 f=0; f<4; ++f )
         {
             environment.fogMode = fogModes[ f ];
-            CSceneLookCook::MapFog( environment, fog );
+            OGRECOMMON::CSceneLookCook::MapFog( environment, fog );
             ASSERT_TRUE( runtimeFogModes[ f ] == fog.mode );
         }
         CAssetCloudLayer clouds;
         TDefinition::SCloudLayer mappedClouds;
         clouds.kind = CAssetCloudLayer::CLOUDS_LAYER2D;
-        CSceneLookCook::MapClouds( clouds, mappedClouds );
+        OGRECOMMON::CSceneLookCook::MapClouds( clouds, mappedClouds );
         ASSERT_TRUE( TDefinition::CLOUDS_LAYER2D == mappedClouds.kind );
         clouds.kind = CAssetCloudLayer::CLOUDS_VOLUMETRIC;
-        CSceneLookCook::MapClouds( clouds, mappedClouds );
+        OGRECOMMON::CSceneLookCook::MapClouds( clouds, mappedClouds );
         ASSERT_TRUE( TDefinition::CLOUDS_VOLUMETRIC == mappedClouds.kind );
 
         CAssetLookVolume volume;
         TDefinition::SVolume mappedVolume;
         volume.falloff = CAssetLookVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE;
         volume.shape = CAssetLookVolume::SHAPE_SPHERE;
-        CSceneLookCook::MapVolume( volume, mappedVolume );
+        OGRECOMMON::CSceneLookCook::MapVolume( volume, mappedVolume );
         ASSERT_TRUE( TDefinition::SVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE == mappedVolume.falloff && TDefinition::SVolume::SHAPE_SPHERE == mappedVolume.shape );
         volume.falloff = CAssetLookVolume::FALLOFF_QUADRATIC;
-        CSceneLookCook::MapVolume( volume, mappedVolume );
+        OGRECOMMON::CSceneLookCook::MapVolume( volume, mappedVolume );
         ASSERT_TRUE( TDefinition::SVolume::FALLOFF_QUADRATIC == mappedVolume.falloff );
         volume.falloff = CAssetLookVolume::FALLOFF_LINEAR;
         volume.weight = 1.5f;
-        CSceneLookCook::MapVolume( volume, mappedVolume );
+        OGRECOMMON::CSceneLookCook::MapVolume( volume, mappedVolume );
         ASSERT_TRUE( TDefinition::SVolume::FALLOFF_LINEAR == mappedVolume.falloff && 1.0f == mappedVolume.weight );
     }
     catch( ... )

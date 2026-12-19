@@ -33,13 +33,17 @@
 #include "gucefSFX_CEffectDefinition.h"
 #include "OgrePlugin_GucefParticleFX_CTrailRenderer.h"
 #include "OgrePlugin_GucefParticleFX_CParticleAffectors.h"
-#include "assetcookerOGRE_CParticleScriptWriter.h"
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H
+#include "assetcookerOGRECOMMON_CParticleScriptWriter.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H ? */
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include "TestCookerScenes.h"
 #include "TestCookerSupport.h"
 #include "TestCookerParticles.h"
 
@@ -309,6 +313,7 @@ MakeParticleCube( UInt32 uvSets, bool colours )
     const UInt32 indices[ 36 ] = { 0,2,1, 1,2,3,  4,5,6, 5,7,6,  0,1,4, 1,5,4,  2,6,3, 3,6,7,  0,4,2, 2,4,6,  1,3,5, 3,7,5 };
     subMesh.indices.assign( indices, indices + 36 );
     subMesh.materialIndex = 0;
+    subMesh.coloursAreBaseColour = colours;
     mesh.subMeshes.push_back( subMesh );
     return mesh;
 }
@@ -387,6 +392,23 @@ HasAffector( Ogre::ParticleSystem* system, const Ogre::String& type )
     return false;
 }
 
+/** The text of the particle template whose name holds the text; empty when there is none */
+CORE::CString
+GetTemplateText( const CORE::CString& script, const CORE::CString& name )
+{
+    const CORE::CString::StringVector lines = script.ParseElements( '\n', false );
+    CORE::CString text;
+    bool inside = false;
+    for ( size_t l=0; l<lines.size(); ++l )
+    {
+        if ( lines[ l ].StartsWith( "particle_system \"" ) )
+            inside = lines[ l ].HasSubstr( name.Lowercase() ) >= 0 || lines[ l ].HasSubstr( name ) >= 0;
+        if ( inside )
+            text += lines[ l ] + "\n";
+    }
+    return text;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -441,6 +463,56 @@ PerformCookerParticlesTests( void )
 
         // the colour of the flames has its stages; the sparks keep the start colour of their emitter
         ASSERT_TRUE( script.HasSubstr( "time1 0.5" ) >= 0 && script.HasSubstr( "colour_range_start" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: a profile keeps a part of the particles, one per burst at least; only a system that always has particles stops out of view" )
+    try
+    {
+        MakeWorkFolder( "particlescale" );
+        ASSERT_TRUE( WriteTestPng( "work/particlescale/src/tex/fire.png", 16, 16, 255, 200, 100, 128 ) );
+        CAssetScene scene;
+        BuildCampfireScene( scene, "work/particlescale/src/tex" );
+        // no sub emitter: nothing else waits for the flames
+        scene.particleSystems[ 0 ].subEmitters.clear();
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "particlescale", "Fx/Campfire.fbx", asset ) );
+        settings.assets.push_back( asset );
+        const Float32 scales[ 3 ] = { 1.0f, 0.5f, 0.0625f };
+        const char* const quotas[ 3 ] = { "quota 30\n", "quota 15\n", "quota 2\n" };
+        const char* const rates[ 3 ] = { "emission_rate 20\n", "emission_rate 10\n", "emission_rate 1.25\n" };
+        const char* const bursts[ 3 ] = { "emission_rate 8\n", "emission_rate 4\n", "emission_rate 1\n" };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            settings.profile.name = "scale" + CORE::UInt32ToString( i );
+            settings.profile.particleScale = scales[ i ];
+            CConversionReport report;
+            ASSERT_TRUE( CookIntermediate( "particlescale", settings, report ) && !report.HasFailures() );
+            const CORE::CString script = ReadVfsText( GetProfileDir( "particlescale", settings.profile.name ) + "/pack/Fx/Campfire/Campfire.particle" );
+            // the systems in the order of the scene: the flames, the sparks, the ash
+            const CORE::CString::StringVector systems = script.ParseElements( '}', true );
+            CORE::CString flames, sparks;
+            Int32 at = -1;
+            for ( size_t s=0; s<systems.size(); ++s )
+            {
+                if ( systems[ s ].HasSubstr( "particle_system" ) >= 0 )
+                    ++at;
+                if ( 0 == at )
+                    flames += systems[ s ];
+                if ( 1 == at )
+                    sparks += systems[ s ];
+            }
+            ASSERT_TRUE( 2 == at && flames.HasSubstr( quotas[ i ] ) >= 0 && flames.HasSubstr( rates[ i ] ) >= 0 );
+            ASSERT_TRUE( sparks.HasSubstr( bursts[ i ] ) >= 0 );
+            // the flames live 2 seconds at double speed; with too few of them there is a time without any
+            ASSERT_TRUE( ( i < 2 ) == ( flames.HasSubstr( "nonvisible_update_timeout 2\n" ) >= 0 ) );
+            ASSERT_TRUE( 0 > sparks.HasSubstr( "nonvisible_update_timeout" ) );
+        }
     }
     catch ( ... )
     {
@@ -742,6 +814,85 @@ PerformCookerParticlesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Particles: a sprite sheet is played as the source says: a random cell or a fixed one that stays, a row per particle, a frame curve and passes over the life" )
+    try
+    {
+        MakeWorkFolder( "sheets" );
+        ASSERT_TRUE( WriteTestPng( "work/sheets/src/tex/sheet.png", 16, 16, 255, 255, 255, 255 ) );
+        CAssetScene scene;
+        BuildSheetParticleScene( scene, "work/sheets/src/tex/sheet.png" );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "sheets", "Fx/Sheets.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport sheetReport;
+        ASSERT_TRUE( CookIntermediate( "sheets", settings, sheetReport ) );
+        ASSERT_FALSE( sheetReport.HasFailures() );
+        const CORE::CString sheetScript = ReadVfsText( GetProfileDir( "sheets" ) + "/pack/Fx/Sheets/Sheets.particle" );
+
+        CORE::CString text = GetTemplateText( sheetScript, "RandomCell" );
+        ASSERT_TRUE( text.HasSubstr( "affector TextureAnimator" ) >= 0 && text.HasSubstr( "duration -1" ) >= 0 && text.HasSubstr( "random_offset true" ) >= 0 );
+        text = GetTemplateText( sheetScript, "FixedCell" );
+        ASSERT_TRUE( text.HasSubstr( "affector TextureAnimator" ) >= 0 && text.HasSubstr( "texcoord_start 5" ) >= 0 && text.HasSubstr( "texcoord_count 1" ) >= 0 );
+        text = GetTemplateText( sheetScript, "RandomRow" );
+        ASSERT_TRUE( text.HasSubstr( "affector GucefSpriteSheet" ) >= 0 && text.HasSubstr( "sheet 2 4" ) >= 0 && text.HasSubstr( "random_row true" ) >= 0 && text.HasSubstr( "texcoord_count 4" ) >= 0 );
+        text = GetTemplateText( sheetScript, "Backwards" );
+        ASSERT_TRUE( text.HasSubstr( "affector GucefSpriteSheet" ) >= 0 && text.HasSubstr( "frame_curve 0 1 1" ) >= 0 );
+        text = GetTemplateText( sheetScript, "Passes" );
+        ASSERT_TRUE( text.HasSubstr( "affector TextureAnimator" ) >= 0 && text.HasSubstr( "duration 0.5" ) >= 0 && text.HasSubstr( "texcoord_count 8" ) >= 0 );
+
+        // the affector of the plugin gives a particle the cell of its age
+        ASSERT_TRUE( UseOgreGroup( ParticleGroup, GetProfileDir( "sheets" ) ) );
+        Ogre::SceneManager* sceneManager = Ogre::Root::getSingleton().createSceneManager();
+        UInt32 checked = 0;
+        for ( UInt32 n=0; n<5; ++n )
+        {
+            const Ogre::String name = TemplateName( sheetScript, n );
+            ASSERT_TRUE( !name.empty() && GUCEF_NULL != Ogre::ParticleSystemManager::getSingleton().getTemplate( name ) );
+            if ( name.empty() || GUCEF_NULL == Ogre::ParticleSystemManager::getSingleton().getTemplate( name ) )
+                continue;
+            Ogre::ParticleSystem* system = sceneManager->createParticleSystem( "SheetTest" + Ogre::StringConverter::toString( n ), name );
+            for ( unsigned short a=0; a<system->getNumAffectors(); ++a )
+            {
+                Ogre::ParticleAffector* affector = system->getAffector( a );
+                if ( "GucefSpriteSheet" != affector->getType() )
+                    continue;
+                ++checked;
+                const bool byRow = "true" == affector->getParameter( "random_row" );
+                UInt32 rowsSeen = 0;
+                bool inOrder = true;
+                for ( UInt32 p=0; p<40; ++p )
+                {
+                    Ogre::Particle particle;
+                    particle.mTotalTimeToLive = particle.mTimeToLive = 2.0f;
+                    affector->_initParticle( &particle );
+                    const UInt32 first = particle.mTexcoordIndex;
+                    CParticleList particles;
+                    particles.Add( &particle );
+                    // at 0.55 of the life
+                    particle.mTimeToLive = 0.9f;
+                    affector->_affectParticles( &particles, 0.1f );
+                    const UInt32 later = particle.mTexcoordIndex;
+                    rowsSeen |= 1u << ( first / 4 );
+                    if ( byRow )
+                        inOrder = inOrder && 0 == first % 4 && first + 2 == later;
+                    else
+                        inOrder = inOrder && 7 == first && 3 == later;
+                }
+                ASSERT_TRUE( inOrder );
+                ASSERT_TRUE( !byRow || 3 == rowsSeen );
+            }
+        }
+        ASSERT_TRUE( 2 == checked );
+        Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+        DropOgreGroup( ParticleGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Particles: the generated soft dot is white with the shape in its opacity only" )
     try
     {
@@ -783,7 +934,7 @@ PerformCookerParticlesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Particles: colours are cooked as authored (particles blend in gamma space) and the particle material does not decode its texture" )
+    GUCEF_TESTFW_TESTCASE( "Particles: colours are cooked as authored (particles blend in gamma space) and the particle material decodes its texture and its colour and encodes the product" )
     try
     {
         // a start colour is written as it is: no linearisation
@@ -824,7 +975,7 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( curveScript.HasSubstr( "affector GucefColourCurve" ) >= 0 && curveScript.HasSubstr( "keys 0 0.5 0.5 0.5 1 1 0.5 0.5 0.5 0" ) >= 0 );
         ASSERT_TRUE( curveScript.HasSubstr( "hdr_fold" ) < 0 );
 
-        // the material of a textured particle has no gamma on its texture
+        // the texture is decoded, the programs decode the colour of the particle and encode the output
         CConversionReport swirlReport;
         MakeWorkFolder( "colourtex" );
         ASSERT_TRUE( WriteTestPng( "work/colourtex/src/tex/dot.png", 16, 16, 255, 255, 255, 255 ) );
@@ -840,7 +991,7 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( particleMaterial > 0 );
         const CORE::CString meshPart = texMaterials.SubstrFromRange( 0, (UInt32) particleMaterial );
         const CORE::CString particlePart = texMaterials.SubstrFromRange( (UInt32) particleMaterial, texMaterials.Length() );
-        ASSERT_TRUE( particlePart.HasSubstr( "texture \"pack/tex/dot.png\"" ) >= 0 && particlePart.HasSubstr( " gamma" ) < 0 );
+        ASSERT_TRUE( particlePart.HasSubstr( "texture \"pack/tex/dot.png\"" ) >= 0 && particlePart.HasSubstr( " gamma" ) >= 0 && particlePart.HasSubstr( "colour_stage ffp linear" ) >= 0 );
         ASSERT_TRUE( meshPart.HasSubstr( "texture \"pack/tex/dot.png\" gamma" ) >= 0 );
     }
     catch ( ... )
@@ -891,7 +1042,7 @@ PerformCookerParticlesTests( void )
         const CORE::CString curveMaterial = ReadVfsText( GetProfileDir( "hdrcurve" ) + "/pack/Fx/Plain/Plain.material" );
         ASSERT_TRUE( curveMaterial.HasSubstr( "gucef_hdr_colour 20" ) >= 0 );
         ASSERT_TRUE( plainScript.HasSubstr( "hdr_scale" ) < 0 && ReadVfsText( GetProfileDir( "hdrplain" ) + "/pack/Fx/Plain/Plain.material" ).HasSubstr( "gucef_hdr_colour" ) < 0 );
-        ASSERT_TRUE( 20.0f == ASSETCOOKER::OGRE::CParticleScriptWriter::GetHdrScale( curved.particleSystems[ 0 ] ) && 0.0f == ASSETCOOKER::OGRE::CParticleScriptWriter::GetHdrScale( CAssetParticleSystem() ) );
+        ASSERT_TRUE( 20.0f == ASSETCOOKER::OGRECOMMON::CParticleScriptWriter::GetHdrScale( curved.particleSystems[ 0 ] ) && 0.0f == ASSETCOOKER::OGRECOMMON::CParticleScriptWriter::GetHdrScale( CAssetParticleSystem() ) );
 
         // the affector: keys of (4, 2, 1, 0.2) at age 0.5 give (1, 0.5, 0.25, 0.8) with the fold and a clamp without it
         PLUGINGLUE::OGRE::CColourCurveAffector folding( GUCEF_NULL );
@@ -1061,7 +1212,7 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( particles.HasSubstr( ".mesh 1 scale 1 1 1" ) >= 0 && particles.HasSubstr( ".mesh 2 scale -1 1 1" ) >= 0 );
         ASSERT_TRUE( particles.HasSubstr( " materials " ) >= 0 );
         ASSERT_TRUE( materials.HasSubstr( "transform_stage instanced 1" ) >= 0 && materials.HasSubstr( "gucef_particle_instance 1" ) >= 0 );
-        ASSERT_TRUE( materials.HasSubstr( "diffuse vertexcolour" ) >= 0 && materials.HasSubstr( "cull_hardware clockwise" ) >= 0 );
+        ASSERT_TRUE( materials.HasSubstr( "gucef_vertex_colour on" ) >= 0 && materials.HasSubstr( "cull_hardware clockwise" ) >= 0 );
         ASSERT_TRUE( materials.HasSubstr( "cull_hardware anticlockwise" ) >= 0 );
         ASSERT_FALSE( ReportHas( meshReport, REPORTITEM_APPROXIMATION, "billboards" ) );
         // the cooked mesh is a deliverable of the effect

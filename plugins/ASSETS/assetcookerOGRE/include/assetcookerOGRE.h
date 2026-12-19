@@ -35,6 +35,11 @@
 #define GUCEF_ASSETCOOKER_OGRE_MACROS_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_MACROS_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOKSTEPREGISTRY_H
+#include "assetcookerOGRECOMMON_CDataObjectCookStepRegistry.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOKSTEPREGISTRY_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CDATAOBJECTCOOKSTEPREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -50,6 +55,12 @@ namespace OGRE {
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+/** The cook steps of the data object kinds of this cooker: a module can register a step of its own in it */
+GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP OGRECOMMON::CDataObjectCookStepRegistry&
+GetDataObjectCookStepRegistry( void );
+
+/*---------------------------------------------------------------------------*/
 
 /*
  *      Prevent C++ name mangling

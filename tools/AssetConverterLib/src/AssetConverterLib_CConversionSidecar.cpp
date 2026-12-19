@@ -751,6 +751,45 @@ CConversionSidecar::ReadDecals( const CORE::CDataNode& sidecar, CAssetDecal::TDe
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CConversionSidecar::ReadSockets( const CORE::CDataNode& sidecar, const CAssetScene& scene, CAssetSocket::TSocketVector& sockets )
+{GUCEF_TRACE;
+
+    sockets.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "sockets" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        const Int32 node = scene.FindNode( entry->GetAttributeValueOrChildValueByName( "node" ).AsString() );
+        if ( node < 0 )
+        {
+            ok = false;
+            continue;
+        }
+        CAssetSocket socket;
+        socket.name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString();
+        socket.node = (UInt32) node;
+        CORE::CDataNode::TVariantVector values;
+        if ( entry->GetValuesOfChildByName( "translation", values ) && 3 == values.size() )
+            for ( UInt32 i=0; i<3; ++i )
+                socket.translation[ i ] = values[ i ].AsFloat32( socket.translation[ i ] );
+        values.clear();
+        if ( entry->GetValuesOfChildByName( "rotation", values ) && 4 == values.size() )
+            for ( UInt32 i=0; i<4; ++i )
+                socket.rotation[ i ] = values[ i ].AsFloat32( socket.rotation[ i ] );
+        values.clear();
+        if ( entry->GetValuesOfChildByName( "scale", values ) && 3 == values.size() )
+            for ( UInt32 i=0; i<3; ++i )
+                socket.scale[ i ] = values[ i ].AsFloat32( socket.scale[ i ] );
+        sockets.push_back( socket );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
 template< typename T >
 static bool
 ReadSidecarList( const CORE::CDataNode& sidecar, const char* listName, GUCEF::vector< T >& items )

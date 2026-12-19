@@ -21,12 +21,13 @@
 
 #include "AssetConverterLib_CCanonicalJson.h"
 #include "AssetConverterLib_CDataFileCodec.h"
-#include "assetcookerOGRE_CIDataObjectCookStep.h"
-#include "assetcookerOGRE_CDataObjectCookContext.h"
-#include "assetcookerOGRE_CDataObjectCookStepRegistry.h"
-#include "assetcookerOGRE_CInputCook.h"
-#include "assetcookerOGRE_CBehaveCook.h"
-#include "assetcookerOGRE_CPhysicalMaterialCook.h"
+#include "assetcookerOGRECOMMON_CIDataObjectCookStep.h"
+#include "assetcookerOGRECOMMON_CDataObjectCookContext.h"
+#include "assetcookerOGRECOMMON_CDataObjectCookStepRegistry.h"
+#include "assetcookerOGRECOMMON_CInputCook.h"
+#include "assetcookerOGRECOMMON_CBehaveCook.h"
+#include "assetcookerOGRECOMMON_CPhysicalMaterialCook.h"
+#include "assetcookerOGRE.h"
 #include "gucefINPUT_CInputBindingSet.h"
 #include "gucefINPUT_CInputActionEvaluator.h"
 #include "gucefBEHAVETREE_CBehaviorTreeDefinition.h"
@@ -50,6 +51,7 @@
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
 using namespace GUCEF::ASSETCOOKER::OGRE;
+using namespace GUCEF::ASSETCOOKER::OGRECOMMON;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -146,16 +148,16 @@ class CStepSuspension
 {
     public:
 
-    explicit CStepSuspension( const CORE::CString& kind ) : m_step( CDataObjectCookStepRegistry::GetGlobal().Find( kind ) )
+    explicit CStepSuspension( const CORE::CString& kind ) : m_step( GetDataObjectCookStepRegistry().Find( kind ) )
     {GUCEF_TRACE;
         if ( GUCEF_NULL != m_step )
-            CDataObjectCookStepRegistry::GetGlobal().Unregister( m_step );
+            GetDataObjectCookStepRegistry().Unregister( m_step );
     }
 
     ~CStepSuspension()
     {GUCEF_TRACE;
         if ( GUCEF_NULL != m_step )
-            CDataObjectCookStepRegistry::GetGlobal().Register( m_step );
+            GetDataObjectCookStepRegistry().Register( m_step );
     }
 
     private:
@@ -342,9 +344,9 @@ PerformCookDataObjectTests( void )
     try
     {
         CTestInputStep step;
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &step ) );
-        ASSERT_TRUE( &step == CDataObjectCookStepRegistry::GetGlobal().Find( "inputActions" ) );
-        ASSERT_TRUE( GUCEF_NULL == CDataObjectCookStepRegistry::GetGlobal().Find( "enum" ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Register( &step ) );
+        ASSERT_TRUE( &step == GetDataObjectCookStepRegistry().Find( "inputActions" ) );
+        ASSERT_TRUE( GUCEF_NULL == GetDataObjectCookStepRegistry().Find( "enum" ) );
         try
         {
             MakeWorkFolder( "dataobjectsstep" );
@@ -377,12 +379,12 @@ PerformCookDataObjectTests( void )
         }
         catch ( ... )
         {
-            CDataObjectCookStepRegistry::GetGlobal().Unregister( &step );
+            GetDataObjectCookStepRegistry().Unregister( &step );
             throw;
         }
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
-        ASSERT_FALSE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
-        ASSERT_TRUE( GUCEF_NULL == CDataObjectCookStepRegistry::GetGlobal().Find( "inputActions" ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Unregister( &step ) );
+        ASSERT_FALSE( GetDataObjectCookStepRegistry().Unregister( &step ) );
+        ASSERT_TRUE( GUCEF_NULL == GetDataObjectCookStepRegistry().Find( "inputActions" ) );
     }
     catch ( ... )
     {
@@ -394,7 +396,7 @@ PerformCookDataObjectTests( void )
     try
     {
         CInputCook step;
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &step ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Register( &step ) );
         try
         {
             MakeWorkFolder( "dataobjectsinput" );
@@ -463,10 +465,10 @@ PerformCookDataObjectTests( void )
         }
         catch ( ... )
         {
-            CDataObjectCookStepRegistry::GetGlobal().Unregister( &step );
+            GetDataObjectCookStepRegistry().Unregister( &step );
             throw;
         }
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Unregister( &step ) );
     }
     catch ( ... )
     {
@@ -480,9 +482,9 @@ PerformCookDataObjectTests( void )
         CBehaveCook treeStep( CAssetDataObject::KindBehaviorTree );
         CBehaveCook blackboardStep( CAssetDataObject::KindBlackboard );
         CBehaveCook queryStep( CAssetDataObject::KindEnvQuery );
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &treeStep ) );
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &blackboardStep ) );
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &queryStep ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Register( &treeStep ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Register( &blackboardStep ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Register( &queryStep ) );
         try
         {
             MakeWorkFolder( "dataobjectsbehave" );
@@ -573,14 +575,14 @@ PerformCookDataObjectTests( void )
         }
         catch ( ... )
         {
-            CDataObjectCookStepRegistry::GetGlobal().Unregister( &treeStep );
-            CDataObjectCookStepRegistry::GetGlobal().Unregister( &blackboardStep );
-            CDataObjectCookStepRegistry::GetGlobal().Unregister( &queryStep );
+            GetDataObjectCookStepRegistry().Unregister( &treeStep );
+            GetDataObjectCookStepRegistry().Unregister( &blackboardStep );
+            GetDataObjectCookStepRegistry().Unregister( &queryStep );
             throw;
         }
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &treeStep ) );
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &blackboardStep ) );
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &queryStep ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Unregister( &treeStep ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Unregister( &blackboardStep ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Unregister( &queryStep ) );
     }
     catch ( ... )
     {
@@ -592,7 +594,7 @@ PerformCookDataObjectTests( void )
     try
     {
         CPhysicalMaterialCook step;
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &step ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Register( &step ) );
         try
         {
             MakeWorkFolder( "dataobjectsphysmat" );
@@ -642,10 +644,10 @@ PerformCookDataObjectTests( void )
         }
         catch ( ... )
         {
-            CDataObjectCookStepRegistry::GetGlobal().Unregister( &step );
+            GetDataObjectCookStepRegistry().Unregister( &step );
             throw;
         }
-        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
+        ASSERT_TRUE( GetDataObjectCookStepRegistry().Unregister( &step ) );
     }
     catch ( ... )
     {

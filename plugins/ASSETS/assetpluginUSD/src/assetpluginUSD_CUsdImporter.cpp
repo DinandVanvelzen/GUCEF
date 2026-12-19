@@ -115,7 +115,8 @@ UInt32
 CUsdImporter::GetVersion( void ) const
 {GUCEF_TRACE;
 
-    return 1;
+    // 2: marks the display color of a mesh without a material as the base colour
+    return 2;
 }
 
 /*-------------------------------------------------------------------------*/

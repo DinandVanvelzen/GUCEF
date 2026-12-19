@@ -41,6 +41,7 @@
 #include "TestCookerSupport.h"
 #include "TestCookerMeshes.h"
 #include "TestCookerSkinning.h"
+#include "TestCookerVertices.h"
 #include "TestCookerMaterials.h"
 #include "TestCookerOutputs.h"
 #include "TestCookerPipeline.h"
@@ -59,9 +60,11 @@
 #include "TestCookRigLogic.h"
 #include "TestCookClothHair.h"
 #include "TestCookLodAuto.h"
+#include "TestCookPlan.h"
 #include "TestCookImpostorBaker.h"
 #include "TestCookImpostorCook.h"
 #include "TestCookMaterialGraph.h"
+#include "TestCookedRendering.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -119,6 +122,7 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformCookerMeshesTests();
             PerformCookerSkinningTests();
+            PerformCookerVerticesTests();
             PerformCookerMaterialsTests();
             PerformCookerOutputsTests();
             PerformCookerParticlesTests();
@@ -136,13 +140,20 @@ GUCEF_OSMAIN_BEGIN
             PerformCookRigLogicTests();
             PerformCookClothHairTests();
             PerformCookLodAutoTests();
+            PerformCookPlanTests();
             PerformCookImpostorBakerTests();
             PerformCookImpostorCookTests();
             PerformCookLodFadeTests();
             PerformCookMaterialGraphTests();
             PerformCookerPipelineTests();
+            PerformCookedRenderingCookTests();
         }
         TearDownCookerTests();
+
+        // what was cooked drawn, by an Ogre with a render system
+        if ( ready )
+            PerformCookedRenderingTests();
+        RemoveWorkRoot();
 
         CORE::CLogStreamScope::FlushLogs();
         CORE::CString xmlPath = CORE::RelativePath( "$CURWORKDIR$" );

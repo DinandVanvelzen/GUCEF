@@ -42,12 +42,38 @@
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #include "pluginglueOGRE_CSkinningLayout.h"
-#include "assetcookerOGRE_CBoneSubsetSplitter.h"
+
+#ifndef ASSETCONVERTERLIB_CBONESUBSETSPLITTER_H
+#include "AssetConverterLib_CBoneSubsetSplitter.h"
+#define ASSETCONVERTERLIB_CBONESUBSETSPLITTER_H
+#endif /* ASSETCONVERTERLIB_CBONESUBSETSPLITTER_H ? */
+
 #include "assetcookerOGRE_CBufferDataStream.h"
-#include "assetcookerOGRE_CNodeAnimationSampler.h"
+#include "assetcookerOGRE_CLodCooker.h"
+#include "assetcookerOGRECOMMON_CMaterialGraphCook.h"
 #include "assetcookerOGRE_COgreCookEnvironment.h"
-#include "assetcookerOGRE_COutputNames.h"
-#include "assetcookerOGRE_CWeightChannelSampler.h"
+#include "assetcookerOGRE_CVertexPacker.h"
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H
+#include "assetcookerOGRECOMMON_CHiddenFaceNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#include "assetcookerOGRECOMMON_COutputNames.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H ? */
+
+#ifndef ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
+#include "AssetConverterLib_CIndexOrderOptimiser.h"
+#define ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
+#endif /* ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
+#include "AssetConverterLib_CWeightChannelSampler.h"
+#define ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
+#endif /* ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H ? */
+
 #include "assetcookerOGRE_CMeshCooker.h"
 
 /*-------------------------------------------------------------------------//
@@ -68,7 +94,8 @@ namespace OGRE {
 
 static const char* const SourceName = "ogre";
 static const UInt32 MaxWeights = 4;
-static const UInt32 MaxBonesPerSubMesh = 256;
+
+const UInt32 CMeshCooker::BoneCountStep;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -78,85 +105,12 @@ static const UInt32 MaxBonesPerSubMesh = 256;
 
 namespace {
 
-struct SInfluence
-{
-    UInt32 joint;
-    Float32 weight;
-};
-
-bool
-IsStronger( const SInfluence& a, const SInfluence& b )
-{
-    if ( a.weight != b.weight )
-        return a.weight > b.weight;
-    return a.joint < b.joint;
-}
-
-/** Whether two submeshes have the same streams, so they can be one */
-bool
-HaveSameStreams( const ASSETCONVERTER::CAssetSubMesh& a, const ASSETCONVERTER::CAssetSubMesh& b )
-{
-    if ( 0 == a.GetVertexCount() || 0 == b.GetVertexCount() )
-        return false;
-    if ( a.HasNormals() != b.HasNormals() || a.HasTangents() != b.HasTangents() || a.GetUvSetCount() != b.GetUvSetCount() ||
-         a.colours.empty() != b.colours.empty() || a.masks.empty() != b.masks.empty() || a.IsSkinned() != b.IsSkinned() || a.morphTargets.size() != b.morphTargets.size() )
-        return false;
-    if ( !a.colours.empty() && a.colours.size() / a.GetVertexCount() != b.colours.size() / b.GetVertexCount() )
-        return false;
-    if ( a.IsSkinned() && a.influencesPerVertex != b.influencesPerVertex )
-        return false;
-    for ( size_t t=0; t<a.morphTargets.size(); ++t )
-        if ( a.morphTargets[ t ].name != b.morphTargets[ t ].name || a.morphTargets[ t ].normalDeltas.empty() != b.morphTargets[ t ].normalDeltas.empty() )
-            return false;
-    return true;
-}
-
 /** A part of one as percent with one decimal: 0.15 is "15.0" */
 CORE::CString
 ToPercent( Float64 part )
 {
     const UInt32 tenths = (UInt32) ( 1000.0 * part + 0.5 );
     return CORE::UInt32ToString( tenths / 10 ) + "." + CORE::UInt32ToString( tenths % 10 );
-}
-
-/** The first weights channel of a clip that targets one of the nodes; null when none */
-const ASSETCONVERTER::CAssetAnimationChannel*
-FindWeightsChannel( const ASSETCONVERTER::CAssetAnimation& clip, const GUCEF::vector< UInt32 >& nodes )
-{GUCEF_TRACE;
-
-    for ( size_t c=0; c<clip.channels.size(); ++c )
-    {
-        if ( ASSETCONVERTER::ANIMATIONPATH_WEIGHTS != clip.channels[ c ].path || clip.channels[ c ].times.empty() )
-            continue;
-        if ( std::find( nodes.begin(), nodes.end(), clip.channels[ c ].targetNode ) != nodes.end() )
-            return &clip.channels[ c ];
-    }
-    return GUCEF_NULL;
-}
-
-/** Whether two weights channels play the same: same keys, values and interpolation */
-bool
-PlaysSame( const ASSETCONVERTER::CAssetAnimationChannel& a, const ASSETCONVERTER::CAssetAnimationChannel& b )
-{GUCEF_TRACE;
-
-    return a.interpolation == b.interpolation && a.times == b.times && a.values == b.values && a.targetNames == b.targetNames;
-}
-
-/** The weight of a target at rest for a node: the weight of the node when it has one for the target, else the default weight of the target */
-Float32
-RestWeightOf( const ASSETCONVERTER::CAssetNode* node, const ASSETCONVERTER::CAssetMorphTarget& target, size_t index )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != node && index < node->morphWeights.size() )
-        return node->morphWeights[ index ];
-    return target.defaultWeight;
-}
-
-template< typename T >
-void
-AppendAll( GUCEF::vector< T >& to, const GUCEF::vector< T >& from )
-{
-    to.insert( to.end(), from.begin(), from.end() );
 }
 
 }
@@ -167,22 +121,13 @@ AppendAll( GUCEF::vector< T >& to, const GUCEF::vector< T >& from )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CMeshCooker::SInfluenceReduction::SInfluenceReduction( void )
-    : reducedVertices( 0 )
-    , mostInfluences( 0 )
-    , lostWeightSum( 0.0 )
-    , lostWeightMax( 0.0f )
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
 CMeshCooker::SSkinningPlan::SSkinningPlan( void )
     : influences( 0 )
     , sets()
     , normals( false )
     , tangents( false )
+    , bones( 0 )
+    , weights( 0 )
 {GUCEF_TRACE;
 
 }
@@ -221,6 +166,27 @@ CountInfluences( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32& worstVert
     return most;
 }
 
+/** The joints that have a weight in the submesh */
+UInt32
+CountUsedJoints( const ASSETCONVERTER::CAssetSubMesh& subMesh )
+{
+    GUCEF::vector< bool > isUsed;
+    UInt32 count = 0;
+    const size_t entries = std::min( std::min( subMesh.weights.size(), subMesh.joints.size() ), (size_t) subMesh.GetVertexCount() * subMesh.influencesPerVertex );
+    for ( size_t i=0; i<entries; ++i )
+    {
+        if ( subMesh.weights[ i ] <= 0.0f )
+            continue;
+        const size_t joint = (size_t) subMesh.joints[ i ];
+        if ( joint >= isUsed.size() )
+            isUsed.resize( joint + 1, false );
+        if ( !isUsed[ joint ] )
+            ++count;
+        isUsed[ joint ] = true;
+    }
+    return count;
+}
+
 /** Whether BuildSubMesh has tangents for the submesh: given, or made for the normal map of its material */
 bool
 HasTangentsAfterBuild( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetSubMesh& subMesh )
@@ -228,34 +194,16 @@ HasTangentsAfterBuild( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONV
     const UInt32 vertexCount = subMesh.GetVertexCount();
     if ( subMesh.tangents.size() >= (size_t) vertexCount * 4 )
         return true;
-    if ( subMesh.HasTangents() || subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= scene.materials.size() )
-        return false;
-    const ASSETCONVERTER::CAssetMaterial& material = scene.materials[ subMesh.materialIndex ];
-    if ( !material.normalTexture.IsUsed() || material.unlit )
-        return false;
-    const UInt32 uvSet = material.normalTexture.texCoord;
-    return subMesh.HasNormals() && uvSet < ASSETCONVERTER::CAssetSubMesh::MaxUvSets && subMesh.uvSets[ uvSet ].size() >= (size_t) vertexCount * 2;
+    UInt32 uvSet = 0;
+    return ASSETCONVERTER::CMeshPreparation::NeedsTangents( scene, subMesh, uvSet ) && ASSETCONVERTER::CMeshPreparation::CanGenerateTangents( subMesh, uvSet );
 }
 
 /** All influences of a vertex, strongest first and normalised to a sum of one, as 'groups' groups of four joints (16 bit) and four weights (32 bit float) */
 void
 WriteInfluences( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UInt32 groups, UInt8* destination )
 {
-    GUCEF::vector< SInfluence > influences;
-    const UInt32 n = subMesh.influencesPerVertex;
-    Float32 total = 0.0f;
-    for ( UInt32 i=0; i<n; ++i )
-    {
-        const size_t at = (size_t) vertex * n + i;
-        if ( at >= subMesh.weights.size() || at >= subMesh.joints.size() || subMesh.weights[ at ] <= 0.0f )
-            continue;
-        SInfluence influence;
-        influence.joint = subMesh.joints[ at ];
-        influence.weight = subMesh.weights[ at ];
-        influences.push_back( influence );
-        total += influence.weight;
-    }
-    std::sort( influences.begin(), influences.end(), IsStronger );
+    ASSETCONVERTER::CMeshPreparation::TSkinInfluenceVector influences;
+    const Float32 total = ASSETCONVERTER::CMeshPreparation::GatherInfluences( subMesh, vertex, influences );
     for ( UInt32 g=0; g<groups; ++g )
     {
         UInt16 handles[ 4 ] = { 0, 0, 0, 0 };
@@ -265,8 +213,8 @@ WriteInfluences( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UI
             const size_t i = (size_t) g * 4 + k;
             if ( i < influences.size() )
             {
-                handles[ k ] = (UInt16) influences[ i ].joint;
-                weights[ k ] = total > 0.0f ? influences[ i ].weight / total : 0.0f;
+                handles[ k ] = (UInt16) influences[ i ].GetJoint();
+                weights[ k ] = total > 0.0f ? influences[ i ].GetWeight() / total : 0.0f;
             }
         }
         memcpy( destination, handles, sizeof( handles ) );
@@ -357,9 +305,20 @@ CMeshCooker::PlanSkinning( const ASSETCONVERTER::CAssetScene& scene, const ASSET
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CMeshCooker::GetTintedMaterialName( const CORE::CString& baseMaterialName, const ASSETCONVERTER::CAssetSubMesh& subMesh )
+{GUCEF_TRACE;
+
+    return subMesh.HasBaseColourTint() ? baseMaterialName + "/vertexColour" : baseMaterialName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CMeshCooker::GetSkinnedMaterialName( const CORE::CString& baseMaterialName, const SSkinningPlan& plan, UInt32 uvSets )
 {GUCEF_TRACE;
 
+    if ( 0 == plan.influences )
+        return 0 == plan.bones ? baseMaterialName : baseMaterialName + "/hwskin=" + CORE::UInt32ToString( plan.bones ) + "x" + CORE::UInt32ToString( plan.weights ) + ( plan.tangents ? "t" : "" );
     return baseMaterialName + "/skinned=" + CORE::UInt32ToString( plan.influences ) + "x" + CORE::UInt32ToString( uvSets ) + ( plan.normals ? "n" : "" ) + ( plan.tangents ? "t" : "" );
 }
 
@@ -369,66 +328,99 @@ CORE::CString
 CMeshCooker::GetSkinningScript( const SSkinningPlan& plan )
 {GUCEF_TRACE;
 
+    if ( 0 == plan.influences )
+        return 0 == plan.bones ? CORE::CString::Empty : "hardware_skinning " + CORE::UInt32ToString( plan.bones ) + " " + CORE::UInt32ToString( plan.weights ) + " linear" + ( plan.tangents ? " tangents" : "" );
     return "gucef_skinning influences " + CORE::UInt32ToString( plan.influences ) + " sets \"" + PLUGINGLUE::OGRE::CSkinningLayout::ToString( plan.sets ) + "\" normals " +
            ( plan.normals ? "true" : "false" ) + " tangents " + ( plan.tangents ? "true" : "false" );
 }
 
 /*-------------------------------------------------------------------------*/
 
-void
-CMeshCooker::ReduceInfluences( ASSETCONVERTER::CAssetSubMesh& subMesh, SInfluenceReduction& reduction )
+bool
+CMeshCooker::PrepareSubMeshes( const ASSETCONVERTER::CAssetScene& scene            ,
+                               UInt32 meshIndex                                    ,
+                               UInt32 skeletonBones                                ,
+                               const ASSETCONVERTER::CCookProfile& profile         ,
+                               ASSETCONVERTER::CAssetMesh& prepared                ,
+                               TSkinningPlanVector& plans                          ,
+                               ASSETCONVERTER::CConversionReport* report           )
 {GUCEF_TRACE;
 
-    const UInt32 n = subMesh.influencesPerVertex;
-    const UInt32 vertexCount = subMesh.GetVertexCount();
-    if ( n <= MaxWeights || !subMesh.IsSkinned() )
-        return;
+    prepared = ASSETCONVERTER::CAssetMesh();
+    plans.clear();
+    if ( meshIndex >= scene.meshes.size() )
+        return false;
+    const CORE::CString& name = scene.meshes[ meshIndex ].name;
+    const UInt32 mergedAway = ASSETCONVERTER::CMeshPreparation::MergeSubMeshesByMaterial( scene.meshes[ meshIndex ], prepared );
+    if ( mergedAway > 0 && GUCEF_NULL != report )
+        report->AddInfo( SourceName, name, CORE::UInt32ToString( mergedAway ) + " submesh(es) merged into others of the same material" );
+    plans.assign( prepared.subMeshes.size(), SSkinningPlan() );
+    if ( 0 == skeletonBones )
+        return true;
 
-    ASSETCONVERTER::CAssetSubMesh::TUInt32Vector joints( (size_t) vertexCount * MaxWeights, 0 );
-    ASSETCONVERTER::CAssetSubMesh::TFloatVector weights( (size_t) vertexCount * MaxWeights, 0.0f );
-    GUCEF::vector< SInfluence > influences;
-    for ( UInt32 v=0; v<vertexCount; ++v )
+    // the influences that the profile does not keep are removed first: a mesh with more than 4 left takes the GUCEF skinning
+    ASSETCONVERTER::CInfluenceReduction reduction;
+    UInt32 keptInfluences = std::max( profile.maxInfluences, (UInt32) 1 );
+    if ( keptInfluences < (UInt32) PLUGINGLUE::OGRE::CSkinningLayout::MaxInfluences )
+        for ( size_t s=0; s<prepared.subMeshes.size(); ++s )
+            ASSETCONVERTER::CMeshPreparation::ReduceInfluences( prepared.subMeshes[ s ], keptInfluences, reduction );
+
+    CORE::CString problem;
+    if ( !PlanSkinning( scene, prepared, skeletonBones, plans, problem ) )
     {
-        influences.clear();
-        Float32 all = 0.0f;
-        for ( UInt32 i=0; i<n; ++i )
+        if ( GUCEF_NULL != report )
+            report->AddError( SourceName, name, "the skinning is refused: " + problem );
+        return false;
+    }
+    UInt32 gucefInfluences = 0;
+    for ( size_t s=0; s<plans.size(); ++s )
+        gucefInfluences = std::max( gucefInfluences, plans[ s ].influences );
+    if ( gucefInfluences > 0 )
+    {
+        if ( GUCEF_NULL != report )
+            report->AddInfo( SourceName, name, "skinned with " + CORE::UInt32ToString( gucefInfluences ) + " influences per vertex by the GUCEF skinning of pluginglueOGRE, as global bone handles (the skeleton has " +
+                             CORE::UInt32ToString( skeletonBones ) + " bones); the materials of its submeshes are '/skinned=' variants with a gucef_skinning line" );
+    }
+    else
+    {
+        // the influences are compacted to what Ogre keeps first: the bones that count are those that remain. Then a submesh that
+        // uses more bones than the profile allows is split by bone subsets
+        keptInfluences = std::min( keptInfluences, MaxWeights );
+        for ( size_t s=0; s<prepared.subMeshes.size(); ++s )
+            ASSETCONVERTER::CMeshPreparation::ReduceInfluences( prepared.subMeshes[ s ], keptInfluences, reduction );
+        const UInt32 maxBones = std::min( std::max( profile.maxBonesPerSubMesh, (UInt32) 1 ), (UInt32) ASSETCONVERTER::CCookProfile::MaxBonesPerSubMesh );
+        ASSETCONVERTER::CAssetMesh split;
+        UInt32 extraSubMeshes = 0;
+        const UInt32 splitCount = ASSETCONVERTER::CBoneSubsetSplitter::Split( prepared, maxBones, split, extraSubMeshes );
+        if ( splitCount > 0 )
         {
-            const size_t at = (size_t) v * n + i;
-            if ( at >= subMesh.weights.size() || at >= subMesh.joints.size() || subMesh.weights[ at ] <= 0.0f )
+            prepared = split;
+            if ( GUCEF_NULL != report )
+                report->AddInfo( SourceName, name, CORE::UInt32ToString( splitCount ) + " submesh(es) use more than " + CORE::UInt32ToString( maxBones ) +
+                                 " bones: split by bone subsets into " + CORE::UInt32ToString( extraSubMeshes + splitCount ) + " submeshes (the skeleton has " +
+                                 CORE::UInt32ToString( skeletonBones ) + " bones)" );
+        }
+        plans.assign( prepared.subMeshes.size(), SSkinningPlan() );
+        for ( size_t s=0; s<prepared.subMeshes.size() && profile.hardwareSkinning; ++s )
+        {
+            const ASSETCONVERTER::CAssetSubMesh& subMesh = prepared.subMeshes[ s ];
+            const UInt32 usedBones = CountUsedJoints( subMesh );
+            if ( 0 == usedBones )
                 continue;
-            SInfluence influence;
-            influence.joint = subMesh.joints[ at ];
-            influence.weight = subMesh.weights[ at ];
-            influences.push_back( influence );
-            all += influence.weight;
-        }
-        std::sort( influences.begin(), influences.end(), IsStronger );
-        if ( influences.size() > MaxWeights )
-        {
-            ++reduction.reducedVertices;
-            if ( influences.size() > reduction.mostInfluences )
-                reduction.mostInfluences = (UInt32) influences.size();
-            influences.resize( MaxWeights );
-        }
-        Float32 kept = 0.0f;
-        for ( size_t i=0; i<influences.size(); ++i )
-            kept += influences[ i ].weight;
-        if ( all > 0.0f && kept < all )
-        {
-            const Float32 lost = ( all - kept ) / all;
-            reduction.lostWeightSum += lost;
-            if ( lost > reduction.lostWeightMax )
-                reduction.lostWeightMax = lost;
-        }
-        for ( size_t i=0; i<influences.size(); ++i )
-        {
-            joints[ (size_t) v * MaxWeights + i ] = influences[ i ].joint;
-            weights[ (size_t) v * MaxWeights + i ] = kept > 0.0f ? influences[ i ].weight / kept : 0.0f;
+            UInt32 worstVertex = 0, highestJoint = 0;
+            const bool hasGraph = subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size() &&
+                                  OGRECOMMON::CMaterialGraphCook::HasGraph( scene.materials[ (size_t) subMesh.materialIndex ] );
+            plans[ s ].bones = std::max( std::min( ( usedBones + BoneCountStep - 1 ) / BoneCountStep * BoneCountStep, maxBones ), usedBones );
+            plans[ s ].weights = CountInfluences( subMesh, worstVertex, highestJoint );
+            plans[ s ].tangents = hasGraph && HasTangentsAfterBuild( scene, subMesh );
         }
     }
-    subMesh.joints.swap( joints );
-    subMesh.weights.swap( weights );
-    subMesh.influencesPerVertex = MaxWeights;
+    if ( reduction.GetReducedVertices() > 0 && GUCEF_NULL != report )
+        report->AddApproximation( SourceName, name, CORE::UInt32ToString( reduction.GetReducedVertices() ) + " vertices had up to " + CORE::UInt32ToString( reduction.GetMostInfluences() ) +
+                                  " influences; reduced to the strongest " + CORE::UInt32ToString( keptInfluences ) + " and renormalised (the dropped influences had " +
+                                  ToPercent( reduction.GetMeanLostWeight() ) + " percent of the weight of such a vertex on average, " +
+                                  ToPercent( reduction.GetMaxLostWeight() ) + " percent at most)" );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -440,9 +432,24 @@ CMeshCooker::CMeshCooker( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERT
     , m_bufferManager( GUCEF_NULL )
     , m_madeMaterials()
     , m_name()
-    , m_reduction()
+    , m_profile()
+    , m_keepsOrder()
 {GUCEF_TRACE;
 
+    m_profile.hardwareSkinning = false;
+    m_profile.maxBonesPerSubMesh = ASSETCONVERTER::CCookProfile::MaxBonesPerSubMesh;
+    m_profile.maxInfluences = ASSETCONVERTER::CCookProfile::MaxInfluences;
+    m_profile.optimiseIndices = false;
+    m_profile.packVertices = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshCooker::SetProfile( const ASSETCONVERTER::CCookProfile& profile )
+{GUCEF_TRACE;
+
+    m_profile = profile;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -464,6 +471,29 @@ CMeshCooker::~CMeshCooker()
 
 /*-------------------------------------------------------------------------*/
 
+void
+CMeshCooker::Finish( void )
+{GUCEF_TRACE;
+
+    if ( !m_mesh )
+        return;
+    if ( m_profile.optimiseIndices && !m_mesh->hasManualLodLevel() )
+    {
+        for ( size_t s=0; s<m_keepsOrder.size() && s<m_mesh->getNumSubMeshes(); ++s )
+            if ( !m_keepsOrder[ s ] )
+                CLodCooker::OrderLevels( *m_mesh, (UInt32) s );
+    }
+    if ( m_profile.packVertices )
+    {
+        size_t before = 0, after = 0;
+        CVertexPacker::Pack( *m_mesh, before, after );
+        if ( after < before )
+            m_report.AddInfo( SourceName, m_name, "vertices packed from " + CORE::UInt32ToString( (UInt32) before ) + " to " + CORE::UInt32ToString( (UInt32) after ) + " bytes" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 Ogre::MeshPtr&
 CMeshCooker::GetMesh( void )
 {GUCEF_TRACE;
@@ -477,6 +507,7 @@ void
 CMeshCooker::Destroy( void )
 {GUCEF_TRACE;
 
+    m_keepsOrder.clear();
     if ( m_mesh && GUCEF_NULL != Ogre::MeshManager::getSingletonPtr() )
         Ogre::MeshManager::getSingleton().remove( m_mesh );
     m_mesh.reset();
@@ -513,7 +544,7 @@ CORE::CString
 CMeshCooker::GetHiddenFaceMaterialName( const CORE::CString& baseMaterialName, const ASSETCONVERTER::CAssetScene& scene, UInt32 hiddenBy )
 {GUCEF_TRACE;
 
-    return baseMaterialName + "/hiddenBy=" + COutputNames::Sanitize( ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( scene.hiddenFaceSets, hiddenBy, "+" ), "set" );
+    return OGRECOMMON::CHiddenFaceNames::MaterialNameOf( baseMaterialName, scene, hiddenBy );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -522,103 +553,7 @@ CORE::CString
 CMeshCooker::GetHiddenFaceSubMeshName( const ASSETCONVERTER::CAssetScene& scene, UInt32 hiddenBy, UInt32 index )
 {GUCEF_TRACE;
 
-    return "hiddenBy=" + COutputNames::Sanitize( ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( scene.hiddenFaceSets, hiddenBy, "+" ), "set" ) + "#" + CORE::UInt32ToString( index );
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CMeshCooker::MergeSubMeshesByMaterial( const ASSETCONVERTER::CAssetMesh& mesh, ASSETCONVERTER::CAssetMesh& merged )
-{GUCEF_TRACE;
-
-    merged = mesh;
-    merged.subMeshes.clear();
-    UInt32 mergedAway = 0;
-    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-    {
-        const ASSETCONVERTER::CAssetSubMesh& source = mesh.subMeshes[ s ];
-        ASSETCONVERTER::CAssetSubMesh* target = GUCEF_NULL;
-        for ( size_t m=0; m<merged.subMeshes.size() && GUCEF_NULL == target; ++m )
-            if ( merged.subMeshes[ m ].materialIndex == source.materialIndex && merged.subMeshes[ m ].hiddenBy == source.hiddenBy && HaveSameStreams( merged.subMeshes[ m ], source ) )
-                target = &merged.subMeshes[ m ];
-        if ( GUCEF_NULL == target )
-        {
-            merged.subMeshes.push_back( source );
-            continue;
-        }
-
-        const UInt32 offset = target->GetVertexCount();
-        AppendAll( target->positions, source.positions );
-        AppendAll( target->normals, source.normals );
-        AppendAll( target->tangents, source.tangents );
-        for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-            AppendAll( target->uvSets[ u ], source.uvSets[ u ] );
-        AppendAll( target->colours, source.colours );
-        AppendAll( target->masks, source.masks );
-        AppendAll( target->joints, source.joints );
-        AppendAll( target->weights, source.weights );
-        for ( size_t i=0; i<source.indices.size(); ++i )
-            target->indices.push_back( source.indices[ i ] + offset );
-        for ( size_t t=0; t<source.morphTargets.size(); ++t )
-        {
-            AppendAll( target->morphTargets[ t ].positionDeltas, source.morphTargets[ t ].positionDeltas );
-            AppendAll( target->morphTargets[ t ].normalDeltas, source.morphTargets[ t ].normalDeltas );
-            AppendAll( target->morphTargets[ t ].tangentDeltas, source.morphTargets[ t ].tangentDeltas );
-        }
-        ++mergedAway;
-    }
-    return mergedAway;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CMeshCooker::GenerateTangents( ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 uvSet )
-{GUCEF_TRACE;
-
-    const UInt32 vertexCount = subMesh.GetVertexCount();
-    if ( !subMesh.HasNormals() || uvSet >= ASSETCONVERTER::CAssetSubMesh::MaxUvSets || subMesh.uvSets[ uvSet ].size() < (size_t) vertexCount * 2 )
-        return false;
-    const ASSETCONVERTER::CAssetSubMesh::TFloatVector& p = subMesh.positions;
-    const ASSETCONVERTER::CAssetSubMesh::TFloatVector& uv = subMesh.uvSets[ uvSet ];
-    GUCEF::vector< Ogre::Vector3 > tangents( vertexCount, Ogre::Vector3::ZERO );
-    GUCEF::vector< Ogre::Vector3 > bitangents( vertexCount, Ogre::Vector3::ZERO );
-    for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
-    {
-        const UInt32 a = subMesh.indices[ i ], b = subMesh.indices[ i+1 ], c = subMesh.indices[ i+2 ];
-        if ( a >= vertexCount || b >= vertexCount || c >= vertexCount )
-            continue;
-        const Ogre::Vector3 pa( p[ a*3 ], p[ a*3+1 ], p[ a*3+2 ] );
-        const Ogre::Vector3 e1 = Ogre::Vector3( p[ b*3 ], p[ b*3+1 ], p[ b*3+2 ] ) - pa;
-        const Ogre::Vector3 e2 = Ogre::Vector3( p[ c*3 ], p[ c*3+1 ], p[ c*3+2 ] ) - pa;
-        const Ogre::Real du1 = uv[ b*2 ] - uv[ a*2 ], dv1 = uv[ b*2+1 ] - uv[ a*2+1 ];
-        const Ogre::Real du2 = uv[ c*2 ] - uv[ a*2 ], dv2 = uv[ c*2+1 ] - uv[ a*2+1 ];
-        const Ogre::Real r = du1 * dv2 - du2 * dv1;
-        if ( fabs( r ) < 1e-12 )
-            continue;
-        const Ogre::Vector3 t = ( e1 * dv2 - e2 * dv1 ) / r;
-        const Ogre::Vector3 bt = ( e2 * du1 - e1 * du2 ) / r;
-        tangents[ a ] += t; tangents[ b ] += t; tangents[ c ] += t;
-        bitangents[ a ] += bt; bitangents[ b ] += bt; bitangents[ c ] += bt;
-    }
-    subMesh.tangents.clear();
-    subMesh.tangents.reserve( (size_t) vertexCount * 4 );
-    for ( UInt32 v=0; v<vertexCount; ++v )
-    {
-        const Ogre::Vector3 n( subMesh.normals[ v*3 ], subMesh.normals[ v*3+1 ], subMesh.normals[ v*3+2 ] );
-        Ogre::Vector3 t = tangents[ v ] - n * n.dotProduct( tangents[ v ] );
-        if ( t.squaredLength() < 1e-12 )
-            t = n.perpendicular();
-        t.normalise();
-        // the UVs are those of glTF (v = 0 is the top of the texture) and the normal maps +Y (the green channel towards
-        // the top): the bitangent of the shaders, cross( normal, tangent ) * w, points against dP/dv
-        const Ogre::Real w = n.crossProduct( t ).dotProduct( bitangents[ v ] ) > 0 ? -1.0f : 1.0f;
-        subMesh.tangents.push_back( (Float32) t.x );
-        subMesh.tangents.push_back( (Float32) t.y );
-        subMesh.tangents.push_back( (Float32) t.z );
-        subMesh.tangents.push_back( (Float32) w );
-    }
-    return true;
+    return OGRECOMMON::CHiddenFaceNames::SubMeshNameOf( scene, hiddenBy, index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -640,11 +575,33 @@ CMeshCooker::UseMaterial( Ogre::SubMesh* subMesh, const CORE::CString& materialN
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& sourceSubMesh, UInt32 index, const CORE::CString& materialName, bool skinned, const SSkinningPlan& plan, Ogre::AxisAlignedBox& bounds )
+void
+CMeshCooker::PrepareTangents( ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 index, bool canRenumber )
 {GUCEF_TRACE;
 
-    ASSETCONVERTER::CAssetSubMesh source( sourceSubMesh );
+    // a submesh without whole triangles is left out by BuildSubMesh, which says so
+    const UInt32 vertexCount = subMesh.GetVertexCount();
+    if ( 0 == vertexCount || subMesh.indices.empty() || 0 != subMesh.indices.size() % 3 || *std::max_element( subMesh.indices.begin(), subMesh.indices.end() ) >= vertexCount )
+        return;
+    UInt32 tangentUvSet = 0;
+    if ( !ASSETCONVERTER::CMeshPreparation::NeedsTangents( m_scene, subMesh, tangentUvSet ) )
+        return;
+    // equal vertices share the tangent of all their triangles
+    if ( canRenumber && m_profile.optimiseIndices )
+        ASSETCONVERTER::CIndexOrderOptimiser::WeldVertices( subMesh, (Int32) tangentUvSet );
+    UInt32 addedVertices = 0;
+    if ( ASSETCONVERTER::CMeshPreparation::GenerateTangents( subMesh, tangentUvSet, canRenumber, &addedVertices ) )
+        m_report.AddInfo( SourceName, m_name, "tangents of submesh " + CORE::UInt32ToString( index ) + " generated for the normal map by the rules of MikkTSpace; " + CORE::UInt32ToString( addedVertices ) + " vertices are added where their tangents differ" );
+    else
+        m_report.AddWarning( SourceName, m_name, "submesh " + CORE::UInt32ToString( index ) + " has a normal map but no normals or UVs to make tangents from" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, const CORE::CString& materialName, bool skinned, const SSkinningPlan& plan, Ogre::AxisAlignedBox& bounds )
+{GUCEF_TRACE;
+
     const UInt32 vertexCount = source.GetVertexCount();
     if ( 0 == vertexCount || source.indices.empty() || 0 != source.indices.size() % 3 )
     {
@@ -657,19 +614,6 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& sourceSubMesh, U
         {
             m_report.AddError( SourceName, m_name, "submesh " + CORE::UInt32ToString( index ) + " has an index beyond its vertices" );
             return false;
-        }
-    }
-
-    // tangents where a normal map needs them
-    if ( source.materialIndex >= 0 && (size_t) source.materialIndex < m_scene.materials.size() && !source.HasTangents() )
-    {
-        const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ source.materialIndex ];
-        if ( material.normalTexture.IsUsed() && !material.unlit )
-        {
-            if ( GenerateTangents( source, material.normalTexture.texCoord ) )
-                m_report.AddApproximation( SourceName, m_name, "tangents of submesh " + CORE::UInt32ToString( index ) + " generated per triangle for the normal map (not MikkTSpace)" );
-            else
-                m_report.AddWarning( SourceName, m_name, "submesh " + CORE::UInt32ToString( index ) + " has a normal map but no normals or UVs to make tangents from" );
         }
     }
 
@@ -824,33 +768,21 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& sourceSubMesh, U
     // the weights: the strongest four, renormalised
     if ( skinned && 0 == groups && source.IsSkinned() && source.influencesPerVertex > 0 )
     {
-        const UInt32 n = source.influencesPerVertex;
-        GUCEF::vector< SInfluence > influences;
+        ASSETCONVERTER::CMeshPreparation::TSkinInfluenceVector influences;
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
-            influences.clear();
-            for ( UInt32 i=0; i<n; ++i )
-            {
-                const size_t at = (size_t) v * n + i;
-                if ( at >= source.weights.size() || at >= source.joints.size() || source.weights[ at ] <= 0.0f )
-                    continue;
-                SInfluence influence;
-                influence.joint = source.joints[ at ];
-                influence.weight = source.weights[ at ];
-                influences.push_back( influence );
-            }
-            std::sort( influences.begin(), influences.end(), IsStronger );
+            ASSETCONVERTER::CMeshPreparation::GatherInfluences( source, v, influences );
             if ( influences.size() > MaxWeights )
                 influences.resize( MaxWeights );    // the submesh is reduced before it gets here, this keeps the limit whatever comes in
             Float32 total = 0.0f;
             for ( size_t i=0; i<influences.size(); ++i )
-                total += influences[ i ].weight;
+                total += influences[ i ].GetWeight();
             for ( size_t i=0; i<influences.size(); ++i )
             {
                 Ogre::VertexBoneAssignment assignment;
                 assignment.vertexIndex = v;
-                assignment.boneIndex = (unsigned short) influences[ i ].joint;
-                assignment.weight = total > 0.0f ? influences[ i ].weight / total : 0.0f;
+                assignment.boneIndex = (unsigned short) influences[ i ].GetJoint();
+                assignment.weight = total > 0.0f ? influences[ i ].GetWeight() / total : 0.0f;
                 subMesh->addBoneAssignment( assignment );
             }
         }
@@ -890,8 +822,15 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
                     offset = Ogre::Vector3f( target.positionDeltas[ v*3 ], target.positionDeltas[ v*3+1 ], target.positionDeltas[ v*3+2 ] );
                 if ( withNormals )
                 {
-                    const Ogre::Vector3f normal( target.normalDeltas[ v*3 ], target.normalDeltas[ v*3+1 ], target.normalDeltas[ v*3+2 ] );
-                    pose->addVertex( v, offset, normal );
+                    // Ogre takes the normal of the moved vertex, not a difference: it blends the normals of the poses with the normal of
+                    // the mesh. A vertex that the target leaves alone is not in the pose, its normal would weigh in with other targets
+                    const Ogre::Vector3f change( target.normalDeltas[ v*3 ], target.normalDeltas[ v*3+1 ], target.normalDeltas[ v*3+2 ] );
+                    if ( offset != Ogre::Vector3f( 0, 0, 0 ) || change != Ogre::Vector3f( 0, 0, 0 ) )
+                    {
+                        const Ogre::Vector3f rest( subMesh.normals[ v*3 ], subMesh.normals[ v*3+1 ], subMesh.normals[ v*3+2 ] );
+                        const Ogre::Vector3f moved = rest + change;
+                        pose->addVertex( v, offset, moved.squaredLength() > 1e-12f ? moved.normalisedCopy() : rest );
+                    }
                 }
                 else
                 if ( offset != Ogre::Vector3f( 0, 0, 0 ) )
@@ -917,31 +856,23 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
     for ( size_t a=0; a<m_scene.animations.size(); ++a )
     {
         const ASSETCONVERTER::CAssetAnimation& clip = m_scene.animations[ a ];
-        const ASSETCONVERTER::CAssetAnimationChannel* weights = FindWeightsChannel( clip, animatedNodes );
+        const ASSETCONVERTER::CAssetAnimationChannel* weights = ASSETCONVERTER::CMeshPreparation::FindWeightsChannel( clip, animatedNodes );
         if ( GUCEF_NULL == weights )
             continue;
 
         Float32 length = clip.GetDuration();
         if ( length < 0.0f )
             length = 0.0f;
-        const CORE::CString name = COutputNames::MakeUnique( clip.name.IsNULLOrEmpty() ? "clip" + CORE::UInt32ToString( (UInt32) a ) : clip.name, CORE::CString::Empty, names );
+        const CORE::CString name = OGRECOMMON::COutputNames::MakeUnique( clip.name.IsNULLOrEmpty() ? "clip" + CORE::UInt32ToString( (UInt32) a ) : clip.name, CORE::CString::Empty, names );
 
         // the mesh is driven by one channel: another user of the mesh with weights that play differently cannot be followed
-        for ( size_t c=0; c<clip.channels.size(); ++c )
-        {
-            const ASSETCONVERTER::CAssetAnimationChannel& other = clip.channels[ c ];
-            if ( &other != weights && ASSETCONVERTER::ANIMATIONPATH_WEIGHTS == other.path && !other.times.empty() &&
-                 std::find( animatedNodes.begin(), animatedNodes.end(), other.targetNode ) != animatedNodes.end() && !PlaysSame( *weights, other ) )
-            {
-                m_report.AddApproximation( SourceName, clip.name, "the mesh is shared by nodes with different weight animations: the first is used" );
-                break;
-            }
-        }
+        if ( ASSETCONVERTER::CMeshPreparation::HasDifferentWeightsChannel( clip, animatedNodes, *weights ) )
+            m_report.AddApproximation( SourceName, clip.name, "the mesh is shared by nodes with different weight animations: the first is used" );
 
         Ogre::Animation* animation = m_mesh->createAnimation( name.STL_String(), length );
         animation->setInterpolationMode( Ogre::Animation::IM_LINEAR );
-        const CWeightChannelSampler sampler( *weights, targetCount );
-        CWeightChannelSampler::TFloatVector playbackTimes;
+        const ASSETCONVERTER::CWeightChannelSampler sampler( *weights, targetCount );
+        ASSETCONVERTER::CWeightChannelSampler::TFloatVector playbackTimes;
         sampler.GetPlaybackTimes( playbackTimes );
         GUCEF::vector< Float32 > values( targetCount, 0.0f );
         for ( size_t s=0; s<poseIndex.size(); ++s )
@@ -964,85 +895,6 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
 /*-------------------------------------------------------------------------*/
 
 bool
-CMeshCooker::BakeRestWeights( ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes )
-{GUCEF_TRACE;
-
-    // the rest weights of every user of the mesh: those of the node, else the defaults of the targets
-    size_t targetCount = 0;
-    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        targetCount = std::max( targetCount, mesh.subMeshes[ s ].morphTargets.size() );
-    if ( 0 == targetCount )
-        return false;
-    const ASSETCONVERTER::CAssetSubMesh::TMorphTargetVector* targets = GUCEF_NULL;
-    for ( size_t s=0; s<mesh.subMeshes.size() && GUCEF_NULL == targets; ++s )
-        if ( mesh.subMeshes[ s ].morphTargets.size() == targetCount )
-            targets = &mesh.subMeshes[ s ].morphTargets;
-
-    GUCEF::vector< Float32 > rest( targetCount, 0.0f );
-    bool agree = true;
-    const size_t users = animatedNodes.empty() ? 1 : animatedNodes.size();
-    for ( size_t u=0; u<users; ++u )
-    {
-        const ASSETCONVERTER::CAssetNode* node = animatedNodes.empty() || animatedNodes[ u ] >= m_scene.nodes.size() ? GUCEF_NULL : &m_scene.nodes[ animatedNodes[ u ] ];
-        for ( size_t t=0; t<targetCount; ++t )
-        {
-            const Float32 weight = RestWeightOf( node, (*targets)[ t ], t );
-            if ( 0 == u )
-                rest[ t ] = weight;
-            else
-            if ( rest[ t ] != weight )
-                agree = false;
-        }
-    }
-    bool nonZero = false;
-    for ( size_t t=0; t<targetCount; ++t )
-        nonZero = nonZero || 0.0f != rest[ t ];
-    if ( !nonZero )
-        return false;
-
-    // weights that a clip animates, or that the users do not share, cannot be a base shape
-    bool animated = false;
-    for ( size_t a=0; a<m_scene.animations.size() && !animated; ++a )
-        animated = GUCEF_NULL != FindWeightsChannel( m_scene.animations[ a ], animatedNodes );
-    if ( animated || !agree )
-        return true;
-
-    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-    {
-        ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        const UInt32 vertexCount = subMesh.GetVertexCount();
-        const bool normals = subMesh.HasNormals();
-        for ( size_t t=0; t<subMesh.morphTargets.size() && t<targetCount; ++t )
-        {
-            const ASSETCONVERTER::CAssetMorphTarget& target = subMesh.morphTargets[ t ];
-            if ( 0.0f == rest[ t ] )
-                continue;
-            for ( size_t i=0; i<(size_t) vertexCount * 3 && i<target.positionDeltas.size(); ++i )
-                subMesh.positions[ i ] += rest[ t ] * target.positionDeltas[ i ];
-            if ( normals )
-                for ( size_t i=0; i<(size_t) vertexCount * 3 && i<target.normalDeltas.size(); ++i )
-                    subMesh.normals[ i ] += rest[ t ] * target.normalDeltas[ i ];
-        }
-        if ( normals )
-        {
-            for ( UInt32 v=0; v<vertexCount; ++v )
-            {
-                Float32* n = &subMesh.normals[ (size_t) v * 3 ];
-                const Float32 length = sqrtf( n[ 0 ]*n[ 0 ] + n[ 1 ]*n[ 1 ] + n[ 2 ]*n[ 2 ] );
-                if ( length > 1e-6f )
-                {
-                    n[ 0 ] /= length; n[ 1 ] /= length; n[ 2 ] /= length;
-                }
-            }
-        }
-    }
-    m_report.AddInfo( SourceName, m_name, "default weights baked into the rest shape" );
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
 CMeshCooker::Build( UInt32 meshIndex                                ,
                     const CORE::CString& resourceName               ,
                     const CORE::CString::StringVector& materialNames,
@@ -1053,56 +905,24 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
 {GUCEF_TRACE;
 
     Destroy();
-    m_reduction = SInfluenceReduction();
     if ( meshIndex >= m_scene.meshes.size() )
         return false;
     m_name = m_scene.meshes[ meshIndex ].name;
 
     ASSETCONVERTER::CAssetMesh mesh;
-    const UInt32 mergedAway = MergeSubMeshesByMaterial( m_scene.meshes[ meshIndex ], mesh );
-    if ( mergedAway > 0 )
-        m_report.AddInfo( SourceName, m_name, CORE::UInt32ToString( mergedAway ) + " submesh(es) merged into others of the same material" );
-
-    const bool skinned = skinIndex >= 0 && (bool) skeleton;
     TSkinningPlanVector plans;
-    UInt32 gucefInfluences = 0;
-    if ( skinned )
-    {
-        CORE::CString problem;
-        if ( !PlanSkinning( m_scene, mesh, (UInt32) skeleton->getNumBones(), plans, problem ) )
-        {
-            m_report.AddError( SourceName, m_name, "the skinning is refused: " + problem );
-            return false;
-        }
-        for ( size_t s=0; s<plans.size(); ++s )
-            gucefInfluences = std::max( gucefInfluences, plans[ s ].influences );
-    }
-    if ( gucefInfluences > 0 )
-    {
-        m_report.AddInfo( SourceName, m_name, "skinned with " + CORE::UInt32ToString( gucefInfluences ) + " influences per vertex by the GUCEF skinning of pluginglueOGRE: all influences kept as global bone handles, none dropped (the skeleton has " +
-                          CORE::UInt32ToString( (UInt32) skeleton->getNumBones() ) + " bones); the materials of its submeshes are '/skinned=' variants with a gucef_skinning line" );
-    }
-    else
-    if ( skinned )
-    {
-        // the influences are compacted to what Ogre keeps first: the bones that count are those that remain. Then a submesh that
-        // uses more bones than its blend indices can address is split by bone subsets
-        for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-            ReduceInfluences( mesh.subMeshes[ s ], m_reduction );
-        ASSETCONVERTER::CAssetMesh split;
-        UInt32 extraSubMeshes = 0;
-        const UInt32 splitCount = CBoneSubsetSplitter::Split( mesh, MaxBonesPerSubMesh, split, extraSubMeshes );
-        if ( splitCount > 0 )
-        {
-            mesh = split;
-            m_report.AddInfo( SourceName, m_name, CORE::UInt32ToString( splitCount ) + " submesh(es) use more than " + CORE::UInt32ToString( MaxBonesPerSubMesh ) +
-                              " bones: split by bone subsets into " + CORE::UInt32ToString( extraSubMeshes + splitCount ) + " submeshes (the skeleton has " +
-                              CORE::UInt32ToString( skeleton->getNumBones() ) + " bones)" );
-        }
-    }
-    if ( 0 == gucefInfluences )
-        plans.assign( mesh.subMeshes.size(), SSkinningPlan() );
-    const bool restWeightsUnbaked = BakeRestWeights( mesh, animatedNodes );
+    const bool skinned = skinIndex >= 0 && (bool) skeleton;
+    if ( !PrepareSubMeshes( m_scene, meshIndex, skinned ? (UInt32) skeleton->getNumBones() : 0, m_profile, mesh, plans, &m_report ) )
+        return false;
+    const ASSETCONVERTER::CMeshPreparation::TRestWeights restWeights = ASSETCONVERTER::CMeshPreparation::BakeRestWeights( m_scene, animatedNodes, mesh );
+    if ( ASSETCONVERTER::CMeshPreparation::RESTWEIGHTS_BAKED == restWeights )
+        m_report.AddInfo( SourceName, m_name, "default weights baked into the rest shape" );
+    const bool canRenumber = ASSETCONVERTER::CIndexOrderOptimiser::CanRenumber( m_scene, meshIndex );
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+        PrepareTangents( mesh.subMeshes[ s ], (UInt32) s, canRenumber );
+    if ( m_profile.optimiseIndices )
+        ASSETCONVERTER::CIndexOrderOptimiser::OptimiseMesh( m_scene, meshIndex, mesh, SourceName, m_report );
+    const bool restWeightsUnbaked = ASSETCONVERTER::CMeshPreparation::RESTWEIGHTS_NOT_BAKED == restWeights;
     try
     {
         m_mesh = Ogre::MeshManager::getSingleton().createManual( resourceName.STL_String(), COgreCookEnvironment::ResourceGroupName.STL_String() );
@@ -1116,14 +936,14 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
             const Int32 material = mesh.subMeshes[ s ].materialIndex;
             const UInt32 hiddenBy = mesh.subMeshes[ s ].hiddenBy;
             CORE::CString materialName = material >= 0 && (size_t) material < materialNames.size() ? materialNames[ material ] : defaultMaterialName;
+            materialName = GetSkinnedMaterialName( GetTintedMaterialName( materialName, mesh.subMeshes[ s ] ), plans[ s ], mesh.subMeshes[ s ].GetUvSetCount() );
             // the triangles that hidden face sets hide: a material variant and a submesh name that say so (the mesh keeps them)
             if ( 0 != hiddenBy )
                 materialName = GetHiddenFaceMaterialName( materialName, m_scene, hiddenBy );
-            if ( plans[ s ].influences > 0 )
-                materialName = GetSkinnedMaterialName( materialName, plans[ s ], mesh.subMeshes[ s ].GetUvSetCount() );
             if ( BuildSubMesh( mesh.subMeshes[ s ], (UInt32) s, materialName, skinned, plans[ s ], bounds ) )
             {
                 built.subMeshes.push_back( mesh.subMeshes[ s ] );
+                m_keepsOrder.push_back( material >= 0 && (size_t) material < m_scene.materials.size() && ASSETCONVERTER::ALPHAMODE_BLEND == m_scene.materials[ (size_t) material ].alphaMode );
                 if ( 0 != hiddenBy )
                     m_mesh->nameSubMesh( GetHiddenFaceSubMeshName( m_scene, hiddenBy, (UInt32) ( m_mesh->getNumSubMeshes() - 1 ) ).STL_String(), (unsigned short) ( m_mesh->getNumSubMeshes() - 1 ) );
             }
@@ -1149,12 +969,6 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
         Destroy();
         return false;
     }
-
-    if ( m_reduction.reducedVertices > 0 )
-        m_report.AddApproximation( SourceName, m_name, CORE::UInt32ToString( m_reduction.reducedVertices ) + " vertices had up to " + CORE::UInt32ToString( m_reduction.mostInfluences ) +
-                                   " influences; reduced to the strongest 4 and renormalised for hardware skinning (the dropped influences had " +
-                                   ToPercent( m_reduction.lostWeightSum / (Float64) m_reduction.reducedVertices ) + " percent of the weight of such a vertex on average, " +
-                                   ToPercent( m_reduction.lostWeightMax ) + " percent at most)" );
     return true;
 }
 

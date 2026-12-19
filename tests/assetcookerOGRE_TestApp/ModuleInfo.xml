@@ -13,6 +13,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetcookerOGRECOMMON" />
             <Dependency Name="assetcookerOGRE" />
             <Dependency Name="assetpluginUNITY" />
             <Dependency Name="gucefGUI" />
@@ -37,6 +38,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetcookerOGRECOMMON" />
             <Dependency Name="assetcookerOGRE" />
             <Dependency Name="assetpluginUNITY" />
             <Dependency Name="gucefGUI" />
@@ -59,8 +61,14 @@
             <RuntimeDependency Name="audiocodecpluginOGG" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" />
             <RuntimeDependency Name="assetpluginGLTF" />
+            <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
             <RuntimeDependency Name="OgrePlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgrePlugin_DotScene" />
             <RuntimeDependency Name="OgrePlugin_ParticleFX" />
             <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />

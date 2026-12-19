@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The cook of the light profiles: the .gupies files that the runtime CLightProfile reads and the "lightProfile" user data of the lights */
+/** The cook of the light profiles: the .gupies files that the runtime MATERIAL::CLightProfile reads and the "lightProfile" user data of the lights */
 void PerformCookLightProfileTests( void );
 
 /*-------------------------------------------------------------------------*/

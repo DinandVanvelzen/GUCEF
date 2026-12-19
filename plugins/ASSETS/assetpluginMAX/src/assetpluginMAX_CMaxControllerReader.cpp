@@ -165,8 +165,10 @@ CMaxControllerReader::ReadRotation( Int32 object, const CORE::CString& subject, 
     for ( UInt32 axis=0; axis<3; ++axis )
         ReadFloatController( m_scene.GetReference( (UInt32) object, axis ), subject, angles[ axis ] );
     // the angles are in radians, about the x, y and z axis in that order
-    const MATH::CTEulerAngles< Float32 > euler( MATH::CTRadian< Float32 >( angles[ 0 ] ), MATH::CTRadian< Float32 >( angles[ 1 ] ), MATH::CTRadian< Float32 >( angles[ 2 ] ),
-                                                MATH::EULERORDER_XYZ, MATH::EULERFRAME_EXTRINSIC );
+    const MATH::CTRadian< Float32 > angleX( angles[ 0 ] );
+    const MATH::CTRadian< Float32 > angleY( angles[ 1 ] );
+    const MATH::CTRadian< Float32 > angleZ( angles[ 2 ] );
+    const MATH::CTEulerAngles< Float32 > euler( angleX, angleY, angleZ, MATH::EULERORDER_XYZ, MATH::EULERFRAME_EXTRINSIC );
     transform.rotation = euler.ToQuaternion();
 }
 

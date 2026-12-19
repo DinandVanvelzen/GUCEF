@@ -34,6 +34,16 @@
 #include "AssetConverterLib.h"
 #include "AssetConverterLib_CAssetScene.h"
 #include "AssetConverterLib_CConversionReport.h"
+#ifndef ASSETCONVERTERLIB_CSURFACEDEVIATION_H
+#include "AssetConverterLib_CSurfaceDeviation.h"
+#define ASSETCONVERTERLIB_CSURFACEDEVIATION_H
+#endif /* ASSETCONVERTERLIB_CSURFACEDEVIATION_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
+#include "assetcookerOGRECOMMON_CLodTable.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H ? */
+
 #include "assetcookerOGRE_CLodCooker.h"
 #include "assetcookerOGRE_CMeshDeviation.h"
 
@@ -62,6 +72,7 @@ using namespace GUCEF::ASSETCONVERTER;
 namespace {
 
 typedef GUCEF::ASSETCOOKER::OGRE::CLodCooker TLodCooker;
+typedef GUCEF::ASSETCOOKER::OGRECOMMON::CLodTable TLodTable;
 typedef GUCEF::ASSETCOOKER::OGRE::CMeshDeviation TDeviation;
 
 const char* const Group = "LodAutoGroup";
@@ -158,15 +169,15 @@ PerformCookLodAutoTests( void )
     GUCEF_TESTFW_TESTCASE( "UnrealAutoScreenSize: no deviation is 1, the projection of 90 degrees at 1920 x 1080 gives the size of the bounding sphere at the view distance of the deviation" )
     try
     {
-        ASSERT_TRUE( Near( 1.0f, TLodCooker::UnrealAutoScreenSize( 0.0f, 8.0f, 100.0f ) ) );
+        ASSERT_TRUE( Near( 1.0f, TLodTable::UnrealAutoScreenSize( 0.0f, 8.0f, 100.0f ) ) );
         // d = 1 * 960 / 8 = 120; 2 * max( 0.5, 0.5 * 1920 / 1080 ) * 100 / ( 120 + 100 )
         const Float32 expected = 2.0f * ( 0.5f * 1920.0f / 1080.0f ) * 100.0f / 220.0f;
-        ASSERT_TRUE( Near( expected, TLodCooker::UnrealAutoScreenSize( 1.0f, 8.0f, 100.0f ), 1e-5f ) );
+        ASSERT_TRUE( Near( expected, TLodTable::UnrealAutoScreenSize( 1.0f, 8.0f, 100.0f ), 1e-5f ) );
         // a larger deviation, a larger pixel error: smaller on the screen
-        ASSERT_TRUE( TLodCooker::UnrealAutoScreenSize( 4.0f, 8.0f, 100.0f ) < TLodCooker::UnrealAutoScreenSize( 1.0f, 8.0f, 100.0f ) );
-        ASSERT_TRUE( TLodCooker::UnrealAutoScreenSize( 1.0f, 16.0f, 100.0f ) > TLodCooker::UnrealAutoScreenSize( 1.0f, 8.0f, 100.0f ) );
+        ASSERT_TRUE( TLodTable::UnrealAutoScreenSize( 4.0f, 8.0f, 100.0f ) < TLodTable::UnrealAutoScreenSize( 1.0f, 8.0f, 100.0f ) );
+        ASSERT_TRUE( TLodTable::UnrealAutoScreenSize( 1.0f, 16.0f, 100.0f ) > TLodTable::UnrealAutoScreenSize( 1.0f, 8.0f, 100.0f ) );
         // a view distance under 1 is held to 1: 2 * ( 0.5 * 1920 / 1080 ) * 0.5 / 1
-        ASSERT_TRUE( Near( 2.0f * ( 0.5f * 1920.0f / 1080.0f ) * 0.5f, TLodCooker::UnrealAutoScreenSize( 0.001f, 8.0f, 0.5f ), 1e-5f ) );
+        ASSERT_TRUE( Near( 2.0f * ( 0.5f * 1920.0f / 1080.0f ) * 0.5f, TLodTable::UnrealAutoScreenSize( 0.001f, 8.0f, 0.5f ), 1e-5f ) );
     }
     catch ( ... )
     {
@@ -174,18 +185,18 @@ PerformCookLodAutoTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "CMeshDeviation: a surface against itself is 0, a quad moved 0.1 along its normal is 0.1, a surface without triangles cannot be measured" )
+    GUCEF_TESTFW_TESTCASE( "CSurfaceDeviation: a surface against itself is 0, a quad moved 0.1 along its normal is 0.1, a surface without triangles cannot be measured" )
     try
     {
         const Float32 quad[ 12 ] = { 0, 0, 0,  1, 0, 0,  1, 1, 0,  0, 1, 0 };
         const Float32 moved[ 12 ] = { 0, 0, 0.1f,  1, 0, 0.1f,  1, 1, 0.1f,  0, 1, 0.1f };
         const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
-        ASSERT_TRUE( Near( 0.0f, TDeviation::Compute( quad, 4, quad, 4, indices, 6 ), 1e-6f ) );
-        ASSERT_TRUE( Near( 0.1f, TDeviation::Compute( quad, 4, moved, 4, indices, 6 ), 1e-6f ) );
-        ASSERT_TRUE( TDeviation::Compute( quad, 4, moved, 4, indices, 0 ) < 0.0f );
+        ASSERT_TRUE( Near( 0.0f, CSurfaceDeviation::Compute( quad, 4, quad, 4, indices, 6 ), 1e-6f ) );
+        ASSERT_TRUE( Near( 0.1f, CSurfaceDeviation::Compute( quad, 4, moved, 4, indices, 6 ), 1e-6f ) );
+        ASSERT_TRUE( CSurfaceDeviation::Compute( quad, 4, moved, 4, indices, 0 ) < 0.0f );
         // reference vertices off the edge of the other surface: the largest distance to the nearest point of its triangles, 3 - 1
         const Float32 shifted[ 12 ] = { 2, 0, 0,  3, 0, 0,  3, 1, 0,  2, 1, 0 };
-        ASSERT_TRUE( Near( 2.0f, TDeviation::Compute( shifted, 4, quad, 4, indices, 6 ), 1e-5f ) );
+        ASSERT_TRUE( Near( 2.0f, CSurfaceDeviation::Compute( shifted, 4, quad, 4, indices, 6 ), 1e-5f ) );
     }
     catch ( ... )
     {
@@ -197,13 +208,13 @@ PerformCookLodAutoTests( void )
     try
     {
         CAssetLodGroup::TGeneratedVector chain;
-        TLodCooker::NaniteChain( 2208, 8.0f, 500, 6, chain );
+        TLodTable::NaniteChain( 2208, 8.0f, 500, 6, chain );
         ASSERT_TRUE( 3 == chain.size() );
         for ( size_t l=0; l<chain.size() && l<3; ++l )
             ASSERT_TRUE( chain[ l ].lodIndex == l + 1 && chain[ l ].baseLevel == l && Near( 0.5f, chain[ l ].percentTriangles ) );
-        TLodCooker::NaniteChain( 10000000, 8.0f, 500, 6, chain );
+        TLodTable::NaniteChain( 10000000, 8.0f, 500, 6, chain );
         ASSERT_TRUE( 6 == chain.size() );
-        TLodCooker::NaniteChain( 400, 8.0f, 500, 6, chain );
+        TLodTable::NaniteChain( 400, 8.0f, 500, 6, chain );
         ASSERT_TRUE( chain.empty() );
     }
     catch ( ... )
@@ -290,8 +301,8 @@ PerformCookLodAutoTests( void )
             ASSERT_TRUE( triangles == TrianglesOfLevel( mesh, 0 ) );
             ASSERT_TRUE( fabsf( (Float32) TrianglesOfLevel( mesh, 1 ) / (Float32) triangles - 0.5f ) <= 0.05f );
             ASSERT_TRUE( fabsf( (Float32) TrianglesOfLevel( mesh, 2 ) / (Float32) triangles - 0.25f ) <= 0.025f );
-            ASSERT_TRUE( Near( TLodCooker::ToStrategyValue( 0.5f, 0.0f ), (float) mesh->getLodLevel( 1 ).userValue, 1e-5f ) );
-            ASSERT_TRUE( Near( TLodCooker::ToStrategyValue( 0.2f, 0.0f ), (float) mesh->getLodLevel( 2 ).userValue, 1e-5f ) );
+            ASSERT_TRUE( Near( TLodTable::ToStrategyValue( 0.5f, 0.0f ), (float) mesh->getLodLevel( 1 ).userValue, 1e-5f ) );
+            ASSERT_TRUE( Near( TLodTable::ToStrategyValue( 0.2f, 0.0f ), (float) mesh->getLodLevel( 2 ).userValue, 1e-5f ) );
         }
         mesh.reset();
         DropOgreGroup( Group );
@@ -340,11 +351,11 @@ PerformCookLodAutoTests( void )
             {
                 const Float32 deviation = TDeviation::Compute( *mesh, 0, l ) * 100.0f;
                 ASSERT_TRUE( deviation > 0.0f );
-                Float32 expected = TLodCooker::UnrealAutoScreenSize( deviation, pixelErrors[ l - 1 ], radius );
+                Float32 expected = TLodTable::UnrealAutoScreenSize( deviation, pixelErrors[ l - 1 ], radius );
                 if ( expected >= previous )
                     expected = previous * 0.999f;
                 previous = expected;
-                const Float32 value = TLodCooker::ToStrategyValue( expected, 0.0f );
+                const Float32 value = TLodTable::ToStrategyValue( expected, 0.0f );
                 ASSERT_TRUE( fabsf( (Float32) mesh->getLodLevel( (unsigned short) l ).userValue - value ) <= 0.01f * value );
             }
         }
