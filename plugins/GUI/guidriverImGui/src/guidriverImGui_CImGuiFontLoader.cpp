@@ -233,7 +233,7 @@ class CImGuiFontLoaderFunctions
         if ( GUCEF_NULL == glyph )
             return false;
 
-        const Float32 advance = (Float32) ( glyph->advance + font.GetSpacing() ) * bakedFont->metricScale;
+        const Float32 advance = (Float32) ( GUI::CBitmapFont::GetExactAdvance( *glyph ) + (Float64) font.GetSpacing() ) * bakedFont->metricScale;
         if ( GUCEF_NULL != outAdvanceX )
         {
             // only the metrics: nothing is packed

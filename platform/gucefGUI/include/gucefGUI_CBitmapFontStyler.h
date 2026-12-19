@@ -59,7 +59,8 @@ class GUCEF_GUI_PUBLIC_CPP CBitmapFontStyler
     /**
      *  A font rasterized at 'density' times its logical size has its metrics in atlas pixels: this gives the font with
      *  the metrics (offsets, advance, line height, baseline, spacing, kerning) in logical pixels, rounded to whole pixels, and
-     *  the density set, which is how CBitmapFont and the drivers draw a font made for a render scale.
+     *  the density set, which is how CBitmapFont and the drivers draw a font made for a render scale. The glyphs keep what the
+     *  rounding takes off their offsets and advance in their fractions, so the drivers place them on the atlas pixels.
      */
     static TBitmapFontPtr ToLogicalDensity( const CBitmapFont& font, UInt32 density );
 

@@ -284,21 +284,25 @@ DrawGlyphs( CGUIContext& context, IMAGE::CPixelMap& target, const CString& font,
 
     TCodePointVector codePoints;
     DecodeUtf8( text, codePoints );
-    Int32 pen = x;
+    const Int32 density = (Int32) bitmapFont->GetDensity();
+    Float64 pen = (Float64) x;
     bool first = true;
+    UInt32 previous = 0;
     for ( UInt32 i=0; i<(UInt32)codePoints.size(); ++i )
     {
         const CBitmapFont::TGlyph* glyph = bitmapFont->ResolveGlyph( codePoints[ i ] );
         if ( GUCEF_NULL == glyph )
             continue;
         if ( !first )
-            pen += bitmapFont->GetSpacing();
+            pen += (Float64) bitmapFont->GetPairAdjustment( previous, codePoints[ i ] );
         first = false;
-        const Int32 density = (Int32) bitmapFont->GetDensity();
-        CRect destination( ( pen + glyph->offsetX ) * scale, ( y + glyph->offsetY ) * scale,
-                           glyph->source.width * scale / density, glyph->source.height * scale / density );
+        previous = codePoints[ i ];
+        // the pen moves in exact logical pixels, the glyph is placed on whole pixels of the frame
+        Int32 left = 0, top = 0;
+        CBitmapFont::GetGlyphFramePosition( *glyph, pen, y, scale, left, top );
+        CRect destination( left, top, glyph->source.width * scale / density, glyph->source.height * scale / density );
         DrawImage( target, atlas, destination, glyph->source, clip, colour, opacity );
-        pen += glyph->advance;
+        pen += CBitmapFont::GetExactAdvance( *glyph );
     }
 }
 

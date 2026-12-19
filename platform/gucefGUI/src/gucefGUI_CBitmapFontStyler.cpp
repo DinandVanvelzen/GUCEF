@@ -51,6 +51,19 @@ ToLogical( Int32 value, UInt32 density )
     return (Int32) ( result < 0.0f ? result - 0.5f : result + 0.5f );
 }
 
+/**
+ *  Divides an exact length in atlas pixels (whole pixels plus a fraction) by the density: the whole logical pixels as
+ *  ToLogical() rounds them, the rest in 'fraction'
+ */
+Int32
+ToLogicalExact( Int32 value, Float32 valueFraction, UInt32 density, Float32& fraction )
+{
+    const Float64 exact = ( (Float64) value + (Float64) valueFraction ) / (Float64) density;
+    const Int32 result = (Int32) ( exact < 0.0 ? exact - 0.5 : exact + 0.5 );
+    fraction = (Float32) ( exact - (Float64) result );
+    return result;
+}
+
 /** The font with every property of the source except the glyphs and the atlas */
 TBitmapFontPtr
 CopyProperties( const CBitmapFont& font )
@@ -90,9 +103,9 @@ CBitmapFontStyler::ToLogicalDensity( const CBitmapFont& font, UInt32 density )
     for ( CBitmapFont::TGlyphMap::const_iterator i=glyphs.begin(); i!=glyphs.end(); ++i )
     {
         CBitmapFont::TGlyph glyph = (*i).second;
-        glyph.offsetX = ToLogical( glyph.offsetX, density );
-        glyph.offsetY = ToLogical( glyph.offsetY, density );
-        glyph.advance = ToLogical( glyph.advance, density );
+        glyph.offsetX = ToLogicalExact( glyph.offsetX, glyph.offsetXFraction, density, glyph.offsetXFraction );
+        glyph.offsetY = ToLogicalExact( glyph.offsetY, glyph.offsetYFraction, density, glyph.offsetYFraction );
+        glyph.advance = ToLogicalExact( glyph.advance, glyph.advanceFraction, density, glyph.advanceFraction );
         copy->SetGlyph( (*i).first, glyph );
     }
     const CBitmapFont::TKerningMap& pairs = font.GetKerningPairs();

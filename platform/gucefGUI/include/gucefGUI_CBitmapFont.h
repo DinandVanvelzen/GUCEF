@@ -62,12 +62,21 @@ class GUCEF_GUI_PUBLIC_CPP CBitmapFont
 {
     public:
 
+    /**
+     *  Where a glyph is and how it is placed: a plain record set up field by field by the font loaders. The offsets and
+     *  the advance are whole logical pixels; a font made for a density above 1 keeps the part below a whole pixel in the
+     *  fractions (the exact value is the whole pixels plus the fraction, the fraction between -0.5 and 0.5), so text drawn
+     *  at a render scale is placed as exactly as the atlas pixels of the font allow
+     */
     struct GUCEF_GUI_PUBLIC_CPP SGlyph
     {
-        CRect source;       /**< where the glyph is in the atlas */
-        Int32 offsetX;      /**< where the top left of the glyph goes relative to the pen position */
-        Int32 offsetY;      /**< relative to the top of the line */
-        Int32 advance;      /**< how far the pen moves after the glyph */
+        CRect source;               /**< where the glyph is in the atlas */
+        Int32 offsetX;              /**< where the top left of the glyph goes relative to the pen position */
+        Int32 offsetY;              /**< relative to the top of the line */
+        Int32 advance;              /**< how far the pen moves after the glyph */
+        Float32 offsetXFraction;    /**< the part of the exact horizontal offset below a whole logical pixel, 0 by default */
+        Float32 offsetYFraction;    /**< the part of the exact vertical offset below a whole logical pixel, 0 by default */
+        Float32 advanceFraction;    /**< the part of the exact advance below a whole logical pixel, 0 by default */
 
         SGlyph( void );
     };
@@ -127,7 +136,22 @@ class GUCEF_GUI_PUBLIC_CPP CBitmapFont
     /** The glyph for the code point, the fallback glyph when the font lacks it, NULL when neither exists */
     const TGlyph* ResolveGlyph( UInt32 codePoint ) const;
 
-    /** Width in pixels of one line of text (no line breaks are interpreted) */
+    /** How far the pen moves after the glyph in exact logical pixels: its advance plus its fraction */
+    static Float64 GetExactAdvance( const TGlyph& glyph );
+
+    /**
+     *  Where the top left of the glyph goes in the pixels of a frame drawn at 'scale' times the logical size, with the pen at
+     *  'penX' exact logical pixels on a line whose top is at logical 'lineTop'. The drivers move the pen in exact logical
+     *  pixels (GetExactAdvance(), GetPairAdjustment()) and round only here, in frame pixels, so the space between the glyphs
+     *  is the same at every render scale as the atlas pixels of the font have it. At scale 1 with whole metrics this is the
+     *  pen plus the offsets.
+     */
+    static void GetGlyphFramePosition( const TGlyph& glyph, Float64 penX, Int32 lineTop, Int32 scale, Int32& left, Int32& top );
+
+    /**
+     *  Width in pixels of one line of text (no line breaks are interpreted): the exact advances of its glyphs added up and
+     *  rounded up to a whole pixel, so the text fits in it as it is drawn at any render scale
+     */
     Int32 GetTextWidth( const CString& text ) const;
 
     /**

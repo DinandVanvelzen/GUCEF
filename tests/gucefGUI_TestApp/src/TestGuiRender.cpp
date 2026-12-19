@@ -47,6 +47,11 @@
 #define GUCEF_GUIDRIVERRMLUI_CRMLUICONTEXT_H
 #endif /* GUCEF_GUIDRIVERRMLUI_CRMLUICONTEXT_H ? */
 
+#ifndef GUCEF_GUI_CBITMAPFONTSTYLER_H
+#include "gucefGUI_CBitmapFontStyler.h"
+#define GUCEF_GUI_CBITMAPFONTSTYLER_H
+#endif /* GUCEF_GUI_CBITMAPFONTSTYLER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -284,6 +289,159 @@ BuildMixedScene( GUI::CGUIContext* context )
     surface->PopClip();
     surface->DrawString( "Block", "Text!", 170, 150, GUI::CColour( 255, 160, 0, 255 ) );
     surface->Commit();
+}
+
+/** Advances in atlas pixels of the glyphs 'A' to 'F' of the font of MakeUnevenFont(): none of them a multiple of 2 or 3 */
+const Int32 UnevenAdvances[ 6 ] = { 7, 5, 11, 13, 17, 19 };
+
+/**
+ *  A font made for 'density' with metrics that are no whole logical pixels: in atlas pixels every glyph is a white block of
+ *  its advance minus 3 wide, one pixel right of the pen and 'density' + 1 below the top of the line, 3 * 'density' + 1 high.
+ *  Drawn at a render scale equal to the density there are 3 pixels between every two glyphs
+ */
+GUI::TBitmapFontPtr
+MakeUnevenFont( UInt32 density )
+{
+    const Int32 height = 3 * (Int32) density + 1;
+    GUI::TBitmapFontPtr font( GUCEF_NEW GUI::CBitmapFont() );
+    font->SetAtlas( MakeSolidImage( 128, (UInt32) height, 255, 255, 255, 255 ) );
+    Int32 left = 0;
+    for ( UInt32 i=0; i<6; ++i )
+    {
+        GUI::CBitmapFont::TGlyph glyph;
+        glyph.source = GUI::CRect( left, 0, UnevenAdvances[ i ] - 3, height );
+        glyph.offsetX = 1;
+        glyph.offsetY = (Int32) density + 1;
+        glyph.advance = UnevenAdvances[ i ];
+        font->SetGlyph( 'A' + i, glyph );
+        left += UnevenAdvances[ i ] - 3;
+    }
+    font->SetLineHeight( 6 * (Int32) density );
+    font->SetBaseline( 5 * (Int32) density );
+    return GUI::CBitmapFontStyler::ToLogicalDensity( *font, density );
+}
+
+/** The runs of white pixels along a row of a frame: where each starts and how long it is */
+void
+WhiteRuns( const IMAGE::TPixelMapPtr& pixels, Int32 y, GUCEF::vector< Int32 >& starts, GUCEF::vector< Int32 >& lengths )
+{
+    starts.clear();
+    lengths.clear();
+    const Int32 width = (Int32) pixels->GetWidthInPixels();
+    Int32 runStart = -1;
+    for ( Int32 x=0; x<=width; ++x )
+    {
+        const bool white = x < width && Near( PixelAt( pixels, x, y ), White );
+        if ( white && runStart < 0 )
+            runStart = x;
+        if ( !white && runStart >= 0 )
+        {
+            starts.push_back( runStart );
+            lengths.push_back( x - runStart );
+            runStart = -1;
+        }
+    }
+}
+
+/**
+ *  Draws "ABCDEFFEDCBA" in the font of MakeUnevenFont() at a render scale equal to its density and checks that every glyph is
+ *  where its metrics in atlas pixels put it, so the space between every two glyphs is the same 3 pixels of the frame
+ */
+void
+CheckGlyphSpacing( GUI::CGUIContext* context, UInt32 scale )
+{
+    const Int32 s = (Int32) scale;
+    context->SetLogicalResolution( 320, 60 );
+    context->SetRenderScale( scale );
+    context->RegisterFont( "Uneven", MakeUnevenFont( scale ) );
+    GUI::CWidget* screen = Screen( context );
+    screen->SetColourProperty( "BackgroundColour", Black );
+    GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( context->CreateWidget( "DrawSurface", "Surface", screen ) );
+    surface->SetProperty( "Position", "0,10 0,10" );
+    surface->SetProperty( "Size", "0,300 0,40" );
+    const char* text = "ABCDEFFEDCBA";
+    surface->DrawString( "Uneven", text, 5, 4, White );
+    surface->Commit();
+
+    context->RenderFrame( 16 );
+    IMAGE::TPixelMapPtr pixels;
+    ASSERT_TRUE( context->CaptureFrame( pixels ) && !pixels.IsNULL() );
+    if ( pixels.IsNULL() )
+        return;
+    ASSERT_TRUE( 320 * scale == pixels->GetWidthInPixels() && 60 * scale == pixels->GetHeightInPixels() );
+    if ( 320 * scale != pixels->GetWidthInPixels() || 60 * scale != pixels->GetHeightInPixels() )
+        return;
+
+    // the pen starts at logical 15,14: in frame pixels the glyphs follow their metrics in atlas pixels exactly
+    const Int32 top = 14 * s + s + 1;
+    GUCEF::vector< Int32 > starts, lengths;
+    WhiteRuns( pixels, top + 1, starts, lengths );
+    const UInt32 count = (UInt32) strlen( text );
+    if ( count != (UInt32) starts.size() )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Glyph spacing at render scale " << scale << ": " << (UInt32) starts.size() << " glyphs found instead of " << count );
+    ASSERT_TRUE( count == (UInt32) starts.size() );
+    Int32 pen = 15 * s;
+    UInt32 misplaced = 0;
+    for ( UInt32 i=0; i<count && i<(UInt32)starts.size(); ++i )
+    {
+        const Int32 advance = UnevenAdvances[ text[ i ] - 'A' ];
+        const Int32 left = pen + 1;
+        if ( starts[ i ] != left || lengths[ i ] != advance - 3 || !Near( PixelAt( pixels, left, top ), White ) || Near( PixelAt( pixels, left, top - 1 ), White ) )
+        {
+            if ( 0 == misplaced )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Glyph spacing at render scale " << scale << ": glyph " << i << " covers " << starts[ i ] << " + " << lengths[ i ]
+                                 << " instead of " << left << " + " << ( advance - 3 ) );
+            ++misplaced;
+        }
+        if ( i > 0 )
+        {
+            const Int32 gap = starts[ i ] - ( starts[ i - 1 ] + lengths[ i - 1 ] );
+            ASSERT_TRUE( 3 == gap );
+        }
+        pen += advance;
+    }
+    ASSERT_TRUE( 0 == misplaced );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The glyph spacing test at render scales 1, 2 and 3 for a driver, each in a context of its own */
+void
+RunGlyphSpacingTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( UInt32 windowWidth, UInt32 windowHeight ) )
+{
+    CORE::CString prefix = CORE::CString( "Render (" ) + driverName + "): ";
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "Text at render scales 1, 2 and 3 has its glyphs where the metrics of the font in atlas pixels put them, as far apart as the font has them" ).C_String() )
+    try
+    {
+        for ( UInt32 scale=1; scale<=3; ++scale )
+        {
+            GUI::TGuiContextPtr contextPtr = createContext( 320 * scale, 60 * scale );
+            GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
+            ASSERT_TRUE( GUCEF_NULL != context );
+            if ( GUCEF_NULL != context )
+                CheckGlyphSpacing( context, scale );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/** A null context: it draws to memory, so the size of a window does not matter */
+GUI::TGuiContextPtr
+CreateNullContextOfSize( UInt32, UInt32 )
+{
+    return CreateNullContext();
+}
+
+/** An ImGui context: it captures at the render size whatever the size of its window */
+GUI::TGuiContextPtr
+CreateImGuiContextOfSize( UInt32, UInt32 )
+{
+    return CreateImGuiContext();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1114,6 +1272,38 @@ PerformGuiRenderTests( void )
     // the null driver draws with the reference software renderer
     RunRenderTests( "Null", &CreateNullContext );
     RunEffectTests( "Null", &CreateNullContext, false );
+    RunGlyphSpacingTests( "Null", &CreateNullContextOfSize );
+
+    GUCEF_TESTFW_TESTCASE( "Render: The metrics of a font made logical keep the part below a whole pixel, and text is measured with it" )
+    try
+    {
+        GUI::TBitmapFontPtr font = MakeUnevenFont( 2 );
+        const GUI::CBitmapFont::TGlyph* a = font->GetGlyph( 'A' );
+        const GUI::CBitmapFont::TGlyph* b = font->GetGlyph( 'B' );
+        ASSERT_TRUE( GUCEF_NULL != a && GUCEF_NULL != b );
+        if ( GUCEF_NULL != a && GUCEF_NULL != b )
+        {
+            // 7 and 5 atlas pixels at density 2: 3.5 and 2.5 logical pixels, rounded away from zero with the rest kept
+            ASSERT_TRUE( 4 == a->advance && fabs( a->advanceFraction + 0.5f ) < 0.001f );
+            ASSERT_TRUE( 3 == b->advance && fabs( b->advanceFraction + 0.5f ) < 0.001f );
+            ASSERT_TRUE( 1 == a->offsetX && fabs( a->offsetXFraction + 0.5f ) < 0.001f );
+            ASSERT_TRUE( 2 == a->offsetY && fabs( a->offsetYFraction + 0.5f ) < 0.001f );
+            ASSERT_TRUE( 2 == font->GetDensity() );
+        }
+        // "AB" is 12 atlas pixels, 6 logical; "ABC" 23 atlas pixels, 11.5 logical, measured as 12 so it fits
+        ASSERT_TRUE( 6 == font->GetTextWidth( "AB" ) );
+        ASSERT_TRUE( 12 == font->GetTextWidth( "ABC" ) );
+
+        // a font of density 1 has no fractions and measures as it always did
+        GUI::TBitmapFontPtr whole = MakeUnevenFont( 1 );
+        ASSERT_TRUE( 7 + 5 + 11 == whole->GetTextWidth( "ABC" ) );
+        ASSERT_TRUE( 0.0f == whole->GetGlyph( 'C' )->advanceFraction );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     // Dear ImGui drawing with OpenGL in an offscreen window: the same tests, then the same pixels as the reference
     bool haveImGui = false;
@@ -1145,6 +1335,7 @@ PerformGuiRenderTests( void )
     {
         RunRenderTests( "ImGui", &CreateImGuiContext );
         RunEffectTests( "ImGui", &CreateImGuiContext, true );
+        RunGlyphSpacingTests( "ImGui", &CreateImGuiContextOfSize );
 
         GUCEF_TESTFW_TESTCASE( "Render (ImGui): A scene of every kind of drawing has the same pixels as the software reference" )
         try
@@ -1221,6 +1412,7 @@ PerformGuiRenderTests( void )
         return;
     RunRenderTests( "RmlUi", &CreateRmlUiContext );
     RunEffectTests( "RmlUi", &CreateRmlUiContext, true );
+    RunGlyphSpacingTests( "RmlUi", &CreateRmlUiContextInWindow );
 
     GUCEF_TESTFW_TESTCASE( "Render (RmlUi): A scene of every kind of drawing has the same pixels as the software reference" )
     try

@@ -49,6 +49,9 @@ CBitmapFont::SGlyph::SGlyph( void )
     , offsetX( 0 )
     , offsetY( 0 )
     , advance( 0 )
+    , offsetXFraction( 0.0f )
+    , offsetYFraction( 0.0f )
+    , advanceFraction( 0.0f )
 {
 }
 
@@ -251,6 +254,40 @@ CBitmapFont::ResolveGlyph( UInt32 codePoint ) const
 
 /*-------------------------------------------------------------------------*/
 
+Float64
+CBitmapFont::GetExactAdvance( const TGlyph& glyph )
+{
+    return (Float64) glyph.advance + (Float64) glyph.advanceFraction;
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A position in exact pixels rounded to the nearest whole pixel, halves to the right */
+Int32
+RoundToPixel( Float64 value )
+{
+    Int32 whole = (Int32) value;
+    if ( (Float64) whole > value )
+        --whole;
+    return value - (Float64) whole >= 0.5 ? whole + 1 : whole;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBitmapFont::GetGlyphFramePosition( const TGlyph& glyph, Float64 penX, Int32 lineTop, Int32 scale, Int32& left, Int32& top )
+{
+    const Float64 frameScale = (Float64) ( scale > 0 ? scale : 1 );
+    left = RoundToPixel( ( penX + (Float64) glyph.offsetX + (Float64) glyph.offsetXFraction ) * frameScale );
+    top = RoundToPixel( ( (Float64) lineTop + (Float64) glyph.offsetY + (Float64) glyph.offsetYFraction ) * frameScale );
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
 CBitmapFont::GetTextWidth( const CString& text ) const
 {
@@ -258,6 +295,7 @@ CBitmapFont::GetTextWidth( const CString& text ) const
     DecodeUtf8( text, codePoints );
 
     Int32 width = 0;
+    Float64 fractions = 0.0;
     bool first = true;
     UInt32 previous = 0;
     for ( UInt32 i=0; i<(UInt32)codePoints.size(); ++i )
@@ -270,8 +308,17 @@ CBitmapFont::GetTextWidth( const CString& text ) const
         first = false;
         previous = codePoints[ i ];
         width += glyph->advance;
+        fractions += glyph->advanceFraction;
     }
-    return width;
+
+    // the fractions up to a whole pixel; what is left of a sum that should be whole is rounding of the floats
+    const Float64 Tolerance = 0.001;
+    Int32 whole = (Int32) fractions;
+    if ( (Float64) whole > fractions )
+        --whole;
+    if ( fractions - (Float64) whole > Tolerance )
+        ++whole;
+    return width + whole;
 }
 
 /*-------------------------------------------------------------------------*/

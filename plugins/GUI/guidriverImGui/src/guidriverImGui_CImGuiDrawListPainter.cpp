@@ -408,28 +408,34 @@ CImGuiDrawListPainter::PaintGlyphs( const GUI::CDrawSurface::TCommand& command, 
 
     SetNearestSampling( true );
     m_drawList.PushTexture( texture->GetTexRef() );
-    Int32 pen = x;
+    // the pen moves in exact logical pixels, a glyph is placed on whole pixels of the frame at the render scale
+    const Int32 scale = (Int32) ( 0 == m_context.GetRenderScale() ? 1 : m_context.GetRenderScale() );
+    Float64 pen = (Float64) x;
     bool first = true;
+    UInt32 previous = 0;
     for ( UInt32 i=0; i<(UInt32)codePoints.size(); ++i )
     {
         const GUI::CBitmapFont::TGlyph* glyph = font->ResolveGlyph( codePoints[ i ] );
         if ( GUCEF_NULL == glyph )
             continue;
         if ( !first )
-            pen += font->GetSpacing();
+            pen += (Float64) font->GetPairAdjustment( previous, codePoints[ i ] );
         first = false;
+        previous = codePoints[ i ];
         const GUI::CRect& source = glyph->source;
         if ( source.width > 0 && source.height > 0 )
         {
-            const float left = (float) ( pen + glyph->offsetX );
-            const float top = (float) ( y + glyph->offsetY );
+            Int32 frameLeft = 0, frameTop = 0;
+            GUI::CBitmapFont::GetGlyphFramePosition( *glyph, pen, y, scale, frameLeft, frameTop );
+            const float left = (float) frameLeft / (float) scale;
+            const float top = (float) frameTop / (float) scale;
             m_drawList.PrimReserve( 6, 4 );
             m_drawList.PrimRectUV( ImVec2( left, top ), ImVec2( left + source.width / density, top + source.height / density ),
                                    ImVec2( source.left / atlasWidth, source.top / atlasHeight ),
                                    ImVec2( source.Right() / atlasWidth, source.Bottom() / atlasHeight ), colour );
             ++m_quads;
         }
-        pen += glyph->advance;
+        pen += GUI::CBitmapFont::GetExactAdvance( *glyph );
     }
     m_drawList.PopTexture();
 }

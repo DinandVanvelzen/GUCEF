@@ -478,21 +478,25 @@ CRmlUIQuadBuilder::Glyphs( const CString& font, const CString& text, Int32 x, In
     Rml::ColourbPremultiplied tint = Premultiplied( colour, Scaled( colour.a, opacity ) );
     GUI::TCodePointVector codePoints;
     GUI::DecodeUtf8( text, codePoints );
-    Int32 pen = x;
+    Float64 pen = (Float64) x;
     bool first = true;
+    UInt32 previous = 0;
     for ( UInt32 i=0; i<(UInt32)codePoints.size(); ++i )
     {
         const GUI::CBitmapFont::TGlyph* glyph = bitmapFont->ResolveGlyph( codePoints[ i ] );
         if ( GUCEF_NULL == glyph )
             continue;
         if ( !first )
-            pen += bitmapFont->GetSpacing();
+            pen += (Float64) bitmapFont->GetPairAdjustment( previous, codePoints[ i ] );
         first = false;
-        // the glyph covers its source size divided by the density of the font, drawn at the render scale
-        GUI::CRect destination( ( pen + glyph->offsetX ) * m_scale, ( y + glyph->offsetY ) * m_scale,
-                                glyph->source.width * m_scale / density, glyph->source.height * m_scale / density );
+        previous = codePoints[ i ];
+        // the pen moves in exact logical pixels; the glyph covers its source size divided by the density of the font, placed
+        // on whole pixels of the frame drawn at the render scale
+        Int32 left = 0, top = 0;
+        GUI::CBitmapFont::GetGlyphFramePosition( *glyph, pen, y, m_scale, left, top );
+        GUI::CRect destination( left, top, glyph->source.width * m_scale / density, glyph->source.height * m_scale / density );
         Image( destination, glyph->source, clip, tint );
-        pen += glyph->advance;
+        pen += GUI::CBitmapFont::GetExactAdvance( *glyph );
     }
 }
 
