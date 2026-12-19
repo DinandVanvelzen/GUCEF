@@ -16,6 +16,15 @@
 if (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/DLLMainInputDriverDI8.h
+    include/inputdriverDIRECTINPUT8_CDI8Driver.h
+    include/inputdriverDIRECTINPUT8_CDI8GamepadManager.h
+    include/inputdriverDIRECTINPUT8_CDI8InputContext.h
+    include/inputdriverDIRECTINPUT8_CDI8Joystick.h
+    include/inputdriverDIRECTINPUT8_CDI8JoystickConverter.h
+    include/inputdriverDIRECTINPUT8_CXInputGamepads.h
+    include/inputdriverDIRECTINPUT8_CXInputLibrary.h
+    include/inputdriverDIRECTINPUT8_DirectInputHeaders.h
+    include/inputdriverDIRECTINPUT8_XInputLayout.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -23,6 +32,13 @@ if (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/DLLMainInputDriverDI8.cpp
+    src/inputdriverDIRECTINPUT8_CDI8Driver.cpp
+    src/inputdriverDIRECTINPUT8_CDI8GamepadManager.cpp
+    src/inputdriverDIRECTINPUT8_CDI8InputContext.cpp
+    src/inputdriverDIRECTINPUT8_CDI8Joystick.cpp
+    src/inputdriverDIRECTINPUT8_CDI8JoystickConverter.cpp
+    src/inputdriverDIRECTINPUT8_CXInputGamepads.cpp
+    src/inputdriverDIRECTINPUT8_CXInputLibrary.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -31,6 +47,15 @@ if (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/DLLMainInputDriverDI8.h
+    include/inputdriverDIRECTINPUT8_CDI8Driver.h
+    include/inputdriverDIRECTINPUT8_CDI8GamepadManager.h
+    include/inputdriverDIRECTINPUT8_CDI8InputContext.h
+    include/inputdriverDIRECTINPUT8_CDI8Joystick.h
+    include/inputdriverDIRECTINPUT8_CDI8JoystickConverter.h
+    include/inputdriverDIRECTINPUT8_CXInputGamepads.h
+    include/inputdriverDIRECTINPUT8_CXInputLibrary.h
+    include/inputdriverDIRECTINPUT8_DirectInputHeaders.h
+    include/inputdriverDIRECTINPUT8_XInputLayout.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -38,6 +63,13 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/DLLMainInputDriverDI8.cpp
+    src/inputdriverDIRECTINPUT8_CDI8Driver.cpp
+    src/inputdriverDIRECTINPUT8_CDI8GamepadManager.cpp
+    src/inputdriverDIRECTINPUT8_CDI8InputContext.cpp
+    src/inputdriverDIRECTINPUT8_CDI8Joystick.cpp
+    src/inputdriverDIRECTINPUT8_CDI8JoystickConverter.cpp
+    src/inputdriverDIRECTINPUT8_CXInputGamepads.cpp
+    src/inputdriverDIRECTINPUT8_CXInputLibrary.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -71,13 +103,15 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} gucefCORE gucefINPUT gucefMT )
-  target_link_libraries( ${MODULE_NAME} PRIVATE dinput8 dxguid )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefINPUT gucefMT )
+target_link_libraries( ${MODULE_NAME} PRIVATE dinput8 dxguid )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "BUILD_GUCEF_INPUT_PLUGIN_DLL;INPUTDRIVERDIRECTINPUT8_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=inputdriverDIRECTINPUT8" )
 endif( WIN32 )
 
 if ( WIN64 )
   add_dependencies( ${MODULE_NAME} gucefCORE gucefINPUT gucefMT )
-  target_link_libraries( ${MODULE_NAME} PRIVATE dinput8 dxguid )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefINPUT gucefMT )
+target_link_libraries( ${MODULE_NAME} PRIVATE dinput8 dxguid )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "BUILD_GUCEF_INPUT_PLUGIN_DLL;INPUTDRIVERDIRECTINPUT8_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=inputdriverDIRECTINPUT8" )
 endif( WIN64 )
 
@@ -101,12 +135,6 @@ endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-if ( WIN32 )
-  GUCEF_module_uses( ${MODULE_NAME} INCLUDE_ONLY_MODULES gucefCORE gucefINPUT gucefMT )
-endif( WIN32 )
-if ( WIN64 )
-  GUCEF_module_uses( ${MODULE_NAME} INCLUDE_ONLY_MODULES gucefCORE gucefINPUT gucefMT )
-endif( WIN64 )
 
 
 

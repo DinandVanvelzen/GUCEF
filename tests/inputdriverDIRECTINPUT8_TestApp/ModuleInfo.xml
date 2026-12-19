@@ -1,0 +1,24 @@
+<ModuleInfoEntry>
+    <Module Name="inputdriverDIRECTINPUT8_TestApp" Type="Executable" Platform="mswin" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="inputdriverDIRECTINPUT8" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="inputdriverDIRECTINPUT8" />
+        </Linker>
+        <Includes Source="Dependency">
+            <Include Path="../../plugins/INPUT/inputdriverDIRECTINPUT8/include" />
+        </Includes>
+        <Preprocessor>
+            <Define String="GUCEF_INPUT_DI8_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

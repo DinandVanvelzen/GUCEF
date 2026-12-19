@@ -7,6 +7,9 @@
             <Dependency Name="DirectInput8" />
 	</Dependencies>
         <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefINPUT" />
             <Dependency Name="DirectInput8" />
         </Linker>
         <Preprocessor>

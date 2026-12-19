@@ -16,35 +16,48 @@
  */
 
 /*
- *      API for a Input driver plugin module
+ *      Input driver plugin module for DirectInput 8 and XInput
  */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      CONSTANTS                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-#define DIRECTINPUT_VERSION 0x0800
-//#define UNICODE       // enable to compile as UNICODE, default is ANSI key codes
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      INCLUDES                                                           //
 //                                                                         //
-//-------------------------------------------------------------------------*/ 
+//-------------------------------------------------------------------------*/
 
-#include <stdlib.h>
+#include <string.h>
 
-/* You need to have the DirectX SDK installed for the following dx headers */
-#include <dinput.h>
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTGLOBAL_H
+#include "gucefINPUT_CInputGlobal.h"
+#define GUCEF_INPUT_CINPUTGLOBAL_H
+#endif /* GUCEF_INPUT_CINPUTGLOBAL_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTCONTROLLER_H
+#include "CInputController.h"
+#define GUCEF_INPUT_CINPUTCONTROLLER_H
+#endif /* GUCEF_INPUT_CINPUTCONTROLLER_H ? */
+
+#ifndef GUCEF_INPUT_DI8_CDI8DRIVER_H
+#include "inputdriverDIRECTINPUT8_CDI8Driver.h"
+#define GUCEF_INPUT_DI8_CDI8DRIVER_H
+#endif /* GUCEF_INPUT_DI8_CDI8DRIVER_H ? */
+
+#ifndef GUCEF_INPUT_DI8_CDI8INPUTCONTEXT_H
+#include "inputdriverDIRECTINPUT8_CDI8InputContext.h"
+#define GUCEF_INPUT_DI8_CDI8INPUTCONTEXT_H
+#endif /* GUCEF_INPUT_DI8_CDI8INPUTCONTEXT_H ? */
 
 #include "DLLMainInputDriverDI8.h"
-
-#ifndef GUCEFINPUT_MACROS_H
-#include "gucefINPUT_macros.h"    /* gucefINPUT macros, used here for the export and callspec macros */
-#define GUCEFINPUT_MACROS_H
-#endif /* GUCEFINPUT_MACROS_H ? */ 
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -63,703 +76,200 @@ namespace INPUT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static const TVersion version = { 1, 0, 0, 0 };
+static const TVersion version = { 2, 0, 0, 0 };
+
 #define DRIVER_NAME       "DirectInput8\0"
-#define DRIVER_COPYRIGHT  "Copyright (C) Dinand Vanvelzen. 2002 - 2005.  All rights reserved.\0"
+#define DRIVER_COPYRIGHT  "Copyright (C) 1998 - 2026.  Dinand Vanvelzen\0"
 
-#define MOUSE_BUFFERSIZE    128  // number or DINPUT_BUFFERSIZE
-#define KEYBOARD_BUFFERSIZE 64   // number or DINPUT_BUFFERSIZE
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      MACROS                                                             //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-#define BUTTONBOOL( data ) ( ( ( (data) & 0x80 ) ? 1 : 0 ) )
-#define KEYBOOL( data )    ( ( ( (data) & 0x80 ) ? 1 : 0 ) )
-#define BUTTONINDEX( id )  ( ( (id)-DIMOFS_BUTTON0 ) )
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      TYPES                                                              //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-struct SDI8Data
-{
-        /* system data */
-        HWND hWnd;
-        HINSTANCE hInstance;
-        
-        /* DI Object */
-        LPDIRECTINPUT8 pDI;
-        
-        /* DI Device Capabilities */
-        DIDEVCAPS DIDevCaps;                
-        
-        /* 8 Element Array, TRUE if Button [n] is up */
-       // BOOL* bMouseUp;
-
-        /* Mouse vars */
-        POINT* pMousePos;
-        Int32 mouseWheelVar;        
-
-        /* Cursor HotSpot */
-        POINT* pHotSpot;
-        
-        /* Mouse Handle */
-        HANDLE hMouse;
-        HRESULT hr;        
-
-        /* DI Device Objects */
-        LPDIRECTINPUTDEVICE8 pDIJoy;
-        LPDIRECTINPUTDEVICE8 pDIKeybrd;
-        LPDIRECTINPUTDEVICE8 pDIMouse;
-        
-        /* Device event buffers */        
-        DIDEVICEOBJECTDATA mouseBuffer[ MOUSE_BUFFERSIZE ];
-        DIDEVICEOBJECTDATA keyboardBuffer[ KEYBOARD_BUFFERSIZE ];
-
-        /* Device State Buffers */
-        DIJOYSTATE2 js;
-        UInt8 keybuffer[ 256 ];
-        UInt8 keystatebuffer[ 256 ];
-        UInt32 keyModState;
-        DWORD dwElements;
-        
-        /* context event callbacks */
-        TInputCallbacks callbacks;
-};
-typedef struct SDI8Data TDI8Data;
-         
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-HRESULT InitDI8( TDI8Data* data );
-void ShutdownDI8( TDI8Data* data );
-BOOL __stdcall EnumAxesCallback( const DIDEVICEOBJECTINSTANCE* pdidoi, VOID* pContext );
-BOOL __stdcall EnumJoysticksCallback( const DIDEVICEINSTANCE* pdidInstance, VOID* pContext );
+namespace {
 
+/** The value after a key in the arguments the input controller makes from the parameters ("-WINDOW", "0x1234") */
 const char*
 GetArgListItem( const int argc    ,
                 const char** argv ,
                 const char* key   )
-{
-    int i;
-    for ( i=0; i<argc-1; ++i )
+{GUCEF_TRACE;
+
+    for ( int i=0; i+1<argc; i+=2 )
     {
-        if ( strcmp( argv[ i ], key ) == 0 )
-        {
+        if ( 0 == strcmp( argv[ i ], key ) )
             return argv[ i+1 ];
-        }
-        ++i;
     }
-    return 0;
+    return GUCEF_NULL;
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+GetArgListBool( const int argc, const char** argv, const char* key, bool defaultValue )
+{GUCEF_TRACE;
+
+    const char* value = GetArgListItem( argc, argv, key );
+    return GUCEF_NULL != value ? CORE::StringToBool( value, defaultValue ) : defaultValue;
 }
 
 /*--------------------------------------------------------------------------*/
 
 UInt32
-ParseArgListItemUInt32( const int argc    ,
-                        const char** argv ,
-                        const char* key   )
-{
+GetArgListUInt32( const int argc, const char** argv, const char* key, UInt32 defaultValue )
+{GUCEF_TRACE;
+
     const char* value = GetArgListItem( argc, argv, key );
-    if ( GUCEF_NULL != value )
-    {
-        UInt32 result = 0UL;
-        sscanf( value, "%d", &result );
-        return result;
-    }
-    return 0;
+    return GUCEF_NULL != value ? CORE::StringToUInt32( value, defaultValue ) : defaultValue;
 }
 
 /*--------------------------------------------------------------------------*/
 
+/** A handle as the parameters give it: a decimal number or a pointer in hexadecimal */
 void*
-ParseArgListItemPointer( const int argc    ,
-                         const char** argv ,
-                         const char* key   )
-{
+GetArgListHandle( const int argc, const char** argv, const char* key )
+{GUCEF_TRACE;
+
     const char* value = GetArgListItem( argc, argv, key );
-    if ( GUCEF_NULL != value )
+    if ( GUCEF_NULL == value || '\0' == value[ 0 ] )
+        return GUCEF_NULL;
+
+    const CORE::CString text( value );
+    bool isDecimal = true;
+    for ( UInt32 i=0; '\0' != value[ i ]; ++i )
     {
-        void* result = GUCEF_NULL;
-        sscanf( value, "%p", &result );
-        return result;
+        if ( value[ i ] < '0' || value[ i ] > '9' )
+        {
+            isDecimal = false;
+            break;
+        }
     }
-    return 0;
+    if ( isDecimal )
+        return (void*) (size_t) CORE::StringToUInt64( text, 0 );
+    return CORE::StringToPointer( text );
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
-BOOL __stdcall
-EnumAxesCallback( const DIDEVICEOBJECTINSTANCE* pdidoi , 
-                  VOID* pContext                       )
-{
-        TDI8Data* data = (TDI8Data*) pContext;        
+/** Whether a "Devices" parameter asks for keyboard and mouse; the default when it is absent or unknown */
+bool
+GetArgListKeyboardAndMouse( const int argc, const char** argv, bool defaultValue )
+{GUCEF_TRACE;
 
-        DIPROPRANGE diprg; 
-        diprg.diph.dwSize       = sizeof(DIPROPRANGE); 
-        diprg.diph.dwHeaderSize = sizeof(DIPROPHEADER); 
-        diprg.diph.dwHow        = DIPH_BYID; 
-        diprg.diph.dwObj        = pdidoi->dwType; // Specify the enumerated axis
-        diprg.lMin              = -1000; 
-        diprg.lMax              = +1000; 
-
-        // Set the range for the axis
-        if( FAILED( data->pDIJoy->SetProperty( DIPROP_RANGE, &diprg.diph ) ) )
-        {
-                return DIENUM_STOP;
-        }                
-
-        return DIENUM_CONTINUE;
+    const char* value = GetArgListItem( argc, argv, "-Devices" );
+    if ( GUCEF_NULL == value )
+        return defaultValue;
+    const CORE::CString devices = CORE::CString( value ).Lowercase();
+    if ( "all" == devices )
+        return true;
+    if ( "gamepads" == devices )
+        return false;
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "inputdriverDIRECTINPUT8: Unknown Devices value \"" << devices << "\": \"all\" or \"gamepads\"" );
+    return defaultValue;
 }
 
-/*---------------------------------------------------------------------------*/
+} /* anonymous namespace */
 
-BOOL __stdcall 
-EnumJoysticksCallback( const DIDEVICEINSTANCE* pdidInstance , 
-                       VOID* pContext                       )
-{
-        TDI8Data* data = (TDI8Data*) pContext;
-        HRESULT hr;
-
-        hr = data->pDI->CreateDevice( pdidInstance->guidInstance, &data->pDIJoy, GUCEF_NULL );
-
-        if ( FAILED( hr ) ) 
-        {
-                return DIENUM_CONTINUE;
-        }                
-
-        return DIENUM_STOP;
-}                       
-
-/*---------------------------------------------------------------------------*/
-
-HRESULT 
-InitDI8( TDI8Data* data )
-{	
-        DIPROPDWORD  dipdw; 
-        dipdw.diph.dwSize = sizeof(DIPROPDWORD); 
-        dipdw.diph.dwHeaderSize = sizeof(DIPROPHEADER); 
-        dipdw.diph.dwObj = 0; 
-        dipdw.diph.dwHow = DIPH_DEVICE; 
-        dipdw.dwData = MOUSE_BUFFERSIZE;
-
-        /* Create The DI Object */
-        if( DI_OK != DirectInput8Create( data->hInstance              ,  
-                                         DIRECTINPUT_VERSION          , 
-                                         ((REFIID)IID_IDirectInput8)  , 
-                                         ((void**)&data->pDI)         , 
-                                         GUCEF_NULL                         ) )
-        {                                         
-                return E_FAIL;
-        }                
-	
-	/* Set up keyboard input */
-	if( FAILED( data->pDI->CreateDevice( GUID_SysKeyboard , 
-	                                     &data->pDIKeybrd , 
-	                                     GUCEF_NULL             ) ) )
-        {	                                     
-		return E_FAIL;
-        }
-        
-	if( FAILED( data->pDIKeybrd->SetDataFormat( &c_dfDIKeyboard ) ) )
-	{
-	        return E_FAIL;
-        }
-                 
-        dipdw.dwData = KEYBOARD_BUFFERSIZE;
-        if( FAILED( data->pDIKeybrd->SetProperty( DIPROP_BUFFERSIZE, &dipdw.diph ) ) )
-        {
-                return E_FAIL;
-        }        	        
-
-        if( FAILED( data->pDIKeybrd->SetCooperativeLevel( data->hWnd                            , 
-                                                          DISCL_FOREGROUND | DISCL_NONEXCLUSIVE ) ) )
-        {                                                          
-                return E_FAIL;
-        }                
-
-        if ( data->pDIKeybrd ) 
-        {
-                data->pDIKeybrd->Acquire(); 
-        }                
-
-        /* Set up mouse input */
-
-        if( FAILED( data->pDI->CreateDevice( GUID_SysMouse   , 
-                                             &data->pDIMouse , 
-                                             GUCEF_NULL            ) ) )
-        {                                             
-                return E_FAIL;
-        }                
-
-        if( FAILED( data->pDIMouse->SetDataFormat( &c_dfDIMouse2 ) ) )
-        {
-                return E_FAIL;
-        }
-         
-        dipdw.dwData = MOUSE_BUFFERSIZE; 
-        if( FAILED( data->pDIMouse->SetProperty( DIPROP_BUFFERSIZE, &dipdw.diph ) ) )
-        {
-                return E_FAIL;
-        }
-
-        if( FAILED( data->pDIMouse->SetCooperativeLevel( data->hWnd                         , 
-                                                         DISCL_FOREGROUND | DISCL_EXCLUSIVE ) ) )
-        {                                                         
-                return E_FAIL;
-        }                
-
-        data->hMouse = CreateEvent( 0, 0, 0, 0 );
-
-        if ( data->hMouse == GUCEF_NULL )
-        {
-                ShutdownDI8( data );
-                return 0;
-        }
-
-        data->hr = data->pDIMouse->SetEventNotification( data->hMouse );
-
-        if ( FAILED( data->hr ) )
-        {
-                ShutdownDI8( data );
-                return 0;
-        }
-
-        if ( FAILED( data->hr ) )
-        {
-                ShutdownDI8( data );
-                return 0;
-        }
-
-        if ( data->pDIMouse ) 
-        {
-                data->pDIMouse->Acquire();
-        }                
-
-	/*Set up Joystick input (Only the first joy) */
-   /*
-        if( FAILED( data->pDI->EnumDevices( DI8DEVCLASS_GAMECTRL  , 
-                                            EnumJoysticksCallback , 
-                                            (VOID*) data          , 
-                                            DIEDFL_ATTACHEDONLY   ) ) )
-        {
-                return E_FAIL;
-        }                
-
-        if( FAILED( data->pDIJoy->SetDataFormat( &c_dfDIJoystick2 ) ) )
-        {
-                return E_FAIL;
-        }                
-
-        if( FAILED( data->pDIJoy->SetCooperativeLevel( data->hWnd                         ,  
-                                                       DISCL_EXCLUSIVE | DISCL_FOREGROUND ) ) )
-        {                                                       
-                return E_FAIL;
-        }                
-
-        data->DIDevCaps.dwSize = sizeof( DIDEVCAPS );
-        if ( FAILED( data->pDIJoy->GetCapabilities( &data->DIDevCaps ) ) )
-        {
-                return E_FAIL;
-        }                
-
-        if ( FAILED( data->pDIJoy->EnumObjects( EnumAxesCallback , 
-                                                (VOID*) data     , 
-                                                DIDFT_AXIS       ) ) )
-        {                                                
-                return E_FAIL;
-        }                
-
-        if( data->pDIJoy ) 
-        {
-                data->pDIJoy->Acquire();
-        }
-                    */
-	return S_OK;
-}
-
-/*---------------------------------------------------------------------------*/
-
-void
-ShutdownDI8( TDI8Data* data )
-{
-        if ( data->pDI )
-        {
-                if ( data->pDIKeybrd )
-                {
-                        data->pDIKeybrd->Unacquire();
-                        data->pDIKeybrd->Release();
-                        data->pDIKeybrd = GUCEF_NULL;
-                }
-
-                if ( data->pDIMouse )
-                {
-                        data->pDIMouse->Unacquire();
-                        data->pDIMouse->Release();
-                        data->pDIMouse = GUCEF_NULL;
-                }
-        
-                if ( data->pDIJoy )
-                {
-                        data->pDIJoy->Unacquire();
-                        data->pDIJoy->Release();
-                        data->pDIJoy = GUCEF_NULL;
-                }
-                data->pDI->Release();
-                data->pDI = GUCEF_NULL;
-        }	
-}
-
-/*---------------------------------------------------------------------------*/
-
-HRESULT
-ProcessMouseDI8( TDI8Data* data )
-{
-        DIDEVICEOBJECTDATA* eventptr;
-        UInt32 i=0;
-        data->hr = data->pDIMouse->Acquire();
-        /* Check for mouse input and fill buffer */
-        DWORD dwItems( MOUSE_BUFFERSIZE );
-        data->hr = data->pDIMouse->GetDeviceData( sizeof( DIDEVICEOBJECTDATA ) ,
-                                                  &data->mouseBuffer[ 0 ]      ,  /* our event buffer */
-                                                  &dwItems                     ,  /* in the buffer size, out the read count */
-                                                  0                            ); /* remove items when read */ 
-
-        if ( data->hr == DIERR_INPUTLOST )
-        {        
-                /* aquire the mouse, we may have lost our connection since the last call */
-                data->hr = data->pDIMouse->Acquire();
-                
-                /* Check for mouse input and fill buffer */
-                DWORD dwItems( MOUSE_BUFFERSIZE );
-                data->hr = data->pDIMouse->GetDeviceData( sizeof( DIDEVICEOBJECTDATA ) ,
-                                                          &data->mouseBuffer[ 0 ]      ,  /* our event buffer */
-                                                          &dwItems                     ,  /* in the buffer size, out the read count */
-                                                          0                            ); /* remove items when read */ 
-        }                
-        
-        if ( SUCCEEDED( data->hr ) )
-        {
-               
-                
-                for ( i=0; i<dwItems; ++i )
-                {
-                        eventptr = &data->mouseBuffer[ i ];
-                        
-                        switch ( eventptr->dwOfs ) 
-                        {
-                                case DIMOFS_X :
-                                {
-                                        data->pMousePos->x += eventptr->dwData; 
-                                        data->callbacks.onMouseMove( data->callbacks.userData, i, data->pMousePos->x, data->pMousePos->y, eventptr->dwData, 0 );
-                                        break;
-                                }
-                                case DIMOFS_Y :
-                                {
-                                        data->pMousePos->y += eventptr->dwData; 
-                                        data->callbacks.onMouseMove( data->callbacks.userData, i, data->pMousePos->x, data->pMousePos->y, 0, eventptr->dwData );
-                                        break;
-                                }                                
-                                case DIMOFS_Z : /* mousewheel */
-                                {
-                                        Int32 delta( 0 );
-                                        if ( BUTTONBOOL( eventptr->dwData ) )
-                                        {
-                                                ++data->mouseWheelVar;
-                                                delta = 1;
-                                        }
-                                        else
-                                        {
-                                                --data->mouseWheelVar;
-                                                delta = -1;
-                                        }
-                                        data->callbacks.onMouseVarChanged( data->callbacks.userData, i, 0, data->mouseWheelVar, delta );
-                                        break;
-                                }
-                                case DIMOFS_BUTTON0 :
-                                case DIMOFS_BUTTON1 :
-                                case DIMOFS_BUTTON2 :
-                                case DIMOFS_BUTTON3 :
-                                case DIMOFS_BUTTON4 :
-                                case DIMOFS_BUTTON5 :
-                                case DIMOFS_BUTTON6 :
-                                case DIMOFS_BUTTON7 :
-                                {
-                                        if ( BUTTONBOOL( eventptr->dwData ) )
-                                        {
-                                                data->callbacks.onMouseButtonDown( data->callbacks.userData, i, BUTTONINDEX( (int) eventptr->dwOfs ) );
-                                        }
-                                        else
-                                        {
-                                                data->callbacks.onMouseButtonUp( data->callbacks.userData, i, BUTTONINDEX( (int) eventptr->dwOfs ) );
-                                        }
-                                }
-                        }
-                }
-                return S_OK;
-        }
-        else
-        {
-                if ( data->hr == DIERR_INPUTLOST )
-                {
-                        data->hr = data->pDIMouse->Acquire();
-                }
-                return E_FAIL;                       
-        }                                
-}
-
-/*---------------------------------------------------------------------------*/
-
-/**
- *      Utility function for converting from virtual DI key values into
- *      keyboard scancodes.
- *      
- *      @return 0 on failure 1 on success
- */
-UInt32
-MapDIKeyToScancode( UINT keyCode   ,
-                    UINT *scanCode )
-{
-        HKL hklKeyboardLayout = GetKeyboardLayout(0); // 0 means current thread
-        // This seemingly cannot fail
-        // If this value is cached then the application must respond to WM_INPUTLANGCHANGE
-
-        /*
-         *      Notes on second arg beeing 0:
-         *            uCode is a virtual-key code and is translated into a scan code. 
-         *            If it is a virtual-key code that does not distinguish between left- and right-hand keys, 
-         *            the left-hand scan code is returned. If there is no translation, the function returns 0.
-         */
-        UINT uiScanCode = MapVirtualKeyEx( keyCode           ,
-                                           0                 , // Convert DIK_ code to scan code
-                                           hklKeyboardLayout );
-        if( 0 == uiScanCode )
-        {
-                // Error converting to a scancode
-                return 0;
-        }
-        *scanCode = uiScanCode;
-        return 1;
-}
-
-/*---------------------------------------------------------------------------*/
-
-UInt32
-MapScanCodeToChar( UINT scanCode  ,
-                   BYTE *charCode )
-{
-
-        HKL hklKeyboardLayout = GetKeyboardLayout(0); // 0 means current thread
-        // This seemingly cannot fail
-        // If this value is cached then the application must respond to WM_INPUTLANGCHANGE
-
-        /* 
-         *      Notes on second arg beeing 2:
-         *            uCode is a virtual-key code and is translated into an unshifted character value in 
-         *            the low-order word of the return value. Dead keys (diacritics) are indicated by 
-         *            setting the top bit of the return value. If there is no translation, the function returns 0.
-         */
-        UINT uiCharCode = MapVirtualKeyEx( scanCode          ,
-                                           2                 , // Convert scan code to char code
-                                           hklKeyboardLayout );
-        if( 0 == uiCharCode )
-        {
-                // Error converting to a char
-                return 0;
-        }
-        *charCode = ((BYTE)uiCharCode);
-        return 1;                                           
-}
-
-/*---------------------------------------------------------------------------*/
-
-HRESULT
-ProcessKeyboardDI8( TDI8Data* data )
-{        
-        DIDEVICEOBJECTDATA* eventptr;
-        UInt32 i=0;
-
-        /* Check for keyboard input and fill buffer */
-        DWORD dwItems( KEYBOARD_BUFFERSIZE );
-        data->hr = data->pDIKeybrd->GetDeviceData( sizeof( DIDEVICEOBJECTDATA ) ,
-                                                   &data->keyboardBuffer[ 0 ]   ,  /* our event buffer */
-                                                   &dwItems                     ,  /* in the buffer size, out the read count */
-                                                   0                            ); /* remove items when read */
-        
-        data->hr = data->pDIKeybrd->Acquire();
-        
-        if ( SUCCEEDED( data->hr ) )
-        {
-                for ( i=0; i<dwItems; ++i )
-                {
-                        UINT scanCode(0);
-                        eventptr = &data->keyboardBuffer[ i ];
-                        MapDIKeyToScancode( eventptr->dwOfs, &scanCode );
-
-                        if ( KEYBOOL( eventptr->dwData ) )
-                        { 
-                              //  data->callbacks.onKeyboardKeyDown( data->callbacks.userData, scanCode );
-                              
-                           /*     UINT scanCode(0);
-                                BYTE charCode(0);
-                                if ( 0 != MapDIKeyToScancode( eventptr->dwOfs, &scanCode ) )
-                                {
-                                        if ( 0 != MapScanCodeToChar( scanCode, &charCode ) )
-                                        {
-                                                data->callbacks.onKeyboardKeyDown( data->callbacks.userData, charCode );
-                                        }
-                                } */
-                                                            
-                               
-                              data->callbacks.onKeyboardKeyDown( data->callbacks.userData, 0, (KeyCode)scanCode, data->keyModState );
-                        }
-                        else
-                        {
-                               // UINT scanCode(0);
-                              //  MapDIKeyToScancode( eventptr->dwOfs, &scanCode );                                 
-                              //  data->callbacks.onKeyboardKeyUp( data->callbacks.userData, scanCode );
-                              
-                              data->callbacks.onKeyboardKeyUp( data->callbacks.userData, 0, (KeyCode)scanCode, data->keyModState );
-                        }
-                }
-                return S_OK;
-        }
-        else
-        {
-                if ( data->hr == DIERR_INPUTLOST )
-                {
-                        // we lost contact with the device, attempt to recover
-                        data->hr = data->pDIKeybrd->Acquire();
-                        while( data->hr == DIERR_INPUTLOST )
-                        {
-                                data->hr = data->pDIKeybrd->Acquire();
-                        }
-                }
-                else
-                if ( data->hr == DI_BUFFEROVERFLOW )
-                {
-                        /* Check for keyboard input and fill buffer */
-                        UInt8 keystatebuffer[ 256 ];
-                        data->hr = data->pDIKeybrd->GetDeviceState( 256                    ,
-                                                                   (LPVOID) &keystatebuffer ); 
-                                                
-                        if ( SUCCEEDED( data->hr ) ) 
-                        { 
-                                /* compare the current state with our buffered state and attempt to compensate event wise */
-                                UInt32 i;
-                                for ( i=0; i<256; ++i )
-                                {
-                                        if ( keystatebuffer[ i ] != data->keystatebuffer[ i ] )
-                                        {
-                                                if ( KEYBOOL( keystatebuffer[ i ] ) )
-                                                {
-                                                        data->keybuffer[ i ] = 1;
-                                                        data->callbacks.onKeyboardKeyDown( data->callbacks.userData, 0, (KeyCode)i, data->keyModState );        
-                                                }
-                                                else
-                                                {
-                                                        data->keybuffer[ i ] = 0;
-                                                        data->callbacks.onKeyboardKeyUp( data->callbacks.userData, 0, (KeyCode)i, data->keyModState );
-                                                }                                                        
-                                        }
-                                }          
-                        }                        
-                }
-                return E_FAIL;                        
-        }      
-}
-
-/*---------------------------------------------------------------------------*/
-
-HRESULT 
-ProcessJoystickDI8( TDI8Data* data )
-{
-        /* Get joystick state and fill buffer */
-    /*    if( FAILED( data->pDIJoy->Poll() ) )  
-        {
-                while( data->pDIJoy->Acquire() == DIERR_INPUTLOST ) 
-                {}
-
-                return E_FAIL; 
-        }
-
-        if ( FAILED( data->pDIJoy->GetDeviceState( sizeof(DIJOYSTATE2) ,  
-                                                   &data->js           ) ) )
-        {
-                return E_FAIL;
-        }       */         
-
-        return S_OK;
-}
-
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_Init( void** plugdata    ,
-                      const char*** args ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        *plugdata = GUCEF_NULL;
-        return 1;
+INPUTDRIVERPLUG_Init( void** plugdata   ,
+                      const int argc    ,
+                      const char** argv ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == plugdata )
+        return 0;
+
+    DI8::CDI8Driver* driver = new DI8::CDI8Driver();
+    driver->SetKeyboardAndMouseEnabled( GetArgListKeyboardAndMouse( argc, argv, true ) );
+
+    DI8::CDI8GamepadManager& gamepads = driver->GetGamepadManager();
+    gamepads.SetXInputEnabled( GetArgListBool( argc, argv, "-XInput", true ) );
+    gamepads.SetJoysticksEnabled( GetArgListBool( argc, argv, "-Joysticks", true ) );
+    gamepads.SetRescanInterval( GetArgListUInt32( argc, argv, "-RescanIntervalMs", DI8::CDI8GamepadManager::DefaultRescanIntervalInMilliseconds ) );
+
+    CGamepadMappingDatabase& database = CInputGlobal::Instance()->GetInputController().GetGamepadMappingDatabase();
+    const char* mappingFile = GetArgListItem( argc, argv, "-MappingFile" );
+    if ( GUCEF_NULL != mappingFile && '\0' != mappingFile[ 0 ] )
+    {
+        UInt32 addedCount = 0;
+        if ( database.LoadFromFile( mappingFile, &addedCount ) )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "inputdriverDIRECTINPUT8: " << addedCount << " gamepad mappings added from " << mappingFile );
+        }
+        else
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "inputdriverDIRECTINPUT8: Cannot read the gamepad mappings of " << mappingFile );
+        }
+    }
+    gamepads.SetMappingDatabase( &database );
+
+    if ( !driver->Init( (HINSTANCE) GetArgListHandle( argc, argv, "-HINSTANCE" ) ) )
+    {
+        delete driver;
+        return 0;
+    }
+    *plugdata = driver;
+    return 1;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 INPUTDRIVERPLUG_Shutdown( void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        return 1;                        
+{GUCEF_TRACE;
+
+    delete static_cast< DI8::CDI8Driver* >( plugdata );
+    return 1;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
 INPUTDRIVERPLUG_Name( void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        return DRIVER_NAME;
+{GUCEF_TRACE;
+
+    return DRIVER_NAME;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
 INPUTDRIVERPLUG_Copyright( void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        return DRIVER_COPYRIGHT;
+{GUCEF_TRACE;
+
+    return DRIVER_COPYRIGHT;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 const TVersion* GUCEF_PLUGIN_CALLSPEC_PREFIX
 INPUTDRIVERPLUG_Version( void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        return &version;
+{GUCEF_TRACE;
+
+    return &version;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_Update( void* plugdata    , 
+INPUTDRIVERPLUG_Update( void* plugdata    ,
                         void* contextdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        TDI8Data* data = (TDI8Data*) contextdata;
-        
-        if ( FAILED( ProcessMouseDI8( data ) )    ||
-             FAILED( ProcessKeyboardDI8( data ) ) ||
-             FAILED( ProcessJoystickDI8( data ) ) )
-        {
-                return 0;
-        }             
-        return 1;
+{GUCEF_TRACE;
+
+    DI8::CDI8Driver* driver = static_cast< DI8::CDI8Driver* >( plugdata );
+    DI8::CDI8InputContext* context = static_cast< DI8::CDI8InputContext* >( contextdata );
+    if ( GUCEF_NULL == driver || GUCEF_NULL == context )
+        return 0;
+
+    context->Update();
+    driver->GetGamepadManager().Update( context->GetCallbacks() );
+    return 1;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 INPUTDRIVERPLUG_CreateContext( void* plugdata                   ,
@@ -767,169 +277,132 @@ INPUTDRIVERPLUG_CreateContext( void* plugdata                   ,
                                int argc                         ,
                                const char** argv                ,
                                const TInputCallbacks* callbacks ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        TDI8Data* data = (TDI8Data*) malloc( sizeof( TDI8Data ) );
-        *contextdata = data;
-        
-        #pragma warning( disable: 4312 )
-        data->hWnd = (HWND) ParseArgListItemUInt32( argc, argv, "HWND" );
-        data->hInstance = (HINSTANCE) ParseArgListItemUInt32( argc, argv, "HINSTANCE" );
-        
-        data->pDI = GUCEF_NULL;
-        data->pDIKeybrd	= GUCEF_NULL;
-        data->pDIMouse = GUCEF_NULL;
-        data->pDIJoy = GUCEF_NULL;
-        data->pMousePos	= (POINT*) malloc( sizeof( POINT ) );
-        data->pMousePos->x = 0l;
-        data->pMousePos->y = 0l;
-        data->mouseWheelVar = 0;
-        data->pHotSpot = (POINT*) malloc( sizeof( POINT ) );
-        data->pHotSpot->x = 0l;
-        data->pHotSpot->y = 0l;
-        data->dwElements = 16;
-        data->callbacks = *callbacks;
-        
-        if ( FAILED( InitDI8( data ) ) )
+{GUCEF_TRACE;
+
+    DI8::CDI8Driver* driver = static_cast< DI8::CDI8Driver* >( plugdata );
+    if ( GUCEF_NULL == driver || GUCEF_NULL == contextdata || GUCEF_NULL == callbacks )
+        return 0;
+
+    DI8::CDI8InputContext* context = new DI8::CDI8InputContext( *callbacks );
+    if ( GetArgListKeyboardAndMouse( argc, argv, driver->IsKeyboardAndMouseEnabled() ) )
+    {
+        HWND window = (HWND) GetArgListHandle( argc, argv, "-WINDOW" );
+        if ( GUCEF_NULL == window )
+            window = (HWND) GetArgListHandle( argc, argv, "-HWND" );
+        if ( GUCEF_NULL == window )
         {
-                free( data );
-                *contextdata = GUCEF_NULL;
-                return 0;        
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "inputdriverDIRECTINPUT8: A context without a window reads gamepads only" );
         }
-        
-        // initialize the keyboard key buffers
-        memset( data->keystatebuffer, 0, 256 );
-        memset( data->keybuffer, 0, 256 );
-        INPUTDRIVERPLUG_GetKeyBoardKeyStates( plugdata, data );
-                
-        return 1;
+        else
+        if ( !context->OpenKeyboardAndMouse( driver->GetDirectInput(), window ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "inputdriverDIRECTINPUT8: The context reads gamepads only: keyboard and mouse cannot be opened" );
+        }
+    }
+
+    driver->GetGamepadManager().AddContext( context->GetCallbacks() );
+    *contextdata = context;
+    return 1;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_DestroyContext( void* plugdata    , 
+INPUTDRIVERPLUG_DestroyContext( void* plugdata    ,
                                 void* contextdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        TDI8Data* data = (TDI8Data*) contextdata;
+{GUCEF_TRACE;
 
-        ShutdownDI8( data );
-        
-        free( data->pMousePos );
-        free( data->pHotSpot );
-        
-        free( data );
-        
-        return 1;
+    DI8::CDI8Driver* driver = static_cast< DI8::CDI8Driver* >( plugdata );
+    DI8::CDI8InputContext* context = static_cast< DI8::CDI8InputContext* >( contextdata );
+    if ( GUCEF_NULL == context )
+        return 0;
+    if ( GUCEF_NULL != driver )
+        driver->GetGamepadManager().RemoveContext( context->GetCallbacks() );
+    delete context;
+    return 1;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_GetMousePos( void* plugdata    , 
-                             void* contextdata , 
-                             UInt32* xpos      , 
-                             UInt32* ypos      ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        TDI8Data* data = (TDI8Data*) contextdata;
-        
-        *xpos = data->pMousePos->x;
-        *ypos = data->pMousePos->y;
-        
-     /* normalized window coords: 
-     
-        RECT rect;
-        GetWindowRect( data->hWnd , &rect );
-        *xpos = 1.0f - ( rect.right / data->pMousePos->x );
-        *ypos = 1.0f - ( rect.bottom / data->pMousePos->y ); */
-        
-        return 1;
+INPUTDRIVERPLUG_SetGamepadRumble( void* plugdata                ,
+                                  Int32 deviceID                ,
+                                  Float32 lowFrequency          ,
+                                  Float32 highFrequency         ,
+                                  Float32 leftTrigger           ,
+                                  Float32 rightTrigger          ,
+                                  UInt32 durationInMs           ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    DI8::CDI8Driver* driver = static_cast< DI8::CDI8Driver* >( plugdata );
+    if ( GUCEF_NULL == driver )
+        return 0;
+    return driver->GetGamepadManager().SetRumble( deviceID, lowFrequency, highFrequency, durationInMs ) ? 1 : 0;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+INPUTDRIVERPLUG_NotifyDeviceChange( void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    DI8::CDI8Driver* driver = static_cast< DI8::CDI8Driver* >( plugdata );
+    if ( GUCEF_NULL != driver )
+        driver->GetGamepadManager().NotifyDeviceChange();
+}
+
+/*--------------------------------------------------------------------------*/
+
+UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
+INPUTDRIVERPLUG_GetMousePos( void* plugdata    ,
+                             void* contextdata ,
+                             UInt32* xpos      ,
+                             UInt32* ypos      ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    DI8::CDI8InputContext* context = static_cast< DI8::CDI8InputContext* >( contextdata );
+    if ( GUCEF_NULL == context || GUCEF_NULL == xpos || GUCEF_NULL == ypos )
+        return 0;
+    *xpos = (UInt32) context->GetMouseX();
+    *ypos = (UInt32) context->GetMouseY();
+    return 1;
+}
+
+/*--------------------------------------------------------------------------*/
 
 UInt8* GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_GetKeyBoardKeyStates( void* plugdata    , 
+INPUTDRIVERPLUG_GetKeyBoardKeyStates( void* plugdata    ,
                                       void* contextdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        TDI8Data* data = (TDI8Data*) contextdata;
-        
-        /* Check for keyboard input and fill buffer */
-        data->hr = data->pDIKeybrd->GetDeviceState( 256                            ,
-                                                    (LPVOID) &data->keystatebuffer ); 
-        if ( FAILED( data->hr ) ) 
-        { 
-                data->pDIKeybrd->Acquire();
-                return GUCEF_NULL;                
-        }
-        
-        for ( UInt32 i=0; i<256; ++i )
-        {
-                // convert binary mask into a simple 0 or 1 flag,
-                // this assures independance of the DX implementation.
-                data->keybuffer[ i ] = KEYBOOL( data->keystatebuffer[ i ] );
-        }
-        return data->keybuffer;
+{GUCEF_TRACE;
+
+    DI8::CDI8InputContext* context = static_cast< DI8::CDI8InputContext* >( contextdata );
+    if ( GUCEF_NULL == context )
+        return GUCEF_NULL;
+    return const_cast< UInt8* >( context->GetKeyStates() );
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_GetMouseButtonPressedState( void* plugdata           , 
-                                            void* contextdata        , 
+INPUTDRIVERPLUG_GetMouseButtonPressedState( void* plugdata           ,
+                                            void* contextdata        ,
                                             const UInt32 buttonindex ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        if ( buttonindex < 8 )
-        {
-                TDI8Data* data = (TDI8Data*) contextdata;        
-                DIMOUSESTATE2 dims2;
-                
-                ZeroMemory( &dims2, sizeof(DIMOUSESTATE2) );
-                data->hr = data->pDIMouse->GetDeviceState( sizeof(DIMOUSESTATE2), &dims2 );
-                
-                if ( FAILED( data->hr ) ) 
-                { 
-                        data->pDIMouse->Acquire();
-                        return 0;                
-                }
-                return dims2.rgbButtons[ buttonindex ];
-        }                             
-        return FALSE;
+{GUCEF_TRACE;
+
+    DI8::CDI8InputContext* context = static_cast< DI8::CDI8InputContext* >( contextdata );
+    return GUCEF_NULL != context && context->IsMouseButtonDown( buttonindex ) ? 1 : 0;
 }
 
-/*---------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_GetKeyboardKeyPressedState( void* plugdata        , 
-                                            void* contextdata     , 
+INPUTDRIVERPLUG_GetKeyboardKeyPressedState( void* plugdata        ,
+                                            void* contextdata     ,
                                             const UInt32 keyindex ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        if ( keyindex < 256 )
-        {
-                return ( (TDI8Data*) contextdata )->keybuffer[ keyindex ] != 0;
-        }
-        return 0;                
-}
+{GUCEF_TRACE;
 
-/*---------------------------------------------------------------------------*/
-
-UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_GetDeviceBoolState( void* plugdata          , 
-                                    void* contextdata       , 
-                                    const UInt32 deviceid   , 
-                                    const UInt32 stateindex ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        return 1;
-}
-
-/*---------------------------------------------------------------------------*/
-
-UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
-INPUTDRIVERPLUG_GetDeviceVarState( void* plugdata          , 
-                                   void* contextdata       , 
-                                   const UInt32 deviceid   , 
-                                   const UInt32 stateindex ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
-{
-        return 1;
+    DI8::CDI8InputContext* context = static_cast< DI8::CDI8InputContext* >( contextdata );
+    return GUCEF_NULL != context && context->IsKeyDown( keyindex ) ? 1 : 0;
 }
 
 /*-------------------------------------------------------------------------//
@@ -944,79 +417,3 @@ INPUTDRIVERPLUG_GetDeviceVarState( void* plugdata          ,
 #endif /* __cplusplus */
 
 /*-------------------------------------------------------------------------*/
-
-
-/*
------------------------------
-
-IDirectInputDevice8::GetDeviceData Method
-
-Retrieves buffered data from the device.
-
-Syntax
-
-HRESULT GetDeviceData(      
-    DWORD cbObjectData,
-    LPDIDEVICEOBJECTDATA rgdod,
-    LPDWORD pdwInOut,
-    DWORD dwFlags
-);
-
-Parameters
-
-    cbObjectData
-        Size of the DIDEVICEOBJECTDATA structure, in bytes. 
-    rgdod
-        Array of DIDEVICEOBJECTDATA structures to receive the buffered data. The number of elements in this array must be equal to the value of the pdwInOut parameter. If this parameter is NULL, the buffered data is not stored anywhere, but all other side effects take place. 
-    pdwInOut
-        On entry, the number of elements in the array pointed to by the rgdod parameter. On exit, the number of elements actually obtained. 
-    dwFlags
-        Flags that control the manner in which data is obtained. This value can be 0 or the following flag.
-
-        DIGDD_PEEK
-            Do not remove the items from the buffer. A subsequent IDirectInputDevice8::GetDeviceData call will read the same data. Normally, data is removed from the buffer after it is read. 
-
-Return Value
-
-    If the method succeeds, the return value is DI_OK or DI_BUFFEROVERFLOW.
-
-    If the method fails, the return value can be one of the following error values.
-
-    DIERR_INPUTLOST	Access to the input device has been lost. It must be reacquired.
-    DIERR_INVALIDPARAM	An invalid parameter was passed to the returning function, or the object was not in a state that permitted the function to be called. This value is equal to the E_INVALIDARG standard Component Object Model (COM) return value.
-    DIERR_NOTACQUIRED	The operation cannot be performed unless the device is acquired.
-    DIERR_NOTBUFFERED	The device is not buffered. Set the DIPROP_BUFFERSIZE property to enable buffering.
-    DIERR_NOTINITIALIZED	The object has not been initialized.
-    
-    
---------------------------------
-
-IDirectInputDevice8::Acquire Method
-
-Obtains access to the input device.
-
-Syntax
-
-HRESULT Acquire(VOID);
-
-Return Value
-
-    If the method succeeds, the return value is DI_OK, or S_FALSE if the device was already acquired.
-
-    If the method fails, the return value can be one of the following error values.
-
-    DIERR_INVALIDPARAM	An invalid parameter was passed to the returning function, or the object was not in a state that permitted the function to be called. This value is equal to the E_INVALIDARG standard Component Object Model (COM) return value.
-    DIERR_NOTINITIALIZED	The object has not been initialized.
-    DIERR_OTHERAPPHASPRIO	Another application has a higher priority level, preventing this call from succeeding. This value is equal to the E_ACCESSDENIED standard COM return value. This error can be returned when an application has only foreground access to a device but is attempting to acquire the device while in the background.
-
-Remarks
-
-    Before a device can be acquired, a data format must be set by using the IDirectInputDevice8::SetDataFormat method or IDirectInputDevice8::SetActionMap method. If the data format has not been set, IDirectInputDevice8::Acquire returns DIERR_INVALIDPARAM.
-
-    Devices must be acquired before calling the IDirectInputDevice8::GetDeviceState or IDirectInputDevice8::GetDeviceData methods for that device.
-
-    Device acquisition does not use a reference count. Therefore, if an application calls the IDirectInputDevice8::Acquire method twice, then calls the IDirectInputDevice8::Unacquire method once, the device is unacquired.
-
-    If IDirectInputDevice8::BuildActionMap succeeds but no actions have been mapped, a subsequent call to IDirectInputDevice8::SetActionMap will return DI_OK but a call to IDirectInputDevice8::Acquire will fail with DIERR_INVALIDPARAM.
-        
-*/
