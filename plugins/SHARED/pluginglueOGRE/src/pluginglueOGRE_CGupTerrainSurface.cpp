@@ -1073,6 +1073,12 @@ CGupTerrainSurface::CreateGraphLayers( Ogre::RTShader::Program& vsProgram       
         stage.callBuiltin( "GUCEF_MG_FaceSign", In( frontFacing ), In( targetFlipped ), Out( faceSign ) );
         inputs[ TCompiler::PIXEL_INPUT_TWO_SIDED_SIGN ] = faceSign;
     }
+    if ( 0 != ( m_graphInputs & ( 1u << TCompiler::PIXEL_INPUT_FRAG_COORD ) ) )
+    {
+        // the position of the fragment in pixels: the clip space position of the vertex program as the input of the pixel program
+        ParameterPtr vsPosition = vsProgram.getMain()->resolveOutputParameter( Parameter::SPC_POSITION_PROJECTIVE_SPACE );
+        inputs[ TCompiler::PIXEL_INPUT_FRAG_COORD ] = psMain->resolveInputParameter( vsPosition );
+    }
     inputs[ TCompiler::PIXEL_INPUT_TEXCOORD0 + 1 ] = localXZ;
     inputs[ TCompiler::PIXEL_INPUT_TEXCOORD0 + 2 ] = uvPS;
 

@@ -89,6 +89,34 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassScatter
                                void* heightUser                          ,
                                CInstanceBatchFile::SBatch& out           );
 
+    /** The number of instances that the cell (i, j) of a count map holds */
+    typedef Float32 ( *TCountSampler )( void* user, UInt32 cellI, UInt32 cellJ );
+
+    /**
+     *  The instances of a grass cell from a map of instance counts (a painted detail layer): the count map has countX by countZ cells
+     *  of cellSizeX by cellSizeZ metres, its cell (0, 0) at the origin of the terrain; every cell holds counts( i, j ) instances at random
+     *  positions in it. The grass cell takes the share of the count of a count cell that its overlap with it has (the fraction of the
+     *  expected number is decided by a draw of the seed). 'mask' (may be NULL) returns above 0 where instances may grow, 0 for a hole.
+     *  The appearance of an instance follows the variety as in ScatterCell(); the density, the grid and the jitter of the variety are not used.
+     *  Returns the number appended.
+     */
+    static UInt32 ScatterCountCell( const CFoliageDefinition::SType& variety  ,
+                                    UInt32 seed                               ,
+                                    Float32 cellMinX                          ,
+                                    Float32 cellMinZ                          ,
+                                    Float32 cellSize                          ,
+                                    Float32 countCellSizeX                    ,
+                                    Float32 countCellSizeZ                    ,
+                                    UInt32 countX                             ,
+                                    UInt32 countZ                             ,
+                                    TCountSampler counts                      ,
+                                    void* countUser                           ,
+                                    TWeightSampler mask                       ,
+                                    void* maskUser                            ,
+                                    THeightSampler height                     ,
+                                    void* heightUser                          ,
+                                    CInstanceBatchFile::SBatch& out           );
+
     /**
      *  The seed of a cell: FNV-1a (32 bit, offset basis 2166136261, prime 16777619) over the bytes of the terrain name, a 0
      *  byte, the grass type name, a 0 byte, then the four bytes (little endian) of the variety index, cellX and cellZ.

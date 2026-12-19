@@ -75,7 +75,9 @@ namespace OGRE {
  *
  *  The layer textures repeat in the local space of the node: a point (x, z) of the grid samples a layer at
  *  rotate( (x + offset[0], z + offset[1]), rotation ) / (repeat, repeatZ), continuous over the page borders.
- *  Version 1 documents have none of the members of version 2 and read with their defaults.
+ *  Version 1 documents have none of the members of version 2 and read with their defaults. A definition writes the version
+ *  of 'formatVersion': version 1 holds the heights, the foliage file, the layers with name, textures, repeat and grass type names, and the pages with layers and blend
+ *  images; GetVersion2Features() names what a definition holds beyond that.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataNodeSerializable
 {
@@ -133,6 +135,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
         GUCEF::vector< UInt32 > layers;
         CORE::CString::StringVector blend;      /**< resource names of 8 bit grey images of pageQuads + 1 square: one per layer after the first */
         CORE::CString holes;                    /**< resource name of an 8 bit picture, 255 hole; empty: no holes on the page */
+        CORE::CString composite;                /**< resource name of an 8 bit RGBA picture of the colour of the page for the mesh terrain, compositeTexelsPerQuad * pageQuads square, row 0 at the smallest z; empty: the runtime blends it from the layers */
 
         SPage( void );
     };
@@ -185,6 +188,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
     bool castShadows;                           /**< true */
     Float32 maxPixelError;                      /**< the level of detail: screen pixels of height error; 0: the builder default */
     Float32 compositeMapDistance;               /**< metres beyond which the composite map is drawn; 0: the builder default */
+    Float32 lod0ScreenSize;                     /**< mesh terrain: the screen size (share of the viewport height) at which the first step down of the level of detail of a tile starts; 0: the builder default */
+    Float32 lod0Distribution;                   /**< mesh terrain: the distribution of the first step; 0: the builder default */
+    Float32 lodDistribution;                    /**< mesh terrain: the factor between the steps; 0: the builder default */
+    UInt32 compositeTexelsPerQuad;              /**< texels per quad of the composite pictures of the pages; 0 when no page has one */
+    UInt32 formatVersion;                       /**< the version that Serialize() writes, 1 or 2 (FormatVersion); a loaded document keeps its own */
     UInt32 textureArraySize;                    /**< texels along both sides of a slice of the layer texture arrays, every layer picture is resampled to it; 0: the largest side of the layer pictures rounded up to a power of two */
     TDetailVector details;
     TGrassMapVector grassMaps;                  /**< the weight maps of the grass types over the terrain */
@@ -199,9 +207,17 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
      *  pageQuads that is a power of two of at least 2, layers with their textures, pagesX * pagesZ pages with distinct places
      *  inside the page grid, each with at least one layer, layer indices inside the layers and one blend image per layer but the first;
      *  known blend names with a finite heightTransition >= 0, finite offsets and rotations, a repeatZ >= 0, lod values >= 0, and details
-     *  with a name of a grass type, a density picture of a resolution > 0, a known mode, a positive extent, with a foliage file
+     *  with a name of a grass type, a density picture of a resolution > 0, a known mode, a positive extent, with a foliage file;
+     *  finite level of detail values >= 0, composite pictures only with compositeTexelsPerQuad > 0, a formatVersion of 1 or 2
      */
     bool Validate( CORE::CString& problem ) const;
+
+    /**
+     *  What the definition holds that a version 1 document cannot: one text per feature that is not at its default (layer repeat
+     *  along z, offset, rotation, surface, blend mode, material graph, grass links, holes, details, grass maps, composite pictures,
+     *  the shadow, level of detail and texture array settings). Empty: version 1 loses nothing.
+     */
+    void GetVersion2Features( CORE::CString::StringVector& features ) const;
 
     virtual bool Serialize( CORE::CDataNode& domRootNode                        ,
                             const CORE::CDataNodeSerializableSettings& settings ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -215,6 +231,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
 
     /** The data store codec of a file name: its last extension; DefaultCodec for a name that ends in ".gupterrain" or has no extension */
     static CORE::CString GetCodecOfFileName( const CORE::CString& fileName );
+
+    /** The smallest value (1..255) of a byte of a hole picture that is a hole at a threshold (0..1): the byte is a hole when it is at least threshold * 255 */
+    static UInt8 GetHoleMinimum( Float32 threshold );
+
+    /** The smallest hole value of this terrain */
+    UInt8 GetHoleMinimum( void ) const;
 
     /** Reads a ".gupterrain.<codec>" (or ".gupterrain") file at a VFS path with the codec of its name and validates it; 'problem' says why not */
     static bool Load( const CORE::CString& vfsPath, CTerrainDefinition& out, CORE::CString& problem );

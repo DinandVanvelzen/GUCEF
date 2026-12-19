@@ -131,6 +131,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
         CORE::CString seedName;                             /**< the grass type name of CGrassScatter::CellSeed(): the grass type, with "#<n>" for the n-th source of the same grass type after the first */
         CFoliageDefinition::TTypeVector varieties;
         CORE::CString::StringVector pageWeights;            /**< per page of the grid (pageZ * pagesX + pageX): a picture, "layer:<i>" or empty */
+        Int32 detail;                                       /**< the index of the detail layer of the definition that this source is; -1: a grass map or layer link, with page weights */
+        CORE::CString detailDensity;                        /**< resource name of the density picture of the detail layer */
+        UInt32 detailResolution;
+        bool detailAsCount;                                 /**< the picture holds counts of instances per cell (mode instanceCount), else shares (mode coverage) */
+        Float32 detailScale;
+        Float32 detailExtent[ 2 ];                          /**< metres that the picture covers along x and z */
+        Float32 detailVisibleTo;                            /**< metres, the cull distance of the detail layer; 0: that of the varieties */
         SSource( void );
     };
     typedef GUCEF::vector< SSource > TSourceVector;
@@ -254,7 +261,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
     CGrassField( const CGrassField& src );              /**< not implemented */
     CGrassField& operator=( const CGrassField& src );   /**< not implemented */
 
-    Float32 GetRange( const CFoliageDefinition::SType& variety ) const;
+    Float32 GetRange( const SSource& source, const CFoliageDefinition::SType& variety ) const;
+    SPageData* GetDetailPicture( UInt32 source );
     bool IsWanted( const SCellKey& key, Float32 cameraX, Float32 cameraZ, Float32 margin ) const;
     bool HasWeightOn( const SSource& source, Int32 cellX, Int32 cellZ ) const;
     SPageData* GetPage( UInt32 source, UInt32 pageX, UInt32 pageZ );

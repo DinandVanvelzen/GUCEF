@@ -236,6 +236,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
     void ApplyScene( Ogre::SceneManager& sceneManager, Ogre::SceneNode& root, const CORE::CString& group, const CORE::CString& sceneName,
                      const CORE::CString& namePrefix = CORE::CString::Empty );
 
+    /** Whether a terrain has grass maps, detail layers or layers that link grass types: only such a terrain gets a CGrassField */
+    static bool HasGrass( const CTerrainDefinition& definition );
+
     /** The path a terrain gets under the settings (see the class); 'isTerrainSupported' is CTerrainBuilder::IsSupported() */
     static EBuiltPath ChooseTerrainPath( const SSettings& settings, const CTerrainDefinition& definition, bool isTerrainSupported );
 

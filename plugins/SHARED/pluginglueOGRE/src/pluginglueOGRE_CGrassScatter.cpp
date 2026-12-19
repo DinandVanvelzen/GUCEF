@@ -100,6 +100,62 @@ AlignUp( const Float32 n[ 3 ], Float32 maxAngle )
     return AxisAngle( n[ 2 ] / axisLength, 0.0f, -n[ 0 ] / axisLength, angle );
 }
 
+
+/** Appends the instance at (x, z) when the surface there suits the variety; the draws give its scale, rotation and offset */
+bool
+PlaceInstance( const CFoliageDefinition::SType& variety, Float32 x, Float32 z, Float32 yawDraw, Float32 pitchDraw, Float32 pitchAxisDraw, Float32 offsetDraw,
+               const Float32 scaleDraw[ 3 ], CGrassScatter::THeightSampler height, void* heightUser, CInstanceBatchFile::SBatch& out )
+{
+    const Float32 toRadians = Pi / 180.0f;
+    Float32 surface = 0.0f;
+    Float32 normal[ 3 ] = { 0.0f, 1.0f, 0.0f };
+    if ( !height( heightUser, x, z, surface, normal ) )
+        return false;
+    const Float32 slope = acosf( normal[ 1 ] > 1.0f ? 1.0f : ( normal[ 1 ] < -1.0f ? -1.0f : normal[ 1 ] ) ) / toRadians;
+    if ( slope < variety.groundSlopeMin || slope > variety.groundSlopeMax )
+        return false;
+    if ( variety.heightMax > variety.heightMin && ( surface < variety.heightMin || surface > variety.heightMax ) )
+        return false;
+
+    Float32 scale[ 3 ];
+    for ( UInt32 a=0; a<3; ++a )
+        scale[ a ] = variety.scaleMin[ a ] + ( variety.scaleMax[ a ] - variety.scaleMin[ a ] ) * scaleDraw[ a ];
+    switch ( variety.scaling )
+    {
+        case FOLIAGESCALING_UNIFORM:
+            scale[ 0 ] = variety.scaleMin[ 0 ] + ( variety.scaleMax[ 0 ] - variety.scaleMin[ 0 ] ) * scaleDraw[ 0 ];
+            scale[ 1 ] = scale[ 2 ] = scale[ 0 ];
+            break;
+        case FOLIAGESCALING_LOCKXY: scale[ 1 ] = scale[ 0 ]; break;
+        case FOLIAGESCALING_LOCKXZ: scale[ 2 ] = scale[ 0 ]; break;
+        case FOLIAGESCALING_LOCKYZ: scale[ 2 ] = scale[ 1 ]; break;
+        default: break;
+    }
+
+    SQuat rotation = { 0.0f, 0.0f, 0.0f, 1.0f };
+    if ( variety.randomYaw )
+        rotation = AxisAngle( 0.0f, 1.0f, 0.0f, yawDraw * 2.0f * Pi );
+    if ( variety.randomPitchAngle > 0.0f )
+    {
+        const Float32 axisAngle = pitchAxisDraw * 2.0f * Pi;
+        rotation = Multiply( AxisAngle( cosf( axisAngle ), 0.0f, sinf( axisAngle ), pitchDraw * variety.randomPitchAngle * toRadians ), rotation );
+    }
+    if ( variety.alignToNormal )
+        rotation = Multiply( AlignUp( normal, variety.alignMaxAngle * toRadians ), rotation );
+
+    const Float32 offset = variety.zOffsetMin + ( variety.zOffsetMax - variety.zOffsetMin ) * offsetDraw;
+    out.transforms.push_back( x );
+    out.transforms.push_back( surface + offset );
+    out.transforms.push_back( z );
+    out.transforms.push_back( rotation.x );
+    out.transforms.push_back( rotation.y );
+    out.transforms.push_back( rotation.z );
+    out.transforms.push_back( rotation.w );
+    out.transforms.push_back( scale[ 0 ] );
+    out.transforms.push_back( scale[ 1 ] );
+    out.transforms.push_back( scale[ 2 ] );
+    return true;
+}
 }
 
 UInt32
@@ -152,7 +208,6 @@ CGrassScatter::ScatterCell( const CFoliageDefinition::SType& variety  ,
     }
     const Float32 gridCell = sideCount > 0 ? cellSize / (Float32) sideCount : 0.0f;
     const UInt32 haltonOffset = random.NextUInt32() & 0xFFFFU;
-    const Float32 toRadians = Pi / 180.0f;
 
     UInt32 added = 0;
     for ( UInt32 c=0; c<candidates; ++c )
@@ -183,54 +238,83 @@ CGrassScatter::ScatterCell( const CFoliageDefinition::SType& variety  ,
         if ( !( w > 0.0f ) || w < keepDraw )
             continue;
 
-        Float32 surface = 0.0f;
-        Float32 normal[ 3 ] = { 0.0f, 1.0f, 0.0f };
-        if ( !height( heightUser, x, z, surface, normal ) )
-            continue;
-        const Float32 slope = acosf( normal[ 1 ] > 1.0f ? 1.0f : ( normal[ 1 ] < -1.0f ? -1.0f : normal[ 1 ] ) ) / toRadians;
-        if ( slope < variety.groundSlopeMin || slope > variety.groundSlopeMax )
-            continue;
-        if ( variety.heightMax > variety.heightMin && ( surface < variety.heightMin || surface > variety.heightMax ) )
-            continue;
+        if ( PlaceInstance( variety, x, z, yawDraw, pitchDraw, pitchAxisDraw, offsetDraw, scaleDraw, height, heightUser, out ) )
+            ++added;
+    }
+    return added;
+}
 
-        Float32 scale[ 3 ];
-        for ( UInt32 a=0; a<3; ++a )
-            scale[ a ] = variety.scaleMin[ a ] + ( variety.scaleMax[ a ] - variety.scaleMin[ a ] ) * scaleDraw[ a ];
-        switch ( variety.scaling )
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CGrassScatter::ScatterCountCell( const CFoliageDefinition::SType& variety  ,
+                                 UInt32 seed                               ,
+                                 Float32 cellMinX                          ,
+                                 Float32 cellMinZ                          ,
+                                 Float32 cellSize                          ,
+                                 Float32 countCellSizeX                    ,
+                                 Float32 countCellSizeZ                    ,
+                                 UInt32 countX                             ,
+                                 UInt32 countZ                             ,
+                                 TCountSampler counts                      ,
+                                 void* countUser                           ,
+                                 TWeightSampler mask                       ,
+                                 void* maskUser                            ,
+                                 THeightSampler height                     ,
+                                 void* heightUser                          ,
+                                 CInstanceBatchFile::SBatch& out           )
+{GUCEF_TRACE;
+
+    if ( !( cellSize > 0.0f ) || !( countCellSizeX > 0.0f ) || !( countCellSizeZ > 0.0f ) || 0 == countX || 0 == countZ || GUCEF_NULL == counts || GUCEF_NULL == height )
+        return 0;
+
+    const Float32 maxX = cellMinX + cellSize;
+    const Float32 maxZ = cellMinZ + cellSize;
+    if ( maxX <= 0.0f || maxZ <= 0.0f || cellMinX >= countCellSizeX * (Float32) countX || cellMinZ >= countCellSizeZ * (Float32) countZ )
+        return 0;
+    Int32 i0 = (Int32) floorf( cellMinX / countCellSizeX );
+    Int32 j0 = (Int32) floorf( cellMinZ / countCellSizeZ );
+    Int32 i1 = (Int32) floorf( maxX / countCellSizeX );
+    Int32 j1 = (Int32) floorf( maxZ / countCellSizeZ );
+    i0 = i0 < 0 ? 0 : i0;
+    j0 = j0 < 0 ? 0 : j0;
+    i1 = i1 >= (Int32) countX ? (Int32) countX - 1 : i1;
+    j1 = j1 >= (Int32) countZ ? (Int32) countZ - 1 : j1;
+
+    MATH::CRandomStream random( MATH::CPcg32( (UInt64) seed, 54 ) );
+    const Float32 countCellArea = countCellSizeX * countCellSizeZ;
+    UInt32 added = 0;
+    for ( Int32 j=j0; j<=j1; ++j )
+    {
+        for ( Int32 i=i0; i<=i1; ++i )
         {
-            case FOLIAGESCALING_UNIFORM:
-                scale[ 0 ] = variety.scaleMin[ 0 ] + ( variety.scaleMax[ 0 ] - variety.scaleMin[ 0 ] ) * scaleDraw[ 0 ];
-                scale[ 1 ] = scale[ 2 ] = scale[ 0 ];
-                break;
-            case FOLIAGESCALING_LOCKXY: scale[ 1 ] = scale[ 0 ]; break;
-            case FOLIAGESCALING_LOCKXZ: scale[ 2 ] = scale[ 0 ]; break;
-            case FOLIAGESCALING_LOCKYZ: scale[ 2 ] = scale[ 1 ]; break;
-            default: break;
+            const Float32 x0 = cellMinX > (Float32) i * countCellSizeX ? cellMinX : (Float32) i * countCellSizeX;
+            const Float32 x1 = maxX < (Float32) ( i + 1 ) * countCellSizeX ? maxX : (Float32) ( i + 1 ) * countCellSizeX;
+            const Float32 z0 = cellMinZ > (Float32) j * countCellSizeZ ? cellMinZ : (Float32) j * countCellSizeZ;
+            const Float32 z1 = maxZ < (Float32) ( j + 1 ) * countCellSizeZ ? maxZ : (Float32) ( j + 1 ) * countCellSizeZ;
+            if ( !( x1 > x0 ) || !( z1 > z0 ) )
+                continue;
+            const Float32 count = counts( countUser, (UInt32) i, (UInt32) j );
+            const Float32 expected = count > 0.0f ? count * ( x1 - x0 ) * ( z1 - z0 ) / countCellArea : 0.0f;
+            const Float32 fractionDraw = random.NextFloat32();
+            UInt32 candidates = (UInt32) floorf( expected );
+            if ( fractionDraw < expected - (Float32) candidates )
+                ++candidates;
+            for ( UInt32 c=0; c<candidates; ++c )
+            {
+                const Float32 x = x0 + random.NextFloat32() * ( x1 - x0 );
+                const Float32 z = z0 + random.NextFloat32() * ( z1 - z0 );
+                const Float32 yawDraw = random.NextFloat32();
+                const Float32 pitchDraw = random.NextFloat32();
+                const Float32 pitchAxisDraw = random.NextFloat32();
+                const Float32 offsetDraw = random.NextFloat32();
+                const Float32 scaleDraw[ 3 ] = { random.NextFloat32(), random.NextFloat32(), random.NextFloat32() };
+                if ( GUCEF_NULL != mask && !( mask( maskUser, x, z ) > 0.0f ) )
+                    continue;
+                if ( PlaceInstance( variety, x, z, yawDraw, pitchDraw, pitchAxisDraw, offsetDraw, scaleDraw, height, heightUser, out ) )
+                    ++added;
+            }
         }
-
-        SQuat rotation = { 0.0f, 0.0f, 0.0f, 1.0f };
-        if ( variety.randomYaw )
-            rotation = AxisAngle( 0.0f, 1.0f, 0.0f, yawDraw * 2.0f * Pi );
-        if ( variety.randomPitchAngle > 0.0f )
-        {
-            const Float32 axisAngle = pitchAxisDraw * 2.0f * Pi;
-            rotation = Multiply( AxisAngle( cosf( axisAngle ), 0.0f, sinf( axisAngle ), pitchDraw * variety.randomPitchAngle * toRadians ), rotation );
-        }
-        if ( variety.alignToNormal )
-            rotation = Multiply( AlignUp( normal, variety.alignMaxAngle * toRadians ), rotation );
-
-        const Float32 offset = variety.zOffsetMin + ( variety.zOffsetMax - variety.zOffsetMin ) * offsetDraw;
-        out.transforms.push_back( x );
-        out.transforms.push_back( surface + offset );
-        out.transforms.push_back( z );
-        out.transforms.push_back( rotation.x );
-        out.transforms.push_back( rotation.y );
-        out.transforms.push_back( rotation.z );
-        out.transforms.push_back( rotation.w );
-        out.transforms.push_back( scale[ 0 ] );
-        out.transforms.push_back( scale[ 1 ] );
-        out.transforms.push_back( scale[ 2 ] );
-        ++added;
     }
     return added;
 }

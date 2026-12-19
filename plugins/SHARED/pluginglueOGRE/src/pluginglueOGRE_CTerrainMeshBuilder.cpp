@@ -56,6 +56,19 @@ namespace OGRE {
 
 namespace {
 
+/** Takes back what a Build() that does not finish has made */
+struct SBuildCleanup
+{
+    CTerrainMeshBuilder& builder;
+    bool finished;
+
+    explicit SBuildCleanup( CTerrainMeshBuilder& target ) : builder( target ), finished( false ) {}
+    ~SBuildCleanup() { if ( !finished ) builder.Destroy(); }
+
+    private:
+    SBuildCleanup& operator=( const SBuildCleanup& src );
+};
+
 UInt32
 FloorPowerOfTwo( UInt32 value )
 {
@@ -224,6 +237,9 @@ CTerrainMeshBuilder::CTerrainMeshBuilder( void )
     , m_lodCount( 0 )
 {GUCEF_TRACE;
 
+    m_lodValues[ 0 ] = m_options.lod0ScreenSize;
+    m_lodValues[ 1 ] = m_options.lod0Distribution;
+    m_lodValues[ 2 ] = m_options.lodDistribution;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -633,10 +649,14 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
     m_group = resourceGroup;
     m_name = definition.name;
     m_lodCount = lodCount;
+    m_lodValues[ 0 ] = definition.lod0ScreenSize > 0.0f ? definition.lod0ScreenSize : m_options.lod0ScreenSize;
+    m_lodValues[ 1 ] = definition.lod0Distribution > 0.0f ? definition.lod0Distribution : m_options.lod0Distribution;
+    m_lodValues[ 2 ] = definition.lodDistribution > 0.0f ? definition.lodDistribution : m_options.lodDistribution;
     m_root = parent.createChildSceneNode();
     const UInt32 tilesPerSide = definition.pageQuads / tileQuads;
     const UInt32 side = tileQuads + 1;
 
+    SBuildCleanup cleanup( *this );
     try
     {
         for ( size_t pi=0; pi<definition.pages.size(); ++pi )
@@ -644,6 +664,23 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
             const CTerrainDefinition::SPage& page = definition.pages[ pi ];
             GUCEF::vector< UInt8 > composite;
             UInt32 compositeSize = 0;
+            if ( !page.composite.IsNULLOrEmpty() )
+            {
+                // the composite picture of the cooked page
+                const TColourReader colours = GUCEF_NULL != m_options.colourReader ? m_options.colourReader : &ReadOgreColour;
+                UInt32 width = 0, height = 0;
+                if ( !colours( m_options.readerUser, page.composite, resourceGroup, composite, width, height, problem ) )
+                    return false;
+                const UInt32 expected = definition.pageQuads * definition.compositeTexelsPerQuad;
+                if ( width != height || width != expected || composite.size() < (size_t) width * height * 4 )
+                {
+                    problem = "the composite picture " + page.composite + " of the page " + CORE::UInt32ToString( page.x ) + "," + CORE::UInt32ToString( page.z ) + " is " +
+                              CORE::UInt32ToString( width ) + " by " + CORE::UInt32ToString( height ) + " texels, not " + CORE::UInt32ToString( expected ) + " square";
+                    return false;
+                }
+                compositeSize = width;
+            }
+            else
             if ( !ComposePage( definition, (UInt32) pi, resourceGroup, composite, compositeSize, problem ) )
                 return false;
             m_composites.push_back( composite );
@@ -675,8 +712,9 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
                     problem = "the hole picture " + page.holes + " has the wrong size";
                     return false;
                 }
+                const UInt8 holeMinimum = definition.GetHoleMinimum();
                 for ( size_t h=0; h<holes.size(); ++h )
-                    holes[ h ] = holes[ h ] >= 128 ? 1 : 0;
+                    holes[ h ] = holes[ h ] >= holeMinimum ? 1 : 0;
             }
 
             for ( UInt32 tz=0; tz<tilesPerSide; ++tz )
@@ -769,6 +807,7 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
         problem = "the terrain " + definition.name + " cannot be built as meshes: " + CORE::CString( e.getDescription().c_str() );
         return false;
     }
+    cleanup.finished = true;
     return true;
 }
 
@@ -784,7 +823,8 @@ CTerrainMeshBuilder::Destroy( void )
         {
             if ( GUCEF_NULL != m_tiles[ t ]->entity )
             {
-                m_tiles[ t ]->node->detachObject( m_tiles[ t ]->entity );
+                if ( GUCEF_NULL != m_tiles[ t ]->node )
+                    m_tiles[ t ]->node->detachObject( m_tiles[ t ]->entity );
                 m_scene->destroyEntity( m_tiles[ t ]->entity );
             }
             if ( GUCEF_NULL != m_tiles[ t ]->node )
@@ -830,7 +870,7 @@ CTerrainMeshBuilder::Update( const Ogre::Camera& camera )
         const Float32 dy = rootPosition.y + tile.centre[ 1 ] - position.y;
         const Float32 dz = rootPosition.z + tile.centre[ 2 ] - position.z;
         const Float32 distance = sqrtf( dx * dx + dy * dy + dz * dz );
-        const UInt32 lod = SelectTileLod( GetScreenSize( tile.radius, distance, projection ), m_lodCount, m_options.lod0ScreenSize, m_options.lod0Distribution, m_options.lodDistribution );
+        const UInt32 lod = SelectTileLod( GetScreenSize( tile.radius, distance, projection ), m_lodCount, m_lodValues[ 0 ], m_lodValues[ 1 ], m_lodValues[ 2 ] );
         if ( lod != tile.lod )
         {
             tile.entity->getSubEntity( tile.lod )->setVisible( false );

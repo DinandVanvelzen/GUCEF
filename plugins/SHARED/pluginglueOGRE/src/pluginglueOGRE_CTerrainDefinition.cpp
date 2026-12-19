@@ -213,6 +213,7 @@ CTerrainDefinition::SPage::SPage( void )
     , layers()
     , blend()
     , holes()
+    , composite()
 {GUCEF_TRACE;
 
 }
@@ -256,6 +257,11 @@ CTerrainDefinition::CTerrainDefinition( void )
     , castShadows( true )
     , maxPixelError( 0.0f )
     , compositeMapDistance( 0.0f )
+    , lod0ScreenSize( 0.0f )
+    , lod0Distribution( 0.0f )
+    , lodDistribution( 0.0f )
+    , compositeTexelsPerQuad( 0 )
+    , formatVersion( FormatVersion )
     , textureArraySize( 0 )
     , details()
 {GUCEF_TRACE;
@@ -285,6 +291,11 @@ CTerrainDefinition::CTerrainDefinition( const CTerrainDefinition& src )
     , castShadows( src.castShadows )
     , maxPixelError( src.maxPixelError )
     , compositeMapDistance( src.compositeMapDistance )
+    , lod0ScreenSize( src.lod0ScreenSize )
+    , lod0Distribution( src.lod0Distribution )
+    , lodDistribution( src.lodDistribution )
+    , compositeTexelsPerQuad( src.compositeTexelsPerQuad )
+    , formatVersion( src.formatVersion )
     , textureArraySize( src.textureArraySize )
     , details( src.details )
     , grassMaps( src.grassMaps )
@@ -326,6 +337,11 @@ CTerrainDefinition::operator=( const CTerrainDefinition& src )
         castShadows = src.castShadows;
         maxPixelError = src.maxPixelError;
         compositeMapDistance = src.compositeMapDistance;
+        lod0ScreenSize = src.lod0ScreenSize;
+        lod0Distribution = src.lod0Distribution;
+        lodDistribution = src.lodDistribution;
+        compositeTexelsPerQuad = src.compositeTexelsPerQuad;
+        formatVersion = src.formatVersion;
         textureArraySize = src.textureArraySize;
         details = src.details;
         grassMaps = src.grassMaps;
@@ -409,6 +425,16 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
         problem = "the maximum pixel error or the composite map distance is negative or not a finite number";
         return false;
     }
+    if ( !IsFiniteNumber( lod0ScreenSize ) || lod0ScreenSize < 0.0f || !IsFiniteNumber( lod0Distribution ) || lod0Distribution < 0.0f || !IsFiniteNumber( lodDistribution ) || lodDistribution < 0.0f )
+    {
+        problem = "a level of detail value of the mesh terrain is negative or not a finite number";
+        return false;
+    }
+    if ( 1 != formatVersion && FormatVersion != formatVersion )
+    {
+        problem = "the format version " + CORE::UInt32ToString( formatVersion ) + " is not one that can be written";
+        return false;
+    }
     if ( !IsFiniteNumber( holeThreshold ) || !( holeThreshold > 0.0f ) || holeThreshold > 1.0f )
     {
         problem = "the hole threshold is not in the range above 0 up to 1";
@@ -448,6 +474,11 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
                 problem = where + " names the layer " + CORE::UInt32ToString( page.layers[ i ] ) + ", which does not exist";
                 return false;
             }
+        }
+        if ( !page.composite.IsNULLOrEmpty() && 0 == compositeTexelsPerQuad )
+        {
+            problem = where + " has a composite picture and the terrain has no composite texels per quad";
+            return false;
         }
         if ( page.blend.size() + 1 != page.layers.size() )
         {
@@ -503,6 +534,87 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt8
+CTerrainDefinition::GetHoleMinimum( Float32 threshold )
+{GUCEF_TRACE;
+
+    const Float32 limit = threshold * 255.0f;
+    if ( !( limit > 1.0f ) )
+        return 1;
+    if ( limit >= 255.0f )
+        return 255;
+    const UInt32 whole = (UInt32) limit;
+    return (UInt8) ( (Float32) whole < limit ? whole + 1 : whole );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt8
+CTerrainDefinition::GetHoleMinimum( void ) const
+{GUCEF_TRACE;
+
+    return GetHoleMinimum( holeThreshold );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainDefinition::GetVersion2Features( CORE::CString::StringVector& features ) const
+{GUCEF_TRACE;
+
+    features.clear();
+    UInt32 repeatZ = 0, offsets = 0, rotations = 0, surfaces = 0, blends = 0, graphs = 0, grassLinks = 0;
+    for ( size_t l=0; l<layers.size(); ++l )
+    {
+        const SLayer& layer = layers[ l ];
+        repeatZ += layer.repeatZ > 0.0f ? 1 : 0;
+        offsets += ( 0.0f != layer.offset[ 0 ] || 0.0f != layer.offset[ 1 ] ) ? 1 : 0;
+        rotations += 0.0f != layer.rotation ? 1 : 0;
+        surfaces += layer.surface.IsNULLOrEmpty() ? 0 : 1;
+        blends += ( !layer.blend.IsNULLOrEmpty() && BlendWeight != layer.blend ) ? 1 : 0;
+        graphs += layer.materialGraph.IsNULLOrEmpty() ? 0 : 1;
+        grassLinks += (UInt32) layer.grass.size();
+    }
+    UInt32 holePages = 0, compositePages = 0;
+    for ( size_t p=0; p<pages.size(); ++p )
+    {
+        holePages += pages[ p ].holes.IsNULLOrEmpty() ? 0 : 1;
+        compositePages += pages[ p ].composite.IsNULLOrEmpty() ? 0 : 1;
+    }
+    if ( repeatZ > 0 )
+        features.push_back( "the repeat length along z of " + CORE::UInt32ToString( repeatZ ) + " layer(s)" );
+    if ( offsets > 0 )
+        features.push_back( "the offset of " + CORE::UInt32ToString( offsets ) + " layer(s)" );
+    if ( rotations > 0 )
+        features.push_back( "the rotation of " + CORE::UInt32ToString( rotations ) + " layer(s)" );
+    if ( surfaces > 0 )
+        features.push_back( "the surface texture of " + CORE::UInt32ToString( surfaces ) + " layer(s)" );
+    if ( blends > 0 )
+        features.push_back( "the blend mode of " + CORE::UInt32ToString( blends ) + " layer(s) other than " + CORE::CString( BlendWeight ) );
+    if ( graphs > 0 )
+        features.push_back( "the material graph of " + CORE::UInt32ToString( graphs ) + " layer(s)" );
+    if ( grassLinks > 0 )
+        features.push_back( "the grass links of the layers" );
+    if ( holePages > 0 )
+        features.push_back( "the holes of " + CORE::UInt32ToString( holePages ) + " page(s)" );
+    if ( holesPerQuad || 0.5f != holeThreshold )
+        features.push_back( "the hole settings (per quad, threshold)" );
+    if ( !details.empty() )
+        features.push_back( "the " + CORE::UInt32ToString( (UInt32) details.size() ) + " detail density map(s)" );
+    if ( !grassMaps.empty() )
+        features.push_back( "the " + CORE::UInt32ToString( (UInt32) grassMaps.size() ) + " grass map(s)" );
+    if ( compositePages > 0 )
+        features.push_back( "the composite pictures of " + CORE::UInt32ToString( compositePages ) + " page(s)" );
+    if ( !castShadows )
+        features.push_back( "the shadow setting" );
+    if ( maxPixelError > 0.0f || compositeMapDistance > 0.0f || lod0ScreenSize > 0.0f || lod0Distribution > 0.0f || lodDistribution > 0.0f )
+        features.push_back( "the level of detail settings" );
+    if ( textureArraySize > 0 )
+        features.push_back( "the texture array size" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                          ,
                                const CORE::CDataNodeSerializableSettings& /*settings*/ ) const
@@ -515,24 +627,33 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
         return false;
     }
 
+    const bool full = formatVersion >= 2;
     if ( !domRootNode.SetAttribute( "format", CORE::CString( FormatName ) ) ||
-         !domRootNode.SetAttribute( "version", FormatVersion )              ||
+         !domRootNode.SetAttribute( "version", formatVersion )              ||
          !domRootNode.SetAttribute( "name", name )                          ||
          !domRootNode.SetAttribute( "spacing", spacing )                    ||
          !domRootNode.SetAttribute( "pageQuads", pageQuads )                ||
          !domRootNode.SetAttribute( "pagesX", pagesX )                      ||
-         !domRootNode.SetAttribute( "pagesZ", pagesZ )                      ||
-         !domRootNode.SetAttribute( "holesPerQuad", holesPerQuad )          ||
-         !domRootNode.SetAttribute( "holeThreshold", holeThreshold )        ||
-         !domRootNode.SetAttribute( "castShadows", castShadows )            ||
-         !domRootNode.SetAttribute( "textureArraySize", textureArraySize )  )
+         !domRootNode.SetAttribute( "pagesZ", pagesZ )                      )
         return false;
+    if ( full )
+    {
+        if ( !domRootNode.SetAttribute( "holesPerQuad", holesPerQuad )          ||
+             !domRootNode.SetAttribute( "holeThreshold", holeThreshold )        ||
+             !domRootNode.SetAttribute( "castShadows", castShadows )            ||
+             !domRootNode.SetAttribute( "textureArraySize", textureArraySize )  ||
+             !domRootNode.SetAttribute( "compositeTexelsPerQuad", compositeTexelsPerQuad ) )
+            return false;
 
-    CORE::CDataNode* lod = domRootNode.AddChild( "lod", GUCEF_DATATYPE_OBJECT );
-    if ( GUCEF_NULL == lod                                                          ||
-         !lod->SetAttribute( "maxPixelError", maxPixelError )                       ||
-         !lod->SetAttribute( "compositeMapDistance", compositeMapDistance )         )
-        return false;
+        CORE::CDataNode* lod = domRootNode.AddChild( "lod", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == lod                                                          ||
+             !lod->SetAttribute( "maxPixelError", maxPixelError )                       ||
+             !lod->SetAttribute( "compositeMapDistance", compositeMapDistance )         ||
+             !lod->SetAttribute( "lod0ScreenSize", lod0ScreenSize )                     ||
+             !lod->SetAttribute( "lod0Distribution", lod0Distribution )                 ||
+             !lod->SetAttribute( "lodDistribution", lodDistribution )                   )
+            return false;
+    }
 
     CORE::CDataNode* heights = domRootNode.AddChild( "heights", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL == heights                                  ||
@@ -560,6 +681,8 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
             return false;
         if ( !layers[ l ].grassTypes.empty() && !node->SetValuesOfChildByName( "grassTypes", layers[ l ].grassTypes ) )
             return false;
+        if ( !full )
+            continue;
         if ( !node->SetAttribute( "repeatZ", layers[ l ].repeatZ )                      ||
              !SetPair( *node, "offset", layers[ l ].offset )                            ||
              !node->SetAttribute( "rotation", layers[ l ].rotation )                    ||
@@ -600,11 +723,13 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
             indices->AddValueAsChild( CORE::CVariant( page.layers[ i ] ) );
         if ( !node->SetValuesOfChildByName( "blend", page.blend ) )
             return false;
-        if ( !page.holes.IsNULLOrEmpty() && !node->SetAttribute( "holes", page.holes ) )
+        if ( full && !page.holes.IsNULLOrEmpty() && !node->SetAttribute( "holes", page.holes ) )
+            return false;
+        if ( full && !page.composite.IsNULLOrEmpty() && !node->SetAttribute( "composite", page.composite ) )
             return false;
     }
 
-    if ( !details.empty() )
+    if ( full && !details.empty() )
     {
         CORE::CDataNode* detailList = domRootNode.AddChild( "details", GUCEF_DATATYPE_ARRAY );
         if ( GUCEF_NULL == detailList )
@@ -626,7 +751,7 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
         }
     }
 
-    if ( !grassMaps.empty() )
+    if ( full && !grassMaps.empty() )
     {
         CORE::CDataNode* mapList = domRootNode.AddChild( "grassMaps", GUCEF_DATATYPE_ARRAY );
         if ( GUCEF_NULL == mapList )
@@ -665,6 +790,7 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     }
 
     CTerrainDefinition parsed;
+    parsed.formatVersion = version;
     parsed.name = ReadString( domRootNode, "name" );
     parsed.foliageFile = ReadString( domRootNode, "foliage" );
     parsed.spacing = domRootNode.GetAttributeValueOrChildValueByName( "spacing" ).AsFloat32( parsed.spacing );
@@ -675,11 +801,15 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     parsed.holeThreshold = domRootNode.GetAttributeValueOrChildValueByName( "holeThreshold" ).AsFloat32( parsed.holeThreshold );
     parsed.castShadows = domRootNode.GetAttributeValueOrChildValueByName( "castShadows" ).AsBool( parsed.castShadows );
     parsed.textureArraySize = domRootNode.GetAttributeValueOrChildValueByName( "textureArraySize" ).AsUInt32( parsed.textureArraySize );
+    parsed.compositeTexelsPerQuad = domRootNode.GetAttributeValueOrChildValueByName( "compositeTexelsPerQuad" ).AsUInt32( parsed.compositeTexelsPerQuad );
     const CORE::CDataNode* lod = domRootNode.FindChild( "lod" );
     if ( GUCEF_NULL != lod )
     {
         parsed.maxPixelError = lod->GetAttributeValueOrChildValueByName( "maxPixelError" ).AsFloat32( parsed.maxPixelError );
         parsed.compositeMapDistance = lod->GetAttributeValueOrChildValueByName( "compositeMapDistance" ).AsFloat32( parsed.compositeMapDistance );
+        parsed.lod0ScreenSize = lod->GetAttributeValueOrChildValueByName( "lod0ScreenSize" ).AsFloat32( parsed.lod0ScreenSize );
+        parsed.lod0Distribution = lod->GetAttributeValueOrChildValueByName( "lod0Distribution" ).AsFloat32( parsed.lod0Distribution );
+        parsed.lodDistribution = lod->GetAttributeValueOrChildValueByName( "lodDistribution" ).AsFloat32( parsed.lodDistribution );
     }
 
     const CORE::CDataNode* heights = domRootNode.FindChild( "heights" );
@@ -741,6 +871,7 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
                     page.layers.push_back( index->GetValue().AsUInt32( 0 ) );
             node->GetValuesOfChildByName( "blend", page.blend );
             page.holes = ReadString( *node, "holes" );
+            page.composite = ReadString( *node, "composite" );
             parsed.pages.push_back( page );
         }
     }

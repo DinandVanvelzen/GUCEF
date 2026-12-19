@@ -264,8 +264,16 @@ CGrassField::SSource::SSource( void )
     , seedName()
     , varieties()
     , pageWeights()
+    , detail( -1 )
+    , detailDensity()
+    , detailResolution( 0 )
+    , detailAsCount( false )
+    , detailScale( 1.0f )
+    , detailVisibleTo( 0.0f )
 {GUCEF_TRACE;
 
+    detailExtent[ 0 ] = 0.0f;
+    detailExtent[ 1 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -566,6 +574,44 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
         }
     }
 
+    for ( size_t d=0; d<definition.details.size(); ++d )
+    {
+        const CTerrainDefinition::SDetail& detail = definition.details[ d ];
+        const CORE::CString subject = "the detail layer " + CORE::UInt32ToString( (UInt32) d ) + " (" + detail.grassType + ")";
+        CORE::CString problem;
+        const CFoliageDefinition* definitionOfFoliage = foliage.Get( definition.foliageFile, problem );
+        if ( GUCEF_NULL == definitionOfFoliage )
+        {
+            refusals.push_back( subject + ": " + problem + ": no grass from this detail layer" );
+            continue;
+        }
+        const CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
+        for ( size_t t=0; t<definitionOfFoliage->grassTypes.size(); ++t )
+        {
+            if ( definitionOfFoliage->grassTypes[ t ].name == detail.grassType )
+                grassType = &definitionOfFoliage->grassTypes[ t ];
+        }
+        if ( GUCEF_NULL == grassType )
+        {
+            refusals.push_back( subject + ": the foliage definition " + definition.foliageFile + " has no such grass type: no grass from this detail layer" );
+            continue;
+        }
+        SSource source;
+        source.foliage = definition.foliageFile;
+        source.grassType = detail.grassType;
+        source.varieties = grassType->varieties;
+        source.pageWeights.assign( gridCount, CORE::CString() );
+        source.detail = (Int32) d;
+        source.detailDensity = detail.density;
+        source.detailResolution = detail.resolution;
+        source.detailAsCount = CTerrainDefinition::DensityInstanceCount == detail.mode;
+        source.detailScale = detail.densityScale;
+        source.detailExtent[ 0 ] = detail.extent[ 0 ];
+        source.detailExtent[ 1 ] = detail.extent[ 1 ];
+        source.detailVisibleTo = detail.visibleTo;
+        sources.push_back( source );
+    }
+
     // the seed name of a grass type that more than one source grows
     for ( size_t s=0; s<sources.size(); ++s )
     {
@@ -770,10 +816,17 @@ CGrassField::Detach( void )
 /*-------------------------------------------------------------------------*/
 
 Float32
-CGrassField::GetRange( const CFoliageDefinition::SType& variety ) const
+CGrassField::GetRange( const SSource& source, const CFoliageDefinition::SType& variety ) const
 {GUCEF_TRACE;
 
-    return variety.visibleTo > 0.0f ? variety.visibleTo * m_settings.viewDistanceScale : m_settings.defaultViewDistance;
+    const Float32 range = variety.visibleTo > 0.0f ? variety.visibleTo * m_settings.viewDistanceScale : m_settings.defaultViewDistance;
+    if ( source.detail >= 0 && source.detailVisibleTo > 0.0f )
+    {
+        // the cull distance of a detail layer limits its varieties
+        const Float32 limit = source.detailVisibleTo * m_settings.viewDistanceScale;
+        return variety.visibleTo > 0.0f && range < limit ? range : limit;
+    }
+    return range;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -784,7 +837,7 @@ CGrassField::IsWanted( const SCellKey& key, Float32 cameraX, Float32 cameraZ, Fl
 
     if ( key.source >= m_sources.size() || key.variety >= m_sources[ key.source ].varieties.size() )
         return false;
-    const Float32 range = GetRange( m_sources[ key.source ].varieties[ key.variety ] );
+    const Float32 range = GetRange( m_sources[ key.source ], m_sources[ key.source ].varieties[ key.variety ] );
     return GetCellDistance( cameraX, cameraZ, key.x, key.z, m_settings.cellSize ) <= range + margin;
 }
 
@@ -793,6 +846,10 @@ CGrassField::IsWanted( const SCellKey& key, Float32 cameraX, Float32 cameraZ, Fl
 bool
 CGrassField::HasWeightOn( const SSource& source, Int32 cellX, Int32 cellZ ) const
 {GUCEF_TRACE;
+
+    if ( source.detail >= 0 )
+        return (Float32) cellX * m_settings.cellSize < source.detailExtent[ 0 ] && (Float32) cellZ * m_settings.cellSize < source.detailExtent[ 1 ] &&
+               ( (Float32) ( cellX + 1 ) * m_settings.cellSize > 0.0f ) && ( (Float32) ( cellZ + 1 ) * m_settings.cellSize > 0.0f );
 
     const Float32 pageLength = (Float32) m_definition.pageQuads * m_definition.spacing;
     const Float32 minX = (Float32) cellX * m_settings.cellSize;
@@ -954,6 +1011,30 @@ CGrassField::GetPage( UInt32 source, UInt32 pageX, UInt32 pageZ )
 
 /*-------------------------------------------------------------------------*/
 
+CGrassField::SPageData*
+CGrassField::GetDetailPicture( UInt32 source )
+{GUCEF_TRACE;
+
+    const UInt64 key = ( (UInt64) source << 32 ) | 0xFFFFFFFFU;
+    TPageMap::iterator found = m_pages.find( key );
+    if ( found != m_pages.end() )
+    {
+        found->second->lastUsed = m_updateCounter;
+        return found->second;
+    }
+    SPageData* data = GUCEF_NEW SPageData();
+    data->lastUsed = m_updateCounter;
+    CORE::CString problem;
+    UInt32 size = 0;
+    data->hasWeight = ReadPicture( m_sources[ source ].detailDensity, data->weights, size, m_sources[ source ].detailResolution, problem );
+    if ( !data->hasWeight )
+        Refuse( "the detail density picture " + m_sources[ source ].detailDensity + " cannot be read: " + problem + ": no grass from that detail layer" );
+    m_pages[ key ] = data;
+    return data;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const GUCEF::vector< UInt8 >*
 CGrassField::GetHoles( UInt32 pageX, UInt32 pageZ )
 {GUCEF_TRACE;
@@ -1048,6 +1129,7 @@ CGrassField::StartJob( SCell& cell, const SCellKey& key )
     job.pagesX = m_definition.pagesX;
     job.pagesZ = m_definition.pagesZ;
     job.holesPerQuad = m_definition.holesPerQuad;
+    job.holeMinimum = m_definition.GetHoleMinimum();
     job.maxInstances = m_settings.maxInstancesPerCell;
     job.batch.name = GetCellName( key );
     job.batch.mesh = variety.mesh;
@@ -1075,6 +1157,16 @@ CGrassField::StartJob( SCell& cell, const SCellKey& key )
         for ( Int32 px=px0; px<=px1; ++px )
         {
             const UInt32 slot = (UInt32) pz * m_definition.pagesX + (UInt32) px;
+            if ( source.detail >= 0 )
+            {
+                // a detail layer reads the holes of the pages only
+                CGrassCellJob::SPage page;
+                page.x = (UInt32) px;
+                page.z = (UInt32) pz;
+                page.holes = GetHoles( (UInt32) px, (UInt32) pz );
+                job.pages.push_back( page );
+                continue;
+            }
             if ( source.pageWeights[ slot ].IsNULLOrEmpty() )
                 continue;
             SPageData* data = GetPage( key.source, (UInt32) px, (UInt32) pz );
@@ -1087,6 +1179,18 @@ CGrassField::StartJob( SCell& cell, const SCellKey& key )
             page.holes = GetHoles( (UInt32) px, (UInt32) pz );
             job.pages.push_back( page );
         }
+    if ( source.detail >= 0 )
+    {
+        SPageData* picture = GetDetailPicture( key.source );
+        ++picture->users;
+        cell.usedPages.push_back( ( (UInt64) key.source << 32 ) | 0xFFFFFFFFU );
+        job.detail = picture->hasWeight ? &picture->weights : GUCEF_NULL;
+        job.detailResolution = source.detailResolution;
+        job.detailExtent[ 0 ] = source.detailExtent[ 0 ];
+        job.detailExtent[ 1 ] = source.detailExtent[ 1 ];
+        job.detailAsCount = source.detailAsCount;
+        job.detailScale = source.detailScale;
+    }
 
     cell.key = key;
     cell.state = CELLSTATE_GENERATING;
@@ -1270,7 +1374,7 @@ CGrassField::Update( Float32 cameraX, Float32 cameraZ )
         {
             if ( m_sources[ s ].varieties[ v ].mesh.IsNULLOrEmpty() || !( m_sources[ s ].varieties[ v ].densityPerSquareMetre > 0.0f ) )
                 continue;
-            SelectCells( cameraX, cameraZ, GetRange( m_sources[ s ].varieties[ v ] ), m_settings.cellSize, extentX, extentZ, cellsX, cellsZ );
+            SelectCells( cameraX, cameraZ, GetRange( m_sources[ s ], m_sources[ s ].varieties[ v ] ), m_settings.cellSize, extentX, extentZ, cellsX, cellsZ );
             for ( size_t c=0; c<cellsX.size(); ++c )
             {
                 const SCellKey key( (UInt32) s, (UInt32) v, cellsX[ c ], cellsZ[ c ] );

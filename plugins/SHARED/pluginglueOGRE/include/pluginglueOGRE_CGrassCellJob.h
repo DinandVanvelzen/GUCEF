@@ -62,7 +62,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassCellJob
         UInt32 x;
         UInt32 z;
         const GUCEF::vector< UInt8 >* weights;      /**< NULL: no weight on the page */
-        const GUCEF::vector< UInt8 >* holes;        /**< NULL: no holes; values from 128 are a hole */
+        const GUCEF::vector< UInt8 >* holes;        /**< NULL: no holes; values from 'holeMinimum' are a hole */
         SPage( void );
     };
     typedef GUCEF::vector< SPage > TPageVector;
@@ -84,7 +84,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassCellJob
     UInt32 pagesX;
     UInt32 pagesZ;
     bool holesPerQuad;
-    TPageVector pages;                              /**< the pages that the cell reaches */
+    UInt8 holeMinimum;                              /**< the smallest value of a hole picture that is a hole (CTerrainDefinition::GetHoleMinimum()) */
+    TPageVector pages;                              /**< the pages that the cell reaches: the weights of a weight map, the holes in any case */
+    const GUCEF::vector< UInt8 >* detail;           /**< a painted detail density picture (detailResolution square, row 0 at z 0, covering detailExtent) instead of weight pages; NULL: the weight pages */
+    UInt32 detailResolution;
+    Float32 detailExtent[ 2 ];                      /**< metres along x and z that the detail picture covers from the origin of the terrain */
+    bool detailAsCount;                             /**< a texel is the number of instances of its cell (CGrassScatter::ScatterCountCell()), else the share of the density of the variety (texel / 255) */
+    Float32 detailScale;                            /**< multiplies the counts or the shares */
     UInt32 maxInstances;                            /**< the most instances the cell keeps; 0: no limit */
 
     // the output
@@ -100,12 +106,18 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassCellJob
     /** Empties the output and keeps the memory of 'batch' and 'pages' */
     void Reset( void );
 
+    /** Whether the point lies in a hole of the pages (false for a page that is not listed) */
+    bool IsHole( Float32 x, Float32 z ) const;
+
     /** The weight at a point of the terrain from 'pages' (bilinear between the vertices, holes give 0, pages that are not listed give 0) */
     Float32 GetWeight( Float32 x, Float32 z ) const;
 
     private:
 
     static Float32 WeightOf( void* user, Float32 x, Float32 z );
+    static Float32 DetailShareOf( void* user, Float32 x, Float32 z );
+    static Float32 OutsideHoleOf( void* user, Float32 x, Float32 z );
+    static Float32 DetailCountOf( void* user, UInt32 cellI, UInt32 cellJ );
     const SPage* FindPage( UInt32 x, UInt32 z ) const;
 };
 

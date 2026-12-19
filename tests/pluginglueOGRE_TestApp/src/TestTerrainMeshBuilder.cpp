@@ -147,6 +147,18 @@ bool
 ReadColour( void* user, const CORE::CString& name, const CORE::CString& group, GUCEF::vector< UInt8 >& rgba, UInt32& width, UInt32& height, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    if ( "composite.png" == name || "composite_small.png" == name )
+    {
+        // a cooked composite picture of a page of 8 quads: 2 texels a quad, or 1 (too small for 2)
+        width = height = "composite.png" == name ? 16 : 8;
+        rgba.assign( (size_t) width * height * 4, 0 );
+        for ( size_t i=0; i<(size_t) width * height; ++i )
+        {
+            rgba[ i * 4 + 2 ] = 200;
+            rgba[ i * 4 + 3 ] = 255;
+        }
+        return true;
+    }
     width = height = 4;
     rgba.assign( 4 * 4 * 4, 0 );
     for ( UInt32 i=0; i<16; ++i )
@@ -174,6 +186,11 @@ ReadGrey( void* user, const CORE::CString& name, const CORE::CString& group, GUC
         bytes.assign( 81, 0 );
     else if ( "all.png" == name )
         bytes.assign( 81, 255 );
+    else if ( "faint.png" == name )
+    {
+        bytes.assign( 81, 0 );
+        bytes[ 0 ] = bytes[ 1 ] = bytes[ 9 ] = bytes[ 10 ] = 200;
+    }
     else if ( "holes.png" == name )
     {
         bytes.assign( 81, 0 );
@@ -599,6 +616,72 @@ PerformTerrainMeshBuilderRenderTests( void )
             scene.Draw();
             ASSERT_TRUE( 0 == scene.PixelAt( 8.0f, 8.0f )[ 0 ] );
             ASSERT_FALSE( Ogre::TextureManager::getSingleton().resourceExists( "MeshHill/mesh/p0_0/composite", MeshGroup ) );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "TerrainMeshBuilder tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "TerrainMeshBuilder: the cooked composite picture of a page is drawn instead of the blend, one of the wrong size is refused by name, the level of detail values and the hole threshold of the definition take effect" )
+        try
+        {
+            CMeshScene scene;
+            TDefinition d = MakeTerrain();
+            d.compositeTexelsPerQuad = 2;
+            d.pages[ 0 ].composite = "composite.png";
+            d.pages[ 1 ].holes = "faint.png";
+            d.holeThreshold = 0.9f;
+            d.lod0ScreenSize = 1000.0f;
+            const GUCEF::vector< UInt16 > samples = Ramp( d );
+            TBuilder builder;
+            TBuilder::SOptions options = MakeOptions();
+            options.compositeTexelsPerQuad = 4;
+            builder.SetOptions( options );
+            CORE::CString problem;
+            ASSERT_TRUE( builder.Build( d, samples, MeshGroup, *scene.sceneManager, *scene.terrainNode, problem ) );
+
+            // the faint holes of 200 are no holes at the threshold 0.9: all 32 triangles of the tile
+            UInt32 grid = 0, skirt = 0;
+            ASSERT_TRUE( builder.GetTileTriangleCounts( 4, 0, grid, skirt ) && 32 == grid );
+
+            // the first page is the blue of its cooked picture, the second page is blended from its layers: green
+            scene.Draw();
+            const UInt8* blue = scene.PixelAt( 8.0f, 8.0f );
+            ASSERT_TRUE( blue[ 0 ] <= 4 && blue[ 1 ] <= 4 && blue[ 2 ] >= 196 );
+            const UInt8* green = scene.PixelAt( 24.0f, 8.0f );
+            ASSERT_TRUE( green[ 0 ] <= 4 && green[ 1 ] >= 116 && green[ 1 ] <= 124 );
+
+            // the first step of the level of detail of the definition is at a screen size that every tile is below: the coarsest level in front of the terrain
+            scene.perspective->getParentSceneNode()->setPosition( 16, 20, 8 );
+            builder.Update( *scene.perspective );
+            for ( UInt32 t=0; t<8; ++t )
+                ASSERT_TRUE( 2 == builder.GetTileLod( t ) );
+            builder.Destroy();
+
+            // the same terrain at the threshold 0.5: the faint holes are holes
+            d.holeThreshold = 0.5f;
+            d.lod0ScreenSize = 0.0f;
+            ASSERT_TRUE( builder.Build( d, samples, MeshGroup, *scene.sceneManager, *scene.terrainNode, problem ) );
+            ASSERT_TRUE( builder.GetTileTriangleCounts( 4, 0, grid, skirt ) && 30 == grid );
+            builder.Update( *scene.perspective );
+            for ( UInt32 t=0; t<8; ++t )
+                ASSERT_TRUE( 0 == builder.GetTileLod( t ) );
+            builder.Destroy();
+
+            // a cooked picture of the second page that is not 8 quads * 2 texels square: refused by name, what the first page made is taken back and the builder can build again
+            d.pages[ 1 ].composite = "composite_small.png";
+            ASSERT_FALSE( builder.Build( d, samples, MeshGroup, *scene.sceneManager, *scene.terrainNode, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "composite_small.png" ) >= 0 && 0 == builder.GetTileCount() && 0 == builder.GetPageCount() );
+            ASSERT_FALSE( Ogre::TextureManager::getSingleton().resourceExists( "MeshHill/mesh/p0_0/composite", MeshGroup ) );
+            d.pages[ 1 ].composite.Clear();
+            ASSERT_TRUE( builder.Build( d, samples, MeshGroup, *scene.sceneManager, *scene.terrainNode, problem ) && 8 == builder.GetTileCount() );
+            builder.Destroy();
         }
         catch ( const Ogre::Exception& e )
         {

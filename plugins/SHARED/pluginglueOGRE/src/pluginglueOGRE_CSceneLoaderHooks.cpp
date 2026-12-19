@@ -313,19 +313,6 @@ HasHoles( const CTerrainDefinition& definition )
     return false;
 }
 
-/** Whether a terrain has grass maps or layers that link grass types */
-bool
-HasGrass( const CTerrainDefinition& definition )
-{GUCEF_TRACE;
-
-    if ( !definition.grassMaps.empty() )
-        return true;
-    for ( size_t l=0; l<definition.layers.size(); ++l )
-        if ( !definition.layers[ l ].grass.empty() )
-            return true;
-    return false;
-}
-
 void
 AddUnique( CORE::CString::StringVector& list, const CORE::CString& value )
 {GUCEF_TRACE;
@@ -1406,6 +1393,20 @@ CSceneLoaderHooks::ApplyScene( Ogre::SceneManager& sceneManager, Ogre::SceneNode
         if ( GetNodeText( *volumes[ v ], "rvt", text ) && ParseVolumeSpec( text, spec, problem ) )
             AddUnique( m_wantedTerrains, spec.terrainNode );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneLoaderHooks::HasGrass( const CTerrainDefinition& definition )
+{GUCEF_TRACE;
+
+    if ( !definition.grassMaps.empty() || !definition.details.empty() )
+        return true;
+    for ( size_t l=0; l<definition.layers.size(); ++l )
+        if ( !definition.layers[ l ].grass.empty() )
+            return true;
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

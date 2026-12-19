@@ -64,6 +64,16 @@
 #define GUCEF_PLUGINGLUE_OGRE_PLUGINAPI_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_PLUGINAPI_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGRASSSCATTER_H
+#include "pluginglueOGRE_CGrassScatter.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGRASSSCATTER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGRASSSCATTER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#include "pluginglueOGRE_CSceneLoaderHooks.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CGRASSFIELD_H
 #include "pluginglueOGRE_CGrassField.h"
 #define GUCEF_PLUGINGLUE_OGRE_CGRASSFIELD_H
@@ -184,6 +194,15 @@ bool
 ReadWeights( void* user, const CORE::CString& name, const CORE::CString& group, GUCEF::vector< UInt8 >& bytes, UInt32& size, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    if ( "counts.png" == name )
+    {
+        // a detail picture of 4 by 4 count cells of 16 metres: 8 instances in the cell (1,0), 4 in the cell (2,1)
+        size = 4;
+        bytes.assign( 16, 0 );
+        bytes[ 0 * 4 + 1 ] = 8;
+        bytes[ 1 * 4 + 2 ] = 4;
+        return true;
+    }
     size = 9;
     bytes.assign( 81, 0 );
     if ( "w0.png" == name )
@@ -208,6 +227,18 @@ FindMeadow( void* user, const CORE::CString& name, TFoliage& out, CORE::CString&
 
     out = MakeMeadow( 50.0f, QuadMesh );
     return true;
+}
+
+Float32
+CountOf( void* user, UInt32 i, UInt32 j )
+{
+    return static_cast< const Float32* >( user )[ j * 2 + i ];
+}
+
+Float32
+MaskNone( void* user, Float32 x, Float32 z )
+{
+    return 0.0f;
 }
 
 GUCEF::vector< UInt16 >
@@ -421,6 +452,171 @@ TestCellJob( void )
             ASSERT_TRUE( Near( job.GetWeight( 1.0f, 1.0f ), 0.0f ) );
             job.pages.push_back( page );
             ASSERT_TRUE( Near( job.GetWeight( 1.0f, 1.0f ), 1.0f ) && Near( job.GetWeight( 20.0f, 1.0f ), 0.0f ) && Near( job.GetWeight( 18.0f, 1.0f ), 0.5f ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GrassScatter: a count map gives its counts to the instances of a grass cell by the overlap, inside the cell, the same on every run, and nothing in masked places" )
+        try
+        {
+            // 2 x 2 count cells of 8 metres: the counts 4 0 / 8 2; flat ground
+            const GUCEF::vector< UInt16 > samples( 81, 0 );
+            const TDefinition d = MakeTerrain( 1 );
+            const TSampler sampler( d, samples );
+            const TFoliage foliage = MakeMeadow( 50.0f, QuadMesh );
+            const TFoliage::SType& variety = foliage.grassTypes[ 0 ].varieties[ 0 ];
+            const Float32 counts[ 4 ] = { 4.0f, 0.0f, 8.0f, 2.0f };
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch whole, part, again, other, masked;
+            const UInt32 seed = PLUGINGLUE::OGRE::CGrassScatter::CellSeed( "T", "Meadow", 0, 0, 0 );
+            // the grass cell of 16 metres holds every count
+            ASSERT_TRUE( 14 == PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 0.0f, 16.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL,
+                                                                                &TSampler::GetSurfaceOf, (void*) &sampler, whole ) );
+            // a grass cell of 4 x 4 metres in the count cell (0,1) of 8 x 8 metres with the count 8: a quarter of it
+            ASSERT_TRUE( 2 == PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 8.0f, 4.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL,
+                                                                                &TSampler::GetSurfaceOf, (void*) &sampler, part ) );
+            for ( size_t i=0; i<part.transforms.size(); i+=PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance )
+                ASSERT_TRUE( part.transforms[ i ] >= 0.0f && part.transforms[ i ] <= 4.0f && part.transforms[ i + 2 ] >= 8.0f && part.transforms[ i + 2 ] <= 12.0f );
+            // the same seed gives the same instances, another seed other ones
+            PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 8.0f, 4.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL, &TSampler::GetSurfaceOf, (void*) &sampler, again );
+            ASSERT_TRUE( part.transforms == again.transforms );
+            PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed + 1, 0.0f, 8.0f, 4.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL, &TSampler::GetSurfaceOf, (void*) &sampler, other );
+            ASSERT_TRUE( part.transforms != other.transforms );
+            // a mask that is 0 everywhere, a cell beyond the count map, an empty count map
+            ASSERT_TRUE( 0 == PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 0.0f, 16.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, &MaskNone, GUCEF_NULL, &TSampler::GetSurfaceOf, (void*) &sampler, masked ) );
+            ASSERT_TRUE( 0 == PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 16.0f, 0.0f, 16.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL, &TSampler::GetSurfaceOf, (void*) &sampler, masked ) );
+            ASSERT_TRUE( 0 == PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 0.0f, 16.0f, 8.0f, 8.0f, 0, 0, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL, &TSampler::GetSurfaceOf, (void*) &sampler, masked ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GrassCellJob: a detail layer of counts gives the counts of its cells scaled, a detail layer of shares gives the density of the variety by the texel, holes follow the hole threshold of the terrain" )
+        try
+        {
+            const TDefinition d = MakeTerrain( 2 );
+            const GUCEF::vector< UInt16 > samples = FlatSamples( d );
+            const TFoliage foliage = MakeMeadow( 50.0f, QuadMesh );
+            // 2 x 2 texels over 64 x 32 metres: 32 x 16 metres each; the texel (0,0) is 4, the texel (1,0) 255
+            GUCEF::vector< UInt8 > picture( 4, 0 );
+            picture[ 0 ] = 4;
+            picture[ 1 ] = 255;
+            TJob job;
+            job.seedTerrain = d.name;
+            job.seedGrassType = "Meadow";
+            job.variety = foliage.grassTypes[ 0 ].varieties[ 0 ];
+            job.cellSize = 16.0f;
+            job.sampler = TSampler( d, samples );
+            job.spacing = d.spacing;
+            job.pageQuads = d.pageQuads;
+            job.pagesX = d.pagesX;
+            job.pagesZ = d.pagesZ;
+            job.detail = &picture;
+            job.detailResolution = 2;
+            job.detailExtent[ 0 ] = 64.0f;
+            job.detailExtent[ 1 ] = 32.0f;
+            job.detailAsCount = true;
+            job.detailScale = 1.0f;
+            // the cell (0,0) of 16 metres is half of the texel (0,0): 2 of the 4
+            job.cellX = 0; job.cellZ = 0;
+            job.Run();
+            ASSERT_TRUE( job.isDone && 2 == job.instanceCount );
+            // the cell (0,1) lies in the texel (0,1) that is 0; the cell (2,0) is half of the texel (1,0): half of 255 (127.5)
+            job.cellZ = 1;
+            job.Run();
+            ASSERT_TRUE( 0 == job.instanceCount );
+            job.cellX = 2; job.cellZ = 0;
+            job.Run();
+            ASSERT_TRUE( 127 == job.instanceCount || 128 == job.instanceCount );
+            // the scale multiplies the counts
+            job.detailScale = 0.5f;
+            job.Run();
+            ASSERT_TRUE( 63 == job.instanceCount || 64 == job.instanceCount );
+            job.detailScale = 1.0f;
+
+            // the shares: a texel of 255 gives the grid of the variety (16 x 16 metres at 0.25 a square metre = 64), a texel of 0 nothing
+            job.detailAsCount = false;
+            job.Run();
+            ASSERT_TRUE( 64 == job.instanceCount );
+            job.cellX = 0; job.cellZ = 1;
+            job.Run();
+            ASSERT_TRUE( 0 == job.instanceCount );
+            job.cellX = 2; job.cellZ = 0;
+
+            // a hole picture of the value 200 is a hole at the default threshold 0.5 and none at 0.9
+            GUCEF::vector< UInt8 > holes( 81, 200 );
+            TJob::SPage page;
+            page.x = 1; page.z = 0; page.holes = &holes;
+            job.pages.push_back( page );
+            job.holeMinimum = TDefinition::GetHoleMinimum( 0.5f );
+            job.Run();
+            ASSERT_TRUE( 0 == job.instanceCount );
+            job.holeMinimum = TDefinition::GetHoleMinimum( 0.9f );
+            job.Run();
+            ASSERT_TRUE( 64 == job.instanceCount );
+            job.detailAsCount = true;
+            job.Run();
+            ASSERT_TRUE( 127 == job.instanceCount || 128 == job.instanceCount );
+            job.holeMinimum = TDefinition::GetHoleMinimum( 0.5f );
+            job.Run();
+            ASSERT_TRUE( 0 == job.instanceCount );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GrassField: the detail layers of a terrain are sources with their picture, extent, mode and cull distance; a detail layer of an unknown grass type is refused by name" )
+        try
+        {
+            TDefinition d = MakeTerrain( 2 );
+            d.grassMaps.clear();
+            d.foliageFile = "meadow.gupfoliage";
+            TDefinition::SDetail detail;
+            detail.name = "Meadow";
+            detail.grassType = "Meadow";
+            detail.density = "counts.png";
+            detail.resolution = 4;
+            detail.mode = TDefinition::DensityInstanceCount;
+            detail.densityScale = 0.5f;
+            detail.extent[ 0 ] = 64.0f;
+            detail.extent[ 1 ] = 32.0f;
+            detail.visibleTo = 20.0f;
+            d.details.push_back( detail );
+            detail.name = "Reeds";
+            detail.grassType = "Reeds";
+            d.details.push_back( detail );
+            TField::TSourceVector sources;
+            CORE::CString::StringVector refusals;
+            TField::BuildSources( d, &FindMeadow, GUCEF_NULL, sources, refusals );
+            ASSERT_TRUE( 1 == sources.size() && 1 == refusals.size() && refusals[ 0 ].HasSubstr( "Reeds" ) >= 0 );
+            if ( 1 != sources.size() )
+                throw std::exception();
+            ASSERT_TRUE( 0 == sources[ 0 ].detail && "counts.png" == sources[ 0 ].detailDensity && 4 == sources[ 0 ].detailResolution && sources[ 0 ].detailAsCount );
+            ASSERT_TRUE( Near( 0.5f, sources[ 0 ].detailScale ) && Near( 64.0f, sources[ 0 ].detailExtent[ 0 ] ) && Near( 20.0f, sources[ 0 ].detailVisibleTo ) && 1 == sources[ 0 ].varieties.size() );
+            d.details.pop_back();
+            d.details[ 0 ].mode = TDefinition::DensityCoverage;
+            TField::BuildSources( d, &FindMeadow, GUCEF_NULL, sources, refusals );
+            ASSERT_TRUE( 1 == sources.size() && refusals.empty() && !sources[ 0 ].detailAsCount );
+
+            // a terrain gets grass from grass maps, from layer links and from detail layers, and from nothing else
+            TDefinition bare = MakeTerrain( 1 );
+            bare.grassMaps.clear();
+            ASSERT_FALSE( PLUGINGLUE::OGRE::CSceneLoaderHooks::HasGrass( bare ) );
+            ASSERT_TRUE( PLUGINGLUE::OGRE::CSceneLoaderHooks::HasGrass( MakeTerrain( 1 ) ) );
+            bare.details.push_back( d.details[ 0 ] );
+            ASSERT_TRUE( PLUGINGLUE::OGRE::CSceneLoaderHooks::HasGrass( bare ) );
+            bare.details.clear();
+            TDefinition::SGrassLink link;
+            link.foliage = "meadow.gupfoliage";
+            link.grassType = "Meadow";
+            bare.layers[ 0 ].grass.push_back( link );
+            ASSERT_TRUE( PLUGINGLUE::OGRE::CSceneLoaderHooks::HasGrass( bare ) );
         }
         catch ( ... )
         {
@@ -708,6 +904,47 @@ PerformGrassFieldRenderTests( void )
             }
             std::sort( after.begin(), after.end() );
             ASSERT_TRUE( before == after && 4 * 64 == field.GetInstanceCount() );
+            field.Detach();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "GrassField tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GrassField: a terrain with a detail layer of counts and no grass maps attaches and plants the counts of its cells, in the cells of the picture only" )
+        try
+        {
+            CGrassScene scene;
+            TDefinition d = MakeTerrain( 2 );
+            d.grassMaps.clear();
+            d.foliageFile = "meadow.gupfoliage";
+            TDefinition::SDetail detail;
+            detail.name = "Meadow counts";
+            detail.grassType = "Meadow";
+            detail.density = "counts.png";
+            detail.resolution = 4;
+            detail.mode = TDefinition::DensityInstanceCount;
+            detail.extent[ 0 ] = 64.0f;
+            detail.extent[ 1 ] = 64.0f;
+            d.details.push_back( detail );
+            CORE::CString problem;
+            ASSERT_TRUE( d.Validate( problem ) );
+            const GUCEF::vector< UInt16 > samples = FlatSamples( d );
+            TField field;
+            field.SetSettings( MakeSettings( false ) );
+            field.AddFoliage( "meadow.gupfoliage", MakeMeadow( 50.0f, QuadMesh ) );
+            ASSERT_TRUE( field.Attach( *scene.sceneManager, *scene.terrainNode, d, samples, TestGroup, problem ) );
+            ASSERT_TRUE( 1 == field.GetSourceCount() && field.GetRefusals().empty() );
+            ASSERT_TRUE( Settle( field, 8.0f, 8.0f ) );
+            ASSERT_TRUE( 12 == field.GetInstanceCount() && 0 == field.GetFailedCellCount() );
+            scene.Draw();
+            ASSERT_TRUE( scene.CountRed() > 0 );
             field.Detach();
         }
         catch ( const Ogre::Exception& e )

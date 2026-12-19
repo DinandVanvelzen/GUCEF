@@ -49,7 +49,8 @@ namespace OGRE {
  *  and one submesh per level of detail: the level with step s uses every s-th vertex of the grid. Update() shows the submesh of the
  *  level that SelectTileLod() gives for the screen size of the tile. Holes remove the quads whose corners are all hole vertices.
  *
- *  The colour of a page is a composite texture of compositeTexelsPerQuad texels per quad, blended on the CPU from the layer pictures
+ *  The colour of a page is the composite picture that its definition names (cooked, compositeTexelsPerQuad of the definition texels per quad) or else
+ *  a composite texture of SOptions::compositeTexelsPerQuad texels per quad, blended on the CPU from the layer pictures
  *  with the weight rules of CGupTerrainSurface::GetLayerWeights() at the layer coordinates of the surface shader; the material of the
  *  page shows it (lit by the lights of the scene, or unlit with SOptions::lighting false). The surface pictures, the normal pictures
  *  of the layers (only their height in the alpha is read, for the height blend modes), the layer material graphs and the
@@ -124,7 +125,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainMeshBuilder
      *  (local x z plus offset, rotated, divided by the repeat lengths; wrapping, bilinear), the shares of the layers by
      *  CGupTerrainSurface::GetLayerWeights() from the blend images (bilinear between their vertices) and the heights of the layer
      *  (alpha of the normal picture; 0 without one). Texel (i, j) of the picture is the centre of the cell of the page at row j (z
-     *  increasing). Needs no render system.
+     *  increasing). Needs no render system. Build() reads the cooked composite picture of a page instead when its definition has one.
      */
     bool ComposePage( const CTerrainDefinition& definition, UInt32 pageIndex, const CORE::CString& resourceGroup,
                       GUCEF::vector< UInt8 >& rgba, UInt32& size, CORE::CString& problem ) const;
@@ -184,6 +185,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainMeshBuilder
     CORE::CString::StringVector m_meshes;
     CORE::CString::StringVector m_textures;
     CORE::CString::StringVector m_materials;
+    Float32 m_lodValues[ 3 ];                           /**< lod0ScreenSize, lod0Distribution and lodDistribution of the built terrain: those of its definition when above 0, else those of the options */
     GUCEF::vector< GUCEF::vector< UInt8 > > m_composites;
     GUCEF::vector< UInt32 > m_compositeSizes;
     UInt32 m_lodCount;

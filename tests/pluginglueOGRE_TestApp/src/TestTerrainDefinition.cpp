@@ -523,6 +523,97 @@ PerformTerrainDefinitionTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain definition: the level of detail values, the composite pictures and the format version round trip; version 1 keeps the version 1 members and GetVersion2Features names the rest" )
+        try
+        {
+            TDefinition source = MakeTerrainV2();
+            source.lod0ScreenSize = 0.4f;
+            source.lod0Distribution = 1.5f;
+            source.lodDistribution = 2.5f;
+            source.compositeTexelsPerQuad = 2;
+            source.pages[ 0 ].composite = "hills_0_0_composite.png";
+            source.layers[ 0 ].grassTypes.clear();
+            source.layers[ 0 ].grassTypes.push_back( "Meadow" );
+            CORE::CString problem;
+            ASSERT_TRUE( source.Validate( problem ) );
+            const CORE::CDataNodeSerializableSettings settings;
+            CORE::CDataNode document( "terrain", GUCEF_DATATYPE_OBJECT );
+            ASSERT_TRUE( source.Serialize( document, settings ) );
+            TDefinition back;
+            ASSERT_TRUE( back.Deserialize( document, settings ) );
+            ASSERT_TRUE( 0.4f == back.lod0ScreenSize && 1.5f == back.lod0Distribution && 2.5f == back.lodDistribution );
+            ASSERT_TRUE( 2 == back.compositeTexelsPerQuad && "hills_0_0_composite.png" == back.pages[ 0 ].composite && back.pages[ 1 ].composite.IsNULLOrEmpty() );
+            ASSERT_TRUE( 2 == back.formatVersion );
+
+            // a composite picture without texels per quad, an unknown version and a negative level of detail value are invalid
+            TDefinition invalid = source;
+            invalid.compositeTexelsPerQuad = 0;
+            ASSERT_FALSE( invalid.Validate( problem ) );
+            invalid = source;
+            invalid.formatVersion = 3;
+            ASSERT_FALSE( invalid.Validate( problem ) );
+            invalid = source;
+            invalid.lodDistribution = -1.0f;
+            ASSERT_FALSE( invalid.Validate( problem ) );
+
+            // version 1: the heights, the layers with textures and repeat, the pages with blend images
+            CORE::CString::StringVector features;
+            source.GetVersion2Features( features );
+            ASSERT_TRUE( features.size() >= 8 );
+            TDefinition old = source;
+            old.formatVersion = 1;
+            CORE::CDataNode v1( "terrain", GUCEF_DATATYPE_OBJECT );
+            ASSERT_TRUE( old.Serialize( v1, settings ) );
+            ASSERT_TRUE( 1 == v1.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0 ) );
+            ASSERT_TRUE( GUCEF_NULL == v1.FindChild( "lod" ) && GUCEF_NULL == v1.FindChild( "details" ) && GUCEF_NULL == v1.FindChild( "grassMaps" ) );
+            ASSERT_TRUE( !v1.IsAttribute( "holeThreshold" ) && v1.IsAttribute( "foliage" ) && !v1.IsAttribute( "compositeTexelsPerQuad" ) );
+            const CORE::CDataNode* layers = v1.FindChild( "layers" );
+            ASSERT_TRUE( GUCEF_NULL != layers && GUCEF_NULL != layers->GetFirstChild() );
+            const CORE::CDataNode* layer = layers->GetFirstChild();
+            ASSERT_TRUE( layer->IsAttribute( "repeat" ) && !layer->IsAttribute( "rotation" ) && !layer->IsAttribute( "blend" ) && !layer->IsAttribute( "surface" ) );
+            const CORE::CDataNode* pages = v1.FindChild( "pages" );
+            ASSERT_TRUE( GUCEF_NULL != pages && GUCEF_NULL != pages->GetFirstChild() && !pages->GetFirstChild()->IsAttribute( "holes" ) && !pages->GetFirstChild()->IsAttribute( "composite" ) );
+            TDefinition loaded;
+            ASSERT_TRUE( loaded.Deserialize( v1, settings ) );
+            ASSERT_TRUE( 1 == loaded.formatVersion && 3 == loaded.layers.size() && loaded.layers[ 0 ].blend == TDefinition::BlendWeight && loaded.details.empty() );
+            ASSERT_TRUE( 0.0f == loaded.lod0ScreenSize && 0 == loaded.compositeTexelsPerQuad && loaded.pages[ 0 ].composite.IsNULLOrEmpty() );
+            // the foliage file and the grass type names of the layers are version 1 members
+            ASSERT_TRUE( "hills.gupfoliage.json" == loaded.foliageFile && 1 == loaded.layers[ 0 ].grassTypes.size() && "Meadow" == loaded.layers[ 0 ].grassTypes[ 0 ] );
+            features.clear();
+            TDefinition onlyV1 = MakeTerrain();
+            onlyV1.foliageFile = "hills.gupfoliage.json";
+            onlyV1.layers[ 0 ].grassTypes.push_back( "Meadow" );
+            onlyV1.GetVersion2Features( features );
+            ASSERT_TRUE( features.empty() );
+
+            // a plain definition holds nothing of version 2
+            const TDefinition plain = MakeTerrain();
+            plain.GetVersion2Features( features );
+            ASSERT_TRUE( features.empty() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain definition: the smallest hole value of a threshold is the first byte at or above threshold * 255" )
+        try
+        {
+            ASSERT_TRUE( 128 == TDefinition::GetHoleMinimum( 0.5f ) );
+            ASSERT_TRUE( 255 == TDefinition::GetHoleMinimum( 1.0f ) );
+            ASSERT_TRUE( 1 == TDefinition::GetHoleMinimum( 0.001f ) );
+            ASSERT_TRUE( 230 == TDefinition::GetHoleMinimum( 0.9f ) );
+            TDefinition d = MakeTerrain();
+            d.holeThreshold = 0.25f;
+            ASSERT_TRUE( 64 == d.GetHoleMinimum() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

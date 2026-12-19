@@ -56,13 +56,21 @@ CGrassCellJob::CGrassCellJob( void )
     , pagesX( 0 )
     , pagesZ( 0 )
     , holesPerQuad( false )
+    , holeMinimum( 128 )
     , pages()
+    , detail( GUCEF_NULL )
+    , detailResolution( 0 )
+    , detailAsCount( false )
+    , detailScale( 1.0f )
     , maxInstances( 0 )
     , batch()
     , instanceCount( 0 )
     , isDone( false )
 {GUCEF_TRACE;
 
+
+    detailExtent[ 0 ] = 0.0f;
+    detailExtent[ 1 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -72,6 +80,7 @@ CGrassCellJob::Reset( void )
 {GUCEF_TRACE;
 
     pages.clear();
+    detail = GUCEF_NULL;
     batch.transforms.clear();
     instanceCount = 0;
     isDone = false;
@@ -93,6 +102,50 @@ CGrassCellJob::FindPage( UInt32 x, UInt32 z ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CGrassCellJob::IsHole( Float32 x, Float32 z ) const
+{GUCEF_TRACE;
+
+    if ( pageQuads < 1 || pagesX < 1 || pagesZ < 1 || !( spacing > 0.0f ) || x < 0.0f || z < 0.0f )
+        return false;
+    const Float32 pageLength = (Float32) pageQuads * spacing;
+    UInt32 px = (UInt32) floorf( x / pageLength );
+    UInt32 pz = (UInt32) floorf( z / pageLength );
+    if ( px >= pagesX )
+        px = pagesX - 1;
+    if ( pz >= pagesZ )
+        pz = pagesZ - 1;
+    const SPage* page = FindPage( px, pz );
+    if ( GUCEF_NULL == page || GUCEF_NULL == page->holes )
+        return false;
+
+    // the position in vertices of the page, 0 .. pageQuads
+    Float32 u = ( x - (Float32) px * pageLength ) / spacing;
+    Float32 v = ( z - (Float32) pz * pageLength ) / spacing;
+    const Float32 limit = (Float32) pageQuads;
+    u = u < 0.0f ? 0.0f : ( u > limit ? limit : u );
+    v = v < 0.0f ? 0.0f : ( v > limit ? limit : v );
+    const UInt32 side = pageQuads + 1;
+    const GUCEF::vector< UInt8 >& holes = *page->holes;
+    if ( holesPerQuad )
+    {
+        UInt32 i = (UInt32) u;
+        UInt32 j = (UInt32) v;
+        if ( i >= pageQuads ) i = pageQuads - 1;
+        if ( j >= pageQuads ) j = pageQuads - 1;
+        return (size_t) j * pageQuads + i < holes.size() && holes[ (size_t) j * pageQuads + i ] >= holeMinimum;
+    }
+    if ( holes.size() >= (size_t) side * side )
+    {
+        const UInt32 i = (UInt32) ( u + 0.5f );
+        const UInt32 j = (UInt32) ( v + 0.5f );
+        return holes[ (size_t) j * side + i ] >= holeMinimum;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 Float32
 CGrassCellJob::GetWeight( Float32 x, Float32 z ) const
 {GUCEF_TRACE;
@@ -109,6 +162,8 @@ CGrassCellJob::GetWeight( Float32 x, Float32 z ) const
     const SPage* page = FindPage( px, pz );
     if ( GUCEF_NULL == page )
         return 0.0f;
+    if ( IsHole( x, z ) )
+        return 0.0f;
 
     // the position in vertices of the page, 0 .. pageQuads
     Float32 u = ( x - (Float32) px * pageLength ) / spacing;
@@ -117,27 +172,6 @@ CGrassCellJob::GetWeight( Float32 x, Float32 z ) const
     u = u < 0.0f ? 0.0f : ( u > limit ? limit : u );
     v = v < 0.0f ? 0.0f : ( v > limit ? limit : v );
     const UInt32 side = pageQuads + 1;
-
-    if ( GUCEF_NULL != page->holes )
-    {
-        const GUCEF::vector< UInt8 >& holes = *page->holes;
-        if ( holesPerQuad )
-        {
-            UInt32 i = (UInt32) u;
-            UInt32 j = (UInt32) v;
-            if ( i >= pageQuads ) i = pageQuads - 1;
-            if ( j >= pageQuads ) j = pageQuads - 1;
-            if ( (size_t) j * pageQuads + i < holes.size() && holes[ (size_t) j * pageQuads + i ] >= 128 )
-                return 0.0f;
-        }
-        else if ( holes.size() >= (size_t) side * side )
-        {
-            const UInt32 i = (UInt32) ( u + 0.5f );
-            const UInt32 j = (UInt32) ( v + 0.5f );
-            if ( holes[ (size_t) j * side + i ] >= 128 )
-                return 0.0f;
-        }
-    }
 
     if ( GUCEF_NULL == page->weights || page->weights->size() < (size_t) side * side )
         return 0.0f;
@@ -164,6 +198,50 @@ CGrassCellJob::WeightOf( void* user, Float32 x, Float32 z )
     return static_cast< const CGrassCellJob* >( user )->GetWeight( x, z );
 }
 
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CGrassCellJob::DetailShareOf( void* user, Float32 x, Float32 z )
+{GUCEF_TRACE;
+
+    const CGrassCellJob* job = static_cast< const CGrassCellJob* >( user );
+    if ( GUCEF_NULL == job->detail || 0 == job->detailResolution || !( job->detailExtent[ 0 ] > 0.0f ) || !( job->detailExtent[ 1 ] > 0.0f ) ||
+         x < 0.0f || z < 0.0f || x >= job->detailExtent[ 0 ] || z >= job->detailExtent[ 1 ] || job->IsHole( x, z ) )
+        return 0.0f;
+    UInt32 i = (UInt32) ( x / job->detailExtent[ 0 ] * (Float32) job->detailResolution );
+    UInt32 j = (UInt32) ( z / job->detailExtent[ 1 ] * (Float32) job->detailResolution );
+    i = i >= job->detailResolution ? job->detailResolution - 1 : i;
+    j = j >= job->detailResolution ? job->detailResolution - 1 : j;
+    const size_t at = (size_t) j * job->detailResolution + i;
+    if ( at >= job->detail->size() )
+        return 0.0f;
+    const Float32 share = (Float32) (*job->detail)[ at ] / 255.0f * job->detailScale;
+    return share > 1.0f ? 1.0f : share;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CGrassCellJob::OutsideHoleOf( void* user, Float32 x, Float32 z )
+{GUCEF_TRACE;
+
+    return static_cast< const CGrassCellJob* >( user )->IsHole( x, z ) ? 0.0f : 1.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CGrassCellJob::DetailCountOf( void* user, UInt32 cellI, UInt32 cellJ )
+{GUCEF_TRACE;
+
+    const CGrassCellJob* job = static_cast< const CGrassCellJob* >( user );
+    const size_t at = (size_t) cellJ * job->detailResolution + cellI;
+    if ( GUCEF_NULL == job->detail || at >= job->detail->size() )
+        return 0.0f;
+    return (Float32) (*job->detail)[ at ] * job->detailScale;
+}
+
 /*-------------------------------------------------------------------------*/
 
 void
@@ -177,8 +255,15 @@ CGrassCellJob::Run( void )
     const UInt32 seed = CGrassScatter::CellSeed( seedTerrain, seedGrassType, varietyIndex, cellX, cellZ );
     const Float32 minX = (Float32) cellX * cellSize;
     const Float32 minZ = (Float32) cellZ * cellSize;
-    UInt32 count = CGrassScatter::ScatterCell( variety, seed, minX, minZ, cellSize, &CGrassCellJob::WeightOf, this,
-                                               &CTerrainHeightSampler::GetSurfaceOf, &sampler, batch );
+    UInt32 count = 0;
+    if ( GUCEF_NULL != detail && detailAsCount )
+        count = CGrassScatter::ScatterCountCell( variety, seed, minX, minZ, cellSize, detailExtent[ 0 ] / (Float32) ( detailResolution > 0 ? detailResolution : 1 ),
+                                                 detailExtent[ 1 ] / (Float32) ( detailResolution > 0 ? detailResolution : 1 ), detailResolution, detailResolution,
+                                                 &CGrassCellJob::DetailCountOf, this, &CGrassCellJob::OutsideHoleOf, this,
+                                                 &CTerrainHeightSampler::GetSurfaceOf, &sampler, batch );
+    else
+        count = CGrassScatter::ScatterCell( variety, seed, minX, minZ, cellSize, GUCEF_NULL != detail ? &CGrassCellJob::DetailShareOf : &CGrassCellJob::WeightOf, this,
+                                            &CTerrainHeightSampler::GetSurfaceOf, &sampler, batch );
     if ( maxInstances > 0 && count > maxInstances )
     {
         count = maxInstances;
