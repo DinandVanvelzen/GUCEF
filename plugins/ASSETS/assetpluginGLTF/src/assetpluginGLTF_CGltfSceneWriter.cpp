@@ -1431,6 +1431,41 @@ CGltfSceneWriter::AddCarriageBuffers( void )
                 AddFloatStream( m_binary, *groupEntry, "values", group.values, 1 );
                 AddIntegerStream( m_binary, *groupEntry, "joints", group.joints, 1 );
             }
+            CORE::CDataNode* solvers = entry->AddChild( "rbfSolvers", GUCEF_DATATYPE_ARRAY );
+            for ( size_t s=0; s<rig.rbfSolvers.size(); ++s )
+            {
+                const ASSETCONVERTER::CAssetRigLogic::SRbfSolver& solver = rig.rbfSolvers[ s ];
+                CORE::CDataNode* solverEntry = solvers->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                AddIntegerStream( m_binary, *solverEntry, "rawControls", solver.rawControls, 1 );
+                AddIntegerStream( m_binary, *solverEntry, "poses", solver.poses, 1 );
+                AddFloatStream( m_binary, *solverEntry, "targetValues", solver.targetValues, 1 );
+            }
+            CORE::CDataNode* poses = entry->AddChild( "rbfPoses", GUCEF_DATATYPE_ARRAY );
+            for ( size_t p=0; p<rig.rbfPoses.size(); ++p )
+            {
+                const ASSETCONVERTER::CAssetRigLogic::SRbfPose& pose = rig.rbfPoses[ p ];
+                CORE::CDataNode* poseEntry = poses->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                AddIntegerStream( m_binary, *poseEntry, "inputControls", pose.inputControls, 1 );
+                AddIntegerStream( m_binary, *poseEntry, "outputControls", pose.outputControls, 1 );
+                AddFloatStream( m_binary, *poseEntry, "outputWeights", pose.outputWeights, 1 );
+            }
+            AddIntegerStream( m_binary, *entry, "jointRotationRepresentations", rig.jointRotationRepresentations, 1 );
+            AddFloatStream( m_binary, *entry, "rotationSigns", rig.rotationSigns, 1 );
+            AddFloatStream( m_binary, *entry, "quaternionSpace", rig.quaternionSpace, 1 );
+            entry->SetAttribute( "quaternionSpaceDeterminant", rig.quaternionSpaceDeterminant );
+            for ( int pass=0; pass<2; ++pass )
+            {
+                const ASSETCONVERTER::CAssetRigLogic::SRotationSetup::TVector& setups = 0 == pass ? rig.twists : rig.swings;
+                CORE::CDataNode* setupList = entry->AddChild( 0 == pass ? "twists" : "swings", GUCEF_DATATYPE_ARRAY );
+                for ( size_t s=0; s<setups.size(); ++s )
+                {
+                    CORE::CDataNode* setupEntry = setupList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                    setupEntry->SetAttribute( "twistAxis", (UInt32) setups[ s ].twistAxis );
+                    AddFloatStream( m_binary, *setupEntry, "blendWeights", setups[ s ].blendWeights, 1 );
+                    AddIntegerStream( m_binary, *setupEntry, "outputJoints", setups[ s ].outputJoints, 1 );
+                    AddIntegerStream( m_binary, *setupEntry, "inputControls", setups[ s ].inputControls, 1 );
+                }
+            }
         }
     }
 
