@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRECOMMON: Header only adapters between GUCEF and the Ogre 1.x API, compiled into the plugins that use them
+ *  pluginglueOGRECOMMON: Header only adapters between GUCEF and the Ogre 1.x and Ogre-Next APIs, compiled into the plugins that use them
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -32,6 +32,11 @@
 #define GUCEF_PLUGINGLUE_OGRECOMMON_COGREIOACCESSARCHIVE_H
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREIOACCESSARCHIVE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_MACROS_H
+#include "pluginglueOGRECOMMON_macros.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_MACROS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -40,7 +45,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRECOMMON {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -101,7 +106,7 @@ class COgreIOAccessArchiveFactory : public Ogre::ArchiveFactory
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRECOMMON */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

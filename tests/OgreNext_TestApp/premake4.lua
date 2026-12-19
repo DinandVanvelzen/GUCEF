@@ -67,57 +67,68 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "LINUX32" } )
-defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
-
-configuration( { "LINUX64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
-
-configuration( { "LINUX64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "LINUX64" } )
-defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
-
-configuration( { "WIN32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
-
-configuration( { "WIN32" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "WIN32" } )
-defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
-
-configuration( { "WIN64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
-
-configuration( { "WIN64" } )
-links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "WIN64" } )
-defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "X11", "gucefCORE", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
+defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
+
+configuration( { "LINUX64" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+
+configuration( { "LINUX64" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "X11", "gucefCORE", "gucefMT", "gucefVFS" } )
+
+
+configuration( { "LINUX64" } )
+defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
+
+configuration( { "WIN32" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
+
+configuration( { "WIN32" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
+
+
+configuration( { "WIN32" } )
+defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
+
+configuration( { "WIN64" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
+
+configuration( { "WIN64" } )
+links( { "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextOverlay", "OgreNextPlanarReflections", "OgreNextRenderSystem_NULL", "gucefCORE", "gucefMT", "gucefVFS" } )
+
+
+configuration( { "WIN64" } )
+defines( { "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=OgreNext_TestApp", "Ogre=OgreNext" } )
+
+
+configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreNextTest_CEnvironment.h",
       "include/OgreNextTest_CGpuProgram.h",
       "include/OgreNextTest_CGpuProgramManager.h",
+      "include/OgreNextTest_CGuiMaterial.h",
+      "include/OgreNextTest_CGuiPass.h",
+      "include/OgreNextTest_CGuiPassDef.h",
+      "include/OgreNextTest_CGuiPassProvider.h",
+      "include/OgreNextTest_CGuiPassRig.h",
       "include/OgreNextTest_CLogListener.h",
       "include/OgreNextTest_CThreadListener.h",
       "include/OgreNextTest_CVfsArchive.h",
       "include/OgreNextTest_CVfsArchiveFactory.h",
+      "include/OgreNextTest_CWindowFixture.h",
+      "include/OgreNextTest_CX11StandInWindow.h",
+      "include/OgreNextTest_CXTestInjector.h",
+      "include/OgreNextTest_CXWinMsgInputProbe.h",
       "include/OgreNextTest_ChildProcess.h",
+      "include/OgreNextTest_DriverProbe.h",
+      "include/TestOgreNextGuiPass.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextMedia.h",
       "include/TestOgreNextMesh.h",
@@ -125,7 +136,8 @@ configuration( { "LINUX32" } )
       "include/TestOgreNextOverlay.h",
       "include/TestOgreNextShutdown.h",
       "include/TestOgreNextStartup.h",
-      "include/TestOgreNextVulkan.h"
+      "include/TestOgreNextVulkan.h",
+      "include/TestOgreNextWindows.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -133,12 +145,23 @@ configuration( { "LINUX32" } )
       "src/OgreNextTest_CEnvironment.cpp",
       "src/OgreNextTest_CGpuProgram.cpp",
       "src/OgreNextTest_CGpuProgramManager.cpp",
+      "src/OgreNextTest_CGuiMaterial.cpp",
+      "src/OgreNextTest_CGuiPass.cpp",
+      "src/OgreNextTest_CGuiPassDef.cpp",
+      "src/OgreNextTest_CGuiPassProvider.cpp",
+      "src/OgreNextTest_CGuiPassRig.cpp",
       "src/OgreNextTest_CLogListener.cpp",
       "src/OgreNextTest_CThreadListener.cpp",
       "src/OgreNextTest_CVfsArchive.cpp",
       "src/OgreNextTest_CVfsArchiveFactory.cpp",
+      "src/OgreNextTest_CWindowFixture.cpp",
+      "src/OgreNextTest_CX11StandInWindow.cpp",
+      "src/OgreNextTest_CXTestInjector.cpp",
+      "src/OgreNextTest_CXWinMsgInputProbe.cpp",
       "src/OgreNextTest_ChildProcess.cpp",
+      "src/OgreNextTest_DriverProbe.cpp",
       "src/OgreNext_TestApp.cpp",
+      "src/TestOgreNextGuiPass.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextMedia.cpp",
       "src/TestOgreNextMesh.cpp",
@@ -146,7 +169,8 @@ configuration( { "LINUX32" } )
       "src/TestOgreNextOverlay.cpp",
       "src/TestOgreNextShutdown.cpp",
       "src/TestOgreNextStartup.cpp",
-      "src/TestOgreNextVulkan.cpp"
+      "src/TestOgreNextVulkan.cpp",
+      "src/TestOgreNextWindows.cpp"
     } )
 
 
@@ -157,11 +181,22 @@ configuration( { "LINUX64" } )
       "include/OgreNextTest_CEnvironment.h",
       "include/OgreNextTest_CGpuProgram.h",
       "include/OgreNextTest_CGpuProgramManager.h",
+      "include/OgreNextTest_CGuiMaterial.h",
+      "include/OgreNextTest_CGuiPass.h",
+      "include/OgreNextTest_CGuiPassDef.h",
+      "include/OgreNextTest_CGuiPassProvider.h",
+      "include/OgreNextTest_CGuiPassRig.h",
       "include/OgreNextTest_CLogListener.h",
       "include/OgreNextTest_CThreadListener.h",
       "include/OgreNextTest_CVfsArchive.h",
       "include/OgreNextTest_CVfsArchiveFactory.h",
+      "include/OgreNextTest_CWindowFixture.h",
+      "include/OgreNextTest_CX11StandInWindow.h",
+      "include/OgreNextTest_CXTestInjector.h",
+      "include/OgreNextTest_CXWinMsgInputProbe.h",
       "include/OgreNextTest_ChildProcess.h",
+      "include/OgreNextTest_DriverProbe.h",
+      "include/TestOgreNextGuiPass.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextMedia.h",
       "include/TestOgreNextMesh.h",
@@ -169,7 +204,8 @@ configuration( { "LINUX64" } )
       "include/TestOgreNextOverlay.h",
       "include/TestOgreNextShutdown.h",
       "include/TestOgreNextStartup.h",
-      "include/TestOgreNextVulkan.h"
+      "include/TestOgreNextVulkan.h",
+      "include/TestOgreNextWindows.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -177,12 +213,23 @@ configuration( { "LINUX64" } )
       "src/OgreNextTest_CEnvironment.cpp",
       "src/OgreNextTest_CGpuProgram.cpp",
       "src/OgreNextTest_CGpuProgramManager.cpp",
+      "src/OgreNextTest_CGuiMaterial.cpp",
+      "src/OgreNextTest_CGuiPass.cpp",
+      "src/OgreNextTest_CGuiPassDef.cpp",
+      "src/OgreNextTest_CGuiPassProvider.cpp",
+      "src/OgreNextTest_CGuiPassRig.cpp",
       "src/OgreNextTest_CLogListener.cpp",
       "src/OgreNextTest_CThreadListener.cpp",
       "src/OgreNextTest_CVfsArchive.cpp",
       "src/OgreNextTest_CVfsArchiveFactory.cpp",
+      "src/OgreNextTest_CWindowFixture.cpp",
+      "src/OgreNextTest_CX11StandInWindow.cpp",
+      "src/OgreNextTest_CXTestInjector.cpp",
+      "src/OgreNextTest_CXWinMsgInputProbe.cpp",
       "src/OgreNextTest_ChildProcess.cpp",
+      "src/OgreNextTest_DriverProbe.cpp",
       "src/OgreNext_TestApp.cpp",
+      "src/TestOgreNextGuiPass.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextMedia.cpp",
       "src/TestOgreNextMesh.cpp",
@@ -190,7 +237,8 @@ configuration( { "LINUX64" } )
       "src/TestOgreNextOverlay.cpp",
       "src/TestOgreNextShutdown.cpp",
       "src/TestOgreNextStartup.cpp",
-      "src/TestOgreNextVulkan.cpp"
+      "src/TestOgreNextVulkan.cpp",
+      "src/TestOgreNextWindows.cpp"
     } )
 
 
@@ -201,11 +249,22 @@ configuration( { "WIN32" } )
       "include/OgreNextTest_CEnvironment.h",
       "include/OgreNextTest_CGpuProgram.h",
       "include/OgreNextTest_CGpuProgramManager.h",
+      "include/OgreNextTest_CGuiMaterial.h",
+      "include/OgreNextTest_CGuiPass.h",
+      "include/OgreNextTest_CGuiPassDef.h",
+      "include/OgreNextTest_CGuiPassProvider.h",
+      "include/OgreNextTest_CGuiPassRig.h",
       "include/OgreNextTest_CLogListener.h",
       "include/OgreNextTest_CThreadListener.h",
       "include/OgreNextTest_CVfsArchive.h",
       "include/OgreNextTest_CVfsArchiveFactory.h",
+      "include/OgreNextTest_CWindowFixture.h",
+      "include/OgreNextTest_CX11StandInWindow.h",
+      "include/OgreNextTest_CXTestInjector.h",
+      "include/OgreNextTest_CXWinMsgInputProbe.h",
       "include/OgreNextTest_ChildProcess.h",
+      "include/OgreNextTest_DriverProbe.h",
+      "include/TestOgreNextGuiPass.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextMedia.h",
       "include/TestOgreNextMesh.h",
@@ -213,7 +272,8 @@ configuration( { "WIN32" } )
       "include/TestOgreNextOverlay.h",
       "include/TestOgreNextShutdown.h",
       "include/TestOgreNextStartup.h",
-      "include/TestOgreNextVulkan.h"
+      "include/TestOgreNextVulkan.h",
+      "include/TestOgreNextWindows.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -221,12 +281,23 @@ configuration( { "WIN32" } )
       "src/OgreNextTest_CEnvironment.cpp",
       "src/OgreNextTest_CGpuProgram.cpp",
       "src/OgreNextTest_CGpuProgramManager.cpp",
+      "src/OgreNextTest_CGuiMaterial.cpp",
+      "src/OgreNextTest_CGuiPass.cpp",
+      "src/OgreNextTest_CGuiPassDef.cpp",
+      "src/OgreNextTest_CGuiPassProvider.cpp",
+      "src/OgreNextTest_CGuiPassRig.cpp",
       "src/OgreNextTest_CLogListener.cpp",
       "src/OgreNextTest_CThreadListener.cpp",
       "src/OgreNextTest_CVfsArchive.cpp",
       "src/OgreNextTest_CVfsArchiveFactory.cpp",
+      "src/OgreNextTest_CWindowFixture.cpp",
+      "src/OgreNextTest_CX11StandInWindow.cpp",
+      "src/OgreNextTest_CXTestInjector.cpp",
+      "src/OgreNextTest_CXWinMsgInputProbe.cpp",
       "src/OgreNextTest_ChildProcess.cpp",
+      "src/OgreNextTest_DriverProbe.cpp",
       "src/OgreNext_TestApp.cpp",
+      "src/TestOgreNextGuiPass.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextMedia.cpp",
       "src/TestOgreNextMesh.cpp",
@@ -234,7 +305,8 @@ configuration( { "WIN32" } )
       "src/TestOgreNextOverlay.cpp",
       "src/TestOgreNextShutdown.cpp",
       "src/TestOgreNextStartup.cpp",
-      "src/TestOgreNextVulkan.cpp"
+      "src/TestOgreNextVulkan.cpp",
+      "src/TestOgreNextWindows.cpp"
     } )
 
 
@@ -245,11 +317,22 @@ configuration( { "WIN64" } )
       "include/OgreNextTest_CEnvironment.h",
       "include/OgreNextTest_CGpuProgram.h",
       "include/OgreNextTest_CGpuProgramManager.h",
+      "include/OgreNextTest_CGuiMaterial.h",
+      "include/OgreNextTest_CGuiPass.h",
+      "include/OgreNextTest_CGuiPassDef.h",
+      "include/OgreNextTest_CGuiPassProvider.h",
+      "include/OgreNextTest_CGuiPassRig.h",
       "include/OgreNextTest_CLogListener.h",
       "include/OgreNextTest_CThreadListener.h",
       "include/OgreNextTest_CVfsArchive.h",
       "include/OgreNextTest_CVfsArchiveFactory.h",
+      "include/OgreNextTest_CWindowFixture.h",
+      "include/OgreNextTest_CX11StandInWindow.h",
+      "include/OgreNextTest_CXTestInjector.h",
+      "include/OgreNextTest_CXWinMsgInputProbe.h",
       "include/OgreNextTest_ChildProcess.h",
+      "include/OgreNextTest_DriverProbe.h",
+      "include/TestOgreNextGuiPass.h",
       "include/TestOgreNextHlms.h",
       "include/TestOgreNextMedia.h",
       "include/TestOgreNextMesh.h",
@@ -257,7 +340,8 @@ configuration( { "WIN64" } )
       "include/TestOgreNextOverlay.h",
       "include/TestOgreNextShutdown.h",
       "include/TestOgreNextStartup.h",
-      "include/TestOgreNextVulkan.h"
+      "include/TestOgreNextVulkan.h",
+      "include/TestOgreNextWindows.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -265,12 +349,23 @@ configuration( { "WIN64" } )
       "src/OgreNextTest_CEnvironment.cpp",
       "src/OgreNextTest_CGpuProgram.cpp",
       "src/OgreNextTest_CGpuProgramManager.cpp",
+      "src/OgreNextTest_CGuiMaterial.cpp",
+      "src/OgreNextTest_CGuiPass.cpp",
+      "src/OgreNextTest_CGuiPassDef.cpp",
+      "src/OgreNextTest_CGuiPassProvider.cpp",
+      "src/OgreNextTest_CGuiPassRig.cpp",
       "src/OgreNextTest_CLogListener.cpp",
       "src/OgreNextTest_CThreadListener.cpp",
       "src/OgreNextTest_CVfsArchive.cpp",
       "src/OgreNextTest_CVfsArchiveFactory.cpp",
+      "src/OgreNextTest_CWindowFixture.cpp",
+      "src/OgreNextTest_CX11StandInWindow.cpp",
+      "src/OgreNextTest_CXTestInjector.cpp",
+      "src/OgreNextTest_CXWinMsgInputProbe.cpp",
       "src/OgreNextTest_ChildProcess.cpp",
+      "src/OgreNextTest_DriverProbe.cpp",
       "src/OgreNext_TestApp.cpp",
+      "src/TestOgreNextGuiPass.cpp",
       "src/TestOgreNextHlms.cpp",
       "src/TestOgreNextMedia.cpp",
       "src/TestOgreNextMesh.cpp",
@@ -278,12 +373,13 @@ configuration( { "WIN64" } )
       "src/TestOgreNextOverlay.cpp",
       "src/TestOgreNextShutdown.cpp",
       "src/TestOgreNextStartup.cpp",
-      "src/TestOgreNextVulkan.cpp"
+      "src/TestOgreNextVulkan.cpp",
+      "src/TestOgreNextWindows.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../platform/gucefVFS/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefINPUT/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/MeshLodGenerator/include", "../../dependencies/OgreNext/Components/Overlay/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/RenderSystems/NULL/include", "../../dependencies/OgreNext/RenderSystems/NULL/include/Vao", "../../dependencies/OgreNext/include", "../../platform/gucefCORE/include/linux", "include" } )

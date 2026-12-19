@@ -3,8 +3,8 @@
         <ModuleMetaData>
             <License>Apache 2.0</License>
             <SemVer>0.1.0.0</SemVer>
-            <DescriptionHeadline>Header only adapters between GUCEF and the Ogre 1.x API</DescriptionHeadline>
-            <DescriptionDetails>Ogre data streams over CIOAccess and over resources of the VFS, a CIOAccess over an Ogre data stream, the mapping of the Ogre log levels to the GUCEF logs, and the Ogre archives over a directory of the VFS, over an archive file of the VFS and over named in-memory resources. The classes are compiled into each module that uses them, so a plugin set for another Ogre line can use the same sources.</DescriptionDetails>
+            <DescriptionHeadline>Header only adapters between GUCEF and the Ogre 1.x and Ogre-Next APIs</DescriptionHeadline>
+            <DescriptionDetails>Ogre data streams over CIOAccess and over resources of the VFS, a CIOAccess over an Ogre data stream, the mapping of the Ogre log levels to the GUCEF logs, and the Ogre archives over a directory of the VFS, over an archive file of the VFS and over named in-memory resources. The classes are compiled into each module that uses them, so the plugin sets of Ogre 1.x and Ogre-Next use the same sources. The module names no Ogre line itself: the modules that use it depend on the Ogre module of their line, and the namespaces of the classes carry the line.</DescriptionDetails>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>
@@ -17,8 +17,6 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
-            <Dependency Name="Ogre.CommonInclude" />
-            <Dependency Name="Ogre" />
         </Dependencies>
         <Compiler MinCppStandard="14" />
     </Module>

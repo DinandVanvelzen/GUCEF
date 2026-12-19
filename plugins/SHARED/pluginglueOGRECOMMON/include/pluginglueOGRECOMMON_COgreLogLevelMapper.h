@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRECOMMON: Header only adapters between GUCEF and the Ogre 1.x API, compiled into the plugins that use them
+ *  pluginglueOGRECOMMON: Header only adapters between GUCEF and the Ogre 1.x and Ogre-Next APIs, compiled into the plugins that use them
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -45,7 +45,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRECOMMON {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -62,7 +62,8 @@ namespace OGRECOMMON {
  *      LML_CRITICAL    error log, LOGLEVEL_CRITICAL; warning log, LOGLEVEL_NORMAL for the log of a driver that holds
  *                      warnings only (see IsDriverLogWithWarningsOnly)
  *
- *  Every message is logged with the prefix "Ogre: ".
+ *  Every message is logged with the prefix of the line: "Ogre: " for Ogre 1.x and "OgreNext: " for Ogre-Next
+ *  (GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAME).
  */
 class COgreLogLevelMapper
 {
@@ -136,18 +137,18 @@ class COgreLogLevelMapper
         {
             case LOGKIND_WARNING :
             {
-                GUCEF_WARNING_LOG( logLevel, "Ogre: " << message );
+                GUCEF_WARNING_LOG( logLevel, GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAME ": " << message );
                 break;
             }
             case LOGKIND_ERROR :
             {
-                GUCEF_ERROR_LOG( logLevel, "Ogre: " << message );
+                GUCEF_ERROR_LOG( logLevel, GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAME ": " << message );
                 break;
             }
             case LOGKIND_SYSTEM :
             default :
             {
-                GUCEF_SYSTEM_LOG( logLevel, "Ogre: " << message );
+                GUCEF_SYSTEM_LOG( logLevel, GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAME ": " << message );
                 break;
             }
         }
@@ -160,7 +161,7 @@ class COgreLogLevelMapper
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRECOMMON */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

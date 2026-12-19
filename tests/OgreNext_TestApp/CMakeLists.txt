@@ -18,11 +18,22 @@ if (LINUX32)
     include/OgreNextTest_CEnvironment.h
     include/OgreNextTest_CGpuProgram.h
     include/OgreNextTest_CGpuProgramManager.h
+    include/OgreNextTest_CGuiMaterial.h
+    include/OgreNextTest_CGuiPass.h
+    include/OgreNextTest_CGuiPassDef.h
+    include/OgreNextTest_CGuiPassProvider.h
+    include/OgreNextTest_CGuiPassRig.h
     include/OgreNextTest_CLogListener.h
     include/OgreNextTest_CThreadListener.h
     include/OgreNextTest_CVfsArchive.h
     include/OgreNextTest_CVfsArchiveFactory.h
+    include/OgreNextTest_CWindowFixture.h
+    include/OgreNextTest_CX11StandInWindow.h
+    include/OgreNextTest_CXTestInjector.h
+    include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
+    include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
     include/TestOgreNextMesh.h
@@ -31,6 +42,7 @@ if (LINUX32)
     include/TestOgreNextShutdown.h
     include/TestOgreNextStartup.h
     include/TestOgreNextVulkan.h
+    include/TestOgreNextWindows.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -40,12 +52,23 @@ if (LINUX32)
     src/OgreNextTest_CEnvironment.cpp
     src/OgreNextTest_CGpuProgram.cpp
     src/OgreNextTest_CGpuProgramManager.cpp
+    src/OgreNextTest_CGuiMaterial.cpp
+    src/OgreNextTest_CGuiPass.cpp
+    src/OgreNextTest_CGuiPassDef.cpp
+    src/OgreNextTest_CGuiPassProvider.cpp
+    src/OgreNextTest_CGuiPassRig.cpp
     src/OgreNextTest_CLogListener.cpp
     src/OgreNextTest_CThreadListener.cpp
     src/OgreNextTest_CVfsArchive.cpp
     src/OgreNextTest_CVfsArchiveFactory.cpp
+    src/OgreNextTest_CWindowFixture.cpp
+    src/OgreNextTest_CX11StandInWindow.cpp
+    src/OgreNextTest_CXTestInjector.cpp
+    src/OgreNextTest_CXWinMsgInputProbe.cpp
     src/OgreNextTest_ChildProcess.cpp
+    src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp
     src/TestOgreNextMesh.cpp
@@ -54,6 +77,7 @@ if (LINUX32)
     src/TestOgreNextShutdown.cpp
     src/TestOgreNextStartup.cpp
     src/TestOgreNextVulkan.cpp
+    src/TestOgreNextWindows.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -64,11 +88,22 @@ elseif (LINUX64)
     include/OgreNextTest_CEnvironment.h
     include/OgreNextTest_CGpuProgram.h
     include/OgreNextTest_CGpuProgramManager.h
+    include/OgreNextTest_CGuiMaterial.h
+    include/OgreNextTest_CGuiPass.h
+    include/OgreNextTest_CGuiPassDef.h
+    include/OgreNextTest_CGuiPassProvider.h
+    include/OgreNextTest_CGuiPassRig.h
     include/OgreNextTest_CLogListener.h
     include/OgreNextTest_CThreadListener.h
     include/OgreNextTest_CVfsArchive.h
     include/OgreNextTest_CVfsArchiveFactory.h
+    include/OgreNextTest_CWindowFixture.h
+    include/OgreNextTest_CX11StandInWindow.h
+    include/OgreNextTest_CXTestInjector.h
+    include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
+    include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
     include/TestOgreNextMesh.h
@@ -77,6 +112,7 @@ elseif (LINUX64)
     include/TestOgreNextShutdown.h
     include/TestOgreNextStartup.h
     include/TestOgreNextVulkan.h
+    include/TestOgreNextWindows.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -86,12 +122,23 @@ elseif (LINUX64)
     src/OgreNextTest_CEnvironment.cpp
     src/OgreNextTest_CGpuProgram.cpp
     src/OgreNextTest_CGpuProgramManager.cpp
+    src/OgreNextTest_CGuiMaterial.cpp
+    src/OgreNextTest_CGuiPass.cpp
+    src/OgreNextTest_CGuiPassDef.cpp
+    src/OgreNextTest_CGuiPassProvider.cpp
+    src/OgreNextTest_CGuiPassRig.cpp
     src/OgreNextTest_CLogListener.cpp
     src/OgreNextTest_CThreadListener.cpp
     src/OgreNextTest_CVfsArchive.cpp
     src/OgreNextTest_CVfsArchiveFactory.cpp
+    src/OgreNextTest_CWindowFixture.cpp
+    src/OgreNextTest_CX11StandInWindow.cpp
+    src/OgreNextTest_CXTestInjector.cpp
+    src/OgreNextTest_CXWinMsgInputProbe.cpp
     src/OgreNextTest_ChildProcess.cpp
+    src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp
     src/TestOgreNextMesh.cpp
@@ -100,6 +147,7 @@ elseif (LINUX64)
     src/TestOgreNextShutdown.cpp
     src/TestOgreNextStartup.cpp
     src/TestOgreNextVulkan.cpp
+    src/TestOgreNextWindows.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -110,11 +158,22 @@ elseif (WIN32)
     include/OgreNextTest_CEnvironment.h
     include/OgreNextTest_CGpuProgram.h
     include/OgreNextTest_CGpuProgramManager.h
+    include/OgreNextTest_CGuiMaterial.h
+    include/OgreNextTest_CGuiPass.h
+    include/OgreNextTest_CGuiPassDef.h
+    include/OgreNextTest_CGuiPassProvider.h
+    include/OgreNextTest_CGuiPassRig.h
     include/OgreNextTest_CLogListener.h
     include/OgreNextTest_CThreadListener.h
     include/OgreNextTest_CVfsArchive.h
     include/OgreNextTest_CVfsArchiveFactory.h
+    include/OgreNextTest_CWindowFixture.h
+    include/OgreNextTest_CX11StandInWindow.h
+    include/OgreNextTest_CXTestInjector.h
+    include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
+    include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
     include/TestOgreNextMesh.h
@@ -123,6 +182,7 @@ elseif (WIN32)
     include/TestOgreNextShutdown.h
     include/TestOgreNextStartup.h
     include/TestOgreNextVulkan.h
+    include/TestOgreNextWindows.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -132,12 +192,23 @@ elseif (WIN32)
     src/OgreNextTest_CEnvironment.cpp
     src/OgreNextTest_CGpuProgram.cpp
     src/OgreNextTest_CGpuProgramManager.cpp
+    src/OgreNextTest_CGuiMaterial.cpp
+    src/OgreNextTest_CGuiPass.cpp
+    src/OgreNextTest_CGuiPassDef.cpp
+    src/OgreNextTest_CGuiPassProvider.cpp
+    src/OgreNextTest_CGuiPassRig.cpp
     src/OgreNextTest_CLogListener.cpp
     src/OgreNextTest_CThreadListener.cpp
     src/OgreNextTest_CVfsArchive.cpp
     src/OgreNextTest_CVfsArchiveFactory.cpp
+    src/OgreNextTest_CWindowFixture.cpp
+    src/OgreNextTest_CX11StandInWindow.cpp
+    src/OgreNextTest_CXTestInjector.cpp
+    src/OgreNextTest_CXWinMsgInputProbe.cpp
     src/OgreNextTest_ChildProcess.cpp
+    src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp
     src/TestOgreNextMesh.cpp
@@ -146,6 +217,7 @@ elseif (WIN32)
     src/TestOgreNextShutdown.cpp
     src/TestOgreNextStartup.cpp
     src/TestOgreNextVulkan.cpp
+    src/TestOgreNextWindows.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -156,11 +228,22 @@ elseif (WIN64)
     include/OgreNextTest_CEnvironment.h
     include/OgreNextTest_CGpuProgram.h
     include/OgreNextTest_CGpuProgramManager.h
+    include/OgreNextTest_CGuiMaterial.h
+    include/OgreNextTest_CGuiPass.h
+    include/OgreNextTest_CGuiPassDef.h
+    include/OgreNextTest_CGuiPassProvider.h
+    include/OgreNextTest_CGuiPassRig.h
     include/OgreNextTest_CLogListener.h
     include/OgreNextTest_CThreadListener.h
     include/OgreNextTest_CVfsArchive.h
     include/OgreNextTest_CVfsArchiveFactory.h
+    include/OgreNextTest_CWindowFixture.h
+    include/OgreNextTest_CX11StandInWindow.h
+    include/OgreNextTest_CXTestInjector.h
+    include/OgreNextTest_CXWinMsgInputProbe.h
     include/OgreNextTest_ChildProcess.h
+    include/OgreNextTest_DriverProbe.h
+    include/TestOgreNextGuiPass.h
     include/TestOgreNextHlms.h
     include/TestOgreNextMedia.h
     include/TestOgreNextMesh.h
@@ -169,6 +252,7 @@ elseif (WIN64)
     include/TestOgreNextShutdown.h
     include/TestOgreNextStartup.h
     include/TestOgreNextVulkan.h
+    include/TestOgreNextWindows.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -178,12 +262,23 @@ elseif (WIN64)
     src/OgreNextTest_CEnvironment.cpp
     src/OgreNextTest_CGpuProgram.cpp
     src/OgreNextTest_CGpuProgramManager.cpp
+    src/OgreNextTest_CGuiMaterial.cpp
+    src/OgreNextTest_CGuiPass.cpp
+    src/OgreNextTest_CGuiPassDef.cpp
+    src/OgreNextTest_CGuiPassProvider.cpp
+    src/OgreNextTest_CGuiPassRig.cpp
     src/OgreNextTest_CLogListener.cpp
     src/OgreNextTest_CThreadListener.cpp
     src/OgreNextTest_CVfsArchive.cpp
     src/OgreNextTest_CVfsArchiveFactory.cpp
+    src/OgreNextTest_CWindowFixture.cpp
+    src/OgreNextTest_CX11StandInWindow.cpp
+    src/OgreNextTest_CXTestInjector.cpp
+    src/OgreNextTest_CXWinMsgInputProbe.cpp
     src/OgreNextTest_ChildProcess.cpp
+    src/OgreNextTest_DriverProbe.cpp
     src/OgreNext_TestApp.cpp
+    src/TestOgreNextGuiPass.cpp
     src/TestOgreNextHlms.cpp
     src/TestOgreNextMedia.cpp
     src/TestOgreNextMesh.cpp
@@ -192,6 +287,7 @@ elseif (WIN64)
     src/TestOgreNextShutdown.cpp
     src/TestOgreNextStartup.cpp
     src/TestOgreNextVulkan.cpp
+    src/TestOgreNextWindows.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -242,15 +338,17 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefINPUT gucefMT gucefVFS )
   target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PRIVATE X11 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=OgreNext_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefINPUT gucefMT gucefVFS )
   target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PRIVATE X11 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=OgreNext_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
@@ -282,6 +380,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../dependencies/OgreNext/RenderSystems/NULL/include ../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   include_directories( include )
@@ -300,6 +399,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../dependencies/OgreNext/RenderSystems/NULL/include ../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   include_directories( include )
@@ -318,6 +418,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../dependencies/OgreNext/RenderSystems/NULL/include ../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   include_directories( include )
@@ -336,6 +437,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../dependencies/OgreNext/RenderSystems/NULL/include ../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   include_directories( include )
@@ -343,10 +445,10 @@ endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 if ( LINUX32 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders INCLUDE_ONLY_MODULES gucefINPUT )
 endif( LINUX32 )
 if ( LINUX64 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders INCLUDE_ONLY_MODULES gucefINPUT )
 endif( LINUX64 )
 if ( WIN32 )
   GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders )

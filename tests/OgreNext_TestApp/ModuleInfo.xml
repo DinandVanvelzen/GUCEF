@@ -30,6 +30,8 @@
             <!-- T8 starts the tool as a child process, V1 to V3 load the render system plug-in by its path -->
             <RuntimeDependency Name="OgreNextMeshTool" />
             <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <!-- the window cases load the GL3Plus render system plug-in by its path -->
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
         </RuntimeDependencies>
         <Preprocessor>
             <Define String="GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE" />
@@ -37,5 +39,17 @@
             <Define String="Ogre=OgreNext" />
         </Preprocessor>
         <Compiler MinCppStandard="14" />
+    </Module>
+    <Module Platform="linux">
+        <Dependencies>
+            <!-- the window cases use the plug-in interface of the input drivers, load the X11 input driver by its path and read pixels through Xlib -->
+            <Dependency Name="gucefINPUT" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="X11" />
+        </Linker>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="inputdriverXWINMSG" />
+        </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

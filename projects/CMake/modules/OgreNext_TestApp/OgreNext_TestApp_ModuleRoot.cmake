@@ -12,10 +12,10 @@
 # Packages of the modules OgreNext_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefMT gucefTestHeaders gucefVFS )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefINPUT gucefMT gucefTestHeaders gucefVFS )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefMT gucefTestHeaders gucefVFS )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefINPUT gucefMT gucefTestHeaders gucefVFS )
 endif( LINUX64 )
 if ( WIN32 )
   list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextMeshLodGenerator OgreNextOverlay OgreNextPlanarReflections OgreNextRenderSystem_NULL gucefCORE gucefMT gucefTestHeaders gucefVFS )
