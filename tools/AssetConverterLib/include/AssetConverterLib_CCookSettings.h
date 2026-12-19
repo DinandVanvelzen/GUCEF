@@ -74,8 +74,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CCookSettings
     CORE::CString resourcePath;             /**< the path of the output folder of the call below the root of the resource group the cooked files are loaded from: the files name each other by paths relative to that root; empty when the output folder is that root */
     CORE::CString variantFolder;            /**< the folder of the target and the profile below the output folder of the pack when a run cooks several ("ogre/mobile"), part of the names of script objects; empty for a single target and profile */
     CORE::CString sourceRoot;               /**< the VFS folder that is the root of the source of the pack, to name files that come from it */
-    CORE::CString lodPolicy;
-    CORE::CDataNode lodSettings;
+    CORE::CString lodPolicy;                /**< "auto" (default), "source", "generate" or "none" */
+    CORE::CDataNode lodSettings;            /**< the "lod" rules of the manifest, with the child "impostor" (CImpostorCook of assetcookerOGRE) */
     CORE::CString colliderPolicy;
     bool force;
     CORE::CDataNode settings;

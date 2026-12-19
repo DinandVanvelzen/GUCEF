@@ -80,6 +80,7 @@ CAssetSceneSummary::CAssetSceneSummary( void )
     , curveCount( 0 )
     , materialGraphCount( 0 )
     , lookVolumeCount( 0 )
+    , runtimeVirtualTextureVolumeCount( 0 )
     , clothCount( 0 )
     , groomCount( 0 )
     , groomStrandCount( 0 )
@@ -138,6 +139,7 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
     curveCount = (UInt32) scene.curves.size();
     materialGraphCount = (UInt32) scene.materialGraphs.size();
     lookVolumeCount = (UInt32) scene.lookVolumes.size();
+    runtimeVirtualTextureVolumeCount = (UInt32) scene.runtimeVirtualTextureVolumes.size();
     clothCount = (UInt32) scene.cloths.size();
     groomCount = (UInt32) scene.grooms.size();
     for ( size_t g=0; g<scene.grooms.size(); ++g )
@@ -274,6 +276,8 @@ CAssetSceneSummary::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "materialGraphs", materialGraphCount );
     if ( lookVolumeCount > 0 )
         node.SetAttribute( "lookVolumes", lookVolumeCount );
+    if ( runtimeVirtualTextureVolumeCount > 0 )
+        node.SetAttribute( "runtimeVirtualTextureVolumes", runtimeVirtualTextureVolumeCount );
     if ( clothCount > 0 )
         node.SetAttribute( "cloths", clothCount );
     if ( groomCount > 0 )

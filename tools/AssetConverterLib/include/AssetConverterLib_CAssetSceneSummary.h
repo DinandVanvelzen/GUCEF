@@ -105,6 +105,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
     UInt32 curveCount;              /**< written only when there are curves ("curves") */
     UInt32 materialGraphCount;      /**< written only when there are material graphs ("materialGraphs") */
     UInt32 lookVolumeCount;         /**< written only when there are look volumes */
+    UInt32 runtimeVirtualTextureVolumeCount;    /**< written only when there are runtime virtual texture volumes */
     UInt32 clothCount;              /**< written only when there are cloth simulations */
     UInt32 groomCount;              /**< written only when there are grooms */
     UInt32 groomStrandCount;        /**< the strands of all grooms ("groomStrands"); written only when there are grooms */

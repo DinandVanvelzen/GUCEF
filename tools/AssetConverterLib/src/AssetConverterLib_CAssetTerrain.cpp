@@ -111,6 +111,7 @@ CAssetTerrain::CAssetTerrain( void )
     , heightBias( 0.0f )
     , holes()
     , holesPerQuad( false )
+    , holeThreshold( 0.5f )
     , layers()
     , details()
     , grassMaps()
@@ -233,6 +234,7 @@ CAssetTerrain::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "spacingX", spacing[ 0 ] );
     node.SetAttribute( "spacingY", spacing[ 1 ] );
     node.SetAttribute( "holesPerQuad", holesPerQuad );
+    node.SetAttribute( "holeThreshold", holeThreshold );
     node.SetAttribute( "castShadows", castShadows );
     node.SetAttribute( "maxPixelError", maxPixelError );
     node.SetAttribute( "baseMapDistance", baseMapDistance );
@@ -295,6 +297,7 @@ CAssetTerrain::Deserialize( const CORE::CDataNode& node )
     t.spacing[ 0 ] = node.GetAttributeValueOrChildValueByName( "spacingX" ).AsFloat32( t.spacing[ 0 ] );
     t.spacing[ 1 ] = node.GetAttributeValueOrChildValueByName( "spacingY" ).AsFloat32( t.spacing[ 1 ] );
     t.holesPerQuad = node.GetAttributeValueOrChildValueByName( "holesPerQuad" ).AsBool( t.holesPerQuad );
+    t.holeThreshold = node.GetAttributeValueOrChildValueByName( "holeThreshold" ).AsFloat32( t.holeThreshold );
     t.castShadows = node.GetAttributeValueOrChildValueByName( "castShadows" ).AsBool( t.castShadows );
     t.maxPixelError = node.GetAttributeValueOrChildValueByName( "maxPixelError" ).AsFloat32( t.maxPixelError );
     t.baseMapDistance = node.GetAttributeValueOrChildValueByName( "baseMapDistance" ).AsFloat32( t.baseMapDistance );

@@ -84,6 +84,48 @@ FrameOf( const CAssetSubMesh& mesh, UInt32 triangle, const Float32* barycentric,
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The deformation frame of a triangle: its first edge, its second edge and its unit normal. The linear map between the
+ *  frames of two triangles takes the edges to the edges and the normal to the normal, so it is the deformation gradient
+ *  of the surface with no stretch along the normal. False when the triangle is degenerate.
+ */
+bool
+DeformationFrameOf( const CAssetSubMesh& mesh, UInt32 triangle, TVector* axes )
+{GUCEF_TRACE;
+
+    const TPoint a = CornerOf( mesh, triangle, 0 );
+    axes[ 0 ] = CornerOf( mesh, triangle, 1 ) - a;
+    axes[ 1 ] = CornerOf( mesh, triangle, 2 ) - a;
+    return axes[ 0 ].Cross( axes[ 1 ] ).TryNormalize( axes[ 2 ], 0.0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The dual basis of 3 independent axes: dual[ i ] . axes[ j ] is 1 for i == j, else 0. False for dependent axes. */
+bool
+DualBasisOf( const TVector* axes, TVector* dual )
+{GUCEF_TRACE;
+
+    const Float64 det = axes[ 0 ].Dot( axes[ 1 ].Cross( axes[ 2 ] ) );
+    if ( !( fabs( det ) > 0.0 ) )
+        return false;
+    const Float64 scale = 1.0 / det;
+    dual[ 0 ] = axes[ 1 ].Cross( axes[ 2 ] ) * scale;
+    dual[ 1 ] = axes[ 2 ].Cross( axes[ 0 ] ) * scale;
+    dual[ 2 ] = axes[ 0 ].Cross( axes[ 1 ] ) * scale;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TVector
+Combine( const TVector* axes, Float64 c0, Float64 c1, Float64 c2 )
+{
+    return axes[ 0 ] * c0 + axes[ 1 ] * c1 + axes[ 2 ] * c2;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** An influence of a blend: the joint and its summed weight */
 class CInfluence
 {
@@ -265,6 +307,54 @@ CHairRootBinder::TransferPoint( const CAssetSubMesh& source, const CAssetSubMesh
     out[ 0 ] = (Float32) moved.x;
     out[ 1 ] = (Float32) moved.y;
     out[ 2 ] = (Float32) moved.z;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CHairRootBinder::TransferDirections( const CAssetSubMesh& source, const CAssetSubMesh& target, UInt32 triangle, Float32* normal, Float32* tangent )
+{GUCEF_TRACE;
+
+    TVector sourceAxes[ 3 ];
+    TVector targetAxes[ 3 ];
+    TVector sourceDual[ 3 ];
+    TVector targetDual[ 3 ];
+    if ( !DeformationFrameOf( source, triangle, sourceAxes ) || !DeformationFrameOf( target, triangle, targetAxes ) ||
+         !DualBasisOf( sourceAxes, sourceDual ) || !DualBasisOf( targetAxes, targetDual ) )
+        return false;
+
+    // the deformation gradient M takes the source axes to the target axes: M x = sum( ( sourceDual[ i ] . x ) targetAxes[ i ] );
+    // a normal goes by the inverse transpose: n' = sum( ( sourceAxes[ i ] . n ) targetDual[ i ] ). Both preserve the
+    // orthogonality of a normal and a tangent, and as the determinant of M is positive the handedness of the tangent is kept.
+    TVector carriedNormal;
+    TVector carriedTangent;
+    bool hasNormal = false;
+    if ( GUCEF_NULL != normal )
+    {
+        const TVector n( normal[ 0 ], normal[ 1 ], normal[ 2 ] );
+        const TVector moved = Combine( targetDual, sourceAxes[ 0 ].Dot( n ), sourceAxes[ 1 ].Dot( n ), sourceAxes[ 2 ].Dot( n ) );
+        hasNormal = moved.TryNormalize( carriedNormal, 0.0 );
+    }
+    if ( GUCEF_NULL != tangent )
+    {
+        const TVector t( tangent[ 0 ], tangent[ 1 ], tangent[ 2 ] );
+        TVector moved = Combine( targetAxes, sourceDual[ 0 ].Dot( t ), sourceDual[ 1 ].Dot( t ), sourceDual[ 2 ].Dot( t ) );
+        if ( hasNormal )
+            moved = moved - carriedNormal * moved.Dot( carriedNormal );     // Gram-Schmidt: unit tangent in the plane of the unit normal
+        if ( moved.TryNormalize( carriedTangent, 0.0 ) )
+        {
+            tangent[ 0 ] = (Float32) carriedTangent.x;
+            tangent[ 1 ] = (Float32) carriedTangent.y;
+            tangent[ 2 ] = (Float32) carriedTangent.z;
+        }
+    }
+    if ( hasNormal )
+    {
+        normal[ 0 ] = (Float32) carriedNormal.x;
+        normal[ 1 ] = (Float32) carriedNormal.y;
+        normal[ 2 ] = (Float32) carriedNormal.z;
+    }
     return true;
 }
 

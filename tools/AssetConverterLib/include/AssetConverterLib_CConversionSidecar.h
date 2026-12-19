@@ -98,6 +98,7 @@ class CAssetPackContext;
  *    (the extension GUCEF_materials_shading and CAssetLight::lightProfile hold the index into these lists); a light with a light
  *    function material has "lightFunctionMaterialName" next to "lightFunctionMaterial" in "lights";
  *  - "lookVolumes" (only when the asset has them): every CAssetLookVolume with "nodeName" next to "node";
+ *  - "runtimeVirtualTextureVolumes" (only when the asset has them): every CAssetRuntimeVirtualTextureVolume with "nodeName" next to "node" and "terrainNodeName" next to "terrainNode" (when it has a terrain);
  *  - "cloths", "grooms", "rigLogics" (each only when the asset has them): the facts of every CAssetCloth, CAssetGroom and
  *    CAssetRigLogic in the order of the scene, without their arrays (those are in the buffer of the glTF, in the root
  *    extensions GUCEF_cloth, GUCEF_groom and GUCEF_rig_logic, entry i for element i);
@@ -175,6 +176,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
                                   CAssetFoliageType::TFoliageTypeVector& types           ,
                                   CAssetGrassType::TGrassTypeVector& grassTypes          );
 
+    /**
+     *  Reads the "lodGroups" list of a sidecar into 'groups': the levels are the nodes of 'scene' with the names the
+     *  sidecar holds (the first node of that name; a level whose node is not in the scene is left out), with the generated
+     *  levels and the settings of the group. Groups without any level node are left out. False when an entry cannot be read.
+     */
+    static bool ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetScene& scene, GUCEF::vector< CAssetLodGroup >& groups );
+
     /** Reads the "dataObjects" list of a sidecar (in the order of the list); a sidecar without it gives an empty result. False when an entry cannot be read */
     static bool ReadDataObjects( const CORE::CDataNode& sidecar, CAssetDataObject::TDataObjectVector& objects );
 
@@ -218,6 +226,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
 
     /** Reads the "lookVolumes" list of a sidecar (the node index in 'node'); a sidecar without it gives an empty result. False when an entry cannot be read */
     static bool ReadLookVolumes( const CORE::CDataNode& sidecar, CAssetLookVolume::TLookVolumeVector& volumes );
+
+    /** Reads the "runtimeVirtualTextureVolumes" list of a sidecar (the node indices in 'node' and 'terrainNode'); a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadRuntimeVirtualTextureVolumes( const CORE::CDataNode& sidecar, CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector& volumes );
 
     /** Reads the "audioEffects" list of a sidecar; a sidecar without it gives an empty result. False when an entry cannot be read */
     static bool ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects );

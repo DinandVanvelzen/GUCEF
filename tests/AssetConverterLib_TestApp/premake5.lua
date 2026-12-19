@@ -137,6 +137,8 @@ configuration( { "LINUX32" } )
       "include/TestAssetLook.h",
       "include/TestAssetMaterialData.h",
       "include/TestAssetMaterialGraph.h",
+      "include/TestAssetRigLogicConversion.h",
+      "include/TestAssetRuntimeVirtualTexture.h",
       "include/TestAssetSceneClone.h",
       "include/TestBakedLighting.h"
     } )
@@ -171,6 +173,8 @@ configuration( { "LINUX32" } )
       "src/TestAssetLook.cpp",
       "src/TestAssetMaterialData.cpp",
       "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
       "src/TestAssetSceneClone.cpp",
       "src/TestBakedLighting.cpp"
     } )
@@ -207,6 +211,8 @@ configuration( { "LINUX64" } )
       "include/TestAssetLook.h",
       "include/TestAssetMaterialData.h",
       "include/TestAssetMaterialGraph.h",
+      "include/TestAssetRigLogicConversion.h",
+      "include/TestAssetRuntimeVirtualTexture.h",
       "include/TestAssetSceneClone.h",
       "include/TestBakedLighting.h"
     } )
@@ -241,6 +247,8 @@ configuration( { "LINUX64" } )
       "src/TestAssetLook.cpp",
       "src/TestAssetMaterialData.cpp",
       "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
       "src/TestAssetSceneClone.cpp",
       "src/TestBakedLighting.cpp"
     } )
@@ -277,6 +285,8 @@ configuration( { "WIN32" } )
       "include/TestAssetLook.h",
       "include/TestAssetMaterialData.h",
       "include/TestAssetMaterialGraph.h",
+      "include/TestAssetRigLogicConversion.h",
+      "include/TestAssetRuntimeVirtualTexture.h",
       "include/TestAssetSceneClone.h",
       "include/TestBakedLighting.h"
     } )
@@ -311,6 +321,8 @@ configuration( { "WIN32" } )
       "src/TestAssetLook.cpp",
       "src/TestAssetMaterialData.cpp",
       "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
       "src/TestAssetSceneClone.cpp",
       "src/TestBakedLighting.cpp"
     } )
@@ -347,6 +359,8 @@ configuration( { "WIN64" } )
       "include/TestAssetLook.h",
       "include/TestAssetMaterialData.h",
       "include/TestAssetMaterialGraph.h",
+      "include/TestAssetRigLogicConversion.h",
+      "include/TestAssetRuntimeVirtualTexture.h",
       "include/TestAssetSceneClone.h",
       "include/TestBakedLighting.h"
     } )
@@ -381,6 +395,8 @@ configuration( { "WIN64" } )
       "src/TestAssetLook.cpp",
       "src/TestAssetMaterialData.cpp",
       "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
       "src/TestAssetSceneClone.cpp",
       "src/TestBakedLighting.cpp"
     } )

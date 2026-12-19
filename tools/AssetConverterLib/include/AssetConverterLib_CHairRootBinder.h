@@ -104,6 +104,20 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CHairRootBinder
      */
     static bool TransferPoint( const CAssetSubMesh& source, const CAssetSubMesh& target, UInt32 triangle, const Float32* barycentric, const Float32* in, Float32* out );
 
+    /**
+     *  Carries the shading directions of a surface point from triangle 'triangle' of 'source' to the same triangle of
+     *  'target', in place, normal and tangent (3 floats each, either may be NULL). The directions follow the surface as
+     *  the deformation gradient of the triangle (first edge to first edge, second edge to second edge, unit normal to
+     *  unit normal): a tangent by that matrix, a normal by its inverse transpose, so non-uniform scale and shear are
+     *  carried exactly (rotation and uniform scale are the special cases). The result is what the runtime skinning of
+     *  normals and tangents expects of the bind pose: a unit normal and a unit tangent orthogonal to it (Gram-Schmidt;
+     *  the exact map keeps them orthogonal and the positive determinant keeps the handedness of the tangent, so the
+     *  fourth tangent component stays as it is). Positions go by TransferPoint: they keep their offset to the surface
+     *  rigid (the frame there is orthonormal), as hair keeps its length. False, directions unchanged, when a triangle is
+     *  degenerate.
+     */
+    static bool TransferDirections( const CAssetSubMesh& source, const CAssetSubMesh& target, UInt32 triangle, Float32* normal, Float32* tangent );
+
     /** Whether two submeshes have the same vertex count and the same triangle list */
     static bool IsSameTopology( const CAssetSubMesh& a, const CAssetSubMesh& b );
 

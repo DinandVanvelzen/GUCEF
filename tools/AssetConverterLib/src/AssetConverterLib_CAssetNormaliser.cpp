@@ -323,6 +323,10 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     for ( size_t v=0; v<scene.lookVolumes.size(); ++v )
         scene.lookVolumes[ v ].ScaleDistances( conversion.scale );
 
+    // runtime virtual texture volumes: their sizes are lengths along the local axes of their node
+    for ( size_t v=0; v<scene.runtimeVirtualTextureVolumes.size(); ++v )
+        scene.runtimeVirtualTextureVolumes[ v ].ConvertSpace( conversion.p, conversion.scale );
+
     // cloth simulations, hair and facial rigs: positions, widths and distances scale and swizzle with the axes; the
     // coordinates that are not lengths (root UVs, barycentrics, the weights) stay. A rig that cannot be converted
     // completely is marked in its extras and reported by Normalise()

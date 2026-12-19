@@ -822,6 +822,75 @@ PerformAssetClothGroomRigTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "RigLogic: ConvertSpace keeps Euler neutral rotations in the axes of the DNA, GetNeutralRotation gives the converted rotation exactly and SetNeutralRotation inverts it" )
+    try
+    {
+        // one joint with the neutral angles ( 10, 20, 30 ) about X, Y and Z: more than one axis, so the angles cannot be recombined linearly
+        CAssetRigLogic rig;
+        rig.jointOfOutput.push_back( 0 );
+        AddFloats( rig.neutralTranslations, 0.0f, 0.0f, 0.0f );
+        AddFloats( rig.neutralRotations, 10.0f, 20.0f, 30.0f );
+        Float32 q[ 4 ];
+        ASSERT_TRUE( rig.GetNeutralRotation( 0, q ) );
+        ASSERT_TRUE( Near( 0.0381346f, q[ 0 ] ) && Near( 0.1893079f, q[ 1 ] ) && Near( 0.2392983f, q[ 2 ] ) && Near( 0.9515485f, q[ 3 ] ) );
+
+        // swap y and z (determinant -1): the rotation P R P^T has the vector part ( -x, -z, -y )
+        const Float32 swap[ 9 ] = { 1, 0, 0,  0, 0, 1,  0, 1, 0 };
+        ASSERT_TRUE( rig.ConvertSpace( swap, 1.0f, -1.0f ) );
+        ASSERT_TRUE( !rig.neutralRotationsAreQuaternions && 3 == rig.neutralRotations.size() && Near( 10.0f, rig.neutralRotations[ 0 ] ) && Near( 20.0f, rig.neutralRotations[ 1 ] ) && Near( 30.0f, rig.neutralRotations[ 2 ] ) );
+        ASSERT_TRUE( rig.GetNeutralRotation( 0, q ) );
+        ASSERT_TRUE( Near( -0.0381346f, q[ 0 ] ) && Near( -0.2392983f, q[ 1 ] ) && Near( -0.1893079f, q[ 2 ] ) && Near( 0.9515485f, q[ 3 ] ) );
+
+        // a second conversion, a turn of 30 degrees about z, composes with the first
+        const Float32 turn[ 9 ] = { 0.86602540f, 0.5f, 0.0f,   -0.5f, 0.86602540f, 0.0f,   0.0f, 0.0f, 1.0f };
+        ASSERT_TRUE( rig.ConvertSpace( turn, 1.0f, 1.0f ) );
+        ASSERT_TRUE( rig.GetNeutralRotation( 0, q ) );
+        ASSERT_TRUE( Near( 0.0866237f, q[ 0 ] ) && Near( -0.2263057f, q[ 1 ] ) && Near( -0.1893079f, q[ 2 ] ) && Near( 0.9515485f, q[ 3 ] ) );
+
+        // the other way: a rotation of the scene gives the Euler angles that make it, and a rotation that the angles cannot hold exactly is held to float precision
+        const Float32 wanted[ 4 ] = { 0.18257419f, 0.36514837f, 0.54772256f, 0.73029674f };
+        ASSERT_TRUE( rig.SetNeutralRotation( 0, wanted ) && rig.GetNeutralRotation( 0, q ) );
+        const Float32 sign = q[ 3 ] * wanted[ 3 ] < 0.0f ? -1.0f : 1.0f;
+        ASSERT_TRUE( Near( wanted[ 0 ], sign * q[ 0 ], 2.0e-6f ) && Near( wanted[ 1 ], sign * q[ 1 ], 2.0e-6f ) && Near( wanted[ 2 ], sign * q[ 2 ], 2.0e-6f ) && Near( wanted[ 3 ], sign * q[ 3 ], 2.0e-6f ) );
+        ASSERT_FALSE( rig.SetNeutralRotation( 1, wanted ) );
+
+        // the sequence and the signs of the DNA: ZYX with y reversed, angles ( 30, 45, 60 ), then the swap
+        CAssetRigLogic signs;
+        signs.jointOfOutput.push_back( 0 );
+        AddFloats( signs.neutralTranslations, 0.0f, 0.0f, 0.0f );
+        AddFloats( signs.neutralRotations, 30.0f, 45.0f, 60.0f );
+        signs.rotationOrder = "ZYX";
+        AddFloats( signs.rotationSigns, 1.0f, -1.0f, 1.0f );
+        ASSERT_TRUE( signs.GetNeutralRotation( 0, q ) );
+        ASSERT_TRUE( Near( 0.0222600f, q[ 0 ] ) && Near( -0.4396797f, q[ 1 ] ) && Near( 0.3604234f, q[ 2 ] ) && Near( 0.8223632f, q[ 3 ] ) );
+        ASSERT_TRUE( signs.ConvertSpace( swap, 1.0f, -1.0f ) && signs.GetNeutralRotation( 0, q ) );
+        ASSERT_TRUE( Near( -0.0222600f, q[ 0 ] ) && Near( -0.3604234f, q[ 1 ] ) && Near( 0.4396797f, q[ 2 ] ) && Near( 0.8223632f, q[ 3 ] ) );
+
+        // quaternion neutral rotations are converted: the vector part times the determinant and P
+        CAssetRigLogic stored;
+        stored.jointOfOutput.push_back( 0 );
+        stored.neutralRotationsAreQuaternions = true;
+        AddFloats( stored.neutralTranslations, 0.0f, 0.0f, 0.0f );
+        stored.neutralRotations.push_back( 0.1f ); stored.neutralRotations.push_back( 0.2f ); stored.neutralRotations.push_back( 0.3f ); stored.neutralRotations.push_back( 0.9f );
+        ASSERT_TRUE( stored.ConvertSpace( swap, 1.0f, -1.0f ) && stored.GetNeutralRotation( 0, q ) );
+        ASSERT_TRUE( Near( -0.1f, q[ 0 ] ) && Near( -0.3f, q[ 1 ] ) && Near( -0.2f, q[ 2 ] ) && Near( 0.9f, q[ 3 ] ) );
+
+        // a P that is not orthogonal has no form for rotations: they stay and the rig says so
+        CAssetRigLogic stretched;
+        stretched.jointOfOutput.push_back( 0 );
+        AddFloats( stretched.neutralTranslations, 1.0f, 1.0f, 1.0f );
+        AddFloats( stretched.neutralRotations, 10.0f, 20.0f, 30.0f );
+        const Float32 stretch[ 9 ] = { 2, 0, 0,  0, 1, 0,  0, 0, 1 };
+        ASSERT_FALSE( stretched.ConvertSpace( stretch, 1.0f, 1.0f ) );
+        ASSERT_TRUE( stretched.quaternionSpace.empty() && Near( 2.0f, stretched.neutralTranslations[ 0 ] ) && Near( 10.0f, stretched.neutralRotations[ 0 ] ) );
+        ASSERT_TRUE( stretched.extras.GetAttributeValueOrChildValueByName( "spaceConversionIncomplete" ).AsBool( false ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "ClothGroomRig: the summary counts cloths, grooms with their strands and rig logics and writes them only when present" )
     try
     {
@@ -888,11 +957,13 @@ PerformAssetClothGroomRigTests( void )
         ASSERT_TRUE( Near( 0.1f, group.rootUVs[ 2 ] ) && Near( 0.2f, group.rootUVs[ 3 ] ) && Near( 0.3f, group.bindBarycentrics[ 1 ] ) && Near( 0.6f, group.bindWeights[ 0 ] ) );
         ASSERT_TRUE( Near( 0.8f, group.rootScale ) && Near( 0.5f, group.shadowDensity ) );
 
-        // the rig: the neutral translations scale and swizzle, the Euler rotations are quaternions of the new axes
+        // the rig: the neutral translations scale and swizzle, the Euler rotations stay in the axes of the DNA and make the quaternion of the new axes
         const CAssetRigLogic& rig = scene.rigLogics[ 0 ];
         ASSERT_TRUE( Near( 1.0f, rig.neutralTranslations[ 3 ] ) && Near( 3.0f, rig.neutralTranslations[ 4 ] ) && Near( -2.0f, rig.neutralTranslations[ 5 ] ) );
-        ASSERT_TRUE( rig.neutralRotationsAreQuaternions && 12 == rig.neutralRotations.size() );
-        ASSERT_TRUE( Near( 0.0f, rig.neutralRotations[ 4 ] ) && Near( 0.70710678f, rig.neutralRotations[ 5 ] ) && Near( 0.0f, rig.neutralRotations[ 6 ] ) && Near( 0.70710678f, rig.neutralRotations[ 7 ] ) );
+        ASSERT_TRUE( !rig.neutralRotationsAreQuaternions && 9 == rig.neutralRotations.size() && 9 == rig.quaternionSpace.size() && Near( 1.0f, rig.quaternionSpaceDeterminant ) );
+        Float32 neutral[ 4 ];
+        ASSERT_TRUE( rig.GetNeutralRotation( 1, neutral ) );
+        ASSERT_TRUE( Near( 0.0f, neutral[ 0 ] ) && Near( 0.70710678f, neutral[ 1 ] ) && Near( 0.0f, neutral[ 2 ] ) && Near( 0.70710678f, neutral[ 3 ] ) );
         CORE::CString problem;
         ASSERT_TRUE( rig.IsValid( problem ) && scene.cloths[ 0 ].IsValid( problem ) && scene.grooms[ 0 ].IsValid( problem ) );
 
@@ -932,7 +1003,7 @@ PerformAssetClothGroomRigTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RigLogic: ConvertSpace recombines the rows of an output triple and scales the translation rows" )
+    GUCEF_TESTFW_TESTCASE( "RigLogic: ConvertSpace recombines the rows of a translation and scale triple, scales the translation rows and leaves the rotation rows" )
     try
     {
         // one joint: tx ty tz (0..2), rx ry rz (3..5) in one group with 2 inputs; rows 1 2 / 3 4 / 5 6 and the same again
@@ -957,8 +1028,9 @@ PerformAssetClothGroomRigTests( void )
         const CAssetRigLogic::TFloatVector& v = rig.jointGroups[ 0 ].values;
         // translation: x' = x, y' = z, z' = -y, times 0.01
         ASSERT_TRUE( Near( 0.01f, v[ 0 ] ) && Near( 0.02f, v[ 1 ] ) && Near( 0.05f, v[ 2 ] ) && Near( 0.06f, v[ 3 ] ) && Near( -0.03f, v[ 4 ] ) && Near( -0.04f, v[ 5 ] ) );
-        // rotation: the same permutation, the factor 1 (the determinant)
-        ASSERT_TRUE( Near( 1.0f, v[ 6 ] ) && Near( 2.0f, v[ 7 ] ) && Near( 5.0f, v[ 8 ] ) && Near( 6.0f, v[ 9 ] ) && Near( -3.0f, v[ 10 ] ) && Near( -4.0f, v[ 11 ] ) );
+        // rotation: the rows stay, Euler angles of different axes add up in the axes of the DNA; the space is kept for the rotation that they make
+        ASSERT_TRUE( Near( 1.0f, v[ 6 ] ) && Near( 2.0f, v[ 7 ] ) && Near( 3.0f, v[ 8 ] ) && Near( 4.0f, v[ 9 ] ) && Near( 5.0f, v[ 10 ] ) && Near( 6.0f, v[ 11 ] ) );
+        ASSERT_TRUE( 9 == rig.quaternionSpace.size() && Near( 1.0f, rig.quaternionSpaceDeterminant ) && Near( 1.0f, rig.quaternionSpace[ 0 ] ) && Near( -1.0f, rig.quaternionSpace[ 5 ] ) && Near( 1.0f, rig.quaternionSpace[ 7 ] ) );
         ASSERT_FALSE( rig.extras.IsAttribute( "spaceConversionIncomplete" ) );
 
         // a triple that is split over groups cannot be recombined when the axes move: the rows stay and the rig says so
