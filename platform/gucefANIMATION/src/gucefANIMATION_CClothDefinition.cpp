@@ -22,20 +22,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_ANIMATION_CCHUNKLISTIO_H
-#include "gucefANIMATION_CChunkListIo.h"
-#define GUCEF_ANIMATION_CCHUNKLISTIO_H
-#endif /* GUCEF_ANIMATION_CCHUNKLISTIO_H ? */
+#ifndef GUCEF_ANIMATION_CDATANODEARRAYS_H
+#include "gucefANIMATION_CDataNodeArrays.h"
+#define GUCEF_ANIMATION_CDATANODEARRAYS_H
+#endif /* GUCEF_ANIMATION_CDATANODEARRAYS_H ? */
 
-#ifndef GUCEF_ANIMATION_CANIMATIONCHUNKREADER_H
-#include "gucefANIMATION_CAnimationChunkReader.h"
-#define GUCEF_ANIMATION_CANIMATIONCHUNKREADER_H
-#endif /* GUCEF_ANIMATION_CANIMATIONCHUNKREADER_H ? */
-
-#ifndef GUCEF_ANIMATION_CANIMATIONCHUNKWRITER_H
-#include "gucefANIMATION_CAnimationChunkWriter.h"
-#define GUCEF_ANIMATION_CANIMATIONCHUNKWRITER_H
-#endif /* GUCEF_ANIMATION_CANIMATIONCHUNKWRITER_H ? */
+#ifndef GUCEF_ANIMATION_DATANODEFUNCTIONS_H
+#include "gucefANIMATION_DataNodeFunctions.h"
+#define GUCEF_ANIMATION_DATANODEFUNCTIONS_H
+#endif /* GUCEF_ANIMATION_DATANODEFUNCTIONS_H ? */
 
 #include "gucefANIMATION_CClothDefinition.h"
 
@@ -54,13 +49,12 @@ namespace ANIMATION {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const char* const CClothDefinition::Magic = "GUPCLOTH";
 const char* const CClothDefinition::FileExtension = "gupcloth";
+const char* const CClothDefinition::FormatName = "cloth";
 const UInt32 CClothDefinition::ProxyDataStride;
 const UInt32 CClothDefinition::RenderKinematic;
 const UInt32 CClothDefinition::InvalidIndex;
-const UInt16 CClothDefinition::VersionMajor;
-const UInt16 CClothDefinition::VersionMinor;
+const UInt32 CClothDefinition::FormatVersion;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -90,25 +84,6 @@ AllBelow( const CClothDefinition::TUInt32Vector& values, size_t limit )
         if ( values[ i ] >= limit )
             return false;
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-AddChunk( CAnimationChunkWriter& file, const char* fourCC, const CORE::CDynamicBuffer& data )
-{GUCEF_TRACE;
-    file.AddChunk( CAnimationChunkWriter::MakeFourCC( fourCC ), CAnimationChunkWriter::CHUNKFLAG_REQUIRED, data.GetConstBufferPtr(), data.GetDataSize() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CAnimationChunkReader::SChunk*
-FindChunk( const CAnimationChunkReader& file, const char* fourCC, CORE::CString& problem )
-{GUCEF_TRACE;
-    const CAnimationChunkReader::SChunk* chunk = file.FindChunk( CAnimationChunkWriter::MakeFourCC( fourCC ) );
-    if ( GUCEF_NULL == chunk )
-        problem = CORE::CString( "missing chunk " ) + fourCC;
-    return chunk;
 }
 
 }; /* anonymous namespace */
@@ -146,6 +121,8 @@ CClothDefinition::SCollider::SCollider( void )
 
 CClothDefinition::SContent::SContent( void )
     : name()
+    , renderMesh()
+    , renderSubMeshes()
     , simPositions()
     , simNormals()
     , simTriangles()
@@ -297,228 +274,169 @@ CClothDefinition::IsValid( CORE::CString& problem ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CClothDefinition::Write( CORE::CDynamicBuffer& out, CORE::CString& problem ) const
+CClothDefinition::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
-    if ( !IsValid( problem ) )
-        return false;
+    typedef CDataNodeArrays A;
     const SContent& c = m_content;
-    CAnimationChunkWriter file;
+    size_t largest = c.simPositions.size();
+    largest = largest < c.simTriangles.size() ? c.simTriangles.size() : largest;
+    largest = largest < c.simPatternPositions.size() ? c.simPatternPositions.size() : largest;
+    largest = largest < c.simBones.size() ? c.simBones.size() : largest;
+    largest = largest < c.proxyData.size() ? c.proxyData.size() : largest;
+    largest = largest < c.renderToSim.size() ? c.renderToSim.size() : largest;
+    largest = largest < c.tetherAnchors.size() ? c.tetherAnchors.size() : largest;
+    for ( size_t m=0; m<c.weightMaps.size(); ++m )
+        largest = largest < c.weightMaps[ m ].values.size() ? c.weightMaps[ m ].values.size() : largest;
+    if ( !A::IsEncodable( largest, 4 ) )
+        return false;
+
+    node.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    node.SetAttribute( "format", CORE::CString( FormatName ) );
+    node.SetAttribute( "version", FormatVersion );
+    node.SetAttribute( "encoding", CORE::CString( A::Encoding ) );
+    node.SetAttribute( "name", c.name );
+    node.SetAttribute( "renderMesh", c.renderMesh );
+    node.SetAttribute( "influences", c.influences );
+    node.SetAttribute( "isProxyMapping", (UInt32) ( c.isProxyMapping ? 1 : 0 ) );
+    node.SetAttribute( "proxyInfluences", c.proxyInfluences );
+
+    node.DelChild( "boneNames" );
+    A::PutStrings( node, "boneNames", c.boneNames );
+    A::PutUInt32s( node, "renderSubMeshes", c.renderSubMeshes );
+    A::PutFloats( node, "simPositions", c.simPositions );
+    A::PutFloats( node, "simNormals", c.simNormals );
+    A::PutUInt32s( node, "simTriangles", c.simTriangles );
+    A::PutFloats( node, "simPatternPositions", c.simPatternPositions );
+    A::PutUInt32s( node, "simPatternTriangles", c.simPatternTriangles );
+    A::PutUInt32s( node, "simPatternToSim", c.simPatternToSim );
+    A::PutUInt32s( node, "simBones", c.simBones );
+    A::PutFloats( node, "simWeights", c.simWeights );
+    A::PutUInt32s( node, "tetherStarts", c.tetherStarts );
+    A::PutUInt32s( node, "tetherAnchors", c.tetherAnchors );
+    A::PutFloats( node, "tetherLengths", c.tetherLengths );
+    A::PutUInt32s( node, "renderToSim", c.renderToSim );
+    A::PutUInt32s( node, "proxyTriangles", c.proxyTriangles );
+    A::PutFloats( node, "proxyData", c.proxyData );
+
+    node.DelChild( "weightMaps" );
+    CORE::CDataNode* maps = node.AddChild( "weightMaps", GUCEF_DATATYPE_ARRAY );
+    for ( size_t m=0; m<c.weightMaps.size(); ++m )
     {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        writer.WriteString( c.name );
-        writer.WriteFixed32( c.influences );
-        writer.WriteFixed32( c.isProxyMapping ? 1u : 0u );
-        writer.WriteFixed32( c.proxyInfluences );
-        CChunkListIo::WriteStrings( writer, c.boneNames );
-        AddChunk( file, "HEAD", chunk );
+        CORE::CDataNode* mapNode = maps->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        mapNode->SetAttribute( "name", c.weightMaps[ m ].name );
+        A::PutFloats( *mapNode, "values", c.weightMaps[ m ].values );
     }
+
+    node.DelChild( "parameters" );
+    CORE::CDataNode* parameters = node.AddChild( "parameters", GUCEF_DATATYPE_ARRAY );
+    for ( size_t p=0; p<c.parameters.size(); ++p )
     {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteFloats( writer, c.simPositions );
-        CChunkListIo::WriteFloats( writer, c.simNormals );
-        AddChunk( file, "SIMV", chunk );
+        const SParameter& parameter = c.parameters[ p ];
+        CORE::CDataNode* parameterNode = parameters->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        parameterNode->SetAttribute( "name", parameter.name );
+        A::PutFloat( *parameterNode, "low", parameter.low );
+        A::PutFloat( *parameterNode, "high", parameter.high );
+        parameterNode->SetAttribute( "weightMap", parameter.weightMap );
+        parameterNode->SetAttribute( "text", parameter.text );
     }
+
+    node.DelChild( "colliders" );
+    CORE::CDataNode* colliders = node.AddChild( "colliders", GUCEF_DATATYPE_ARRAY );
+    for ( size_t k=0; k<c.colliders.size(); ++k )
     {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteUInt32s( writer, c.simTriangles );
-        CChunkListIo::WriteFloats( writer, c.simPatternPositions );
-        CChunkListIo::WriteUInt32s( writer, c.simPatternTriangles );
-        CChunkListIo::WriteUInt32s( writer, c.simPatternToSim );
-        AddChunk( file, "TRIS", chunk );
+        const SCollider& collider = c.colliders[ k ];
+        CORE::CDataNode* colliderNode = colliders->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        colliderNode->SetAttribute( "boneName", collider.boneName );
+        colliderNode->SetAttribute( "shape", (UInt32) collider.shape );
+        A::PutFloats( *colliderNode, "position", TFloat32Vector( collider.position, collider.position + 3 ) );
+        A::PutFloats( *colliderNode, "rotation", TFloat32Vector( collider.rotation, collider.rotation + 4 ) );
+        A::PutFloat( *colliderNode, "radius", collider.radius );
+        A::PutFloat( *colliderNode, "halfHeight", collider.halfHeight );
+        A::PutFloats( *colliderNode, "halfExtents", TFloat32Vector( collider.halfExtents, collider.halfExtents + 3 ) );
     }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteUInt32s( writer, c.simBones );
-        CChunkListIo::WriteFloats( writer, c.simWeights );
-        AddChunk( file, "SKIN", chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        CChunkListIo::WriteUInt32s( writer, c.tetherStarts );
-        CChunkListIo::WriteUInt32s( writer, c.tetherAnchors );
-        CChunkListIo::WriteFloats( writer, c.tetherLengths );
-        AddChunk( file, "TETH", chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        if ( c.isProxyMapping )
-        {
-            CChunkListIo::WriteUInt32s( writer, c.proxyTriangles );
-            CChunkListIo::WriteFloats( writer, c.proxyData );
-            AddChunk( file, "MAPP", chunk );
-        }
-        else
-        {
-            CChunkListIo::WriteUInt32s( writer, c.renderToSim );
-            AddChunk( file, "MAPD", chunk );
-        }
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        writer.WriteFixed32( static_cast< UInt32 >( c.weightMaps.size() ) );
-        for ( size_t m=0; m<c.weightMaps.size(); ++m )
-        {
-            writer.WriteString( c.weightMaps[ m ].name );
-            CChunkListIo::WriteFloats( writer, c.weightMaps[ m ].values );
-        }
-        AddChunk( file, "WMAP", chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        writer.WriteFixed32( static_cast< UInt32 >( c.parameters.size() ) );
-        for ( size_t p=0; p<c.parameters.size(); ++p )
-        {
-            writer.WriteString( c.parameters[ p ].name );
-            writer.WriteFloat32( c.parameters[ p ].low );
-            writer.WriteFloat32( c.parameters[ p ].high );
-            writer.WriteString( c.parameters[ p ].weightMap );
-            writer.WriteString( c.parameters[ p ].text );
-        }
-        AddChunk( file, "PARM", chunk );
-    }
-    {
-        CORE::CDynamicBuffer chunk;
-        CORE::CBinaryWireWriter writer( chunk );
-        writer.WriteFixed32( static_cast< UInt32 >( c.colliders.size() ) );
-        for ( size_t k=0; k<c.colliders.size(); ++k )
-        {
-            const SCollider& collider = c.colliders[ k ];
-            writer.WriteString( collider.boneName );
-            writer.WriteFixed32( static_cast< UInt32 >( collider.shape ) );
-            for ( UInt32 i=0; i<3; ++i )
-                writer.WriteFloat32( collider.position[ i ] );
-            for ( UInt32 i=0; i<4; ++i )
-                writer.WriteFloat32( collider.rotation[ i ] );
-            writer.WriteFloat32( collider.radius );
-            writer.WriteFloat32( collider.halfHeight );
-            for ( UInt32 i=0; i<3; ++i )
-                writer.WriteFloat32( collider.halfExtents[ i ] );
-        }
-        AddChunk( file, "COLL", chunk );
-    }
-    if ( !file.Write( Magic, VersionMajor, VersionMinor, 0, out ) )
-        return Fail( problem, "the definition does not fit 32 bits" );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CClothDefinition::Read( const void* data, UInt32 size, CORE::CString& problem )
+CClothDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& problem )
 {GUCEF_TRACE;
-    CAnimationChunkReader file;
-    if ( !file.Open( data, size, Magic, VersionMajor, problem ) )
+    typedef CDataNodeArrays A;
+    if ( !CheckDocumentFormat( node, FormatName, FormatVersion ) )
+        return Fail( problem, "the data is not a cloth document (format \"cloth\")" );
+    if ( !A::CheckEncoding( node, problem ) )
         return false;
-    SContent c;
-    const CAnimationChunkReader::SChunk* chunk = GUCEF_NULL;
 
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "HEAD", problem ) ) )
+    SContent c;
+    c.name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    c.renderMesh = node.GetAttributeValueOrChildValueByName( "renderMesh" ).AsString();
+    c.influences = node.GetAttributeValueOrChildValueByName( "influences" ).AsUInt32( 0 );
+    c.isProxyMapping = 0 != node.GetAttributeValueOrChildValueByName( "isProxyMapping" ).AsUInt32( 0 );
+    c.proxyInfluences = node.GetAttributeValueOrChildValueByName( "proxyInfluences" ).AsUInt32( 0 );
+    A::GetStrings( node, "boneNames", c.boneNames );
+    if ( !A::GetUInt32s( node, "renderSubMeshes", c.renderSubMeshes, problem ) || !A::GetFloats( node, "simPositions", c.simPositions, problem ) || !A::GetFloats( node, "simNormals", c.simNormals, problem ) ||
+         !A::GetUInt32s( node, "simTriangles", c.simTriangles, problem ) || !A::GetFloats( node, "simPatternPositions", c.simPatternPositions, problem ) ||
+         !A::GetUInt32s( node, "simPatternTriangles", c.simPatternTriangles, problem ) || !A::GetUInt32s( node, "simPatternToSim", c.simPatternToSim, problem ) ||
+         !A::GetUInt32s( node, "simBones", c.simBones, problem ) || !A::GetFloats( node, "simWeights", c.simWeights, problem ) ||
+         !A::GetUInt32s( node, "tetherStarts", c.tetherStarts, problem ) || !A::GetUInt32s( node, "tetherAnchors", c.tetherAnchors, problem ) ||
+         !A::GetFloats( node, "tetherLengths", c.tetherLengths, problem ) || !A::GetUInt32s( node, "renderToSim", c.renderToSim, problem ) ||
+         !A::GetUInt32s( node, "proxyTriangles", c.proxyTriangles, problem ) || !A::GetFloats( node, "proxyData", c.proxyData, problem ) )
         return false;
+
+    const CORE::CDataNode* maps = node.FindChild( "weightMaps" );
+    if ( GUCEF_NULL != maps )
     {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        UInt32 proxy = 0;
-        if ( !reader.ReadString( c.name ) || !reader.ReadFixed32( c.influences ) || !reader.ReadFixed32( proxy ) || !reader.ReadFixed32( c.proxyInfluences ) ||
-             !CChunkListIo::ReadStrings( reader, c.boneNames ) )
-            return Fail( problem, "the HEAD chunk is damaged" );
-        c.isProxyMapping = 0 != proxy;
-    }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "SIMV", problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadFloats( reader, c.simPositions ) || !CChunkListIo::ReadFloats( reader, c.simNormals ) )
-            return Fail( problem, "the SIMV chunk is damaged" );
-    }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "TRIS", problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadUInt32s( reader, c.simTriangles ) || !CChunkListIo::ReadFloats( reader, c.simPatternPositions ) ||
-             !CChunkListIo::ReadUInt32s( reader, c.simPatternTriangles ) || !CChunkListIo::ReadUInt32s( reader, c.simPatternToSim ) )
-            return Fail( problem, "the TRIS chunk is damaged" );
-    }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "SKIN", problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadUInt32s( reader, c.simBones ) || !CChunkListIo::ReadFloats( reader, c.simWeights ) )
-            return Fail( problem, "the SKIN chunk is damaged" );
-    }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "TETH", problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        if ( !CChunkListIo::ReadUInt32s( reader, c.tetherStarts ) || !CChunkListIo::ReadUInt32s( reader, c.tetherAnchors ) || !CChunkListIo::ReadFloats( reader, c.tetherLengths ) )
-            return Fail( problem, "the TETH chunk is damaged" );
-    }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, c.isProxyMapping ? "MAPP" : "MAPD", problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        const bool good = c.isProxyMapping ? ( CChunkListIo::ReadUInt32s( reader, c.proxyTriangles ) && CChunkListIo::ReadFloats( reader, c.proxyData ) )
-                                           : CChunkListIo::ReadUInt32s( reader, c.renderToSim );
-        if ( !good )
-            return Fail( problem, "the mapping chunk is damaged" );
-    }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "WMAP", problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        UInt32 count = 0;
-        if ( !reader.ReadFixed32( count ) || count > reader.GetRemaining() )
-            return Fail( problem, "the WMAP chunk is damaged" );
-        c.weightMaps.resize( count );
-        for ( UInt32 m=0; m<count; ++m )
-            if ( !reader.ReadString( c.weightMaps[ m ].name ) || !CChunkListIo::ReadFloats( reader, c.weightMaps[ m ].values ) )
-                return Fail( problem, "the WMAP chunk is damaged" );
-    }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "PARM", problem ) ) )
-        return false;
-    {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        UInt32 count = 0;
-        if ( !reader.ReadFixed32( count ) || count > reader.GetRemaining() )
-            return Fail( problem, "the PARM chunk is damaged" );
-        c.parameters.resize( count );
-        for ( UInt32 p=0; p<count; ++p )
+        for ( const CORE::CDataNode* mapNode = maps->GetFirstChild(); GUCEF_NULL != mapNode; mapNode = mapNode->GetNext() )
         {
-            SParameter& parameter = c.parameters[ p ];
-            if ( !reader.ReadString( parameter.name ) || !reader.ReadFloat32( parameter.low ) || !reader.ReadFloat32( parameter.high ) ||
-                 !reader.ReadString( parameter.weightMap ) || !reader.ReadString( parameter.text ) )
-                return Fail( problem, "the PARM chunk is damaged" );
+            SWeightMap map;
+            map.name = mapNode->GetAttributeValueOrChildValueByName( "name" ).AsString();
+            if ( !A::GetFloats( *mapNode, "values", map.values, problem ) )
+                return false;
+            c.weightMaps.push_back( map );
         }
     }
-    if ( GUCEF_NULL == ( chunk = FindChunk( file, "COLL", problem ) ) )
-        return false;
+
+    const CORE::CDataNode* parameters = node.FindChild( "parameters" );
+    if ( GUCEF_NULL != parameters )
     {
-        CORE::CBinaryWireReader reader( chunk->data, chunk->size );
-        UInt32 count = 0;
-        if ( !reader.ReadFixed32( count ) || count > reader.GetRemaining() )
-            return Fail( problem, "the COLL chunk is damaged" );
-        c.colliders.resize( count );
-        for ( UInt32 k=0; k<count; ++k )
+        for ( const CORE::CDataNode* parameterNode = parameters->GetFirstChild(); GUCEF_NULL != parameterNode; parameterNode = parameterNode->GetNext() )
         {
-            SCollider& collider = c.colliders[ k ];
-            UInt32 shape = 0;
-            bool good = reader.ReadString( collider.boneName ) && reader.ReadFixed32( shape );
-            for ( UInt32 i=0; i<3 && good; ++i )
-                good = reader.ReadFloat32( collider.position[ i ] );
-            for ( UInt32 i=0; i<4 && good; ++i )
-                good = reader.ReadFloat32( collider.rotation[ i ] );
-            good = good && reader.ReadFloat32( collider.radius ) && reader.ReadFloat32( collider.halfHeight );
-            for ( UInt32 i=0; i<3 && good; ++i )
-                good = reader.ReadFloat32( collider.halfExtents[ i ] );
-            if ( !good || shape > COLLIDERSHAPE_BOX )
-                return Fail( problem, "the COLL chunk is damaged" );
+            SParameter parameter;
+            parameter.name = parameterNode->GetAttributeValueOrChildValueByName( "name" ).AsString();
+            parameter.weightMap = parameterNode->GetAttributeValueOrChildValueByName( "weightMap" ).AsString();
+            parameter.text = parameterNode->GetAttributeValueOrChildValueByName( "text" ).AsString();
+            if ( !A::GetFloat( *parameterNode, "low", parameter.low, problem ) || !A::GetFloat( *parameterNode, "high", parameter.high, problem ) )
+                return false;
+            c.parameters.push_back( parameter );
+        }
+    }
+
+    const CORE::CDataNode* colliders = node.FindChild( "colliders" );
+    if ( GUCEF_NULL != colliders )
+    {
+        for ( const CORE::CDataNode* colliderNode = colliders->GetFirstChild(); GUCEF_NULL != colliderNode; colliderNode = colliderNode->GetNext() )
+        {
+            SCollider collider;
+            collider.boneName = colliderNode->GetAttributeValueOrChildValueByName( "boneName" ).AsString();
+            const UInt32 shape = colliderNode->GetAttributeValueOrChildValueByName( "shape" ).AsUInt32( 0 );
+            if ( shape > COLLIDERSHAPE_BOX )
+                return Fail( problem, "a collider has an unknown shape" );
             collider.shape = static_cast< TColliderShape >( shape );
+            TFloat32Vector position, rotation, extents;
+            if ( !A::GetFloats( *colliderNode, "position", position, problem ) || !A::GetFloats( *colliderNode, "rotation", rotation, problem ) ||
+                 !A::GetFloats( *colliderNode, "halfExtents", extents, problem ) || !A::GetFloat( *colliderNode, "radius", collider.radius, problem ) ||
+                 !A::GetFloat( *colliderNode, "halfHeight", collider.halfHeight, problem ) )
+                return false;
+            if ( ( !position.empty() && 3 != position.size() ) || ( !rotation.empty() && 4 != rotation.size() ) || ( !extents.empty() && 3 != extents.size() ) )
+                return Fail( problem, "a collider needs 3 floats for position and halfExtents and 4 for rotation" );
+            for ( size_t i=0; i<position.size(); ++i )
+                collider.position[ i ] = position[ i ];
+            for ( size_t i=0; i<rotation.size(); ++i )
+                collider.rotation[ i ] = rotation[ i ];
+            for ( size_t i=0; i<extents.size(); ++i )
+                collider.halfExtents[ i ] = extents[ i ];
+            c.colliders.push_back( collider );
         }
     }
 

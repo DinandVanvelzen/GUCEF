@@ -25,10 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
-#include "CDynamicBuffer.h"
-#define GUCEF_CORE_CDYNAMICBUFFER_H
-#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
 
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
@@ -56,8 +56,9 @@ namespace ANIMATION {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The data of one simulated garment (the form a cloth asset is cooked to) and its persistent form, the chunked file
- *  ".gupcloth" (CAnimationChunkWriter, magic "GUPCLOTH", version 1.0). A value type.
+ *  The data of one simulated garment (the form a cloth asset is cooked to) and its persistent form, a data node document
+ *  (format "cloth", version 1, arrays as base64 little-endian text, see CDataNodeArrays) that Serialize() writes and
+ *  Deserialize() reads, stored as "<name>.gupcloth.<codec>". A value type.
  *
  *  The simulation mesh: positions and normals (3 floats per vertex) in the reference pose of the skeleton, triangles
  *  (3 indices), optionally the flat 2D pattern (2 floats per pattern vertex, triangles of pattern vertices and the
@@ -65,7 +66,8 @@ namespace ANIMATION {
  *  'influences' pairs per vertex of a bone (an index into 'boneNames') and a weight. The tethers are compressed rows:
  *  the anchors of vertex v are tetherAnchors[ tetherStarts[ v ] .. tetherStarts[ v + 1 ] ) with their rest lengths.
  *
- *  The render mapping: direct (renderToSim names the simulation vertex of each render vertex, RenderKinematic for
+ *  The render mapping covers the vertices of the submeshes 'renderSubMeshes' of the mesh named 'renderMesh' (all of the mesh
+ *  when the list is empty), in the order of the vertices of the submeshes. It is direct (renderToSim names the simulation vertex of each render vertex, RenderKinematic for
  *  a vertex that follows the skinned mesh) or by proxy: 'proxyInfluences' entries per render vertex, each a triangle
  *  of the simulation mesh and ProxyDataStride floats ( b0, b1, b2, offset along the triangle normal, weight ).
  *
@@ -84,10 +86,12 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     static const UInt32 RenderKinematic = 0xFFFFFFFFu;
     static const UInt32 InvalidIndex = 0xFFFFFFFFu;
 
-    static const char* const Magic;
+    /** The kind of the document: the file extension of the cooked asset (before the codec extension) */
     static const char* const FileExtension;
-    static const UInt16 VersionMajor = 1;
-    static const UInt16 VersionMinor = 0;
+
+    /** The format name and the version of the data node document */
+    static const char* const FormatName;
+    static const UInt32 FormatVersion = 1;
 
     enum EColliderShape
     {
@@ -97,14 +101,14 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     };
     typedef enum EColliderShape TColliderShape;
 
-    /** A weight map. The layout of a map in the file */
+    /** A weight map. The layout of a map in the document */
     struct SWeightMap
     {
         CORE::CString name;
         TFloat32Vector values;
     };
 
-    /** A parameter. The layout of a parameter in the file */
+    /** A parameter. The layout of a parameter in the document */
     struct SParameter
     {
         CORE::CString name;
@@ -116,7 +120,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
         SParameter( void );
     };
 
-    /** A collision shape in the frame of a bone. The layout of a collider in the file */
+    /** A collision shape in the frame of a bone. The layout of a collider in the document */
     struct SCollider
     {
         CORE::CString boneName;
@@ -130,10 +134,12 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
         SCollider( void );
     };
 
-    /** Everything the definition holds; the layout of the file */
+    /** Everything the definition holds; the layout of the document */
     struct SContent
     {
         CORE::CString name;
+        CORE::CString renderMesh;                       /**< the mesh whose vertices the render mapping covers; empty: not stated */
+        TUInt32Vector renderSubMeshes;                  /**< the submeshes of 'renderMesh' the mapping covers, the render vertices are those of the submeshes in this order; empty: the whole mesh */
 
         TFloat32Vector simPositions;
         TFloat32Vector simNormals;
@@ -183,11 +189,11 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     /** Whether the sizes and indices agree; the problem tells the first rule that fails */
     bool IsValid( CORE::CString& problem ) const;
 
-    /** Writes the file form; false when the definition is not valid or does not fit 32 bits */
-    bool Write( CORE::CDynamicBuffer& out, CORE::CString& problem ) const;
+    /** Writes the document form; false when the lists do not fit 32 bits */
+    bool Serialize( CORE::CDataNode& node ) const;
 
-    /** Reads the file form; the definition is left unchanged when it fails */
-    bool Read( const void* data, UInt32 size, CORE::CString& problem );
+    /** Reads the document form that Serialize() writes; the definition is checked with IsValid() and left unchanged when that or the reading fails, the reason in 'problem' */
+    bool Deserialize( const CORE::CDataNode& node, CORE::CString& problem );
 
     private:
 

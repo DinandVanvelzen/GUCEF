@@ -44,6 +44,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_ANIMATION_CDATANODEARRAYS_H
+#include "gucefANIMATION_CDataNodeArrays.h"
+#define GUCEF_ANIMATION_CDATANODEARRAYS_H
+#endif /* GUCEF_ANIMATION_CDATANODEARRAYS_H ? */
+
 #ifndef GUCEF_ANIMATION_DATANODEFUNCTIONS_H
 #include "gucefANIMATION_DataNodeFunctions.h"
 #define GUCEF_ANIMATION_DATANODEFUNCTIONS_H
@@ -58,6 +63,16 @@
 #include "gucefANIMATION_CRigLogicRotation.h"
 #define GUCEF_ANIMATION_CRIGLOGICROTATION_H
 #endif /* GUCEF_ANIMATION_CRIGLOGICROTATION_H ? */
+
+#ifndef GUCEF_ANIMATION_CRIGLOGICMLEVALUATOR_H
+#include "gucefANIMATION_CRigLogicMlEvaluator.h"
+#define GUCEF_ANIMATION_CRIGLOGICMLEVALUATOR_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICMLEVALUATOR_H ? */
+
+#ifndef GUCEF_ANIMATION_CRIGLOGICMLJOINTS_H
+#include "gucefANIMATION_CRigLogicMlJoints.h"
+#define GUCEF_ANIMATION_CRIGLOGICMLJOINTS_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICMLJOINTS_H ? */
 
 #include "gucefANIMATION_CRigLogicDefinition.h"
 #include "gucefANIMATION_CRigLogicRbfSolver.h"
@@ -118,242 +133,18 @@ Fail( CORE::CString& problem, const char* why )
 const char* const FormatName = "riglogic";
 const UInt32 FormatVersion = 1;
 
-/** The arrays of the data node form are base64 text of little-endian values */
-const char* const ArrayEncoding = "base64-le";
-
-/*-------------------------------------------------------------------------*/
-
-bool
-IsEncodable( size_t count, size_t bytesPerValue )
-{GUCEF_TRACE;
-    return count <= (size_t) ( 0xFFFFFFFFu / bytesPerValue );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-EncodeUInt32s( const GUCEF::vector< UInt32 >& values )
-{GUCEF_TRACE;
-    if ( values.empty() )
-        return CORE::CString::Empty;
-    GUCEF::vector< UInt8 > bytes( values.size() * 4 );
-    for ( size_t i=0; i<values.size(); ++i )
-    {
-        const UInt32 v = values[ i ];
-        bytes[ i*4 ]   = (UInt8) ( v & 0xFF );
-        bytes[ i*4+1 ] = (UInt8) ( ( v >> 8 ) & 0xFF );
-        bytes[ i*4+2 ] = (UInt8) ( ( v >> 16 ) & 0xFF );
-        bytes[ i*4+3 ] = (UInt8) ( ( v >> 24 ) & 0xFF );
-    }
-    return CORE::Base64Encode( &bytes[ 0 ], (UInt32) bytes.size() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-EncodeUInt16s( const CRigLogicDefinition::TUInt16Vector& values )
-{GUCEF_TRACE;
-    if ( values.empty() )
-        return CORE::CString::Empty;
-    GUCEF::vector< UInt8 > bytes( values.size() * 2 );
-    for ( size_t i=0; i<values.size(); ++i )
-    {
-        bytes[ i*2 ]   = (UInt8) ( values[ i ] & 0xFF );
-        bytes[ i*2+1 ] = (UInt8) ( ( values[ i ] >> 8 ) & 0xFF );
-    }
-    return CORE::Base64Encode( &bytes[ 0 ], (UInt32) bytes.size() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-EncodeFloats( const CRigLogicDefinition::TFloat32Vector& values )
-{GUCEF_TRACE;
-    GUCEF::vector< UInt32 > bits( values.size() );
-    for ( size_t i=0; i<values.size(); ++i )
-        memcpy( &bits[ i ], &values[ i ], 4 );
-    return EncodeUInt32s( bits );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-EncodeFloat( Float32 value )
-{GUCEF_TRACE;
-    CRigLogicDefinition::TFloat32Vector one( 1, value );
-    return EncodeFloats( one );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** Decodes base64 text into 'bytes'; false for text that is not base64 */
-bool
-DecodeBytes( const CORE::CString& text, CORE::CDynamicBuffer& bytes )
-{GUCEF_TRACE;
-    if ( text.IsNULLOrEmpty() )
-    {
-        bytes.SetDataSize( 0 );
-        return true;
-    }
-    bytes.SetBufferSize( text.ByteSize(), false );
-    UInt32 used = 0;
-    if ( !CORE::Base64Decode( text, bytes.GetBufferPtr(), bytes.GetBufferSize(), used ) )
-        return false;
-    bytes.SetDataSize( used );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-DecodeUInt32s( const CORE::CString& text, GUCEF::vector< UInt32 >& values )
-{GUCEF_TRACE;
-    CORE::CDynamicBuffer bytes;
-    values.clear();
-    if ( !DecodeBytes( text, bytes ) || 0 != ( bytes.GetDataSize() % 4 ) )
-        return false;
-    const UInt8* b = static_cast< const UInt8* >( bytes.GetConstBufferPtr() );
-    const UInt32 count = bytes.GetDataSize() / 4;
-    values.resize( count );
-    for ( UInt32 i=0; i<count; ++i )
-        values[ i ] = (UInt32) b[ i*4 ] | ( (UInt32) b[ i*4+1 ] << 8 ) | ( (UInt32) b[ i*4+2 ] << 16 ) | ( (UInt32) b[ i*4+3 ] << 24 );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-DecodeUInt16s( const CORE::CString& text, CRigLogicDefinition::TUInt16Vector& values )
-{GUCEF_TRACE;
-    CORE::CDynamicBuffer bytes;
-    values.clear();
-    if ( !DecodeBytes( text, bytes ) || 0 != ( bytes.GetDataSize() % 2 ) )
-        return false;
-    const UInt8* b = static_cast< const UInt8* >( bytes.GetConstBufferPtr() );
-    const UInt32 count = bytes.GetDataSize() / 2;
-    values.resize( count );
-    for ( UInt32 i=0; i<count; ++i )
-        values[ i ] = (UInt16) ( (UInt32) b[ i*2 ] | ( (UInt32) b[ i*2+1 ] << 8 ) );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-DecodeFloats( const CORE::CString& text, CRigLogicDefinition::TFloat32Vector& values )
-{GUCEF_TRACE;
-    GUCEF::vector< UInt32 > bits;
-    values.clear();
-    if ( !DecodeUInt32s( text, bits ) )
-        return false;
-    values.resize( bits.size() );
-    for ( size_t i=0; i<bits.size(); ++i )
-        memcpy( &values[ i ], &bits[ i ], 4 );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** An array member is an attribute that is absent when the array is empty */
-void
-PutUInt16s( CORE::CDataNode& node, const char* name, const CRigLogicDefinition::TUInt16Vector& values )
-{GUCEF_TRACE;
-    if ( !values.empty() )
-        node.SetAttribute( name, EncodeUInt16s( values ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-PutFloats( CORE::CDataNode& node, const char* name, const CRigLogicDefinition::TFloat32Vector& values )
-{GUCEF_TRACE;
-    if ( !values.empty() )
-        node.SetAttribute( name, EncodeFloats( values ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-PutFloat( CORE::CDataNode& node, const char* name, Float32 value )
-{GUCEF_TRACE;
-    node.SetAttribute( name, EncodeFloat( value ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-PutStrings( CORE::CDataNode& node, const char* name, const CORE::CString::StringVector& values )
-{GUCEF_TRACE;
-    CORE::CDataNode* list = node.AddChild( name, GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<values.size(); ++i )
-        list->AddValueAsChild( values[ i ] );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-GetUInt16s( const CORE::CDataNode& node, const char* name, CRigLogicDefinition::TUInt16Vector& values, CORE::CString& problem )
-{GUCEF_TRACE;
-    if ( DecodeUInt16s( node.GetAttributeValueOrChildValueByName( name ).AsString(), values ) )
-        return true;
-    problem = CORE::CString( "\"" ) + name + "\" is not base64 of little-endian UInt16 values";
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-GetFloats( const CORE::CDataNode& node, const char* name, CRigLogicDefinition::TFloat32Vector& values, CORE::CString& problem )
-{GUCEF_TRACE;
-    if ( DecodeFloats( node.GetAttributeValueOrChildValueByName( name ).AsString(), values ) )
-        return true;
-    problem = CORE::CString( "\"" ) + name + "\" is not base64 of little-endian Float32 values";
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-GetFloat( const CORE::CDataNode& node, const char* name, Float32& value, CORE::CString& problem )
-{GUCEF_TRACE;
-    CRigLogicDefinition::TFloat32Vector one;
-    const CORE::CVariant text = node.GetAttributeValueOrChildValueByName( name );
-    if ( text.IsNULLOrEmpty() )
-        return true;                                                    // absent: the default stays
-    if ( !DecodeFloats( text.AsString(), one ) || 1 != one.size() )
-    {
-        problem = CORE::CString( "\"" ) + name + "\" is not base64 of one little-endian Float32 value";
-        return false;
-    }
-    value = one[ 0 ];
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-GetStrings( const CORE::CDataNode& node, const char* name, CORE::CString::StringVector& values )
-{GUCEF_TRACE;
-    values.clear();
-    const CORE::CDataNode* list = node.FindChild( name );
-    if ( GUCEF_NULL == list )
-        return;
-    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
-        values.push_back( entry->GetValue().AsString() );
-}
-
 /*-------------------------------------------------------------------------*/
 
 void
 PutTable( CORE::CDataNode& parent, const char* name, const TTable& table )
 {GUCEF_TRACE;
     CORE::CDataNode* node = parent.AddChild( name, GUCEF_DATATYPE_OBJECT );
-    PutUInt16s( *node, "inputs", table.inputs );
-    PutUInt16s( *node, "outputs", table.outputs );
-    PutFloats( *node, "from", table.from );
-    PutFloats( *node, "to", table.to );
-    PutFloats( *node, "slope", table.slope );
-    PutFloats( *node, "cut", table.cut );
+    CDataNodeArrays::PutUInt16s( *node, "inputs", table.inputs );
+    CDataNodeArrays::PutUInt16s( *node, "outputs", table.outputs );
+    CDataNodeArrays::PutFloats( *node, "from", table.from );
+    CDataNodeArrays::PutFloats( *node, "to", table.to );
+    CDataNodeArrays::PutFloats( *node, "slope", table.slope );
+    CDataNodeArrays::PutFloats( *node, "cut", table.cut );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -365,9 +156,9 @@ GetTable( const CORE::CDataNode& parent, const char* name, TTable& table, CORE::
     const CORE::CDataNode* node = parent.FindChild( name );
     if ( GUCEF_NULL == node )
         return true;                                                    // an absent table is an empty one
-    return GetUInt16s( *node, "inputs", table.inputs, problem ) && GetUInt16s( *node, "outputs", table.outputs, problem ) &&
-           GetFloats( *node, "from", table.from, problem ) && GetFloats( *node, "to", table.to, problem ) &&
-           GetFloats( *node, "slope", table.slope, problem ) && GetFloats( *node, "cut", table.cut, problem );
+    return CDataNodeArrays::GetUInt16s( *node, "inputs", table.inputs, problem ) && CDataNodeArrays::GetUInt16s( *node, "outputs", table.outputs, problem ) &&
+           CDataNodeArrays::GetFloats( *node, "from", table.from, problem ) && CDataNodeArrays::GetFloats( *node, "to", table.to, problem ) &&
+           CDataNodeArrays::GetFloats( *node, "slope", table.slope, problem ) && CDataNodeArrays::GetFloats( *node, "cut", table.cut, problem );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -380,9 +171,9 @@ PutSetups( CORE::CDataNode& parent, const char* name, const CRigLogicDefinition:
     {
         CORE::CDataNode* node = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         node->SetAttribute( "twistAxis", (UInt32) setups[ s ].twistAxis );
-        PutFloats( *node, "blendWeights", setups[ s ].blendWeights );
-        PutUInt16s( *node, "outputJoints", setups[ s ].outputJoints );
-        PutUInt16s( *node, "inputControls", setups[ s ].inputControls );
+        CDataNodeArrays::PutFloats( *node, "blendWeights", setups[ s ].blendWeights );
+        CDataNodeArrays::PutUInt16s( *node, "outputJoints", setups[ s ].outputJoints );
+        CDataNodeArrays::PutUInt16s( *node, "inputControls", setups[ s ].inputControls );
     }
 }
 
@@ -405,11 +196,60 @@ GetSetups( const CORE::CDataNode& parent, const char* name, CRigLogicDefinition:
             return false;
         }
         setup.twistAxis = (UInt16) axis;
-        if ( !GetFloats( *node, "blendWeights", setup.blendWeights, problem ) || !GetUInt16s( *node, "outputJoints", setup.outputJoints, problem ) ||
-             !GetUInt16s( *node, "inputControls", setup.inputControls, problem ) )
+        if ( !CDataNodeArrays::GetFloats( *node, "blendWeights", setup.blendWeights, problem ) || !CDataNodeArrays::GetUInt16s( *node, "outputJoints", setup.outputJoints, problem ) ||
+             !CDataNodeArrays::GetUInt16s( *node, "inputControls", setup.inputControls, problem ) )
             return false;
         setups.push_back( setup );
     }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PutLodLists( CORE::CDataNode& parent, const char* name, const GUCEF::vector< CRigLogicDefinition::TUInt16Vector >& lists )
+{GUCEF_TRACE;
+    // an array entry per LOD, an empty text for a LOD without entries: the entry count is the LOD count of the list
+    CORE::CDataNode* node = parent.AddChild( name, GUCEF_DATATYPE_ARRAY );
+    for ( size_t l=0; l<lists.size(); ++l )
+        node->AddValueAsChild( CDataNodeArrays::EncodeUInt16s( lists[ l ] ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetLodLists( const CORE::CDataNode& parent, const char* name, GUCEF::vector< CRigLogicDefinition::TUInt16Vector >& lists, CORE::CString& problem )
+{GUCEF_TRACE;
+    lists.clear();
+    const CORE::CDataNode* node = parent.FindChild( name );
+    if ( GUCEF_NULL == node )
+        return true;
+    for ( const CORE::CDataNode* entry = node->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CRigLogicDefinition::TUInt16Vector list;
+        if ( !CDataNodeArrays::DecodeUInt16s( entry->GetValue().AsString(), list ) )
+        {
+            problem = CORE::CString( "an entry of \"" ) + name + "\" is not base64 of little-endian UInt16 values";
+            return false;
+        }
+        lists.push_back( list );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Reads the attribute 'name' as a 16 bit value */
+bool
+GetUInt16Attribute( const CORE::CDataNode& node, const char* name, UInt16& value, CORE::CString& problem )
+{GUCEF_TRACE;
+    const UInt32 read = node.GetAttributeValueOrChildValueByName( name ).AsUInt32( value );
+    if ( read > 0xFFFF )
+    {
+        problem = CORE::CString( "the attribute \"" ) + name + "\" is not a 16 bit value";
+        return false;
+    }
+    value = (UInt16) read;
     return true;
 }
 
@@ -493,6 +333,214 @@ CRigLogicDefinition::SRotationSetup::SRotationSetup( void )
 
 /*-------------------------------------------------------------------------*/
 
+CRigLogicDefinition::SMlLayer::SMlLayer( void )
+    : weights()
+    , biases()
+    , activation( MLACTIVATION_LINEAR )
+    , activationParameters()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigLogicDefinition::SMlNetwork::SMlNetwork( void )
+    : layers()
+    , maskIndex( InvalidIndex )
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigLogicDefinition::SMlOperation::SMlOperation( void )
+    : type( MLOPERATION_UNSPECIFIED )
+    , parameters()
+    , dependencySets()
+    , dependencyOperations()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigLogicDefinition::SMlOperationSet::SMlOperationSet( void )
+    : operations()
+    , lodOperations()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigLogicDefinition::SMlType::SMlType( void )
+    : sets()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigLogicDefinition::SMlBehavior::SMlBehavior( void )
+    : regionNames()
+    , networks()
+    , types()
+    , jointInputs()
+    , jointOutputs()
+    , jointParameterKeys()
+    , jointParameterValues()
+    , coordinateSystem()
+    , lodJoints()
+    , rotationsInRadians( false )
+    , outputSpace()
+    , outputTranslationScale( 1.0f )
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigLogicDefinition::SMlBehavior::IsEmpty( void ) const
+{GUCEF_TRACE;
+    return regionNames.empty() && networks.empty() && types.empty() && jointInputs.empty() && jointOutputs.empty() && jointParameterKeys.empty() && jointParameterValues.empty() && coordinateSystem.empty() && lodJoints.empty() && outputSpace.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+size_t
+CRigLogicDefinition::SMlBehavior::GetLargestArray( void ) const
+{GUCEF_TRACE;
+    size_t largest = 0;
+    for ( size_t n=0; n<networks.size(); ++n )
+        for ( size_t l=0; l<networks[ n ].layers.size(); ++l )
+            largest = largest < networks[ n ].layers[ l ].weights.size() ? networks[ n ].layers[ l ].weights.size() : largest;
+    for ( size_t t=0; t<types.size(); ++t )
+        for ( size_t s=0; s<types[ t ].sets.size(); ++s )
+            for ( size_t o=0; o<types[ t ].sets[ s ].operations.size(); ++o )
+                largest = largest < types[ t ].sets[ s ].operations[ o ].parameters.size() ? types[ t ].sets[ s ].operations[ o ].parameters.size() : largest;
+    return largest;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRigLogicDefinition::SMlBehavior::Serialize( CORE::CDataNode& node ) const
+{GUCEF_TRACE;
+    const SMlBehavior& c = *this;
+    node.DelChild( "mlRegionNames" );
+    node.DelChild( "mlNetworks" );
+    node.DelChild( "mlTypes" );
+    node.DelChild( "mlLodJoints" );
+    CDataNodeArrays::PutStrings( node, "mlRegionNames", c.regionNames );
+    CORE::CDataNode* networks = node.AddChild( "mlNetworks", GUCEF_DATATYPE_ARRAY );
+    for ( size_t n=0; n<c.networks.size(); ++n )
+    {
+        const CRigLogicDefinition::SMlNetwork& network = c.networks[ n ];
+        CORE::CDataNode* networkNode = networks->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        networkNode->SetAttribute( "maskIndex", network.maskIndex );
+        CORE::CDataNode* layers = networkNode->AddChild( "layers", GUCEF_DATATYPE_ARRAY );
+        for ( size_t l=0; l<network.layers.size(); ++l )
+        {
+            const CRigLogicDefinition::SMlLayer& layer = network.layers[ l ];
+            CORE::CDataNode* layerNode = layers->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            layerNode->SetAttribute( "activation", (UInt32) layer.activation );
+            CDataNodeArrays::PutFloats( *layerNode, "weights", layer.weights );
+            CDataNodeArrays::PutFloats( *layerNode, "biases", layer.biases );
+            CDataNodeArrays::PutFloats( *layerNode, "activationParameters", layer.activationParameters );
+        }
+    }
+    CORE::CDataNode* types = node.AddChild( "mlTypes", GUCEF_DATATYPE_ARRAY );
+    for ( size_t t=0; t<c.types.size(); ++t )
+    {
+        CORE::CDataNode* typeNode = types->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* sets = typeNode->AddChild( "sets", GUCEF_DATATYPE_ARRAY );
+        for ( size_t s=0; s<c.types[ t ].sets.size(); ++s )
+        {
+            const CRigLogicDefinition::SMlOperationSet& set = c.types[ t ].sets[ s ];
+            CORE::CDataNode* setNode = sets->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* operations = setNode->AddChild( "operations", GUCEF_DATATYPE_ARRAY );
+            for ( size_t o=0; o<set.operations.size(); ++o )
+            {
+                const CRigLogicDefinition::SMlOperation& operation = set.operations[ o ];
+                CORE::CDataNode* operationNode = operations->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                operationNode->SetAttribute( "type", (UInt32) operation.type );
+                CDataNodeArrays::PutUInt32s( *operationNode, "parameters", operation.parameters );
+                CDataNodeArrays::PutUInt16s( *operationNode, "dependencySets", operation.dependencySets );
+                CDataNodeArrays::PutUInt16s( *operationNode, "dependencyOperations", operation.dependencyOperations );
+            }
+            PutLodLists( *setNode, "lodOperations", set.lodOperations );
+        }
+    }
+    CDataNodeArrays::PutUInt16s( node, "mlJointInputs", c.jointInputs );
+    CDataNodeArrays::PutUInt16s( node, "mlJointOutputs", c.jointOutputs );
+    CDataNodeArrays::PutUInt16s( node, "mlJointParameterKeys", c.jointParameterKeys );
+    CDataNodeArrays::PutUInt16s( node, "mlJointParameterValues", c.jointParameterValues );
+    CDataNodeArrays::PutUInt16s( node, "mlCoordinateSystem", c.coordinateSystem );
+    PutLodLists( node, "mlLodJoints", c.lodJoints );
+    node.SetAttribute( "mlRotationsInRadians", (UInt32) ( c.rotationsInRadians ? 1 : 0 ) );
+    CDataNodeArrays::PutFloats( node, "mlOutputSpace", c.outputSpace );
+    CDataNodeArrays::PutFloat( node, "mlOutputTranslationScale", c.outputTranslationScale );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigLogicDefinition::SMlBehavior::Deserialize( const CORE::CDataNode& node, CORE::CString& problem )
+{GUCEF_TRACE;
+    SMlBehavior c;
+    CDataNodeArrays::GetStrings( node, "mlRegionNames", c.regionNames );
+    const CORE::CDataNode* networks = node.FindChild( "mlNetworks" );
+    if ( GUCEF_NULL != networks )
+        for ( const CORE::CDataNode* networkNode = networks->GetFirstChild(); GUCEF_NULL != networkNode; networkNode = networkNode->GetNext() )
+        {
+            CRigLogicDefinition::SMlNetwork network;
+            network.maskIndex = networkNode->GetAttributeValueOrChildValueByName( "maskIndex" ).AsUInt32( CRigLogicDefinition::InvalidIndex );
+            const CORE::CDataNode* layers = networkNode->FindChild( "layers" );
+            if ( GUCEF_NULL != layers )
+                for ( const CORE::CDataNode* layerNode = layers->GetFirstChild(); GUCEF_NULL != layerNode; layerNode = layerNode->GetNext() )
+                {
+                    CRigLogicDefinition::SMlLayer layer;
+                    if ( !GetUInt16Attribute( *layerNode, "activation", layer.activation, problem ) || !CDataNodeArrays::GetFloats( *layerNode, "weights", layer.weights, problem ) ||
+                         !CDataNodeArrays::GetFloats( *layerNode, "biases", layer.biases, problem ) || !CDataNodeArrays::GetFloats( *layerNode, "activationParameters", layer.activationParameters, problem ) )
+                        return false;
+                    network.layers.push_back( layer );
+                }
+            c.networks.push_back( network );
+        }
+    const CORE::CDataNode* types = node.FindChild( "mlTypes" );
+    if ( GUCEF_NULL != types )
+        for ( const CORE::CDataNode* typeNode = types->GetFirstChild(); GUCEF_NULL != typeNode; typeNode = typeNode->GetNext() )
+        {
+            CRigLogicDefinition::SMlType type;
+            const CORE::CDataNode* sets = typeNode->FindChild( "sets" );
+            if ( GUCEF_NULL != sets )
+                for ( const CORE::CDataNode* setNode = sets->GetFirstChild(); GUCEF_NULL != setNode; setNode = setNode->GetNext() )
+                {
+                    CRigLogicDefinition::SMlOperationSet set;
+                    const CORE::CDataNode* operations = setNode->FindChild( "operations" );
+                    if ( GUCEF_NULL != operations )
+                        for ( const CORE::CDataNode* operationNode = operations->GetFirstChild(); GUCEF_NULL != operationNode; operationNode = operationNode->GetNext() )
+                        {
+                            CRigLogicDefinition::SMlOperation operation;
+                            if ( !GetUInt16Attribute( *operationNode, "type", operation.type, problem ) || !CDataNodeArrays::GetUInt32s( *operationNode, "parameters", operation.parameters, problem ) ||
+                                 !CDataNodeArrays::GetUInt16s( *operationNode, "dependencySets", operation.dependencySets, problem ) ||
+                                 !CDataNodeArrays::GetUInt16s( *operationNode, "dependencyOperations", operation.dependencyOperations, problem ) )
+                                return false;
+                            set.operations.push_back( operation );
+                        }
+                    if ( !GetLodLists( *setNode, "lodOperations", set.lodOperations, problem ) )
+                        return false;
+                    type.sets.push_back( set );
+                }
+            c.types.push_back( type );
+        }
+    if ( !CDataNodeArrays::GetUInt16s( node, "mlJointInputs", c.jointInputs, problem ) || !CDataNodeArrays::GetUInt16s( node, "mlJointOutputs", c.jointOutputs, problem ) ||
+         !CDataNodeArrays::GetUInt16s( node, "mlJointParameterKeys", c.jointParameterKeys, problem ) || !CDataNodeArrays::GetUInt16s( node, "mlJointParameterValues", c.jointParameterValues, problem ) ||
+         !CDataNodeArrays::GetUInt16s( node, "mlCoordinateSystem", c.coordinateSystem, problem ) || !GetLodLists( node, "mlLodJoints", c.lodJoints, problem ) ||
+         !CDataNodeArrays::GetFloats( node, "mlOutputSpace", c.outputSpace, problem ) || !CDataNodeArrays::GetFloat( node, "mlOutputTranslationScale", c.outputTranslationScale, problem ) )
+        return false;
+    c.rotationsInRadians = 0 != node.GetAttributeValueOrChildValueByName( "mlRotationsInRadians" ).AsUInt32( 0 );
+    *this = c;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CRigLogicDefinition::SContent::SContent( void )
     : name()
     , lodCount( 1 )
@@ -529,6 +577,8 @@ CRigLogicDefinition::SContent::SContent( void )
     , rbfLodSolvers()
     , twists()
     , swings()
+    , mlControlNames()
+    , ml()
 {GUCEF_TRACE;
 }
 
@@ -673,7 +723,7 @@ CRigLogicDefinition::IsValid( CORE::CString& problem ) const
                     return Fail( problem, "a twist or swing setup writes a joint that is beyond the joints or has no quaternion rotation representation (the conversion of the quaternion to Euler angles is not carried)" );
         }
     }
-    return IsRbfValid( problem );
+    return IsRbfValid( problem ) && IsMlValid( problem );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -723,6 +773,87 @@ CRigLogicDefinition::IsRbfValid( CORE::CString& problem ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CRigLogicDefinition::IsMlValid( CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    const SContent& c = m_content;
+    const size_t inputCount = c.rawControls.size() + c.psdCount + c.solverInputCount;
+    if ( c.mlControlNames.size() > c.solverInputCount )
+        return Fail( problem, "there are more machine learned controls than solver inputs" );
+    for ( size_t n=0; n<c.ml.networks.size(); ++n )
+    {
+        const SMlNetwork& network = c.ml.networks[ n ];
+        if ( InvalidIndex != network.maskIndex && network.maskIndex >= c.ml.regionNames.size() )
+            return Fail( problem, "a neural network has a mask beyond the mesh regions" );
+        for ( size_t l=0; l<network.layers.size(); ++l )
+        {
+            const SMlLayer& layer = network.layers[ l ];
+            if ( layer.biases.empty() ? !layer.weights.empty() : 0 != layer.weights.size() % layer.biases.size() )
+                return Fail( problem, "a neural network layer does not hold rows x cols weights for its biases" );
+            if ( l > 0 && !layer.biases.empty() && layer.weights.size() / layer.biases.size() > network.layers[ l - 1 ].biases.size() )
+                return Fail( problem, "a neural network layer reads more columns than the layer before it has rows" );
+            if ( layer.activation > MLACTIVATION_SIGMOID )
+                return Fail( problem, "a neural network layer has an activation function that is not known" );
+            if ( MLACTIVATION_LEAKYRELU == layer.activation && layer.activationParameters.empty() )
+                return Fail( problem, "a leaky ReLU neural network layer has no parameter" );
+        }
+    }
+    for ( size_t t=0; t<c.ml.types.size(); ++t )
+    {
+        const SMlOperationSet::TVector& sets = c.ml.types[ t ].sets;
+        for ( size_t s=0; s<sets.size(); ++s )
+        {
+            const SMlOperationSet& set = sets[ s ];
+            for ( size_t o=0; o<set.operations.size(); ++o )
+            {
+                const SMlOperation& operation = set.operations[ o ];
+                if ( operation.type > MLOPERATION_WEIGHTEDSUM )
+                    return Fail( problem, "a machine learned operation has a type that is not known" );
+                if ( operation.dependencySets.size() != operation.dependencyOperations.size() )
+                    return Fail( problem, "a machine learned operation has dependency set and operation lists of different sizes" );
+                for ( size_t d=0; d<operation.dependencySets.size(); ++d )
+                    if ( operation.dependencySets[ d ] >= s || operation.dependencyOperations[ d ] >= sets[ operation.dependencySets[ d ] ].operations.size() )
+                        return Fail( problem, "a machine learned operation depends on an operation that is not in an earlier set of its type" );
+                if ( MLOPERATION_GATHER == operation.type || MLOPERATION_SCATTER == operation.type )
+                {
+                    for ( size_t i=0; i<operation.parameters.size(); ++i )
+                        if ( operation.parameters[ i ] >= inputCount )
+                            return Fail( problem, "a gather or scatter operation refers to an input beyond the inputs" );
+                }
+                else if ( MLOPERATION_MLP == operation.type && !operation.parameters.empty() )
+                {
+                    if ( operation.parameters[ 0 ] >= c.ml.networks.size() )
+                        return Fail( problem, "an MLP operation names a neural network beyond the networks" );
+                    const SMlNetwork& network = c.ml.networks[ operation.parameters[ 0 ] ];
+                    const size_t lodCount = c.lodCount;
+                    if ( operation.parameters.size() - 1 >= network.layers.size() * lodCount )
+                        for ( size_t l=0; l<network.layers.size(); ++l )
+                            for ( size_t lod=0; lod<lodCount; ++lod )
+                                if ( operation.parameters[ 1 + l * lodCount + lod ] > network.layers[ l ].biases.size() )
+                                    return Fail( problem, "an MLP operation states more rows for a LOD than its layer has" );
+                }
+                else if ( MLOPERATION_WEIGHTEDSUM == operation.type && !operation.parameters.empty() && operation.parameters.size() - 1 < operation.dependencySets.size() )
+                    return Fail( problem, "a weighted sum operation has fewer weights than dependencies" );
+            }
+            for ( size_t l=0; l<set.lodOperations.size(); ++l )
+                if ( !AllBelow( set.lodOperations[ l ], set.operations.size() ) )
+                    return Fail( problem, "a machine learned LOD list names an operation beyond its set" );
+        }
+    }
+    if ( c.ml.jointInputs.size() != c.ml.jointOutputs.size() || c.ml.jointParameterKeys.size() != c.ml.jointParameterValues.size() )
+        return Fail( problem, "the machine learned joint lists have different sizes" );
+    if ( !AllBelow( c.ml.jointInputs, inputCount ) )
+        return Fail( problem, "a machine learned joint attribute reads an input beyond the inputs" );
+    CRigLogicMlEvaluator evaluator;
+    if ( !evaluator.Setup( c, problem ) )
+        return false;
+    CRigLogicMlJoints joints;
+    return joints.Setup( *this, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
@@ -734,13 +865,14 @@ CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
         largest = largest < c.jointGroups[ g ].values.size() ? c.jointGroups[ g ].values.size() : largest;
     for ( size_t s=0; s<c.rbfSolvers.size(); ++s )
         largest = largest < c.rbfSolvers[ s ].targetValues.size() ? c.rbfSolvers[ s ].targetValues.size() : largest;
-    if ( !IsEncodable( largest, 4 ) )
+    largest = largest < c.ml.GetLargestArray() ? c.ml.GetLargestArray() : largest;
+    if ( !CDataNodeArrays::IsEncodable( largest, 4 ) )
         return false;
 
     node.SetNodeType( GUCEF_DATATYPE_OBJECT );
     node.SetAttribute( "format", CORE::CString( FormatName ) );
     node.SetAttribute( "version", FormatVersion );
-    node.SetAttribute( "encoding", CORE::CString( ArrayEncoding ) );
+    node.SetAttribute( "encoding", CORE::CString( CDataNodeArrays::Encoding ) );
     node.SetAttribute( "name", c.name );
     node.SetAttribute( "lodCount", c.lodCount );
     node.SetAttribute( "clampRawControls", (UInt32) ( c.clampRawControls ? 1 : 0 ) );
@@ -750,31 +882,31 @@ CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "jointColumns", c.jointColumns );
     node.SetAttribute( "psdCount", c.psdCount );
     node.SetAttribute( "solverInputCount", c.solverInputCount );
-    PutFloat( node, "quaternionSpaceDeterminant", c.quaternionSpaceDeterminant );
+    CDataNodeArrays::PutFloat( node, "quaternionSpaceDeterminant", c.quaternionSpaceDeterminant );
 
     node.DelChild( "guiControls" );
     node.DelChild( "rawControls" );
     node.DelChild( "blendShapes" );
     node.DelChild( "animatedMaps" );
     node.DelChild( "jointNames" );
-    PutStrings( node, "guiControls", c.guiControls );
-    PutStrings( node, "rawControls", c.rawControls );
-    PutStrings( node, "blendShapes", c.blendShapes );
-    PutStrings( node, "animatedMaps", c.animatedMaps );
-    PutStrings( node, "jointNames", c.jointNames );
+    CDataNodeArrays::PutStrings( node, "guiControls", c.guiControls );
+    CDataNodeArrays::PutStrings( node, "rawControls", c.rawControls );
+    CDataNodeArrays::PutStrings( node, "blendShapes", c.blendShapes );
+    CDataNodeArrays::PutStrings( node, "animatedMaps", c.animatedMaps );
+    CDataNodeArrays::PutStrings( node, "jointNames", c.jointNames );
 
-    PutUInt16s( node, "jointRotationRepresentations", c.jointRotationRepresentations );
-    PutFloats( node, "rotationSigns", c.rotationSigns );
-    PutFloats( node, "quaternionSpace", c.quaternionSpace );
-    PutFloats( node, "neutralTranslations", c.neutralTranslations );
-    PutFloats( node, "neutralRotations", c.neutralRotations );
-    PutUInt16s( node, "animatedMapLods", c.animatedMapLods );
-    PutUInt16s( node, "psdRows", c.psdRows );
-    PutUInt16s( node, "psdColumns", c.psdColumns );
-    PutFloats( node, "psdValues", c.psdValues );
-    PutUInt16s( node, "blendShapeLods", c.blendShapeLods );
-    PutUInt16s( node, "blendShapeInputs", c.blendShapeInputs );
-    PutUInt16s( node, "blendShapeOutputs", c.blendShapeOutputs );
+    CDataNodeArrays::PutUInt16s( node, "jointRotationRepresentations", c.jointRotationRepresentations );
+    CDataNodeArrays::PutFloats( node, "rotationSigns", c.rotationSigns );
+    CDataNodeArrays::PutFloats( node, "quaternionSpace", c.quaternionSpace );
+    CDataNodeArrays::PutFloats( node, "neutralTranslations", c.neutralTranslations );
+    CDataNodeArrays::PutFloats( node, "neutralRotations", c.neutralRotations );
+    CDataNodeArrays::PutUInt16s( node, "animatedMapLods", c.animatedMapLods );
+    CDataNodeArrays::PutUInt16s( node, "psdRows", c.psdRows );
+    CDataNodeArrays::PutUInt16s( node, "psdColumns", c.psdColumns );
+    CDataNodeArrays::PutFloats( node, "psdValues", c.psdValues );
+    CDataNodeArrays::PutUInt16s( node, "blendShapeLods", c.blendShapeLods );
+    CDataNodeArrays::PutUInt16s( node, "blendShapeInputs", c.blendShapeInputs );
+    CDataNodeArrays::PutUInt16s( node, "blendShapeOutputs", c.blendShapeOutputs );
 
     node.DelChild( "guiToRaw" );
     node.DelChild( "rawToAnimatedMaps" );
@@ -787,11 +919,11 @@ CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
     {
         const SJointGroup& group = c.jointGroups[ g ];
         CORE::CDataNode* groupNode = groups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        PutUInt16s( *groupNode, "lods", group.lods );
-        PutUInt16s( *groupNode, "inputs", group.inputs );
-        PutUInt16s( *groupNode, "outputs", group.outputs );
-        PutFloats( *groupNode, "values", group.values );
-        PutUInt16s( *groupNode, "joints", group.joints );
+        CDataNodeArrays::PutUInt16s( *groupNode, "lods", group.lods );
+        CDataNodeArrays::PutUInt16s( *groupNode, "inputs", group.inputs );
+        CDataNodeArrays::PutUInt16s( *groupNode, "outputs", group.outputs );
+        CDataNodeArrays::PutFloats( *groupNode, "values", group.values );
+        CDataNodeArrays::PutUInt16s( *groupNode, "joints", group.joints );
     }
 
     node.DelChild( "rbfPoses" );
@@ -800,10 +932,10 @@ CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
     {
         const SRbfPose& pose = c.rbfPoses[ p ];
         CORE::CDataNode* poseNode = poses->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        PutFloat( *poseNode, "scale", pose.scale );
-        PutUInt16s( *poseNode, "inputControlIndices", pose.inputControlIndices );
-        PutUInt16s( *poseNode, "outputControlIndices", pose.outputControlIndices );
-        PutFloats( *poseNode, "outputControlWeights", pose.outputControlWeights );
+        CDataNodeArrays::PutFloat( *poseNode, "scale", pose.scale );
+        CDataNodeArrays::PutUInt16s( *poseNode, "inputControlIndices", pose.inputControlIndices );
+        CDataNodeArrays::PutUInt16s( *poseNode, "outputControlIndices", pose.outputControlIndices );
+        CDataNodeArrays::PutFloats( *poseNode, "outputControlWeights", pose.outputControlWeights );
     }
 
     node.DelChild( "rbfSolvers" );
@@ -813,11 +945,11 @@ CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
         const SRbfSolver& solver = c.rbfSolvers[ s ];
         CORE::CDataNode* solverNode = solvers->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         solverNode->SetAttribute( "name", solver.name );
-        PutUInt16s( *solverNode, "rawControlIndices", solver.rawControlIndices );
-        PutUInt16s( *solverNode, "poseIndices", solver.poseIndices );
-        PutFloats( *solverNode, "targetValues", solver.targetValues );
-        PutFloat( *solverNode, "radius", solver.radius );
-        PutFloat( *solverNode, "weightThreshold", solver.weightThreshold );
+        CDataNodeArrays::PutUInt16s( *solverNode, "rawControlIndices", solver.rawControlIndices );
+        CDataNodeArrays::PutUInt16s( *solverNode, "poseIndices", solver.poseIndices );
+        CDataNodeArrays::PutFloats( *solverNode, "targetValues", solver.targetValues );
+        CDataNodeArrays::PutFloat( *solverNode, "radius", solver.radius );
+        CDataNodeArrays::PutFloat( *solverNode, "weightThreshold", solver.weightThreshold );
         solverNode->SetAttribute( "automaticRadius", (UInt32) ( solver.automaticRadius ? 1 : 0 ) );
         solverNode->SetAttribute( "solverType", (UInt32) solver.solverType );
         solverNode->SetAttribute( "distanceMethod", (UInt32) solver.distanceMethod );
@@ -830,12 +962,15 @@ CRigLogicDefinition::Serialize( CORE::CDataNode& node ) const
     node.DelChild( "rbfLodSolvers" );
     CORE::CDataNode* lodSolvers = node.AddChild( "rbfLodSolvers", GUCEF_DATATYPE_ARRAY );
     for ( size_t l=0; l<c.rbfLodSolvers.size(); ++l )
-        lodSolvers->AddValueAsChild( EncodeUInt16s( c.rbfLodSolvers[ l ] ) );
+        lodSolvers->AddValueAsChild( CDataNodeArrays::EncodeUInt16s( c.rbfLodSolvers[ l ] ) );
 
     node.DelChild( "twists" );
     node.DelChild( "swings" );
     PutSetups( node, "twists", c.twists );
     PutSetups( node, "swings", c.swings );
+    node.DelChild( "mlControlNames" );
+    CDataNodeArrays::PutStrings( node, "mlControlNames", c.mlControlNames );
+    c.ml.Serialize( node );
     return true;
 }
 
@@ -847,12 +982,8 @@ CRigLogicDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& pr
 
     if ( !CheckDocumentFormat( node, FormatName, FormatVersion ) )
         return Fail( problem, "the data is not a rig logic document (format \"riglogic\")" );
-    const CORE::CString encoding = node.GetAttributeValueOrChildValueByName( "encoding" ).AsString( CORE::CString( ArrayEncoding ) );
-    if ( encoding != CORE::CString( ArrayEncoding ) )
-    {
-        problem = "unknown encoding \"" + encoding + "\"";
+    if ( !CDataNodeArrays::CheckEncoding( node, problem ) )
         return false;
-    }
 
     SContent c;
     c.name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
@@ -864,21 +995,21 @@ CRigLogicDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& pr
     c.jointColumns = node.GetAttributeValueOrChildValueByName( "jointColumns" ).AsUInt32( 0 );
     c.psdCount = node.GetAttributeValueOrChildValueByName( "psdCount" ).AsUInt32( 0 );
     c.solverInputCount = node.GetAttributeValueOrChildValueByName( "solverInputCount" ).AsUInt32( 0 );
-    if ( !GetFloat( node, "quaternionSpaceDeterminant", c.quaternionSpaceDeterminant, problem ) )
+    if ( !CDataNodeArrays::GetFloat( node, "quaternionSpaceDeterminant", c.quaternionSpaceDeterminant, problem ) )
         return false;
 
-    GetStrings( node, "guiControls", c.guiControls );
-    GetStrings( node, "rawControls", c.rawControls );
-    GetStrings( node, "blendShapes", c.blendShapes );
-    GetStrings( node, "animatedMaps", c.animatedMaps );
-    GetStrings( node, "jointNames", c.jointNames );
+    CDataNodeArrays::GetStrings( node, "guiControls", c.guiControls );
+    CDataNodeArrays::GetStrings( node, "rawControls", c.rawControls );
+    CDataNodeArrays::GetStrings( node, "blendShapes", c.blendShapes );
+    CDataNodeArrays::GetStrings( node, "animatedMaps", c.animatedMaps );
+    CDataNodeArrays::GetStrings( node, "jointNames", c.jointNames );
 
-    if ( !GetUInt16s( node, "jointRotationRepresentations", c.jointRotationRepresentations, problem ) || !GetFloats( node, "rotationSigns", c.rotationSigns, problem ) ||
-         !GetFloats( node, "quaternionSpace", c.quaternionSpace, problem ) || !GetFloats( node, "neutralTranslations", c.neutralTranslations, problem ) ||
-         !GetFloats( node, "neutralRotations", c.neutralRotations, problem ) || !GetUInt16s( node, "animatedMapLods", c.animatedMapLods, problem ) ||
-         !GetUInt16s( node, "psdRows", c.psdRows, problem ) || !GetUInt16s( node, "psdColumns", c.psdColumns, problem ) ||
-         !GetFloats( node, "psdValues", c.psdValues, problem ) || !GetUInt16s( node, "blendShapeLods", c.blendShapeLods, problem ) ||
-         !GetUInt16s( node, "blendShapeInputs", c.blendShapeInputs, problem ) || !GetUInt16s( node, "blendShapeOutputs", c.blendShapeOutputs, problem ) ||
+    if ( !CDataNodeArrays::GetUInt16s( node, "jointRotationRepresentations", c.jointRotationRepresentations, problem ) || !CDataNodeArrays::GetFloats( node, "rotationSigns", c.rotationSigns, problem ) ||
+         !CDataNodeArrays::GetFloats( node, "quaternionSpace", c.quaternionSpace, problem ) || !CDataNodeArrays::GetFloats( node, "neutralTranslations", c.neutralTranslations, problem ) ||
+         !CDataNodeArrays::GetFloats( node, "neutralRotations", c.neutralRotations, problem ) || !CDataNodeArrays::GetUInt16s( node, "animatedMapLods", c.animatedMapLods, problem ) ||
+         !CDataNodeArrays::GetUInt16s( node, "psdRows", c.psdRows, problem ) || !CDataNodeArrays::GetUInt16s( node, "psdColumns", c.psdColumns, problem ) ||
+         !CDataNodeArrays::GetFloats( node, "psdValues", c.psdValues, problem ) || !CDataNodeArrays::GetUInt16s( node, "blendShapeLods", c.blendShapeLods, problem ) ||
+         !CDataNodeArrays::GetUInt16s( node, "blendShapeInputs", c.blendShapeInputs, problem ) || !CDataNodeArrays::GetUInt16s( node, "blendShapeOutputs", c.blendShapeOutputs, problem ) ||
          !GetTable( node, "guiToRaw", c.guiToRaw, problem ) || !GetTable( node, "rawToAnimatedMaps", c.rawToAnimatedMaps, problem ) )
         return false;
 
@@ -888,9 +1019,9 @@ CRigLogicDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& pr
         for ( const CORE::CDataNode* groupNode = groups->GetFirstChild(); GUCEF_NULL != groupNode; groupNode = groupNode->GetNext() )
         {
             SJointGroup group;
-            if ( !GetUInt16s( *groupNode, "lods", group.lods, problem ) || !GetUInt16s( *groupNode, "inputs", group.inputs, problem ) ||
-                 !GetUInt16s( *groupNode, "outputs", group.outputs, problem ) || !GetFloats( *groupNode, "values", group.values, problem ) ||
-                 !GetUInt16s( *groupNode, "joints", group.joints, problem ) )
+            if ( !CDataNodeArrays::GetUInt16s( *groupNode, "lods", group.lods, problem ) || !CDataNodeArrays::GetUInt16s( *groupNode, "inputs", group.inputs, problem ) ||
+                 !CDataNodeArrays::GetUInt16s( *groupNode, "outputs", group.outputs, problem ) || !CDataNodeArrays::GetFloats( *groupNode, "values", group.values, problem ) ||
+                 !CDataNodeArrays::GetUInt16s( *groupNode, "joints", group.joints, problem ) )
                 return false;
             c.jointGroups.push_back( group );
         }
@@ -902,8 +1033,8 @@ CRigLogicDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& pr
         for ( const CORE::CDataNode* poseNode = poses->GetFirstChild(); GUCEF_NULL != poseNode; poseNode = poseNode->GetNext() )
         {
             SRbfPose pose;
-            if ( !GetFloat( *poseNode, "scale", pose.scale, problem ) || !GetUInt16s( *poseNode, "inputControlIndices", pose.inputControlIndices, problem ) ||
-                 !GetUInt16s( *poseNode, "outputControlIndices", pose.outputControlIndices, problem ) || !GetFloats( *poseNode, "outputControlWeights", pose.outputControlWeights, problem ) )
+            if ( !CDataNodeArrays::GetFloat( *poseNode, "scale", pose.scale, problem ) || !CDataNodeArrays::GetUInt16s( *poseNode, "inputControlIndices", pose.inputControlIndices, problem ) ||
+                 !CDataNodeArrays::GetUInt16s( *poseNode, "outputControlIndices", pose.outputControlIndices, problem ) || !CDataNodeArrays::GetFloats( *poseNode, "outputControlWeights", pose.outputControlWeights, problem ) )
                 return false;
             c.rbfPoses.push_back( pose );
         }
@@ -929,9 +1060,9 @@ CRigLogicDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& pr
             solver.functionType = (UInt16) function;
             solver.twistAxis = (UInt16) axis;
             solver.automaticRadius = 0 != solverNode->GetAttributeValueOrChildValueByName( "automaticRadius" ).AsUInt32( 0 );
-            if ( !GetUInt16s( *solverNode, "rawControlIndices", solver.rawControlIndices, problem ) || !GetUInt16s( *solverNode, "poseIndices", solver.poseIndices, problem ) ||
-                 !GetFloats( *solverNode, "targetValues", solver.targetValues, problem ) || !GetFloat( *solverNode, "radius", solver.radius, problem ) ||
-                 !GetFloat( *solverNode, "weightThreshold", solver.weightThreshold, problem ) )
+            if ( !CDataNodeArrays::GetUInt16s( *solverNode, "rawControlIndices", solver.rawControlIndices, problem ) || !CDataNodeArrays::GetUInt16s( *solverNode, "poseIndices", solver.poseIndices, problem ) ||
+                 !CDataNodeArrays::GetFloats( *solverNode, "targetValues", solver.targetValues, problem ) || !CDataNodeArrays::GetFloat( *solverNode, "radius", solver.radius, problem ) ||
+                 !CDataNodeArrays::GetFloat( *solverNode, "weightThreshold", solver.weightThreshold, problem ) )
                 return false;
             c.rbfSolvers.push_back( solver );
         }
@@ -943,13 +1074,16 @@ CRigLogicDefinition::Deserialize( const CORE::CDataNode& node, CORE::CString& pr
         for ( const CORE::CDataNode* entry = lodSolvers->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
         {
             TUInt16Vector list;
-            if ( !DecodeUInt16s( entry->GetValue().AsString(), list ) )
+            if ( !CDataNodeArrays::DecodeUInt16s( entry->GetValue().AsString(), list ) )
                 return Fail( problem, "an entry of \"rbfLodSolvers\" is not base64 of little-endian UInt16 values" );
             c.rbfLodSolvers.push_back( list );
         }
     }
 
     if ( !GetSetups( node, "twists", c.twists, problem ) || !GetSetups( node, "swings", c.swings, problem ) )
+        return false;
+    CDataNodeArrays::GetStrings( node, "mlControlNames", c.mlControlNames );
+    if ( !c.ml.Deserialize( node, problem ) )
         return false;
 
     CRigLogicDefinition candidate;

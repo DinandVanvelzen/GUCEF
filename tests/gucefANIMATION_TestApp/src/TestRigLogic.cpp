@@ -311,6 +311,665 @@ EvaluateJaw( const Float32 neutral[ 3 ], const Float32 rows[ 3 ], const char* se
     return true;
 }
 
+/*-------------------------------------------------------------------------*/
+
+typedef CRigLogicDefinition::SMlOperation TMlOperation;
+
+/** The bits of a float, the form of a weight among the parameters of a weighted sum */
+static UInt32
+FloatBits( Float32 value )
+{
+    UInt32 bits = 0;
+    memcpy( &bits, &value, sizeof( bits ) );
+    return bits;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static TMlOperation
+MlOperation( UInt16 type, const UInt32* parameters, size_t parameterCount, UInt16 dependencySet = 0xFFFF, UInt16 dependencyOperation = 0 )
+{
+    TMlOperation op;
+    op.type = type;
+    op.parameters.assign( parameters, parameters + parameterCount );
+    if ( 0xFFFF != dependencySet )
+    {
+        op.dependencySets.push_back( dependencySet );
+        op.dependencyOperations.push_back( dependencyOperation );
+    }
+    return op;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CRigLogicDefinition::SMlLayer
+MlLayer( const Float32* weights, size_t weightCount, const Float32* biases, size_t rows, UInt16 activation )
+{
+    CRigLogicDefinition::SMlLayer layer;
+    layer.weights.assign( weights, weights + weightCount );
+    layer.biases.assign( biases, biases + rows );
+    layer.activation = activation;
+    return layer;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A rig with machine learned behaviour: raw controls r0 r1, no PSD, ML controls ml_a ml_b ml_c.qw (inputs 2, 3, 4), 2 LODs, one
+ *  mesh region "region_head". Network 0 (mask 0): layer 0 ReLU W = [ 1 -1 ; 0.5 2 ] b = [ 0 -1 ], layer 1 linear W = [ 1 1 ; 2 -1 ]
+ *  b = [ 0.5 0 ]; network 1 (no mask): one linear row W = [ 2 ] b = [ 0.25 ].
+ *  The DNA form: set 0 gathers ( r0 r1 ) and ( r1 ), set 1 runs network 0 (rows per layer and LOD 2 2 / 2 1) and network 1 (only at LOD 0),
+ *  set 2 scatters network 0 to ( ml_a ml_b ) and network 1 to ( ml_c.qw ). Blend shape bs reads ml_a; joint j moves tx by 2 ml_b.
+ *  For r0 = 1, r1 = 0.5: layer 0 = relu( 1 - 0.5 + 0, 0.5 + 1 - 1 ) = ( 0.5, 0.5 ); layer 1 = ( 0.5 + 0.5 + 0.5, 1 - 0.5 + 0 ) = ( 1.5, 0.5 );
+ *  network 1 = 2 * 0.5 + 0.25 = 1.25.
+ */
+static CRigLogicDefinition::SContent
+MakeMlContent( void )
+{
+    CRigLogicDefinition::SContent c;
+    c.name = "ml";
+    c.lodCount = 2;
+    c.rawControls.push_back( "r0" );
+    c.rawControls.push_back( "r1" );
+    c.mlControlNames.push_back( "ml_a" );
+    c.mlControlNames.push_back( "ml_b" );
+    c.mlControlNames.push_back( "ml_c.qw" );
+    c.solverInputCount = 3;
+    c.ml.regionNames.push_back( "region_head" );
+    c.blendShapes.push_back( "bs" );
+    c.blendShapeInputs.push_back( 2 );
+    c.blendShapeOutputs.push_back( 0 );
+    c.jointNames.push_back( "j" );
+    c.jointRows = 9;
+    c.jointColumns = 5;
+    c.neutralTranslations.assign( 3, 0.0f );
+    c.neutralRotations.assign( 3, 0.0f );
+    CRigLogicDefinition::SJointGroup group;
+    group.inputs.push_back( 3 );
+    group.outputs.push_back( 0 );
+    group.values.push_back( 2.0f );
+    group.joints.push_back( 0 );
+    c.jointGroups.push_back( group );
+
+    const Float32 w0[ 4 ] = { 1.0f, -1.0f, 0.5f, 2.0f }, b0[ 2 ] = { 0.0f, -1.0f };
+    const Float32 w1[ 4 ] = { 1.0f, 1.0f, 2.0f, -1.0f }, b1[ 2 ] = { 0.5f, 0.0f };
+    const Float32 w2[ 1 ] = { 2.0f }, b2[ 1 ] = { 0.25f };
+    CRigLogicDefinition::SMlNetwork network0;
+    network0.layers.push_back( MlLayer( w0, 4, b0, 2, CRigLogicDefinition::MLACTIVATION_RELU ) );
+    network0.layers.push_back( MlLayer( w1, 4, b1, 2, CRigLogicDefinition::MLACTIVATION_LINEAR ) );
+    network0.maskIndex = 0;
+    c.ml.networks.push_back( network0 );
+    CRigLogicDefinition::SMlNetwork network1;
+    network1.layers.push_back( MlLayer( w2, 1, b2, 1, CRigLogicDefinition::MLACTIVATION_LINEAR ) );
+    c.ml.networks.push_back( network1 );
+
+    const UInt32 gather0[ 2 ] = { 0, 1 }, gather1[ 1 ] = { 1 }, mlp0[ 5 ] = { 0, 2, 2, 2, 1 }, mlp1[ 1 ] = { 1 }, scatter0[ 2 ] = { 2, 3 }, scatter1[ 1 ] = { 4 };
+    CRigLogicDefinition::SMlType type;
+    type.sets.resize( 3 );
+    type.sets[ 0 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_GATHER, gather0, 2 ) );
+    type.sets[ 0 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_GATHER, gather1, 1 ) );
+    type.sets[ 1 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_MLP, mlp0, 5, 0, 0 ) );
+    type.sets[ 1 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_MLP, mlp1, 1, 0, 1 ) );
+    type.sets[ 2 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_SCATTER, scatter0, 2, 1, 0 ) );
+    type.sets[ 2 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_SCATTER, scatter1, 1, 1, 1 ) );
+    CRigLogicDefinition::TUInt16Vector both, first;
+    both.push_back( 0 ); both.push_back( 1 );
+    first.push_back( 0 );
+    for ( size_t s=0; s<3; ++s )
+    {
+        type.sets[ s ].lodOperations.push_back( both );
+        type.sets[ s ].lodOperations.push_back( 1 == s ? first : both );
+    }
+    c.ml.types.push_back( type );
+    return c;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformRigLogicMlTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML: the activation functions and the rows RigLogic computes match the hand values" )
+    try
+    {
+        // the values of Python: x, max( x, 0 ), x if x >= 0 else 0.1 * x, math.tanh( x ), 1 / ( 1 + math.exp( -x ) )
+        const Float32 x[ 5 ] = { -2.0f, -0.5f, 0.0f, 0.5f, 3.0f };
+        const Float32 relu[ 5 ] = { 0.0f, 0.0f, 0.0f, 0.5f, 3.0f };
+        const Float32 leaky[ 5 ] = { -0.2f, -0.05f, 0.0f, 0.5f, 3.0f };
+        const Float32 tanhValues[ 5 ] = { -0.9640275800758169f, -0.46211715726000974f, 0.0f, 0.46211715726000974f, 0.9950547536867305f };
+        const Float32 sigmoid[ 5 ] = { 0.11920292202211755f, 0.3775406687981454f, 0.5f, 0.6224593312018546f, 0.9525741268224334f };
+        const Float32 alpha = 0.1f;
+        for ( size_t i=0; i<5; ++i )
+        {
+            ASSERT_TRUE( x[ i ] == CRigLogicMlEvaluator::Activate( CRigLogicDefinition::MLACTIVATION_LINEAR, x[ i ], GUCEF_NULL ) );
+            ASSERT_TRUE( relu[ i ] == CRigLogicMlEvaluator::Activate( CRigLogicDefinition::MLACTIVATION_RELU, x[ i ], GUCEF_NULL ) );
+            ASSERT_TRUE( Near( leaky[ i ], CRigLogicMlEvaluator::Activate( CRigLogicDefinition::MLACTIVATION_LEAKYRELU, x[ i ], &alpha ) ) );
+            ASSERT_TRUE( Near( tanhValues[ i ], CRigLogicMlEvaluator::Activate( CRigLogicDefinition::MLACTIVATION_TANH, x[ i ], GUCEF_NULL ) ) );
+            ASSERT_TRUE( Near( sigmoid[ i ], CRigLogicMlEvaluator::Activate( CRigLogicDefinition::MLACTIVATION_SIGMOID, x[ i ], GUCEF_NULL ) ) );
+        }
+        // blocks of 8 rows up to the last full block of the padded view, then blocks of 4 until the rows in use are covered
+        ASSERT_TRUE( 0 == CRigLogicMlEvaluator::GetComputedRowCount( 0, 4 ) );
+        ASSERT_TRUE( 4 == CRigLogicMlEvaluator::GetComputedRowCount( 1, 4 ) );
+        ASSERT_TRUE( 8 == CRigLogicMlEvaluator::GetComputedRowCount( 5, 8 ) );
+        ASSERT_TRUE( 8 == CRigLogicMlEvaluator::GetComputedRowCount( 3, 12 ) );
+        ASSERT_TRUE( 12 == CRigLogicMlEvaluator::GetComputedRowCount( 9, 12 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML: networks write the ML controls before the joints and blend shapes; LODs and masks weigh them" )
+    try
+    {
+        CRigLogicDefinition definition;
+        definition.SetContent( MakeMlContent() );
+        CORE::CString problem;
+        ASSERT_TRUE( definition.IsValid( problem ) );
+        CRigLogicInstance instance;
+        ASSERT_TRUE( instance.Bind( definition ) );
+        ASSERT_TRUE( 1 == instance.GetMlRegionCount() );
+        // ml_c.qw starts at 1, the other ML controls at 0
+        ASSERT_TRUE( 1.0f == instance.GetInputs()[ 4 ] && 0.0f == instance.GetInputs()[ 2 ] && 0.0f == instance.GetInputs()[ 3 ] );
+
+        ASSERT_TRUE( instance.SetRawControl( 0, 1.0f ) && instance.SetRawControl( 1, 0.5f ) );
+        instance.Evaluate( 0 );
+        const Float32* inputs = instance.GetInputs();
+        ASSERT_TRUE( Near( inputs[ 2 ], 1.5f ) && Near( inputs[ 3 ], 0.5f ) && Near( inputs[ 4 ], 1.25f ) );
+        ASSERT_TRUE( Near( instance.GetBlendShapeWeights()[ 0 ], 1.5f ) );
+        ASSERT_TRUE( Near( instance.GetJointDeltas()[ 0 ], 1.0f ) );             // 2 * ml_b
+
+        // mask 0.5 halves the outputs of network 0; network 1 has no mask
+        ASSERT_TRUE( instance.SetMlRegionMask( 0, 0.5f ) && !instance.SetMlRegionMask( 1, 0.5f ) );
+        instance.Evaluate( 0 );
+        ASSERT_TRUE( Near( inputs[ 2 ], 0.75f ) && Near( inputs[ 3 ], 0.25f ) && Near( inputs[ 4 ], 1.25f ) );
+        ASSERT_TRUE( Near( instance.GetJointDeltas()[ 0 ], 0.5f ) );
+        // mask 0 writes the default values (0) and skips the network
+        instance.SetMlRegionMask( 0, 0.0f );
+        instance.Evaluate( 0 );
+        ASSERT_TRUE( 0.0f == inputs[ 2 ] && 0.0f == inputs[ 3 ] && Near( inputs[ 4 ], 1.25f ) );
+        ASSERT_TRUE( 0.0f == instance.GetBlendShapeWeights()[ 0 ] );
+
+        // LOD 1: the last layer of network 0 has 1 row in use, so only ml_a is written; network 1 is not in use and ml_c.qw keeps its value
+        instance.SetMlRegionMask( 0, 1.0f );
+        instance.Reset();
+        ASSERT_TRUE( 1.0f == inputs[ 4 ] );
+        instance.SetRawControl( 0, 1.0f );
+        instance.SetRawControl( 1, 0.5f );
+        instance.Evaluate( 1 );
+        ASSERT_TRUE( Near( inputs[ 2 ], 1.5f ) && 0.0f == inputs[ 3 ] && 1.0f == inputs[ 4 ] );
+        ASSERT_TRUE( 0.0f == instance.GetJointDeltas()[ 0 ] );
+        instance.Evaluate( 0 );
+        ASSERT_TRUE( Near( inputs[ 3 ], 0.5f ) && Near( inputs[ 4 ], 1.25f ) );
+        instance.Evaluate( 1 );                                                     // the LOD leaves ml_b and ml_c.qw as they were
+        ASSERT_TRUE( Near( inputs[ 3 ], 0.5f ) && Near( inputs[ 4 ], 1.25f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML: a masked network writes 1 to the w of a quaternion ML joint" )
+    try
+    {
+        CRigLogicDefinition::SContent c = MakeMlContent();
+        c.ml.networks[ 1 ].maskIndex = 0;
+        c.ml.jointInputs.push_back( 4 );                     // ml_c.qw feeds attribute 6 of joint 0: the w in the layout 3 + 4 + 3
+        c.ml.jointOutputs.push_back( 6 );
+        c.ml.jointParameterKeys.push_back( CRigLogicDefinition::MLJOINTPARAMETER_ROTATIONTYPE );
+        c.ml.jointParameterValues.push_back( CRigLogicDefinition::ROTATION_QUATERNION );
+        CRigLogicMlEvaluator evaluator;
+        CORE::CString problem;
+        ASSERT_TRUE( evaluator.Setup( c, problem ) );
+        Float32 inputs[ 5 ] = { 1.0f, 0.5f, 7.0f, 7.0f, 7.0f };
+        const Float32 masks[ 1 ] = { 0.0f };
+        evaluator.Evaluate( inputs, 0, masks );
+        ASSERT_TRUE( 0.0f == inputs[ 2 ] && 0.0f == inputs[ 3 ] && 1.0f == inputs[ 4 ] );
+        // with the Euler angle rotation type there is no w: 0
+        c.ml.jointParameterValues[ 0 ] = CRigLogicDefinition::ROTATION_EULER;
+        c.ml.jointOutputs[ 0 ] = 5;
+        ASSERT_TRUE( evaluator.Setup( c, problem ) );
+        inputs[ 4 ] = 7.0f;
+        evaluator.Evaluate( inputs, 0, masks );
+        ASSERT_TRUE( 0.0f == inputs[ 4 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML: a weighted sum of two networks feeds a network that reads its buffer; a short network gets a zero tail" )
+    try
+    {
+        // set 0 gathers ( r0 r1 ); set 1: network A (network 0 of MakeMlContent, no scatter: its buffer holds ( 1.5, 0.5 )) and network B
+        // (one linear row W = [ 1 0 ] b = 0.5: 1 + 0.5 = 1.5, one output, so the sum of 2 values reads a zero after it); set 2: weighted
+        // sum 0.5 A + 2 B = ( 0.75 + 3, 0.25 + 0 ) = ( 3.75, 0.25 ); set 3: network C (W = [ 1 1 ] b = 0) reads the sum: 4; set 4 scatters C to ml_a.
+        // Without the zero tail the second value of B would be the gathered r1 (0.5) and the sum 1.25.
+        CRigLogicDefinition::SContent c = MakeMlContent();
+        const Float32 wb[ 2 ] = { 1.0f, 0.0f }, bb[ 1 ] = { 0.5f }, wc[ 2 ] = { 1.0f, 1.0f }, bc[ 1 ] = { 0.0f };
+        CRigLogicDefinition::SMlNetwork b, cNet;
+        b.layers.push_back( MlLayer( wb, 2, bb, 1, CRigLogicDefinition::MLACTIVATION_LINEAR ) );
+        cNet.layers.push_back( MlLayer( wc, 2, bc, 1, CRigLogicDefinition::MLACTIVATION_LINEAR ) );
+        c.ml.networks.push_back( b );                        // network 2
+        c.ml.networks.push_back( cNet );                     // network 3
+        c.ml.networks[ 0 ].maskIndex = CRigLogicDefinition::InvalidIndex;
+        const UInt32 gather[ 2 ] = { 0, 1 }, mlpA[ 1 ] = { 0 }, mlpB[ 1 ] = { 2 }, mlpC[ 1 ] = { 3 }, scatter[ 1 ] = { 2 };
+        const UInt32 sum[ 3 ] = { 2, FloatBits( 0.5f ), FloatBits( 2.0f ) };
+        CRigLogicDefinition::SMlType type;
+        type.sets.resize( 5 );
+        type.sets[ 0 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_GATHER, gather, 2 ) );
+        type.sets[ 1 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_MLP, mlpA, 1, 0, 0 ) );
+        type.sets[ 1 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_MLP, mlpB, 1, 0, 0 ) );
+        TMlOperation weighted = MlOperation( CRigLogicDefinition::MLOPERATION_WEIGHTEDSUM, sum, 3, 1, 0 );
+        weighted.dependencySets.push_back( 1 );
+        weighted.dependencyOperations.push_back( 1 );
+        type.sets[ 2 ].operations.push_back( weighted );
+        type.sets[ 3 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_MLP, mlpC, 1, 2, 0 ) );
+        type.sets[ 4 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_SCATTER, scatter, 1, 3, 0 ) );
+        c.ml.types.clear();
+        c.ml.types.push_back( type );
+        CRigLogicDefinition definition;
+        definition.SetContent( c );
+        CORE::CString problem;
+        ASSERT_TRUE( definition.IsValid( problem ) );
+        CRigLogicInstance instance;
+        ASSERT_TRUE( instance.Bind( definition ) );
+        instance.SetRawControl( 0, 1.0f );
+        instance.SetRawControl( 1, 0.5f );
+        instance.Evaluate( 0 );
+        ASSERT_TRUE( Near( instance.GetInputs()[ 2 ], 4.0f ) );
+        ASSERT_TRUE( Near( instance.GetBlendShapeWeights()[ 0 ], 4.0f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML: the checks refuse every broken machine learned part" )
+    try
+    {
+        const CRigLogicDefinition::SContent c = MakeMlContent();
+        CRigLogicDefinition definition;
+        CORE::CString problem;
+        CRigLogicDefinition::SContent broken = c;
+        broken.solverInputCount = 2;                                            // 3 ML controls
+        broken.blendShapeInputs[ 0 ] = 1;
+        broken.jointColumns = 4;
+        broken.jointGroups[ 0 ].inputs[ 0 ] = 1;
+        definition.SetContent( broken );
+        ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.networks[ 0 ].maskIndex = 1;
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.networks[ 0 ].layers[ 0 ].weights.pop_back();
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.networks[ 0 ].layers[ 1 ].weights.assign( 6, 1.0f );    // 3 columns after 2 rows
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.networks[ 0 ].layers[ 0 ].activation = 5;
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.networks[ 0 ].layers[ 0 ].activation = CRigLogicDefinition::MLACTIVATION_LEAKYRELU;
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken.ml.networks[ 0 ].layers[ 0 ].activationParameters.push_back( 0.1f );
+        definition.SetContent( broken ); ASSERT_TRUE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 0 ].operations[ 0 ].type = 5;
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].dependencyOperations.push_back( 0 );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].dependencySets[ 0 ] = 1;     // its own set
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].dependencyOperations[ 0 ] = 2;
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 0 ].operations[ 0 ].parameters[ 1 ] = 5;          // beyond the 5 inputs
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 2 ].operations[ 0 ].parameters[ 1 ] = 5;
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].parameters[ 0 ] = 2;          // no network 2
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].parameters[ 4 ] = 3;          // 3 rows of a 2 row layer
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.types[ 0 ].sets[ 1 ].lodOperations[ 1 ].push_back( 2 );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = c; broken.ml.jointInputs.push_back( 4 );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken.ml.jointOutputs.push_back( 6 );
+        broken.ml.jointInputs[ 0 ] = 5;
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        // a gather of more inputs than the buffer of its network holds (2 columns padded to 4 rows: 4 values)
+        broken = c;
+        const UInt32 wide[ 5 ] = { 0, 1, 0, 1, 0 };
+        broken.ml.types[ 0 ].sets[ 0 ].operations[ 0 ].parameters.assign( wide, wide + 5 );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        // a weighted sum with fewer weights than dependencies
+        broken = c;
+        const UInt32 sum[ 1 ] = { 2 };
+        broken.ml.types[ 0 ].sets[ 2 ].operations.push_back( MlOperation( CRigLogicDefinition::MLOPERATION_WEIGHTEDSUM, sum, 1, 1, 0 ) );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML: the machine learned behaviour round trips through the document; a document without it loads" )
+    try
+    {
+        CRigLogicDefinition::SContent c = MakeMlContent();
+        c.ml.networks[ 0 ].layers[ 0 ].activation = CRigLogicDefinition::MLACTIVATION_LEAKYRELU;
+        c.ml.networks[ 0 ].layers[ 0 ].activationParameters.push_back( 0.25f );
+        c.ml.jointInputs.push_back( 2 );
+        c.ml.jointOutputs.push_back( 0 );
+        c.ml.jointParameterKeys.push_back( CRigLogicDefinition::MLJOINTPARAMETER_ROTATIONTYPE );
+        c.ml.jointParameterValues.push_back( CRigLogicDefinition::ROTATION_QUATERNION );
+        c.ml.coordinateSystem.push_back( 1 ); c.ml.coordinateSystem.push_back( 2 ); c.ml.coordinateSystem.push_back( 4 );
+        c.ml.lodJoints.push_back( CRigLogicDefinition::TUInt16Vector( 1, 0 ) );
+        c.ml.lodJoints.push_back( CRigLogicDefinition::TUInt16Vector() );
+        c.ml.rotationsInRadians = true;
+        const Float32 swap[ 9 ] = { 1, 0, 0,  0, 0, 1,  0, 1, 0 };
+        c.ml.outputSpace.assign( swap, swap + 9 );
+        c.ml.outputTranslationScale = 0.01f;
+        CRigLogicDefinition definition;
+        definition.SetContent( c );
+        CORE::CString problem;
+        ASSERT_TRUE( definition.IsValid( problem ) );
+        CORE::CDataNode tree;
+        ASSERT_TRUE( definition.Serialize( tree ) );
+        // the weights are base64 of little-endian floats: 1 -1 0.5 2
+        const CORE::CDataNode* networks = tree.FindChild( "mlNetworks" );
+        ASSERT_TRUE( GUCEF_NULL != networks && 2 == networks->GetNrOfDirectChildNodes() );
+        const CORE::CDataNode* layers = networks->GetFirstChild()->FindChild( "layers" );
+        ASSERT_TRUE( GUCEF_NULL != layers && CORE::CString( "AACAPwAAgL8AAAA/AAAAQA==" ) == layers->GetFirstChild()->GetAttributeValueOrChildValueByName( "weights" ).AsString() );
+        CRigLogicDefinition read;
+        CORE::CDataNode copy( tree );
+        ASSERT_TRUE( read.Deserialize( copy, problem ) );
+        CORE::CDataNode again;
+        ASSERT_TRUE( read.Serialize( again ) && again == tree );
+        const CRigLogicDefinition::SContent& r = read.GetContent();
+        ASSERT_TRUE( r.mlControlNames == c.mlControlNames && r.ml.regionNames == c.ml.regionNames && 2 == r.ml.networks.size() );
+        ASSERT_TRUE( 0 == r.ml.networks[ 0 ].maskIndex && CRigLogicDefinition::InvalidIndex == r.ml.networks[ 1 ].maskIndex );
+        ASSERT_TRUE( r.ml.networks[ 0 ].layers[ 0 ].activationParameters == c.ml.networks[ 0 ].layers[ 0 ].activationParameters );
+        ASSERT_TRUE( 1 == r.ml.types.size() && 3 == r.ml.types[ 0 ].sets.size() && r.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].parameters == c.ml.types[ 0 ].sets[ 1 ].operations[ 0 ].parameters );
+        ASSERT_TRUE( r.ml.types[ 0 ].sets[ 1 ].lodOperations == c.ml.types[ 0 ].sets[ 1 ].lodOperations );
+        ASSERT_TRUE( r.ml.jointOutputs == c.ml.jointOutputs && r.ml.jointParameterValues == c.ml.jointParameterValues );
+        ASSERT_TRUE( r.ml.coordinateSystem == c.ml.coordinateSystem && r.ml.lodJoints == c.ml.lodJoints && r.ml.rotationsInRadians && r.ml.outputSpace == c.ml.outputSpace && 0.01f == r.ml.outputTranslationScale );
+
+        // a damaged parameter list is refused
+        CORE::CDataNode damaged( tree );
+        CORE::CDataNode* op = damaged.FindChild( "mlTypes" )->GetFirstChild()->FindChild( "sets" )->GetFirstChild()->FindChild( "operations" )->GetFirstChild();
+        op->SetAttribute( "parameters", CORE::CString( "AAA=" ) );
+        ASSERT_FALSE( read.Deserialize( damaged, problem ) );
+
+        // a document of a rig without machine learned behaviour, written without the keys
+        CRigLogicDefinition plain;
+        plain.SetContent( MakeContent() );
+        CORE::CDataNode old;
+        ASSERT_TRUE( plain.Serialize( old ) );
+        old.DelChild( "mlControlNames" ); old.DelChild( "mlRegionNames" ); old.DelChild( "mlNetworks" ); old.DelChild( "mlTypes" ); old.DelChild( "mlLodJoints" );
+        const char* const attributes[ 8 ] = { "mlJointInputs", "mlJointOutputs", "mlJointParameterKeys", "mlJointParameterValues", "mlCoordinateSystem", "mlRotationsInRadians", "mlOutputSpace", "mlOutputTranslationScale" };
+        for ( UInt32 i=0; i<8; ++i )
+        {
+            old.DelAttribute( attributes[ i ] );
+            old.DelChild( attributes[ i ] );
+        }
+        ASSERT_TRUE( GUCEF_NULL == old.FindChild( "mlTypes" ) );
+        CRigLogicDefinition oldRead;
+        ASSERT_TRUE( oldRead.Deserialize( old, problem ) );
+        ASSERT_TRUE( oldRead.GetContent().ml.types.empty() && oldRead.GetContent().ml.networks.empty() && oldRead.GetContent().ml.IsEmpty() && 1.0f == oldRead.GetContent().ml.outputTranslationScale );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A rig of 10 raw controls and 2 joints, joint 0 with Euler angles, joint 1 with a quaternion; ML joint attributes are added by the tests */
+static CRigLogicDefinition::SContent
+MakeMlJointsContent( void )
+{
+    CRigLogicDefinition::SContent c;
+    c.name = "mljoints";
+    c.lodCount = 2;
+    for ( UInt32 i=0; i<10; ++i )
+        c.rawControls.push_back( "r" + CORE::UInt32ToString( i ) );
+    c.jointNames.push_back( "j0" );
+    c.jointNames.push_back( "j1" );
+    c.jointRows = 18;
+    c.jointColumns = 0;
+    c.neutralTranslations.assign( 6, 0.0f );
+    c.neutralRotations.assign( 6, 0.0f );
+    c.jointRotationRepresentations.push_back( CRigLogicDefinition::ROTATION_EULER );
+    c.jointRotationRepresentations.push_back( CRigLogicDefinition::ROTATION_QUATERNION );
+    return c;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+AddMlJointAttribute( CRigLogicDefinition::SContent& c, UInt16 input, UInt16 output )
+{
+    c.ml.jointInputs.push_back( input );
+    c.ml.jointOutputs.push_back( output );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+AddMlJointParameter( CRigLogicDefinition::SContent& c, UInt16 key, UInt16 value )
+{
+    c.ml.jointParameterKeys.push_back( key );
+    c.ml.jointParameterValues.push_back( value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformRigLogicMlJointsTests( void )
+{GUCEF_TRACE;
+
+    typedef CRigLogicDefinition D;
+    const Float32 s = 0.70710678f;      // sin 45 = cos 45
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML joints: translation and scale add, quaternion values turn a quaternion joint and add Euler angles to an Euler angle joint, per LOD" )
+    try
+    {
+        // quaternion values: 10 attributes per joint (3 translation, qx qy qz qw, 3 scale)
+        D::SContent c = MakeMlJointsContent();
+        AddMlJointParameter( c, D::MLJOINTPARAMETER_ROTATIONTYPE, D::ROTATION_QUATERNION );
+        AddMlJointAttribute( c, 0, 0 );                 // joint 0 x translation
+        AddMlJointAttribute( c, 1, 9 );                 // joint 0 z scale: output 8
+        for ( UInt16 a=0; a<4; ++a )
+            AddMlJointAttribute( c, (UInt16) ( 2 + a ), (UInt16) ( 3 + a ) );       // joint 0 rotation from r2..r5
+        for ( UInt16 a=0; a<4; ++a )
+            AddMlJointAttribute( c, (UInt16) ( 6 + a ), (UInt16) ( 13 + a ) );      // joint 1 rotation from r6..r9
+        AddMlJointAttribute( c, 0, 13 );                // a later rotation attribute of joint 1: the rotation keeps its first input
+        c.ml.lodJoints.push_back( D::TUInt16Vector() );
+        c.ml.lodJoints[ 0 ].push_back( 0 ); c.ml.lodJoints[ 0 ].push_back( 1 );
+        c.ml.lodJoints.push_back( D::TUInt16Vector( 1, 0 ) );     // LOD 1: joint 0 only
+        CRigLogicDefinition definition;
+        definition.SetContent( c );
+        CORE::CString problem;
+        ASSERT_TRUE( definition.IsValid( problem ) );
+        CRigLogicInstance instance;
+        ASSERT_TRUE( instance.Bind( definition ) );
+        // r2..r5 = ( 0, 0, 1, 1 ): normalized ( 0, 0, s, s ), 90 degrees about z: Euler angles xyz ( 0, 0, 90 )
+        // r6..r9 = ( 0, 3, 0, 4 ): normalized ( 0, 0.6, 0, 0.8 ), times the identity rotation of joint 1
+        const Float32 values[ 10 ] = { 1.5f, -0.25f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 3.0f, 0.0f, 4.0f };
+        for ( UInt32 i=0; i<10; ++i )
+            instance.SetRawControl( i, values[ i ] );
+        instance.Evaluate( 0 );
+        const Float32* d = instance.GetJointDeltas();
+        const Float32* q = instance.GetJointRotationDeltas();
+        ASSERT_TRUE( 1.5f == d[ 0 ] && -0.25f == d[ 8 ] && 0.0f == d[ 1 ] && 0.0f == d[ 6 ] );
+        ASSERT_TRUE( Near( d[ 3 ], 0.0f ) && Near( d[ 4 ], 0.0f ) && Near( d[ 5 ], 90.0f, 1.0e-4f ) );
+        ASSERT_TRUE( Near( q[ 4 ], 0.0f ) && Near( q[ 5 ], 0.6f ) && Near( q[ 6 ], 0.0f ) && Near( q[ 7 ], 0.8f ) );
+        // LOD 1 leaves joint 1 out: its rotation is the identity
+        instance.Evaluate( 1 );
+        ASSERT_TRUE( 1.5f == d[ 0 ] && Near( d[ 5 ], 90.0f, 1.0e-4f ) && 0.0f == q[ 5 ] && 1.0f == q[ 7 ] );
+
+        // the output space of the translation and scale rows: x z y, translations times 0.01; ( 1.5, 0, 0 ) stays on x as 0.015,
+        // the z scale -0.25 moves to y
+        const Float32 swap[ 9 ] = { 1, 0, 0,  0, 0, 1,  0, 1, 0 };
+        c.ml.outputSpace.assign( swap, swap + 9 );
+        c.ml.outputTranslationScale = 0.01f;
+        definition.SetContent( c );
+        ASSERT_TRUE( instance.Bind( definition ) );
+        for ( UInt32 i=0; i<10; ++i )
+            instance.SetRawControl( i, values[ i ] );
+        instance.Evaluate( 0 );
+        d = instance.GetJointDeltas();
+        ASSERT_TRUE( Near( d[ 0 ], 0.015f ) && -0.25f == d[ 7 ] && 0.0f == d[ 8 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML joints: Euler angle values turn a quaternion joint, in degrees or radians; into an Euler angle joint they are refused" )
+    try
+    {
+        // Euler angle values: 9 attributes per joint; joint 1 rotation from r0..r2 = ( 0, 0, 90 ) degrees: ( 0, 0, s, s )
+        D::SContent c = MakeMlJointsContent();
+        AddMlJointParameter( c, D::MLJOINTPARAMETER_ROTATIONTYPE, D::ROTATION_EULER );
+        for ( UInt16 a=0; a<3; ++a )
+            AddMlJointAttribute( c, a, (UInt16) ( 12 + a ) );
+        CRigLogicDefinition definition;
+        definition.SetContent( c );
+        CORE::CString problem;
+        ASSERT_TRUE( definition.IsValid( problem ) );
+        CRigLogicInstance instance;
+        ASSERT_TRUE( instance.Bind( definition ) );
+        instance.SetRawControl( 2, 90.0f );
+        instance.Evaluate( 0 );
+        const Float32* q = instance.GetJointRotationDeltas();
+        ASSERT_TRUE( Near( q[ 4 ], 0.0f ) && Near( q[ 5 ], 0.0f ) && Near( q[ 6 ], s ) && Near( q[ 7 ], s ) );
+
+        // radians: pi / 2 is the same rotation
+        c.ml.rotationsInRadians = true;
+        definition.SetContent( c );
+        ASSERT_TRUE( instance.Bind( definition ) );
+        instance.SetRawControl( 2, HalfPi );
+        instance.Evaluate( 0 );
+        q = instance.GetJointRotationDeltas();
+        ASSERT_TRUE( Near( q[ 6 ], s ) && Near( q[ 7 ], s ) );
+
+        // Euler angles into the Euler angle joint 0
+        AddMlJointAttribute( c, 3, 3 );
+        definition.SetContent( c );
+        ASSERT_FALSE( definition.IsValid( problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "Euler angles into a joint with Euler angles" ) >= 0 );
+        ASSERT_FALSE( instance.Bind( definition ) );
+
+        // the other refusals: a joint beyond the joints, a rotation that reads beyond the inputs, an unknown direction or sequence, a LOD joint beyond the joints
+        D::SContent broken = MakeMlJointsContent();
+        AddMlJointAttribute( broken, 0, 18 );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = MakeMlJointsContent();
+        AddMlJointParameter( broken, D::MLJOINTPARAMETER_ROTATIONTYPE, D::ROTATION_QUATERNION );
+        AddMlJointAttribute( broken, 8, 13 );          // qx of joint 1 at r8: r8..r11, beyond the 10 inputs
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = MakeMlJointsContent();
+        AddMlJointParameter( broken, D::MLJOINTPARAMETER_AXISX, 6 );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = MakeMlJointsContent();
+        AddMlJointParameter( broken, D::MLJOINTPARAMETER_ROTATIONSEQUENCE, 6 );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+        broken = MakeMlJointsContent();
+        broken.ml.lodJoints.push_back( D::TUInt16Vector( 1, 2 ) );
+        definition.SetContent( broken ); ASSERT_FALSE( definition.IsValid( problem ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML joints: values in a coordinate system of their own are converted once per base input, only when all 7 parameters are present" )
+    try
+    {
+        // the change of basis from x up, y left, z front to the rig's left, up, front: C( i, j ) = source axis i . destination axis j
+        // = [ [ 0 1 0 ], [ 1 0 0 ], [ 0 0 1 ] ] (x and y swap, determinant -1)
+        const UInt16 source[ 3 ] = { 2, 0, 4 }, rig[ 3 ] = { 0, 2, 4 };
+        Float32 c[ 9 ];
+        CRigLogicMlJoints::GetChangeOfBasis( source, rig, c );
+        const Float32 expected[ 9 ] = { 0, 1, 0,  1, 0, 0,  0, 0, 1 };
+        for ( UInt32 i=0; i<9; ++i )
+            ASSERT_TRUE( expected[ i ] == c[ i ] );
+        // a rotation of 90 degrees about z seen with x and y swapped (a reflection) is -90 degrees about z: R' = C^T R C
+        const Float32 euler[ 3 ] = { 0.0f, 0.0f, HalfPi }, plus[ 3 ] = { 1.0f, 1.0f, 1.0f };
+        Float32 converted[ 3 ];
+        CRigLogicMlJoints::ConvertRotation( euler, c, 0, plus, 0, plus, converted );
+        ASSERT_TRUE( Near( converted[ 0 ], 0.0f ) && Near( converted[ 1 ], 0.0f ) && Near( converted[ 2 ], -HalfPi ) );
+        // a rotation of 60 degrees about x, with x and y swapped: about y, with the sign of the reflection: -60 degrees about y
+        const Float32 aboutX[ 3 ] = { PiValue / 3.0f, 0.0f, 0.0f };
+        CRigLogicMlJoints::ConvertRotation( aboutX, c, 0, plus, 0, plus, converted );
+        ASSERT_TRUE( Near( converted[ 0 ], 0.0f ) && Near( converted[ 1 ], -PiValue / 3.0f ) && Near( converted[ 2 ], 0.0f ) );
+
+        // quaternion values; joint 0 translation r0..r2 and scale r3..r5, joint 1 translation r0..r2 (the same base input) and rotation r6..r9
+        D::SContent content = MakeMlJointsContent();
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_ROTATIONTYPE, D::ROTATION_QUATERNION );
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_AXISX, 2 );
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_AXISY, 0 );
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_AXISZ, 4 );
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_ROTATIONSIGNX, 1 );
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_ROTATIONSIGNY, 1 );
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_ROTATIONSIGNZ, 1 );
+        AddMlJointParameter( content, D::MLJOINTPARAMETER_ROTATIONSEQUENCE, 0 );
+        for ( UInt16 a=0; a<3; ++a )
+        {
+            AddMlJointAttribute( content, a, a );                               // joint 0 translation
+            AddMlJointAttribute( content, (UInt16) ( 3 + a ), (UInt16) ( 7 + a ) );     // joint 0 scale
+            AddMlJointAttribute( content, a, (UInt16) ( 10 + a ) );             // joint 1 translation
+        }
+        for ( UInt16 a=0; a<4; ++a )
+            AddMlJointAttribute( content, (UInt16) ( 6 + a ), (UInt16) ( 13 + a ) );
+        CRigLogicDefinition definition;
+        definition.SetContent( content );
+        CORE::CString problem;
+        ASSERT_TRUE( definition.IsValid( problem ) );
+        CRigLogicInstance instance;
+        ASSERT_TRUE( instance.Bind( definition ) );
+        // translation ( 2, 3, 4 ) * C = ( 3, 2, 4 ) for both joints (converted once: twice would swap it back); scale ( -0.5, 0.25, 1 )
+        // * |C| = ( 0.25, -0.5, 1 ), signs kept; rotation ( 0, 0, 1, 1 ): 90 about z, converted -90 about z ( 0, 0, -s, s )
+        const Float32 values[ 10 ] = { 2.0f, 3.0f, 4.0f, -0.5f, 0.25f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f };
+        for ( UInt32 i=0; i<10; ++i )
+            instance.SetRawControl( i, values[ i ] );
+        instance.Evaluate( 0 );
+        const Float32* d = instance.GetJointDeltas();
+        const Float32* q = instance.GetJointRotationDeltas();
+        ASSERT_TRUE( Near( d[ 0 ], 3.0f ) && Near( d[ 1 ], 2.0f ) && Near( d[ 2 ], 4.0f ) );
+        ASSERT_TRUE( Near( d[ 9 ], 3.0f ) && Near( d[ 10 ], 2.0f ) && Near( d[ 11 ], 4.0f ) );
+        ASSERT_TRUE( Near( d[ 6 ], 0.25f ) && Near( d[ 7 ], -0.5f ) && Near( d[ 8 ], 1.0f ) );
+        ASSERT_TRUE( Near( q[ 4 ], 0.0f ) && Near( q[ 5 ], 0.0f ) && Near( q[ 6 ], -s ) && Near( q[ 7 ], s ) );
+        // the inputs are converted in place, as RigLogic does
+        ASSERT_TRUE( Near( instance.GetInputs()[ 0 ], 3.0f ) && Near( instance.GetInputs()[ 8 ], -s ) );
+
+        // without the rotation sequence parameter the coordinate system is not complete: nothing is converted
+        content.ml.jointParameterKeys.pop_back();
+        content.ml.jointParameterValues.pop_back();
+        definition.SetContent( content );
+        ASSERT_TRUE( instance.Bind( definition ) );
+        for ( UInt32 i=0; i<10; ++i )
+            instance.SetRawControl( i, values[ i ] );
+        instance.Evaluate( 0 );
+        d = instance.GetJointDeltas();
+        q = instance.GetJointRotationDeltas();
+        ASSERT_TRUE( 2.0f == d[ 0 ] && 3.0f == d[ 1 ] && -0.5f == d[ 6 ] && Near( q[ 6 ], s ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -1680,6 +2339,9 @@ PerformRigLogicTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    PerformRigLogicMlTests();
+    PerformRigLogicMlJointsTests();
 }
 
 /*-------------------------------------------------------------------------*/

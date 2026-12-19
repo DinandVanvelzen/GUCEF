@@ -204,6 +204,133 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
         SRotationSetup( void );
     };
 
+    typedef GUCEF::vector< UInt32 > TUInt32Vector;
+
+    /** Values of SMlLayer::activation, the numbers of the DNA machine learned behaviour layer */
+    enum EMlActivation { MLACTIVATION_LINEAR = 0, MLACTIVATION_RELU = 1, MLACTIVATION_LEAKYRELU = 2, MLACTIVATION_TANH = 3, MLACTIVATION_SIGMOID = 4 };
+
+    /** Values of SMlOperation::type, the numbers of the DNA machine learned behaviour layer */
+    enum EMlOperationType { MLOPERATION_UNSPECIFIED = 0, MLOPERATION_GATHER = 1, MLOPERATION_SCATTER = 2, MLOPERATION_MLP = 3, MLOPERATION_WEIGHTEDSUM = 4 };
+
+    /** Keys of SContent::mlJointParameterKeys, the numbers of the DNA machine learned behaviour layer */
+    enum EMlJointParameter
+    {
+        MLJOINTPARAMETER_TRANSLATIONTYPE = 0,           /**< 0: a vector of 3 values */
+        MLJOINTPARAMETER_ROTATIONTYPE = 1,              /**< ERotationRepresentation: 3 Euler angle values or 4 quaternion values xyzw */
+        MLJOINTPARAMETER_SCALETYPE = 2,                 /**< 0: a vector of 3 values */
+        MLJOINTPARAMETER_AXISX = 3,                     /**< the coordinate system of the values: the direction of the x, y and z axes (the DNA Direction numbers) */
+        MLJOINTPARAMETER_AXISY = 4,
+        MLJOINTPARAMETER_AXISZ = 5,
+        MLJOINTPARAMETER_ROTATIONSIGNX = 6,             /**< the rotation direction per axis (0 clockwise, 1 counter clockwise) */
+        MLJOINTPARAMETER_ROTATIONSIGNY = 7,
+        MLJOINTPARAMETER_ROTATIONSIGNZ = 8,
+        MLJOINTPARAMETER_ROTATIONSEQUENCE = 9           /**< the DNA rotation sequence of the Euler angle values */
+    };
+
+    /**
+     *  A layer of a neural network: out[ r ] = activation( sum over c of weights[ r * cols + c ] * in[ c ] + biases[ r ] ) with
+     *  biases.size() rows and cols = weights.size() / biases.size(). The leaky ReLU multiplies negative sums by activationParameters[ 0 ].
+     */
+    struct SMlLayer
+    {
+        typedef GUCEF::vector< SMlLayer > TVector;
+
+        TFloat32Vector weights;                         /**< rows x cols, row-major */
+        TFloat32Vector biases;                          /**< one per row */
+        UInt16 activation;                              /**< EMlActivation */
+        TFloat32Vector activationParameters;
+
+        SMlLayer( void );
+    };
+
+    /** A neural network; maskIndex is the index into SMlBehavior::regionNames of the region whose mask weighs its outputs, InvalidIndex for none */
+    struct SMlNetwork
+    {
+        typedef GUCEF::vector< SMlNetwork > TVector;
+
+        SMlLayer::TVector layers;
+        UInt32 maskIndex;
+
+        SMlNetwork( void );
+    };
+
+    /**
+     *  An operation of the machine learned behaviour, as the DNA states it. Gather: 'parameters' are the inputs a network reads. Scatter:
+     *  'parameters' are the inputs a network writes. MLP: parameters[ 0 ] is the index into SMlBehavior::networks, then optionally per
+     *  layer and LOD the rows in use (parameters[ 1 + layer * lodCount + lod ]). WeightedSum: parameters[ 0 ] is the output count, then per
+     *  dependency the weight (the bits of a Float32). The dependencies are pairs (dependencySets[ i ], dependencyOperations[ i ]) of
+     *  operations of the same type in earlier sets. See CRigLogicMlEvaluator.
+     */
+    struct SMlOperation
+    {
+        typedef GUCEF::vector< SMlOperation > TVector;
+
+        UInt16 type;                                    /**< EMlOperationType */
+        TUInt32Vector parameters;
+        TUInt16Vector dependencySets;
+        TUInt16Vector dependencyOperations;
+
+        SMlOperation( void );
+    };
+
+    /** A set of operations; lodOperations holds per LOD the indices of the operations in use (a LOD beyond the list uses the last) */
+    struct SMlOperationSet
+    {
+        typedef GUCEF::vector< SMlOperationSet > TVector;
+
+        SMlOperation::TVector operations;
+        GUCEF::vector< TUInt16Vector > lodOperations;
+
+        SMlOperationSet( void );
+    };
+
+    /** A machine learned behaviour type: its operation sets are evaluated in order */
+    struct SMlType
+    {
+        typedef GUCEF::vector< SMlType > TVector;
+
+        SMlOperationSet::TVector sets;
+
+        SMlType( void );
+    };
+
+    /**
+     *  The machine learned behaviour of the DNA (layers mlbh and mlbe) apart from the names of its controls: evaluated first, before
+     *  the RBF solvers (see CRigLogicMlEvaluator); the operations read and write the input vector. The ML joints add the inputs they read
+     *  to joint outputs after the joint groups, twists and swings (see CRigLogicMlJoints).
+     */
+    struct SMlBehavior
+    {
+        CORE::CString::StringVector regionNames;        /**< the mesh regions of every mesh in order, the regions of a mesh in order: one mask per region */
+        SMlNetwork::TVector networks;
+        SMlType::TVector types;
+        TUInt16Vector jointInputs;                      /**< per machine learned joint attribute the input it reads */
+        TUInt16Vector jointOutputs;                     /**< per machine learned joint attribute: joint * attributes per joint + attribute, the attributes per joint in the layout of jointParameterKeys (translation, rotation, scale) */
+        TUInt16Vector jointParameterKeys;               /**< EMlJointParameter */
+        TUInt16Vector jointParameterValues;
+        TUInt16Vector coordinateSystem;                 /**< the DNA Direction numbers of the x, y and z axes of the joint outputs (the coordinate system of the DNA), which ML joint values with a coordinate system of their own are converted into; empty: left, up, front (0, 2, 4) */
+        GUCEF::vector< TUInt16Vector > lodJoints;       /**< per LOD the joints whose ML joint attributes are evaluated (the joint LOD mapping of the DNA); empty: every joint at every LOD */
+        bool rotationsInRadians;                        /**< the Euler angle values of the ML joints are in radians, else in degrees (the rotation unit of the DNA) */
+        TFloat32Vector outputSpace;                     /**< the column-major 3x3 matrix P that the translation and scale outputs of the joint matrix went through (the axes of the DNA to those of the scene, see quaternionSpace): an ML joint translation adds outputTranslationScale * P v, a scale adds the axis mapping of P (1 where P is not 0) times v; empty: the axes of the DNA */
+        Float32 outputTranslationScale;                 /**< the factor of the translation outputs of the joint matrix (the unit of the DNA to that of the scene) */
+
+        SMlBehavior( void );
+
+        bool IsEmpty( void ) const;
+
+        /**
+         *  Adds the keys "mlRegionNames", "mlNetworks", "mlTypes", "mlJointInputs", "mlJointOutputs", "mlJointParameterKeys", "mlJointParameterValues",
+         *  "mlCoordinateSystem", "mlLodJoints", "mlRotationsInRadians", "mlOutputSpace" and "mlOutputTranslationScale" to 'node' (an object), replacing earlier ones
+         */
+        void Serialize( CORE::CDataNode& node ) const;
+
+        /** Reads the keys that Serialize() writes; absent keys are empty lists. Not checked: see CRigLogicDefinition::IsValid() */
+        bool Deserialize( const CORE::CDataNode& node, CORE::CString& problem );
+
+        /** The largest number of 4 byte values of one array */
+        size_t GetLargestArray( void ) const;
+    };
+
     /** Everything the definition holds; the layout of the file */
     struct GUCEF_ANIMATION_PUBLIC_CPP SContent
     {
@@ -252,6 +379,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
         SRotationSetup::TVector twists;                 /**< evaluated after the joint groups: setups of twist rotations */
         SRotationSetup::TVector swings;                 /**< evaluated after the joint groups: setups of swing rotations */
 
+        CORE::CString::StringVector mlControlNames;     /**< the machine learned controls: the first solver inputs (input rawCount + psdCount + k), the RBF pose controls follow; a name ending in ".w" or ".qw" starts at 1 */
+        SMlBehavior ml;
+
         SContent( void );
     };
 
@@ -276,6 +406,13 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  inputs inside the columns (jointColumns is at most the raw control count plus the PSD count plus the solver input
      *  count: the columns beyond jointColumns are inputs no joint reads), one neutral entry per joint, LOD lists of
      *  non-decreasing counts inside their lists, solvers that CRigLogicRbfSolver can evaluate with poses and controls inside their lists.
+     *  The machine learned behaviour: the ML controls inside the solver inputs, layers of rows x cols weights with a known activation (a
+     *  leaky ReLU with its parameter) whose cols are at most the rows of the layer before, masks inside the regions, operations of a known
+     *  type whose networks exist and whose indices are inside the inputs, dependencies on operations of earlier sets of the type, LOD lists
+     *  inside the operations, ML joint lists of one size that read inputs and write attributes of the joints, ML joint parameters of known
+     *  directions and rotation sequence, LOD joint lists inside the joints (see CRigLogicMlJoints); the one combination of an Euler angle ML
+     *  rotation with an Euler angle joint is refused (RigLogic routes it through a quaternion adapter that reads 4 values of a 3 value
+     *  attribute, which the public source does not define).
      *  The problem tells the first rule that fails.
      */
     bool IsValid( CORE::CString& problem ) const;
@@ -289,6 +426,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     private:
 
     bool IsRbfValid( CORE::CString& problem ) const;
+
+    /** The machine learned behaviour: see IsValid() */
+    bool IsMlValid( CORE::CString& problem ) const;
 
     private:
 

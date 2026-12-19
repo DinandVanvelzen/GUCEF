@@ -35,6 +35,16 @@
 #define GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H
 #endif /* GUCEF_ANIMATION_CRIGLOGICRBFSOLVER_H ? */
 
+#ifndef GUCEF_ANIMATION_CRIGLOGICMLEVALUATOR_H
+#include "gucefANIMATION_CRigLogicMlEvaluator.h"
+#define GUCEF_ANIMATION_CRIGLOGICMLEVALUATOR_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICMLEVALUATOR_H ? */
+
+#ifndef GUCEF_ANIMATION_CRIGLOGICMLJOINTS_H
+#include "gucefANIMATION_CRigLogicMlJoints.h"
+#define GUCEF_ANIMATION_CRIGLOGICMLJOINTS_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICMLJOINTS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -58,11 +68,14 @@ namespace ANIMATION {
  *  to the raw controls first (the table of the definition); SetRawControl() sets the raw controls directly and
  *  Evaluate() leaves them as they are.
  *
- *  Evaluate( lod ) computes, from the raw controls: the solver inputs written by the RBF solvers of the LOD (per solver
+ *  Evaluate( lod ) computes, from the raw controls: first the machine learned behaviour (the operations of the LOD read and
+ *  write the input vector, see CRigLogicMlEvaluator; the masks of the mesh regions weigh the networks, see SetMlRegionMask()), then
+ *  the solver inputs written by the RBF solvers of the LOD (per solver
  *  the solver inputs of its poses are set to 0, then each pose adds its weight times its output weights, times the product
  *  of its input controls, to its outputs), the PSD values (per PSD row the product over its entries of
  *  raw control times entry factor), then per joint group row the sum of the matrix row times the inputs (raw controls,
- *  PSD values and solver inputs in one vector), the blend shape weights (the input of each entry), and the animated map weights
+ *  PSD values and solver inputs in one vector), the rotations of the quaternion joints, the twists and swings, then the ML joints (their
+ *  inputs added to the joint outputs, see CRigLogicMlJoints), the blend shape weights (the input of each entry), and the animated map weights
  *  (the conditional table over the inputs, limited to [ 0, 1 ]). Rows, entries and table entries beyond the
  *  count of the LOD give 0.
  */
@@ -79,8 +92,16 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicInstance
     /** Sizes the buffers for the definition, which must outlive the instance and stay unchanged; false for a definition that is not valid */
     bool Bind( const CRigLogicDefinition& definition );
 
-    /** All controls and outputs to 0 */
+    /**
+     *  All controls and outputs to 0 and the machine learned buffers to 0, except the initial values of RigLogic: 1 for the ML controls
+     *  whose name ends in ".w" or ".qw" and for the raw controls with such a name that RBF solvers, twists or swings read. Bind() sets them too.
+     */
     void Reset( void );
+
+    /** Sets the mask of mesh region 'index' (SMlBehavior::regionNames), 1 after Bind(); false for an index beyond the regions */
+    bool SetMlRegionMask( UInt32 index, Float32 value ) GUCEF_ANIMATION_REALTIME_CONTEXT;
+
+    UInt32 GetMlRegionCount( void ) const;
 
     UInt32 FindGuiControl( const CORE::CString& name ) const;
 
@@ -153,6 +174,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicInstance
     TNameMap m_rawNames;
     TFloat32Vector m_guiValues;
     TFloat32Vector m_inputs;            /**< raw controls, then PSD values, then solver inputs */
+    TFloat32Vector m_initialInputs;     /**< the values Reset() gives the inputs */
+    CRigLogicMlEvaluator m_mlEvaluator;
+    CRigLogicMlJoints m_mlJoints;
+    TFloat32Vector m_mlMasks;           /**< per mesh region */
     typedef GUCEF::vector< CRigLogicRbfSolver > TRbfSolverVector;
 
     TRbfSolverVector m_rbfSolvers;

@@ -80,6 +80,7 @@
 #include "TestMuscleDecoder.h"
 #include "TestRigLogic.h"
 #include "TestClothSolver.h"
+#include "TestHairStrands.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -148,6 +149,7 @@ GUCEF_OSMAIN_BEGIN
         PerformMuscleDecoderTests();
         PerformRigLogicTests();
         PerformClothSolverTests();
+        PerformHairStrandsTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

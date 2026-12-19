@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #include "gucefANIMATION_CRigLogicInstance.h"
 #include "gucefANIMATION_CRigLogicRotation.h"
 
@@ -68,6 +70,27 @@ ClampUnit( Float32 value ) GUCEF_ANIMATION_REALTIME_CONTEXT
     return value < 0.0f ? 0.0f : ( value > 1.0f ? 1.0f : value );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Whether a control name ends in ".w" or ".qw", the w of a quaternion that RigLogic starts at 1 */
+bool
+IsQuaternionW( const CORE::CString& name )
+{GUCEF_TRACE;
+    const UInt32 length = name.Length();
+    const char* text = name.C_String();
+    return ( length >= 2 && 0 == strcmp( text + length - 2, ".w" ) ) || ( length >= 3 && 0 == strcmp( text + length - 3, ".qw" ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+MarkQuaternionRawControls( const CRigLogicDefinition::SContent& c, const CRigLogicDefinition::TUInt16Vector& indices, CRigLogicInstance::TFloat32Vector& initial )
+{GUCEF_TRACE;
+    for ( size_t i=0; i<indices.size(); ++i )
+        if ( indices[ i ] < c.rawControls.size() && IsQuaternionW( c.rawControls[ indices[ i ] ] ) )
+            initial[ indices[ i ] ] = 1.0f;
+}
+
 }; /* anonymous namespace */
 
 /*-------------------------------------------------------------------------//
@@ -82,6 +105,10 @@ CRigLogicInstance::CRigLogicInstance( void )
     , m_rawNames()
     , m_guiValues()
     , m_inputs()
+    , m_initialInputs()
+    , m_mlEvaluator()
+    , m_mlJoints()
+    , m_mlMasks()
     , m_rbfSolvers()
     , m_rbfInput()
     , m_rbfScratch()
@@ -119,6 +146,21 @@ CRigLogicInstance::Bind( const CRigLogicDefinition& definition )
 
     m_guiValues.assign( c.guiControls.size(), 0.0f );
     m_inputs.assign( c.rawControls.size() + c.psdCount + c.solverInputCount, 0.0f );
+    // the initial values of RigLogic: 1 for the w of a quaternion that ML controls or raw controls that solvers, twists and swings read hold
+    m_initialInputs.assign( m_inputs.size(), 0.0f );
+    for ( size_t k=0; k<c.mlControlNames.size(); ++k )
+        if ( IsQuaternionW( c.mlControlNames[ k ] ) )
+            m_initialInputs[ c.rawControls.size() + c.psdCount + k ] = 1.0f;
+    for ( size_t s=0; s<c.rbfSolvers.size(); ++s )
+        MarkQuaternionRawControls( c, c.rbfSolvers[ s ].rawControlIndices, m_initialInputs );
+    for ( size_t t=0; t<c.twists.size(); ++t )
+        MarkQuaternionRawControls( c, c.twists[ t ].inputControls, m_initialInputs );
+    for ( size_t t=0; t<c.swings.size(); ++t )
+        MarkQuaternionRawControls( c, c.swings[ t ].inputControls, m_initialInputs );
+    m_inputs = m_initialInputs;
+    if ( !m_mlEvaluator.Setup( c, problem ) || !m_mlJoints.Setup( definition, problem ) )
+        return false;
+    m_mlMasks.assign( c.ml.regionNames.size(), 1.0f );
     m_psdSeed.assign( c.psdCount, 0.0f );
     for ( size_t e=0; e<c.psdRows.size(); ++e )
         m_psdSeed[ c.psdRows[ e ] ] = 1.0f;
@@ -239,11 +281,31 @@ void
 CRigLogicInstance::Reset( void )
 {GUCEF_TRACE;
     m_guiValues.assign( m_guiValues.size(), 0.0f );
-    m_inputs.assign( m_inputs.size(), 0.0f );
+    m_inputs = m_initialInputs;
+    m_mlEvaluator.Reset();
     m_jointDeltas.assign( m_jointDeltas.size(), 0.0f );
     m_blendShapeWeights.assign( m_blendShapeWeights.size(), 0.0f );
     m_animatedMapWeights.assign( m_animatedMapWeights.size(), 0.0f );
     m_rawFromGui = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigLogicInstance::SetMlRegionMask( UInt32 index, Float32 value ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    if ( index >= m_mlMasks.size() )
+        return false;
+    m_mlMasks[ index ] = value;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRigLogicInstance::GetMlRegionCount( void ) const
+{GUCEF_TRACE;
+    return static_cast< UInt32 >( m_mlMasks.size() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -356,6 +418,10 @@ CRigLogicInstance::Evaluate( UInt32 lod ) GUCEF_ANIMATION_REALTIME_CONTEXT
         MapGuiToRaw();
 
     const size_t rawCount = c.rawControls.size();
+
+    // the machine learned behaviour first: its operations read and write the inputs
+    if ( !m_mlEvaluator.IsEmpty() && !m_inputs.empty() )
+        m_mlEvaluator.Evaluate( &m_inputs[ 0 ], lod, m_mlMasks.empty() ? GUCEF_NULL : &m_mlMasks[ 0 ] );
 
     // RBF solvers: the weights of the poses of the solvers of the LOD, added to the solver inputs the poses name
     if ( !c.rbfSolvers.empty() )
@@ -486,7 +552,14 @@ CRigLogicInstance::Evaluate( UInt32 lod ) GUCEF_ANIMATION_REALTIME_CONTEXT
                 for ( size_t o=0; o<twist->outputJoints.size(); ++o )
                     CRigLogicRotation::Slerp( inverseTwist, identity, twist->blendWeights[ o ], &m_jointRotations[ (size_t) twist->outputJoints[ o ] * 4 ] );
         }
+    }
 
+    // the ML joints after the joint groups, twists and swings, in the axes of the DNA
+    if ( !m_mlJoints.IsEmpty() && !m_jointDeltas.empty() && !m_jointRotations.empty() )
+        m_mlJoints.Evaluate( &m_inputs[ 0 ], &m_jointDeltas[ 0 ], &m_jointRotations[ 0 ], lod );
+
+    if ( m_hasQuaternionJoints )
+    {
         // the axes of the DNA to those of the scene
         if ( c.quaternionSpace.size() == 9 )
             for ( size_t j=0; j<m_jointRotations.size(); j+=4 )

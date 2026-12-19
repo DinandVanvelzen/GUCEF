@@ -28,7 +28,7 @@
 /**
  *  Tests the cloth runtime on synthetic garments: a sheet pinned on one edge that settles to a hanging sheet, vertices
  *  that follow their targets, collision with a capsule, tethers and the maximum distance, determinism, sleeping, the
- *  render mapping (direct and proxy) and the .gupcloth codec
+ *  render mapping (direct and proxy) and the .gupcloth document form
  */
 void
 PerformClothSolverTests( void );

@@ -646,7 +646,7 @@ PerformClothSolverTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Cloth: The .gupcloth form round trips, direct and proxy, and every damage is refused" )
+    GUCEF_TESTFW_TESTCASE( "Cloth: The .gupcloth document form round trips, direct and proxy, and every damage is refused" )
     try
     {
         TContent content = MakeSheet( 4, 0.1f, 1.0f, true );
@@ -655,8 +655,11 @@ PerformClothSolverTests( void )
         collider.boneName = "hand";
         collider.shape = CClothDefinition::COLLIDERSHAPE_CAPSULE;
         collider.position[ 1 ] = 0.2f;
+        collider.rotation[ 0 ] = 0.25f;
+        collider.rotation[ 3 ] = 0.75f;
         collider.radius = 0.05f;
         collider.halfHeight = 0.1f;
+        collider.halfExtents[ 2 ] = 0.4f;
         content.colliders.push_back( collider );
         content.simPatternPositions.assign( 32, 0.0f );
         content.simPatternToSim.assign( 16, 0 );
@@ -668,65 +671,110 @@ PerformClothSolverTests( void )
         }
         content.simPatternTriangles = content.simTriangles;
 
+        content.renderMesh = "skirt";
+        content.renderSubMeshes.push_back( 2 );
+        content.renderSubMeshes.push_back( 0 );
         CClothDefinition definition;
         definition.SetContent( content );
         CORE::CString problem;
-        CORE::CDynamicBuffer bytes;
-        ASSERT_TRUE( definition.Write( bytes, problem ) && 0 == memcmp( bytes.GetConstBufferPtr(), "GUPCLOTH", 8 ) );
+        CORE::CDataNode tree;
+        ASSERT_TRUE( definition.Serialize( tree ) );
+        ASSERT_TRUE( GUCEF_DATATYPE_OBJECT == tree.GetNodeType() && "cloth" == tree.GetAttributeValueOrChildValueByName( "format" ).AsString() && "base64-le" == tree.GetAttributeValueOrChildValueByName( "encoding" ).AsString() );
+        ASSERT_TRUE( 1 == tree.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0 ) );
+
+        // the arrays are base64 text of little-endian values: the first triangle lists 3 vertex indices of 4 bytes each
+        CORE::CString tris = tree.GetAttributeValueOrChildValueByName( "simTriangles" ).AsString();
+        ASSERT_TRUE( !tris.IsNULLOrEmpty() );
+        CClothDefinition::TUInt32Vector decodedTriangles;
+        ASSERT_TRUE( CDataNodeArrays::DecodeUInt32s( tris, decodedTriangles ) && decodedTriangles == content.simTriangles );
+
         CClothDefinition read;
-        ASSERT_TRUE( read.Read( bytes.GetConstBufferPtr(), bytes.GetDataSize(), problem ) );
-        CORE::CDynamicBuffer again;
-        ASSERT_TRUE( read.Write( again, problem ) && again.GetDataSize() == bytes.GetDataSize() && 0 == memcmp( again.GetConstBufferPtr(), bytes.GetConstBufferPtr(), bytes.GetDataSize() ) );
-        ASSERT_TRUE( 1 == read.GetContent().colliders.size() && "hand" == read.GetContent().colliders[ 0 ].boneName && CClothDefinition::COLLIDERSHAPE_CAPSULE == read.GetContent().colliders[ 0 ].shape );
-        ASSERT_TRUE( 2 == read.GetContent().parameters.size() && "pin" == read.GetContent().weightMaps[ 0 ].name && 16 == read.GetContent().simPatternToSim.size() );
+        ASSERT_TRUE( read.Deserialize( tree, problem ) );
+        CORE::CDataNode again;
+        ASSERT_TRUE( read.Serialize( again ) && again == tree );
+        const CClothDefinition::SContent& r = read.GetContent();
+        ASSERT_TRUE( 1 == r.colliders.size() && "hand" == r.colliders[ 0 ].boneName && CClothDefinition::COLLIDERSHAPE_CAPSULE == r.colliders[ 0 ].shape );
+        ASSERT_TRUE( 0.2f == r.colliders[ 0 ].position[ 1 ] && 0.25f == r.colliders[ 0 ].rotation[ 0 ] && 0.75f == r.colliders[ 0 ].rotation[ 3 ] && 0.4f == r.colliders[ 0 ].halfExtents[ 2 ] );
+        ASSERT_TRUE( 0.05f == r.colliders[ 0 ].radius && 0.1f == r.colliders[ 0 ].halfHeight );
+        ASSERT_TRUE( "skirt" == r.renderMesh && r.renderSubMeshes == content.renderSubMeshes );
+        ASSERT_TRUE( 2 == r.parameters.size() && "pin" == r.weightMaps[ 0 ].name && 16 == r.simPatternToSim.size() );
+        ASSERT_TRUE( r.simPositions == content.simPositions && r.simNormals == content.simNormals && r.simWeights == content.simWeights && r.simBones == content.simBones );
+        ASSERT_TRUE( r.tetherStarts == content.tetherStarts && r.tetherLengths == content.tetherLengths && r.renderToSim == content.renderToSim && r.boneNames == content.boneNames );
+
+        // the document survives a binary codec of the data node tree: the node copy keeps every attribute
+        {
+            CORE::CDataNode copy( tree );
+            CClothDefinition fromCopy;
+            ASSERT_TRUE( fromCopy.Deserialize( copy, problem ) && fromCopy.GetContent().simPositions == content.simPositions );
+        }
 
         // the proxy form
         TContent proxy = MakeSheet( 3, 0.1f, 1.0f, false );
         proxy.isProxyMapping = true;
         proxy.renderToSim.clear();
         proxy.proxyInfluences = 2;
-        for ( UInt32 r=0; r<5; ++r )
+        for ( UInt32 rv=0; rv<5; ++rv )
             for ( UInt32 e=0; e<2; ++e )
             {
-                proxy.proxyTriangles.push_back( ( r + e ) % 8 );
-                const Float32 entry[ 5 ] = { 0.2f, 0.3f, 0.5f, 0.01f * r, 0.5f };
+                proxy.proxyTriangles.push_back( ( rv + e ) % 8 );
+                const Float32 entry[ 5 ] = { 0.2f, 0.3f, 0.5f, 0.01f * rv, 0.5f };
                 proxy.proxyData.insert( proxy.proxyData.end(), entry, entry + 5 );
             }
         CClothDefinition proxyDefinition;
         proxyDefinition.SetContent( proxy );
-        CORE::CDynamicBuffer proxyBytes;
-        ASSERT_TRUE( proxyDefinition.Write( proxyBytes, problem ) );
+        CORE::CDataNode proxyTree;
+        ASSERT_TRUE( proxyDefinition.Serialize( proxyTree ) );
         CClothDefinition proxyRead;
-        ASSERT_TRUE( proxyRead.Read( proxyBytes.GetConstBufferPtr(), proxyBytes.GetDataSize(), problem ) && 5 == proxyRead.GetRenderVertexCount() );
+        ASSERT_TRUE( proxyRead.Deserialize( proxyTree, problem ) && 5 == proxyRead.GetRenderVertexCount() );
         ASSERT_TRUE( proxyRead.GetContent().proxyData == proxy.proxyData && proxyRead.GetContent().proxyTriangles == proxy.proxyTriangles );
 
-        for ( UInt32 cut=0; cut<bytes.GetDataSize(); cut+=13 )
+        // an array that is not base64 of whole little-endian values, a document of another format, an unknown encoding
         {
+            CORE::CDataNode damaged( tree );
             CClothDefinition target;
-            ASSERT_FALSE( target.Read( bytes.GetConstBufferPtr(), cut, problem ) );
+            damaged.SetAttribute( "simPositions", CORE::CString( "AACAPwAAAD8AACBBAA==" ) );          // 14 bytes: no whole floats
+            ASSERT_FALSE( target.Deserialize( damaged, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "simPositions" ) >= 0 );
+            damaged.SetAttribute( "simPositions", CORE::CString( "not base64 !!" ) );
+            ASSERT_FALSE( target.Deserialize( damaged, problem ) );
+            ASSERT_TRUE( target.GetContent().simPositions.empty() );                                   // unchanged when it fails
+            CORE::CDataNode other( tree );
+            other.SetAttribute( "format", CORE::CString( "hair" ) );
+            ASSERT_FALSE( target.Deserialize( other, problem ) );
+            CORE::CDataNode encoding( tree );
+            encoding.SetAttribute( "encoding", CORE::CString( "base64-be" ) );
+            ASSERT_FALSE( target.Deserialize( encoding, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "base64-be" ) >= 0 );
         }
-        for ( UInt32 at=0; at<bytes.GetDataSize(); at+=17 )
+        // an array that is cut short leaves the sizes inconsistent: refused by IsValid() with the reason
         {
-            CORE::CDynamicBuffer damaged;
-            damaged.CopyFrom( bytes.GetDataSize(), bytes.GetConstBufferPtr() );
-            UInt8* p = static_cast< UInt8* >( damaged.GetBufferPtr() );
-            p[ at ] = static_cast< UInt8 >( p[ at ] ^ 0xA5 );
+            CORE::CDataNode cut( tree );
+            cut.SetAttribute( "simWeights", CORE::CString( "AACAPw==" ) );
             CClothDefinition target;
-            CORE::CString reason;
-            if ( target.Read( damaged.GetConstBufferPtr(), damaged.GetDataSize(), reason ) )
-            {
-                // only damage in the padding between the chunks is not seen: the content is then the same
-                CORE::CDynamicBuffer check;
-                ASSERT_TRUE( target.Write( check, reason ) && check.GetDataSize() == bytes.GetDataSize() && 0 == memcmp( check.GetConstBufferPtr(), bytes.GetConstBufferPtr(), bytes.GetDataSize() ) );
-            }
+            ASSERT_FALSE( target.Deserialize( cut, problem ) );
+            ASSERT_TRUE( !problem.IsNULLOrEmpty() );
+        }
+        // a collider with an unknown shape or a wrong number of floats
+        {
+            CORE::CDataNode shape( tree );
+            shape.FindChild( "colliders" )->GetFirstChild()->SetAttribute( "shape", (UInt32) 9 );
+            CClothDefinition target;
+            ASSERT_FALSE( target.Deserialize( shape, problem ) );
+            CORE::CDataNode count( tree );
+            count.FindChild( "colliders" )->GetFirstChild()->SetAttribute( "position", CORE::CString( "AACAPw==" ) );
+            ASSERT_FALSE( target.Deserialize( count, problem ) );
         }
 
+        // a definition that is not valid is read back as not valid, never accepted
         TContent broken = content;
         broken.simWeights.pop_back();
         CClothDefinition invalid;
         invalid.SetContent( broken );
-        CORE::CDynamicBuffer none;
-        ASSERT_FALSE( invalid.Write( none, problem ) );
+        CORE::CDataNode brokenTree;
+        ASSERT_TRUE( invalid.Serialize( brokenTree ) );
+        CClothDefinition target;
+        ASSERT_FALSE( target.Deserialize( brokenTree, problem ) );
+        ASSERT_TRUE( !problem.IsNULLOrEmpty() );
     }
     catch ( ... )
     {
