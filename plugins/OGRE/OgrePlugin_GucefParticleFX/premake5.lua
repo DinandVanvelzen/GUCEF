@@ -66,7 +66,8 @@ files( {
   "include/OgrePlugin_GucefParticleFX_CTParameter.h",
   "include/OgrePlugin_GucefParticleFX_CTrailRenderer.h",
   "include/OgrePlugin_GucefParticleFX_config.h",
-  "include/OgrePlugin_GucefParticleFX_macros.h"
+  "include/OgrePlugin_GucefParticleFX_macros.h",
+  "include/OgrePlugin_GucefParticleFX_ogreline.h"
  } )
 
 
@@ -83,7 +84,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefMT/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../SHARED/pluginglueOGRECOMMON", "../../SHARED/pluginglueOGRECOMMON/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )

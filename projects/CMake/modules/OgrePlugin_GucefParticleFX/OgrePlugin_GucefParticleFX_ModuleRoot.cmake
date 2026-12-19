@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules OgrePlugin_GucefParticleFX depends on
-set( MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefHeaders gucefMT )
+set( MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefHeaders gucefMT pluginglueOGRECOMMON )
 
 # The minimum C++ standard of OgrePlugin_GucefParticleFX and the modules it depends on
 set( MODULE_MIN_CPP_STANDARD 14 )

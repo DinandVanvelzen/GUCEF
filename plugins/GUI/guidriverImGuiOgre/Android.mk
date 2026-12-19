@@ -79,7 +79,8 @@ LOCAL_SHARED_LIBRARIES := \
   gucefVFS \
   guidriverImGui \
   guidriverOgre \
-  imgui
+  imgui \
+  pluginglueOGRE
 
 include $(BUILD_SHARED_LIBRARY)
 

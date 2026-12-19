@@ -44,6 +44,21 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRETHREADCURRENTCONTEXTOWNER_H
+#include "pluginglueOGRE_COgreThreadCurrentContextOwner.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRETHREADCURRENTCONTEXTOWNER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRETHREADCURRENTCONTEXTOWNER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGRELOGADAPTER_H
 #include "pluginglueOGRE_COgreLogAdapter.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGRELOGADAPTER_H
@@ -117,7 +132,8 @@ MT::CMutex COgreGlobal::g_dataLock;
 //-------------------------------------------------------------------------*/
 
 COgreGlobal::COgreGlobal( void )
-    : m_logAdapter( GUCEF_NULL )
+    : m_threadCurrentContextOwner( GUCEF_NULL )
+    , m_logAdapter( GUCEF_NULL )
     , m_rootSetup( GUCEF_NULL )
     , m_pluginManager( GUCEF_NULL )
     , m_futureBridge()
@@ -137,7 +153,10 @@ COgreGlobal::~COgreGlobal()
 {GUCEF_TRACE;
 
     // opposite of the order of making: the Ogre plugins go before the Root they are installed in,
-    // and the Root before the log it writes to
+    // and the Root before the log it writes to. The Ogre line is the active owner of the thread-current
+    // context while they go, and its owner is unregistered after the Root is gone
+    COgreRenderContextScope contextScope;
+
     m_futureBridge.Unlink();
     if ( GUCEF_NULL != m_collectionRegistry && GUCEF_NULL != Ogre::Root::getSingletonPtr() )
         Ogre::Root::getSingletonPtr()->removeFrameListener( m_collectionRegistry );
@@ -156,6 +175,13 @@ COgreGlobal::~COgreGlobal()
     delete m_logAdapter;
     m_logAdapter = GUCEF_NULL;
 
+    if ( GUCEF_NULL != m_threadCurrentContextOwner )
+    {
+        CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().UnregisterOwner( m_threadCurrentContextOwner );
+        GUCEF_DELETE m_threadCurrentContextOwner;
+        m_threadCurrentContextOwner = GUCEF_NULL;
+    }
+
     // the Root shut its work queue down: no task of this type is left
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( COgreWorkQueueTaskConsumer::TaskType );
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CGrassCellTaskConsumer::TaskType );
@@ -171,6 +197,10 @@ COgreGlobal::~COgreGlobal()
 void
 COgreGlobal::Initialize( void )
 {GUCEF_TRACE;
+
+    // registered before anything of the line can run, so every entry into the line can activate it
+    m_threadCurrentContextOwner = GUCEF_NEW COgreThreadCurrentContextOwner();
+    CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().RegisterOwner( m_threadCurrentContextOwner );
 
     m_workQueueTaskConsumerFactory = GUCEF_NEW TOgreWorkQueueTaskConsumerFactory();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( COgreWorkQueueTaskConsumer::TaskType, m_workQueueTaskConsumerFactory );
@@ -213,6 +243,27 @@ COgreGlobal::Deinstance( void )
     MT::CScopeMutex lock( g_dataLock );
     GUCEF_DELETE g_instance;
     g_instance = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COgreThreadCurrentContextOwner&
+COgreGlobal::GetThreadCurrentContextOwner( void )
+{GUCEF_TRACE;
+
+    return *m_threadCurrentContextOwner;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CIThreadCurrentContextOwner*
+COgreGlobal::GetThreadCurrentContextOwnerIfLoaded( void )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( g_dataLock );
+    if ( GUCEF_NULL == g_instance )
+        return GUCEF_NULL;
+    return g_instance->m_threadCurrentContextOwner;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -56,7 +56,7 @@ else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
 add_dependencies( ${MODULE_NAME} Ogre RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverOgre guidriverRmlUI pluginglueOGRE )
-target_link_libraries( ${MODULE_NAME} PUBLIC Ogre RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverOgre guidriverRmlUI )
+target_link_libraries( ${MODULE_NAME} PUBLIC Ogre RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverOgre guidriverRmlUI pluginglueOGRE )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVERRMLUIOGRE_BUILD_MODULE;MODULE_CONSENSUS_NAME=guidriverRmlUIOgre;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverRmlUIOgre;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
@@ -143,7 +143,7 @@ endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude INCLUDE_ONLY_MODULES gucefINPUT pluginglueOGRE )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude INCLUDE_ONLY_MODULES gucefINPUT )
 
 
 

@@ -43,7 +43,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -79,7 +79,7 @@ typedef enum ESpecialEffectTrigger TSpecialEffectTrigger;
 //-------------------------------------------------------------------------*/
 
 /** One part of a special effect: a visual or an audio effect, when it starts and where it is */
-struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSpecialEffectPart
+struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SSpecialEffectPart
 {
     CORE::CString name;                         /**< unique within the special effect, for editors and logs */
     TSpecialEffectPartKind kind;
@@ -124,7 +124,7 @@ struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSpecialEffectPart
  *  DataNode form ".gupsfx" (JSON, "format": "gupsfx"), and played by CSpecialEffectPlayer. Version 3 adds the curves
  *  volumeOverTime, pitchOverTime and volumeAfterStop to the audio parts; versions 1 and 2 read with those curves empty.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectDefinition : public CORE::CIDataNodeSerializable
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CSpecialEffectDefinition : public CORE::CIDataNodeSerializable
 {
     public:
 
@@ -181,7 +181,7 @@ typedef CORE::CTSharedPtr< const CSpecialEffectDefinition, MT::CMutex > TSpecial
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

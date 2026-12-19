@@ -34,6 +34,11 @@
 #include <OgreHardwareBufferManager.h>
 #include <OgreHardwarePixelBuffer.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -130,6 +135,8 @@ CRmlUIOgreRenderInterface::CRmlUIOgreRenderInterface( void )
 CRmlUIOgreRenderInterface::~CRmlUIOgreRenderInterface()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( 0 != m_geometryCount || 0 != m_textureCount )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIOgreRenderInterface: Destroyed while RmlUi still has " << m_geometryCount
@@ -147,6 +154,8 @@ CRmlUIOgreRenderInterface::~CRmlUIOgreRenderInterface()
 bool
 CRmlUIOgreRenderInterface::Initialize( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !m_material.Initialize() )
         return false;
@@ -184,6 +193,8 @@ CRmlUIOgreRenderInterface::GetEffectNote( void ) const
 void
 CRmlUIOgreRenderInterface::CollectUnused( GUI::CGUIContext& context )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_effects.CollectUnused( context );
 }
@@ -369,6 +380,8 @@ Rml::CompiledGeometryHandle
 CRmlUIOgreRenderInterface::CompileGeometry( Rml::Span< const Rml::Vertex > vertices, Rml::Span< const int > indices )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     SGeometry* geometry = GUCEF_NEW SGeometry();
     geometry->vertexData = GUCEF_NULL;
     geometry->indexData = GUCEF_NULL;
@@ -436,6 +449,8 @@ void
 CRmlUIOgreRenderInterface::ReleaseGeometry( Rml::CompiledGeometryHandle geometry )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( 0 == geometry )
         return;
     SGeometry* compiled = reinterpret_cast< SGeometry* >( geometry );
@@ -464,6 +479,8 @@ CRmlUIOgreRenderInterface::MakeTexture( const Ogre::TexturePtr& texture, bool ow
 Rml::TextureHandle
 CRmlUIOgreRenderInterface::LoadTexture( Rml::Vector2i& textureDimensions, const Rml::String& source )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     try
     {
@@ -523,6 +540,8 @@ Rml::TextureHandle
 CRmlUIOgreRenderInterface::GenerateTexture( Rml::Span< const Rml::byte > source, Rml::Vector2i sourceDimensions )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( m_nextTexture )
     {
         // a texture of the application, shown as it is
@@ -568,6 +587,8 @@ bool
 CRmlUIOgreRenderInterface::UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( 0 == texture || GUCEF_NULL == pixels || width <= 0 || height <= 0 || rowBytes < (size_t) width * 4 || 0 != rowBytes % 4 )
         return false;
     STexture* entry = reinterpret_cast< STexture* >( texture );
@@ -593,6 +614,8 @@ CRmlUIOgreRenderInterface::UpdateTextureRegion( Rml::TextureHandle texture, Int3
 void
 CRmlUIOgreRenderInterface::ReleaseTexture( Rml::TextureHandle texture )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( 0 == texture )
         return;
@@ -751,6 +774,8 @@ Rml::CompiledShaderHandle
 CRmlUIOgreRenderInterface::CompileShader( const Rml::String& name, const Rml::Dictionary& parameters )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( name != guidriverRmlUI::RmlUIEffectShaderName || !m_effects.IsAvailable() )
         return Rml::CompiledShaderHandle();
     Rml::Dictionary::const_iterator found = parameters.find( guidriverRmlUI::RmlUIEffectDrawParameter );
@@ -788,6 +813,8 @@ CRmlUIOgreRenderInterface::RenderShader( Rml::CompiledShaderHandle shader, Rml::
 void
 CRmlUIOgreRenderInterface::ReleaseShader( Rml::CompiledShaderHandle shader )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     guidriverRmlUI::CRmlUIEffectDraw* compiled = reinterpret_cast< guidriverRmlUI::CRmlUIEffectDraw* >( shader );
     TCompiledSet::iterator found = m_compiled.find( compiled );

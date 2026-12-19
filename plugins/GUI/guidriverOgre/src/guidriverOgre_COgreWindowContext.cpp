@@ -28,6 +28,11 @@
 #include <OgreRenderWindow.h>
 #include <OgreHardwarePixelBuffer.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -478,6 +483,8 @@ COgreWindowContext::CreateRenderWindow( const GUI::CString& title               
                                         const GUI::CVideoSettings& videoSettings )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Ogre::Root* root = GetOgreRoot();
     Ogre::NameValuePairList miscParams;
     COgrePlatformWindowSupport::AddVideoSettingParams( m_platformBackendName, videoSettings, title, miscParams );
@@ -531,6 +538,8 @@ void
 COgreWindowContext::Shutdown( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     // only what was subscribed is unsubscribed: while the pulse generator delivers a pulse (a window made from a handler of the pulse) the request is
     // mailed to it, and a context that is taken apart before the mail is read is an observer that is gone when the mail is carried out
     if ( m_pacingFrames )
@@ -583,6 +592,8 @@ COgreWindowContext::Shutdown( void )
 bool
 COgreWindowContext::ApplyVideoSettings( const GUI::CVideoSettings& videoSettings )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_renderWindow )
         return false;
@@ -757,6 +768,8 @@ bool
 COgreWindowContext::RenderFrame( IMAGE::TPixelMapPtr* capture )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_renderWindow || m_inFrame || !m_surfaceState.CanDraw() )
         return false;
     Ogre::Root* root = GetOgreRoot();
@@ -811,6 +824,8 @@ bool
 COgreWindowContext::ReadPixels( Ogre::RenderTarget& target, UInt32 width, UInt32 height, IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( 0 == width || 0 == height )
         return false;
     if ( pixels.IsNULL() || pixels->GetWidthInPixels() != width || pixels->GetHeightInPixels() != height ||
@@ -848,6 +863,8 @@ COgreWindowContext::CaptureOverlay( CIOgreWindowOverlay& overlay ,
                                     bool opaque                  ,
                                     IMAGE::TPixelMapPtr& pixels  )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Ogre::Root* root = GetOgreRoot();
     if ( GUCEF_NULL == m_renderWindow || GUCEF_NULL == root || 0 == width || 0 == height )
@@ -911,6 +928,8 @@ void
 COgreWindowContext::OnPlatformSize( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL != m_renderWindow && !m_platformWindow.IsNULL() && m_surfaceState.CanDraw() )
     {
         if ( COgrePlatformWindowSupport::RESIZEMETHOD_FROM_NATIVE == COgrePlatformWindowSupport::GetResizeMethod( m_platformBackendName ) )
@@ -934,6 +953,8 @@ COgreWindowContext::OnPlatformSize( CORE::CNotifier* notifier, const CORE::CEven
 void
 COgreWindowContext::OnPlatformSurfaceLost( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( COgreSurfaceState::SURFACEACTION_RELEASE_SURFACE != m_surfaceState.OnSurfaceLost() )
         return;
@@ -965,6 +986,8 @@ COgreWindowContext::OnPlatformSurfaceLost( CORE::CNotifier* notifier, const CORE
 void
 COgreWindowContext::OnPlatformSurfaceRestored( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( m_platformWindow.IsNULL() )
         return;

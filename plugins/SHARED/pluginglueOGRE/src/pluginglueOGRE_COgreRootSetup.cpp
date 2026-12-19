@@ -85,6 +85,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #include "pluginglueOGRE_COgreRootSetup.h"
 
 /*-------------------------------------------------------------------------//
@@ -181,6 +186,8 @@ COgreRootSetup::CreateRoot( void )
         return true;
     }
 
+    COgreRenderContextScope contextScope;
+
     try
     {
         // no plugin, configuration and log file: nothing is read from or written to the file system by Ogre
@@ -208,6 +215,8 @@ COgreRootSetup::CreateRoot( void )
 void
 COgreRootSetup::DestroyRoot( void )
 {GUCEF_TRACE;
+
+    COgreRenderContextScope contextScope;
 
     // the generator holds materials, programs and scene managers of the Root
     StopShaderGenerator();
@@ -392,6 +401,8 @@ COgreRootSetup::InitialiseRoot( const CORE::CString& preferredRenderer )
         }
         return true;
     }
+
+    COgreRenderContextScope contextScope;
 
     // the queue of the configuration, before the Root starts it
     InstallWorkQueue();
@@ -817,6 +828,9 @@ COgreRootSetup::InstallWorkQueue( void )
 
     if ( GUCEF_NULL == m_root || !m_ownsRoot )
         return false;
+
+    // an initialised Root starts the queue at once, and the start releases and restores the context of the line
+    COgreRenderContextScope contextScope;
 
     const bool hasTaskWorkQueue = GUCEF_NULL != m_taskWorkQueue && m_root->getWorkQueue() == m_taskWorkQueue;
     try

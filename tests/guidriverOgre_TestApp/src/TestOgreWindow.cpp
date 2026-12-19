@@ -61,6 +61,12 @@
 #define GUCEF_PLUGINGLUE_OGRE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
+#include "TestForeignEglContext.h"
 #include "TestOgreSupport.h"
 #include "TestOgreWindow.h"
 #include "TestOgreWorkQueueWindow.h"
@@ -632,6 +638,70 @@ PerformOgreWindowTests( void )
         Ogre::TextureManager::getSingleton().remove( textured.m_texture );
         textured.m_texture.reset();
 
+        renderWindow->removeViewport( viewport->getZOrder() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Context: an OpenGL context of other code made current between two frames does not change the pixels of the next frame" )
+    if ( TESTWINDOWMODE_NONE == mode )
+        GUCEF_TESTFW_SKIP( skipReason.C_String() );
+    CTestForeignEglContext foreign;
+    GUCEF_TESTFW_SKIP_IF( window->GetOgreRoot()->getRenderSystem()->getName().find( "OpenGL" ) == Ogre::String::npos, "the render system of the test window is not OpenGL" );
+    GUCEF_TESTFW_SKIP_IF( !foreign.Create(), "no EGL OpenGL context can be made for the test" );
+    try
+    {
+        CORE::CThreadCurrentContextArbiter& arbiter = CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter();
+
+        Ogre::Viewport* viewport = AddColourViewport( renderWindow, "ContextScope", Ogre::ColourValue( 0.0f, 0.0f, 1.0f, 1.0f ) );
+        CQuadOverlay quads( GUIDRIVEROGRE::COgreGuiMaterial::BLENDMODE_PREMULTIPLIED, 0 );
+        ASSERT_TRUE( quads.m_material.Initialize() );
+        quads.m_batch.AddQuad( 10.0f, 20.0f, 100.0f, 50.0f, 255, 0, 0, 255 );
+        ASSERT_TRUE( quads.m_batch.Build() );
+        window->RegisterOverlay( &quads );
+
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( window->RenderFrame( &pixels ) );
+        ASSERT_TRUE( PixelIs( pixels, 5, 5, 0, 0, 255 ) );
+        ASSERT_TRUE( PixelIs( pixels, 10, 20, 255, 0, 0 ) );
+
+        // other code takes the thread-current context between two frames, as the arbiter is told
+        ASSERT_TRUE( arbiter.RegisterOwner( &foreign ) );
+        arbiter.Activate( &foreign );
+        ASSERT_TRUE( foreign.MakeCurrent() );
+        ASSERT_TRUE( foreign.IsCurrent() );
+        const UInt32 releasesBefore = foreign.GetReleaseCount();
+
+        // a frame without read back: the frame itself runs on the context of the Ogre line
+        ASSERT_TRUE( window->RenderFrame( GUCEF_NULL ) );
+        ASSERT_TRUE( foreign.GetReleaseCount() == releasesBefore + 1 );
+        ASSERT_FALSE( foreign.IsCurrent() );
+        ASSERT_TRUE( arbiter.GetActiveOwner() != &foreign );
+
+        // a frame with read back, after the other code took the context once more
+        arbiter.Activate( &foreign );
+        ASSERT_TRUE( foreign.MakeCurrent() );
+        ASSERT_TRUE( window->RenderFrame( &pixels ) );
+        ASSERT_TRUE( foreign.GetReleaseCount() == releasesBefore + 2 );
+        ASSERT_FALSE( foreign.IsCurrent() );
+        ASSERT_TRUE( PixelIs( pixels, 5, 5, 0, 0, 255 ) );
+        ASSERT_TRUE( PixelIs( pixels, 10, 20, 255, 0, 0 ) );
+        ASSERT_TRUE( PixelIs( pixels, 109, 69, 255, 0, 0 ) );
+        ASSERT_TRUE( PixelIs( pixels, 110, 69, 0, 0, 255 ) );
+
+        // and again after the other code took the context once more, now for the capture of an overlay
+        arbiter.Activate( &foreign );
+        ASSERT_TRUE( foreign.MakeCurrent() );
+        IMAGE::TPixelMapPtr captured;
+        ASSERT_TRUE( window->CaptureOverlay( quads, 320, 240, true, captured ) );
+        ASSERT_FALSE( foreign.IsCurrent() );
+        ASSERT_TRUE( PixelIs( captured, 10, 20, 255, 0, 0 ) );
+
+        arbiter.UnregisterOwner( &foreign );
+        window->UnregisterOverlay( &quads );
         renderWindow->removeViewport( viewport->getZOrder() );
     }
     catch ( ... )

@@ -107,12 +107,14 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_COgreParticleStepping.cpp \
   src/pluginglueOGRE_COgrePluginAdapter.cpp \
   src/pluginglueOGRE_COgrePluginManager.cpp \
+  src/pluginglueOGRE_COgreRenderContextScope.cpp \
   src/pluginglueOGRE_COgreResourceRequest.cpp \
   src/pluginglueOGRE_COgreRootSetup.cpp \
   src/pluginglueOGRE_COgreShaderExtensions.cpp \
   src/pluginglueOGRE_COgreShaderGeneratorSceneTracker.cpp \
   src/pluginglueOGRE_COgreShaderTechniqueResolver.cpp \
   src/pluginglueOGRE_COgreTaskWorkQueue.cpp \
+  src/pluginglueOGRE_COgreThreadCurrentContextOwner.cpp \
   src/pluginglueOGRE_COgreWorkQueueCore.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp \

@@ -90,12 +90,14 @@ class COgreLogLevelMapper
                 logLevel = CORE::LOGLEVEL_BELOW_NORMAL;
                 break;
             }
+            #if !GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
             case Ogre::LML_WARNING :
             {
                 kind = LOGKIND_WARNING;
                 logLevel = CORE::LOGLEVEL_NORMAL;
                 break;
             }
+            #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
             case Ogre::LML_CRITICAL :
             {
                 kind = LOGKIND_ERROR;
@@ -129,9 +131,12 @@ class COgreLogLevelMapper
 
         TLogKind kind = LOGKIND_SYSTEM;
         Int32 logLevel = CORE::LOGLEVEL_NORMAL;
-        if ( Ogre::LML_CRITICAL == lml && IsDriverLogWithWarningsOnly( message ) )
-            lml = Ogre::LML_WARNING;
         Map( lml, kind, logLevel );
+        if ( Ogre::LML_CRITICAL == lml && IsDriverLogWithWarningsOnly( message ) )
+        {
+            kind = LOGKIND_WARNING;
+            logLevel = CORE::LOGLEVEL_NORMAL;
+        }
 
         switch ( kind )
         {

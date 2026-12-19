@@ -19,6 +19,7 @@ set( HEADER_FILES
   include/OgrePlugin_GucefParticleFX_CTrailRenderer.h
   include/OgrePlugin_GucefParticleFX_config.h
   include/OgrePlugin_GucefParticleFX_macros.h
+  include/OgrePlugin_GucefParticleFX_ogreline.h
 )
 
 set( SOURCE_FILES 
@@ -74,6 +75,8 @@ GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/i
 GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
 include_directories( include )
 
 if ( ANDROID32 )
@@ -121,7 +124,7 @@ endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude gucefHeaders )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude gucefHeaders pluginglueOGRECOMMON )
 
 
 

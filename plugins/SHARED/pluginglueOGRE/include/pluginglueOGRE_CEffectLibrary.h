@@ -38,7 +38,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -52,7 +52,7 @@ namespace OGRE {
  *  LoadDirectory() report which ids they replaced. Not thread safe: fill it on one thread, then read it from the thread
  *  that plays effects. Definitions are shared and immutable, so a player keeps playing a replaced one until it ends.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectLibrary
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectLibrary
 {
     public:
 
@@ -104,7 +104,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectLibrary
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

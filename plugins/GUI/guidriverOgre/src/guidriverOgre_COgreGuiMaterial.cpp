@@ -26,6 +26,11 @@
 #include <OgreGpuProgramManager.h>
 #include <OgreHardwarePixelBuffer.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -251,6 +256,8 @@ void
 COgreGuiMaterial::ReleaseSharedResources( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
     {
         try
@@ -278,6 +285,8 @@ COgreGuiMaterial::ReleaseSharedResources( void )
 bool
 COgreGuiMaterial::Initialize( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( m_initialized )
         return true;
@@ -343,6 +352,8 @@ COgreGuiMaterial::Initialize( void )
 void
 COgreGuiMaterial::Release( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !m_initialized )
         return;

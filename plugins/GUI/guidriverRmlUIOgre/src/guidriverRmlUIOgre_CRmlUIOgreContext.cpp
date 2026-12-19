@@ -26,6 +26,11 @@
 
 #include <Ogre.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -80,6 +85,8 @@ CRmlUIOgreContext::CRmlUIOgreContext( GUI::CGUIDriver* driver                 ,
 
 CRmlUIOgreContext::~CRmlUIOgreContext()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     GUIDRIVEROGRE::COgreWindowContext* window = GetOgreWindowContext();
     if ( GUCEF_NULL != window )
@@ -151,6 +158,8 @@ CRmlUIOgreContext::RenderOverlay( Ogre::RenderSystem& renderSystem ,
                                   bool isCapture                   )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_renderer || !m_renderer->IsInitialized() )
         return;
     const UInt32 renderWidth = GetRenderWidth();
@@ -180,6 +189,8 @@ bool
 CRmlUIOgreContext::CaptureFrame( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     GUIDRIVEROGRE::COgreWindowContext* window = GetOgreWindowContext();
     if ( GUCEF_NULL == window )
         return false;
@@ -195,6 +206,8 @@ bool
 CRmlUIOgreContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     GUIDRIVEROGRE::COgreWindowContext* window = GetOgreWindowContext();
     if ( GUCEF_NULL == window )
         return false;
@@ -206,6 +219,8 @@ CRmlUIOgreContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
 bool
 CRmlUIOgreContext::RegisterOgreTexture( const CORE::CString& alias, const Ogre::TexturePtr& texture )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( alias.IsNULLOrEmpty() || !texture )
         return false;
@@ -232,6 +247,8 @@ CRmlUIOgreContext::RegisterOgreTexture( const CORE::CString& alias, const Ogre::
 bool
 CRmlUIOgreContext::UnregisterOgreTexture( const CORE::CString& alias )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     TOgreTextureMap::iterator i = m_ogreTextures.find( alias );
     if ( i == m_ogreTextures.end() )
@@ -261,6 +278,8 @@ CRmlUIOgreContext::GenerateImageTexture( const CORE::CString& reference         
                                          const Rml::CallbackTextureInterface& textureInterface )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !isFont && GUCEF_NULL != m_renderer )
     {
         TOgreTextureMap::const_iterator i = m_ogreTextures.find( reference );
@@ -286,6 +305,8 @@ CRmlUIOgreContext::GetLastGeneratedTexture( void )
 bool
 CRmlUIOgreContext::UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     return GUCEF_NULL != m_renderer && m_renderer->UpdateTextureRegion( texture, x, y, width, height, pixels, rowBytes );
 }

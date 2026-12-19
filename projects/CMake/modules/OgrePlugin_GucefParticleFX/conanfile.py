@@ -55,10 +55,10 @@ class GucefModule( ConanFile ):
     gucef_module_dir = "plugins/OGRE/OgrePlugin_GucefParticleFX"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
     gucef_platforms = ( "all", "android32", "android64", "arduino", "emscripten32", "emscripten64", "ios", "linux32", "linux64", "osx", "win32", "win64",  )
-    gucef_requires = ( "Ogre", "Ogre.CommonInclude", "gucefCORE", "gucefHeaders", "gucefMT",  )
+    gucef_requires = ( "Ogre", "Ogre.CommonInclude", "gucefCORE", "gucefHeaders", "gucefMT", "pluginglueOGRECOMMON",  )
     gucef_platform_requires = {  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
-    gucef_not_shared_requires = ( "Ogre.CommonInclude", "gucefHeaders",  )
+    gucef_not_shared_requires = ( "Ogre.CommonInclude", "gucefHeaders", "pluginglueOGRECOMMON",  )
     # packages that are no modules: the build files, which have no settings or options
     gucef_support_requires = (  )
     gucef_extra_source_dirs = (  )

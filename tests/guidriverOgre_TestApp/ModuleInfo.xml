@@ -38,6 +38,7 @@
     <Module Platform="linux">
         <Linker>
             <Dependency Name="X11" />
+            <Dependency Name="EGL" />
         </Linker>
         <RuntimeDependencies>
             <RuntimeDependency Name="guidriverXWinGL" />

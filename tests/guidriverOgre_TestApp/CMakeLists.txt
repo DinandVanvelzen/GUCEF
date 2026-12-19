@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestForeignEglContext.h
     include/TestOgrePlatform.h
     include/TestOgreSupport.h
     include/TestOgreWindow.h
@@ -25,6 +26,7 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestForeignEglContext.cpp
     src/TestOgrePlatform.cpp
     src/TestOgreSupport.cpp
     src/TestOgreWindow.cpp
@@ -37,6 +39,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestForeignEglContext.h
     include/TestOgrePlatform.h
     include/TestOgreSupport.h
     include/TestOgreWindow.h
@@ -47,6 +50,7 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestForeignEglContext.cpp
     src/TestOgrePlatform.cpp
     src/TestOgreSupport.cpp
     src/TestOgreWindow.cpp
@@ -59,6 +63,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestForeignEglContext.h
     include/TestOgrePlatform.h
     include/TestOgreSupport.h
     include/TestOgreWindow.h
@@ -69,6 +74,7 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestForeignEglContext.cpp
     src/TestOgrePlatform.cpp
     src/TestOgreSupport.cpp
     src/TestOgreWindow.cpp
@@ -81,6 +87,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestForeignEglContext.h
     include/TestOgrePlatform.h
     include/TestOgreSupport.h
     include/TestOgreWindow.h
@@ -91,6 +98,7 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestForeignEglContext.cpp
     src/TestOgrePlatform.cpp
     src/TestOgreSupport.cpp
     src/TestOgreWindow.cpp
@@ -148,7 +156,7 @@ endif()
 if ( LINUX32 )
   add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverOgre pluginglueOGRE )
   target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverOgre pluginglueOGRE )
-target_link_libraries( ${MODULE_NAME} PRIVATE X11 )
+target_link_libraries( ${MODULE_NAME} PRIVATE EGL X11 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVEROGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=guidriverOgre_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
@@ -156,7 +164,7 @@ endif( LINUX32 )
 if ( LINUX64 )
   add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverOgre pluginglueOGRE )
   target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverOgre pluginglueOGRE )
-target_link_libraries( ${MODULE_NAME} PRIVATE X11 )
+target_link_libraries( ${MODULE_NAME} PRIVATE EGL X11 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVEROGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=guidriverOgre_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )

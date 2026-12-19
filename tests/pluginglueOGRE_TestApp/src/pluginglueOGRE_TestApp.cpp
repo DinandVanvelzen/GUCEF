@@ -61,6 +61,7 @@
 #include "TestWorkQueue.h"
 #include "TestFutureBridge.h"
 #include "TestWorkQueueBenchmark.h"
+#include "TestRenderContextScope.h"
 #include "TestDebugDrawRenderer.h"
 #include "TestEffects.h"
 #include "TestEffectLayersArea.h"
@@ -145,6 +146,9 @@ GUCEF_OSMAIN_BEGIN
         PerformFutureBridgeTests();
         PerformWorkQueueBenchmarkTests();
         PerformPluginUnloadingTests();
+
+        // the owner of the Ogre line in the arbiter, with its own load and unload of the support library
+        PerformRenderContextScopeTests();
 
         // these make the Ogre systems again, with a render system
         PerformDebugDrawRendererTests();

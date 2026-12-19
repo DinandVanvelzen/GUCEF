@@ -63,6 +63,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #include "pluginglueOGRE_COgreWorkQueueCore.h"
 
 /*-------------------------------------------------------------------------//
@@ -286,6 +291,9 @@ COgreWorkQueueCore::Startup( Ogre::RenderSystem* renderSystem )
 
     if ( registerThreads )
     {
+        // the release and restore of the context below act on the context of this line
+        COgreRenderContextScope contextScope;
+
         if ( 1 != OGRE_THREAD_SUPPORT )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "OgreWorkQueue: Worker threads register with the render system, but Ogre is built with OGRE_THREAD_SUPPORT "

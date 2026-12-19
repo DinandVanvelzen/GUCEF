@@ -229,6 +229,58 @@ TestOtherModuleIsNoOgrePlugin( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestOgreNextModuleIsRefused( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Plugin loading: a module named as a plugin of the OgreNext line, or typed OgreNextPlugin, is refused with a logged reason before any symbol lookup" )
+        try
+        {
+            #ifdef GUCEF_DEBUG_MODE
+            const CORE::CString moduleName = "gucefMT_d";
+            #else
+            const CORE::CString moduleName = "gucefMT";
+            #endif
+            const CORE::CString modulePath = CORE::RelativePath( "$MODULEDIR$" );
+            void* module = CORE::LoadModuleDynamicly( CORE::CombinePath( modulePath, moduleName ) );
+            if ( GUCEF_NULL == module )
+                module = CORE::LoadModuleDynamicly( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( modulePath, ".." ), "lib" ), moduleName ) );
+            ASSERT_TRUE( GUCEF_NULL != module );
+            if ( GUCEF_NULL != module )
+            {
+                {
+                    // the name rule: file names of OgreNext plugins start with OgreNext after the platform prefix
+                    CORE::TPluginMetaDataStoragePtr metaData( GUCEF_NEW CORE::CPluginMetaData() );
+                    metaData->SetModuleFilename( "libOgreNextPlugin_X_d.so" );
+                    TESTFW::CLogTextCapture capture;
+                    PLUGINGLUE::OGRE::COgrePluginAdapter adapter;
+                    ASSERT_FALSE( adapter.Link( module, metaData ) );
+                    ASSERT_TRUE( capture.Contains( "belongs to the OgreNext line" ) );
+                    ASSERT_FALSE( capture.Contains( "Failed to locate" ) );
+                    ASSERT_FALSE( capture.Contains( "There is no Ogre Root" ) );
+                }
+                {
+                    // a typed entry of the other line
+                    CORE::TPluginMetaDataStoragePtr metaData( GUCEF_NEW CORE::CPluginMetaData() );
+                    metaData->SetModuleFilename( moduleName );
+                    metaData->SetPluginType( "OgreNextPlugin" );
+                    TESTFW::CLogTextCapture capture;
+                    PLUGINGLUE::OGRE::COgrePluginAdapter adapter;
+                    ASSERT_FALSE( adapter.Link( module, metaData ) );
+                    ASSERT_TRUE( capture.Contains( "belongs to the OgreNext line" ) );
+                }
+                CORE::UnloadModuleDynamicly( module );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestStaticPluginRegistry( void )
 {GUCEF_TRACE;
 
@@ -263,6 +315,7 @@ PerformPluginLoadingTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.PluginLoading" );
 
     TestOtherModuleIsNoOgrePlugin();
+    TestOgreNextModuleIsRefused();
     TestLoadingOgrePlugins();
     TestStaticPluginRegistry();
 }

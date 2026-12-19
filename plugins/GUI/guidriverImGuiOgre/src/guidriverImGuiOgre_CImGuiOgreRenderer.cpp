@@ -28,6 +28,11 @@
 
 #include <Ogre.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -101,6 +106,8 @@ bool
 CImGuiOgreRenderer::Initialize( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( m_material.IsInitialized() )
         return true;
     if ( !m_material.Initialize() )
@@ -140,6 +147,8 @@ CImGuiOgreRenderer::GetEffectNote( void ) const
 void
 CImGuiOgreRenderer::CollectUnusedEffects( GUI::CGUIContext& context )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_effects.CollectUnused( context );
 }
@@ -220,6 +229,8 @@ void
 CImGuiOgreRenderer::Release( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     ReleaseBuffers();
     m_effects.Release();
     m_material.Release();
@@ -253,6 +264,8 @@ CImGuiOgreRenderer::ReleaseBuffers( void )
 bool
 CImGuiOgreRenderer::EnsureBuffers( UInt32 vertexCount, UInt32 indexCount )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Ogre::HardwareBufferManager& buffers = Ogre::HardwareBufferManager::getSingleton();
 
@@ -316,6 +329,8 @@ CImGuiOgreRenderer::GetOgreTexture( ImTextureID textureId )
 bool
 CImGuiOgreRenderer::ServeTextureRequests( ImDrawData& drawData )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == drawData.Textures || GUCEF_NULL == Ogre::TextureManager::getSingletonPtr() )
         return true;
@@ -399,6 +414,8 @@ CImGuiOgreRenderer::ServeTextureRequests( ImDrawData& drawData )
 void
 CImGuiOgreRenderer::DestroyTextures( ImVector< ImTextureData* >& textures )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     const bool haveManager = GUCEF_NULL != Ogre::TextureManager::getSingletonPtr();
     for ( int i=0; i<textures.Size; ++i )

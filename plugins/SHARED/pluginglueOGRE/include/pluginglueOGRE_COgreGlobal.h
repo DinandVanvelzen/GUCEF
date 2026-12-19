@@ -40,6 +40,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
+#ifndef GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#include "gucefCORE_CIThreadCurrentContextOwner.h"
+#define GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#endif /* GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H ? */
+
 #ifndef GUCEF_CORE_CTASKMANAGER_H
 #include "gucefCORE_CTaskManager.h"
 #define GUCEF_CORE_CTASKMANAGER_H
@@ -68,6 +73,7 @@ class CMaterialParameterCollectionRegistry;
 class CWindSettings;
 class CMaterialGraphLibrary;
 class CLightProfileLibrary;
+class COgreThreadCurrentContextOwner;
 
 /*-------------------------------------------------------------------------*/
 
@@ -107,6 +113,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
     /** The light profiles of the lighting state GucefPbrLighting */
     CLightProfileLibrary& GetLightProfileLibrary( void );
 
+    /** The owner of the thread-current context of the Ogre 1.x line, registered with the arbiter of gucefCORE for as long as the library is loaded */
+    COgreThreadCurrentContextOwner& GetThreadCurrentContextOwner( void );
+
+    /** The owner of the thread-current context, null when the support library is not loaded; never makes the library load */
+    static CORE::CIThreadCurrentContextOwner* GetThreadCurrentContextOwnerIfLoaded( void );
+
     /** Destroys the singleton and with it the Root that the root setup made, called when the library is unloaded */
     static void Deinstance( void );
 
@@ -121,6 +133,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
 
     private:
 
+    COgreThreadCurrentContextOwner* m_threadCurrentContextOwner;
     COgreLogAdapter* m_logAdapter;
     COgreRootSetup* m_rootSetup;
     COgrePluginManager* m_pluginManager;

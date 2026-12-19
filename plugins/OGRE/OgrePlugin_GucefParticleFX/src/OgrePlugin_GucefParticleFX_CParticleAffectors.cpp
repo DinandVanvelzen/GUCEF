@@ -50,7 +50,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -313,7 +313,7 @@ CColourCurveAffector::_initParticle( Ogre::Particle* particle )
 void
 CColourCurveAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real /* timeElapsed */ )
 {
-    for ( Ogre::Particle* particle : system->_getActiveParticles() )
+    GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_FOR_EACH_ACTIVE_PARTICLE( particle, system )
         Apply( particle );
 }
 
@@ -360,7 +360,7 @@ CSizeCurveAffector::_initParticle( Ogre::Particle* particle )
 void
 CSizeCurveAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real /* timeElapsed */ )
 {
-    for ( Ogre::Particle* particle : system->_getActiveParticles() )
+    GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_FOR_EACH_ACTIVE_PARTICLE( particle, system )
         Apply( particle );
 }
 
@@ -390,7 +390,7 @@ void
 CDragAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed )
 {
     const float constantKeep = drag > 0.0f ? std::exp( -drag * timeElapsed ) : 1.0f;
-    for ( Ogre::Particle* particle : system->_getActiveParticles() )
+    GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_FOR_EACH_ACTIVE_PARTICLE( particle, system )
     {
         float keep = constantKeep;
         if ( !keys.empty() )
@@ -442,7 +442,7 @@ CVortexAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real time
         origin = system->getParentNode()->_getDerivedPosition();
         worldAxis = system->getParentNode()->_getDerivedOrientation() * axis;
     }
-    for ( Ogre::Particle* particle : system->_getActiveParticles() )
+    GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_FOR_EACH_ACTIVE_PARTICLE( particle, system )
     {
         const Ogre::Vector3 offset = particle->mPosition - origin;
         Ogre::Vector3 out = offset - worldAxis * offset.dotProduct( worldAxis );
@@ -479,7 +479,7 @@ CWindAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeEl
     if ( response <= 0.0f )
         return;
     const float take = 1.0f - std::exp( -response * timeElapsed );
-    for ( Ogre::Particle* particle : system->_getActiveParticles() )
+    GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_FOR_EACH_ACTIVE_PARTICLE( particle, system )
         particle->mDirection += ( velocity - particle->mDirection ) * take;
 }
 
@@ -549,7 +549,7 @@ COrbitAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeE
         }
     }
     const bool random = keysMax.size() == keys.size();
-    for ( Ogre::Particle* particle : system->_getActiveParticles() )
+    GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_FOR_EACH_ACTIVE_PARTICLE( particle, system )
     {
         const float age = AgeOf( particle );
         float values[ 4 ];
@@ -573,7 +573,7 @@ COrbitAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeE
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

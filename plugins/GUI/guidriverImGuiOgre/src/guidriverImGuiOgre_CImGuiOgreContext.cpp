@@ -24,6 +24,11 @@
 
 #include <Ogre.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -109,6 +114,8 @@ CImGuiOgreContext::CImGuiOgreContext( GUIDRIVERIMGUI::CImGuiDriver* driver, GUI:
 CImGuiOgreContext::~CImGuiOgreContext()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     // no more drawing in the window, then the widgets, the textures and the buffers, then the base releases the rest
     if ( m_registered )
     {
@@ -181,6 +188,8 @@ bool
 CImGuiOgreContext::RegisterOgreTexture( const CORE::CString& alias, const Ogre::TexturePtr& texture )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( alias.IsNULLOrEmpty() || !texture )
         return false;
     const bool known = m_ogreTextures.find( alias ) != m_ogreTextures.end();
@@ -206,6 +215,8 @@ CImGuiOgreContext::RegisterOgreTexture( const CORE::CString& alias, const Ogre::
 bool
 CImGuiOgreContext::UnregisterOgreTexture( const CORE::CString& alias )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     TOgreTextureMap::iterator i = m_ogreTextures.find( alias );
     if ( i == m_ogreTextures.end() )
@@ -295,6 +306,8 @@ CImGuiOgreContext::RenderOverlay( Ogre::RenderSystem& renderSystem ,
                                   bool isCapture                   )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsRendererReady() || GUCEF_NULL == m_drawData || !m_drawData->Valid )
         return;
     m_renderer->Render( renderSystem, viewport, *m_drawData );
@@ -308,6 +321,8 @@ CImGuiOgreContext::RenderOverlay( Ogre::RenderSystem& renderSystem ,
 bool
 CImGuiOgreContext::RenderDrawDataOffscreen( ImDrawData& drawData, UInt32 width, UInt32 height, IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     GUIDRIVEROGRE::COgreWindowContext* window = GetOgreWindowContext();
     if ( !IsRendererReady() || GUCEF_NULL == window )
@@ -326,6 +341,8 @@ CImGuiOgreContext::RenderDrawDataOffscreen( ImDrawData& drawData, UInt32 width, 
 bool
 CImGuiOgreContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     GUIDRIVEROGRE::COgreWindowContext* window = GetOgreWindowContext();
     if ( GUCEF_NULL == window )
@@ -348,6 +365,8 @@ CImGuiOgreContext::OnEffectDraw( const CEffectDraw& draw, const ::ImDrawCmd& com
 void
 CImGuiOgreContext::ReleaseRenderer( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_renderer )
         return;

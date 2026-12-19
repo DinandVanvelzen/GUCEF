@@ -30,6 +30,7 @@
             <Dependency Name="guidriverRmlUI" />
             <Dependency Name="RmlUI_Core" />
             <Dependency Name="guidriverOgre" />
+            <Dependency Name="pluginglueOGRE" />
             <Dependency Name="gucefGUI" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefVFS" />

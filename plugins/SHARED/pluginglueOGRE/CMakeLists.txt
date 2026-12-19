@@ -89,12 +89,14 @@ set( HEADER_FILES
   include/pluginglueOGRE_COgreParticleStepping.h
   include/pluginglueOGRE_COgrePluginAdapter.h
   include/pluginglueOGRE_COgrePluginManager.h
+  include/pluginglueOGRE_COgreRenderContextScope.h
   include/pluginglueOGRE_COgreResourceRequest.h
   include/pluginglueOGRE_COgreRootSetup.h
   include/pluginglueOGRE_COgreShaderExtensions.h
   include/pluginglueOGRE_COgreShaderGeneratorSceneTracker.h
   include/pluginglueOGRE_COgreShaderTechniqueResolver.h
   include/pluginglueOGRE_COgreTaskWorkQueue.h
+  include/pluginglueOGRE_COgreThreadCurrentContextOwner.h
   include/pluginglueOGRE_COgreWorkQueueCore.h
   include/pluginglueOGRE_COgreWorkQueueTaskConsumer.h
   include/pluginglueOGRE_COgreWorkQueueTaskData.h
@@ -216,12 +218,14 @@ set( SOURCE_FILES
   src/pluginglueOGRE_COgreParticleStepping.cpp
   src/pluginglueOGRE_COgrePluginAdapter.cpp
   src/pluginglueOGRE_COgrePluginManager.cpp
+  src/pluginglueOGRE_COgreRenderContextScope.cpp
   src/pluginglueOGRE_COgreResourceRequest.cpp
   src/pluginglueOGRE_COgreRootSetup.cpp
   src/pluginglueOGRE_COgreShaderExtensions.cpp
   src/pluginglueOGRE_COgreShaderGeneratorSceneTracker.cpp
   src/pluginglueOGRE_COgreShaderTechniqueResolver.cpp
   src/pluginglueOGRE_COgreTaskWorkQueue.cpp
+  src/pluginglueOGRE_COgreThreadCurrentContextOwner.cpp
   src/pluginglueOGRE_COgreWorkQueueCore.cpp
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp

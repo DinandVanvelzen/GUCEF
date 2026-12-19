@@ -42,7 +42,7 @@ configuration( {} )
 links( { "Ogre", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverOgre", "guidriverRmlUI", "pluginglueOGRE" } )
 
 configuration( {} )
-links( { "Ogre", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "guidriverRmlUI" } )
+links( { "Ogre", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "guidriverRmlUI", "pluginglueOGRE" } )
 
 
 configuration( {} )

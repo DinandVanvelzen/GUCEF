@@ -162,7 +162,7 @@ class COgreArchiveListing
         }
     }
 
-    void ListInfo( bool recursive, bool dirs, const Ogre::Archive* owner, Ogre::FileInfoList& infos ) const
+    void ListInfo( bool recursive, bool dirs, GUCEF_PLUGINGLUE_OGRECOMMON_FILEINFO_ARCHIVE_PTR owner, Ogre::FileInfoList& infos ) const
     {GUCEF_TRACE;
 
         TEntryVector::const_iterator i = m_entries.begin();
@@ -191,7 +191,7 @@ class COgreArchiveListing
         }
     }
 
-    void FindInfo( const Ogre::String& pattern, bool recursive, bool dirs, bool caseSensitive, const Ogre::Archive* owner, Ogre::FileInfoList& infos ) const
+    void FindInfo( const Ogre::String& pattern, bool recursive, bool dirs, bool caseSensitive, GUCEF_PLUGINGLUE_OGRECOMMON_FILEINFO_ARCHIVE_PTR owner, Ogre::FileInfoList& infos ) const
     {GUCEF_TRACE;
 
         Ogre::String directory;
@@ -291,7 +291,7 @@ class COgreArchiveListing
         return Ogre::StringUtil::match( entry.name, mask, caseSensitive );
     }
 
-    static Ogre::FileInfo ToFileInfo( const SEntry& entry, const Ogre::Archive* owner )
+    static Ogre::FileInfo ToFileInfo( const SEntry& entry, GUCEF_PLUGINGLUE_OGRECOMMON_FILEINFO_ARCHIVE_PTR owner )
     {GUCEF_TRACE;
 
         Ogre::FileInfo info;

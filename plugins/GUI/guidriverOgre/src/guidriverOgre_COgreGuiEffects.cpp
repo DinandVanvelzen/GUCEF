@@ -28,6 +28,11 @@
 #include <OgreGpuProgramManager.h>
 #include <OgreHardwarePixelBuffer.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -425,6 +430,8 @@ void
 COgreGuiEffects::Release( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     for ( TProgramMap::iterator i = m_programs.begin(); i != m_programs.end(); ++i )
         ReleaseProgram( (*i).second );
     m_programs.clear();
@@ -445,6 +452,8 @@ COgreGuiEffects::Release( void )
 COgreGuiEffects::CProgram*
 COgreGuiEffects::UseProgram( GUI::CGUIContext& context, const CORE::CString& effectName )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     const GUI::CGuiEffect* effect = context.GetEffect( effectName );
     if ( GUCEF_NULL == effect )
@@ -495,6 +504,8 @@ COgreGuiEffects::UseProgram( GUI::CGUIContext& context, const CORE::CString& eff
 const COgreGuiEffects::CTexture*
 COgreGuiEffects::UseTexture( GUI::CGUIContext& context, const CORE::CString& alias )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     const GUI::CGUIContext::CTextureEntry* entry = context.GetTexture( alias );
     if ( GUCEF_NULL == entry || entry->GetFaces().empty() )
@@ -695,6 +706,8 @@ COgreGuiEffects::DrawRectangle( COgreGuiMaterial& material                  ,
 void
 COgreGuiEffects::CollectUnused( GUI::CGUIContext& context )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     for ( TTextureMap::iterator i = m_textures.begin(); i != m_textures.end(); )
     {

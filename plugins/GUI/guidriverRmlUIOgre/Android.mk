@@ -100,7 +100,8 @@ LOCAL_SHARED_LIBRARIES := \
   gucefMT \
   gucefVFS \
   guidriverOgre \
-  guidriverRmlUI
+  guidriverRmlUI \
+  pluginglueOGRE
 
 include $(BUILD_SHARED_LIBRARY)
 

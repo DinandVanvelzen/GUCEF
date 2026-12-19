@@ -62,6 +62,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 #include "pluginglueOGRE_COgrePluginAdapter.h"
 
 /*-------------------------------------------------------------------------//
@@ -167,6 +172,16 @@ COgrePluginAdapter::Link( void* modulePtr                         ,
     // extension and the prefix and debug suffix of the platform, "libOgrePlugin_x_d.so" is "OgrePlugin_x"
     const CORE::CString pluginName = COgrePluginManager::GetOgrePluginNameOfModule( pluginMetaData->GetModuleFilename() );
 
+    // A module of the OgreNext line is refused before any symbol is looked up: its dllStartPlugin takes the options
+    // of an OgreNext Root and must not be called against an Ogre 1.x Root. The module naming rule of the two lines is
+    // that the modules of OgreNext start with "OgreNext"
+    if ( 0 == strncmp( pluginName.C_String(), "OgreNext", 8 ) || "OgreNextPlugin" == pluginMetaData->GetPluginType() )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgrePluginAdapter: Refusing module " << pluginMetaData->GetModuleFilename() <<
+            ": it belongs to the OgreNext line and is not an Ogre 1.x plugin" );
+        return false;
+    }
+
     Ogre::Plugin* staticPlugin = COgrePluginManager::GetStaticOgrePlugin( pluginName );
     CORE::TDefaultFuncPtr startFunc = GUCEF_NULL;
     CORE::TDefaultFuncPtr stopFunc = GUCEF_NULL;
@@ -189,6 +204,9 @@ COgrePluginAdapter::Link( void* modulePtr                         ,
             return false;
         }
     }
+
+    // the render system plugins build their GL support when they start, with the context of the line current
+    COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() )
     {
@@ -248,6 +266,8 @@ COgrePluginAdapter::Unlink( void )
 
     if ( IsLoaded() )
     {
+        COgreRenderContextScope contextScope;
+
         Ogre::Root* root = Ogre::Root::getSingletonPtr();
         if ( GUCEF_NULL != root && root->isInitialised() && GUCEF_NULL == m_staticPlugin )
         {

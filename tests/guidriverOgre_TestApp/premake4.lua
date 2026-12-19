@@ -70,7 +70,7 @@ configuration( { "LINUX32" } )
 links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "X11", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "pluginglueOGRE" } )
+links( { "EGL", "Ogre", "X11", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
@@ -80,7 +80,7 @@ configuration( { "LINUX64" } )
 links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "X11", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "pluginglueOGRE" } )
+links( { "EGL", "Ogre", "X11", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
@@ -110,6 +110,7 @@ defines( { "GUIDRIVEROGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverOgre_Test
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestForeignEglContext.h",
       "include/TestOgrePlatform.h",
       "include/TestOgreSupport.h",
       "include/TestOgreWindow.h",
@@ -118,6 +119,7 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestForeignEglContext.cpp",
       "src/TestOgrePlatform.cpp",
       "src/TestOgreSupport.cpp",
       "src/TestOgreWindow.cpp",
@@ -130,6 +132,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestForeignEglContext.h",
       "include/TestOgrePlatform.h",
       "include/TestOgreSupport.h",
       "include/TestOgreWindow.h",
@@ -138,6 +141,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestForeignEglContext.cpp",
       "src/TestOgrePlatform.cpp",
       "src/TestOgreSupport.cpp",
       "src/TestOgreWindow.cpp",
@@ -150,6 +154,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestForeignEglContext.h",
       "include/TestOgrePlatform.h",
       "include/TestOgreSupport.h",
       "include/TestOgreWindow.h",
@@ -158,6 +163,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestForeignEglContext.cpp",
       "src/TestOgrePlatform.cpp",
       "src/TestOgreSupport.cpp",
       "src/TestOgreWindow.cpp",
@@ -170,6 +176,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestForeignEglContext.h",
       "include/TestOgrePlatform.h",
       "include/TestOgreSupport.h",
       "include/TestOgreWindow.h",
@@ -178,6 +185,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestForeignEglContext.cpp",
       "src/TestOgrePlatform.cpp",
       "src/TestOgreSupport.cpp",
       "src/TestOgreWindow.cpp",

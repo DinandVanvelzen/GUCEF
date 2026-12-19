@@ -30,6 +30,7 @@
             <Dependency Name="guidriverImGui" />
             <Dependency Name="imgui" />
             <Dependency Name="guidriverOgre" />
+            <Dependency Name="pluginglueOGRE" />
             <Dependency Name="gucefGUI" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefVFS" />

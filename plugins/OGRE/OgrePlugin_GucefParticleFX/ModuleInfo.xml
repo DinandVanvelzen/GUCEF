@@ -16,6 +16,7 @@
             <Dependency Name="gucefHeaders" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
+            <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
         </Dependencies>

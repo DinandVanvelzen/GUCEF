@@ -60,10 +60,10 @@
 #define GUCEF_MATH_CTPIECEWISELINEARCURVE_H
 #endif /* GUCEF_MATH_CTPIECEWISELINEARCURVE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#include "pluginglueOGRE_macros.h"
-#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#include "pluginglueOGRE_ogreline.h"
+#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -73,7 +73,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -138,7 +138,7 @@ typedef MATH::CTPiecewiseLinearCurve< Float32, 8 > TEffectCurve;
  *  One layer of an effect. The common members apply to every kind; the kind members only to their kind and are kept
  *  (and serialized) only when they differ from their defaults.
  */
-struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SEffectLayer
+struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectLayer
 {
     CORE::CString name;                         /**< unique within the effect, for editors and logs */
     TEffectLayerKind kind;
@@ -217,7 +217,7 @@ struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SEffectLayer
  *  An effect: a list of layers with a lifetime and the information the player's budget and LOD use. Authored as
  *  data, in the stand-alone DataNode form ".gupvfx" (JSON), and played by CEffectPlayer.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectDefinition : public CORE::CIDataNodeSerializable
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectDefinition : public CORE::CIDataNodeSerializable
 {
     public:
 
@@ -283,7 +283,7 @@ typedef CORE::CTSharedPtr< const CEffectDefinition, MT::CMutex > TEffectDefiniti
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

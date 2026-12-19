@@ -25,17 +25,22 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include "OgreVector.h"
-#include "OgreQuaternion.h"
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#include "pluginglueOGRE_macros.h"
-#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#include "pluginglueOGRE_ogreline.h"
+#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
+
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+#include "OgreVector3.h"
+#else
+#include "OgreVector.h"
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
+#include "OgreQuaternion.h"
 
 
 /*-------------------------------------------------------------------------//
@@ -46,7 +51,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -64,7 +69,7 @@ namespace OGRE {
  *  The source must be up to date before CEffectPlayer::Update() runs (apply the frame's pose first). Called on the
  *  thread that renders. GetSocketWorldTransform() is on the hot path: no allocation.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CIEffectSocketSource
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CIEffectSocketSource
 {
     public:
 
@@ -87,7 +92,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CIEffectSocketSource
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

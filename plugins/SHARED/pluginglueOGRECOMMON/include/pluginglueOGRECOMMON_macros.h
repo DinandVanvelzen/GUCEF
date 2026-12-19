@@ -76,6 +76,18 @@
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_ARCHIVE_CONST ? */
 
 /**
+ *  The type of the archive pointer of Ogre::FileInfo: pointer to const in the Ogre 1.x line and pointer to non-const in
+ *  Ogre-Next, where the archive methods that fill the listing are not const.
+ */
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_FILEINFO_ARCHIVE_PTR
+  #if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+    #define GUCEF_PLUGINGLUE_OGRECOMMON_FILEINFO_ARCHIVE_PTR  Ogre::Archive*
+  #else
+    #define GUCEF_PLUGINGLUE_OGRECOMMON_FILEINFO_ARCHIVE_PTR  const Ogre::Archive*
+  #endif
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_FILEINFO_ARCHIVE_PTR ? */
+
+/**
  *  The names that depend on the line. The classes of this module are compiled into a module of each line, and the
  *  two lines can be loaded in one process: a class of the same name with members of the types of the other line
  *  must not exist in both modules, so the GUCEF namespaces carry the line.

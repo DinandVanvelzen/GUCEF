@@ -38,6 +38,7 @@ if (LINUX32)
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
@@ -83,6 +84,7 @@ if (LINUX32)
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
@@ -130,6 +132,7 @@ elseif (LINUX64)
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
@@ -175,6 +178,7 @@ elseif (LINUX64)
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
@@ -222,6 +226,7 @@ elseif (WIN32)
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
@@ -267,6 +272,7 @@ elseif (WIN32)
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
@@ -314,6 +320,7 @@ elseif (WIN64)
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
@@ -359,6 +366,7 @@ elseif (WIN64)
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
