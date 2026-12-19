@@ -56,6 +56,7 @@
 #include "TestPolynomialSolver.h"
 #include "TestRandomGenerators.h"
 #include "TestScalarPacking.h"
+#include "TestPackingFunctions.h"
 #include "TestSpatialAudioFunctions.h"
 #include "TestStatistics.h"
 #include "TestAngles.h"
@@ -155,6 +156,7 @@ GUCEF_OSMAIN_BEGIN
         PerformComplexTests();
         PerformRandomGeneratorsTests();
         PerformScalarPackingTests();
+        PerformPackingFunctionsTests();
         PerformSpatialAudioFunctionsTests();
         PerformStatisticsTests();
         PerformNumericTraitsTests();
