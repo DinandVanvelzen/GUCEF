@@ -1,0 +1,40 @@
+<ModuleInfoEntry>
+    <Module Name="gucefLIGHTBAKE" Type="SharedLibrary" Platform="All" Tags="platform">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF module providing baked lighting: UV atlas generation, path traced lightmaps, light probes and reflection probes</DescriptionHeadline>
+            <DescriptionDetails>A CPU baker for a scene of triangle meshes, materials, lights and a sky: lightmap UV charting and packing (xatlas), path traced lightmaps with an optional dominant direction map and shadow mask, denoising and padding dilation, spherical harmonics light probe grids and prefiltered reflection probe cube maps. Runs on the thread pool of the task manager, cancellable and deterministic for a seed.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="xatlas" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" Scope="public" />
+            <Dependency Name="gucefCORE" Scope="public" />
+            <Dependency Name="gucefMATH" Scope="public" />
+            <Dependency Name="gucefGEOMETRY" Scope="public" />
+            <Dependency Name="gucefIMAGE" Scope="public" />
+            <Dependency Name="xatlas" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_LIGHTBAKE_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-ffp-contract=off" />
+            <CompilerFlags CompilerName="MSVC" Flags="/fp:precise" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>
