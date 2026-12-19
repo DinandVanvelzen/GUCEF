@@ -13,6 +13,11 @@
 #                (default) builds and pushes it when the registry lacks that tag (registry/push-base-image.sh --android
 #                --build --forward, which needs docker) and registers the label; true: a missing image is an error;
 #                false: no label. A change of the toolchain versions gives a new tag, so a rerun updates the runner.
+#                Build cache: a volume of its own on a scratch disk (settings FORGEJO_RUNNER_CACHE_*, storage class jbod:
+#                longhorn-jbod, else jbod) that every job container has as CCACHE_DIR, so a job compiles only what no
+#                job before it compiled. A cluster without such a class gets no cache: it is not put on another disk.
+#                Every workflow of the instance can read and write it. A sidecar removes the containers, volumes and
+#                images that jobs leave behind (FORGEJO_RUNNER_CLEANUP_AGE), which otherwise fill the data volume.
 #   --oci        the second, isolated runner forgejo-runner-oci for image builds: a BuildKit daemon beside the runner,
 #                the jobs run in host mode in the runner container with buildctl, no container daemon; label gucef-oci
 #                (settings FORGEJO_RUNNER_OCI_*, FORGEJO_BUILDKIT_*, FORGEJO_REGISTRY_HOST; ../README.md, "Image build
@@ -51,6 +56,10 @@ FORGEJO_RUNNER_VERSION="13.2.1"
 FORGEJO_RUNNER_CAPACITY="2"
 FORGEJO_RUNNER_MTU=""      # empty: detected from the pod network MTU, minus a safety margin
 FORGEJO_RUNNER_STORAGE_SIZE="40Gi"
+FORGEJO_RUNNER_CACHE_STORAGE_CLASS="jbod"   # jbod, another friendly name or a class of the cluster; none: no build cache
+FORGEJO_RUNNER_CACHE_SIZE="100Gi"
+FORGEJO_RUNNER_CACHE_MAXSIZE="80G"   # CCACHE_MAXSIZE of the jobs: below the size of the volume
+FORGEJO_RUNNER_CLEANUP_AGE="6h"      # a stopped container older than this is left over: longer than the job timeout
 FORGEJO_RUNNER_JOB_IMAGE=""   # empty: the development image ci/gucef-dev-base:latest of the registry of Forgejo when it is there, else the fallback
 FORGEJO_RUNNER_JOB_IMAGE_FALLBACK="node:20-bookworm"
 FORGEJO_RUNNER_LABELS=""   # empty: gucef-linux and docker, both running the job image
@@ -104,6 +113,16 @@ if ${CLUSTER_REACHABLE}; then
 else
     FORGEJO_STORAGE_CLASS="${FORGEJO_STORAGE_CLASS:-<storage class>}"
 fi
+# the class of the build cache volume, empty: no build cache
+CACHE_CLASS=""
+if ! ${OCI} && [ "${FORGEJO_RUNNER_CACHE_STORAGE_CLASS}" != "none" ]; then
+    if ${CLUSTER_REACHABLE}; then
+        CACHE_CLASS="$(KUBECTL="${KC}" bash "${FORGEJO_DIR}/../gucef_service/scripts/resolve_storage_class.sh" "${FORGEJO_RUNNER_CACHE_STORAGE_CLASS}")" \
+            || say "NOTE: no storage class for '${FORGEJO_RUNNER_CACHE_STORAGE_CLASS}' (FORGEJO_RUNNER_CACHE_STORAGE_CLASS): the jobs get no build cache"
+    else
+        CACHE_CLASS="<cache storage class>"
+    fi
+fi
 REGISTRY_INCLUSTER="${RELEASE}-http.${NAMESPACE}.svc.cluster.local:${FORGEJO_HTTP_PORT}"
 INSTANCE_URL="http://${REGISTRY_INCLUSTER}"
 
@@ -112,6 +131,33 @@ INSTANCE_URL="http://${REGISTRY_INCLUSTER}"
 # ---------------------------------------------------------------------------
 default_runner_manifests()
 {
+    local cache_envs="" cache_container="" cache_claim="" cache_mount="" cache_volume=""
+    if [ -n "${CACHE_CLASS}" ]; then
+        cache_envs="      envs:
+        CCACHE_DIR: /ccache
+        CCACHE_MAXSIZE: ${FORGEJO_RUNNER_CACHE_MAXSIZE}"
+        # the daemon of the sidecar binds its own /ccache, which is the cache volume, into the job containers
+        cache_container="      options: \"-v /ccache:/ccache\"
+      valid_volumes:
+        - /ccache"
+        cache_claim="---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: forgejo-runner-cache-pvc
+  namespace: ${NAMESPACE}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ${CACHE_CLASS}
+  resources:
+    requests:
+      storage: ${FORGEJO_RUNNER_CACHE_SIZE}"
+        cache_mount="            - name: cache
+              mountPath: /ccache"
+        cache_volume="        - name: cache
+          persistentVolumeClaim:
+            claimName: forgejo-runner-cache-pvc"
+    fi
 cat <<EOT
 apiVersion: v1
 kind: ConfigMap
@@ -126,10 +172,22 @@ data:
       file: /data/.runner
       capacity: ${FORGEJO_RUNNER_CAPACITY}
       timeout: 3h
+${cache_envs}
     cache:
       enabled: true
     container:
       privileged: false
+${cache_container}
+  cleanup.sh: |
+    #!/bin/sh
+    # A job that is cut off, by a restart of the runner or the node, leaves its containers and their volumes behind
+    until docker version >/dev/null 2>&1; do sleep 5; done
+    while true; do
+        docker container prune --force --filter "until=\${CLEANUP_AGE}"
+        docker volume ls --quiet --filter dangling=true | grep -v '^act-toolcache\$' | xargs -r docker volume rm
+        docker image prune --force
+        sleep 3600
+    done
   entrypoint.sh: |
     #!/bin/sh
     set -e
@@ -174,6 +232,7 @@ spec:
   resources:
     requests:
       storage: ${FORGEJO_RUNNER_STORAGE_SIZE}
+${cache_claim}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -207,6 +266,18 @@ spec:
             - name: data
               mountPath: /var/lib/docker
               subPath: docker
+${cache_mount}
+        - name: cleanup
+          image: docker:27-dind   # for its docker client
+          command: ["/bin/sh", "/config/cleanup.sh"]
+          env:
+            - name: DOCKER_HOST
+              value: tcp://127.0.0.1:2375
+            - name: CLEANUP_AGE
+              value: "${FORGEJO_RUNNER_CLEANUP_AGE}"
+          volumeMounts:
+            - name: config
+              mountPath: /config
         - name: runner
           image: code.forgejo.org/forgejo/runner:${FORGEJO_RUNNER_VERSION}
           command: ["/bin/sh", "/config/entrypoint.sh"]
@@ -237,6 +308,7 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: forgejo-runner-data-pvc
+${cache_volume}
         - name: config
           configMap:
             name: forgejo-runner-config

@@ -75,6 +75,8 @@ need=""
 command -v cmake >/dev/null || need="${need} cmake"
 command -v ninja >/dev/null || need="${need} ninja-build"
 [ "${CELL_COMPILER}" = "clang" ] && ! command -v clang++ >/dev/null && need="${need} clang"
+# a runner that gives the job a cache folder (CCACHE_DIR) is one with a build cache: use it
+[ "${CELL_CCACHE:-1}" != "0" ] && [ -n "${CCACHE_DIR:-}" ] && ! command -v ccache >/dev/null && need="${need} ccache"
 if [ "$(uname -s)" = "Darwin" ]; then
     # no package installation on a macOS runner: bootstrap-tools.sh fetches what is not there, without administrator rights
     BOOTSTRAP="$(dirname "${BASH_SOURCE[0]}")/../../../infra/k3s/cluster-node-installation-media/macos/bootstrap-tools.sh"

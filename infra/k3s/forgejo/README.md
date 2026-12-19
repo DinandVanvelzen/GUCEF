@@ -47,6 +47,8 @@ The SSH public key of the pushing user must be added to the Forgejo user (Settin
 - A NetworkPolicy denies all ingress to the runner pod: the daemon listens on tcp 2375 without authentication.
 - Job images are cached on the PVC `forgejo-runner-data-pvc`. `runner/uninstall.sh --wipe-data` deletes it.
 - Other settings in `config.env`: `FORGEJO_RUNNER_CAPACITY` (default 2), `FORGEJO_RUNNER_STORAGE_SIZE`, `FORGEJO_RUNNER_VERSION`, `FORGEJO_RUNNER_MTU`.
+- Compiler cache: the job containers have `/ccache` (`CCACHE_DIR`), a volume of its own (`forgejo-runner-cache-pvc`) on a scratch disk, so a job compiles only what no earlier job compiled. `FORGEJO_RUNNER_CACHE_STORAGE_CLASS` (default `jbod`, resolved by `gucef_service/scripts/resolve_storage_class.sh`; `none`, or no such class in the cluster: no cache), `FORGEJO_RUNNER_CACHE_SIZE` (default `100Gi`), `FORGEJO_RUNNER_CACHE_MAXSIZE` (default `80G`, what ccache keeps).
+- Leftovers: the container `cleanup` of the runner pod removes, every hour, the job containers that are stopped and older than `FORGEJO_RUNNER_CLEANUP_AGE` (default `6h`), the volumes no container uses (the tool cache stays) and dangling images. The runner removes a job container itself; a restart of the node or the pod leaves it behind.
 - `runner/setup.sh --dry-run` prints the manifests on standard output (the steps on standard error) and changes nothing; check them with `runner/setup.sh --dry-run | kubectl apply --dry-run=client -f -`.
 
 ## macOS runner (`runner/macos/`)
