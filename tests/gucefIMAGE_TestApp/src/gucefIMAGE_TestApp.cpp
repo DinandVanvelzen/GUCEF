@@ -57,6 +57,7 @@
 #include "TestChannelOperations.h"
 #include "TestPixelMapCompositor.h"
 #include "TestImageCompressorRegistry.h"
+#include "TestImageCompressorPlugins.h"
 #include "TestDdsImageCodec.h"
 #include "TestDdsFile.h"
 #include "TestCubemapPrefilter.h"
@@ -113,6 +114,7 @@ GUCEF_OSMAIN_BEGIN
         PerformChannelOperationsTests();
         PerformPixelMapCompositorTests();
         PerformImageCompressorRegistryTests();
+        PerformImageCompressorPluginTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

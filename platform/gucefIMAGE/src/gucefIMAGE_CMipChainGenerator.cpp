@@ -71,7 +71,7 @@ CountAboveCutoff( const Float32* values, UInt32 pixelCount, UInt32 channelCount,
     return count;
 }
 
-/** Finds the scale of the alpha for which the number of texels above the cutoff is closest to 'wantedCount' */
+/** Finds the scale of the alpha for which the number of texels above the cutoff is closest to 'wantedCount'; of the scales with the same number the one closest to 1 */
 Float32
 FindAlphaScale( const Float32* values, UInt32 pixelCount, UInt32 channelCount, UInt32 alphaIndex, Float32 cutoff, UInt32 wantedCount )
 {
@@ -88,7 +88,22 @@ FindAlphaScale( const Float32* values, UInt32 pixelCount, UInt32 channelCount, U
     UInt32 highCount = CountAboveCutoff( values, pixelCount, channelCount, alphaIndex, high, cutoff );
     UInt32 lowError = wantedCount > lowCount ? wantedCount - lowCount : lowCount - wantedCount;
     UInt32 highError = wantedCount > highCount ? wantedCount - highCount : highCount - wantedCount;
-    return lowError < highError ? low : high;
+    Float32 found = lowError < highError ? low : high;
+
+    // opaque texels stay opaque where the cutoff alone would allow less
+    const UInt32 foundCount = lowError < highError ? lowCount : highCount;
+    Float32 other = 1.0f;
+    if ( CountAboveCutoff( values, pixelCount, channelCount, alphaIndex, other, cutoff ) == foundCount )
+        return other;
+    for ( UInt32 i=0; i<24; ++i )
+    {
+        const Float32 middle = ( found + other ) * 0.5f;
+        if ( CountAboveCutoff( values, pixelCount, channelCount, alphaIndex, middle, cutoff ) == foundCount )
+            found = middle;
+        else
+            other = middle;
+    }
+    return found;
 }
 
 /** Filtered alpha at or below this is none: what is left of it is rounding of the filter weights */

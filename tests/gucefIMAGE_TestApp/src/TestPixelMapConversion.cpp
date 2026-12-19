@@ -160,6 +160,19 @@ PerformPixelMapConversionTests( void )
                     ASSERT_TRUE( 0 == memcmp( back->GetDataPtr(), bytes.GetDataPtr(), 3 ) );
             }
 
+            // a grey picture becomes an opaque one with the grey in every channel, for both orders of the channels
+            const IMAGE::TPixelStorageFormat colourFormats[ 2 ] = { IMAGE::PSF_RGBA, IMAGE::PSF_BGRA };
+            for ( int f=0; f<2; ++f )
+            {
+                IMAGE::TPixelMapPtr colour;
+                ASSERT_TRUE( bytes.ConvertFormatTo( colourFormats[ f ], GUCEF::DATATYPE_UINT8, colour ) && !colour.IsNULL() );
+                if ( !colour.IsNULL() )
+                {
+                    const UInt8* out = static_cast< const UInt8* >( colour->GetDataPtr() );
+                    ASSERT_TRUE( 77 == out[ 4 ] && 77 == out[ 5 ] && 77 == out[ 6 ] && 255 == out[ 7 ] );
+                }
+            }
+
             // a signed type covers its positive half
             IMAGE::CPixelMap signedBytes( GUCEF_NULL, 3, 1, IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE, GUCEF::DATATYPE_INT8 );
             static_cast< Int8* >( signedBytes.GetDataPtr() )[ 0 ] = -5;
