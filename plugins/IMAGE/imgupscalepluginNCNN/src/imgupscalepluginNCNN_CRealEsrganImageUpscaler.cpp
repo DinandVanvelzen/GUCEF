@@ -121,6 +121,7 @@ CRealEsrganImageUpscaler::CRealEsrganImageUpscaler( void )
     , m_gpuInstance( false )
     , m_useGpu( false )
     , m_lock()
+    , m_extractLock()
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<5; ++i )
@@ -343,10 +344,14 @@ CRealEsrganImageUpscaler::Upscale( const IMAGE::CPixelMap& source, UInt32 factor
             ncnn::Mat in = ncnn::Mat::from_pixels( pixels + ( (size_t) inY0 * width + inX0 ) * 4, ncnn::Mat::PIXEL_RGBA2RGB,
                                                    inX1 - inX0, inY1 - inY0, width * 4 );
             in.substract_mean_normalize( GUCEF_NULL, normalize );
-            ncnn::Extractor extractor = model->net->create_extractor();
             ncnn::Mat upscaledTile;
-            if ( 0 != extractor.input( "data", in ) || 0 != extractor.extract( "output", upscaledTile ) ||
-                 3 != upscaledTile.c || ( inX1 - inX0 ) * f != upscaledTile.w || ( inY1 - inY0 ) * f != upscaledTile.h )
+            bool extracted = false;
+            {
+                MT::CScopeMutex extractLock( m_extractLock );
+                ncnn::Extractor extractor = model->net->create_extractor();
+                extracted = 0 == extractor.input( "data", in ) && 0 == extractor.extract( "output", upscaledTile );
+            }
+            if ( !extracted || 3 != upscaledTile.c || ( inX1 - inX0 ) * f != upscaledTile.w || ( inY1 - inY0 ) * f != upscaledTile.h )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RealEsrganImageUpscaler: The network did not upscale a tile" );
                 return false;

@@ -126,7 +126,8 @@ class IMGUPSCALEPLUGINNCNN_PUBLIC_CPP CRealEsrganImageUpscaler : public IMAGE::C
     mutable bool m_gpuStarted;
     mutable bool m_gpuInstance;         /**< this upscaler made the GPU instance and ends it */
     mutable bool m_useGpu;
-    mutable MT::CMutex m_lock;
+    mutable MT::CMutex m_lock;          /**< guards the networks */
+    mutable MT::CMutex m_extractLock;   /**< one tile at a time goes through a network: the GPU of a machine is shared with other processes, and two tiles in flight at once loses the device */
 };
 
 /*-------------------------------------------------------------------------//
