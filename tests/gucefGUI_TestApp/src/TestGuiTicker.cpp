@@ -576,6 +576,220 @@ PerformGuiTickerTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "TickerStrip: without a widget, the start position, the motion, the loop and the offset wrapped to the cycle" )
+    try
+    {
+        // the strip of the ticker scene: items of 24, 36 and 12, 10 apart, in a viewport of 196 x 16 at (2, 2), lines of 9
+        GUI::CTickerStrip strip;
+        strip.SetViewport( GUI::CRect( 2, 2, 196, 16 ) );
+        strip.SetLineHeight( 9 );
+        strip.SetSpacing( 10 );
+        strip.SetLoop( true );
+        strip.SetSpeed( 60.0f );
+        strip.AddItem( 24 );
+        strip.AddItem( 36 );
+        strip.AddItem( 12 );
+        ASSERT_TRUE( 3 == strip.GetItemCount() && 92 == strip.GetStripLength() && 102 == strip.GetCycleLength() && 196 == strip.GetViewportLength() );
+        ASSERT_TRUE( !strip.IsVertical() && !strip.IsFinished() && !strip.IsStill() && Near( 0.0f, strip.GetOffset() ) );
+
+        GUI::CTickerStrip::TPlacedItemVector placed;
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( 6 == placed.size() );
+        if ( 6 == placed.size() )
+        {
+            ASSERT_TRUE( 0 == placed[ 0 ].GetIndex() && GUI::CRect( 2, 5, 24, 9 ) == placed[ 0 ].GetRect() && placed[ 0 ].GetIconRect().IsEmpty() && GUI::CRect( 2, 5, 24, 9 ) == placed[ 0 ].GetTextRect() );
+            ASSERT_TRUE( 36 == placed[ 1 ].GetRect().left && 82 == placed[ 2 ].GetRect().left && 104 == placed[ 3 ].GetRect().left && 184 == placed[ 5 ].GetRect().left );
+        }
+
+        // 60 pixels a second; at the end of the strip and its gap it comes round
+        for ( UInt32 i=0; i<25; ++i )
+            strip.Update( 40 );
+        ASSERT_TRUE( Near( 60.0f, strip.GetOffset() ) );
+        for ( UInt32 i=0; i<25; ++i )
+            strip.Update( 40 );
+        ASSERT_TRUE( Near( 18.0f, strip.GetOffset() ) );
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( !placed.empty() && 0 == placed[ 0 ].GetIndex() && 2 - 18 == placed[ 0 ].GetRect().left );
+
+        // the offset wraps to the cycle; an item that grows makes the strip longer and keeps the offset
+        strip.SetOffset( 250.0f );
+        ASSERT_TRUE( Near( 46.0f, strip.GetOffset() ) );
+        strip.SetOffset( -2.0f );
+        ASSERT_TRUE( Near( 100.0f, strip.GetOffset() ) );
+        ASSERT_TRUE( strip.SetItemLength( 2, 22 ) && !strip.SetItemLength( 3, 5 ) && 102 == strip.GetStripLength() && 112 == strip.GetCycleLength() );
+        strip.NormalizeOffset();
+        ASSERT_TRUE( Near( 100.0f, strip.GetOffset() ) );
+        strip.SetSpacing( 0 );
+        ASSERT_TRUE( 82 == strip.GetStripLength() && 82 == strip.GetCycleLength() );
+        strip.NormalizeOffset();
+        ASSERT_TRUE( Near( 18.0f, strip.GetOffset() ) );
+
+        // the hit test computes what GetPlacedItems() places
+        strip.SetSpacing( 10 );
+        strip.SetOffset( 0.0f );
+        ASSERT_TRUE( 0 == strip.GetItemAt( 5, 8 ) && 1 == strip.GetItemAt( 40, 8 ) && -1 == strip.GetItemAt( 30, 8 ) && -1 == strip.GetItemAt( 5, 2 ) && -1 == strip.GetItemAt( 250, 8 ) );
+
+        // cleared: no items, no cycle, nothing placed
+        strip.ClearItems();
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( 0 == strip.GetItemCount() && 0 == strip.GetStripLength() && 0 == strip.GetCycleLength() && placed.empty() && -1 == strip.GetItemAt( 5, 8 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "TickerStrip: without a loop, paused, reduced motion, a frame that was not drawn and the wheel" )
+    try
+    {
+        GUI::CTickerStrip strip;
+        strip.SetViewport( GUI::CRect( 0, 0, 100, 10 ) );
+        strip.SetLineHeight( 10 );
+        strip.SetSpacing( 10 );
+        strip.SetSpeed( 100.0f );
+        strip.AddItem( 30 );
+        strip.AddItem( 20 );
+        ASSERT_TRUE( !strip.GetLoop() && 60 == strip.GetStripLength() );
+
+        // without a loop it comes in at the far edge and is done when its end has gone past the near one
+        GUI::CTickerStrip::TPlacedItemVector placed;
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( placed.empty() );
+        strip.Update( 500 );
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( 2 == placed.size() && !placed.empty() && 50 == placed[ 0 ].GetRect().left );
+        strip.Update( 1100 );
+        ASSERT_TRUE( strip.IsFinished() && strip.IsStill() && Near( 160.0f, strip.GetOffset() ) );
+        strip.Update( 500 );
+        ASSERT_TRUE( Near( 160.0f, strip.GetOffset() ) );
+        strip.SetOffset( 500.0f );
+        ASSERT_TRUE( Near( 160.0f, strip.GetOffset() ) );
+        strip.SetOffset( -5.0f );
+        ASSERT_TRUE( Near( 0.0f, strip.GetOffset() ) );
+
+        // paused, reduced motion, no speed: still
+        strip.SetLoop( true );
+        strip.SetPaused( true );
+        strip.Update( 100 );
+        ASSERT_TRUE( strip.IsStill() && Near( 0.0f, strip.GetOffset() ) );
+        strip.SetPaused( false );
+        strip.SetReducedMotion( true );
+        strip.Update( 100 );
+        ASSERT_TRUE( strip.IsMotionReduced() && strip.IsStill() && Near( 0.0f, strip.GetOffset() ) );
+        strip.SetReducedMotion( false );
+        strip.SetSpeed( 0.0f );
+        strip.Update( 100 );
+        ASSERT_TRUE( strip.IsStill() && Near( 0.0f, strip.GetOffset() ) );
+
+        // a frame of MAX_UPDATE_STEP_MS or longer does not count
+        strip.SetSpeed( 100.0f );
+        strip.Update( (UInt32) GUI::CTickerStrip::MAX_UPDATE_STEP_MS );
+        ASSERT_TRUE( Near( 0.0f, strip.GetOffset() ) );
+        strip.Update( 100 );
+        ASSERT_TRUE( Near( 10.0f, strip.GetOffset() ) );
+
+        // the wheel: 48 pixels a notch by default; a notch up moves the items back the way they came from
+        ASSERT_TRUE( 48 == strip.GetScrollStep() );
+        strip.SetScrollStep( 20 );
+        strip.ScrollByWheel( -1 );
+        ASSERT_TRUE( Near( 30.0f, strip.GetOffset() ) );
+        strip.ScrollByWheel( 1 );
+        ASSERT_TRUE( Near( 10.0f, strip.GetOffset() ) );
+        strip.SetDirection( GUI::CTickerStrip::DIRECTION_RIGHT );
+        strip.ScrollByWheel( 1 );
+        ASSERT_TRUE( Near( 30.0f, strip.GetOffset() ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "TickerStrip: placement in all four directions; a warm vector is not reallocated" )
+    try
+    {
+        GUI::CTickerStrip strip;
+        strip.SetViewport( GUI::CRect( 5, 7, 100, 60 ) );
+        strip.SetLineHeight( 10 );
+        strip.SetSpacing( 5 );
+        strip.SetLoop( true );
+        strip.AddItem( 20 );
+        strip.AddItem( 30 );
+        strip.SetOffset( 10.0f );
+        GUI::CTickerStrip::TPlacedItemVector placed;
+
+        // left: the first item 10 to the left of the start; across, centred on the height
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( !placed.empty() && GUI::CRect( 5 - 10, 7 + 25, 20, 10 ) == placed[ 0 ].GetRect() );
+
+        // right: the strip ends a cycle behind the start and moves towards the far edge
+        strip.SetDirection( GUI::CTickerStrip::DIRECTION_RIGHT );
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( placed.size() >= 2 );
+        if ( placed.size() >= 2 )
+            ASSERT_TRUE( 1 == placed[ 0 ].GetIndex() && 5 - 25 == placed[ 0 ].GetRect().left && 0 == placed[ 1 ].GetIndex() && 5 + 10 == placed[ 1 ].GetRect().left );
+
+        // up and down: the items take the width of the viewport and their own length along the height
+        strip.SetDirection( GUI::CTickerStrip::DIRECTION_UP );
+        ASSERT_TRUE( strip.IsVertical() && 60 == strip.GetViewportLength() );
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( !placed.empty() && GUI::CRect( 5, 7 - 10, 100, 20 ) == placed[ 0 ].GetRect() );
+        strip.SetDirection( GUI::CTickerStrip::DIRECTION_DOWN );
+        strip.GetPlacedItems( placed );
+        ASSERT_TRUE( placed.size() >= 2 );
+        if ( placed.size() >= 2 )
+            ASSERT_TRUE( 1 == placed[ 0 ].GetIndex() && 7 - 25 == placed[ 0 ].GetRect().top && GUI::CRect( 5, 7 + 10, 100, 20 ) == placed[ 1 ].GetRect() );
+
+        // a vector warmed over a whole cycle keeps its storage over many placements
+        strip.SetDirection( GUI::CTickerStrip::DIRECTION_LEFT );
+        strip.SetSpeed( 30.0f );
+        for ( UInt32 i=0; i<200; ++i )
+        {
+            strip.Update( 16 );
+            strip.GetPlacedItems( placed );
+        }
+        const size_t capacity = placed.capacity();
+        const GUI::CTickerPlacedItem* storage = placed.empty() ? GUCEF_NULL : &placed[ 0 ];
+        for ( UInt32 i=0; i<200; ++i )
+        {
+            strip.Update( 16 );
+            strip.GetPlacedItems( placed );
+        }
+        ASSERT_TRUE( capacity == placed.capacity() && ( placed.empty() || storage == &placed[ 0 ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Ticker: the painter places the items into the ticker's own vector, the same as GetPlacedItems" )
+    try
+    {
+        CTickerScene scene;
+        ASSERT_TRUE( GUCEF_NULL != scene.ticker );
+        GUI::CTicker* ticker = scene.ticker;
+        ticker->SetOffset( 30.0f );
+        GUI::CTicker::TPlacedItemVector placed;
+        ticker->GetPlacedItems( placed );
+        const GUI::CTicker::TPlacedItemVector& kept = ticker->PlaceItems();
+        ASSERT_TRUE( kept.size() == placed.size() );
+        for ( UInt32 i=0; i<(UInt32) placed.size() && i<(UInt32) kept.size(); ++i )
+            ASSERT_TRUE( kept[ i ].GetIndex() == placed[ i ].GetIndex() && kept[ i ].GetRect() == placed[ i ].GetRect() );
+        const GUI::CTickerItem* item = ticker->GetItemPtr( 1 );
+        ASSERT_TRUE( GUCEF_NULL != item && "BBBBBB" == item->GetText() && GUCEF_NULL == ticker->GetItemPtr( 3 ) );
+        scene.Step( 2000, 16 );
+        const GUI::CTickerPlacedItem* storage = kept.empty() ? GUCEF_NULL : &kept[ 0 ];
+        scene.Step( 1000, 16 );
+        ASSERT_TRUE( kept.empty() || storage == &ticker->PlaceItems()[ 0 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

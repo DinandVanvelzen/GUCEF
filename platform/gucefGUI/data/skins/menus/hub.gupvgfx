@@ -1,0 +1,157 @@
+{
+ "format": "gupvgfx",
+ "version": 1,
+ "width": 100,
+ "height": 100,
+ "params": {
+  "state": "normal",
+  "focus": "none",
+  "form": "pointer",
+  "close": "off",
+  "stick": "off",
+  "arc": "#5ac8f0"
+ },
+ "rules": [
+  {
+   "when": {
+    "state": "denied"
+   },
+   "set": {
+    "arc": "#6b7380"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "type": "shape",
+   "path": "M3.0 50.0 A47.0 47.0 0 1 0 97.0 50.0 A47.0 47.0 0 1 0 3.0 50.0 Z",
+   "fill": "none",
+   "stroke": "#6b7380",
+   "stroke-width": 1.5
+  },
+  {
+   "type": "shape",
+   "path": "M3.0 50.0 A47.0 47.0 0 1 0 97.0 50.0 A47.0 47.0 0 1 0 3.0 50.0 Z",
+   "fill": "#ffffff18",
+   "when": {
+    "state": "pressed"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M50 45 V55 M45 50 H55",
+   "fill": "none",
+   "stroke": "#8a93a0",
+   "stroke-width": 1,
+   "opacity": 0.6
+  },
+  {
+   "type": "shape",
+   "path": "M37.3 5.8 A46.0 46.0 0 0 1 62.7 5.8",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "n"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M72.3 9.8 A46.0 46.0 0 0 1 90.2 27.7",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "ne"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M94.2 37.3 A46.0 46.0 0 0 1 94.2 62.7",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "e"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M90.2 72.3 A46.0 46.0 0 0 1 72.3 90.2",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "se"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M62.7 94.2 A46.0 46.0 0 0 1 37.3 94.2",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "s"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M27.7 90.2 A46.0 46.0 0 0 1 9.8 72.3",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "sw"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M5.8 62.7 A46.0 46.0 0 0 1 5.8 37.3",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "w"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M9.8 27.7 A46.0 46.0 0 0 1 27.7 9.8",
+   "fill": "none",
+   "stroke": "$arc",
+   "stroke-width": 5,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "focus": "nw"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M44 80 L56 92 M56 80 L44 92",
+   "fill": "none",
+   "stroke": "#c8ccd2",
+   "stroke-width": 2.2,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "close": "on"
+   }
+  }
+ ]
+}

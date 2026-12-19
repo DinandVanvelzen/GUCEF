@@ -198,6 +198,58 @@ BuildDarkTheme( CORE::CDataNode& theme, const CString& fontName )
     SetStyleProperty( *style, "BackgroundColour", "28,31,38,255" );
 }
 
+/*-------------------------------------------------------------------------*/
+
+void
+AddDefaultMenuSkins( CORE::CDataNode& theme, const CString& vfsFolder )
+{GUCEF_TRACE;
+
+    // the skins: name, drawing file, fit
+    static const char* const skins[][ 3 ] = {
+        { "gucefGUI.menu.item.tile", "item-tile.gupvgfx", "stretch" },
+        { "gucefGUI.menu.item.round", "item-round.gupvgfx", "contain" },
+        { "gucefGUI.menu.wedge", "item-wedge.gupvgfx", "units" },
+        { "gucefGUI.menu.hub", "hub.gupvgfx", "contain" },
+        { "gucefGUI.menu.label", "label.gupvgfx", "stretch" },
+        { "gucefGUI.menu.hold", "hold.gupvgfx", "units" },
+        { "gucefGUI.menu.tether", "tether.gupvgfx", "units" },
+        { "gucefGUI.menu.icons", "icons.gupvgfx", "contain" },
+        { "gucefGUI.menu.list.panel", "list-panel.gupvgfx", "stretch" },
+        { "gucefGUI.menu.list.sheet", "list-sheet.gupvgfx", "stretch" },
+        { "gucefGUI.menu.list.row", "list-row.gupvgfx", "stretch" } };
+    for ( UInt32 i=0; i<sizeof( skins ) / sizeof( skins[ 0 ] ); ++i )
+    {
+        CORE::CDataNode* skin = theme.AddChild( "Skin" );
+        skin->SetAttribute( "name", skins[ i ][ 0 ] );
+        skin->SetAttribute( "kind", "vector" );
+        skin->SetAttribute( "drawing", skins[ i ][ 0 ] );
+        CString file = vfsFolder;
+        if ( !file.IsNULLOrEmpty() && '/' != file[ file.Length() - 1 ] )
+            file += '/';
+        file += skins[ i ][ 1 ];
+        skin->SetAttribute( "file", file );
+        skin->SetAttribute( "fit", skins[ i ][ 2 ] );
+    }
+
+    CORE::CDataNode* style = AddStyle( theme, "RadialMenu" );
+    SetStyleProperty( *style, "HubSkin", "gucefGUI.menu.hub" );
+    SetStyleProperty( *style, "LabelSkin", "gucefGUI.menu.label" );
+    SetStyleProperty( *style, "HoldSkin", "gucefGUI.menu.hold" );
+    SetStyleProperty( *style, "TetherSkin", "gucefGUI.menu.tether" );
+    SetStyleProperty( *style, "IconDrawing", "gucefGUI.menu.icons" );
+    SetStyleProperty( *style, "ItemSkin", "gucefGUI.menu.item.tile" );
+    style = AddStyle( theme, "RadialMenu", "", "Round" );
+    SetStyleProperty( *style, "ItemSkin", "gucefGUI.menu.item.round" );
+    style = AddStyle( theme, "RadialMenu", "", "Wedge" );
+    SetStyleProperty( *style, "WedgeSkin", "gucefGUI.menu.wedge" );
+
+    style = AddStyle( theme, "ListMenu" );
+    SetStyleProperty( *style, "ListPanelSkin", "gucefGUI.menu.list.panel" );
+    SetStyleProperty( *style, "ListSheetSkin", "gucefGUI.menu.list.sheet" );
+    SetStyleProperty( *style, "ListRowSkin", "gucefGUI.menu.list.row" );
+    SetStyleProperty( *style, "IconDrawing", "gucefGUI.menu.icons" );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

@@ -45,6 +45,11 @@
 #define GUCEF_GUI_CITICKERMODEL_H
 #endif /* GUCEF_GUI_CITICKERMODEL_H ? */
 
+#ifndef GUCEF_GUI_CTICKERSTRIP_H
+#include "gucefGUI_CTickerStrip.h"
+#define GUCEF_GUI_CTICKERSTRIP_H
+#endif /* GUCEF_GUI_CTICKERSTRIP_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -101,31 +106,8 @@ class GUCEF_GUI_PUBLIC_CPP CTicker : public CWidget
     };
 
     /** An item on screen: where it is and where its picture and text are, relative to the ticker */
-    class GUCEF_GUI_PUBLIC_CPP CPlacedItem
-    {
-        public:
-
-        CPlacedItem( void );
-
-        CPlacedItem( UInt32 index, const CRect& rect, const CRect& iconRect, const CRect& textRect );
-
-        UInt32 GetIndex( void ) const;
-
-        const CRect& GetRect( void ) const;
-
-        /** Empty for an item without an icon */
-        const CRect& GetIconRect( void ) const;
-
-        const CRect& GetTextRect( void ) const;
-
-        private:
-
-        UInt32 m_index;
-        CRect m_rect;
-        CRect m_iconRect;
-        CRect m_textRect;
-    };
-    typedef GUCEF::vector< CPlacedItem > TPlacedItemVector;
+    typedef CTickerPlacedItem CPlacedItem;
+    typedef TTickerPlacedItemVector TPlacedItemVector;
 
     public:
 
@@ -174,6 +156,12 @@ class GUCEF_GUI_PUBLIC_CPP CTicker : public CWidget
     /** The items that are on screen now, in the order they are drawn; with Loop an item may be there more than once */
     void GetPlacedItems( TPlacedItemVector& items ) const;
 
+    /** The items that are on screen now, placed into a vector the ticker keeps: valid until the next call, no allocation once warm */
+    const TPlacedItemVector& PlaceItems( void ) const;
+
+    /** The item as the ticker has it, without a copy; NULL for an index that is no item. Valid until the items change */
+    const CTickerItem* GetItemPtr( UInt32 index ) const;
+
     /** The item at a point relative to the ticker, -1 where there is none */
     Int32 GetItemAt( Int32 localX, Int32 localY ) const;
 
@@ -202,11 +190,12 @@ class GUCEF_GUI_PUBLIC_CPP CTicker : public CWidget
 
     typedef CORE::CTEventHandlerFunctor< CTicker > TEventCallback;
     typedef GUCEF::vector< CTickerItem > TItemVector;
-    typedef GUCEF::vector< Int32 > TLengthVector;
 
     void OnModelChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     void EnsureMetrics( void ) const;
+    const CTickerStrip& SyncStrip( void ) const;
+    void FitIcons( TPlacedItemVector& items ) const;
     Int32 GetLineHeight( void ) const;
     EDirection GetDirection( void ) const;
     void NormalizeOffset( void );
@@ -219,11 +208,10 @@ class GUCEF_GUI_PUBLIC_CPP CTicker : public CWidget
 
     CITickerModel* m_model;
     mutable TItemVector m_items;
-    mutable TLengthVector m_lengths;        /**< along the direction: the room of every item */
-    mutable Int32 m_strip;
+    mutable CTickerStrip m_tickerStrip;     /**< the motion and placement; its items are the lengths of m_items along the direction */
+    mutable TPlacedItemVector m_placed;     /**< scratch of PlaceItems() */
     mutable Int32 m_lineHeight;
     mutable bool m_metricsValid;
-    Float32 m_offset;
 };
 
 /*-------------------------------------------------------------------------//

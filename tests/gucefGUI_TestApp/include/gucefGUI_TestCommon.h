@@ -130,6 +130,14 @@ void PerformGuiTickerTests( void );
 void PerformGuiTextEditorTests( void );
 void PerformGuiLocalizedStringsTests( void );
 void PerformGuiWorkspaceTests( void );
+void PerformGuiMenuModelTests( void );
+void PerformGuiRadialLayoutTests( void );
+void PerformGuiRadialSelectorTests( void );
+void PerformGuiRadialMenuTests( void );
+void PerformGuiListMenuTests( void );
+void PerformGuiMenuRenderTests( void );
+void PerformGuiActionAdapterTests( void );
+void PerformGuiInputBindingPageTests( void );
 
 /*-------------------------------------------------------------------------*/
 

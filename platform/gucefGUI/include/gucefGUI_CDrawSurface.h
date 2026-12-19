@@ -56,6 +56,11 @@ namespace GUI {
  *  drawing, so the same code draws on every backend. Coordinates are relative to the widget.
  *
  *  Typical use, every frame or when something changes: Clear(), the drawing calls, Commit().
+ *
+ *  An overlay is drawn over the committed commands and replaced on its own: BeginOverlay(), the drawing calls,
+ *  CommitOverlay() hands the committed commands with the new overlay after them to the driver, without drawing the
+ *  commands under it again (a crosshair or a hover that follows the pointer over a drawing that stays). A Commit()
+ *  after a BeginOverlay() hands both over at once; a Commit() without one has no overlay.
  *  Properties: BackgroundColour, Clip (true: nothing is drawn outside the widget).
  */
 class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
@@ -174,13 +179,25 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
 
     void PopClip( void );
 
-    /** Hands the drawing to the driver; until then the previous one stays */
+    /** Hands the drawing to the driver, with the overlay drawn since a BeginOverlay() after the Clear(); until then the previous one stays */
     void Commit( void );
+
+    /** The drawing calls that follow, up to CommitOverlay() or Commit(), draw the overlay */
+    void BeginOverlay( void );
+
+    /** Hands the committed commands with the overlay drawn since BeginOverlay() after them to the driver; the commands under it stay as they are */
+    void CommitOverlay( void );
+
+    /** Whether the drawing calls draw the overlay (between BeginOverlay() and CommitOverlay() or Commit()) */
+    bool IsDrawingOverlay( void ) const;
+
+    /** The number of committed commands under the overlay: the overlay is the rest of GetCommands() */
+    UInt32 GetOverlayStart( void ) const;
 
     /** The committed drawing */
     const TCommandVector& GetCommands( void ) const;
 
-    /** Goes up with every Commit() */
+    /** Goes up with every Commit() and CommitOverlay() */
     UInt32 GetRevision( void ) const;
 
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -192,10 +209,19 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
     CDrawSurface( const CDrawSurface& src );
     CDrawSurface& operator=( const CDrawSurface& src );
 
+    /** Where the drawing calls add their command: the drawing or the overlay */
+    void AddCommand( const TCommand& command );
+
+    void CommitRevision( void );
+
     private:
 
     TCommandVector m_building;
-    TCommandVector m_committed;
+    TCommandVector m_overlay;       /**< the overlay drawn since BeginOverlay(); its capacity is kept */
+    TCommandVector m_committed;     /**< the committed drawing, then the committed overlay */
+    UInt32 m_overlayStart;          /**< the commands of m_committed before the overlay */
+    bool m_drawingOverlay;
+    bool m_overlayBegun;            /**< BeginOverlay() was called since the last Clear() or commit */
     UInt32 m_revision;
 };
 

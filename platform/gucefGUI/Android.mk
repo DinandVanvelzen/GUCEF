@@ -23,6 +23,8 @@ LOCAL_MODULE_FILENAME := libgucefGUI
 
 LOCAL_SRC_FILES := \
   src/gucefGUI.cpp \
+  src/gucefGUI_CActionBindingRow.cpp \
+  src/gucefGUI_CActionProfileBindingModel.cpp \
   src/gucefGUI_CActivityIndicatorForm.cpp \
   src/gucefGUI_CActivityInfo.cpp \
   src/gucefGUI_CActivityScope.cpp \
@@ -96,8 +98,10 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CGridView.cpp \
   src/gucefGUI_CGridViewPainter.cpp \
   src/gucefGUI_CGroupBox.cpp \
+  src/gucefGUI_CGuiActionAdapter.cpp \
   src/gucefGUI_CGuiEffect.cpp \
   src/gucefGUI_CGuiGlobal.cpp \
+  src/gucefGUI_CGuiInputPreferences.cpp \
   src/gucefGUI_CHelpCatalogue.cpp \
   src/gucefGUI_CHelpDocument.cpp \
   src/gucefGUI_CHelpHistory.cpp \
@@ -115,6 +119,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CIGridHelpProvider.cpp \
   src/gucefGUI_CIGridPreferenceStore.cpp \
   src/gucefGUI_CIHelpSource.cpp \
+  src/gucefGUI_CIMenuInteractionHost.cpp \
   src/gucefGUI_CISearchModel.cpp \
   src/gucefGUI_CISkin.cpp \
   src/gucefGUI_CITableViewModel.cpp \
@@ -128,6 +133,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CImageFrame.cpp \
   src/gucefGUI_CImageSkin.cpp \
   src/gucefGUI_CImageViewForm.cpp \
+  src/gucefGUI_CInputModalityTracker.cpp \
   src/gucefGUI_CInputSettingsForm.cpp \
   src/gucefGUI_CInstallSettings.cpp \
   src/gucefGUI_CInstallSettingsForm.cpp \
@@ -146,10 +152,18 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CLayoutSlot.cpp \
   src/gucefGUI_CLayoutState.cpp \
   src/gucefGUI_CLightRigForm.cpp \
+  src/gucefGUI_CListMenu.cpp \
+  src/gucefGUI_CListMenuPainter.cpp \
   src/gucefGUI_CListbox.cpp \
   src/gucefGUI_CLocalGridPreferenceStore.cpp \
   src/gucefGUI_CLocalizedStrings.cpp \
   src/gucefGUI_CMenuBar.cpp \
+  src/gucefGUI_CMenuEventData.cpp \
+  src/gucefGUI_CMenuHoldTracker.cpp \
+  src/gucefGUI_CMenuInteraction.cpp \
+  src/gucefGUI_CMenuItem.cpp \
+  src/gucefGUI_CMenuMetrics.cpp \
+  src/gucefGUI_CMenuModel.cpp \
   src/gucefGUI_CMessageBoxForm.cpp \
   src/gucefGUI_CModule.cpp \
   src/gucefGUI_CNativeGridExportTarget.cpp \
@@ -165,6 +179,9 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CPropertyRowDescriptor.cpp \
   src/gucefGUI_CPseudoLocalizer.cpp \
   src/gucefGUI_CPushButton.cpp \
+  src/gucefGUI_CRadialLayout.cpp \
+  src/gucefGUI_CRadialMenu.cpp \
+  src/gucefGUI_CRadialSelector.cpp \
   src/gucefGUI_CRecentLocations.cpp \
   src/gucefGUI_CRenderContext.cpp \
   src/gucefGUI_CReportViewForm.cpp \
@@ -209,6 +226,8 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CTicker.cpp \
   src/gucefGUI_CTickerItem.cpp \
   src/gucefGUI_CTickerPainter.cpp \
+  src/gucefGUI_CTickerPlacedItem.cpp \
+  src/gucefGUI_CTickerStrip.cpp \
   src/gucefGUI_CTimelineForm.cpp \
   src/gucefGUI_CTooltipLayout.cpp \
   src/gucefGUI_CTooltipPainter.cpp \

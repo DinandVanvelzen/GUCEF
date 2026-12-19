@@ -41,6 +41,8 @@ namespace GUI {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const Int32 CChartDecimator::MinCandlePixels = 3;
+
 namespace {
 
 inline bool IsNaN( Float64 value ) { return value != value; }
@@ -148,6 +150,110 @@ CChartDecimator::Decimate( const Int64* x, const Float64* values, UInt32 first, 
         }
     }
     Flush( group, keep );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int64
+CChartDecimator::GroupOf( Int64 x, Float64 origin, Float64 groupSpan )
+{GUCEF_TRACE;
+
+    if ( !( groupSpan > 0.0 ) )
+        return 0;
+    return (Int64) floor( ( (Float64) x - origin ) / groupSpan );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CChartDecimator::GroupBySpan( const Int64* x, UInt32 first, UInt32 last, Float64 origin, Float64 groupSpan, TIndexVector& groupStarts )
+{GUCEF_TRACE;
+
+    groupStarts.clear();
+    if ( GUCEF_NULL == x || first >= last )
+        return;
+    if ( !( groupSpan > 0.0 ) )
+    {
+        for ( UInt32 i=first; i<last; ++i )
+            groupStarts.push_back( i );
+        return;
+    }
+    Int64 current = GroupOf( x[ first ], origin, groupSpan );
+    groupStarts.push_back( first );
+    for ( UInt32 i=first+1; i<last; ++i )
+    {
+        const Int64 group = GroupOf( x[ i ], origin, groupSpan );
+        if ( group != current )
+        {
+            current = group;
+            groupStarts.push_back( i );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CChartDecimator::MergeOhlc( const Float64* open, const Float64* high, const Float64* low, const Float64* close, UInt32 first, UInt32 last,
+                            Float64& mergedOpen, Float64& mergedHigh, Float64& mergedLow, Float64& mergedClose )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == close )
+        return false;
+    bool found = false;
+    for ( UInt32 i=first; i<last; ++i )
+    {
+        const Float64 value = close[ i ];
+        if ( IsNaN( value ) )
+            continue;
+        const Float64 pointOpen = ( GUCEF_NULL == open || IsNaN( open[ i ] ) ) ? value : open[ i ];
+        Float64 pointHigh = ( GUCEF_NULL == high || IsNaN( high[ i ] ) ) ? value : high[ i ];
+        Float64 pointLow = ( GUCEF_NULL == low || IsNaN( low[ i ] ) ) ? value : low[ i ];
+        if ( !found )
+        {
+            mergedOpen = pointOpen;
+            mergedHigh = pointHigh;
+            mergedLow = pointLow;
+            found = true;
+        }
+        else
+        {
+            if ( pointHigh > mergedHigh )
+                mergedHigh = pointHigh;
+            if ( pointLow < mergedLow )
+                mergedLow = pointLow;
+        }
+        mergedClose = value;
+    }
+    return found;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CChartDecimator::SumValues( const Float64* values, UInt32 first, UInt32 last )
+{GUCEF_TRACE;
+
+    Float64 sum = 0.0;
+    bool found = false;
+    if ( GUCEF_NULL != values )
+    {
+        for ( UInt32 i=first; i<last; ++i )
+        {
+            const Float64 value = values[ i ];
+            if ( value == value && ( value - value ) == 0.0 )
+            {
+                sum += value;
+                found = true;
+            }
+        }
+    }
+    if ( !found )
+    {
+        const Float64 zero = 0.0;
+        return zero / zero;
+    }
+    return sum;
 }
 
 /*-------------------------------------------------------------------------//

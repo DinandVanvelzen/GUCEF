@@ -13,6 +13,8 @@
 
 set( HEADER_FILES 
   include/gucefGUI.h
+  include/gucefGUI_CActionBindingRow.h
+  include/gucefGUI_CActionProfileBindingModel.h
   include/gucefGUI_CActivityIndicatorForm.h
   include/gucefGUI_CActivityInfo.h
   include/gucefGUI_CActivityScope.h
@@ -86,8 +88,10 @@ set( HEADER_FILES
   include/gucefGUI_CGridView.h
   include/gucefGUI_CGridViewPainter.h
   include/gucefGUI_CGroupBox.h
+  include/gucefGUI_CGuiActionAdapter.h
   include/gucefGUI_CGuiEffect.h
   include/gucefGUI_CGuiGlobal.h
+  include/gucefGUI_CGuiInputPreferences.h
   include/gucefGUI_CHelpCatalogue.h
   include/gucefGUI_CHelpDocument.h
   include/gucefGUI_CHelpHistory.h
@@ -106,6 +110,7 @@ set( HEADER_FILES
   include/gucefGUI_CIGridHelpProvider.h
   include/gucefGUI_CIGridPreferenceStore.h
   include/gucefGUI_CIHelpSource.h
+  include/gucefGUI_CIMenuInteractionHost.h
   include/gucefGUI_CISearchModel.h
   include/gucefGUI_CISkin.h
   include/gucefGUI_CITableViewModel.h
@@ -119,6 +124,7 @@ set( HEADER_FILES
   include/gucefGUI_CImageFrame.h
   include/gucefGUI_CImageSkin.h
   include/gucefGUI_CImageViewForm.h
+  include/gucefGUI_CInputModalityTracker.h
   include/gucefGUI_CInputSettingsForm.h
   include/gucefGUI_CInstallSettings.h
   include/gucefGUI_CInstallSettingsForm.h
@@ -138,9 +144,17 @@ set( HEADER_FILES
   include/gucefGUI_CLayoutState.h
   include/gucefGUI_CLightRigForm.h
   include/gucefGUI_CListBox.h
+  include/gucefGUI_CListMenu.h
+  include/gucefGUI_CListMenuPainter.h
   include/gucefGUI_CLocalGridPreferenceStore.h
   include/gucefGUI_CLocalizedStrings.h
   include/gucefGUI_CMenuBar.h
+  include/gucefGUI_CMenuEventData.h
+  include/gucefGUI_CMenuHoldTracker.h
+  include/gucefGUI_CMenuInteraction.h
+  include/gucefGUI_CMenuItem.h
+  include/gucefGUI_CMenuMetrics.h
+  include/gucefGUI_CMenuModel.h
   include/gucefGUI_CMessageBoxForm.h
   include/gucefGUI_CModule.h
   include/gucefGUI_CNativeGridExportTarget.h
@@ -156,6 +170,9 @@ set( HEADER_FILES
   include/gucefGUI_CPropertyRowDescriptor.h
   include/gucefGUI_CPseudoLocalizer.h
   include/gucefGUI_CPushButton.h
+  include/gucefGUI_CRadialLayout.h
+  include/gucefGUI_CRadialMenu.h
+  include/gucefGUI_CRadialSelector.h
   include/gucefGUI_CRecentLocations.h
   include/gucefGUI_CRenderContext.h
   include/gucefGUI_CReportViewForm.h
@@ -200,6 +217,8 @@ set( HEADER_FILES
   include/gucefGUI_CTicker.h
   include/gucefGUI_CTickerItem.h
   include/gucefGUI_CTickerPainter.h
+  include/gucefGUI_CTickerPlacedItem.h
+  include/gucefGUI_CTickerStrip.h
   include/gucefGUI_CTimelineForm.h
   include/gucefGUI_CTooltipLayout.h
   include/gucefGUI_CTooltipPainter.h
@@ -244,6 +263,7 @@ set( HEADER_FILES
   include/gucefGUI_ETextOverflow.h
   include/gucefGUI_ETypes.h
   include/gucefGUI_EWidgetProperty.h
+  include/gucefGUI_MenuTypes.h
   include/gucefGUI_StandardThemes.h
   include/gucefGUI_StandardWidgetTypes.h
   include/gucefGUI_Types.h
@@ -254,6 +274,8 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/gucefGUI.cpp
+  src/gucefGUI_CActionBindingRow.cpp
+  src/gucefGUI_CActionProfileBindingModel.cpp
   src/gucefGUI_CActivityIndicatorForm.cpp
   src/gucefGUI_CActivityInfo.cpp
   src/gucefGUI_CActivityScope.cpp
@@ -327,8 +349,10 @@ set( SOURCE_FILES
   src/gucefGUI_CGridView.cpp
   src/gucefGUI_CGridViewPainter.cpp
   src/gucefGUI_CGroupBox.cpp
+  src/gucefGUI_CGuiActionAdapter.cpp
   src/gucefGUI_CGuiEffect.cpp
   src/gucefGUI_CGuiGlobal.cpp
+  src/gucefGUI_CGuiInputPreferences.cpp
   src/gucefGUI_CHelpCatalogue.cpp
   src/gucefGUI_CHelpDocument.cpp
   src/gucefGUI_CHelpHistory.cpp
@@ -346,6 +370,7 @@ set( SOURCE_FILES
   src/gucefGUI_CIGridHelpProvider.cpp
   src/gucefGUI_CIGridPreferenceStore.cpp
   src/gucefGUI_CIHelpSource.cpp
+  src/gucefGUI_CIMenuInteractionHost.cpp
   src/gucefGUI_CISearchModel.cpp
   src/gucefGUI_CISkin.cpp
   src/gucefGUI_CITableViewModel.cpp
@@ -359,6 +384,7 @@ set( SOURCE_FILES
   src/gucefGUI_CImageFrame.cpp
   src/gucefGUI_CImageSkin.cpp
   src/gucefGUI_CImageViewForm.cpp
+  src/gucefGUI_CInputModalityTracker.cpp
   src/gucefGUI_CInputSettingsForm.cpp
   src/gucefGUI_CInstallSettings.cpp
   src/gucefGUI_CInstallSettingsForm.cpp
@@ -377,10 +403,18 @@ set( SOURCE_FILES
   src/gucefGUI_CLayoutSlot.cpp
   src/gucefGUI_CLayoutState.cpp
   src/gucefGUI_CLightRigForm.cpp
+  src/gucefGUI_CListMenu.cpp
+  src/gucefGUI_CListMenuPainter.cpp
   src/gucefGUI_CListbox.cpp
   src/gucefGUI_CLocalGridPreferenceStore.cpp
   src/gucefGUI_CLocalizedStrings.cpp
   src/gucefGUI_CMenuBar.cpp
+  src/gucefGUI_CMenuEventData.cpp
+  src/gucefGUI_CMenuHoldTracker.cpp
+  src/gucefGUI_CMenuInteraction.cpp
+  src/gucefGUI_CMenuItem.cpp
+  src/gucefGUI_CMenuMetrics.cpp
+  src/gucefGUI_CMenuModel.cpp
   src/gucefGUI_CMessageBoxForm.cpp
   src/gucefGUI_CModule.cpp
   src/gucefGUI_CNativeGridExportTarget.cpp
@@ -396,6 +430,9 @@ set( SOURCE_FILES
   src/gucefGUI_CPropertyRowDescriptor.cpp
   src/gucefGUI_CPseudoLocalizer.cpp
   src/gucefGUI_CPushButton.cpp
+  src/gucefGUI_CRadialLayout.cpp
+  src/gucefGUI_CRadialMenu.cpp
+  src/gucefGUI_CRadialSelector.cpp
   src/gucefGUI_CRecentLocations.cpp
   src/gucefGUI_CRenderContext.cpp
   src/gucefGUI_CReportViewForm.cpp
@@ -440,6 +477,8 @@ set( SOURCE_FILES
   src/gucefGUI_CTicker.cpp
   src/gucefGUI_CTickerItem.cpp
   src/gucefGUI_CTickerPainter.cpp
+  src/gucefGUI_CTickerPlacedItem.cpp
+  src/gucefGUI_CTickerStrip.cpp
   src/gucefGUI_CTimelineForm.cpp
   src/gucefGUI_CTooltipLayout.cpp
   src/gucefGUI_CTooltipPainter.cpp

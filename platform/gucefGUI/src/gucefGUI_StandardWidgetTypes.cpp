@@ -669,7 +669,7 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
         seriesColours += palette[ i ].ToString();
     }
 
-    CWidgetTypeInfo chart = Type( "ChartView", "DrawSurface", "Media", &CChartView::Create, "A chart of series over time or a number: lines, areas and (stacked) bars with axes, a legend and a crosshair" );
+    CWidgetTypeInfo chart = Type( "ChartView", "DrawSurface", "Media", &CChartView::Create, "A chart of series over time or a number: lines, areas, (stacked) bars and candles with axes, a legend and a crosshair" );
     chart.AddProperty( Prop( EWidgetProperty_Title, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Chart", "A line above the plot" ) );
     AddTextProperties( chart, "240,239,236,255" );
     chart.AddProperty( Prop( EWidgetProperty_AxisTextColour, PD::VALUETYPE_COLOUR, "137,135,129,255", DEFAULTFLAGS, "Look", "The colour of the tick labels" ) );
@@ -681,6 +681,12 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     chart.AddProperty( PD( EWidgetProperty_SeriesColours, PD::VALUETYPE_STRINGLIST, seriesColours, DEFAULTFLAGS, "Look", "The colours of the series in their order, one \"r,g,b,a\" per entry; a series with a colour of its own keeps it" ) );
     chart.AddProperty( Prop( EWidgetProperty_CrosshairVisible, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Chart", "The pointer moves a crosshair with a tooltip over the plot" ) );
     chart.AddProperty( Prop( EWidgetProperty_RangeSelectable, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Chart", "A drag with the left button over the plot chooses a range of x (RangeSelectedEvent); a click still activates a marker" ) );
+    chart.AddProperty( Prop( EWidgetProperty_CrosshairTags, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Chart", "The crosshair is dashed, with a line across the plot at the value of the first series, a tag with its x on the x axis and one with its value on the value axis" ) );
+    chart.AddProperty( Prop( EWidgetProperty_CrosshairTooltip, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Chart", "The crosshair has a tooltip with the values of the series at its x" ) );
+    chart.AddProperty( Prop( EWidgetProperty_XPanZoom, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Chart", "The wheel zooms the x view around the pointer, a drag over the plot pans it (unless RangeSelectable is set), and Left, Right, +, -, Home and End pan and zoom it while the chart has the keyboard focus (the markers then take Ctrl with the arrow keys, Home and End)" ) );
+    chart.AddProperty( EnumProp( EWidgetProperty_ValueAxisSide, "Left", "Left,Right", DEFAULTFLAGS, "Chart", "The side of the plot with the value labels and the tags of the value axis" ) );
+    chart.AddProperty( Prop( EWidgetProperty_RiseColour, PD::VALUETYPE_COLOUR, "38,166,154,255", DEFAULTFLAGS, "Look", "Candles that rise, in a series without a rise colour of its own" ) );
+    chart.AddProperty( Prop( EWidgetProperty_FallColour, PD::VALUETYPE_COLOUR, "239,83,80,255", DEFAULTFLAGS, "Look", "Candles that fall, in a series without a fall colour of its own" ) );
     chart.AddProperty( Prop( EWidgetProperty_LegendVisible, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Chart", "The legend, shown when two or more series are visible" ) );
     chart.AddProperty( EnumProp( EWidgetProperty_LegendPosition, "Top", "Top,Bottom", DEFAULTFLAGS, "Chart", "Where the legend is" ) );
     chart.AddProperty( EnumProp( EWidgetProperty_XAxisType, "Time", "Time,Numeric,Date", DEFAULTFLAGS, "Chart", "Time: x values are milliseconds since the Unix epoch in UTC; Numeric: plain integers; Date: as Time, with no ticks finer than a day" ) );

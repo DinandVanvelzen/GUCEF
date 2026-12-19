@@ -19,6 +19,7 @@ if (ANDROID32)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -27,6 +28,7 @@ if (ANDROID32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -38,7 +40,9 @@ if (ANDROID32)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -64,17 +68,24 @@ if (ANDROID32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp
@@ -109,6 +120,7 @@ elseif (ANDROID64)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -117,6 +129,7 @@ elseif (ANDROID64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -128,7 +141,9 @@ elseif (ANDROID64)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -154,17 +169,24 @@ elseif (ANDROID64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp
@@ -199,6 +221,7 @@ elseif (EMSCRIPTEN32)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -207,6 +230,7 @@ elseif (EMSCRIPTEN32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -218,7 +242,9 @@ elseif (EMSCRIPTEN32)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -244,17 +270,24 @@ elseif (EMSCRIPTEN32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp
@@ -289,6 +322,7 @@ elseif (EMSCRIPTEN64)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -297,6 +331,7 @@ elseif (EMSCRIPTEN64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -308,7 +343,9 @@ elseif (EMSCRIPTEN64)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -334,17 +371,24 @@ elseif (EMSCRIPTEN64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp
@@ -379,6 +423,7 @@ elseif (LINUX32)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -387,6 +432,7 @@ elseif (LINUX32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -398,7 +444,9 @@ elseif (LINUX32)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -424,17 +472,24 @@ elseif (LINUX32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp
@@ -469,6 +524,7 @@ elseif (LINUX64)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -477,6 +533,7 @@ elseif (LINUX64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -488,7 +545,9 @@ elseif (LINUX64)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -514,17 +573,24 @@ elseif (LINUX64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp
@@ -559,6 +625,7 @@ elseif (WIN32)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -567,6 +634,7 @@ elseif (WIN32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -578,7 +646,9 @@ elseif (WIN32)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -604,17 +674,24 @@ elseif (WIN32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp
@@ -649,6 +726,7 @@ elseif (WIN64)
     include/TestFakeWebView.h
     include/TestFakeWebViewEngine.h
     include/TestWebViewSupport.h
+    include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
@@ -657,6 +735,7 @@ elseif (WIN64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestMenuSupport.h
     include/gucefGUI_TestSphereSupport.h
   )
 
@@ -668,7 +747,9 @@ elseif (WIN64)
     ../gucefWEB_TestApp/src/TestFakeWebView.cpp
     ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp
     src/TestAudioSettingsForm.cpp
+    src/TestGuiActionAdapter.cpp
     src/TestGuiActivityService.cpp
+    src/TestGuiAllocationCounter.cpp
     src/TestGuiArbitration.cpp
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
@@ -694,17 +775,24 @@ elseif (WIN64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInputBindingPage.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
+    src/TestGuiListMenu.cpp
     src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
+    src/TestGuiMenuModel.cpp
+    src/TestGuiMenuRender.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
     src/TestGuiProperties.cpp
     src/TestGuiPropertyInspectorForm.cpp
+    src/TestGuiRadialLayout.cpp
+    src/TestGuiRadialMenu.cpp
+    src/TestGuiRadialSelector.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
     src/TestGuiRichTextView.cpp

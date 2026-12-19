@@ -1,0 +1,26 @@
+{
+ "format": "gupvgfx",
+ "version": 1,
+ "width": 100,
+ "height": 100,
+ "params": {
+  "handle": "on"
+ },
+ "nodes": [
+  {
+   "type": "shape",
+   "path": "M6 0 H94 L100 6 V100 H0 V6 Z",
+   "fill": "#1e2127f8",
+   "stroke": "#6b7380",
+   "stroke-width": 1
+  },
+  {
+   "type": "shape",
+   "path": "M42 3 H58 V5 H42 Z",
+   "fill": "#8a93a0",
+   "when": {
+    "handle": "on"
+   }
+  }
+ ]
+}

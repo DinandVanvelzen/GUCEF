@@ -24,6 +24,11 @@
 
 #include "gucefGUI_CRoutedEventData.h"
 
+#ifndef GUCEF_GUI_CMENUEVENTDATA_H
+#include "gucefGUI_CMenuEventData.h"
+#define GUCEF_GUI_CMENUEVENTDATA_H
+#endif /* GUCEF_GUI_CMENUEVENTDATA_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -98,6 +103,8 @@ CRoutedEventData::FromCloneable( const MT::CICloneable* data )
         return static_cast< const CValueChangedEventData* >( data );
     if ( data->IsCloneableType( CItemEventData::CloneableTypeName() ) )
         return static_cast< const CItemEventData* >( data );
+    if ( data->IsCloneableType( CMenuEventData::CloneableTypeName() ) )
+        return static_cast< const CMenuEventData* >( data );
     return GUCEF_NULL;
 }
 

@@ -67,13 +67,27 @@ namespace GUI {
 
 /**
  *  A chart of series over a time axis (milliseconds since the Unix epoch, UTC) or a numeric x axis: lines,
- *  filled areas and bars (stacked per stack group), a value axis with chosen ticks (linear or log), a legend,
- *  and a crosshair with a tooltip that follows the pointer. The chart draws itself with the commands of a
- *  draw surface, so every driver that shows a draw surface shows it.
+ *  filled areas, bars (stacked per stack group) and candles (open, high, low, close), a value axis with chosen
+ *  ticks (linear or log) on the left or the right, a legend, and a crosshair with a tooltip that follows the
+ *  pointer. The chart draws itself with the commands of a draw surface, so every driver that shows a draw surface
+ *  shows it.
  *
- *  The drawing is rebuilt only when something changed (data, settings, properties, theme values, size,
- *  crosshair); large series are reduced to at most four points per pixel column (CChartDecimator), and the
- *  buffers of a rebuild are reused. Lookups (GetNearestPoints()) work on the data alone, without a window.
+ *  The drawing is rebuilt only when something changed (data, settings, properties, theme values, size, x view);
+ *  large series are reduced to at most four points per pixel column (CChartDecimator), and the buffers of a
+ *  rebuild are reused. The crosshair, its tags and tooltip, the tooltips of markers and the ring of the selected
+ *  marker are the overlay of the draw surface: a move of the pointer redraws the overlay only, the commands of the
+ *  plot stay. Lookups (GetNearestPoints()) work on the data alone, without a window.
+ *
+ *  Candles whose slot would be narrower than CChartDecimator::MinCandlePixels merge: adjacent points form groups
+ *  of a fixed span of x counted from the first x of the candle series, one candle per group (the open of the
+ *  first point, the close of the last, the highest high, the lowest low), and bar series are summed per group.
+ *  Lookups then report the group (SSeriesPoint::fromX, toX).
+ *
+ *  Series in a band (CChartSeries::SetBand()) have a scale of their own at the bottom of the plot (volumes under
+ *  prices). A series with a last value tag shows its last value in the x range on the value axis.
+ *
+ *  The x view (SetXView()) shows a part of the x range of the data, the value range follows it; with XPanZoom the
+ *  wheel zooms it around the pointer, a drag pans it and keys move it. It applies to an x axis with an auto range.
  *
  *  Markers (CChartMarker) annotate points in time, on a series or in a lane at the bottom of the plot: they are
  *  drawn with the chart, hit tested, have a tooltip, are activated by a click or by Enter (MarkerActivatedEvent)
@@ -86,10 +100,10 @@ namespace GUI {
  *  without a range. What a range does (zoom the x axis, filter data) is up to the application.
  *
  *  Properties (beyond those of DrawSurface): Title, Font, TextColour, AxisTextColour, BackgroundColour,
- *  AxisColour, GridColour, CrosshairColour, TooltipColour, SeriesColours, CrosshairVisible, LegendVisible,
- *  LegendPosition, XAxisType, LogScale, IncludeZero, ValuePrefix, ValueSuffix, Decimals, EmphasisColour
- *  (markers without a colour), SelectionColour (the selected marker, the frame of the focus, the band of a range),
- *  RangeSelectable, EmptyText.
+ *  AxisColour, GridColour, CrosshairColour, TooltipColour, SeriesColours, CrosshairVisible, CrosshairTags,
+ *  CrosshairTooltip, LegendVisible, LegendPosition, XAxisType, LogScale, IncludeZero, ValuePrefix, ValueSuffix,
+ *  Decimals, EmphasisColour (markers without a colour), SelectionColour (the selected marker, the frame of the
+ *  focus, the band of a range), RangeSelectable, XPanZoom, ValueAxisSide, RiseColour, FallColour, EmptyText.
  *
  *  A chart with no point in any visible series and no marker shows the EmptyText in the middle of the plot instead of
  *  axes, grid lines and ticks that would mean nothing. XAxisType Date is a time axis whose ticks are never finer than a day.
@@ -110,6 +124,9 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
     /** A drag over the plot (RangeSelectable) or SelectRange() chose a range of x; not routed, no data: read GetSelectedRange() */
     static const CORE::CEvent RangeSelectedEvent;
 
+    /** The x view changed: SetXView(), ResetXView(), a pan or a zoom; not routed, no data: read GetXView() */
+    static const CORE::CEvent XViewChangedEvent;
+
     /** The pixels a drag over the plot moves before it chooses a range; a shorter one is a click */
     static const Int32 RangeDragThreshold;
 
@@ -119,14 +136,22 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
 
     static void RegisterEvents( void );
 
-    /** What a lookup finds for one series */
+    /** What a lookup finds for one series; a record of values handed to the caller */
     struct SSeriesPoint
     {
         UInt32 seriesIndex;
         UInt32 pointIndex;
         Int64 x;
-        Float64 value;          /**< the value of the point */
+        Float64 value;          /**< the value of the point; of a merged group the close of a candle series, the sum of a bar series */
         Float64 plotValue;      /**< where it is drawn: the top of its segment for a stacked bar, else the value */
+        UInt32 firstIndex;      /**< the first and the last point of the group the point is drawn in: the point itself unless points merge */
+        UInt32 lastIndex;
+        Int64 fromX;            /**< the x of the first and of the last point of the group */
+        Int64 toX;
+        Float64 open;           /**< the open, high and low of the group of a candle series, else the value */
+        Float64 high;
+        Float64 low;
+        UInt32 flags;           /**< the point flags (CChartSeries::EPointFlag) of the points of the group, or-ed */
     };
     typedef struct SSeriesPoint TSeriesPoint;
     typedef GUCEF::vector< TSeriesPoint > TSeriesPointVector;
@@ -159,8 +184,16 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
 
     bool SetSeriesData( UInt32 index, const UInt64* x, const Float64* values, UInt32 count );
 
+    /** CChartSeries::SetOhlcData() of the series with that index */
+    bool SetSeriesOhlcData( UInt32 index, const Int64* x, const Float64* open, const Float64* high, const Float64* low, const Float64* close, UInt32 count );
+
     /** The colour a series is drawn in: its own colour, else the palette (SeriesColours) colour of its index */
     CColour GetSeriesColour( UInt32 index ) const;
+
+    /** The colours of the rising and the falling candles of a series: its own, else RiseColour and FallColour */
+    CColour GetRiseColour( UInt32 index ) const;
+
+    CColour GetFallColour( UInt32 index ) const;
 
     CChartAxis& GetXAxis( void );
 
@@ -173,7 +206,14 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
     /** The drawing is out of date: it is rebuilt before the next frame is drawn */
     void Invalidate( void );
 
+    /** The drawing or its overlay is out of date */
     bool IsDirty( void ) const;
+
+    /** Goes up with every rebuild of the plot; a move of the crosshair, the hover and the selection of markers redraw the overlay only */
+    UInt32 GetPlotRevision( void ) const;
+
+    /** Goes up with every drawing of the overlay, with a rebuild of the plot too */
+    UInt32 GetOverlayRevision( void ) const;
 
     /** Rebuilds the drawing now for the size of the widget */
     void Rebuild( void );
@@ -196,6 +236,53 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
     Int32 ValueToPixel( Float64 value ) const;
 
     Float64 PixelToValue( Int32 localY ) const;
+
+    /** The pixel row of a value of a series in the last rebuild: a series in a band on the scale of the bands, else ValueToPixel() */
+    Int32 SeriesValueToPixel( UInt32 seriesIndex, Float64 value ) const;
+
+    /** The value at the top of the bands in the last rebuild: the largest value of the band series in the x range, 0 without one */
+    Float64 GetBandMax( void ) const;
+
+    /**
+     *  Whether the bands have the bottom of the plot to themselves: the value axis takes the height above the tallest band
+     *  and a gap with a line, so no series covers a band. Off by default: the bands are drawn behind the series
+     */
+    void SetReserveBands( bool reserveBands );
+
+    bool GetReserveBands( void ) const;
+
+    /** Whether the last rebuild merged adjacent points into groups (candles narrower than CChartDecimator::MinCandlePixels) */
+    bool IsMergingPoints( void ) const;
+
+    /** The span of x of a group of merged points in the last rebuild, 0 when points do not merge */
+    Float64 GetMergeSpan( void ) const;
+
+    /**
+     *  Shows the x range from 'fromX' to 'toX' (the x of the first and the last point to show; with bars or candles half a
+     *  slot more on each side) and raises XViewChangedEvent when it changed. The span is at least GetMinXViewSpan(); a view
+     *  is moved into the x range of the data, and one as wide as the data or wider is all of it. Returns false for
+     *  ends that are not in order after a swap (never); the ends may come in any order
+     */
+    bool SetXView( Int64 fromX, Int64 toX );
+
+    /** The x view, or without one the x range of the visible series; false when there is neither */
+    bool GetXView( Int64& fromX, Int64& toX ) const;
+
+    bool HasXView( void ) const;
+
+    /** Shows the whole x range of the data again; XViewChangedEvent when there was a view */
+    void ResetXView( void );
+
+    /** Moves the x view by 'deltaX' (within the data); false when there is no x range */
+    bool PanXView( Int64 deltaX );
+
+    /** Scales the span of the x view by 'factor' (below 1 zooms in) keeping 'aroundX' at its place; false when there is no x range or the factor is not above 0 */
+    bool ZoomXView( Float64 factor, Int64 aroundX );
+
+    /** The narrowest x view, in x units (0 by default: one unit) */
+    void SetMinXViewSpan( Int64 span );
+
+    Int64 GetMinXViewSpan( void ) const;
 
     /**
      *  The point of every visible, non empty series nearest to x, in series order; 'points' is cleared first.
@@ -322,9 +409,14 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
 
     private:
 
-    /** The values of the look a rebuild used, to see whether the theme changed them */
+    /** The values of the look a rebuild used, to see whether the theme changed them; a record of the class */
     struct SLook
     {
+        CColour riseColour;
+        CColour fallColour;
+        CString valueAxisSide;
+        bool crosshairTags;
+        bool crosshairTooltip;
         CColour textColour;
         CColour axisTextColour;
         CColour axisColour;
@@ -369,26 +461,90 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
     Int32 LineHeight( void ) const;
     Int32 TextWidth( const CString& text ) const;
 
-    /** The x range of the visible series (with half a bar slot on each side when there are bars) */
+    /** The x range of the visible series (with half a bar slot on each side when there are bars or candles) */
     bool GetDataXRange( Float64& minX, Float64& maxX, Float64& barSlot ) const;
 
-    /** The value range of the visible series in the x range, stacked totals included */
+    /** The smallest and largest x of the visible series (of the visible candle series only with 'candlesOnly'); false when there is none */
+    bool GetDataXExtent( Int64& minX, Int64& maxX, bool candlesOnly ) const;
+
+    /** The value range of the visible series outside the bands in the x range, stacked totals, lows and highs included */
     bool GetDataValueRange( Float64 minX, Float64 maxX, Float64& minValue, Float64& maxValue );
 
-    /** The index of the stack group of a bar series and the number of groups */
-    UInt32 GetBarGroup( UInt32 seriesIndex, UInt32& groupCount ) const;
+    /** The largest value of the band series in the x range, stacked totals included; 0 when there is none */
+    Float64 ComputeBandMax( Float64 minX, Float64 maxX );
 
-    /** Collects the x values of the bar series of a group into m_stack, totals zeroed */
-    void PrepareStack( UInt32 group );
+    /** Adds the stacked totals of the bar series of one kind (in bands or not) in the x range to a value range */
+    void AddStackedRange( bool band, Int64 lowX, Int64 highX, bool logScale, bool& found, Float64& minValue, Float64& maxValue );
+
+    /** The index of the stack group of a bar series among the visible bar series in bands (or not) and the number of groups */
+    UInt32 GetBarGroup( UInt32 seriesIndex, UInt32& groupCount, bool band ) const;
+
+    /** Collects the x where the bars of a group stand (GroupKeyX()) into m_stack, totals zeroed */
+    void PrepareStack( UInt32 group, bool band );
 
     /** Where a point is drawn: for a stacked bar the top of its segment */
     Float64 GetPlotValue( UInt32 seriesIndex, UInt32 pointIndex ) const;
 
+    /** The x where the group of a point is drawn while points merge (the middle of the span of the group), else the x */
+    Int64 GroupKeyX( Int64 x ) const;
+
+    /** The points of a series in the group of an x: the points with that x, or while points merge those in its span */
+    void GroupIndexRange( const CChartSeries& series, Int64 x, UInt32& first, UInt32& last ) const;
+
+    /** The value of the points [first, last) of a series: the value of one point, the sum of a merged group of a bar series */
+    Float64 ItemValue( const CChartSeries& series, UInt32 first, UInt32 last ) const;
+
+    /** The groups of the points of a series in the x range of the last rebuild into m_groupStarts; returns the end of the last group */
+    UInt32 CollectGroups( const CChartSeries& series, bool wholeRange );
+
+    /** Fills a lookup result for a point of a series */
+    void FillSeriesPoint( UInt32 seriesIndex, UInt32 pointIndex, TSeriesPoint& point ) const;
+
+    /** Whether any visible series is a candle series with points */
+    bool HasCandleSeries( void ) const;
+
+    /** Puts the effective view into the data range */
+    void ClampXView( Int64& fromX, Int64& toX ) const;
+
     void DrawSeriesArea( UInt32 seriesIndex, const CColour& colour, Int32 baselineY );
     void DrawSeriesLine( UInt32 seriesIndex, const CColour& colour );
-    void DrawBars( Float64 barSlot );
+    void DrawBars( Float64 barSlot, bool band );
+    void DrawCandles( UInt32 seriesIndex, Float64 barSlot );
+    void DrawLastValueLines( void );
+    void DrawLastValueTags( Int32 width );
+
+    /** The last value of a series in the x range of the last rebuild; false when it has none there */
+    bool GetLastShownValue( UInt32 seriesIndex, Float64& value ) const;
+
     void DrawLegend( Int32 top, Int32 width );
     void DrawCrosshair( void );
+
+    /** A dashed horizontal or vertical line */
+    void DrawDashedLine( Int32 x0, Int32 y0, Int32 x1, Int32 y1, const CColour& colour );
+
+    /** A box with a line of text in a text colour that stands out on it */
+    void DrawTag( const CRect& box, const CString& text, const CColour& colour );
+
+    /** The overlay: the crosshair, the ring of the selected marker and the tooltips */
+    void DrawOverlay( void );
+
+    /** Draws the overlay again over the plot of the last rebuild */
+    void RebuildOverlay( void );
+
+    /** The overlay is out of date: it is drawn again before the next frame */
+    void InvalidateOverlay( void );
+
+    /** Whether the plot is out of date */
+    bool IsPlotDirty( void ) const;
+
+    /** The pixel row of the bottom of the value axis in the last rebuild: the bottom of the plot, or above the bands when they are reserved */
+    Int32 ValueBottom( void ) const;
+
+    /** Ends a pan in progress; true when there was one */
+    bool CancelPanDrag( bool restoreView );
+
+    /** The keys of the x view while XPanZoom is set; true when the key was used */
+    bool OnXViewKey( UInt32 keyCode, UInt32 modifiers );
     void DrawMarkers( void );
     void DrawMarkerShape( CChartMarker::TShape shape, Int32 left, Int32 top, Int32 size, const CColour& colour );
     void DrawMarkerTooltip( UInt32 index );
@@ -441,6 +597,28 @@ class GUCEF_GUI_PUBLIC_CPP CChartView : public CDrawSurface
     CChartAxis m_xAxis;
     CChartAxis m_valueAxis;
     bool m_dirty;
+    bool m_overlayDirty;
+    UInt32 m_plotRevision;
+    UInt32 m_overlayRevision;
+    bool m_hasXView;
+    Int64 m_xViewFrom;
+    Int64 m_xViewTo;
+    Int64 m_minXViewSpan;
+    bool m_merging;                         /**< the last rebuild merged points into groups */
+    Float64 m_mergeOrigin;
+    Float64 m_mergeSpan;
+    Float64 m_bandMax;
+    bool m_reserveBands;
+    Int32 m_valueHeight;                    /**< the rows of the plot the value axis has */
+    CChartDecimator::TIndexVector m_groupStarts;
+    GUCEF::vector< CString > m_tooltipTexts;    /**< the lines of the crosshair tooltip, kept between moves */
+    CString m_tagText;
+    bool m_panPressed;                      /**< the left button went down on the plot, XPanZoom set and RangeSelectable not */
+    bool m_panDragging;
+    Int32 m_panAnchorPixel;
+    Int64 m_panAnchorFrom;
+    Int64 m_panAnchorTo;
+    Float64 m_panUnitsPerPixel;
     Int32 m_builtWidth;
     Int32 m_builtHeight;
     UInt32 m_builtSeriesRevision;

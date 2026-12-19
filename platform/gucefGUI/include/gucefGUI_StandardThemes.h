@@ -57,6 +57,16 @@ namespace GUI {
  */
 GUCEF_GUI_PUBLIC_CPP void BuildDarkTheme( CORE::CDataNode& theme, const CString& fontName );
 
+/**
+ *  Adds the neutral default skins of the menus (CRadialMenu in its three styles, CListMenu) to a theme: plain grey tiles,
+ *  circles and wedges, the hub, the label plates, the hold arc, the tether, the list panel, sheet and rows, and an icon set
+ *  of generic commands (info, ok, cancel, close, plus, minus, search, settings, arrow, back, more, lock, open, edit, copy,
+ *  delete, share). The drawings are read from 'vfsFolder' when the theme is set: the folder "gucefGUI/skins/menus" once
+ *  the data of gucefGUI is mounted (CGuiGlobal::MountData()); reading them needs a JSON codec. Products bring their own
+ *  drawings with the same parameters.
+ */
+GUCEF_GUI_PUBLIC_CPP void AddDefaultMenuSkins( CORE::CDataNode& theme, const CString& vfsFolder );
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

@@ -140,18 +140,18 @@ CTickerPainter::Paint( const CTicker& ticker, CGUIContext& context, const CRect&
     const CColour linkColour = ColourOr( ticker, EWidgetProperty_LinkColour, CColour( 110, 170, 255, 255 ) );
     const CColour hoverColour = ColourOr( ticker, EWidgetProperty_HoverColour, CColour( 170, 205, 255, 255 ) );
     const Int32 hovered = ticker.GetIntProperty( EWidgetProperty_HoverIndex );
-    const CString font = ticker.GetPropertyRef( EWidgetProperty_Font );
-    const CString boldFont = ticker.GetPropertyRef( EWidgetProperty_BoldFont );
+    const CString& font = ticker.GetPropertyRef( EWidgetProperty_Font );
+    const CString& boldFont = ticker.GetPropertyRef( EWidgetProperty_BoldFont );
 
     const CRect viewport = ticker.GetViewportRect();
     PushClip( commands, viewport );
-    CTicker::TPlacedItemVector placed;
-    ticker.GetPlacedItems( placed );
+    const CTicker::TPlacedItemVector& placed = ticker.PlaceItems();
     for ( UInt32 i=0; i<(UInt32) placed.size(); ++i )
     {
-        CTickerItem item;
-        if ( !ticker.GetItem( placed[ i ].GetIndex(), item ) )
+        const CTickerItem* itemPtr = ticker.GetItemPtr( placed[ i ].GetIndex() );
+        if ( GUCEF_NULL == itemPtr )
             continue;
+        const CTickerItem& item = *itemPtr;
 
         CColour colour = textColour;
         if ( item.HasColour() )

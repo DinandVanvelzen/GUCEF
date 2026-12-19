@@ -71,6 +71,8 @@
 #include "gucefGUI_CRichTextViewPainter.h"
 #include "gucefGUI_CTicker.h"
 #include "gucefGUI_CTickerPainter.h"
+#include "gucefGUI_CListMenu.h"
+#include "gucefGUI_CListMenuPainter.h"
 #include "gucefGUI_CTreeview.h"
 #include "gucefGUI_CMenuBar.h"
 #include "gucefGUI_CPopupMenu.h"
@@ -1410,6 +1412,12 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     {
         // the wrapped lines with their emphasis and links, and the scroll bar
         CRichTextViewPainter::Paint( *richText, context, area, commands );
+        return;
+    }
+    if ( const CListMenu* listMenu = AsType< CListMenu >( widget ) )
+    {
+        // the panel or sheet and its rows; the menu covers the context while it is open
+        CListMenuPainter::Paint( *listMenu, context, area, commands );
         return;
     }
     if ( const CTicker* ticker = AsType< CTicker >( widget ) )

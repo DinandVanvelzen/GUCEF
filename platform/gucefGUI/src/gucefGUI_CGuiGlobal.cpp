@@ -77,6 +77,8 @@
 #include "gucefGUI_CNavigationHistory.h"
 #include "gucefGUI_CBreadcrumbBar.h"
 #include "gucefGUI_CTextEditor.h"
+#include "gucefGUI_CRadialMenu.h"
+#include "gucefGUI_CListMenu.h"
 #include "gucefGUI_CAsyncGridCsvExport.h"
 #include "gucefCORE_CTaskManager.h"
 
@@ -174,6 +176,7 @@ CGuiGlobal::Initialize( void )
     CNavigationHistory::RegisterEvents();
     CBreadcrumbBar::RegisterEvents();
     CTextEditor::RegisterEvents();
+    CRadialMenu::RegisterEvents();
     CLabel::RegisterEvents();
     CListbox::RegisterEvents();
     CPushButton::RegisterEvents();
@@ -196,6 +199,8 @@ CGuiGlobal::Initialize( void )
     m_widgetTypeRegistry = new CWidgetTypeRegistry();
     RegisterStandardWidgetTypes( *m_widgetTypeRegistry );
     CTextEditor::RegisterWidgetType( *m_widgetTypeRegistry );
+    CRadialMenu::RegisterWidgetType( *m_widgetTypeRegistry );
+    CListMenu::RegisterWidgetType( *m_widgetTypeRegistry );
     m_fontRasterizerRegistry = new CFontRasterizerRegistry();
     m_keyboardLayoutRegistry = new CKeyboardLayoutRegistry();
     m_localizedStrings = new CLocalizedStrings();
