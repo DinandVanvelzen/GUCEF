@@ -27,6 +27,11 @@
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
+
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
@@ -281,6 +286,49 @@ PerformLabLinkServiceTests( void )
             while ( large.Length() <= MaxConfigFileSize )
                 large += "# a comment line that makes the file large\n";
             ASSERT_TRUE( Refuses( large, "larger" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Command log: a command logs to a file only, and a failed command can show the last 50 lines of it" )
+        try
+        {
+            TESTFW::CScopedTestDir dir( "gucefLabLink_TestApp_CommandLog" );
+            {
+                CServiceHost host( false );
+                CORE::CString::StringVector lines;
+                ASSERT_FALSE( host.GetCommandLogTail( 50, lines ) );        // no command log yet
+                ASSERT_TRUE( host.StartCommandLogging( dir.GetPath() ) );
+                ASSERT_TRUE( host.StartCommandLogging( dir.GetPath() ) );   // again: the same log
+                for ( UInt32 i=1; i<=60; ++i )
+                {
+                    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_IMPORTANT, "command log line " << i );
+                }
+                ASSERT_TRUE( host.GetCommandLogTail( 50, lines ) );
+                ASSERT_TRUE( 50 == lines.size() );
+                ASSERT_TRUE( lines.back().HasSubstr( "command log line 60" ) >= 0 && lines.front().HasSubstr( "command log line 11" ) >= 0 );
+                ASSERT_TRUE( host.GetCommandLogTail( 3, lines ) && 3 == lines.size() && lines[ 0 ].HasSubstr( "command log line 58" ) >= 0 );
+                // the tail is for a command that logged an error or a warning, not for any failure
+                ASSERT_FALSE( host.CommandLogHasProblem() );
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "a warning of the command" );
+                ASSERT_TRUE( host.CommandLogHasProblem() );
+            }
+            // the file is the log of that command: the next command starts a new one
+            const CORE::CString logFile = CORE::CombinePath( CORE::CombinePath( dir.GetPath(), "logs" ), "gucefLabLink-command.log" );
+            ASSERT_TRUE( CORE::FileExists( logFile ) );
+            CServiceHost next( false );
+            ASSERT_TRUE( next.StartCommandLogging( dir.GetPath() ) );
+            ASSERT_FALSE( next.CommandLogHasProblem() );                    // the warning of the first command is not in this log
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_IMPORTANT, "only line of the next command" );
+            CORE::CString::StringVector lines;
+            ASSERT_TRUE( next.GetCommandLogTail( 50, lines ) && lines.back().HasSubstr( "only line of the next command" ) >= 0 );
+            for ( size_t i=0; i<lines.size(); ++i )
+                ASSERT_TRUE( lines[ i ].HasSubstr( "command log line" ) < 0 );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "an error of the next command" );
+            ASSERT_TRUE( next.CommandLogHasProblem() );
         }
         catch ( ... )
         {

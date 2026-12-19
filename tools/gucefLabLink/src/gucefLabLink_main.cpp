@@ -433,8 +433,14 @@ LoadCodecPlugin( const CORE::CString& moduleName )
 static bool
 LoadCryptography( void )
 {
+    // the build that runs asks for its own flavor first: a failed load is logged as an error, which a command shows as a problem
+    #ifdef NDEBUG
     if ( !LoadCodecPlugin( "codecspluginMONOCYPHER" ) )
         LoadCodecPlugin( "codecspluginMONOCYPHER_d" );
+    #else
+    if ( !LoadCodecPlugin( "codecspluginMONOCYPHER_d" ) )
+        LoadCodecPlugin( "codecspluginMONOCYPHER" );
+    #endif
     return DRN::CDRNCrypto::IsKeyAgreementAvailable() && DRN::CDRNCrypto::IsCipherAvailable( "xchacha20-poly1305" );
 }
 
@@ -550,6 +556,18 @@ ParseFileOptions( CServiceHost& host, CORE::CString& problem )
 
 /*-------------------------------------------------------------------------*/
 
+/** The end of a command: one that failed shows the last lines of its log. @return exitCode */
+static int
+FinishCommand( CServiceHost& host, int exitCode )
+{GUCEF_TRACE;
+
+    if ( 0 != exitCode )
+        host.PrintCommandLogTail( 50 );
+    return exitCode;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*
  *      Application entry point
  *      Windows: the service gucefLabLink (infra/k3s/lablink/install.ps1), running once its role has started;
@@ -575,11 +593,17 @@ GUCEF_OSMAIN_BEGIN
     const bool optionsValid = host.Prepare( argc, argv ) && ParseFileOptions( host, optionsProblem ) && ParseOptions( host.GetArgc(), host.GetArgv(), options );
     host.StartLogging( options.settings.stateDir );
 
+    // a command (--list, --approve, ...) logs to a file and keeps the console for its answer; when it fails the last lines of that log are shown
+    const bool isCommand = optionsValid && !options.help && !options.command.IsNULLOrEmpty();
+    if ( isCommand )
+        host.StartCommandLogging( options.settings.stateDir );
+
     // a service writes its log to standard error, which systemd keeps in the journal
     if ( CORE::GetEnv( "GUCEF_CONSOLE_LOGGER" ).IsNULLOrEmpty() )
         CORE::GUCEFSetEnv( "GUCEF_CONSOLE_LOGGER", "stderr" );
     CORE::CPlatformNativeConsoleLogger console;
-    if ( host.UsesConsoleLog() )
+    const bool consoleLogged = host.UsesConsoleLog() && !isCommand;
+    if ( consoleLogged )
         CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( console.GetLogger() );
     CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
 
@@ -599,7 +623,7 @@ GUCEF_OSMAIN_BEGIN
     if ( !options.settings.allowedRanges.Set( options.ranges, problem ) )
     {
         fprintf( stderr, "gucefLabLink: %s\n", problem.C_String() );
-        return 2;
+        return FinishCommand( host, 2 );
     }
     if ( options.settings.clusterName.IsNULLOrEmpty() )
         options.settings.clusterName = HostName();
@@ -610,7 +634,7 @@ GUCEF_OSMAIN_BEGIN
     if ( !LoadCryptography() )
     {
         fprintf( stderr, "gucefLabLink: the cryptography of DRN is not available: codecspluginMONOCYPHER is missing\n" );
-        return 3;
+        return FinishCommand( host, 3 );
     }
 
     // the commands
@@ -623,27 +647,27 @@ GUCEF_OSMAIN_BEGIN
             if ( secret.IsNULLOrEmpty() || !store.WriteSecret( secret, problem ) )
             {
                 fprintf( stderr, "gucefLabLink: cannot make the lab secret: %s\n", problem.C_String() );
-                return 1;
+                return FinishCommand( host, 1 );
             }
         }
         fprintf( stdout, "The lab secret, for the machines that link without approval:\n\n  %s\n\n"
                          "On such a machine: sudo gucefLabLink --set-secret <secret>\n", secret.C_String() );
-        return 0;
+        return FinishCommand( host, 0 );
     }
     if ( options.command == "--set-secret" )
     {
         if ( StripText( options.commandArgument ).Length() < 32 || !store.WriteSecret( options.commandArgument, problem ) )
         {
             fprintf( stderr, "gucefLabLink: %s\n", problem.IsNULLOrEmpty() ? "that is not a lab secret" : problem.C_String() );
-            return 1;
+            return FinishCommand( host, 1 );
         }
         fprintf( stdout, "The lab secret is kept in %s.\n", store.GetPath( "secret" ).C_String() );
-        return 0;
+        return FinishCommand( host, 0 );
     }
     if ( options.command == "--approve" || options.command == "--revoke" || options.command == "--list" )
-        return ChangeApprovals( store, options.settings, options.command, options.commandArgument );
+        return FinishCommand( host, ChangeApprovals( store, options.settings, options.command, options.commandArgument ) );
     if ( CWebCommands::IsCommand( options.command ) )
-        return CWebCommands::Run( store, options.settings.web, options.command, options.commandArgument, options.role );
+        return FinishCommand( host, CWebCommands::Run( store, options.settings.web, options.command, options.commandArgument, options.role ) );
     if ( CFleetCommands::IsCommand( options.command ) )
     {
         // the lines go to the terminal only: the answer to --fleet-pair holds the code of the window, which is never logged
@@ -656,7 +680,7 @@ GUCEF_OSMAIN_BEGIN
                 out.WriteLine( lines[ i ] );
             out.Stop( true );
         }
-        return fleetExitCode;
+        return FinishCommand( host, fleetExitCode );
     }
 
     // the service
@@ -716,7 +740,7 @@ GUCEF_OSMAIN_BEGIN
     GUCEF_DELETE cluster;
     GUCEF_DELETE machine;
     CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
-    if ( host.UsesConsoleLog() )
+    if ( consoleLogged )
         CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( console.GetLogger() );
     return exitCode;
 }

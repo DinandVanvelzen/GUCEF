@@ -136,10 +136,18 @@ LoadCryptography( void )
     CORE::CPluginMetaData metaData;
     metaData.SetFullModulePath( CORE::RelativePath( "$MODULEDIR$" ) );
     metaData.SetPluginType( "GucefStandardCodecPlugin" );
-    metaData.SetModuleFilename( "codecspluginMONOCYPHER" );
+    // the build that runs asks for its own flavor first: a failed load is logged as an error
+    #ifdef NDEBUG
+    const char* const first = "codecspluginMONOCYPHER";
+    const char* const second = "codecspluginMONOCYPHER_d";
+    #else
+    const char* const first = "codecspluginMONOCYPHER_d";
+    const char* const second = "codecspluginMONOCYPHER";
+    #endif
+    metaData.SetModuleFilename( first );
     if ( !plugins.AddPluginMetaData( metaData, "test", true ) )
     {
-        metaData.SetModuleFilename( "codecspluginMONOCYPHER_d" );
+        metaData.SetModuleFilename( second );
         plugins.AddPluginMetaData( metaData, "test", true );
     }
     return DRN::CDRNCrypto::IsKeyAgreementAvailable() && DRN::CDRNCrypto::IsCipherAvailable( "xchacha20-poly1305" );

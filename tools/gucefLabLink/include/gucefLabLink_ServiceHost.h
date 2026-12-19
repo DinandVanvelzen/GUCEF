@@ -36,7 +36,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace GUCEF { namespace CORE { class CRollingFileAccess; class CStdLogger; }; };
+namespace GUCEF { namespace CORE { class CRollingFileAccess; class CFileAccess; class CStdLogger; }; };
 
 namespace GUCEFLabLink {
 
@@ -56,7 +56,9 @@ namespace GUCEFLabLink {
  *    --config must exist. The command line comes after the file: an option given in both takes the value of the
  *    command line, and repeatable options (--allow) add up;
  *  - the log: a Windows service logs to a rotating file, logs\gucefLabLink.log in the state directory (it has no
- *    console); on Windows --console and the commands get the console of the command prompt.
+ *    console); on Windows --console and the commands get the console of the command prompt;
+ *  - the commands (--list, --approve, ...) log to a file only, logs/gucefLabLink-command.log in the state directory,
+ *    never to the console: a command that fails says so and prints the last lines of that file.
  *  On Linux, without --config, the arguments are exactly those of main().
  */
 class CServiceHost
@@ -87,6 +89,28 @@ class CServiceHost
     /** Windows: the console for a console run, the log file for a service (in 'stateDir'); elsewhere nothing */
     void StartLogging( const GUCEF::CORE::CString& stateDir );
 
+    /**
+     *  A command logs to <stateDir>/logs/gucefLabLink-command.log (made new for each command) instead of the console
+     *  @return false when the file cannot be made: the command then has no log
+     */
+    bool StartCommandLogging( const GUCEF::CORE::CString& stateDir );
+
+    /**
+     *  Flushes the loggers and gives the last 'maxLines' lines of the command log (without line ends).
+     *  @return false when the command has no log or it holds no lines
+     */
+    bool GetCommandLogTail( GUCEF::UInt32 maxLines, GUCEF::CORE::CString::StringVector& lines );
+
+    /** Whether the command log holds a line of the type ERROR or WARNING (flushes the loggers first) */
+    bool CommandLogHasProblem( void );
+
+    /**
+     *  After a command that failed: writes a line that says so and the last 'maxLines' lines of the command log to
+     *  standard error, but only when an error or a warning was logged (CommandLogHasProblem()): a command that failed
+     *  without logging one has said why itself. Nothing when the command has no log
+     */
+    void PrintCommandLogTail( GUCEF::UInt32 maxLines );
+
     /** Whether the console logger is wanted: not for a Windows service, which has no console */
     bool UsesConsoleLog( void ) const;
 
@@ -112,6 +136,8 @@ class CServiceHost
     CServiceHost( const CServiceHost& src );                /**< not implemented */
     CServiceHost& operator=( const CServiceHost& src );     /**< not implemented */
 
+    bool ReadCommandLog( GUCEF::CORE::CString::StringVector& lines );
+
     static void MakeArgv( const GUCEF::CORE::CString::StringVector& arguments, GUCEF::vector< char* >& argv );
 
     bool m_windowsService;
@@ -123,6 +149,9 @@ class CServiceHost
     GUCEF::CORE::CString m_configFile;
     GUCEF::CORE::CRollingFileAccess* m_logFile;
     GUCEF::CORE::CStdLogger* m_logger;
+    GUCEF::CORE::CFileAccess* m_commandLogFile;
+    GUCEF::CORE::CStdLogger* m_commandLogger;
+    GUCEF::CORE::CString m_commandLogPath;
 };
 
 /*-------------------------------------------------------------------------//
