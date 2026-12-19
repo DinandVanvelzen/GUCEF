@@ -83,8 +83,9 @@ namespace OGRE {
  *      and 1 - roughness in A; the normal in RGB, its x and y scaled by the normal scale of the material, and the height
  *      picture of the layer in A, 1 without one) and, when the material has a metallic roughness or an occlusion texture
  *      or a metallic factor, a surface texture (R metallic, G roughness, B occlusion);
- *    - per page with holes a hole picture (8 bit, 255 hole, row 0 at the smallest z): pageQuads square for holes per quad,
- *      pageQuads + 1 square for holes per vertex; the padded area has no holes;
+ *    - per page with holes a hole picture (8 bit, the weight of the hole, 255 a full hole, row 0 at the smallest z): pageQuads square
+ *      for holes per quad, pageQuads + 1 square for holes per vertex; the padded area has no holes. A point is a hole where the value of the
+ *      picture (filtered per vertex) is at least the hole threshold of the terrain (CAssetTerrain::holeThreshold, written as holeThreshold);
  *    - per detail layer whose grass type is a grass type of the foliage definition its density picture.
  *
  *  The textures of a material are read from their baked file when there is one, else from their first source when their
@@ -120,6 +121,11 @@ namespace OGRE {
  *  without grass. The layers get the "grass" array { "foliage", "grassType" } of the grass types that grow on them, from the
  *  grass types of their extras that carry a "vfsPath" and from the grass maps that name the layer.
  *
+ *  A layer whose material has a material graph marked as the surface of a terrain layer (CMaterialGraphCook::IsTerrainLayer()) takes
+ *  its surface from it where the terrain layer stage of the runtime accepts the graph (CMaterialGraphCook::CookTerrainLayer()): the graph
+ *  file is the "materialGraph" of the layer, its textures and collection files are referenced by the definition, and the pictures of the
+ *  layer stay (the composite map and the refusal use them). What the stage refuses is reported with the reason.
+ *
  *  The height of a layer comes from CAssetTerrainLayer::height, else from the extension "GUCEF_terrain_layer" of its material
  *  { heightTexture (index into the textures of the scene), heightChannel (0..3, default 0), heightConstant (0..1) }: the texture
  *  channel, or the constant when the extension has no texture, goes into the A channel of the normal_height texture.
@@ -147,6 +153,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
 
     /** The texels along both sides of a slice of the layer texture arrays of the runtime (the cook setting terrainTextureArraySize), written as textureArraySize; 0 lets the runtime choose */
     void SetTextureArraySize( UInt32 texels );
+
+    /** The codec of the material graph files of the layers (the data codec of the cook, "json" by default) */
+    void SetGraphCodec( const CORE::CString& codec );
+
+    /** The parameter collections the graphs of the layers read, when the scene has none (those of the sidecar) */
+    void SetParameterCollections( const GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection >& collections );
 
     /**
      *  Cooks the terrain. 'foliageFile' is the resource name of the foliage definition of the asset (empty for none) and
@@ -202,12 +214,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
                                   UInt32 outWidth, UInt32 outHeight, Float32 spacing, bool cells, bool nearest, GUCEF::vector< Float32 >& out );
 
     /**
-     *  The hole picture of page (pageX, pageZ) from the holes of the cooked grid ('width' by 'height' values, row 0 at z 0, 255 hole,
-     *  values of 128 and more are holes): per quad a picture of pageQuads square, else of pageQuads + 1 square; values beyond the
-     *  holes picture are no hole. Returns whether the page has a hole
+     *  The hole picture of page (pageX, pageZ) from the holes of the cooked grid ('width' by 'height' values, row 0 at z 0; the values
+     *  are the weights of the source, the runtime compares the filtered value with the hole threshold): per quad a picture of
+     *  pageQuads square, else of pageQuads + 1 square; values beyond the holes picture are 0. Returns whether the page has a value of
+     *  'minimum' (the smallest hole value, see the hole threshold of the terrain) or more
      */
     static bool CutPageHoles( const GUCEF::vector< UInt8 >& holes, UInt32 width, UInt32 height, bool perQuad, UInt32 pageQuads,
-                              UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out );
+                              UInt32 pageX, UInt32 pageZ, GUCEF::vector< UInt8 >& out, UInt8 minimum = 128 );
 
     /**
      *  The grass weight picture of page (pageX, pageZ) from the weights of the vertices of the cooked grid ('width' by 'height' values,
@@ -274,6 +287,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     ASSETCONVERTER::CConversionReport& m_report;
     UInt32 m_maxLayers;
     UInt32 m_textureArraySize;
+    CORE::CString m_graphCodec;
+    GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > m_collections;
+    bool m_hasCollections;
     Float32 m_offset[ 2 ];
     CORE::CString m_base;                       /**< the stem of the files of the terrain of the last Cook() */
     CORE::CString::StringSet m_reported;        /**< the resource names of the textures reported already */

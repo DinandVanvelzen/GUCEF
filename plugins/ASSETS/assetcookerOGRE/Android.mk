@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE.cpp \
   src/assetcookerOGRE_CAssetCook.cpp \
   src/assetcookerOGRE_CAudioCook.cpp \
+  src/assetcookerOGRE_CBakedLightingCook.cpp \
   src/assetcookerOGRE_CBehaveCook.cpp \
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp \
   src/assetcookerOGRE_CBufferDataStream.cpp \
@@ -36,6 +37,8 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CDotSceneWriter.cpp \
   src/assetcookerOGRE_CFoliageCook.cpp \
   src/assetcookerOGRE_CIDataObjectCookStep.cpp \
+  src/assetcookerOGRE_CImpostorBaker.cpp \
+  src/assetcookerOGRE_CImpostorCook.cpp \
   src/assetcookerOGRE_CInputCook.cpp \
   src/assetcookerOGRE_CInstanceExpansionCook.cpp \
   src/assetcookerOGRE_CLightProfileCook.cpp \
@@ -45,6 +48,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CMaterialNameRegistry.cpp \
   src/assetcookerOGRE_CMaterialScriptWriter.cpp \
   src/assetcookerOGRE_CMeshCooker.cpp \
+  src/assetcookerOGRE_CMeshDeviation.cpp \
   src/assetcookerOGRE_CMeshLodDocument.cpp \
   src/assetcookerOGRE_CNodeAnimationSampler.cpp \
   src/assetcookerOGRE_COgreCookEnvironment.cpp \
@@ -52,6 +56,9 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_COutputNames.cpp \
   src/assetcookerOGRE_CParticleScriptWriter.cpp \
   src/assetcookerOGRE_CPhysicalMaterialCook.cpp \
+  src/assetcookerOGRE_CReflectionCubeCook.cpp \
+  src/assetcookerOGRE_CRigLogicCook.cpp \
+  src/assetcookerOGRE_CRuntimeVirtualTextureCook.cpp \
   src/assetcookerOGRE_CSceneLookCook.cpp \
   src/assetcookerOGRE_CSceneMath.cpp \
   src/assetcookerOGRE_CSequenceCook.cpp \

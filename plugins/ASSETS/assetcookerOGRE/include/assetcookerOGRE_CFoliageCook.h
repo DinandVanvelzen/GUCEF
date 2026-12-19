@@ -75,7 +75,7 @@ namespace OGRE {
  *  Cooks the foliage of one asset of the intermediate (lengths in metres, angles in degrees, as the normaliser leaves
  *  them) into:
  *
- *    - <stem>.gupfoliage (CFoliageDefinition) when the asset has foliage types, grass types, a procedural foliage spawner
+ *    - <stem>.gupfoliage.<codec> (CFoliageDefinition; the data node codec of SetCodec(), the last extension names it) when the asset has foliage types, grass types, a procedural foliage spawner
  *      or a material with the extension GUCEF_foliage_wind: the types with the cooked scene of their mesh asset, the
  *      spawner as data and the wind descriptions by the cooked name of their material;
  *    - <stem>.gupinst (CInstanceBatchFile) when the asset has instance batches: every batch in the order of the scene,
@@ -118,10 +118,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CFoliageCook
      */
     void SetBatchFileWanted( bool wanted );
 
+    /** The data node codec of the .gupfoliage file (the cook setting dataObjectCodec); CDataObjectCook::DefaultCodec until set. Before Cook() */
+    void SetCodec( const CORE::CString& codec );
+
     /** The resource names of the files the last Cook() wrote */
     const CORE::CString::StringVector& GetFiles( void ) const;
 
-    /** The resource name of the .gupfoliage the last Cook() wrote; empty when it wrote none */
+    /** The resource name of the .gupfoliage.<codec> the last Cook() wrote; empty when it wrote none */
     const CORE::CString& GetFoliageFile( void ) const;
 
     /** The grass types of the definition (those of the scene, else of the sidecar), as the definition lists them */
@@ -135,7 +138,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CFoliageCook
 
     bool WriteBatches( CDotSceneWriter& dotScene, const CORE::CString::StringVector& materialNames, TFileCallback addFile, void* context );
 
-    CORE::CString MeshOf( const CORE::CString& source, Int32 mesh, const CORE::CString& subject );
+    CORE::CString MeshOf( const CORE::CString& source, const CORE::CString& prefab, Int32 mesh, const CORE::CString& subject );
 
     CFoliageCook( const CFoliageCook& src );              /**< not implemented */
     CFoliageCook& operator=( const CFoliageCook& src );   /**< not implemented */
@@ -154,6 +157,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CFoliageCook
     CORE::CString m_foliageFile;
     CORE::CString m_batchFile;
     bool m_isBatchFileWanted;
+    CORE::CString m_codec;
 };
 
 /*-------------------------------------------------------------------------//

@@ -42,6 +42,11 @@
 #define ASSETCONVERTERLIB_CDATAFILECODEC_H
 #endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
 
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
 #include "pluginglueOGRE_CInstanceBatchFile.h"
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
@@ -462,6 +467,14 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
     if ( source.IsNULLOrEmpty() && batch.foliageType >= 0 && (size_t) batch.foliageType < m_foliageTypes.size() )
         source = m_foliageTypes[ batch.foliageType ].mesh;
     bool ofThisScene = false;
+    const CORE::CString prefabStem = COutputNames::PrefabSceneStem( batch.prefab );
+    if ( !prefabStem.IsNULLOrEmpty() )
+    {
+        // an embedded mesh template of this scene: the instances show the scene file of its prefab
+        plan.m_prefabAsset = batch.prefab;
+        plan.m_prefabScene = ASSETCONVERTER::CVfsPaths::Join( m_names.GetAssetFolder(), prefabStem + ".scene" );
+    }
+    else
     if ( !source.IsNULLOrEmpty() )
     {
         bool isMesh = true;

@@ -67,6 +67,7 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 class CSkeletonCooker;
+class CImpostorCook;
 
 /*-------------------------------------------------------------------------*/
 
@@ -82,7 +83,7 @@ class CSkeletonCooker;
  *    - a mesh per mesh and skin that a node shows, with poses and pose animations, linked to its skeleton and material
  *      script; the other levels of a LOD group become meshes of their own and manual levels of the first, or (policy
  *      "generate") MeshLodGenerator makes the levels of meshes without source levels; with policy "none" only the
- *      first level is cooked;
+ *      first level is cooked; the LOD rules "impostor" (CImpostorCook) add an impostor as the last manual level of the meshes above a radius;
  *    - the DotScene of the asset (every root node), and one for every prefab of the sidecar (a prefab that is the whole
  *      asset only gives its overrides to the scene of the asset);
  *    - <asset>.collision.json with the colliders and <asset>.collision.bin with each of their meshes once, unless the
@@ -144,6 +145,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAssetCook
      *  @param manualLevelHysteresis per manual level the hysteresis (screen relative height) of the LOD settings, may be shorter than the levels
      *  @param droppedLevels the number of source levels in front of the mesh that the MinLod of the LOD settings left out
      */
+    /** The LOD groups of the scene with the generated levels and settings of the sidecar added to the groups that have none */
+    GUCEF::vector< ASSETCONVERTER::CAssetLodGroup > MergeLodGroups( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& sidecar ) const;
+
+    /** Policy "auto": makes the levels that the source generates, or the chain of a mesh with continuous detail or many triangles; the table of the made levels */
+    UInt32 GenerateAutoLevels( UInt32 mesh, Ogre::MeshPtr& cooked, CLodCooker::TLevelVector& table );
+
     CORE::CString CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const GUCEF::vector< Float32 >& manualLevelHeights, const GUCEF::vector< Float32 >& manualLevelHysteresis, UInt32 droppedLevels );
 
     void ReadPrefabs( const CORE::CDataNode& sidecar, GUCEF::vector< ASSETCONVERTER::CAssetPrefab >& prefabs ) const;
@@ -167,6 +174,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAssetCook
     CORE::CString::StringVector m_skeletonNames;
     TCookedMeshVector m_meshes;
     CLodSettingsFacts m_lodFacts;
+    GUCEF::map< UInt32, ASSETCONVERTER::CAssetLodGroup > m_generatedLodOfMesh;   /**< per first level mesh the LOD group that holds generated levels or settings of the source (policy "auto") */
+    GUCEF::set< UInt32 > m_secondaryLevelMeshes;                                 /**< the meshes that are a level behind the first of a LOD group: they keep the levels of the source */
+    CImpostorCook* m_impostor;                                                   /**< the impostor level maker of the Cook() in progress (the "impostor" rules of the LOD settings) */
     bool m_ok;
 };
 

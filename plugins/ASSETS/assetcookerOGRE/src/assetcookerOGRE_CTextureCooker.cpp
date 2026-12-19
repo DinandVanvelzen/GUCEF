@@ -32,6 +32,26 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef GUCEF_IMAGE_CIMAGE_H
+#include "gucefIMAGE_CImage.h"
+#define GUCEF_IMAGE_CIMAGE_H
+#endif /* GUCEF_IMAGE_CIMAGE_H ? */
+
+#ifndef GUCEF_MATH_CFLOAT16_H
+#include "gucefMATH_CFloat16.h"
+#define GUCEF_MATH_CFLOAT16_H
+#endif /* GUCEF_MATH_CFLOAT16_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
 #include "gucefIMAGE_CPixelMapResampler.h"
 #define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
@@ -444,6 +464,134 @@ CTextureCooker::CookSoftDot( CORE::CString& name, ASSETCONVERTER::CConversionRep
     ++m_written;
     m_cooked[ SoftDotKey ] = outputName;
     m_owners[ outputName.Lowercase() ] = SoftDotKey;
+    name = outputName;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::LoadFloatPicture( const CORE::CString& vfsPath, UInt32& width, UInt32& height, GUCEF::vector< Float32 >& rgba, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    VFS::TBasicVfsResourcePtr resource = VFS::CVfsGlobal::Instance()->GetVfs().GetFile( vfsPath, "rb", false );
+    if ( resource.IsNULL() || resource->GetAccess().IsNULL() )
+    {
+        problem = "the file cannot be opened";
+        return false;
+    }
+    IMAGE::CImage image;
+    if ( !image.Load( *resource->GetAccess(), ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath ).Lowercase(), true, false ) || !image.HasFrames() )
+    {
+        problem = "no image codec reads the file (not loaded, or a variant it does not support)";
+        return false;
+    }
+    IMAGE::TPixelMapPtr pixels = image.GetPixelMap( 0, 0 );
+    if ( pixels.IsNULL() || pixels->GetWidthInPixels() == 0 || pixels->GetHeightInPixels() == 0 )
+    {
+        problem = "the decoded image has no pixels";
+        return false;
+    }
+    const IMAGE::TPixelStorageFormat storage = pixels->GetPixelStorageFormat();
+    if ( GUCEF::DATATYPE_LE_FLOAT32 != pixels->GetPixelComponentDataType() ||
+         ( IMAGE::PSF_RGB != storage && IMAGE::PSF_RGBA != storage && IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE != storage ) )
+    {
+        problem = "the picture has no floating point channels in the order red green blue (alpha)";
+        return false;
+    }
+    width = pixels->GetWidthInPixels();
+    height = pixels->GetHeightInPixels();
+    const UInt32 channels = pixels->GetNumberOfChannelsPerPixel();
+    const UInt32 count = pixels->GetPixelCount();
+    const Float32* source = static_cast< const Float32* >( pixels->GetDataPtr() );
+    rgba.resize( (size_t) count * 4 );
+    for ( UInt32 p=0; p<count; ++p )
+    {
+        const Float32* in = source + (size_t) p * channels;
+        Float32* out = &rgba[ (size_t) p * 4 ];
+        out[ 0 ] = in[ 0 ];
+        out[ 1 ] = channels >= 3 ? in[ 1 ] : in[ 0 ];
+        out[ 2 ] = channels >= 3 ? in[ 2 ] : in[ 0 ];
+        out[ 3 ] = 4 == channels ? in[ 3 ] : 1.0f;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::CookFloatPicture( const CORE::CString& source, const CORE::CString& label, CORE::CString& name, UInt32& width, UInt32& height, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    const CORE::CString path = ASSETCONVERTER::CVfsPaths::Normalize( source );
+    const CORE::CString key = path + "|float";
+    TStringMap::const_iterator done = m_cooked.find( key );
+    TSizeMap::const_iterator size = m_floatSizes.find( key );
+    if ( done != m_cooked.end() && size != m_floatSizes.end() )
+    {
+        name = (*done).second;
+        width = (*size).second.first;
+        height = (*size).second.second;
+        return true;
+    }
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    if ( !vfs.FileExists( path ) )
+    {
+        report.AddWarning( SourceName, label, "the file " + path + " is not there" );
+        return false;
+    }
+    CORE::CString problem;
+    GUCEF::vector< Float32 > rgba;
+    if ( !LoadFloatPicture( path, width, height, rgba, problem ) )
+    {
+        report.AddError( SourceName, label, "the picture " + path + " cannot be read with floating point channels: " + problem );
+        return false;
+    }
+
+    // half floats: the largest finite value and 0 for not a number, so the texels stay finite for the sampler
+    IMAGE::CDdsFile dds;
+    if ( !dds.Create( IMAGE::CDdsFile::FORMAT_RGBA16F, width, height, 1, 1, 1, false ) )
+    {
+        report.AddError( SourceName, label, "the picture " + path + " of " + CORE::UInt32ToString( width ) + "x" + CORE::UInt32ToString( height ) + " cannot be made into a texture" );
+        return false;
+    }
+    UInt16* texels = reinterpret_cast< UInt16* >( dds.GetLevelData( 0, 0 ) );
+    UInt32 limited = 0;
+    for ( size_t i=0; i<rgba.size(); ++i )
+    {
+        Float32 v = rgba[ i ];
+        if ( v != v )
+            v = 0.0f;
+        else
+        if ( v > 65504.0f || v < -65504.0f )
+        {
+            v = v > 0.0f ? 65504.0f : -65504.0f;
+            ++limited;
+        }
+        texels[ i ] = MATH::CFloat16::FromFloat32( v ).GetBits();
+    }
+    dds.SetAlphaMode( IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
+    CORE::CDynamicBuffer bytes;
+    CORE::CDynamicBufferAccess access( &bytes, false );
+    const CORE::CString target0 = ASSETCONVERTER::CVfsPaths::WithoutExtension( GetOutputName( path ) ) + ".dds";
+    CORE::CString outputName = target0;
+    TStringMap::const_iterator owner = m_owners.find( outputName.Lowercase() );
+    if ( owner != m_owners.end() && (*owner).second != key )
+        outputName = ASSETCONVERTER::CVfsPaths::WithoutExtension( target0 ) + "_" + ASSETCONVERTER::CVfsPaths::ExtensionOf( path ) + ".dds";
+    const CORE::CString target = ToVfsPath( outputName );
+    vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( target ) );
+    if ( !dds.Save( access ) || !vfs.StoreAsFile( target, bytes, 0, true ) )
+    {
+        report.AddError( SourceName, label, "the texture " + path + " cannot be written to " + target );
+        return false;
+    }
+    if ( limited > 0 )
+        report.AddApproximation( SourceName, label, CORE::UInt32ToString( limited ) + " value(s) of " + path + " are beyond the range of a half float: limited to 65504" );
+    report.AddInfo( SourceName, label, "written as DDS of half floats from " + ASSETCONVERTER::CVfsPaths::ExtensionOf( path ) );
+    ++m_written;
+    m_cooked[ key ] = outputName;
+    m_owners[ outputName.Lowercase() ] = key;
+    m_floatSizes[ key ] = std::pair< UInt32, UInt32 >( width, height );
     name = outputName;
     return true;
 }

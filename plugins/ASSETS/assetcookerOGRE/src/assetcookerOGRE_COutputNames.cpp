@@ -100,6 +100,15 @@ COutputNames::Sanitize( const CORE::CString& name, const CORE::CString& fallback
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+COutputNames::PrefabSceneStem( const CORE::CString& prefabName )
+{GUCEF_TRACE;
+
+    return Sanitize( prefabName, CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 COutputNames::SanitizePath( const CORE::CString& path )
 {GUCEF_TRACE;
 

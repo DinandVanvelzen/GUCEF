@@ -15,6 +15,7 @@ set( HEADER_FILES
   include/assetcookerOGRE.h
   include/assetcookerOGRE_CAssetCook.h
   include/assetcookerOGRE_CAudioCook.h
+  include/assetcookerOGRE_CBakedLightingCook.h
   include/assetcookerOGRE_CBehaveCook.h
   include/assetcookerOGRE_CBoneSubsetSplitter.h
   include/assetcookerOGRE_CBufferDataStream.h
@@ -26,6 +27,8 @@ set( HEADER_FILES
   include/assetcookerOGRE_CDotSceneWriter.h
   include/assetcookerOGRE_CFoliageCook.h
   include/assetcookerOGRE_CIDataObjectCookStep.h
+  include/assetcookerOGRE_CImpostorBaker.h
+  include/assetcookerOGRE_CImpostorCook.h
   include/assetcookerOGRE_CInputCook.h
   include/assetcookerOGRE_CInstanceExpansionCook.h
   include/assetcookerOGRE_CLightProfileCook.h
@@ -35,6 +38,7 @@ set( HEADER_FILES
   include/assetcookerOGRE_CMaterialNameRegistry.h
   include/assetcookerOGRE_CMaterialScriptWriter.h
   include/assetcookerOGRE_CMeshCooker.h
+  include/assetcookerOGRE_CMeshDeviation.h
   include/assetcookerOGRE_CMeshLodDocument.h
   include/assetcookerOGRE_CNodeAnimationSampler.h
   include/assetcookerOGRE_COgreCookEnvironment.h
@@ -42,6 +46,9 @@ set( HEADER_FILES
   include/assetcookerOGRE_COutputNames.h
   include/assetcookerOGRE_CParticleScriptWriter.h
   include/assetcookerOGRE_CPhysicalMaterialCook.h
+  include/assetcookerOGRE_CReflectionCubeCook.h
+  include/assetcookerOGRE_CRigLogicCook.h
+  include/assetcookerOGRE_CRuntimeVirtualTextureCook.h
   include/assetcookerOGRE_CSceneLookCook.h
   include/assetcookerOGRE_CSceneMath.h
   include/assetcookerOGRE_CSequenceCook.h
@@ -58,6 +65,7 @@ set( SOURCE_FILES
   src/assetcookerOGRE.cpp
   src/assetcookerOGRE_CAssetCook.cpp
   src/assetcookerOGRE_CAudioCook.cpp
+  src/assetcookerOGRE_CBakedLightingCook.cpp
   src/assetcookerOGRE_CBehaveCook.cpp
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp
   src/assetcookerOGRE_CBufferDataStream.cpp
@@ -69,6 +77,8 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CDotSceneWriter.cpp
   src/assetcookerOGRE_CFoliageCook.cpp
   src/assetcookerOGRE_CIDataObjectCookStep.cpp
+  src/assetcookerOGRE_CImpostorBaker.cpp
+  src/assetcookerOGRE_CImpostorCook.cpp
   src/assetcookerOGRE_CInputCook.cpp
   src/assetcookerOGRE_CInstanceExpansionCook.cpp
   src/assetcookerOGRE_CLightProfileCook.cpp
@@ -78,6 +88,7 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CMaterialNameRegistry.cpp
   src/assetcookerOGRE_CMaterialScriptWriter.cpp
   src/assetcookerOGRE_CMeshCooker.cpp
+  src/assetcookerOGRE_CMeshDeviation.cpp
   src/assetcookerOGRE_CMeshLodDocument.cpp
   src/assetcookerOGRE_CNodeAnimationSampler.cpp
   src/assetcookerOGRE_COgreCookEnvironment.cpp
@@ -85,6 +96,9 @@ set( SOURCE_FILES
   src/assetcookerOGRE_COutputNames.cpp
   src/assetcookerOGRE_CParticleScriptWriter.cpp
   src/assetcookerOGRE_CPhysicalMaterialCook.cpp
+  src/assetcookerOGRE_CReflectionCubeCook.cpp
+  src/assetcookerOGRE_CRigLogicCook.cpp
+  src/assetcookerOGRE_CRuntimeVirtualTextureCook.cpp
   src/assetcookerOGRE_CSceneLookCook.cpp
   src/assetcookerOGRE_CSceneMath.cpp
   src/assetcookerOGRE_CSequenceCook.cpp

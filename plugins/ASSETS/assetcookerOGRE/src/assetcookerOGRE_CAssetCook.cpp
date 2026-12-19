@@ -56,14 +56,17 @@
 #include "assetcookerOGRE_CSkeletonCooker.h"
 #include "assetcookerOGRE_CMeshCooker.h"
 #include "assetcookerOGRE_CLodCooker.h"
+#include "assetcookerOGRE_CImpostorCook.h"
 #include "assetcookerOGRE_CMeshLodDocument.h"
 #include "assetcookerOGRE_CDotSceneWriter.h"
 #include "assetcookerOGRE_CCollisionWriter.h"
 #include "assetcookerOGRE_CAudioCook.h"
 #include "assetcookerOGRE_CFoliageCook.h"
+#include "assetcookerOGRE_CRuntimeVirtualTextureCook.h"
 #include "assetcookerOGRE_CInstanceExpansionCook.h"
 #include "assetcookerOGRE_CSequenceCook.h"
 #include "assetcookerOGRE_CSceneLookCook.h"
+#include "assetcookerOGRE_CBakedLightingCook.h"
 #include "assetcookerOGRE_CMaterialGraphCook.h"
 #include "assetcookerOGRE_CWindSourceCook.h"
 #include "assetcookerOGRE_CDataObjectCook.h"
@@ -81,6 +84,11 @@
 #include "assetcookerOGRE_CLightProfileCook.h"
 #define GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_CLIGHTPROFILECOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H
+#include "assetcookerOGRE_CRigLogicCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H ? */
 
 #include "assetcookerOGRE_CAssetCook.h"
 
@@ -296,6 +304,7 @@ CAssetCook::CAssetCook( const ASSETCONVERTER::CCookSettings& settings       ,
     , m_skeletonNames()
     , m_meshes()
     , m_lodFacts()
+    , m_impostor( GUCEF_NULL )
     , m_ok( true )
 {GUCEF_TRACE;
 
@@ -309,6 +318,8 @@ CAssetCook::~CAssetCook()
     for ( size_t i=0; i<m_skeletons.size(); ++i )
         GUCEF_DELETE m_skeletons[ i ];
     m_skeletons.clear();
+    GUCEF_DELETE m_impostor;
+    m_impostor = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -389,6 +400,73 @@ CAssetCook::ReportFile( void* context, const CORE::CString& name, const CORE::CS
 {GUCEF_TRACE;
 
     static_cast< CAssetCook* >( context )->AddFile( name, references );
+}
+
+/*-------------------------------------------------------------------------*/
+
+GUCEF::vector< ASSETCONVERTER::CAssetLodGroup >
+CAssetCook::MergeLodGroups( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& sidecar ) const
+{GUCEF_TRACE;
+
+    // the groups of the scene; the generated levels and settings come from the sidecar when the scene (read from glTF) holds none
+    GUCEF::vector< ASSETCONVERTER::CAssetLodGroup > groups( scene.lodGroups );
+    GUCEF::vector< ASSETCONVERTER::CAssetLodGroup > fromSidecar;
+    if ( !ASSETCONVERTER::CConversionSidecar::ReadLodGroups( sidecar, scene, fromSidecar ) )
+        return groups;
+    for ( size_t s=0; s<fromSidecar.size(); ++s )
+    {
+        if ( !fromSidecar[ s ].HasGeneration() )
+            continue;
+        bool merged = false;
+        for ( size_t g=0; g<groups.size() && !merged; ++g )
+            if ( !groups[ g ].levels.empty() && groups[ g ].levels[ 0 ].node == fromSidecar[ s ].levels[ 0 ].node )
+            {
+                merged = true;
+                if ( !groups[ g ].HasGeneration() )
+                {
+                    groups[ g ].generated = fromSidecar[ s ].generated;
+                    groups[ g ].autoScreenSize = fromSidecar[ s ].autoScreenSize;
+                    groups[ g ].sourceGroup = fromSidecar[ s ].sourceGroup;
+                    groups[ g ].nanite = fromSidecar[ s ].nanite;
+                    groups[ g ].extras = fromSidecar[ s ].extras;
+                }
+            }
+        if ( !merged )
+            groups.push_back( fromSidecar[ s ] );
+    }
+    return groups;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetCook::GenerateAutoLevels( UInt32 mesh, Ogre::MeshPtr& cooked, CLodCooker::TLevelVector& table )
+{GUCEF_TRACE;
+
+    const ASSETCONVERTER::CAssetScene& scene = *m_scene;
+    ASSETCONVERTER::CAssetLodGroup::TGeneratedVector generated;
+    bool autoScreenSize = true;
+    GUCEF::map< UInt32, ASSETCONVERTER::CAssetLodGroup >::const_iterator group = m_generatedLodOfMesh.find( mesh );
+    if ( group != m_generatedLodOfMesh.end() )
+    {
+        generated = (*group).second.generated;
+        autoScreenSize = (*group).second.autoScreenSize;
+    }
+    if ( generated.empty() )
+    {
+        // no levels at all: a mesh with continuous detail in the source, or one that is heavy enough, gets a chain
+        UInt32 vertices = 0, triangles = 0;
+        CLodCooker::CountGeometry( cooked, vertices, triangles );
+        const UInt32 minTriangles = m_settings.settings.GetAttributeValueOrChildValueByName( "autoLodMinTriangles" ).AsUInt32( 2000 );
+        const bool nanite = group != m_generatedLodOfMesh.end() && (*group).second.nanite;
+        if ( !nanite && triangles <= minTriangles )
+            return 0;
+        CLodCooker::NaniteChain( triangles, 8.0f, 500, 6, generated );
+        autoScreenSize = true;
+    }
+    if ( generated.empty() )
+        return 0;
+    return CLodCooker::GenerateFromSettings( cooked, generated, autoScreenSize, 100.0f, m_settings.profile.lodBias, table, m_report );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -485,8 +563,48 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
         }
         lodLevels = CLodCooker::GenerateLevels( cooker.GetMesh(), sourceLevels, method, m_settings.profile.lodBias, m_report );
     }
+    else
+    if ( m_settings.lodPolicy.Equals( "auto", false ) && manualLevelNodes.empty() && m_secondaryLevelMeshes.find( mesh ) == m_secondaryLevelMeshes.end() )
+        lodLevels = GenerateAutoLevels( mesh, cooker.GetMesh(), sourceLevels );
     if ( lodLevels > 0 )
         m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, CORE::UInt32ToString( lodLevels ) + ( levels.empty() ? " generated" : " manual" ) + " level(s) of detail" );
+
+    // the impostor: the last manual level of the mesh, below the levels it has. The meshes that are a level of another mesh get none, nor do skinned meshes
+    if ( GUCEF_NULL != m_impostor && m_impostor->GetSettings().enabled && skin < 0 && m_secondaryLevelMeshes.find( mesh ) == m_secondaryLevelMeshes.end() )
+    {
+        CORE::CString impostorMesh;
+        const CImpostorCook::EOutcome outcome = m_impostor->Cook( mesh, name, impostorMesh );
+        if ( CImpostorCook::OUTCOME_FAILED == outcome )
+        {
+            m_ok = false;
+        }
+        else
+        if ( CImpostorCook::OUTCOME_MADE == outcome )
+        {
+            CLodCooker::TLevelVector applied;
+            CLodCooker::SelectAppliedLevels( cooker.GetMesh(), sourceLevels, m_settings.profile.lodBias, applied );
+            const Float32 lastHeight = applied.empty() ? 0.0f : applied.back().screenRelativeHeight;
+            CLodCooker::SLevel level;
+            level.screenRelativeHeight = m_impostor->GetSettings().screenRelativeHeight;
+            if ( !applied.empty() && !( level.screenRelativeHeight < lastHeight ) )
+            {
+                level.screenRelativeHeight = 0.5f * lastHeight;
+                m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, "the impostor takes over below the last level of detail, at the screen relative height " + CORE::FloatToString( level.screenRelativeHeight ) + " (the setting is not below that level)" );
+            }
+            level.manualMeshName = impostorMesh;
+            if ( CLodCooker::AppendManualLevel( cooker.GetMesh(), level, lastHeight, m_settings.profile.lodBias, m_report ) )
+            {
+                sourceLevels = applied;
+                sourceLevels.push_back( level );
+                references.push_back( impostorMesh );
+                ++lodLevels;
+            }
+            else
+            {
+                m_ok = false;
+            }
+        }
+    }
 
     // the side data of the levels: the hysteresis per level and the first source LOD that the mesh shows
     CORE::CDataNode lodDocument;
@@ -596,11 +714,61 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     GUCEF::set< UInt32 > secondaryLevels;
     const bool noLod = m_settings.lodPolicy.Equals( "none", false );
     m_lodFacts.Read( sidecar );
-    const UInt32 minLod = m_lodFacts.GetMinLod( m_settings.profile );
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
     {
-        const ASSETCONVERTER::CAssetLodGroup& group = scene.lodGroups[ g ];
-        if ( group.levels.size() < 2 || group.levels[ 0 ].node >= scene.nodes.size() )
+        // the impostors of the LOD rules ("lod": { "impostor": { ... } })
+        GUCEF_DELETE m_impostor;
+        m_impostor = GUCEF_NEW CImpostorCook( scene, m_names, m_textures, m_profileDir, m_settings.resourcePath, m_report );
+        CImpostorCook::SSettings impostorSettings;
+        CORE::CString impostorProblem;
+        if ( !impostorSettings.Read( m_settings.lodSettings, impostorProblem ) )
+        {
+            m_report.AddWarning( SourceName, stem, "the impostor settings of the LOD rules are refused: " + impostorProblem + ": no impostors are made" );
+            impostorSettings.enabled = false;
+        }
+        if ( impostorSettings.enabled && noLod )
+        {
+            m_report.AddSkipped( SourceName, stem, "LOD policy none: no impostors are made" );
+            impostorSettings.enabled = false;
+        }
+        m_impostor->SetSettings( impostorSettings );
+        m_impostor->SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+        m_impostor->SetFileSink( &CAssetCook::WriteFoliageFile, this );
+        m_impostor->SetReferenceSink( &CAssetCook::ReportFile, this );
+    }
+    const UInt32 minLod = m_lodFacts.GetMinLod( m_settings.profile );
+    m_generatedLodOfMesh.clear();
+    m_secondaryLevelMeshes.clear();
+    const bool autoLod = m_settings.lodPolicy.Equals( "auto", false );
+    const GUCEF::vector< ASSETCONVERTER::CAssetLodGroup > lodGroups = MergeLodGroups( scene, sidecar );
+    for ( size_t g=0; g<lodGroups.size(); ++g )
+    {
+        const ASSETCONVERTER::CAssetLodGroup& group = lodGroups[ g ];
+        if ( group.levels.empty() || group.levels[ 0 ].node >= scene.nodes.size() )
+            continue;
+        if ( autoLod && group.HasGeneration() && scene.nodes[ group.levels[ 0 ].node ].mesh >= 0 )
+        {
+            const UInt32 firstMesh = (UInt32) scene.nodes[ group.levels[ 0 ].node ].mesh;
+            m_generatedLodOfMesh[ firstMesh ] = group;
+            if ( !group.generated.empty() && group.levels.size() > 1 )
+                m_report.AddSkipped( SourceName, group.name, "the source mixes authored levels after the first with generated levels: the generated levels are not made" );
+            if ( group.nanite )
+                m_report.AddInfo( SourceName, group.name, "the source renders the mesh with continuous detail (Nanite): a chain of generated levels takes its place" );
+        }
+
+        // the fade between the levels of a source group (Unity: fade mode, animated cross fading, transition widths): the runtime
+        // switches levels by the screen size and the hysteresis only, it has no fade between levels
+        const CORE::CString fadeMode = group.extras.GetAttributeValueOrChildValueByName( "fadeMode" ).AsString();
+        if ( !fadeMode.IsNULLOrEmpty() && group.levels.size() > 1 )
+        {
+            CORE::CString detail;
+            if ( group.extras.IsAttribute( "animateCrossFading" ) )
+                detail += CORE::CString( group.extras.GetAttributeValueOrChildValueByName( "animateCrossFading" ).AsBool( false ) ? ", animated over time" : ", driven by the screen size" );
+            const CORE::CDataNode* widths = group.extras.FindChild( "fadeTransitionWidths" );
+            if ( GUCEF_NULL != widths && widths->HasChildren() )
+                detail += ", with transition widths";
+            m_report.AddSkipped( SourceName, group.name, "the " + fadeMode + " fade between the levels of the group" + detail + " is not cooked: the runtime has no fade between levels, the levels switch without a fade" );
+        }
+        if ( group.levels.size() < 2 )
             continue;
         size_t first = minLod < group.levels.size() - 1 ? (size_t) minLod : group.levels.size() - 1;
         while ( first > 0 && group.levels[ first ].node >= scene.nodes.size() )
@@ -619,10 +787,23 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             if ( group.levels[ l ].node >= scene.nodes.size() )
                 continue;
             secondaryLevels.insert( group.levels[ l ].node );
+            if ( scene.nodes[ group.levels[ l ].node ].mesh >= 0 )
+                m_secondaryLevelMeshes.insert( (UInt32) scene.nodes[ group.levels[ l ].node ].mesh );
             if ( !noLod )
             {
                 levelNodes[ firstNode ].push_back( group.levels[ l ].node );
-                levelHeights[ firstNode ].push_back( group.levels[ l ].screenRelativeHeight );
+                Float32 levelHeight = group.levels[ l ].screenRelativeHeight;
+                const Int32 firstMesh = scene.nodes[ firstNode ].mesh;
+                const Int32 levelMesh = scene.nodes[ group.levels[ l ].node ].mesh;
+                if ( autoLod && levelHeight <= 0.0f && group.autoScreenSize && firstMesh >= 0 && levelMesh >= 0 )
+                {
+                    // the source computes the screen size of a level without one from its deviation, with the default pixel error
+                    levelHeight = CLodCooker::AuthoredLevelHeight( scene.meshes[ (size_t) firstMesh ], scene.meshes[ (size_t) levelMesh ], 8.0f, 100.0f );
+                    if ( l > 0 && levelHeights[ firstNode ].size() > 0 && levelHeight >= levelHeights[ firstNode ].back() )
+                        levelHeight = levelHeights[ firstNode ].back() * 0.999f;
+                    m_report.AddInfo( SourceName, group.name, "level " + CORE::UInt32ToString( (UInt32) l ) + " states no screen size: " + CORE::FloatToString( levelHeight ) + " from its deviation as the source computes it" );
+                }
+                levelHeights[ firstNode ].push_back( levelHeight );
                 levelHysteresis[ firstNode ].push_back( m_lodFacts.GetHysteresis( (UInt32) l ) );
             }
         }
@@ -941,6 +1122,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     // the foliage: the placement rules and the instance batches, whose nodes name their batch in the scene
     CFoliageCook foliage( scene, m_names, m_settings.resourcePath, m_report );
     foliage.SetSidecar( sidecar );
+    foliage.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
     CInstanceExpansionCook expansion( scene, m_names, m_settings.resourcePath, m_report );
     expansion.SetSettings( m_settings.settings );
     expansion.SetSidecar( sidecar );
@@ -973,6 +1155,13 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             CTerrainCooker terrainCook( m_names, m_textures, m_settings.resourcePath, m_report );
             terrainCook.SetMaxLayers( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( CTerrainCooker::DefaultMaxLayers ) );
             terrainCook.SetTextureArraySize( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainTextureArraySize" ).AsUInt32( 0 ) );
+            terrainCook.SetGraphCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            if ( scene.parameterCollections.empty() )
+            {
+                GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > collections;
+                if ( ASSETCONVERTER::CConversionSidecar::ReadParameterCollections( sidecar, collections ) )
+                    terrainCook.SetParameterCollections( collections );
+            }
             for ( size_t t=0; t<terrains.size(); ++t )
             {
                 Int32 node = terrainNodes[ t ];
@@ -1013,6 +1202,22 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     const ASSETCONVERTER::CAssetPrefab* wholeAsset = GUCEF_NULL;
     if ( 1 == prefabs.size() && 1 == scene.rootNodes.size() && prefabs[ 0 ].rootNode == scene.rootNodes[ 0 ] )
         wholeAsset = &prefabs[ 0 ];
+    else
+    {
+        // a level with templates (embedded meshes, baked spline meshes): the asset is the one root that is no template root
+        Int32 assetRoot = -1;
+        UInt32 assetRoots = 0;
+        for ( size_t r=0; r<scene.rootNodes.size(); ++r )
+            if ( !scene.nodes[ scene.rootNodes[ r ] ].extras.IsAttribute( "gucefTemplates" ) )
+            {
+                assetRoot = (Int32) scene.rootNodes[ r ];
+                ++assetRoots;
+            }
+        if ( 1 == assetRoots && (size_t) assetRoots != scene.rootNodes.size() )
+            for ( size_t p=0; p<prefabs.size() && GUCEF_NULL == wholeAsset; ++p )
+                if ( (Int32) prefabs[ p ].rootNode == assetRoot )
+                    wholeAsset = &prefabs[ p ];
+    }
 
     // the level: the lights as the sidecar keeps them, the environment, the meshes of other assets, and the templates left out
     CORE::CString::StringVector skyFiles;
@@ -1099,15 +1304,31 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         }
     }
 
+    // the rig logic: a .guprig.<codec> file per rig that the runtime can evaluate
+    {
+        const bool hasRigLogic = !scene.rigLogics.empty();
+        if ( hasRigLogic )
+        {
+            CRigLogicCook rigLogic( scene, m_names, m_report );
+            rigLogic.SetSidecar( sidecar );
+            rigLogic.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            if ( !rigLogic.Cook( stem, &CAssetCook::WriteFoliageFile, this ) )
+                m_ok = false;
+        }
+    }
+
     // the instance expansion and the sequences name nodes of the scene file: the names the writer gives them are found first
     CORE::CString::StringVector expansionFiles;
     CORE::CString::StringVector sequenceFiles;
     CORE::CString lookFile;
+    CORE::CString bakedLightingFile;
     {
         const bool expandBatches = expansion.IsExpansionWanted() && !scene.instanceBatches.empty();
         const bool hasSequences = !scene.sequences.empty() || GUCEF_NULL != sidecar.FindChild( "sequences" );
         const bool hasLook = !lookEnvironment.IsEmpty() || !scene.lookVolumes.empty() || GUCEF_NULL != sidecar.FindChild( "lookVolumes" );
-        if ( expandBatches || hasSequences || hasLook )
+        const bool hasBakedLighting = GUCEF_NULL != sidecar.FindChild( "bakedLighting" );
+        const bool hasVolumes = !scene.runtimeVirtualTextureVolumes.empty() || GUCEF_NULL != sidecar.FindChild( "runtimeVirtualTextureVolumes" );
+        if ( expandBatches || hasSequences || hasLook || hasBakedLighting || hasVolumes )
         {
             const CDotSceneWriter::TNameMap nodeNames = dotScene.PreviewNodeNames( scene.rootNodes, wholeAsset, -1 );
 
@@ -1159,6 +1380,26 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                     m_ok = false;
                 lookFile = look.GetFile();
             }
+
+            if ( hasVolumes )
+            {
+                CRuntimeVirtualTextureCook volumes( scene, m_report );
+                volumes.SetSidecar( sidecar );
+                volumes.SetNodeNames( nodeNames );
+                volumes.Cook( dotScene );
+            }
+
+            if ( hasBakedLighting )
+            {
+                CBakedLightingCook bakedLighting( scene, m_names, m_textures, m_report );
+                bakedLighting.SetSidecar( sidecar );
+                bakedLighting.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+                bakedLighting.SetNodeNames( nodeNames );
+                bakedLighting.SetIntermediateFiles( m_asset.files );
+                if ( !bakedLighting.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, &CAssetCook::ReportFile, this ) )
+                    m_ok = false;
+                bakedLightingFile = bakedLighting.GetFile();
+            }
         }
     }
 
@@ -1175,6 +1416,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         sceneReferences.insert( sceneReferences.end(), skyFiles.begin(), skyFiles.end() );
         if ( !lookFile.IsNULLOrEmpty() )
             sceneReferences.push_back( lookFile );
+        if ( !bakedLightingFile.IsNULLOrEmpty() )
+            sceneReferences.push_back( bakedLightingFile );
         AddFile( sceneName, sceneReferences );
     }
     for ( size_t p=0; p<prefabs.size(); ++p )
@@ -1183,7 +1426,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             continue;
         TUInt32Vector roots;
         roots.push_back( prefabs[ p ].rootNode );
-        const CORE::CString prefabName = m_names.MakeFileName( prefabs[ p ].name, "scene", "prefab" + CORE::UInt32ToString( (UInt32) p ) );
+        const CORE::CString prefabName = m_names.MakeFileName( COutputNames::PrefabSceneStem( prefabs[ p ].name ), "scene", "prefab" + CORE::UInt32ToString( (UInt32) p ) );
         const CORE::CString text = dotScene.Write( roots, &prefabs[ p ], (Int32) prefabs[ p ].rootNode );
         if ( WriteText( prefabName, text ) )
             AddFile( prefabName, dotScene.GetReferences() );

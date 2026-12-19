@@ -15,13 +15,19 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookBakedLighting.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
+    include/TestCookImpostorBaker.h
+    include/TestCookImpostorCook.h
     include/TestCookLevel.h
     include/TestCookLightProfile.h
+    include/TestCookLodAuto.h
     include/TestCookLook.h
     include/TestCookMaterialGraph.h
+    include/TestCookRigLogic.h
+    include/TestCookRuntimeVirtualTexture.h
     include/TestCookSequence.h
     include/TestCookerAudio.h
     include/TestCookerMaterials.h
@@ -38,13 +44,19 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestCookBakedLighting.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
+    src/TestCookImpostorBaker.cpp
+    src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
     src/TestCookLightProfile.cpp
+    src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
     src/TestCookMaterialGraph.cpp
+    src/TestCookRigLogic.cpp
+    src/TestCookRuntimeVirtualTexture.cpp
     src/TestCookSequence.cpp
     src/TestCookerAudio.cpp
     src/TestCookerMaterials.cpp
@@ -63,13 +75,19 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookBakedLighting.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
+    include/TestCookImpostorBaker.h
+    include/TestCookImpostorCook.h
     include/TestCookLevel.h
     include/TestCookLightProfile.h
+    include/TestCookLodAuto.h
     include/TestCookLook.h
     include/TestCookMaterialGraph.h
+    include/TestCookRigLogic.h
+    include/TestCookRuntimeVirtualTexture.h
     include/TestCookSequence.h
     include/TestCookerAudio.h
     include/TestCookerMaterials.h
@@ -86,13 +104,19 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestCookBakedLighting.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
+    src/TestCookImpostorBaker.cpp
+    src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
     src/TestCookLightProfile.cpp
+    src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
     src/TestCookMaterialGraph.cpp
+    src/TestCookRigLogic.cpp
+    src/TestCookRuntimeVirtualTexture.cpp
     src/TestCookSequence.cpp
     src/TestCookerAudio.cpp
     src/TestCookerMaterials.cpp
@@ -111,13 +135,19 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookBakedLighting.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
+    include/TestCookImpostorBaker.h
+    include/TestCookImpostorCook.h
     include/TestCookLevel.h
     include/TestCookLightProfile.h
+    include/TestCookLodAuto.h
     include/TestCookLook.h
     include/TestCookMaterialGraph.h
+    include/TestCookRigLogic.h
+    include/TestCookRuntimeVirtualTexture.h
     include/TestCookSequence.h
     include/TestCookerAudio.h
     include/TestCookerMaterials.h
@@ -134,13 +164,19 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestCookBakedLighting.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
+    src/TestCookImpostorBaker.cpp
+    src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
     src/TestCookLightProfile.cpp
+    src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
     src/TestCookMaterialGraph.cpp
+    src/TestCookRigLogic.cpp
+    src/TestCookRuntimeVirtualTexture.cpp
     src/TestCookSequence.cpp
     src/TestCookerAudio.cpp
     src/TestCookerMaterials.cpp
@@ -159,13 +195,19 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookBakedLighting.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
+    include/TestCookImpostorBaker.h
+    include/TestCookImpostorCook.h
     include/TestCookLevel.h
     include/TestCookLightProfile.h
+    include/TestCookLodAuto.h
     include/TestCookLook.h
     include/TestCookMaterialGraph.h
+    include/TestCookRigLogic.h
+    include/TestCookRuntimeVirtualTexture.h
     include/TestCookSequence.h
     include/TestCookerAudio.h
     include/TestCookerMaterials.h
@@ -182,13 +224,19 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestCookBakedLighting.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
+    src/TestCookImpostorBaker.cpp
+    src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
     src/TestCookLightProfile.cpp
+    src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
     src/TestCookMaterialGraph.cpp
+    src/TestCookRigLogic.cpp
+    src/TestCookRuntimeVirtualTexture.cpp
     src/TestCookSequence.cpp
     src/TestCookerAudio.cpp
     src/TestCookerMaterials.cpp
@@ -250,29 +298,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=assetcookerOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=assetcookerOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=assetcookerOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE assetpluginUNITY gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=assetcookerOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -287,15 +335,22 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetcookerOGRE ../../plugins/ASSETS/assetcookerOGRE/include )
+  GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
@@ -313,15 +368,22 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetcookerOGRE ../../plugins/ASSETS/assetcookerOGRE/include )
+  GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
@@ -339,15 +401,22 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetcookerOGRE ../../plugins/ASSETS/assetcookerOGRE/include )
+  GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
@@ -365,15 +434,22 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetcookerOGRE ../../plugins/ASSETS/assetcookerOGRE/include )
+  GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )

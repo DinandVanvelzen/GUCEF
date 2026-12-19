@@ -36,6 +36,14 @@
 #include "TestCookerScenes.h"
 #include "AssetConverterLib_CContentHash.h"
 #include "TestCookerOutputs.h"
+#include "assetcookerOGRE_CTextureCooker.h"
+#include "gucefIMAGE_CDdsFile.h"
+#include "gucefMATH_CFloat16.h"
+#include "gucefVFS_CVFS.h"
+#include "gucefVFS_CVfsGlobal.h"
+#include "CDynamicBuffer.h"
+#include <math.h>
+#include <string.h>
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -125,6 +133,138 @@ LoadScene( const Ogre::String& file )
 //      TESTS                                                              //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+namespace {
+
+void
+PutLe32( GUCEF::vector< UInt8 >& out, UInt32 v )
+{
+    for ( UInt32 i=0; i<4; ++i )
+        out.push_back( (UInt8) ( ( v >> ( 8 * i ) ) & 0xff ) );
+}
+
+void
+PutText( GUCEF::vector< UInt8 >& out, const char* text )
+{
+    for ( const char* c = text; *c != '\0'; ++c )
+        out.push_back( (UInt8) *c );
+    out.push_back( 0 );
+}
+
+void
+PutAttribute( GUCEF::vector< UInt8 >& out, const char* name, const char* type, const GUCEF::vector< UInt8 >& value )
+{
+    PutText( out, name );
+    PutText( out, type );
+    PutLe32( out, (UInt32) value.size() );
+    out.insert( out.end(), value.begin(), value.end() );
+}
+
+bool
+StoreBytes( const CORE::CString& vfsPath, const GUCEF::vector< UInt8 >& bytes )
+{
+    CORE::CDynamicBuffer buffer;
+    buffer.CopyFrom( (UInt32) bytes.size(), &bytes[ 0 ] );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    vfs.CreateDir( CORE::StripFilename( vfsPath ) );
+    return vfs.StoreAsFile( vfsPath, buffer, 0, true );
+}
+
+/** An OpenEXR file without compression, one scanline per block, with the channels B, G, R of 32 bit floats; 'rgb' has 3 floats per pixel */
+bool
+WriteTestExr( const CORE::CString& vfsPath, UInt32 width, UInt32 height, const Float32* rgb )
+{
+    GUCEF::vector< UInt8 > file;
+    const UInt8 magic[ 8 ] = { 0x76, 0x2f, 0x31, 0x01, 2, 0, 0, 0 };
+    file.insert( file.end(), magic, magic + 8 );
+    GUCEF::vector< UInt8 > channels;
+    const char* const names[ 3 ] = { "B", "G", "R" };
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        PutText( channels, names[ c ] );
+        PutLe32( channels, 2 );     // 32 bit float
+        PutLe32( channels, 0 );     // pLinear and the reserved bytes
+        PutLe32( channels, 1 );
+        PutLe32( channels, 1 );
+    }
+    channels.push_back( 0 );
+    PutAttribute( file, "channels", "chlist", channels );
+    GUCEF::vector< UInt8 > value( 1, 0 );
+    PutAttribute( file, "compression", "compression", value );
+    GUCEF::vector< UInt8 > box;
+    PutLe32( box, 0 ); PutLe32( box, 0 ); PutLe32( box, width - 1 ); PutLe32( box, height - 1 );
+    PutAttribute( file, "dataWindow", "box2i", box );
+    PutAttribute( file, "displayWindow", "box2i", box );
+    PutAttribute( file, "lineOrder", "lineOrder", value );
+    GUCEF::vector< UInt8 > one;
+    const Float32 oneValue = 1.0f;
+    UInt32 oneBits = 0;
+    memcpy( &oneBits, &oneValue, 4 );
+    PutLe32( one, oneBits );
+    PutAttribute( file, "pixelAspectRatio", "float", one );
+    GUCEF::vector< UInt8 > centre;
+    PutLe32( centre, 0 ); PutLe32( centre, 0 );
+    PutAttribute( file, "screenWindowCenter", "v2f", centre );
+    PutAttribute( file, "screenWindowWidth", "float", one );
+    file.push_back( 0 );
+    const UInt32 lineBytes = 8 + width * 3 * 4;
+    const UInt64 tableStart = file.size();
+    UInt64 offset = tableStart + 8ULL * height;
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        PutLe32( file, (UInt32) ( offset & 0xffffffffULL ) );
+        PutLe32( file, (UInt32) ( offset >> 32 ) );
+        offset += lineBytes;
+    }
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        PutLe32( file, y );
+        PutLe32( file, width * 3 * 4 );
+        for ( UInt32 c=0; c<3; ++c )
+            for ( UInt32 x=0; x<width; ++x )
+            {
+                UInt32 bits = 0;
+                memcpy( &bits, &rgb[ ( y * width + x ) * 3 + ( 2 - c ) ], 4 );
+                PutLe32( file, bits );
+            }
+    }
+    return StoreBytes( vfsPath, file );
+}
+
+/** A Radiance file with flat (not run length encoded) RGBE texels; 'rgb' has 3 floats per pixel */
+bool
+WriteTestHdr( const CORE::CString& vfsPath, UInt32 width, UInt32 height, const Float32* rgb )
+{
+    GUCEF::vector< UInt8 > file;
+    const CORE::CString header = "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y " + CORE::UInt32ToString( height ) + " +X " + CORE::UInt32ToString( width ) + "\n";
+    file.insert( file.end(), header.C_String(), header.C_String() + header.ByteSize() - 1 );
+    for ( UInt32 i=0; i<width*height; ++i )
+    {
+        const Float32 m = rgb[ i*3 ] > rgb[ i*3+1 ] ? ( rgb[ i*3 ] > rgb[ i*3+2 ] ? rgb[ i*3 ] : rgb[ i*3+2 ] ) : ( rgb[ i*3+1 ] > rgb[ i*3+2 ] ? rgb[ i*3+1 ] : rgb[ i*3+2 ] );
+        int e = 0;
+        const Float32 f = m > 1e-32f ? frexpf( m, &e ) : 0.0f;
+        const Float32 scale = m > 1e-32f ? f * 256.0f / m : 0.0f;
+        file.push_back( (UInt8) ( rgb[ i*3 ] * scale ) );
+        file.push_back( (UInt8) ( rgb[ i*3+1 ] * scale ) );
+        file.push_back( (UInt8) ( rgb[ i*3+2 ] * scale ) );
+        file.push_back( m > 1e-32f ? (UInt8) ( e + 128 ) : 0 );
+    }
+    return StoreBytes( vfsPath, file );
+}
+
+/** The half float texel as a float */
+Float32
+HalfAt( const IMAGE::CDdsFile& dds, UInt32 texel, UInt32 channel )
+{
+    const UInt16* texels = reinterpret_cast< const UInt16* >( dds.GetLevelData( 0, 0 ) );
+    if ( GUCEF_NULL == texels )
+        return -1.0f;
+    return MATH::CFloat16::FromBits( texels[ texel * 4 + channel ] ).ToFloat32();
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
 
 void
 PerformCookerOutputsTests( void )
@@ -581,6 +721,56 @@ PerformCookerOutputsTests( void )
         const Int32 at = bareScript.HasSubstr( "material \"" + variant + "\"" );
         ASSERT_TRUE( at >= 0 && bareScript.SubstrFromRange( (UInt32) at, bareScript.Length() ).HasSubstr( "pass" ) >= 0 );
         ASSERT_TRUE( ReadVfsText( GetProfileDir( folder ) + "/pack/Models/Dressed/Dressed.scene" ).HasSubstr( "name=\"gucefActiveHiddenFaceSets\" data=\"\"" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texture cooker: an EXR and a HDR picture are written as DDS of half floats with their values kept beyond 1, and their size read from the file" )
+    try
+    {
+        const CORE::CString folder = MakeWorkFolder( "floatpic" );
+        ASSERT_TRUE( !folder.IsNULLOrEmpty() );
+        // 3 x 2 pixels: values above 1, a value that a half float cannot hold, a not representable bright value limited to the range
+        const Float32 rgb[ 18 ] = { 1.0f, 0.5f, 0.25f,   4.0f, 100.0f, 0.0f,   0.0f, 0.0f, 2.0f,
+                                    8.0f, 8.0f, 8.0f,     70000.0f, 1.0f, 1.0f,  0.125f, 0.5f, 1000.0f };
+        ASSERT_TRUE( WriteTestExr( "/work/floatpic/src/Lightmap-0_comp_light.exr", 3, 2, rgb ) );
+        ASSERT_TRUE( WriteTestHdr( "/work/floatpic/src/Sky.hdr", 3, 2, rgb ) );
+        GUCEF::ASSETCOOKER::OGRE::CTextureCooker cooker( "work/floatpic/out", "pack", "", "/work/floatpic/src", CCookProfile() );
+        CConversionReport floatReport;
+        CORE::CString name;
+        UInt32 width = 0, height = 0;
+        ASSERT_TRUE( cooker.CookFloatPicture( "/work/floatpic/src/Lightmap-0_comp_light.exr", "page 0", name, width, height, floatReport ) );
+        ASSERT_TRUE( 3 == width && 2 == height );
+        ASSERT_TRUE( "pack/Lightmap-0_comp_light.dds" == name );
+        ASSERT_TRUE( ReportHas( floatReport, REPORTITEM_APPROXIMATION, "limited to 65504" ) );
+        IMAGE::CDdsFile dds;
+        ASSERT_TRUE( dds.Load( CORE::CombinePath( folder, "out/Lightmap-0_comp_light.dds" ) ) );
+        ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_RGBA16F == dds.GetFormat() && 3 == dds.GetWidth() && 2 == dds.GetHeight() && 1 == dds.GetMipCount() && !dds.IsCube() );
+        ASSERT_TRUE( Near( 1.0f, HalfAt( dds, 0, 0 ), 1e-6f ) && Near( 0.5f, HalfAt( dds, 0, 1 ), 1e-6f ) && Near( 0.25f, HalfAt( dds, 0, 2 ), 1e-6f ) && Near( 1.0f, HalfAt( dds, 0, 3 ), 1e-6f ) );
+        ASSERT_TRUE( Near( 4.0f, HalfAt( dds, 1, 0 ), 1e-6f ) && Near( 100.0f, HalfAt( dds, 1, 1 ), 1e-6f ) && Near( 2.0f, HalfAt( dds, 2, 2 ), 1e-6f ) );
+        ASSERT_TRUE( Near( 65504.0f, HalfAt( dds, 4, 0 ), 1e-3f ) && Near( 1000.0f, HalfAt( dds, 5, 2 ), 1.0f ) );
+
+        // the same file again is not written again, a HDR file is read as well (its texels carry the 8 bit mantissa of the format)
+        const UInt32 written = cooker.GetWrittenCount();
+        ASSERT_TRUE( cooker.CookFloatPicture( "/work/floatpic/src/Lightmap-0_comp_light.exr", "page 0", name, width, height, floatReport ) && written == cooker.GetWrittenCount() );
+        CORE::CString hdrName;
+        ASSERT_TRUE( cooker.CookFloatPicture( "/work/floatpic/src/Sky.hdr", "sky", hdrName, width, height, floatReport ) );
+        ASSERT_TRUE( "pack/Sky.dds" == hdrName && 3 == width && 2 == height );
+        IMAGE::CDdsFile hdr;
+        ASSERT_TRUE( hdr.Load( CORE::CombinePath( folder, "out/Sky.dds" ) ) );
+        ASSERT_TRUE( Near( 1.0f, HalfAt( hdr, 0, 0 ), 0.02f ) && Near( 8.0f, HalfAt( hdr, 3, 1 ), 0.2f ) && Near( 4.0f, HalfAt( hdr, 1, 0 ), 0.1f ) );
+
+        // a picture with 8 bit channels, and a file that is not there, are refused with a report
+        ASSERT_TRUE( WriteTestPng( "/work/floatpic/src/Plain.png", 2, 2, 10, 20, 30, 255 ) );
+        CConversionReport refused;
+        CORE::CString none;
+        ASSERT_FALSE( cooker.CookFloatPicture( "/work/floatpic/src/Plain.png", "plain", none, width, height, refused ) );
+        ASSERT_TRUE( ReportHas( refused, REPORTITEM_ERROR, "floating point channels" ) );
+        ASSERT_FALSE( cooker.CookFloatPicture( "/work/floatpic/src/Missing.exr", "missing", none, width, height, refused ) );
+        ASSERT_TRUE( ReportHas( refused, REPORTITEM_WARNING, "is not there" ) );
     }
     catch ( ... )
     {

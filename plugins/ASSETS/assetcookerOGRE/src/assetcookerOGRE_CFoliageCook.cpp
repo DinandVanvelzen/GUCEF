@@ -64,6 +64,16 @@
 
 #include "assetcookerOGRE_CFoliageCook.h"
 
+#ifndef ASSETCONVERTERLIB_CDATAFILECODEC_H
+#include "AssetConverterLib_CDataFileCodec.h"
+#define ASSETCONVERTERLIB_CDATAFILECODEC_H
+#endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
+#include "assetcookerOGRE_CDataObjectCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -167,6 +177,7 @@ CFoliageCook::CFoliageCook( const ASSETCONVERTER::CAssetScene& scene     ,
     , m_foliageFile()
     , m_batchFile()
     , m_isBatchFileWanted( true )
+    , m_codec( CDataObjectCook::DefaultCodec )
 {GUCEF_TRACE;
 
     CollectSpawners( scene.extras, m_spawners );
@@ -204,6 +215,15 @@ CFoliageCook::SetBatchFileWanted( bool wanted )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CFoliageCook::SetCodec( const CORE::CString& codec )
+{GUCEF_TRACE;
+
+    m_codec = codec.Lowercase();
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CORE::CString::StringVector&
 CFoliageCook::GetFiles( void ) const
 {GUCEF_TRACE;
@@ -232,9 +252,16 @@ CFoliageCook::GetGrassTypes( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CFoliageCook::MeshOf( const CORE::CString& source, Int32 mesh, const CORE::CString& subject )
+CFoliageCook::MeshOf( const CORE::CString& source, const CORE::CString& prefab, Int32 mesh, const CORE::CString& subject )
 {GUCEF_TRACE;
 
+    // a prefab of this scene (an embedded mesh template) is cooked to a scene file next to the scene of the asset
+    if ( !prefab.IsNULLOrEmpty() )
+    {
+        const CORE::CString stem = COutputNames::PrefabSceneStem( prefab );
+        if ( !stem.IsNULLOrEmpty() )
+            return ASSETCONVERTER::CVfsPaths::Join( m_names.GetAssetFolder(), stem + ".scene" );
+    }
     if ( !source.IsNULLOrEmpty() )
     {
         const CORE::CString scene = CCookedAssetNames::SceneOf( m_resourcePath, source );
@@ -290,7 +317,12 @@ CFoliageCook::WriteDefinition( const CORE::CString::StringVector& materialNames,
             wind->SetName( materialNames[ m ] );
     }
 
-    const CORE::CString file = m_names.MakeFileName( m_names.GetAssetStem(), PLUGINGLUE::OGRE::CFoliageDefinition::FileExtension, "asset" );
+    if ( !ASSETCONVERTER::CDataFileCodec::IsCodecAvailable( CORE::CString( "x." ) + m_codec ) )
+    {
+        m_report.AddError( SourceName, m_names.GetAssetStem(), "the data node codec \"" + m_codec + "\" of the setting " + CDataObjectCook::CodecSetting + " is not registered: the foliage definition is not written" );
+        return false;
+    }
+    const CORE::CString file = m_names.MakeFileName( m_names.GetAssetStem(), CORE::CString( PLUGINGLUE::OGRE::CFoliageDefinition::FileExtension ) + "." + m_codec, "asset" );
     CORE::CString problem;
     CORE::CDataNode document;
     if ( !definition.Validate( problem ) || !definition.Serialize( document, CORE::CDataNodeSerializableSettings() ) )
@@ -298,8 +330,12 @@ CFoliageCook::WriteDefinition( const CORE::CString::StringVector& materialNames,
         m_report.AddError( SourceName, file, "the foliage definition cannot be made: " + problem );
         return false;
     }
-    CORE::CDynamicBuffer bytes;
-    ASSETCONVERTER::CCanonicalJson::ToJson( document, bytes );
+    CORE::CDynamicBuffer bytes( 4096, true );
+    if ( !ASSETCONVERTER::CDataFileCodec::ToBuffer( document, file, bytes ) )
+    {
+        m_report.AddError( SourceName, file, "the file cannot be written with the codec \"" + m_codec + "\"" );
+        return false;
+    }
     if ( !addFile( context, file, bytes, references ) )
         return false;
     m_foliageFile = file;
@@ -331,7 +367,7 @@ CFoliageCook::WriteBatches( CDotSceneWriter& dotScene, const CORE::CString::Stri
             meshSource = m_foliageTypes[ batch.foliageType ].mesh;
         if ( out.source.IsNULLOrEmpty() )
             out.source = meshSource;
-        out.mesh = MeshOf( meshSource, batch.mesh, out.name.IsNULLOrEmpty() ? CORE::CString( "instance batch " + CORE::UInt32ToString( (UInt32) b ) ) : out.name );
+        out.mesh = MeshOf( meshSource, batch.prefab, batch.mesh, out.name.IsNULLOrEmpty() ? CORE::CString( "instance batch " + CORE::UInt32ToString( (UInt32) b ) ) : out.name );
         if ( !out.mesh.IsNULLOrEmpty() )
             references.push_back( out.mesh );
         for ( size_t o=0; o<batch.overrideMaterials.size(); ++o )
