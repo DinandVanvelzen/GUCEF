@@ -155,9 +155,13 @@ bool
 DrawTargetFrames( CWorkbenchTargetWindow& window, UInt32 count )
 {GUCEF_TRACE;
 
+    // a window whose line could not be built has no backend
+    CIWorkbenchStageBackend* backend = window.GetBackend();
+    if ( GUCEF_NULL == backend )
+        return false;
     CTargetFrameIdle idle;
     for ( UInt32 i=0; i<count; ++i )
-        if ( !window.GetBackend()->DrawFrame( window.GetWindow(), idle ) )
+        if ( !backend->DrawFrame( window.GetWindow(), idle ) )
             return false;
     return true;
 }
@@ -229,6 +233,10 @@ TestBackendsRegistered( void )
         ASSERT_TRUE( usableTargets > 0 );
         ASSERT_TRUE( GUCEF_NULL != registry.TryGetDefault() );
     }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
     catch ( ... )
     {
         ERRORHERE;
@@ -287,6 +295,10 @@ TestRenderSystemPair( void )
         }
         SetTestTarget( before );
     }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
     catch ( ... )
     {
         ERRORHERE;
@@ -311,6 +323,10 @@ TestSecondBackendRefused( void )
         ASSERT_TRUE( GUCEF_NULL != registered );
         ASSERT_FALSE( registry.Register( *registered ) );
         ASSERT_TRUE( registered == registry.TryGet( targets[ 0 ] ) && targets.size() == registry.GetBackendCount() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {
@@ -353,6 +369,10 @@ TestStartTargetOfLoadedBackends( void )
             ASSERT_FALSE( resolver.Resolve( registry, known[ i ], "", STAGEUSE_WINDOWS, false ) );
         }
     }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
     catch ( ... )
     {
         ERRORHERE;
@@ -392,6 +412,10 @@ TestUnusableTargetIsNotOffered( void )
                 ASSERT_TRUE( resolver.IsFallback() && targets[ i ] != resolver.GetTarget() && !resolver.GetNotes().empty() );
             }
         }
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {
@@ -458,6 +482,10 @@ TestCapabilitiesDecideModesAndTools( void )
             ASSERT_FALSE( CWorkbenchCapabilityGate::CheckToolCall( backend, &registry, "view_capture", unloaded, message ) );
             ASSERT_TRUE( "target nosuchtarget is not loaded in this workbench" == message );
         }
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {
@@ -539,6 +567,10 @@ TestTargetWindowToggle( void )
         windows.CloseAll();
         ASSERT_TRUE( 0 == windows.GetCount() );
     }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
     catch ( ... )
     {
         ERRORHERE;
@@ -609,6 +641,10 @@ TestTargetWindowsBothLines( void )
         }
         SetTestTarget( fixture.targets[ 0 ] );
     }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
     catch ( ... )
     {
         ERRORHERE;
@@ -661,6 +697,10 @@ TestTargetWindowsEnd( void )
             if ( SetTestTarget( again.targets[ t ] ) && !GetMainTestWindow().IsNULL() )
                 ASSERT_TRUE( RenderTestWindowFrame( GUCEF_NULL ) );
         SetTestTarget( first );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {
@@ -807,6 +847,10 @@ TestCapturesAlternate( void )
             ASSERT_TRUE( !pass.IsHiddenWindowOpen() && GUCEF_NULL == pass.GetCapture() );
         }
     }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
     catch ( ... )
     {
         ERRORHERE;
@@ -885,6 +929,10 @@ TestThumbnailsOfBothTargets( void )
                 answered = provider.Update( 100 );
             ASSERT_TRUE( 1 == answered && 1 == provider.GetCacheHitCount() && 0 == provider.GetRenderCount() );
         }
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {
@@ -1003,6 +1051,10 @@ TestPhotoOfOtherTarget( void )
         CWorkbenchCapturePass pass( fixture.registry, mainPass.GetCapture(), 128 );
         ASSERT_TRUE( CPhotoboothCommandLine::ExitFailed == command.Run( fixture.mounter, *mainPass.GetCapture(), preferences, limits, result, &pass ) );
         ASSERT_TRUE( "target nothing is not loaded in this workbench" == result.problem && result.files.empty() && !pass.IsHiddenWindowOpen() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {
