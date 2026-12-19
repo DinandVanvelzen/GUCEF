@@ -307,7 +307,7 @@ pack_deb()
         echo "Priority: optional"
         echo "Description: ${description}"
     } > "${tree}/DEBIAN/control"
-    find "${tree}" -type d -exec chmod 0755 {} +
+    ci_deb_tree_modes "${tree}"
     chmod 0644 "${tree}/DEBIAN/control"
     local deb="${WORK}/${package}_${version}_${ARCH}.deb"
     dpkg-deb --root-owner-group -Zgzip --build "${tree}" "${deb}" >/dev/null || return 1

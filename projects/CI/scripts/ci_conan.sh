@@ -119,9 +119,10 @@ else
         ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${need} >/dev/null || echo "WARNING: could not install${need}"
     fi
     if ! command -v "${CONAN:-conan}" >/dev/null; then
+        # Debian does not let pip install into the python of the system, which may have no pip: a venv of its own
         echo "Installing conan"
-        python3 -m pip install --user --quiet 'conan>=2.0,<3' || echo "WARNING: could not install conan"
-        export PATH="${HOME}/.local/bin:${PATH}"
+        source "${SCRIPTS_DIR}/../packages/ensure_conan.sh"
+        ensure_conan "${CONAN_VENV:-${HOME}/.cache/gucef-ci/conan-venv}" || echo "WARNING: could not install conan"
     fi
     CONAN="${CONAN:-conan}"
     REQUIRED_TOOLS="cmake ninja objcopy readelf python3 curl ${CONAN}"

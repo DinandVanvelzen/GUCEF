@@ -1,6 +1,6 @@
 #!/bin/bash
-# What the package scripts (ci_deb.sh, ci_conan.sh) share: reading secrets and running the tests that gate a publication.
-# Sourced, not executed.
+# What the package scripts (ci_deb.sh, ci_conan.sh) share: reading secrets, running the tests that gate a publication and
+# the directory modes of a Debian package tree. Sourced with REPO_ROOT set, not executed.
 
 # The package scripts build every target in a build tree of its own, at the same depth under the repository: with the
 # paths under the repository made relative and the build directory left out of the hash, ccache compiles each source
@@ -22,6 +22,13 @@ ci_read_secret()
         value="$(tr -d '\r\n' < "$2")"
     fi
     printf '%s' "${value}"
+}
+
+# ci_deb_tree_modes <tree>: gives the directories of a package tree modes that dpkg-deb accepts. A directory made below a
+# set-group-ID directory (/tmp of a CI job container is one) has that bit too, and a numeric chmod keeps it on a directory
+ci_deb_tree_modes()
+{
+    find "$1" -type d -exec chmod g-s,u=rwx,go=rx {} +
 }
 
 # ci_tag_test_modules <tag target>: the modules the section of the package platform of the generated tag target builds,

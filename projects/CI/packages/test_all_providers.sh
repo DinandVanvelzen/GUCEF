@@ -2,8 +2,8 @@
 # Runs the tests of every package provider plugin of ProjectGenerator (debian, conan, rpm, nuget, cargo, maven) against a package
 # server that runs on this machine: each test makes packages, serves them (a static http server, or conan_server) and runs
 # update, fetch and status through projects/CI/scripts/gucef_packages.sh. Nothing is published and no secret is used. No
-# root, apart from installing cmake and ninja-build with apt where they are missing and ProjectGenerator has to be built
-# (Debian based CI images).
+# root, apart from installing with apt what is missing: cpio for the rpm test, and cmake and ninja-build where
+# ProjectGenerator has to be built (Debian based CI images).
 #
 # usage: test_all_providers.sh [provider...]       (default: all of them)
 # Environment:
@@ -61,6 +61,18 @@ tool_ready()
         ls "${PROJECTGENERATOR_DIR}"/lib/libProjectGen${plugin}Packages*.so >/dev/null 2>&1 || return 1
     done
 }
+# apt_install [package...]: installs what a test needs and the image lacks
+apt_install()
+{
+    [ $# -gt 0 ] || return 0
+    echo "Installing: $*"
+    local SUDO=""
+    [ "$(id -u)" -ne 0 ] && SUDO="sudo -n"
+    ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq "$@" >/dev/null || { echo "Could not install $*"; exit 1; }
+}
+case "${SELECTED}" in
+    *" rpm "*) if ! command -v cpio >/dev/null && command -v apt-get >/dev/null; then apt_install cpio; fi ;;
+esac
 if ! tool_ready; then
     if [ -n "${PACKAGE_TESTS_NO_BUILD:-}" ]; then
         echo "${PROJECTGENERATOR_DIR} has no ProjectGenerator with the six package plugins and PACKAGE_TESTS_NO_BUILD is set"
@@ -69,11 +81,7 @@ if ! tool_ready; then
     need=""
     command -v cmake >/dev/null || need="${need} cmake"
     command -v ninja >/dev/null || need="${need} ninja-build"
-    if [ -n "${need}" ]; then
-        echo "Installing:${need}"
-        SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
-        ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${need} >/dev/null || { echo "Could not install${need}"; exit 1; }
-    fi
+    apt_install ${need}
     echo "Building ProjectGenerator in ${PROJECTGENERATOR_DIR}"
     cmake -G Ninja -S "${GUCEF_HOME}/projects/CMake/targets/GUCEF_exe_ProjectGenerator" -B "${PROJECTGENERATOR_DIR}" \
         -DCMAKE_BUILD_TYPE=debug -DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > "${LOG_DIR}/build-configure.log" 2>&1 \

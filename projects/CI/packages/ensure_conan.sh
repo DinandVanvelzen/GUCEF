@@ -32,9 +32,9 @@ print(files[0]["url"], files[0]["digests"]["sha256"])')"
         wheel="${venv}/pip-bootstrap.whl"
         curl -fsSL --max-time 300 -o "${wheel}" "${url}" || { echo "ensure_conan: download of pip failed" >&2; return 1; }
         [ "$(sha256sum "${wheel}" | cut -d' ' -f1)" = "${digest}" ] || { echo "ensure_conan: the pip wheel does not match its checksum" >&2; return 1; }
-        "${venv}/bin/python" "${wheel}/pip" install -q conan conan-server >&2 || { echo "ensure_conan: pip install of conan failed" >&2; return 1; }
+        "${venv}/bin/python" "${wheel}/pip" install -q 'conan>=2.0,<3' 'conan-server>=2.0,<3' >&2 || { echo "ensure_conan: pip install of conan failed" >&2; return 1; }
     else
-        "${venv}/bin/python" -m pip install -q conan conan-server >&2 || { echo "ensure_conan: pip install of conan failed" >&2; return 1; }
+        "${venv}/bin/python" -m pip install -q 'conan>=2.0,<3' 'conan-server>=2.0,<3' >&2 || { echo "ensure_conan: pip install of conan failed" >&2; return 1; }
     fi
     [ -x "${venv}/bin/conan" ] && [ -x "${venv}/bin/conan_server" ] || { echo "ensure_conan: conan or conan_server is missing after the install" >&2; return 1; }
     export PATH="${venv}/bin:${PATH}"

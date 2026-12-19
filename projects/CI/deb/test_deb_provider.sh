@@ -23,6 +23,10 @@ ls "${PROJECTGENERATOR_DIR}"/lib/libProjectGenDebianPackages*.so >/dev/null 2>&1
     || { echo "${PROJECTGENERATOR_DIR} has no ProjectGenDebianPackages plugin: set PROJECTGENERATOR_DIR"; exit 2; }
 
 WORK="$(mktemp -d)"
+# the package trees below are made under a set-group-ID directory, as under /tmp of a CI job container
+chmod g+s "${WORK}"
+REPO_ROOT="$(cd "${HERE}/../../.." && pwd)"
+source "${SCRIPTS}/ci_package_common.sh"
 SERVER_PID=""
 cleanup()
 {
@@ -60,6 +64,7 @@ make_deb()
         [ -n "${provides}" ] && echo "Provides: ${provides}"
         [ -n "${modules}" ] && echo "Gucef-Modules: ${modules}"
     } > "${tree}/DEBIAN/control"
+    ci_deb_tree_modes "${tree}"
     dpkg-deb --root-owner-group -Zgzip --build "${tree}" "${REPO}/pool/${name}_${VERSION}_${ARCH}.deb" > /dev/null
 }
 
