@@ -487,6 +487,16 @@ CTaskManager::UnregisterAllThreadPools( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CTaskManager::ReleaseThreadPoolReference( ThreadPoolPtr& threadPool )
+{GUCEF_TRACE;
+
+    if ( !threadPool.UnlinkUnlessLast() )
+        DeferThreadPoolRelease( threadPool );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CTaskManager::DeferThreadPoolRelease( ThreadPoolPtr& threadPool )
 {GUCEF_TRACE;
 

@@ -591,31 +591,43 @@ CTask::ClearUseState( void )
     // The consumer, the pool and the run link of this use are let go of after the task lock: the last reference destroys
     // the object, and that takes locks which come before the task lock (the pool lock, the notification locks of the
     // observers of a consumer)
-    CTaskConsumerPtr taskConsumer;
     CThreadPoolPtr threadPool;
+    CTaskConsumerPtr taskConsumer;
     CJobSchedulerRunLinkPtr runLink;
 
-    MT::CScopeMutex lock( m_lock );
+    {
+        MT::CScopeMutex lock( m_lock );
 
-    taskConsumer = m_taskConsumer;
-    threadPool = m_threadPool;
-    runLink = m_runLink;
+        taskConsumer = m_taskConsumer;
+        threadPool = m_threadPool;
+        runLink = m_runLink;
 
-    SetTaskData( GUCEF_NULL, false );
-    m_taskStatus = CORE::TASKSTATUS_UNDEFINED;
-    m_cancellationRequested = false;
-    m_taskStatusExtraInfo.Clear();
-    m_serializedTaskData.Clear();
-    m_serializedTaskData.SetNodeType( GUCEF_DATATYPE_UNKNOWN );
-    m_chainTasks.clear();
-    m_taskType.Clear();
-    m_taskConsumer.Unlink();
-    m_threadPool.Unlink();        
-    m_queuedAtMs.Store( 0, MT::MEMORDER_RELAXED );
-    m_startedAtMs.Store( 0, MT::MEMORDER_RELAXED );
-    m_runLink.Unlink();
-    m_scheduledJobId.Clear();
-    m_scheduledRunId = 0;
+        SetTaskData( GUCEF_NULL, false );
+        m_taskStatus = CORE::TASKSTATUS_UNDEFINED;
+        m_cancellationRequested = false;
+        m_taskStatusExtraInfo.Clear();
+        m_serializedTaskData.Clear();
+        m_serializedTaskData.SetNodeType( GUCEF_DATATYPE_UNKNOWN );
+        m_chainTasks.clear();
+        m_taskType.Clear();
+        m_taskConsumer.Unlink();
+        m_threadPool.Unlink();
+        m_queuedAtMs.Store( 0, MT::MEMORDER_RELAXED );
+        m_startedAtMs.Store( 0, MT::MEMORDER_RELAXED );
+        m_runLink.Unlink();
+        m_scheduledJobId.Clear();
+        m_scheduledRunId = 0;
+    }
+
+    // The consumer and the run link go while the pool reference is still held: a consumer can refer to the pool too
+    runLink.Unlink();
+    taskConsumer.Unlink();
+
+    // A task of a pool lives in the free list of that pool, and it is reset or destroyed by that free list
+    // (CThreadPool::m_allTaskObjs): the last reference to the pool, let go of here, would destroy the free list and this
+    // task with it while both are still at work. The task manager takes such a last reference over
+    if ( !threadPool.IsNULL() )
+        CCoreGlobal::Instance()->GetTaskManager().ReleaseThreadPoolReference( threadPool );
 }
 
 /*-------------------------------------------------------------------------*/

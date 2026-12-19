@@ -336,7 +336,7 @@ class GUCEF_CORE_PRIVATE_CPP CTaskDelegator : public MT::CActiveObject      ,
     class CThreadPoolRef;
 
     /**
-     *  Lets go of a reference to the pool. The last one goes to the task manager (CTaskManager::DeferThreadPoolRelease()):
+     *  Lets go of a reference to the pool. The last one goes to the task manager (CTaskManager::ReleaseThreadPoolReference()):
      *  this can be a thread of the pool, which the destruction of the pool would join
      */
     static void ReleaseThreadPoolReference( ThreadPoolPtr& threadPool );

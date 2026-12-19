@@ -980,6 +980,61 @@ PerformThreadPoolLockStressTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A task that holds the last reference to its pool is recycled without destroying the pool under it" )
+        CHangWatchdog* watchdog = GUCEF_NULL;
+        try
+        {
+            // A task refers to its pool and lives in the free list of that pool. When the last reference to a finished
+            // task goes, the free list resets the task for its next use: the pool reference that reset lets go of can
+            // be the last one, and the pool may not be destroyed there, under the free list and the task it is resetting
+            watchdog = new CHangWatchdog( "ThreadPoolTaskRecycleReleasesPool", UnregisterIdleTimeoutInMs );
+            watchdog->Activate( GUCEF_NULL );
+
+            CPoolDestructionFlag poolObserver;
+            {
+                CORE::CFutureResult done( CORE::TASKSTATUS_UNDEFINED );
+                {
+                    CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( "TaskRecycleReleasesPool" );
+                    ASSERT_FALSE( pool.IsNULL() );
+                    poolObserver.SubscribeTo( pool.GetPointerAlways() );
+                    pool->SetDesiredMaxTotalNrOfThreads( 1 );
+                    pool->SetDesiredMinNrOfWorkerThreads( 1 );
+
+                    done = pool->QueueTask( CStressTask::TaskType );
+                    ASSERT_TRUE( done.HasAFuture() );
+                    ASSERT_TRUE( pool->WaitForAllTasksToFinish( 20000 ) );
+
+                    // the threads are joined and the workers released here: what is left are the reference of the test
+                    // and that of the task of the future
+                    ASSERT_TRUE( taskManager.UnregisterThreadPool( pool ) );
+                    ASSERT_TRUE( 0 == pool->GetActiveNrOfThreads() );
+                }
+
+                // the finished task keeps the pool it lives in
+                ASSERT_FALSE( poolObserver.IsDestroyed() );
+            }
+
+            // the reference of the future was the last one to the task: the free list reset it, and the pool reference
+            // of the task, the last one, went to the task manager instead of destroying the pool during that reset
+            ASSERT_FALSE( poolObserver.IsDestroyed() );
+
+            // the task manager lets go of the pools it took over at the next unregistration
+            ASSERT_TRUE( taskManager.UnregisterThreadPool( CORE::CString( "TaskRecycleReleasesPoolNotRegistered" ) ) );
+            ASSERT_TRUE( poolObserver.IsDestroyed() );
+
+            watchdog->Disarm();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        if ( GUCEF_NULL != watchdog )
+        {
+            watchdog->Disarm();
+            delete watchdog;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     taskManager.UnregisterTaskConsumerFactory( CStressTask::TaskType );
 
     CORE::CLogStreamScope::FlushLogs();
