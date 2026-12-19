@@ -1088,7 +1088,8 @@ TestSeededRigPictures( void )
         UInt32 failures = 0;
         for ( UInt32 pass=0; pass<2; ++pass )
         {
-            for ( UInt32 i=0; i<CStageLightRig::SeededRigCount; ++i )
+            // the rigs of the presets: only those have a golden picture
+            for ( UInt32 i=0; i<(UInt32) COgreWorkbenchStage::LIGHTPRESET_COUNT; ++i )
             {
                 // lights of every type in both spaces before: nothing of them is left behind
                 stage.SetLightRig( MakeBusyRig() );
@@ -1163,7 +1164,19 @@ TestLightRigData( void )
             }
         }
         CStageLightRig none;
-        ASSERT_TRUE( !CStageLightRig::MakeSeeded( 4, none ) && -1 == CStageLightRig::FindSeededRig( "studio" ) );
+        ASSERT_TRUE( !CStageLightRig::MakeSeeded( CStageLightRig::SeededRigCount, none ) && -1 == CStageLightRig::FindSeededRig( "studio" ) );
+
+        // the bright rig: the same directions, every light of it and its highlights stronger than those of "Three point"
+        CStageLightRig threePoint;
+        CStageLightRig product;
+        ASSERT_TRUE( CStageLightRig::MakeSeeded( 1, threePoint ) && CStageLightRig::MakeSeeded( 4, product ) && "Product" == product.name );
+        ASSERT_TRUE( 3 == product.lights.size() && product.ambient[ 0 ] > threePoint.ambient[ 0 ] );
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            ASSERT_TRUE( product.lights[ i ].azimuthDegrees == threePoint.lights[ i ].azimuthDegrees && product.lights[ i ].name == threePoint.lights[ i ].name );
+            ASSERT_TRUE( product.lights[ i ].enabled && product.lights[ i ].intensity > threePoint.lights[ i ].intensity );
+            ASSERT_TRUE( product.lights[ i ].specularFactor > threePoint.lights[ i ].specularFactor );
+        }
 
         CStageLightRig busy = MakeBusyRig();
         ASSERT_TRUE( (size_t) CStageLightRig::MaxLights == busy.lights.size() && !busy.AddLight( SStageLight() ) && (size_t) CStageLightRig::MaxLights == busy.lights.size() );
@@ -1234,18 +1247,19 @@ static void
 TestLightRigPreferences( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Photobooth: settings of version 2 get the four seeded rigs added once, from version 3 on the rigs are the user's, and the rigs and the active one are kept in the settings" )
+    GUCEF_TESTFW_TESTCASE( "Photobooth: settings of version 2 get the seeded rigs added once and those of version 3 only the one that is new, after that the rigs are the user's, and the rigs and the active one are kept in the settings" )
     try
     {
         CWorkbenchPreferences fresh;
-        ASSERT_TRUE( 4 == fresh.lightRigs.size() && "Studio" == fresh.activeLightRig && 3 == CWorkbenchPreferences::CurrentSettingsVersion );
+        ASSERT_TRUE( 5 == fresh.lightRigs.size() && "Studio" == fresh.activeLightRig && 4 == CWorkbenchPreferences::CurrentSettingsVersion );
 
         CORE::CDataNode old( "AssetWorkbench" );
         old.SetAttribute( "SettingsVersion", (UInt32) 2 );
         CWorkbenchPreferences upgraded;
         upgraded.lightRigs.clear();
         upgraded.Load( old );
-        ASSERT_TRUE( 4 == upgraded.lightRigs.size() && "Studio" == upgraded.lightRigs[ 0 ].name && "Dim" == upgraded.lightRigs[ 3 ].name );
+        ASSERT_TRUE( 5 == upgraded.lightRigs.size() && "Studio" == upgraded.lightRigs[ 0 ].name && "Dim" == upgraded.lightRigs[ 3 ].name );
+        ASSERT_TRUE( "Product" == upgraded.lightRigs[ 4 ].name );
 
         // the user renames, edits and deletes: nothing comes back
         CWorkbenchPreferences owner;
@@ -1277,7 +1291,13 @@ TestLightRigPreferences( void )
         flat.SaveConfig( *partial.AddChild( "LightRigs", GUCEF_DATATYPE_ARRAY )->AddChild( "LightRig" ) );
         CWorkbenchPreferences merged;
         merged.Load( partial );
-        ASSERT_TRUE( 4 == merged.lightRigs.size() && *merged.FindLightRig( "Flat" ) == flat );
+        ASSERT_TRUE( 5 == merged.lightRigs.size() && *merged.FindLightRig( "Flat" ) == flat );
+
+        // a file of version 3 gets the rig that is new, and not the ones its user deleted
+        partial.SetAttribute( "SettingsVersion", (UInt32) 3 );
+        CWorkbenchPreferences extended;
+        extended.Load( partial );
+        ASSERT_TRUE( 2 == extended.lightRigs.size() && *extended.FindLightRig( "Flat" ) == flat && GUCEF_NULL != extended.FindLightRig( "Product" ) );
     }
     catch ( ... )
     {

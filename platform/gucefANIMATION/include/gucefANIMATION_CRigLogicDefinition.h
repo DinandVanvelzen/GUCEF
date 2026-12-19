@@ -231,7 +231,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  A layer of a neural network: out[ r ] = activation( sum over c of weights[ r * cols + c ] * in[ c ] + biases[ r ] ) with
      *  biases.size() rows and cols = weights.size() / biases.size(). The leaky ReLU multiplies negative sums by activationParameters[ 0 ].
      */
-    struct SMlLayer
+    struct GUCEF_ANIMATION_PUBLIC_CPP SMlLayer
     {
         typedef GUCEF::vector< SMlLayer > TVector;
 
@@ -244,7 +244,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A neural network; maskIndex is the index into SMlBehavior::regionNames of the region whose mask weighs its outputs, InvalidIndex for none */
-    struct SMlNetwork
+    struct GUCEF_ANIMATION_PUBLIC_CPP SMlNetwork
     {
         typedef GUCEF::vector< SMlNetwork > TVector;
 
@@ -261,7 +261,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  dependency the weight (the bits of a Float32). The dependencies are pairs (dependencySets[ i ], dependencyOperations[ i ]) of
      *  operations of the same type in earlier sets. See CRigLogicMlEvaluator.
      */
-    struct SMlOperation
+    struct GUCEF_ANIMATION_PUBLIC_CPP SMlOperation
     {
         typedef GUCEF::vector< SMlOperation > TVector;
 
@@ -274,7 +274,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A set of operations; lodOperations holds per LOD the indices of the operations in use (a LOD beyond the list uses the last) */
-    struct SMlOperationSet
+    struct GUCEF_ANIMATION_PUBLIC_CPP SMlOperationSet
     {
         typedef GUCEF::vector< SMlOperationSet > TVector;
 
@@ -285,7 +285,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A machine learned behaviour type: its operation sets are evaluated in order */
-    struct SMlType
+    struct GUCEF_ANIMATION_PUBLIC_CPP SMlType
     {
         typedef GUCEF::vector< SMlType > TVector;
 
@@ -299,7 +299,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  the RBF solvers (see CRigLogicMlEvaluator); the operations read and write the input vector. The ML joints add the inputs they read
      *  to joint outputs after the joint groups, twists and swings (see CRigLogicMlJoints).
      */
-    struct SMlBehavior
+    struct GUCEF_ANIMATION_PUBLIC_CPP SMlBehavior
     {
         CORE::CString::StringVector regionNames;        /**< the mesh regions of every mesh in order, the regions of a mesh in order: one mask per region */
         SMlNetwork::TVector networks;

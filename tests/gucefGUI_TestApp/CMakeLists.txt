@@ -96,6 +96,7 @@ if (ANDROID32)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
@@ -197,6 +198,7 @@ elseif (ANDROID64)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
@@ -298,6 +300,7 @@ elseif (EMSCRIPTEN32)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
@@ -399,6 +402,7 @@ elseif (EMSCRIPTEN64)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
@@ -500,6 +504,7 @@ elseif (LINUX32)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
@@ -601,6 +606,7 @@ elseif (LINUX64)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
@@ -702,6 +708,7 @@ elseif (WIN32)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
@@ -803,6 +810,7 @@ elseif (WIN64)
     src/TestGuiSoftKeyboard.cpp
     src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiSpriteImage.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp

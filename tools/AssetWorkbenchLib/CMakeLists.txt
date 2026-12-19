@@ -102,22 +102,29 @@ if (LINUX32)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
+    include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoContactSheet.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
     include/AssetWorkbenchLib_CPhotoTilePlan.h
     include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothAnimation.h
     include/AssetWorkbenchLib_CPhotoboothCapture.h
     include/AssetWorkbenchLib_CPhotoboothCommandLine.h
     include/AssetWorkbenchLib_CPhotoboothControl.h
     include/AssetWorkbenchLib_CPhotoboothFiles.h
     include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothFraming.h
     include/AssetWorkbenchLib_CPhotoboothJob.h
     include/AssetWorkbenchLib_CPhotoboothLimits.h
     include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothMotion.h
+    include/AssetWorkbenchLib_CPhotoboothMotionStage.h
     include/AssetWorkbenchLib_CPhotoboothResult.h
     include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
     include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothSheetSettings.h
     include/AssetWorkbenchLib_CPhotoboothShot.h
     include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
     include/AssetWorkbenchLib_CPhotoboothTaskData.h
@@ -153,6 +160,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -368,22 +376,29 @@ if (LINUX32)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
+    src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoContactSheet.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
     src/AssetWorkbenchLib_CPhotoTilePlan.cpp
     src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothAnimation.cpp
     src/AssetWorkbenchLib_CPhotoboothCapture.cpp
     src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
     src/AssetWorkbenchLib_CPhotoboothControl.cpp
     src/AssetWorkbenchLib_CPhotoboothFiles.cpp
     src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothFraming.cpp
     src/AssetWorkbenchLib_CPhotoboothJob.cpp
     src/AssetWorkbenchLib_CPhotoboothLimits.cpp
     src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotion.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotionStage.cpp
     src/AssetWorkbenchLib_CPhotoboothResult.cpp
     src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
     src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothSheetSettings.cpp
     src/AssetWorkbenchLib_CPhotoboothShot.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
@@ -419,6 +434,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
@@ -627,22 +643,29 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
+    include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoContactSheet.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
     include/AssetWorkbenchLib_CPhotoTilePlan.h
     include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothAnimation.h
     include/AssetWorkbenchLib_CPhotoboothCapture.h
     include/AssetWorkbenchLib_CPhotoboothCommandLine.h
     include/AssetWorkbenchLib_CPhotoboothControl.h
     include/AssetWorkbenchLib_CPhotoboothFiles.h
     include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothFraming.h
     include/AssetWorkbenchLib_CPhotoboothJob.h
     include/AssetWorkbenchLib_CPhotoboothLimits.h
     include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothMotion.h
+    include/AssetWorkbenchLib_CPhotoboothMotionStage.h
     include/AssetWorkbenchLib_CPhotoboothResult.h
     include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
     include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothSheetSettings.h
     include/AssetWorkbenchLib_CPhotoboothShot.h
     include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
     include/AssetWorkbenchLib_CPhotoboothTaskData.h
@@ -678,6 +701,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -893,22 +917,29 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
+    src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoContactSheet.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
     src/AssetWorkbenchLib_CPhotoTilePlan.cpp
     src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothAnimation.cpp
     src/AssetWorkbenchLib_CPhotoboothCapture.cpp
     src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
     src/AssetWorkbenchLib_CPhotoboothControl.cpp
     src/AssetWorkbenchLib_CPhotoboothFiles.cpp
     src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothFraming.cpp
     src/AssetWorkbenchLib_CPhotoboothJob.cpp
     src/AssetWorkbenchLib_CPhotoboothLimits.cpp
     src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotion.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotionStage.cpp
     src/AssetWorkbenchLib_CPhotoboothResult.cpp
     src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
     src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothSheetSettings.cpp
     src/AssetWorkbenchLib_CPhotoboothShot.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
@@ -944,6 +975,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
@@ -1152,22 +1184,29 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
+    include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoContactSheet.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
     include/AssetWorkbenchLib_CPhotoTilePlan.h
     include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothAnimation.h
     include/AssetWorkbenchLib_CPhotoboothCapture.h
     include/AssetWorkbenchLib_CPhotoboothCommandLine.h
     include/AssetWorkbenchLib_CPhotoboothControl.h
     include/AssetWorkbenchLib_CPhotoboothFiles.h
     include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothFraming.h
     include/AssetWorkbenchLib_CPhotoboothJob.h
     include/AssetWorkbenchLib_CPhotoboothLimits.h
     include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothMotion.h
+    include/AssetWorkbenchLib_CPhotoboothMotionStage.h
     include/AssetWorkbenchLib_CPhotoboothResult.h
     include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
     include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothSheetSettings.h
     include/AssetWorkbenchLib_CPhotoboothShot.h
     include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
     include/AssetWorkbenchLib_CPhotoboothTaskData.h
@@ -1203,6 +1242,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -1418,22 +1458,29 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
+    src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoContactSheet.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
     src/AssetWorkbenchLib_CPhotoTilePlan.cpp
     src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothAnimation.cpp
     src/AssetWorkbenchLib_CPhotoboothCapture.cpp
     src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
     src/AssetWorkbenchLib_CPhotoboothControl.cpp
     src/AssetWorkbenchLib_CPhotoboothFiles.cpp
     src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothFraming.cpp
     src/AssetWorkbenchLib_CPhotoboothJob.cpp
     src/AssetWorkbenchLib_CPhotoboothLimits.cpp
     src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotion.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotionStage.cpp
     src/AssetWorkbenchLib_CPhotoboothResult.cpp
     src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
     src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothSheetSettings.cpp
     src/AssetWorkbenchLib_CPhotoboothShot.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
@@ -1469,6 +1516,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
@@ -1677,22 +1725,29 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
+    include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoContactSheet.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
     include/AssetWorkbenchLib_CPhotoTilePlan.h
     include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothAnimation.h
     include/AssetWorkbenchLib_CPhotoboothCapture.h
     include/AssetWorkbenchLib_CPhotoboothCommandLine.h
     include/AssetWorkbenchLib_CPhotoboothControl.h
     include/AssetWorkbenchLib_CPhotoboothFiles.h
     include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothFraming.h
     include/AssetWorkbenchLib_CPhotoboothJob.h
     include/AssetWorkbenchLib_CPhotoboothLimits.h
     include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothMotion.h
+    include/AssetWorkbenchLib_CPhotoboothMotionStage.h
     include/AssetWorkbenchLib_CPhotoboothResult.h
     include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
     include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothSheetSettings.h
     include/AssetWorkbenchLib_CPhotoboothShot.h
     include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
     include/AssetWorkbenchLib_CPhotoboothTaskData.h
@@ -1728,6 +1783,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -1943,22 +1999,29 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
+    src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoContactSheet.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
     src/AssetWorkbenchLib_CPhotoTilePlan.cpp
     src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothAnimation.cpp
     src/AssetWorkbenchLib_CPhotoboothCapture.cpp
     src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
     src/AssetWorkbenchLib_CPhotoboothControl.cpp
     src/AssetWorkbenchLib_CPhotoboothFiles.cpp
     src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothFraming.cpp
     src/AssetWorkbenchLib_CPhotoboothJob.cpp
     src/AssetWorkbenchLib_CPhotoboothLimits.cpp
     src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotion.cpp
+    src/AssetWorkbenchLib_CPhotoboothMotionStage.cpp
     src/AssetWorkbenchLib_CPhotoboothResult.cpp
     src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
     src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothSheetSettings.cpp
     src/AssetWorkbenchLib_CPhotoboothShot.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
     src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
@@ -1994,6 +2057,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp

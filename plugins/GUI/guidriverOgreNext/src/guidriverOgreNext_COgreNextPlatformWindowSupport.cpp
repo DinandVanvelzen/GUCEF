@@ -308,6 +308,8 @@ COgreNextPlatformWindowSupport::AddOffscreenWindowParams( ERenderSystemKind rend
                                                           Ogre::NameValuePairList& miscParams )
 {GUCEF_TRACE;
 
+    // where OgreNext has no surface without a window (Windows) it makes a window of its own: that one is never shown
+    miscParams[ "hidden" ] = "true";
     if ( RENDERSYSTEMKIND_VULKAN == renderSystem )
         miscParams[ "windowType" ] = "null";
 }

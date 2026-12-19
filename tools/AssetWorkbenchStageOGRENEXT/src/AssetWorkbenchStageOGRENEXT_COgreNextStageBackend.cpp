@@ -59,6 +59,7 @@
 #define GUCEF_GUI_CGUIMANAGER_H
 #endif /* GUCEF_GUI_CGUIMANAGER_H ? */
 
+#include "pluginglueOGRENEXT_COgreNextHlmsSetup.h"
 #include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
 
 #include "guidriverOgreNext_COgreNextWindowContext.h"
@@ -212,6 +213,18 @@ COgreNextStageBackend::CheckUsable( EStageUse use, CORE::CString& problem ) cons
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageBackend::CheckDataFiles( CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    problem.Clear();
+    return CheckModuleData( PLUGINGLUE::OGRENEXT::COgreNextHlmsSetup::ModuleMain, problem ) &&
+           CheckModuleData( PLUGINGLUE::OGRENEXT::COgreNextHlmsSetup::ModuleHlmsPbs, problem ) &&
+           CheckModuleData( PLUGINGLUE::OGRENEXT::COgreNextHlmsSetup::ModuleHlmsUnlit, problem );
 }
 
 /*-------------------------------------------------------------------------*/

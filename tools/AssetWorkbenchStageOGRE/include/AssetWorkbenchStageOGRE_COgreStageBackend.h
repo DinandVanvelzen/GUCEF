@@ -101,6 +101,9 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageBackend : public ASSETWORKBEN
      */
     virtual bool CheckUsable( ASSETWORKBENCH::EStageUse use, CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The media of Ogre and of its shader generator, and the shaders of pluginglueOGRE; asked once there is a window */
+    virtual bool CheckDataFiles( CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual CORE::CString GetWindowBackendName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CORE::CString GetGuiDriverName( void ) const GUCEF_VIRTUAL_OVERRIDE;

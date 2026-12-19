@@ -70,8 +70,9 @@ namespace ASSETWORKBENCH {
  *  SStageLight, under the name of the member; "type" is "directional", "point" or "spot", "space" is "camera" or "world".
  *  Colours are "r,g,b" with channels of 0 to 1, written so that they read back as the same Float32 ("#rrggbb" is read too).
  *
- *  Four rigs are built in (the seeded rigs): "Studio", "Three point", "Flat" and "Dim", each with the lights "Fill", "Key" and
- *  "Rim" in this order; the order of the lights is the order their light is added up in.
+ *  Five rigs are built in (the seeded rigs): "Studio", "Three point", "Flat", "Dim" and "Product", each with the lights "Fill",
+ *  "Key" and "Rim" in this order; the order of the lights is the order their light is added up in. "Product" is the bright one,
+ *  for dark metal and other dark surfaces, which reflect little of the light of the others; it burns out the highlights of light ones.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CStageLightRig : public CORE::CIConfigurable
 {
@@ -79,7 +80,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageLightRig : public CORE::CIConfigurable
 
     static const UInt32 MaxLights = 8;
     static const UInt32 DefaultShadowMapSize = 2048;
-    static const UInt32 SeededRigCount = 4;
+    static const UInt32 SeededRigCount = 5;
 
     static const CORE::CString ClassTypeName;
 

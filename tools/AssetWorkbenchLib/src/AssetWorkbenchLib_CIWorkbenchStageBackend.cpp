@@ -22,6 +22,21 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
 
 /*-------------------------------------------------------------------------//
@@ -49,6 +64,29 @@ CIWorkbenchStageBackend::CIWorkbenchStageBackend( void )
 CIWorkbenchStageBackend::~CIWorkbenchStageBackend()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIWorkbenchStageBackend::CheckDataFiles( CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    problem.Clear();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIWorkbenchStageBackend::CheckModuleData( const CORE::CString& moduleName, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( VFS::CVfsGlobal::Instance()->GetVfs().MountModuleData( moduleName ) )
+        return true;
+    problem = "The data files of " + moduleName + " are missing: they are looked for in " +
+              CORE::RelativePath( CORE::ResolveVars( "$APPRESOURCEDIR$/../data/" + moduleName ) );
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

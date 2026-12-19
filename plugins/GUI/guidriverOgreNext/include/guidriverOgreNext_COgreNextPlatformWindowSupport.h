@@ -188,7 +188,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
                                        Ogre::NameValuePairList& miscParams       ,
                                        CORE::CString& problem                    );
 
-    /** The parameters of a window without a platform window: the Vulkan null window type, none for the other render systems */
+    /** The parameters of a window without a platform window: hidden, and the Vulkan null window type */
     static void AddOffscreenWindowParams( ERenderSystemKind renderSystem ,
                                           Ogre::NameValuePairList& miscParams );
 

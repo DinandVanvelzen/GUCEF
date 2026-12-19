@@ -235,6 +235,12 @@ PerformOgrePlatformTests( void )
             ASSERT_TRUE( HasParam( plain, "vsync", "false" ) );
             ASSERT_FALSE( HasParam( plain, "FSAA" ) );
             ASSERT_FALSE( HasParam( plain, "displayFrequency" ) );
+            ASSERT_FALSE( HasParam( plain, "hidden" ) );
+
+            // a window Ogre makes for an offscreen context is never shown
+            Ogre::NameValuePairList offscreen;
+            COgrePlatformWindowSupport::AddVideoSettingParams( "Offscreen", MakeSettings( false, 1, 0 ), "Game", offscreen );
+            ASSERT_TRUE( HasParam( offscreen, "hidden", "true" ) );
 
             // the frame callbacks of the Wayland window are the vertical sync
             Ogre::NameValuePairList wayland;

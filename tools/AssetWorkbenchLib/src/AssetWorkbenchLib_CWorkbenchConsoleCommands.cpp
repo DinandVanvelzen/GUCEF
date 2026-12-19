@@ -211,6 +211,86 @@ TrimArgument( const CORE::CString& text )
     return trimmed;
 }
 
+const char* const AnimationWords[] = { "motion=", "frames=", "fps=", "dirs=", "sizes=", "files=" };
+
+/** Whether a word of photo take is one of the values of an animated photo that has no spaces */
+bool
+IsAnimationWord( const CORE::CString& word )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<sizeof( AnimationWords ) / sizeof( AnimationWords[ 0 ] ); ++i )
+        if ( 0 == word.HasSubstr( AnimationWords[ i ] ) )
+            return true;
+    return false;
+}
+
+/** Puts such a word into the settings; false with the reason */
+bool
+ReadAnimationWord( const CORE::CString& word, CPhotoboothSettings& shot, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    const Int32 equals = word.HasChar( '=' );
+    const CORE::CString name = word.SubstrFromRange( 0, (UInt32) equals );
+    const CORE::CString value = word.SubstrToIndex( (UInt32) equals + 1, false );
+    if ( name == "motion" )
+    {
+        CPhotoboothMotion::EKind kind = CPhotoboothMotion::KIND_NONE;
+        if ( !CPhotoboothMotion::TryGetKind( value, kind ) )
+        {
+            problem = "The motion motion= has to be none, clip, turntable, sway, drift or lightSweep";
+            return false;
+        }
+        shot.motion.SetKind( kind );
+        return true;
+    }
+    if ( name == "sizes" )
+    {
+        if ( CPhotoboothSheetSettings::TryParseSizes( value, shot.sheet.sizes ) )
+            return true;
+        problem = "The sizes sizes= have to be a list like 256x256,128x128";
+        return false;
+    }
+    if ( name == "files" )
+    {
+        shot.sheet.gupimg = shot.sheet.atlas = shot.sheet.contactSheet = false;
+        const CORE::CString::StringVector files = value.Lowercase().ParseElements( ',', false );
+        for ( size_t i=0; i<files.size(); ++i )
+        {
+            if ( files[ i ] == "gupimg" )
+                shot.sheet.gupimg = true;
+            else
+            if ( files[ i ] == "atlas" )
+                shot.sheet.atlas = true;
+            else
+            if ( files[ i ] == "contact" )
+                shot.sheet.contactSheet = true;
+            else
+            {
+                problem = "The files files= have to be gupimg, atlas and contact, with a comma between them";
+                return false;
+            }
+        }
+        return true;
+    }
+    const Float64 number = CORE::StringToDouble( value, -1.0 );
+    if ( !( number >= 0.0 && number <= 100000.0 ) )
+    {
+        problem = "The value " + name + "= has to be a number";
+        return false;
+    }
+    if ( name == "frames" )
+        shot.motion.frames = (UInt32) number;
+    else
+    if ( name == "dirs" )
+        shot.motion.directions = (UInt32) number;
+    else
+    {
+        shot.motion.framesPerSecond = (Float32) number;
+        shot.motion.frameDurationMs = 0;
+    }
+    return true;
+}
+
 /** "<width>x<height>" */
 bool
 ParsePhotoSize( const CORE::CString& word, UInt32& width, UInt32& height )
@@ -244,7 +324,19 @@ CWorkbenchConsoleCommands::TakeConsolePhoto( const CORE::CString::StringVector& 
     CPhotoboothSettings shot = photobooth->GetSettings();
     // a value runs to the next one, so that names and folders may hold spaces
     CORE::CString* open = GUCEF_NULL;
-    CORE::CString rig, folder;
+    CORE::CString rig, folder, clip, problem;
+    // the kind of motion comes first, as it brings values of its own that the others replace
+    for ( size_t i=0; i<words.size(); ++i )
+    {
+        if ( 0 == words[ i ].HasSubstr( "clip=" ) )
+            shot.motion.SetKind( CPhotoboothMotion::KIND_CLIP );
+        else
+        if ( 0 == words[ i ].HasSubstr( "motion=" ) && !ReadAnimationWord( words[ i ], shot, problem ) )
+        {
+            m_console.AppendLine( problem );
+            return false;
+        }
+    }
     for ( size_t i=0; i<words.size(); ++i )
     {
         const CORE::CString& word = words[ i ];
@@ -273,6 +365,22 @@ CWorkbenchConsoleCommands::TakeConsolePhoto( const CORE::CString::StringVector& 
             open = &folder;
         }
         else
+        if ( 0 == word.HasSubstr( "clip=" ) )
+        {
+            clip = word.SubstrToIndex( 5, false );
+            open = &clip;
+        }
+        else
+        if ( IsAnimationWord( word ) )
+        {
+            if ( 0 != word.HasSubstr( "motion=" ) && !ReadAnimationWord( word, shot, problem ) )
+            {
+                m_console.AppendLine( problem );
+                return false;
+            }
+            open = GUCEF_NULL;
+        }
+        else
         if ( ParsePhotoSize( word, width, height ) )
         {
             shot.width = width;
@@ -284,10 +392,14 @@ CWorkbenchConsoleCommands::TakeConsolePhoto( const CORE::CString::StringVector& 
             *open += " " + word;
         else
         {
-            m_console.AppendLine( "Unknown value \"" + word + "\". Usage: photo take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>]" );
+            m_console.AppendLine( "Unknown value \"" + word + "\". Usage: photo take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>] "
+                                  "[motion=<none|clip|turntable|sway|drift|lightSweep>] [clip=<name>] [frames=<n>] [fps=<n>] [dirs=<n>] [sizes=<w>x<h>,...] [files=gupimg,atlas,contact]" );
             return false;
         }
     }
+    clip = TrimArgument( clip );
+    if ( !clip.IsNULLOrEmpty() )
+        shot.motion.clip = clip;
     if ( !rig.IsNULLOrEmpty() )
     {
         shot.lightRigName = TrimArgument( rig );
@@ -499,7 +611,7 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
           "diff of text, else sizes and SHA-256); or puts the files of a revision into the working copy of the asset, based on the current revision, so it is "
           "published as a new revision (pending changes of the copy are only replaced with yes)",
           &CWorkbenchConsoleCommands::CommandRevision },
-        { "photo", "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>] | settings | export <file> | import <file> | folder | rigs | queue [list | set <path>;<path>... | next | prev | take-all | cancel | clear]]", "takes a picture with the settings of the photobooth (with values for this picture only), prints, writes or reads those settings, shows the output folder in the file manager, lists the light rigs, or works the queue of the Photobooth mode (several assets photographed in turn)", &CWorkbenchConsoleCommands::CommandPhoto },
+        { "photo", "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>] [motion=<kind>] [clip=<name>] [frames=<n>] [fps=<n>] [dirs=<n>] [sizes=<w>x<h>,...] [files=gupimg,atlas,contact] | settings | export <file> | import <file> | folder | rigs | queue [list | set <path>;<path>... | next | prev | take-all | cancel | clear]]", "takes a picture with the settings of the photobooth (with values for this picture only), prints, writes or reads those settings, shows the output folder in the file manager, lists the light rigs, or works the queue of the Photobooth mode (several assets photographed in turn)", &CWorkbenchConsoleCommands::CommandPhoto },
         { "layout", "layout <Browse | Review | Preview | lint [on | off | report]>", "puts the Catalog in the fold state of a layout name, or runs the layout lint", &CWorkbenchConsoleCommands::CommandLayout },
         { "catalog", "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | activate <vfs path> | photobooth | animator | rigging]", "tells the state of the Asset Catalog (grid or viewer, the asset the handoffs are for and which apply); shows the grid or the viewer (on an asset), reveals the asset that is shown in the browser, shows a source (root) of the browser, filters its folder by words, selects an asset in its folder, or hands the asset to Photobooth, Animator or Rigging", &CWorkbenchConsoleCommands::CommandCatalog },
         { "import", "import [browse | jobs | reports | bulk | source <id> | convert | reprocess [<step or redo>] | report [<job id>] | catalog | addfolder | refresh | harvest]", "tells the state of the Import and Conversion mode (the page, the sources, the queue, the reports); shows a page, chooses a source, converts or reprocesses the selected pack (all steps, or plan, intermediate, target, redownload, rollback, reindex, reanalyse, reimport, reconvert, rethumbnail), shows its report, or the pack in the Catalog, or starts the clip harvest of the store", &CWorkbenchConsoleCommands::CommandImport },

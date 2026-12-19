@@ -50,6 +50,11 @@
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHCAPTURE_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHCAPTURE_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHMOTIONSTAGE_H
+#include "AssetWorkbenchLib_CPhotoboothMotionStage.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHMOTIONSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHMOTIONSTAGE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSHOT_H
 #include "AssetWorkbenchLib_CPhotoboothShot.h"
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHSHOT_H
@@ -74,6 +79,7 @@
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
+class CModelView;
 class CPhotoboothTaskData;
 
 /*-------------------------------------------------------------------------//
@@ -92,6 +98,10 @@ class CPhotoboothTaskData;
  *  Progress: rendering 40 %, processing 30 %, finishing 30 %. A cancel (Cancel(), the activity service, the job registry) stops
  *  the photo as long as no file was written; a photo is either absent or complete.
  *
+ *  Settings with a motion give an animated photo: the same steps with the tiles of every frame of every direction, which the stage
+ *  shows one after the other (CPhotoboothMotionStage) for one camera. A picture is let go of when the sizes that are written have
+ *  been made from it, and the finishing task writes the clips and the sheets.
+ *
  *  Run() is the synchronous form for the command line and the tests: the same steps on the calling thread.
  *  Nothing here waits for another thread, except the destructor, which waits for the tasks it started.
  */
@@ -108,6 +118,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothJob : public CORE::CObservingNotif
 
     static const UInt32 DefaultMaxTilesInFlight = 2;
     static const UInt32 DefaultStitchBudgetMiB = 2048;
+
+    /**
+     *  The view of the model that the stage shows (not owned, NULL for none; it has to outlive the photos): an animated photo plays
+     *  its clips and frames its vertices. A still does not need it
+     */
+    void SetModelView( CModelView* model );
 
     enum EPhase
     {
@@ -134,12 +150,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothJob : public CORE::CObservingNotif
     void SetStitchBudgetMiB( UInt32 stitchBudgetMiB );
 
     /**
-     *  Whether a photo of these settings can be taken at all: valid settings, a file is asked for, the picture fits in the
-     *  budget (0: no budget). False with the reason
+     *  Whether a photo of these settings can be taken at all: valid settings, a file is asked for, the picture (or all that is
+     *  held of an animated photo) fits in the budget (0: no budget). False with the reason
      */
-    static bool CheckRequest( const CPhotoboothSettings& settings, UInt32 stitchBudgetMiB, CORE::CString& problem );
+    static bool CheckRequest( const CPhotoboothSettings& settings, UInt32 stitchBudgetMiB, CORE::CString& problem, UInt32 tilesInFlight = DefaultMaxTilesInFlight );
 
-    /** What a photo is expected to take, which decides whether its activity shows at once */
+    /** What a photo of 'tiles' render tiles per picture is expected to take, which decides whether its activity shows at once */
     static UInt32 EstimateDurationMs( const CPhotoboothSettings& settings, UInt32 tiles );
 
     /**
@@ -196,6 +212,20 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothJob : public CORE::CObservingNotif
 
     bool CheckOutputFolder( const CPhotoboothSettings& settings, CORE::CString& problem ) const;
     bool Queue( const CPhotoboothTaskData& data, CORE::CFutureResult& future );
+
+    /** Makes the shot of a photo and freezes the scene for it; an animated photo finds its camera and its number of frames. False with the reason in 'result' */
+    bool Prepare( const CPhotoboothSettings& settings, const CORE::CString& modelPath, TPhotoboothShotPtr& shot, CPhotoboothResult& result );
+
+    /** The tiles of all pictures of a shot */
+    static UInt32 GetTileTotal( const CPhotoboothShot& shot );
+
+    /** Renders one of the tiles of all pictures: 'picture' is the shot it belongs to, of an animated photo that of a frame, which the stage shows then */
+    bool RenderTileOf( TPhotoboothShotPtr shot, UInt32 number, TPhotoboothShotPtr& picture, UInt32& tileIndex, IMAGE::TPixelMapPtr& overBlack, IMAGE::TPixelMapPtr& overWhite );
+
+    /** Gives the scene back, also what a motion changed of it */
+    void EndRendering( void );
+
+    bool RunAnimation( const CPhotoboothSettings& settings, const CORE::CString& modelPath, CPhotoboothResult& result );
     void CollectTiles( void );
     void RenderNextTile( void );
     void UpdateProgress( void );
@@ -214,18 +244,21 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothJob : public CORE::CObservingNotif
     private:
 
     CPhotoboothCapture m_capture;
+    CPhotoboothMotionStage m_motionStage;
+    CModelView* m_model;            /**< not owned */
     GUI::CActivityService* m_activity;
     CWorkbenchJobRegistry* m_registry;
     UInt32 m_maxTilesInFlight;
     UInt32 m_stitchBudgetMiB;
     EPhase m_phase;
     TPhotoboothShotPtr m_shot;
+    TPhotoboothShotPtr m_frameShot; /**< of an animated photo: the frame whose tiles are rendered */
     TPhotoboothControlPtr m_control;
     MT::CMutex m_writeLock;
     TFutureVector m_tiles;          /**< the tasks of the tiles in flight */
     CORE::CFutureResult m_finish;
     TFutureVector m_ended;          /**< tasks of photos that were given up, which may still run */
-    UInt32 m_nextTile;
+    UInt32 m_nextTile;              /**< counts on through all pictures */
     UInt32 m_activityId;
     UInt32 m_jobNumber;
     Float32 m_progress;

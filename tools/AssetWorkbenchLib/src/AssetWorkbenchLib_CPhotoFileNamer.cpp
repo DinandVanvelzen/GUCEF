@@ -68,6 +68,8 @@ const UInt32 CPhotoFileNamer::MinNumberDigits;
 const UInt32 CPhotoFileNamer::ReservedNumberDigits;
 const UInt32 CPhotoFileNamer::LongestSuffixBytes;
 const UInt32 CPhotoFileNamer::MaxRigNameBytes;
+const UInt32 CPhotoFileNamer::LongestAnimationSuffixBytes;
+const UInt32 CPhotoFileNamer::MaxAnimationNameBytes;
 
 const CORE::CString CPhotoFileNamer::MainSuffix = ".png";
 const CORE::CString CPhotoFileNamer::MaskSuffix = "_mask.png";
@@ -75,6 +77,7 @@ const CORE::CString CPhotoFileNamer::SidecarSuffix = ".json";
 const CORE::CString CPhotoFileNamer::GupImgSuffix = ".gupimg";
 const CORE::CString CPhotoFileNamer::DdsSuffix = ".dds";
 const CORE::CString CPhotoFileNamer::Ktx2Suffix = ".ktx2";
+const CORE::CString CPhotoFileNamer::ContactSuffix = "_contact.png";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -120,9 +123,26 @@ ConsumeDigits( const char*& text, UInt64& value )
     return digits;
 }
 
+/** The suffix of a file of an animated photo: its size and what it holds */
+bool
+IsAnimationSuffix( const char* rest )
+{
+    const char* t = rest;
+    UInt64 value = 0;
+    if ( !Consume( t, "_" ) || 0 == ConsumeDigits( t, value ) || !Consume( t, "x" ) || 0 == ConsumeDigits( t, value ) )
+        return false;
+    if ( Consume( t, "_d" ) )
+        return ConsumeDigits( t, value ) > 0 && Consume( t, ".gupimg" ) && '\0' == *t;
+    if ( Consume( t, "_sheet" ) )
+        return ConsumeDigits( t, value ) > 0 && Consume( t, ".png" ) && '\0' == *t;
+    return ( Consume( t, "_contact.png" ) || Consume( t, ".json" ) ) && '\0' == *t;
+}
+
 bool
 IsShotSuffix( const char* rest )
 {
+    if ( IsAnimationSuffix( rest ) )
+        return true;
     const char* const suffixes[] = { ".png", "_mask.png", ".mips.json", ".json", ".gupimg", ".dds", ".ktx2" };
     for ( UInt32 i=0; i<sizeof( suffixes ) / sizeof( suffixes[ 0 ] ); ++i )
     {
@@ -228,6 +248,74 @@ CPhotoFileNamer::MakePrefix( const CORE::CString& modelPath, const CORE::CString
     prefix += rig;
     prefix += "_";
     return prefix;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPhotoFileNamer::MakeAnimationPrefix( const CORE::CString& modelPath, const CORE::CString& rigName, const CORE::CString& animationName )
+{GUCEF_TRACE;
+
+    CORE::CString model = Sanitise( GetModelStem( modelPath ) );
+    if ( model.IsNULLOrEmpty() )
+        model = "model";
+    CORE::CString rig = Sanitise( rigName );
+    if ( rig.IsNULLOrEmpty() )
+        rig = "rig";
+    rig = Shorten( rig, MaxRigNameBytes );
+    CORE::CString animation = Sanitise( animationName );
+    if ( animation.IsNULLOrEmpty() )
+        animation = "animation";
+    animation = Shorten( animation, MaxAnimationNameBytes );
+
+    // three separators, the number and the longest suffix come on top of the names
+    const UInt32 room = CAssetCapture::MaxSheetFileNameBytes - LongestAnimationSuffixBytes - ReservedNumberDigits - 3;
+    model = Shorten( model, room - ( rig.ByteSize() - 1 ) - ( animation.ByteSize() - 1 ) );
+
+    CORE::CString prefix = model;
+    prefix += "_";
+    prefix += rig;
+    prefix += "_";
+    prefix += animation;
+    prefix += "_";
+    return prefix;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPhotoFileNamer::MakeSizeSuffix( UInt32 width, UInt32 height )
+{GUCEF_TRACE;
+
+    CORE::CString suffix = "_";
+    suffix += CORE::UInt32ToString( width );
+    suffix += "x";
+    suffix += CORE::UInt32ToString( height );
+    return suffix;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPhotoFileNamer::MakeDirectionSuffix( UInt32 direction )
+{GUCEF_TRACE;
+
+    CORE::CString suffix = direction < 10 ? "_d0" : "_d";
+    suffix += CORE::UInt32ToString( direction );
+    suffix += GupImgSuffix;
+    return suffix;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPhotoFileNamer::MakeSheetSuffix( UInt32 sheet )
+{GUCEF_TRACE;
+
+    CORE::CString suffix = "_sheet";
+    suffix += CORE::UInt32ToString( sheet );
+    suffix += MainSuffix;
+    return suffix;
 }
 
 /*-------------------------------------------------------------------------*/

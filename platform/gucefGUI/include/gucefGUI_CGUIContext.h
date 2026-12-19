@@ -121,6 +121,7 @@ class COnScreenKeyboardForm;
 class CScrollPanel;
 class CIDisplayTextTransform;
 class CLayoutDebugOverlay;
+class CSpriteImageCache;
 
 /**
  *  The part of a GUI context that is the same for every backend. A driver derives its context from
@@ -450,6 +451,12 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
      *  gucefIMAGE codecs and remembered under its path)
      */
     bool ResolveImage( const CString& reference, IMAGE::TPixelMapPtr& pixels, UInt32& revision );
+
+    /**
+     *  The pages of the animated sprites of this context (CSpriteImage) and their memory budget: 96 MB unless
+     *  SetBudgetInBytes() of it says otherwise
+     */
+    CSpriteImageCache& GetSpriteImages( void );
 
     /** A name that is not used for an image yet, for images widgets register for themselves */
     CString MakeUniqueImageAlias( const CString& prefix );
@@ -1127,6 +1134,7 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     CIDisplayTextTransform* m_displayTextTransform;
     UInt32 m_layoutRevision;
     CLayoutDebugOverlay* m_layoutDebugOverlay;
+    CSpriteImageCache* m_spriteImages;  /**< made when it is asked for */
     bool m_renderRotationReported;     /**< the log has said once that the rotation and shear of a RenderTransform are not drawn */
 };
 

@@ -373,15 +373,18 @@ PerformOgreNextPlatformTests( void )
             ASSERT_FALSE( HasParam( androidParams, "preserveContext" ) );
             ASSERT_TRUE( 1 == androidParams.size() );
 
-            // offscreen: nothing native for GL3Plus (the interface of the render system is an option), a null window for Vulkan
+            // offscreen: nothing native for GL3Plus (the interface of the render system is an option), a null window for Vulkan;
+            // a window OgreNext makes itself is never shown
             CTestPlatformWindow none;
             Ogre::NameValuePairList offscreenGl;
             ASSERT_TRUE( GetParams( "Offscreen", TSupport::RENDERSYSTEMKIND_GL3PLUS, none, x11Handles, offscreenGl ) );
-            ASSERT_TRUE( offscreenGl.empty() );
+            ASSERT_TRUE( HasParam( offscreenGl, "hidden", "true" ) );
+            ASSERT_TRUE( 1 == offscreenGl.size() );
             Ogre::NameValuePairList offscreenVk;
             ASSERT_TRUE( GetParams( "Offscreen", TSupport::RENDERSYSTEMKIND_VULKAN, none, x11Handles, offscreenVk ) );
             ASSERT_TRUE( HasParam( offscreenVk, "windowType", "null" ) );
-            ASSERT_TRUE( 1 == offscreenVk.size() );
+            ASSERT_TRUE( HasParam( offscreenVk, "hidden", "true" ) );
+            ASSERT_TRUE( 2 == offscreenVk.size() );
 
             // the NULL render system has no surface: no handle is needed or given
             Ogre::NameValuePairList nullParams;

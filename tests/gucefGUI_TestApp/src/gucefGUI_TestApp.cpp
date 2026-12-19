@@ -132,6 +132,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGuiCarouselTests();
         PerformGuiRichTextViewTests();
         PerformGuiTickerTests();
+        PerformGuiSpriteImageTests();
         PerformGuiTextEditorTests();
         PerformGuiLocalizedStringsTests();
         PerformGuiWorkspaceTests();

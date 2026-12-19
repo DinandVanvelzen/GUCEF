@@ -127,6 +127,7 @@ void PerformGuiInstallSettingsTests( void );
 void PerformGuiCarouselTests( void );
 void PerformGuiRichTextViewTests( void );
 void PerformGuiTickerTests( void );
+void PerformGuiSpriteImageTests( void );
 void PerformGuiTextEditorTests( void );
 void PerformGuiLocalizedStringsTests( void );
 void PerformGuiWorkspaceTests( void );

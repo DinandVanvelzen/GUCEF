@@ -63,6 +63,11 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CPixelMapCompositor.cpp \
   src/gucefIMAGE_CPixelMapResampler.cpp \
   src/gucefIMAGE_CPngImageCodec.cpp \
+  src/gucefIMAGE_CSpriteAnimation.cpp \
+  src/gucefIMAGE_CSpritePlayer.cpp \
+  src/gucefIMAGE_CSpriteSheet.cpp \
+  src/gucefIMAGE_CSpriteSheetCache.cpp \
+  src/gucefIMAGE_CSpriteSheetSet.cpp \
   src/gucefIMAGE_CTextureContainerSource.cpp
 
 LOCAL_C_INCLUDES := \

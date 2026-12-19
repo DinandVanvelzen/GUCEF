@@ -34,6 +34,7 @@ if (LINUX32)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestSpriteSheet.h
     include/TestTextureFormats.h
   )
 
@@ -60,6 +61,7 @@ if (LINUX32)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestSpriteSheet.cpp
     src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )
@@ -88,6 +90,7 @@ elseif (LINUX64)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestSpriteSheet.h
     include/TestTextureFormats.h
   )
 
@@ -114,6 +117,7 @@ elseif (LINUX64)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestSpriteSheet.cpp
     src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )
@@ -142,6 +146,7 @@ elseif (WIN32)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestSpriteSheet.h
     include/TestTextureFormats.h
   )
 
@@ -168,6 +173,7 @@ elseif (WIN32)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestSpriteSheet.cpp
     src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )
@@ -196,6 +202,7 @@ elseif (WIN64)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestSpriteSheet.h
     include/TestTextureFormats.h
   )
 
@@ -222,6 +229,7 @@ elseif (WIN64)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestSpriteSheet.cpp
     src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )

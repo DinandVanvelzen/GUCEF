@@ -121,6 +121,9 @@ CWorkbenchCapturePass::Open( const CORE::CString& cookTarget, CORE::CString& pro
             problem = "there is no capture of the application to take the picture with";
             return false;
         }
+        // an asset can take minutes to load: what no picture can be drawn without is looked at first
+        if ( !m_ownCapture->GetBackend().CheckDataFiles( problem ) )
+            return false;
         m_capture = m_ownCapture;
         m_cookTarget = m_ownCapture->GetBackend().GetCookTarget().Lowercase();
         return true;
@@ -163,6 +166,11 @@ CWorkbenchCapturePass::Open( const CORE::CString& cookTarget, CORE::CString& pro
     if ( !m_hiddenCapture->Initialize( m_tileSize ) )
     {
         problem = "the render path of the capture of " + backend->GetDisplayName() + " cannot be made";
+        Close();
+        return false;
+    }
+    if ( !backend->CheckDataFiles( problem ) )
+    {
         Close();
         return false;
     }

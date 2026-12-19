@@ -132,7 +132,7 @@ class GUIDRIVEROGRE_PUBLIC_CPP COgrePlatformWindowSupport
     /** The period of the pulses of a window that paces itself, 0 for no pulses (frequency 0) */
     static UInt32 GetPulseIntervalInMs( UInt32 frequency );
 
-    /** The parameters of the video settings: title, vsync, FSAA, displayFrequency */
+    /** The parameters of the video settings: title, vsync, FSAA, displayFrequency; hidden for an offscreen window */
     static void AddVideoSettingParams( const CORE::CString& backendName          ,
                                        const GUI::CVideoSettings& videoSettings ,
                                        const CORE::CString& title               ,

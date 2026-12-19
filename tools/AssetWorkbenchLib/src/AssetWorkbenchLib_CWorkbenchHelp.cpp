@@ -246,7 +246,7 @@ const char* const g_document_console =
     "bulk [open | plan <pack id> | start <pack id>] :: opens the bulk conversion panel, or plans or starts the conversion of a pack as a job.\n"    "layout <Browse | Review | Preview> :: puts the window in a layout.\n"
     "layout lint [on | off | report] :: switches the layout debug overlay of the window, or lists what the layout lint found.\n"
     "gui.lint [on | off | overlay | log | report] :: the same lint, as the GUI library has it.\n"
-    "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>]] :: takes a picture ([[workbench.photobooth]]).\n"
+    "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>] [motion=<kind>] [clip=<name>] [frames=<n>] [fps=<n>] [dirs=<n>] [sizes=<w>x<h>,...] [files=gupimg,atlas,contact]] :: takes a picture or an animation ([[workbench.photobooth]]).\n"
     "photo settings | export <file> | import <file> | folder | rigs :: prints, writes or reads the settings of the photobooth, shows its output folder, lists the light rigs.\n";
 
 const char* const g_document_photobooth =
@@ -269,6 +269,9 @@ const char* const g_document_photobooth =
     "# Size and files\n"
     "Width and height up to 16384 pixels, with smoothing by supersampling; large pictures are rendered in tiles. Files: the picture as PNG, a separate mask, mip levels as PNG files, gupimg, DDS or KTX2, and a sidecar JSON that records the shot. Nothing is ever overwritten: each photo gets the next number.\n"
     "\n"
+    "# Animation\n"
+    "With a motion the photo is an animation: a clip of the model, or the model on a turntable, swaying or drifting, or the lights going to and fro. It is taken from one or more directions, evenly spread around the model, with one camera that has the whole motion in the picture; the angles are those of the view. Sizes lists the sizes that are made of the one photo. Files: a gupimg clip per direction with the durations of its frames, sheets with the trimmed frames, whose places are in the sidecar, and a contact sheet to judge the loop by.\n"
+    "\n"
     "# The output folder\n"
     "Without a choice the photos go to AssetWorkbench Photobooth in your folder of pictures. Open photo output directory shows the folder in the file manager.\n"
     "\n"
@@ -276,7 +279,7 @@ const char* const g_document_photobooth =
     "The progress is shown; Cancel or Escape stops it before any file is written.\n"
     "\n"
     "# Console and command line\n"
-    "photo takes a picture; photo take 1024x1024 ss=4 with other values once; photo settings, photo export <file>, photo import <file>, photo folder and photo rigs ([[workbench.console]]). Without a window: AssetWorkbench --offscreen --mount <point>=<folder> --photobooth <settings.json> <point>/<model> [--photobooth-out <folder>] [--photobooth-result <result.json>]. photo export writes such a settings file, with the light rig in it.\n";
+    "photo takes a picture; photo take 1024x1024 ss=4 with other values once; photo settings, photo export <file>, photo import <file>, photo folder and photo rigs ([[workbench.console]]). Without a window: AssetWorkbench --offscreen --mount <point>=<folder> --photobooth <settings.json> <point>/<model> [--photobooth-out <folder>] [--photobooth-result <result.json>]. photo export writes such a settings file, with the light rig in it. photo take motion=turntable frames=24 sizes=256x256,128x128 takes an animation; in a settings file the members motion and sheet say the same.\n";
 
 const char* const g_document_modes =
     "@id workbench.modes\n"

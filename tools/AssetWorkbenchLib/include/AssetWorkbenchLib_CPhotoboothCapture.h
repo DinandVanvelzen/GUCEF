@@ -106,7 +106,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothCapture
     /**
      *  Prepares the photo of the settings of the shot: checks them, plans the tiles, reads and fits a background picture, makes
      *  the picture and the capture target, freezes the scene (CStageCaptureScope) and copies the main camera. False with the
-     *  reason in the result of the shot
+     *  reason in the result of the shot. For a shot with an animation it is called once, with the camera of all its frames; the
+     *  tiles are then those of the shots of the frames (CPhotoboothShot::MakeFrameShot())
      */
     bool Begin( CPhotoboothShot& shot );
 

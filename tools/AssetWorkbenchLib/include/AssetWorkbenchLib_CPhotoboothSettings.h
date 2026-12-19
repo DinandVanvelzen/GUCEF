@@ -50,6 +50,16 @@
 #define ASSETWORKBENCHLIB_CPHOTOBACKGROUNDCOMPOSITOR_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBACKGROUNDCOMPOSITOR_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHMOTION_H
+#include "AssetWorkbenchLib_CPhotoboothMotion.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHMOTION_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHMOTION_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSHEETSETTINGS_H
+#include "AssetWorkbenchLib_CPhotoboothSheetSettings.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHSHEETSETTINGS_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHSHEETSETTINGS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H
 #include "AssetWorkbenchLib_CStageLightRig.h"
 #define ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H
@@ -158,6 +168,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothSettings : public CORE::CIConfigur
 
     bool ddsLegacyHeader;                           /**< a DDS header without the DX10 extension */
     bool sidecar;                                   /**< "<base>.json" records the shot */
+
+    /**
+     *  With a motion the photo is an animation: every frame of every direction is rendered in one go with one camera that sees
+     *  all of them, and 'sheet' says which files are made instead of the picture and the mip levels of a still. Settings without a
+     *  "motion" are those of a still, also when they are loaded over settings that have one
+     */
+    CPhotoboothMotion motion;
+    CPhotoboothSheetSettings sheet;                 /**< the files of an animated photo */
 
     UInt32 maxRenderTile;                           /**< the render tile size the probe starts with (application configuration) */
     UInt32 maxOutputSide;                           /**< the largest width or height (application configuration) */

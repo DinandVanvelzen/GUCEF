@@ -58,6 +58,11 @@
 #define GUCEF_GUI_CROUTEDEVENTDATA_H
 #endif /* GUCEF_GUI_CROUTEDEVENTDATA_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHANIMATION_H
+#include "AssetWorkbenchLib_CPhotoboothAnimation.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHANIMATION_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHANIMATION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CPHOTOTILEPLAN_H
 #include "AssetWorkbenchLib_CPhotoTilePlan.h"
 #define ASSETWORKBENCHLIB_CPHOTOTILEPLAN_H
@@ -101,15 +106,19 @@ const CORE::CString CPhotoboothForm::OpenFolderText = "Open photo output directo
 
 namespace {
 
-const char* const SectionTitles[ CPhotoboothForm::SECTION_COUNT ] = { "Background", "Model and camera", "Lights", "Size", "Files" };
-const char* const SectionNames[ CPhotoboothForm::SECTION_COUNT ] = { "SectionBackground", "SectionCamera", "SectionLights", "SectionSize", "SectionOutput" };
-const char* const HeaderNames[ CPhotoboothForm::SECTION_COUNT ] = { "HeaderBackground", "HeaderCamera", "HeaderLights", "HeaderSize", "HeaderOutput" };
+const char* const SectionTitles[ CPhotoboothForm::SECTION_COUNT ] = { "Background", "Model and camera", "Lights", "Size", "Animation", "Files" };
+const char* const SectionNames[ CPhotoboothForm::SECTION_COUNT ] = { "SectionBackground", "SectionCamera", "SectionLights", "SectionSize", "SectionAnimation", "SectionOutput" };
+const char* const HeaderNames[ CPhotoboothForm::SECTION_COUNT ] = { "HeaderBackground", "HeaderCamera", "HeaderLights", "HeaderSize", "HeaderAnimation", "HeaderOutput" };
 
 const UInt32 SizePresetCount = 6;
 const UInt32 SizePresets[ SizePresetCount ] = { 512, 1024, 2048, 4096, 8192, 16384 };
 
 const UInt32 CoverageCount = 4;
 const Float32 Coverages[ CoverageCount ] = { -1.0f, 0.25f, 0.5f, 0.75f };
+
+/** What is shown for an animated photo only, below the kind of motion */
+const UInt32 AnimationRowCount = 6;
+const char* const AnimationRows[ AnimationRowCount ] = { "FramesRow", "DirectionsRow", "SheetSizesRow", "SheetGupImg", "SheetAtlas", "SheetContact" };
 
 const Int32 StatusLines = 4;
 
@@ -338,6 +347,16 @@ CPhotoboothForm::Build( GUI::CWidget* placeholder )
     widget = AddWidget( *size, "Label", "Estimate", "0,0 0,0", RowSize( 44 ) );
     Set( widget, GUI::EWidgetProperty_WordWrap, "true" );
 
+    CORE::CDataNode* animation = bodies[ SECTION_ANIMATION ];
+    widget = AddField( *animation, "MotionRow", "Motion", "Combobox", "Motion", "a still, or an animation: a clip of the model, or a motion of the model or of the lights" );
+    Set( widget, GUI::EWidgetProperty_Items, "Still\nModel clip\nTurntable\nSway\nDrift\nLight sweep" );
+    AddSpinner( *animation, "Frames", "Frames", "0", "1024", "1", "0", "the pictures of one round of the motion; 0 for a clip follows its length" );
+    AddSpinner( *animation, "Directions", "Directions", "1", "64", "1", "0", "the motion is photographed from this many sides, evenly spread around the model" );
+    AddField( *animation, "SheetSizesRow", "Sizes", "Editbox", "SheetSizes", "the sizes that are made of the photo, such as 256x256,128x128; empty for the size of the photo" );
+    AddCheck( *animation, "SheetGupImg", "gupimg clips", "a clip of every direction with the durations of its frames" );
+    AddCheck( *animation, "SheetAtlas", "Sheets", "the trimmed frames on sheets as PNG, with their places in the sidecar" );
+    AddCheck( *animation, "SheetContact", "Contact sheet", "the first, the middle and the last frame of every direction, and the seam of the loop" );
+
     CORE::CDataNode* output = bodies[ SECTION_OUTPUT ];
     AddCheck( *output, "Png", "PNG picture", "the photo as <name>.png" );
     AddCheck( *output, "Mask", "Separate mask file", "the coverage of the model as <name>_mask.png" );
@@ -428,7 +447,8 @@ CPhotoboothForm::OnPostLayoutLoad( void )
     }
     const char* const values[] = { "BackgroundType", "Transparent", "Fit", "Projection", "FieldOfView", "OrthoHeight", "RotationX", "RotationY", "RotationZ",
                                    "OffsetX", "OffsetY", "OffsetZ", "Scale", "SizePreset", "Width", "Height", "LockAspect", "Supersample", "Png", "Mask", "Dilate",
-                                   "Glow", "Overlays", "Sidecar", "Mips", "MipPng", "MipGupImg", "MipDds", "MipKtx2", "MipFilter", "AlphaCoverage", "MinimumSize", "DdsHeader" };
+                                   "Glow", "Overlays", "Sidecar", "Mips", "MipPng", "MipGupImg", "MipDds", "MipKtx2", "MipFilter", "AlphaCoverage", "MinimumSize", "DdsHeader",
+                                   "Motion", "Frames", "Directions", "SheetSizes", "SheetGupImg", "SheetAtlas", "SheetContact" };
     TEventCallback valueCallback( this, &CPhotoboothForm::OnValueChanged );
     for ( UInt32 i=0; i<sizeof( values ) / sizeof( values[ 0 ] ); ++i )
     {
@@ -436,9 +456,9 @@ CPhotoboothForm::OnPostLayoutLoad( void )
         if ( GUCEF_NULL != value )
             SubscribeTo( value, GUI::CWidget::ValueChangedEvent, valueCallback );
     }
-    const char* const edits[ 3 ] = { "Width", "Height", "MinimumSize" };
+    const char* const edits[ 4 ] = { "Width", "Height", "MinimumSize", "SheetSizes" };
     TEventCallback leftCallback( this, &CPhotoboothForm::OnEditLeft );
-    for ( UInt32 i=0; i<3; ++i )
+    for ( UInt32 i=0; i<4; ++i )
     {
         GUI::CWidget* edit = GetWidget( edits[ i ] );
         if ( GUCEF_NULL != edit )
@@ -540,7 +560,8 @@ CPhotoboothForm::UpdateMetrics( void )
                                      "ImageRow", "FitRow", "ProjectionRow", "FieldOfViewRow", "OrthoHeightRow", "RotationXRow", "RotationYRow", "RotationZRow",
                                      "OffsetXRow", "OffsetYRow", "OffsetZRow", "ScaleRow", "CameraButtonRow", "SizePresetRow", "WidthRow", "HeightRow", "LockAspect",
                                      "SupersampleRow", "Png", "Mask", "Dilate", "Glow", "Overlays", "Sidecar", "Mips", "MipPng", "MipGupImg", "MipDds", "MipKtx2",
-                                     "MipFilterRow", "CoverageRow", "MinimumSizeRow", "DdsHeaderRow", "FolderHolder", "FolderRow" };
+                                     "MipFilterRow", "CoverageRow", "MinimumSizeRow", "DdsHeaderRow", "FolderHolder", "FolderRow",
+                                     "HeaderAnimation", "MotionRow", "FramesRow", "DirectionsRow", "SheetSizesRow", "SheetGupImg", "SheetAtlas", "SheetContact" };
         for ( UInt32 i=0; i<sizeof( rows ) / sizeof( rows[ 0 ] ); ++i )
         {
             GUI::CWidget* widget = GetWidget( rows[ i ] );
@@ -717,6 +738,7 @@ CPhotoboothForm::ShowSettings( void )
     ShowBackground();
     ShowCamera();
     ShowSize();
+    ShowAnimation();
     ShowOutput();
 }
 
@@ -799,6 +821,32 @@ CPhotoboothForm::ShowSize( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CPhotoboothForm::ShowAnimation( void )
+{GUCEF_TRACE;
+
+    const bool wasShowing = m_showing;
+    m_showing = true;
+    const bool animated = m_settings.motion.IsAnimated();
+    SetSelected( "Motion", (Int32) m_settings.motion.kind );
+    for ( UInt32 i=0; i<AnimationRowCount; ++i )
+        SetShown( AnimationRows[ i ], animated );
+    SetNumber( "Frames", (Float32) m_settings.motion.frames );
+    SetNumber( "Directions", (Float32) m_settings.motion.directions );
+    // a line that already says the sizes keeps the text the person is typing
+    GUI::CWidget* edit = GetWidget( "SheetSizes" );
+    CPhotoboothSheetSettings shown;
+    if ( GUCEF_NULL != edit && ( !CPhotoboothSheetSettings::TryParseSizes( edit->GetProperty( GUI::EWidgetProperty_Text ), shown.sizes ) || shown.GetSizesText() != m_settings.sheet.GetSizesText() ) )
+        SetText( "SheetSizes", m_settings.sheet.GetSizesText() );
+    SetChecked( "SheetGupImg", m_settings.sheet.gupimg );
+    SetChecked( "SheetAtlas", m_settings.sheet.atlas );
+    SetChecked( "SheetContact", m_settings.sheet.contactSheet );
+    ShowEstimate( CORE::CString::Empty );
+    m_showing = wasShowing;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CPhotoboothForm::ShowOutput( void )
 {GUCEF_TRACE;
 
@@ -846,6 +894,12 @@ CPhotoboothForm::DescribeCost( const CPhotoboothSettings& settings )
     CORE::CString reason;
     if ( !settings.IsValid( reason ) || !plan.Plan( settings.width, settings.height, settings.supersample, settings.maxRenderTile, reason ) )
         return reason;
+    if ( settings.motion.IsAnimated() )
+    {
+        const UInt64 held = CPhotoboothAnimation::EstimateMemory( settings.motion, settings.sheet, settings.width, settings.height, 2 );
+        return ( 0 == settings.motion.frames ? CORE::CString( "As many pictures as the clip is long" ) : CORE::UInt32ToString( settings.motion.GetPictureCount() ) + " pictures" ) +
+               ", about " + CORE::UInt32ToString( (UInt32) ( held / ( 1024 * 1024 ) + 1 ) ) + " MiB of memory";
+    }
     // the picture and the coverage, and the tiles in flight (two renders of four floats a pixel each)
     UInt64 bytes = (UInt64) settings.width * settings.height * 5;
     UInt32 tileWidth = 0, tileHeight = 0;
@@ -1117,9 +1171,58 @@ CPhotoboothForm::ReadSize( const CORE::CString& name )
 /*-------------------------------------------------------------------------*/
 
 UInt32
+CPhotoboothForm::ReadAnimation( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    if ( name == "Motion" )
+    {
+        const Int32 kind = GetSelected( "Motion" );
+        if ( kind < 0 || kind >= (Int32) CPhotoboothMotion::KIND_COUNT || kind == (Int32) m_settings.motion.kind )
+            return 0;
+        m_settings.motion.SetKind( static_cast< CPhotoboothMotion::EKind >( kind ) );
+    }
+    else
+    if ( name == "Frames" )
+    {
+        const UInt32 frames = (UInt32) ( GetNumber( "Frames" ) + 0.5f );
+        m_settings.motion.frames = 0 == frames && CPhotoboothMotion::KIND_CLIP != m_settings.motion.kind ? 1 : frames;
+    }
+    else
+    if ( name == "Directions" )
+        m_settings.motion.directions = (UInt32) ( GetNumber( "Directions" ) + 0.5f );
+    else
+    if ( name == "SheetSizes" )
+    {
+        GUI::CWidget* edit = GetWidget( "SheetSizes" );
+        if ( GUCEF_NULL == edit || !CPhotoboothSheetSettings::TryParseSizes( edit->GetProperty( GUI::EWidgetProperty_Text ), m_settings.sheet.sizes ) )
+        {
+            ShowEstimate( "The sizes have to be a list like 256x256,128x128" );
+            return 0;
+        }
+    }
+    else
+    if ( name == "SheetGupImg" )
+        m_settings.sheet.gupimg = IsChecked( "SheetGupImg" );
+    else
+    if ( name == "SheetAtlas" )
+        m_settings.sheet.atlas = IsChecked( "SheetAtlas" );
+    else
+    if ( name == "SheetContact" )
+        m_settings.sheet.contactSheet = IsChecked( "SheetContact" );
+    else
+        return 0;
+    ShowAnimation();
+    return CHANGE_OUTPUT;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
 CPhotoboothForm::ReadWidget( const CORE::CString& name )
 {GUCEF_TRACE;
 
+    if ( name == "Motion" || name == "Frames" || name == "Directions" || 0 == name.HasSubstr( "Sheet" ) )
+        return ReadAnimation( name );
     if ( name == "SizePreset" || name == "Width" || name == "Height" )
         return ReadSize( name );
     if ( name == "BackgroundType" )
@@ -1288,6 +1391,7 @@ CPhotoboothForm::OnEditLeft( CORE::CNotifier* notifier, const CORE::CEvent& even
     SetText( "Width", CORE::UInt32ToString( m_settings.width ) );
     SetText( "Height", CORE::UInt32ToString( m_settings.height ) );
     SetText( "MinimumSize", CORE::UInt32ToString( m_settings.mipChain.minimumSize ) );
+    SetText( "SheetSizes", m_settings.sheet.GetSizesText() );
     ShowEstimate( CORE::CString::Empty );
 }
 

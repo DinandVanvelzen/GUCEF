@@ -107,7 +107,7 @@ class CTestStageBackend : public CIWorkbenchStageBackend
     public:
 
     explicit CTestStageBackend( const CORE::CString& target, bool usable = true )
-        : CIWorkbenchStageBackend(), m_target( target ), m_usable( usable ), m_capturesUsable( true ), m_capabilities(), m_locations(), m_decoder()
+        : CIWorkbenchStageBackend(), m_target( target ), m_usable( usable ), m_capturesUsable( true ), m_dataFilesThere( true ), m_capabilities(), m_locations(), m_decoder()
         , m_usableChecks( 0 ), m_stagesRequested( 0 ), m_framesRequested( 0 ), m_frameCallbacks( 0 ), m_lastShadowFormat( STAGESHADOWFORMAT_DEPTH16 ), m_lastConstantBias( 0.0f ), m_lastSlopeBias( 0.0f )
     {GUCEF_TRACE;
     }
@@ -119,6 +119,9 @@ class CTestStageBackend : public CIWorkbenchStageBackend
 
     /** Whether CheckUsable() says yes for the captures; the problem of a backend that makes none is "the test backend makes no captures" */
     void SetCapturesUsable( bool usable ) { m_capturesUsable = usable; }
+
+    /** Whether CheckDataFiles() says yes; the problem of a backend without them is "the data files of the test backend are missing" */
+    void SetDataFilesThere( bool there ) { m_dataFilesThere = there; }
 
     UInt32 GetUsableChecks( void ) const { return m_usableChecks; }
     UInt32 GetStagesRequested( void ) const { return m_stagesRequested; }
@@ -144,6 +147,14 @@ class CTestStageBackend : public CIWorkbenchStageBackend
             return true;
         problem = "the test backend is switched off";
         return false;
+    }
+    virtual bool CheckDataFiles( CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        problem.Clear();
+        if ( !m_dataFilesThere )
+            problem = "the data files of the test backend are missing";
+        return m_dataFilesThere;
     }
     virtual CORE::CString GetWindowBackendName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "TestLine-" + m_target; }
     virtual CORE::CString GetGuiDriverName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "TestGui-" + m_target; }
@@ -174,6 +185,7 @@ class CTestStageBackend : public CIWorkbenchStageBackend
     CORE::CString m_target;
     bool m_usable;
     bool m_capturesUsable;
+    bool m_dataFilesThere;
     CStageCapabilities m_capabilities;
     CTestStageResourceLocations m_locations;
     CTestStageImageDecoder m_decoder;

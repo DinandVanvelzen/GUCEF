@@ -129,6 +129,7 @@ configuration( { "LINUX32" } )
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h",
+      "include/TestSpriteSheet.h",
       "include/TestTextureFormats.h"
     } )
 
@@ -153,6 +154,7 @@ configuration( { "LINUX32" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestSpriteSheet.cpp",
       "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )
@@ -181,6 +183,7 @@ configuration( { "LINUX64" } )
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h",
+      "include/TestSpriteSheet.h",
       "include/TestTextureFormats.h"
     } )
 
@@ -205,6 +208,7 @@ configuration( { "LINUX64" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestSpriteSheet.cpp",
       "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )
@@ -233,6 +237,7 @@ configuration( { "WIN32" } )
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h",
+      "include/TestSpriteSheet.h",
       "include/TestTextureFormats.h"
     } )
 
@@ -257,6 +262,7 @@ configuration( { "WIN32" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestSpriteSheet.cpp",
       "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )
@@ -285,6 +291,7 @@ configuration( { "WIN64" } )
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h",
+      "include/TestSpriteSheet.h",
       "include/TestTextureFormats.h"
     } )
 
@@ -309,6 +316,7 @@ configuration( { "WIN64" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestSpriteSheet.cpp",
       "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )

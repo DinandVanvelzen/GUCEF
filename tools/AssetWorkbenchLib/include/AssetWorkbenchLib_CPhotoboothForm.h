@@ -72,7 +72,7 @@ namespace ASSETWORKBENCH {
 
 /**
  *  The panel of the photobooth, top to bottom in the order of the work: the background (colour or picture, transparency), the
- *  model and the camera, the lights (GUI::CLightRigForm), the size and the output files, each a group that folds; below them,
+ *  model and the camera, the lights (GUI::CLightRigForm), the size, the animation and the output files, each a group that folds; below them,
  *  always in view, the output folder with the button that opens it, the Take picture button with the progress, and what came
  *  of the last photo. It takes the place of a widget of another form (Build( placeholder ) fills that widget).
  *
@@ -118,6 +118,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothForm : public GUI::CFormEx
         SECTION_CAMERA          ,
         SECTION_LIGHTS          ,
         SECTION_SIZE            ,
+        SECTION_ANIMATION       ,
         SECTION_OUTPUT          ,
         SECTION_COUNT
     };
@@ -187,10 +188,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothForm : public GUI::CFormEx
 
     UInt32 ReadWidget( const CORE::CString& name );
     UInt32 ReadSize( const CORE::CString& name );
+    UInt32 ReadAnimation( const CORE::CString& name );
     void ShowSettings( void );
     void ShowBackground( void );
     void ShowCamera( void );
     void ShowSize( void );
+    void ShowAnimation( void );
     void ShowOutput( void );
     void ShowSections( void );
     void ShowBusy( void );

@@ -35,6 +35,16 @@
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHANIMATION_H
+#include "AssetWorkbenchLib_CPhotoboothAnimation.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHANIMATION_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHANIMATION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
 #include "AssetWorkbenchLib_CPhotoboothSettings.h"
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
@@ -80,6 +90,9 @@ namespace ASSETWORKBENCH {
  *  and the result with the picture as it grows. CPhotoboothCapture fills it on the renderer thread (Begin()); ProcessTile() of
  *  different tiles may run at the same time on any thread, each writes its own pixels of the picture; FinishPicture() and
  *  Write() follow once all tiles are processed, on one thread.
+ *
+ *  An animated photo is a shot with an 'animation' and without a picture of its own. Every frame of it is rendered as a shot made with
+ *  MakeFrameShot(), whose picture goes into the animation, in the sizes that are kept, with the last of its tiles.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothShot
 {
@@ -91,10 +104,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothShot
     CPhotoBackgroundCompositor background;
     CPhotoboothResult result;
     UInt32 thumbnailSize;                       /**< the longest side of result.thumbnail; 0: no thumbnail */
+    TPhotoboothAnimationPtr animation;          /**< the frames of an animated photo; NULL for a still */
 
     CPhotoboothShot( void );
 
     ~CPhotoboothShot();
+
+    /** The shot of a frame of a direction of this animated photo, once CPhotoboothCapture::Begin() prepared this one; NULL for a still */
+    CORE::CTSharedPtr< CPhotoboothShot, MT::CMutex > MakeFrameShot( UInt32 frame, UInt32 direction ) const;
 
     /**
      *  Mattes, filters and composes a rendered tile into the picture; 'overWhite' is NULL without a matte. 'glowPixels' gets
@@ -117,6 +134,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothShot
     CPhotoboothShot& operator=( const CPhotoboothShot& src );
 
     void FindBounds( void );
+
+    /** What FinishPicture() is for an animated photo: the picture of the result is its first frame */
+    bool FinishAnimation( void );
+
+    void MakeThumbnail( void );
+
+    private:
+
+    bool m_isFrame;                             /**< a frame of 'animation' */
+    UInt32 m_frame;
+    UInt32 m_direction;
+    MT::CTAtomic< UInt32 > m_tilesComposed;     /**< of a frame: the task of the last tile hands the picture over */
 };
 
 typedef CORE::CTSharedPtr< CPhotoboothShot, MT::CMutex > TPhotoboothShotPtr;

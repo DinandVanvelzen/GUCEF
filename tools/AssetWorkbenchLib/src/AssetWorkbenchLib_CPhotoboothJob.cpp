@@ -52,6 +52,16 @@
 #define GUCEF_GUI_CACTIVITYSCOPE_H
 #endif /* GUCEF_GUI_CACTIVITYSCOPE_H ? */
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOANIMATIONWRITER_H
+#include "AssetWorkbenchLib_CPhotoAnimationWriter.h"
+#define ASSETWORKBENCHLIB_CPHOTOANIMATIONWRITER_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOANIMATIONWRITER_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CPHOTOOUTPUTWRITER_H
 #include "AssetWorkbenchLib_CPhotoOutputWriter.h"
 #define ASSETWORKBENCHLIB_CPHOTOOUTPUTWRITER_H
@@ -116,6 +126,13 @@ ReleaseFactory( void )
     }
 }
 
+UInt64
+NowMs( void )
+{
+    const UInt64 resolution = MT::PrecisionTimerResolution();
+    return 0 == resolution ? 0 : MT::PrecisionTickCount() * 1000 / resolution;
+}
+
 const CPhotoboothTaskData*
 GetOutcome( const CORE::CFutureResult& future )
 {GUCEF_TRACE;
@@ -146,12 +163,15 @@ CPhotoboothJob::RegisterEvents( void )
 CPhotoboothJob::CPhotoboothJob( CIWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend, GUI::CActivityService* activity )
     : CORE::CObservingNotifier()
     , m_capture( stage, window, backend )
+    , m_motionStage( stage )
+    , m_model( GUCEF_NULL )
     , m_activity( activity )
     , m_registry( GUCEF_NULL )
     , m_maxTilesInFlight( DefaultMaxTilesInFlight )
     , m_stitchBudgetMiB( DefaultStitchBudgetMiB )
     , m_phase( PHASE_IDLE )
     , m_shot()
+    , m_frameShot()
     , m_control()
     , m_writeLock()
     , m_tiles()
@@ -225,6 +245,15 @@ CPhotoboothJob::SetJobRegistry( CWorkbenchJobRegistry* registry )
 /*-------------------------------------------------------------------------*/
 
 void
+CPhotoboothJob::SetModelView( CModelView* model )
+{GUCEF_TRACE;
+
+    m_model = model;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CPhotoboothJob::SetMaxTilesInFlight( UInt32 maxTilesInFlight )
 {GUCEF_TRACE;
 
@@ -243,7 +272,7 @@ CPhotoboothJob::SetStitchBudgetMiB( UInt32 stitchBudgetMiB )
 /*-------------------------------------------------------------------------*/
 
 bool
-CPhotoboothJob::CheckRequest( const CPhotoboothSettings& settings, UInt32 stitchBudgetMiB, CORE::CString& problem )
+CPhotoboothJob::CheckRequest( const CPhotoboothSettings& settings, UInt32 stitchBudgetMiB, CORE::CString& problem, UInt32 tilesInFlight )
 {GUCEF_TRACE;
 
     problem.Clear();
@@ -252,6 +281,18 @@ CPhotoboothJob::CheckRequest( const CPhotoboothSettings& settings, UInt32 stitch
     {
         problem = "The settings of the photo are not valid: " + reason;
         return false;
+    }
+    if ( settings.motion.IsAnimated() )
+    {
+        // of a render the sizes are kept: the budget is that of all frames, and of the renders that are worked on
+        const UInt64 held = CPhotoboothAnimation::EstimateMemory( settings.motion, settings.sheet, settings.width, settings.height, tilesInFlight );
+        if ( 0 != stitchBudgetMiB && held > (UInt64) stitchBudgetMiB * 1024 * 1024 )
+        {
+            problem = "An animated photo of " + CORE::UInt32ToString( settings.motion.GetPictureCount() ) + " pictures in these sizes takes up to " + CORE::UInt64ToString( held / ( 1024 * 1024 ) ) +
+                      " MiB, more than the " + CORE::UInt32ToString( stitchBudgetMiB ) + " MiB the configuration allows (photobooth stitchBudgetMiB)";
+            return false;
+        }
+        return true;
     }
     const bool mips = settings.mipsEnabled && ( settings.mipPngPerLevel || settings.mipGupImg || settings.mipDds || settings.mipKtx2 );
     if ( !settings.png && !settings.separateMask && !mips )
@@ -277,8 +318,9 @@ CPhotoboothJob::EstimateDurationMs( const CPhotoboothSettings& settings, UInt32 
 {GUCEF_TRACE;
 
     // a tile takes a tenth of a second or so, a megapixel about as much to encode, mips and containers add to that
-    const UInt64 pixels = (UInt64) settings.width * settings.height;
-    UInt64 estimate = (UInt64) tiles * 100 + pixels * 150 / ( 1024 * 1024 );
+    const UInt64 pictures = settings.motion.IsAnimated() ? settings.motion.GetPictureCount() : 1;
+    const UInt64 pixels = (UInt64) settings.width * settings.height * pictures;
+    UInt64 estimate = (UInt64) tiles * pictures * 100 + pixels * 150 / ( 1024 * 1024 );
     if ( settings.mipsEnabled )
         estimate += pixels * 300 / ( 1024 * 1024 );
     return estimate > 3600000 ? 3600000 : (UInt32) estimate;
@@ -297,6 +339,92 @@ CPhotoboothJob::CheckOutputFolder( const CPhotoboothSettings& settings, CORE::CS
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CPhotoboothJob::GetTileTotal( const CPhotoboothShot& shot )
+{GUCEF_TRACE;
+
+    return shot.plan.GetTileCount() * ( shot.animation.IsNULL() ? 1 : shot.animation->GetMotion().GetPictureCount() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPhotoboothJob::EndRendering( void )
+{GUCEF_TRACE;
+
+    m_capture.EndRendering();
+    m_motionStage.End();
+    m_frameShot.Unlink();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPhotoboothJob::Prepare( const CPhotoboothSettings& settings, const CORE::CString& modelPath, TPhotoboothShotPtr& shot, CPhotoboothResult& result )
+{GUCEF_TRACE;
+
+    shot = TPhotoboothShotPtr( GUCEF_NEW CPhotoboothShot() );
+    shot->settings = settings;
+    shot->modelPath = modelPath;
+    shot->thumbnailSize = m_thumbnailSize;
+    bool ready = true;
+    if ( settings.motion.IsAnimated() )
+    {
+        // the length of the clip says how many frames there are: the request is looked at again with them
+        CORE::CString problem;
+        ready = m_motionStage.Begin( m_model, shot->settings, problem ) && CheckRequest( shot->settings, m_stitchBudgetMiB, problem, m_maxTilesInFlight );
+        if ( ready )
+            shot->animation = TPhotoboothAnimationPtr( GUCEF_NEW CPhotoboothAnimation( shot->settings.motion, shot->settings.sheet, shot->settings.width, shot->settings.height ) );
+        else
+            shot->result.problem = problem;
+    }
+    ready = ready && m_capture.Begin( *shot );
+    if ( !ready )
+    {
+        EndRendering();
+        result = shot->result;
+        result.success = false;
+        result.picture.Unlink();
+        result.coverage.Unlink();
+        shot.Unlink();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CPhotoboothJob: " << result.problem );
+        return false;
+    }
+    Float32 pivotX = 0.0f, pivotY = 0.0f;
+    if ( !shot->animation.IsNULL() && m_motionStage.GetPivot( pivotX, pivotY ) )
+        shot->animation->SetPivot( pivotX * (Float32) shot->settings.width, pivotY * (Float32) shot->settings.height );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPhotoboothJob::RenderTileOf( TPhotoboothShotPtr shot, UInt32 number, TPhotoboothShotPtr& picture, UInt32& tileIndex, IMAGE::TPixelMapPtr& overBlack, IMAGE::TPixelMapPtr& overWhite )
+{GUCEF_TRACE;
+
+    if ( shot->animation.IsNULL() )
+    {
+        picture = shot;
+        tileIndex = number;
+        return m_capture.RenderTile( *shot, number, overBlack, overWhite );
+    }
+    const UInt32 tiles = shot->plan.GetTileCount();
+    const UInt32 frames = shot->animation->GetMotion().frames;
+    const UInt32 pictureNumber = number / tiles;
+    tileIndex = number % tiles;
+    if ( 0 == tileIndex || m_frameShot.IsNULL() )
+        m_frameShot = shot->MakeFrameShot( pictureNumber % frames, pictureNumber / frames );
+    picture = m_frameShot;
+    // for every tile, as who else uses the stage may have turned the content or the time of the clip in between
+    m_motionStage.Apply( pictureNumber % frames, pictureNumber / frames );
+    const UInt32 before = picture->result.renderMs;
+    const bool drawn = m_capture.RenderTile( *picture, tileIndex, overBlack, overWhite );
+    shot->result.renderMs += picture->result.renderMs - before;
+    return drawn;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPhotoboothJob::Begin( const CPhotoboothSettings& settings, const CORE::CString& modelPath )
 {GUCEF_TRACE;
@@ -310,32 +438,21 @@ CPhotoboothJob::Begin( const CPhotoboothSettings& settings, const CORE::CString&
     m_lastCancelled = false;
     m_progress = 0.0f;
     CORE::CString problem;
-    if ( !CheckRequest( settings, m_stitchBudgetMiB, problem ) || !CheckOutputFolder( settings, problem ) )
+    if ( !CheckRequest( settings, m_stitchBudgetMiB, problem, m_maxTilesInFlight ) || !CheckOutputFolder( settings, problem ) )
     {
         m_lastResult.problem = problem;
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CPhotoboothJob: " << problem );
         return false;
     }
-    m_shot = TPhotoboothShotPtr( GUCEF_NEW CPhotoboothShot() );
-    m_shot->settings = settings;
-    m_shot->modelPath = modelPath;
-    m_shot->thumbnailSize = m_thumbnailSize;
-    if ( !m_capture.Begin( *m_shot ) )
-    {
-        m_lastResult = m_shot->result;
-        m_lastResult.picture.Unlink();
-        m_lastResult.coverage.Unlink();
-        m_shot.Unlink();
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CPhotoboothJob: " << m_lastResult.problem );
+    if ( !Prepare( settings, modelPath, m_shot, m_lastResult ) )
         return false;
-    }
     m_control = TPhotoboothControlPtr( GUCEF_NEW CPhotoboothControl() );
     m_phase = PHASE_RENDERING;
     m_nextTile = 0;
     m_tiles.clear();
     m_finish = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
     const CORE::CString label = "Taking picture";
-    const UInt32 expected = EstimateDurationMs( settings, m_shot->plan.GetTileCount() );
+    const UInt32 expected = EstimateDurationMs( m_shot->settings, m_shot->plan.GetTileCount() );
     if ( GUCEF_NULL != m_activity )
         m_activityId = m_activity->Begin( label, expected, true, true );
     if ( GUCEF_NULL != m_registry )
@@ -402,10 +519,9 @@ CPhotoboothJob::RenderNextTile( void )
 
     CPhotoboothTaskData data;
     data.kind = CPhotoboothTaskData::KIND_TILE;
-    data.shot = m_shot;
     data.control = m_control;
-    data.tileIndex = m_nextTile;
-    const bool drawn = m_capture.RenderTile( *data.shot, m_nextTile, data.overBlack, data.overWhite );
+    const TPhotoboothShotPtr shot = m_shot;
+    const bool drawn = RenderTileOf( shot, m_nextTile, data.shot, data.tileIndex, data.overBlack, data.overWhite );
     // the frames of a tile also drive the activity service: a cancel of the user may have ended the photo meanwhile
     if ( !IsBusy() || data.control.GetPointerAlways() != m_control.GetPointerAlways() || data.control->IsCancelled() )
         return;
@@ -421,10 +537,10 @@ CPhotoboothJob::RenderNextTile( void )
         return;
     }
     m_tiles.push_back( future );
-    if ( ++m_nextTile >= m_shot->plan.GetTileCount() )
+    if ( ++m_nextTile >= GetTileTotal( *m_shot ) )
     {
         // the last tile has been read: the scene lives again
-        m_capture.EndRendering();
+        EndRendering();
         m_phase = PHASE_PROCESSING;
     }
 }
@@ -502,6 +618,8 @@ CPhotoboothJob::GetExpectedFileCount( void ) const
 {GUCEF_TRACE;
 
     const CPhotoboothSettings& settings = m_shot->settings;
+    if ( settings.motion.IsAnimated() )
+        return CPhotoAnimationWriter::GetExpectedFileCount( settings );
     UInt32 count = ( settings.png ? 1 : 0 ) + ( settings.separateMask ? 1 : 0 ) + ( settings.sidecar ? 1 : 0 );
     if ( settings.mipsEnabled )
     {
@@ -524,7 +642,7 @@ void
 CPhotoboothJob::UpdateProgress( void )
 {GUCEF_TRACE;
 
-    const UInt32 tiles = m_shot->plan.GetTileCount();
+    const UInt32 tiles = GetTileTotal( *m_shot );
     if ( 0 == tiles )
         return;
     Float32 progress = 0.4f * (Float32) m_nextTile / (Float32) tiles + 0.3f * (Float32) m_control->GetTilesProcessed() / (Float32) tiles;
@@ -551,7 +669,7 @@ void
 CPhotoboothJob::Abandon( void )
 {GUCEF_TRACE;
 
-    m_capture.EndRendering();
+    EndRendering();
     for ( size_t i=0; i<m_tiles.size(); ++i )
     {
         m_tiles[ i ].RequestCancellation();
@@ -601,7 +719,7 @@ void
 CPhotoboothJob::Conclude( ASSETSTORE::TAssetJobState state )
 {GUCEF_TRACE;
 
-    m_capture.EndRendering();
+    EndRendering();
     m_phase = PHASE_IDLE;
     m_lastResult.picture.Unlink();
     m_lastResult.coverage.Unlink();
@@ -710,12 +828,14 @@ CPhotoboothJob::Run( const CPhotoboothSettings& settings, const CORE::CString& m
         return false;
     }
     CORE::CString problem;
-    if ( !CheckRequest( settings, m_stitchBudgetMiB, problem ) || !CheckOutputFolder( settings, problem ) )
+    if ( !CheckRequest( settings, m_stitchBudgetMiB, problem, 1 ) || !CheckOutputFolder( settings, problem ) )
     {
         result.problem = problem;
         return false;
     }
     GUI::CActivityScope scope( m_activity, "Taking picture", 0, false, false );
+    if ( settings.motion.IsAnimated() )
+        return RunAnimation( settings, modelPath, result );
     if ( !m_capture.Run( settings, result ) )
         return false;
     CPhotoOutputWriter writer;
@@ -726,6 +846,46 @@ CPhotoboothJob::Run( const CPhotoboothSettings& settings, const CORE::CString& m
         return false;
     }
     return writer.Write( settings, modelPath, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPhotoboothJob::RunAnimation( const CPhotoboothSettings& settings, const CORE::CString& modelPath, CPhotoboothResult& result )
+{GUCEF_TRACE;
+
+    TPhotoboothShotPtr shot;
+    if ( !Prepare( settings, modelPath, shot, result ) )
+        return false;
+    const UInt32 total = GetTileTotal( *shot );
+    bool ok = true;
+    for ( UInt32 t=0; ok && t<total; ++t )
+    {
+        TPhotoboothShotPtr picture;
+        UInt32 tileIndex = 0;
+        IMAGE::TPixelMapPtr overBlack, overWhite;
+        if ( !RenderTileOf( shot, t, picture, tileIndex, overBlack, overWhite ) )
+        {
+            shot->result.problem = picture->result.problem;
+            ok = false;
+            break;
+        }
+        const UInt64 start = NowMs();
+        UInt32 glow = 0;
+        ok = picture->ProcessTile( tileIndex, *overBlack, overWhite.GetPointerAlways(), glow, shot->result.problem );
+        shot->result.glowPixels += glow;
+        shot->result.processMs += (UInt32) ( NowMs() - start );
+    }
+    EndRendering();
+    ok = ok && shot->Finish( GUCEF_NULL, GUCEF_NULL );
+    result = shot->result;
+    if ( !ok )
+    {
+        result.success = false;
+        result.picture.Unlink();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CPhotoboothJob: " << result.problem );
+    }
+    return ok;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -86,23 +86,25 @@ const UInt32 CStageLightRig::SeededRigCount;
 
 namespace {
 
-const CORE::CString SeededRigNames[ CStageLightRig::SeededRigCount ] = { "Studio", "Three point", "Flat", "Dim" };
+const CORE::CString SeededRigNames[ CStageLightRig::SeededRigCount ] = { "Studio", "Three point", "Flat", "Dim", "Product" };
 const char* const LightTypeNames[ SStageLight::LIGHTTYPE_COUNT ] = { "directional", "point", "spot" };
 const char* const LightSpaceNames[ SStageLight::LIGHTSPACE_COUNT ] = { "camera", "world" };
 
-/** Per seeded rig: the strength of the fill, key and rim light and the ambient light */
+/** Per seeded rig: the strength of the fill, key and rim light, the ambient light and how much of the lights the highlights get */
 struct SSeededStrengths
 {
     Float32 light[ 3 ];
     Float32 ambient;
+    Float32 specularFactor;
 };
 
 const SSeededStrengths SeededStrengths[ CStageLightRig::SeededRigCount ] =
 {
-    { { 0.30f, 0.95f, 0.00f }, 0.22f },     // studio
-    { { 0.35f, 0.85f, 0.60f }, 0.12f },     // three point
-    { { 0.00f, 0.00f, 0.00f }, 1.00f },     // flat: ambient light only
-    { { 0.00f, 0.35f, 0.00f }, 0.08f }      // dim
+    { { 0.30f, 0.95f, 0.00f }, 0.22f, 0.35f },     // studio
+    { { 0.35f, 0.85f, 0.60f }, 0.12f, 0.35f },     // three point
+    { { 0.00f, 0.00f, 0.00f }, 1.00f, 0.35f },     // flat: ambient light only
+    { { 0.00f, 0.35f, 0.00f }, 0.08f, 0.35f },     // dim
+    { { 0.50f, 1.30f, 1.10f }, 0.18f, 0.50f }      // product: for dark materials such as metal, the highlights of light ones burn out
 };
 
 CORE::CString
@@ -306,6 +308,7 @@ CStageLightRig::MakeSeeded( UInt32 index, CStageLightRig& rig )
         for ( UInt32 c=0; c<3; ++c )
             light.colour[ c ] = colours[ i ][ c ];
         light.intensity = strengths.light[ i ];
+        light.specularFactor = strengths.specularFactor;
         light.enabled = strengths.light[ i ] > 0.0f;
         rig.lights.push_back( light );
     }

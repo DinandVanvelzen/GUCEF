@@ -92,7 +92,8 @@ namespace ASSETWORKBENCH {
  *    - "Photobooth": the settings of the photobooth (CPhotoboothSettings);
  *    - "AgentAccess": whether an agent may work in the running workbench, and how (CWorkbenchAgentAccessSettings);
  *    - "LightRigs", "ActiveLightRig": the light rigs of the 3D view ("LightRig" nodes, see CStageLightRig) and the name of the one that lights it.
- *      A file of a version below 3 gets the built-in rigs added once; from version 3 on all rigs are the user's.
+ *      A file of a version below 3 gets the built-in rigs added once, one of version 3 only the rig "Product" that version 4 brought;
+ *      from then on all rigs are the user's.
  *
  *  No credential, token or cookie is ever kept here: those live in the credential stores of the sign in (CWorkbenchCredentials).
  */
@@ -124,7 +125,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     static const CORE::CString ActiveLightRigName;          /**< "ActiveLightRig" */
     static const CORE::CString DefaultRemoteEndpoint;       /**< "worker.lan:47400": the session port of the asset store service on the main node of the cluster */
     static const UInt32 DefaultRemotePairingPort = 47401;
-    static const UInt32 CurrentSettingsVersion = 3;     /**< 1: the developer console exists and is on until the user switches it off; 2: the scene of a pack converts for up to 600 seconds, whatever size it has; 3: the light rigs are settings, the built-in ones are added once */
+    static const UInt32 CurrentSettingsVersion = 4;     /**< 1: the developer console exists and is on until the user switches it off; 2: the scene of a pack converts for up to 600 seconds, whatever size it has; 3: the light rigs are settings, the built-in ones are added once; 4: the built-in rig "Product" */
     static const UInt32 DefaultMaxSceneSeconds = 600;   /**< the default of maxSceneSeconds */
 
     static const UInt32 MaxPackPresentations = 200;    /**< the choices kept per pack */
@@ -196,8 +197,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
 
     void GetLightRigNames( CORE::CString::StringVector& names ) const;
 
-    /** Adds the built-in rigs that there is no rig of the name of; the number added */
-    UInt32 AddMissingSeededLightRigs( void );
+    /** Adds the built-in rigs from this index on that there is no rig of the name of; the number added */
+    UInt32 AddMissingSeededLightRigs( UInt32 firstIndex = 0 );
 
     /** Whether the start connects to a remote store again: the last session ended connected and reconnecting is on */
     bool ShouldReconnectAtStart( void ) const;

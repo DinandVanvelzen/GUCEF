@@ -119,6 +119,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageBackend : public ASSE
      */
     virtual bool CheckUsable( ASSETWORKBENCH::EStageUse use, CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The shader libraries of OgreNext and its HLMS implementations */
+    virtual bool CheckDataFiles( CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual CORE::CString GetWindowBackendName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CORE::CString GetGuiDriverName( void ) const GUCEF_VIRTUAL_OVERRIDE;

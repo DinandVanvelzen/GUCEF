@@ -199,6 +199,8 @@ set( HEADER_FILES
   include/gucefGUI_CSphereEffect.h
   include/gucefGUI_CSpinner.h
   include/gucefGUI_CSplitter.h
+  include/gucefGUI_CSpriteImage.h
+  include/gucefGUI_CSpriteImageCache.h
   include/gucefGUI_CStatusStripForm.h
   include/gucefGUI_CTabAreaNavigator.h
   include/gucefGUI_CTabContentPane.h
@@ -459,6 +461,8 @@ set( SOURCE_FILES
   src/gucefGUI_CSphereEffect.cpp
   src/gucefGUI_CSpinner.cpp
   src/gucefGUI_CSplitter.cpp
+  src/gucefGUI_CSpriteImage.cpp
+  src/gucefGUI_CSpriteImageCache.cpp
   src/gucefGUI_CStatusStripForm.cpp
   src/gucefGUI_CTabAreaNavigator.cpp
   src/gucefGUI_CTabContentPane.cpp

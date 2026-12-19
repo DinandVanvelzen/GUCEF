@@ -320,17 +320,30 @@ function(GUCEF_deploy_config_files TARGETNAME)
   endif ()
 endfunction(GUCEF_deploy_config_files)
 
-# The data files of a module, <module dir>/data, are copied to <build dir>/data/<target>. Next to the bin dir is where
-# the module finds them at run time: $MODULEDIR$/../data/<target>. The copy is a target of its own, <target>_DataFiles,
+# The dir the data files of the modules are copied to. A module finds them at run time at $MODULEDIR$/../data/<target>:
+# next to the bin dir, <build dir>/data. A generator of several configurations (Visual Studio) puts the binaries one
+# level deeper, in bin/<configuration>: there it is <build dir>/bin/data, which the configurations share
+function(GUCEF_get_data_output_dir OUTPUTVAR)
+  get_property(_isMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+  if (_isMultiConfig)
+    set(${OUTPUTVAR} "${GUCEF_BINARY_DIR}/bin/data" PARENT_SCOPE)
+  else ()
+    set(${OUTPUTVAR} "${GUCEF_BINARY_DIR}/data" PARENT_SCOPE)
+  endif ()
+endfunction(GUCEF_get_data_output_dir)
+
+# The data files of a module, <module dir>/data, are copied to <data output dir>/<target>, see GUCEF_get_data_output_dir().
+# The copy is a target of its own, <target>_DataFiles,
 # that the module depends on and that depends on every data file: a change to a data file alone copies them again,
 # without a rebuild of the module (a data file added or removed is found at build time, CONFIGURE_DEPENDS)
 function(GUCEF_deploy_data_files TARGETNAME)
   if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data")
     set_target_properties(${TARGETNAME} PROPERTIES GUCEF_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data")
     file(GLOB_RECURSE _dataFiles LIST_DIRECTORIES false CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/*")
+    GUCEF_get_data_output_dir(_dataOutputDir)
     set(_stamp "${CMAKE_CURRENT_BINARY_DIR}/${TARGETNAME}_DataFiles.stamp")
     add_custom_command(OUTPUT "${_stamp}"
-      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/data" "${GUCEF_BINARY_DIR}/data/${TARGETNAME}"
+      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/data" "${_dataOutputDir}/${TARGETNAME}"
       COMMAND ${CMAKE_COMMAND} -E touch "${_stamp}"
       DEPENDS ${_dataFiles}
       COMMENT "Copying the data files of ${TARGETNAME} to the data dir"
@@ -774,7 +787,7 @@ function(GUCEF_import_modules)
 endfunction(GUCEF_import_modules)
 
 # Puts what a module loads at runtime where a build from source has it: the binary in lib/ of the build dir, which is
-# where plugins are looked for, and the data files in data/<module>
+# where plugins are looked for, and the data files where GUCEF_get_data_output_dir() says
 function(GUCEF_deploy_packaged_module MODULE)
   get_target_property(_type ${MODULE} TYPE)
   if (UNIX AND (_type STREQUAL "SHARED_LIBRARY" OR _type STREQUAL "MODULE_LIBRARY"))
@@ -798,7 +811,8 @@ function(GUCEF_deploy_packaged_module MODULE)
   if (${MODULE}_DIR)
     set(_data "${${MODULE}_DIR}/../../../share/gucef/data/${MODULE}")
     if (IS_DIRECTORY "${_data}")
-      file(COPY "${_data}" DESTINATION "${CMAKE_BINARY_DIR}/data")
+      GUCEF_get_data_output_dir(_dataOutputDir)
+      file(COPY "${_data}" DESTINATION "${_dataOutputDir}")
     endif ()
   endif ()
 endfunction(GUCEF_deploy_packaged_module)

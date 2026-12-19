@@ -81,6 +81,7 @@ LOCAL_SRC_FILES := \
   src/TestGuiSoftKeyboard.cpp \
   src/TestGuiSphereEffect.cpp \
   src/TestGuiSplitter.cpp \
+  src/TestGuiSpriteImage.cpp \
   src/TestGuiTextEditor.cpp \
   src/TestGuiTicker.cpp \
   src/TestGuiTimelineForm.cpp \

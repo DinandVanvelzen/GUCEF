@@ -73,7 +73,9 @@ namespace ASSETWORKBENCH {
  *      remote open-pack <vfs path>             opens a pack file of the VFS as a folder in place (the server opens a pack of the remote store)
  *      remote close-pack <vfs path>            ends the lease of the workbench on an open pack
  *      photo [take [<w>x<h>] [ss=<n>] [rig=<name>] [out=<folder>]]    takes a picture with the settings of the photobooth, with
- *                                              values for this picture only
+ *                                              values for this picture only. For an animated photo also [motion=<kind>]
+ *                                              [clip=<name>] [frames=<n>] [fps=<n>] [dirs=<n>] [sizes=<w>x<h>,...]
+ *                                              [files=gupimg,atlas,contact]
  *      photo settings | export <file> | import <file> | folder | rigs
  *                                              prints, writes or reads the settings of the photobooth, shows its output folder in
  *                                              the file manager, lists the light rigs

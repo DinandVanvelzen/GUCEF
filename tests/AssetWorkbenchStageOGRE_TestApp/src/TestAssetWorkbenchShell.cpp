@@ -327,10 +327,10 @@ TestShellModel( void )
         lightPreferences.activeLightRig = "Mine";
         CWorkbenchPreferences& before = shell.GetPreferences();
         shell.SetPreferences( &lightPreferences );
-        ASSERT_TRUE( "Mine" == shell.GetStage().GetLightRig().name && 4 == shell.GetViewport()->GetToggleChoice( "lighting" ) );
+        ASSERT_TRUE( "Mine" == shell.GetStage().GetLightRig().name && (Int32) CStageLightRig::SeededRigCount == shell.GetViewport()->GetToggleChoice( "lighting" ) );
         ASSERT_TRUE( shell.GetViewport()->SetToggleChoice( "lighting", 3 ) );
         ASSERT_TRUE( "Dim" == shell.GetStage().GetLightRig().name && "Dim" == lightPreferences.activeLightRig );
-        ASSERT_TRUE( shell.ApplyLightRig( "Mine" ) && 4 == shell.GetViewport()->GetToggleChoice( "lighting" ) && !shell.ApplyLightRig( "No such rig" ) );
+        ASSERT_TRUE( shell.ApplyLightRig( "Mine" ) && (Int32) CStageLightRig::SeededRigCount == shell.GetViewport()->GetToggleChoice( "lighting" ) && !shell.ApplyLightRig( "No such rig" ) );
         // a rig that the list does not have (any more) is named by the list
         CStageLightRig other = mine;
         other.name = "Elsewhere";

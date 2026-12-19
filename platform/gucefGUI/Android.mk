@@ -208,6 +208,8 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CSphereEffect.cpp \
   src/gucefGUI_CSpinner.cpp \
   src/gucefGUI_CSplitter.cpp \
+  src/gucefGUI_CSpriteImage.cpp \
+  src/gucefGUI_CSpriteImageCache.cpp \
   src/gucefGUI_CStatusStripForm.cpp \
   src/gucefGUI_CTabAreaNavigator.cpp \
   src/gucefGUI_CTabContentPane.cpp \

@@ -92,6 +92,8 @@ class CWorkbenchShell;
  *  (CPhotoboothForm) in the place of the inspector, the 3D view is a single view in the frame of the photo with the background
  *  of the photo behind the model, and the camera follows the projection of the photo; the camera controls of the view work as
  *  always. Switching it off gives the view back as it was. TakePicture() takes the photo of what is framed (CPhotoboothJob).
+ *  An animated photo is seen from the angles of the view, from where the whole motion is in the picture; the view shows its frames
+ *  as they are rendered.
  *
  *  The settings are those of the preferences (CWorkbenchPreferences::photobooth): every change is applied at once and the
  *  preferences are told to be kept when the changes have come to rest, when the mode ends and when the workbench closes.

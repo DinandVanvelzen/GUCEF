@@ -211,6 +211,39 @@ namespace GUCEF
 #define GUCEF_IMAGE_CMIPLEVELFILESET_H
 #endif /* GUCEF_IMAGE_CMIPLEVELFILESET_H ? */
 
+/*
+ *      animated sprites on pages
+ */
+#ifndef GUCEF_IMAGE_CSPRITEANIMATION_H
+#include "gucefIMAGE_CSpriteAnimation.h"
+#define GUCEF_IMAGE_CSPRITEANIMATION_H
+#endif /* GUCEF_IMAGE_CSPRITEANIMATION_H ? */
+
+#ifndef GUCEF_IMAGE_CISPRITESHEETSOURCE_H
+#include "gucefIMAGE_CISpriteSheetSource.h"
+#define GUCEF_IMAGE_CISPRITESHEETSOURCE_H
+#endif /* GUCEF_IMAGE_CISPRITESHEETSOURCE_H ? */
+
+#ifndef GUCEF_IMAGE_CSPRITESHEET_H
+#include "gucefIMAGE_CSpriteSheet.h"
+#define GUCEF_IMAGE_CSPRITESHEET_H
+#endif /* GUCEF_IMAGE_CSPRITESHEET_H ? */
+
+#ifndef GUCEF_IMAGE_CSPRITESHEETSET_H
+#include "gucefIMAGE_CSpriteSheetSet.h"
+#define GUCEF_IMAGE_CSPRITESHEETSET_H
+#endif /* GUCEF_IMAGE_CSPRITESHEETSET_H ? */
+
+#ifndef GUCEF_IMAGE_CSPRITESHEETCACHE_H
+#include "gucefIMAGE_CSpriteSheetCache.h"
+#define GUCEF_IMAGE_CSPRITESHEETCACHE_H
+#endif /* GUCEF_IMAGE_CSPRITESHEETCACHE_H ? */
+
+#ifndef GUCEF_IMAGE_CSPRITEPLAYER_H
+#include "gucefIMAGE_CSpritePlayer.h"
+#define GUCEF_IMAGE_CSPRITEPLAYER_H
+#endif /* GUCEF_IMAGE_CSPRITEPLAYER_H ? */
+
 #endif /* __cplusplus ? */
 /*--------------------------------------------------------------------------*/
 

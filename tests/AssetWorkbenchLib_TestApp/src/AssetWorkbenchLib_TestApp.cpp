@@ -77,6 +77,7 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchPackIndexSource.h"
 #include "TestAssetWorkbenchServiceAdapters.h"
 #include "TestAssetWorkbenchTargets.h"
+#include "TestAssetWorkbenchPhotoAnimation.h"
 #include "TestAssetWorkbenchHeadless.h"
 
 /*-------------------------------------------------------------------------//
@@ -107,6 +108,7 @@ const CSuiteEntry g_suites[] =
     { "PACKINDEXSOURCE", PerformAssetWorkbenchPackIndexSourceTests },
     { "SERVICEADAPTERS", PerformAssetWorkbenchServiceAdapterTests },
     { "TARGETS", PerformAssetWorkbenchTargetTests },
+    { "PHOTOANIMATION", PerformAssetWorkbenchPhotoAnimationTests },
     { "HEADLESS", PerformAssetWorkbenchHeadlessTests },
 };
 

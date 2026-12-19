@@ -69,6 +69,7 @@
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
+class CPhotoboothAnimation;
 class CPhotoboothControl;
 
 /*-------------------------------------------------------------------------//
@@ -127,6 +128,21 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoOutputWriter
      */
     bool Write( const CPhotoboothSettings& settings, const CORE::CString& modelPath, CPhotoboothResult& result, CPhotoboothControl* control = GUCEF_NULL );
 
+    /**
+     *  The same for an animated photo: the files of 'animation' (CPhotoAnimationWriter), which has all its pictures. The picture
+     *  of the result is its first frame
+     */
+    bool Write( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothAnimation& animation, CPhotoboothResult& result, CPhotoboothControl* control = GUCEF_NULL );
+
+    /**
+     *  Stores a file of the shot that is being written: the first one under "<prefix><number><suffix>", which gives the result its
+     *  base name, every other one under that name with the suffix. For what writes the files within Write()
+     */
+    bool StoreShotFile( const CORE::CString& prefix, const CORE::CString& suffix, const CORE::CDynamicBuffer& data, CPhotoboothResult& result );
+
+    /** What every sidecar starts with: what was photographed, with which settings and in which light */
+    static void MakeSidecarHead( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothResult& result, CORE::CDataNode& sidecar );
+
     /** A tree as JSON text, as the sidecar is written; false without a codec for it */
     static bool EncodeJson( const CORE::CDataNode& tree, CORE::CDynamicBuffer& json );
 
@@ -145,6 +161,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoOutputWriter
     bool Store( const CORE::CString& fileName, const CORE::CDynamicBuffer& data, CPhotoboothResult& result );
 
     bool WriteShot( const CPhotoboothSettings& settings, const CORE::CString& modelPath, CPhotoboothResult& result );
+
+    /** Write() of a still (without an animation) or of an animated photo */
+    bool WriteFiles( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothAnimation* animation, CPhotoboothResult& result, CPhotoboothControl* control );
 
     static bool MakeLevels( const CPhotoboothSettings& settings, const CPhotoboothResult& result, IMAGE::CImage::TMipMapList& levels, CORE::CString& problem );
 

@@ -86,6 +86,21 @@
 #define GUCEF_GUI_CLAYOUTLINTMATRIX_H
 #endif /* GUCEF_GUI_CLAYOUTLINTMATRIX_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#ifndef GUCEF_IMAGE_CGUPIMGIMAGECODEC_H
+#include "gucefIMAGE_CGupImgImageCodec.h"
+#define GUCEF_IMAGE_CGUPIMGIMAGECODEC_H
+#endif /* GUCEF_IMAGE_CGUPIMGIMAGECODEC_H ? */
+
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #include "AssetWorkbenchLib.h"
 
 #ifndef ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
@@ -180,7 +195,10 @@ class CFakeFileManager : public CORE::CIFileManagerHandler
     CORE::CIFileManagerHandler* m_before;
 };
 
-/** The workbench in a window of the tests with the test model mounted and shown; photos go into 'outputDir' */
+/** A knob with three ridges and a nose towards +x, of a dark metal that is not polished: it looks different from every side */
+CORE::CString BuildMetalKnobGltf( void );
+
+/** The workbench in a window of the tests with the test model mounted and shown; photos go into 'outputDir'. The knob is there too, as knob.gltf */
 class CBoothFixture
 {
     public:
@@ -210,6 +228,7 @@ class CBoothFixture
         dir = MakeCleanTestDir( name );
         outputDir = CAssetMounter::NormalizeDiskPath( MakeCleanTestDir( name + "_photos" ) );
         if ( !WriteTestFile( dir + "/model.gltf", BuildTestGltf() ) || !WriteTestPng( dir + "/checker.png", 8, 8 ) || !WriteTestPng( dir + "/back.png", 16, 16 ) ||
+             !WriteTestFile( dir + "/knob.gltf", BuildMetalKnobGltf() ) ||
              !mounter.Mount( BoothMount(), dir ) )
             return;
         contextPtr = CreateWorkbenchContext();
@@ -304,6 +323,180 @@ RunJob( CPhotoboothJob& job, GUI::CActivityService* activity, Float32& highest, 
         MT::PrecisionDelay( 2 );
     }
     return !job.IsBusy();
+}
+
+/** Reads a gupimg file of a folder of the disk; false when it does not have this many frames */
+bool
+ReadClip( const CORE::CString& folder, const CORE::CString& name, UInt32 frames, IMAGE::CImage& image )
+{
+    CORE::CDynamicBuffer data;
+    if ( !data.LoadContentFromFile( CORE::CombinePath( folder, name ) ) )
+        return false;
+    CORE::CDynamicBufferAccess access( data );
+    IMAGE::CGupImgImageCodec codec;
+    return codec.Decode( access, image ) && frames == image.GetFrameCount();
+}
+
+/** The bytes of a pixel, with an alpha of 255 when the picture has none */
+void
+ReadPixel( const IMAGE::TPixelMapPtr& picture, UInt32 x, UInt32 y, Int32 rgba[ 4 ] )
+{
+    const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
+    const UInt8* p = static_cast< const UInt8* >( picture->GetDataPtr() ) + ( (size_t) y * picture->GetWidthInPixels() + x ) * channels;
+    for ( UInt32 c=0; c<4; ++c )
+        rgba[ c ] = c < channels ? (Int32) p[ c ] : 255;
+}
+
+/** Whether a difference is larger than a limit, either way */
+bool
+IsApart( Int32 a, Int32 b, Int32 limit )
+{
+    return a > b + limit || b > a + limit;
+}
+
+/** Whether something is drawn in a picture and nothing of it is nearer to a side than 'border' pixels */
+bool
+IsInsideBorder( const IMAGE::TPixelMapPtr& picture, UInt32 border )
+{
+    const UInt32 width = picture->GetWidthInPixels();
+    const UInt32 height = picture->GetHeightInPixels();
+    UInt32 covered = 0;
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        for ( UInt32 x=0; x<width; ++x )
+        {
+            Int32 rgba[ 4 ];
+            ReadPixel( picture, x, y, rgba );
+            if ( rgba[ 3 ] < 8 )
+                continue;
+            ++covered;
+            if ( x < border || y < border || x + border >= width || y + border >= height )
+                return false;
+        }
+    }
+    return covered > width * height / 50;
+}
+
+/** The part of the pixels that differ by more than a little in colour over black or in alpha */
+Float32
+GetDifferentPart( const IMAGE::TPixelMapPtr& a, const IMAGE::TPixelMapPtr& b )
+{
+    if ( a->GetWidthInPixels() != b->GetWidthInPixels() || a->GetHeightInPixels() != b->GetHeightInPixels() )
+        return 1.0f;
+    UInt32 count = 0;
+    for ( UInt32 y=0; y<a->GetHeightInPixels(); ++y )
+    {
+        for ( UInt32 x=0; x<a->GetWidthInPixels(); ++x )
+        {
+            Int32 pa[ 4 ];
+            Int32 pb[ 4 ];
+            ReadPixel( a, x, y, pa );
+            ReadPixel( b, x, y, pb );
+            bool differs = IsApart( pa[ 3 ], pb[ 3 ], 24 );
+            for ( UInt32 c=0; c<3; ++c )
+                differs = differs || IsApart( pa[ c ] * pa[ 3 ], pb[ c ] * pb[ 3 ], 24 * 255 );
+            if ( differs )
+                ++count;
+        }
+    }
+    return (Float32) count / (Float32) ( a->GetWidthInPixels() * a->GetHeightInPixels() );
+}
+
+CORE::CString
+BuildMetalKnobGltf( void )
+{
+    const UInt32 rows = 32;
+    const UInt32 columns = 64;
+    const Float32 pi = 3.14159265358979323846f;
+    GUCEF::vector< MATH::CTVector3D< Float32 > > places;
+    for ( UInt32 r=0; r<=rows; ++r )
+    {
+        for ( UInt32 c=0; c<=columns; ++c )
+        {
+            const Float32 down = pi * (Float32) r / (Float32) rows;
+            const Float32 around = 2.0f * pi * (Float32) c / (Float32) columns;
+            const Float32 fromNose = c <= columns / 2 ? around : 2.0f * pi - around;
+            const Float32 radius = 0.7f + 0.08f * cosf( 3.0f * around ) * sinf( down ) * sinf( down ) +
+                                   0.4f * expf( -8.0f * ( fromNose * fromNose + ( down - 0.5f * pi ) * ( down - 0.5f * pi ) ) );
+            places.push_back( MATH::CTVector3D< Float32 >( radius * sinf( down ) * cosf( around ), radius * cosf( down ), radius * sinf( down ) * sinf( around ) ) );
+        }
+    }
+    GUCEF::vector< Float32 > values;
+    for ( size_t i=0; i<places.size(); ++i )
+    {
+        values.push_back( places[ i ].x );
+        values.push_back( places[ i ].y );
+        values.push_back( places[ i ].z );
+    }
+    const UInt32 stride = columns + 1;
+    for ( UInt32 r=0; r<=rows; ++r )
+    {
+        for ( UInt32 c=0; c<=columns; ++c )
+        {
+            MATH::CTVector3D< Float32 > normal( 0.0f, 0 == r ? 1.0f : -1.0f, 0.0f );
+            if ( r > 0 && r < rows )
+            {
+                const MATH::CTVector3D< Float32 > along = places[ r * stride + ( c + 1 ) % columns ] - places[ r * stride + ( c + columns - 1 ) % columns ];
+                const MATH::CTVector3D< Float32 > downwards = places[ ( r + 1 ) * stride + c ] - places[ ( r - 1 ) * stride + c ];
+                normal = along.Cross( downwards ).Normalized();
+            }
+            values.push_back( normal.x );
+            values.push_back( normal.y );
+            values.push_back( normal.z );
+        }
+    }
+    GUCEF::vector< UInt16 > indices;
+    for ( UInt32 r=0; r<rows; ++r )
+    {
+        for ( UInt32 c=0; c<columns; ++c )
+        {
+            const UInt32 first = r * stride + c;
+            const UInt32 corners[ 6 ] = { first, first + 1, first + stride, first + 1, first + stride + 1, first + stride };
+            for ( UInt32 i=0; i<6; ++i )
+                indices.push_back( (UInt16) corners[ i ] );
+        }
+    }
+    CORE::CDynamicBuffer data;
+    data.Append( &values[ 0 ], (UInt32) ( values.size() * sizeof( Float32 ) ) );
+    data.Append( &indices[ 0 ], (UInt32) ( indices.size() * sizeof( UInt16 ) ) );
+    const CORE::CString vertices = CORE::UInt32ToString( (UInt32) places.size() );
+    const CORE::CString vectorBytes = CORE::UInt32ToString( (UInt32) ( places.size() * 12 ) );
+    const CORE::CString indexCount = CORE::UInt32ToString( (UInt32) indices.size() );
+    return "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"Knob\",\"mesh\":0}],"
+           "\"meshes\":[{\"name\":\"KnobMesh\",\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1},\"indices\":2,\"material\":0}]}],"
+           "\"materials\":[{\"name\":\"KnobMetal\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.15,0.15,0.15,1.0],\"metallicFactor\":1.0,\"roughnessFactor\":0.4}}],"
+           "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":" + vertices + ",\"type\":\"VEC3\",\"min\":[-1.2,-1.2,-1.2],\"max\":[1.2,1.2,1.2]},"
+           "{\"bufferView\":1,\"componentType\":5126,\"count\":" + vertices + ",\"type\":\"VEC3\"},"
+           "{\"bufferView\":2,\"componentType\":5123,\"count\":" + indexCount + ",\"type\":\"SCALAR\"}],"
+           "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":" + vectorBytes + ",\"target\":34962},"
+           "{\"buffer\":0,\"byteOffset\":" + vectorBytes + ",\"byteLength\":" + vectorBytes + ",\"target\":34962},"
+           "{\"buffer\":0,\"byteOffset\":" + CORE::UInt32ToString( (UInt32) ( places.size() * 24 ) ) + ",\"byteLength\":" + CORE::UInt32ToString( (UInt32) ( indices.size() * 2 ) ) + ",\"target\":34963}],"
+           "\"buffers\":[{\"byteLength\":" + CORE::UInt32ToString( data.GetDataSize() ) + ",\"uri\":\"data:application/octet-stream;base64," +
+           CORE::Base64Encode( data.GetConstBufferPtr(), data.GetDataSize() ) + "\"}]}";
+}
+
+/** The mean and the largest brightness (0 to 255) of the pixels a picture covers */
+Float32
+GetBrightness( const IMAGE::TPixelMapPtr& picture, Float32& highest )
+{
+    Float64 sum = 0.0;
+    UInt32 count = 0;
+    highest = 0.0f;
+    for ( UInt32 y=0; y<picture->GetHeightInPixels(); ++y )
+    {
+        for ( UInt32 x=0; x<picture->GetWidthInPixels(); ++x )
+        {
+            Int32 rgba[ 4 ];
+            ReadPixel( picture, x, y, rgba );
+            if ( rgba[ 3 ] < 250 )
+                continue;
+            const Float32 brightness = 0.2126f * (Float32) rgba[ 0 ] + 0.7152f * (Float32) rgba[ 1 ] + 0.0722f * (Float32) rgba[ 2 ];
+            highest = brightness > highest ? brightness : highest;
+            sum += brightness;
+            ++count;
+        }
+    }
+    return count > 0 ? (Float32) ( sum / count ) : 0.0f;
 }
 
 UInt64
@@ -503,6 +696,266 @@ TestPhotoboothJob( void )
         }
         activity.Update();
         ASSERT_TRUE( 0 == activity.GetActiveCount() && !fixture.shell->GetStage().IsCaptureFrozen() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestAnimatedPhoto( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Photobooth: an animated photo of 4 frames in 2 directions is one job that writes clips, sheets and sidecars in two sizes with one camera for all frames; cancel leaves no files; the scene is given back" )
+    try
+    {
+        NEEDS_WINDOW;
+        CBoothFixture fixture( "booth_animated" );
+        ASSERT_TRUE( fixture.ready );
+        COgreWorkbenchStage& stage = OgreStageOf( *fixture.shell );
+        CPhotoboothJob job( stage, GetMainTestWindow(), GetOgreTestBackend(), GUCEF_NULL );
+        job.SetModelView( &fixture.shell->GetModelView() );
+        CEventCount taken( &job, CPhotoboothJob::PhotoTakenEvent );
+
+        CPhotoboothSettings settings;
+        settings.outputFolder = fixture.outputDir;
+        settings.width = 96;
+        settings.height = 96;
+        settings.supersample = 2;
+        settings.maxRenderTile = 128;
+        settings.sidecar = true;
+        settings.motion.SetKind( CPhotoboothMotion::KIND_TURNTABLE );
+        settings.motion.frames = 4;
+        settings.motion.directions = 2;
+        settings.motion.axisTilt = 10.0f;
+        settings.motion.framesPerSecond = 12.0f;
+        settings.sheet.contactSheet = true;
+        ASSERT_TRUE( CPhotoboothSheetSettings::TryParseSizes( "96,48", settings.sheet.sizes ) );
+
+        const CStageLightRig rig = stage.GetLightRig();
+        const Ogre::Quaternion turned = stage.GetContentNode()->_getDerivedOrientation();
+        const Ogre::Vector3 placed = stage.GetContentNode()->_getDerivedPosition();
+
+        // cancelled in the middle of the frames: nothing is written
+        ASSERT_TRUE( job.Begin( settings, BoothModel() ) && job.IsRendering() && stage.IsCaptureFrozen() );
+        for ( UInt32 i=0; i<3; ++i )
+            job.Update();
+        ASSERT_TRUE( job.Cancel() );
+        ASSERT_TRUE( !job.IsBusy() && job.WasLastCancelled() && !stage.IsCaptureFrozen() && 1 == taken.count );
+        for ( UInt32 i=0; i<40; ++i )
+        {
+            CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+            job.Update();
+            MT::PrecisionDelay( 5 );
+        }
+        ASSERT_TRUE( FilesOf( fixture.outputDir ).IsNULLOrEmpty() );
+        ASSERT_TRUE( placed.positionEquals( stage.GetContentNode()->_getDerivedPosition(), 1e-3f ) && turned.equals( stage.GetContentNode()->_getDerivedOrientation(), Ogre::Radian( 1e-2f ) ) );
+
+        Float32 highest = 0.0f;
+        bool monotone = false;
+        ASSERT_TRUE( job.Begin( settings, BoothModel() ) && RunJob( job, GUCEF_NULL, highest, monotone ) );
+        const CPhotoboothResult result = job.GetLastResult();
+        ASSERT_TRUE( result.success && monotone && 1.0f == job.GetProgress() && 2 == taken.count && !stage.IsCaptureFrozen() );
+        // two clips, a sheet and a sidecar per size and the contact sheet
+        ASSERT_TRUE( 9 == result.files.size() && CORE::FileExists( CORE::CombinePath( fixture.outputDir, result.sidecarFile ) ) );
+        ASSERT_TRUE( placed.positionEquals( stage.GetContentNode()->_getDerivedPosition(), 1e-3f ) && turned.equals( stage.GetContentNode()->_getDerivedOrientation(), Ogre::Radian( 1e-2f ) ) );
+
+        const UInt32 sides[ 2 ] = { 96, 48 };
+        const UInt32 durations[ 4 ] = { 83, 84, 83, 83 };
+        for ( UInt32 s=0; s<2; ++s )
+        {
+            const CORE::CString base = result.baseName + CPhotoFileNamer::MakeSizeSuffix( sides[ s ], sides[ s ] );
+            IMAGE::CImage clips[ 2 ];
+            bool complete = true;
+            for ( UInt32 d=0; d<2; ++d )
+            {
+                const bool read = ReadClip( fixture.outputDir, base + CPhotoFileNamer::MakeDirectionSuffix( d ), 4, clips[ d ] );
+                ASSERT_TRUE( read && 0 == clips[ d ].GetLoopCount() );
+                complete = complete && read;
+                for ( UInt32 f=0; read && f<4; ++f )
+                {
+                    const IMAGE::TPixelMapPtr picture = clips[ d ].GetPixelMap( f, 0 );
+                    DumpPicture( picture, "photobooth_animated_" + CORE::UInt32ToString( sides[ s ] ) + "_d" + CORE::UInt32ToString( d ) + "_f" + CORE::UInt32ToString( f ) );
+                    ASSERT_TRUE( sides[ s ] == picture->GetWidthInPixels() && sides[ s ] == picture->GetHeightInPixels() && durations[ f ] == clips[ d ].GetFrameDurationInMs( f ) );
+                    // the framing leaves a twentieth of the picture free on every side, in every frame
+                    ASSERT_TRUE( IsInsideBorder( picture, sides[ s ] / 20 - 1 ) );
+                }
+            }
+            if ( !complete )
+                continue;
+            // a quarter turn shows another side; the second direction starts half a turn further, where the first one is after two frames
+            ASSERT_TRUE( GetDifferentPart( clips[ 0 ].GetPixelMap( 0, 0 ), clips[ 0 ].GetPixelMap( 1, 0 ) ) > 0.02f );
+            ASSERT_TRUE( GetDifferentPart( clips[ 1 ].GetPixelMap( 0, 0 ), clips[ 0 ].GetPixelMap( 2, 0 ) ) < 0.01f );
+        }
+
+        // the lights go round and are where they were after it
+        settings.motion.SetKind( CPhotoboothMotion::KIND_LIGHT_SWEEP );
+        settings.motion.directions = 1;
+        settings.sheet.atlas = false;
+        settings.sheet.contactSheet = false;
+        CPhotoboothResult swept;
+        ASSERT_TRUE( job.Run( settings, BoothModel(), swept ) && 4 == swept.files.size() && stage.GetLightRig() == rig );
+        IMAGE::CImage lit;
+        ASSERT_TRUE( ReadClip( fixture.outputDir, swept.mainFile, 4, lit ) && GetDifferentPart( lit.GetPixelMap( 1, 0 ), lit.GetPixelMap( 3, 0 ) ) > 0.0f );
+
+        // the clip of the model, and one that it does not have
+        settings.motion.SetKind( CPhotoboothMotion::KIND_CLIP );
+        settings.motion.clip = "Wave";
+        settings.motion.frames = 4;
+        settings.motion.loop = false;
+        CPhotoboothResult waved;
+        ASSERT_TRUE( job.Run( settings, BoothModel(), waved ) && waved.baseName.HasSubstr( "Wave" ) >= 0 );
+        IMAGE::CImage wave;
+        const bool waving = ReadClip( fixture.outputDir, waved.mainFile, 4, wave );
+        ASSERT_TRUE( waving && 1 == wave.GetLoopCount() );
+        for ( UInt32 f=0; waving && f<4; ++f )
+        {
+            DumpPicture( wave.GetPixelMap( f, 0 ), "photobooth_wave_f" + CORE::UInt32ToString( f ) );
+            ASSERT_TRUE( IsInsideBorder( wave.GetPixelMap( f, 0 ), 3 ) );
+            // the clip goes one way: every frame shows more of it, the last one its end
+            if ( f > 0 )
+                ASSERT_TRUE( GetDifferentPart( wave.GetPixelMap( f, 0 ), wave.GetPixelMap( f - 1, 0 ) ) > 0.01f );
+        }
+        ASSERT_TRUE( waving && GetDifferentPart( wave.GetPixelMap( 0, 0 ), wave.GetPixelMap( 3, 0 ) ) > 0.01f );
+        const CORE::CString written = FilesOf( fixture.outputDir );
+        settings.motion.clip = "Nothing";
+        ASSERT_FALSE( job.Run( settings, BoothModel(), waved ) );
+        ASSERT_TRUE( waved.problem.HasSubstr( "Wave" ) >= 0 && !stage.IsCaptureFrozen() && written == FilesOf( fixture.outputDir ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestAnimatedMetalPhoto( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Photobooth: a model of dark metal turns with the directions in their order, and is brighter in the Product rig than in the Three point rig without losing its highlights" )
+    try
+    {
+        NEEDS_WINDOW;
+        CBoothFixture fixture( "booth_metal" );
+        const CORE::CString model = "/" + BoothMount() + "/knob.gltf";
+        ASSERT_TRUE( fixture.ready && fixture.shell->OpenAsset( model ) );
+        fixture.Frames( 4 );
+        COgreWorkbenchStage& stage = OgreStageOf( *fixture.shell );
+        CPhotoboothJob job( stage, GetMainTestWindow(), GetOgreTestBackend(), GUCEF_NULL );
+        job.SetModelView( &fixture.shell->GetModelView() );
+
+        CPhotoboothSettings settings;
+        settings.outputFolder = fixture.outputDir;
+        settings.width = 200;
+        settings.height = 200;
+        settings.supersample = 2;
+        settings.cameraYaw = 0.0f;
+        settings.motion.SetKind( CPhotoboothMotion::KIND_TURNTABLE );
+        settings.motion.frames = 4;
+        settings.motion.directions = 4;
+        settings.sheet.contactSheet = true;
+
+        Float32 means[ 2 ] = { 0.0f, 0.0f };
+        Float32 highlights[ 2 ] = { 0.0f, 0.0f };
+        const UInt32 rigs[ 2 ] = { 1, 4 };
+        for ( UInt32 r=0; r<2; ++r )
+        {
+            CStageLightRig rig;
+            ASSERT_TRUE( CStageLightRig::MakeSeeded( rigs[ r ], rig ) );
+            stage.SetLightRig( rig );
+            CPhotoboothResult result;
+            ASSERT_TRUE( job.Run( settings, model, result ) );
+            IMAGE::CImage clips[ 4 ];
+            bool complete = true;
+            for ( UInt32 d=0; d<4; ++d )
+                complete = ReadClip( fixture.outputDir, result.baseName + CPhotoFileNamer::MakeSizeSuffix( 200, 200 ) + CPhotoFileNamer::MakeDirectionSuffix( d ), 4, clips[ d ] ) && complete;
+            ASSERT_TRUE( complete );
+            if ( !complete )
+                continue;
+            means[ r ] = GetBrightness( clips[ 0 ].GetPixelMap( 0, 0 ), highlights[ r ] );
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth metal | " << rig.name << " | mean " << means[ r ] << " | highest " << highlights[ r ] );
+            for ( UInt32 d=0; d<4; ++d )
+            {
+                DumpPicture( clips[ d ].GetPixelMap( 0, 0 ), "photobooth_metal_" + CPhotoFileNamer::Sanitise( rig.name ) + "_d" + CORE::UInt32ToString( d ) );
+                // a direction is a quarter turn, as is a frame
+                ASSERT_TRUE( GetDifferentPart( clips[ d ].GetPixelMap( 0, 0 ), clips[ 0 ].GetPixelMap( d, 0 ) ) < 0.01f );
+                if ( d > 0 )
+                    ASSERT_TRUE( GetDifferentPart( clips[ d ].GetPixelMap( 0, 0 ), clips[ d - 1 ].GetPixelMap( 0, 0 ) ) > 0.05f );
+            }
+        }
+        ASSERT_TRUE( means[ 0 ] > 0.0f && means[ 1 ] > 1.2f * means[ 0 ] );
+        // brighter highlights, that are not burnt to white
+        ASSERT_TRUE( highlights[ 1 ] > 1.2f * highlights[ 0 ] && highlights[ 1 ] < 250.0f );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Photobooth: how long a sheet of 32 frames in 8 directions takes, and how large it is (GUCEF_TEST_PHOTO_SHEET_DIR names the folder it is written into)" )
+    try
+    {
+        NEEDS_WINDOW;
+        const CORE::CString folder = CORE::CString( ::GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_PHOTO_SHEET_DIR" ).c_str() );
+        if ( folder.IsNULLOrEmpty() )
+            GUCEF_TESTFW_SKIP( "GUCEF_TEST_PHOTO_SHEET_DIR is not set" );
+        CBoothFixture fixture( "booth_sheet" );
+        const CORE::CString model = "/" + BoothMount() + "/knob.gltf";
+        ASSERT_TRUE( fixture.ready && fixture.shell->OpenAsset( model ) );
+        fixture.Frames( 4 );
+        COgreWorkbenchStage& stage = OgreStageOf( *fixture.shell );
+        CStageLightRig rig;
+        ASSERT_TRUE( CStageLightRig::MakeSeeded( 4, rig ) );
+        stage.SetLightRig( rig );
+        CPhotoboothJob job( stage, GetMainTestWindow(), GetOgreTestBackend(), GUCEF_NULL );
+        job.SetModelView( &fixture.shell->GetModelView() );
+        CORE::CreatePathDirectories( folder + "/" );
+
+        CPhotoboothSettings settings;
+        settings.outputFolder = folder;
+        settings.width = 300;
+        settings.height = 300;
+        settings.supersample = 2;
+        settings.cameraYaw = 0.0f;
+        settings.motion.SetKind( CPhotoboothMotion::KIND_TURNTABLE );
+        // the turn from one direction to the next, so that no two of the 256 pictures are the same
+        settings.motion.degrees = 45.0f;
+        settings.motion.loop = false;
+        settings.motion.axisTilt = 15.0f;
+        settings.motion.frames = 32;
+        settings.motion.directions = 8;
+        settings.sheet.contactSheet = true;
+        ASSERT_TRUE( CPhotoboothSheetSettings::TryParseSizes( "300,150", settings.sheet.sizes ) );
+        const UInt64 start = MT::PrecisionTickCount();
+        Float32 highest = 0.0f;
+        bool monotone = false;
+        ASSERT_TRUE( job.Begin( settings, model ) && RunJob( job, GUCEF_NULL, highest, monotone ) );
+        const UInt64 took = ( MT::PrecisionTickCount() - start ) * 1000 / MT::PrecisionTimerResolution();
+        const CPhotoboothResult result = job.GetLastResult();
+        ASSERT_TRUE( result.success && monotone );
+        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth sheet | 256 pictures in " << took << " ms | rendered " << result.renderMs << " ms | processed " << result.processMs << " ms" );
+        for ( size_t i=0; i<result.files.size(); ++i )
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth sheet | " << result.files[ i ].name << " | " << result.files[ i ].size << " bytes" );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {
@@ -881,6 +1334,17 @@ TestPhotoboothCommandLine( void )
         line.resultFile.Clear();
         ASSERT_TRUE( CPhotoboothCommandLine::ExitWritten == line.Run( mounter, capture, preferences, limits, result ) );
 
+        // an animated photo: a clip, a sheet and a sidecar, the clip is the file the result names first
+        CPhotoboothSettings animated( settings );
+        animated.separateMask = false;
+        animated.motion.SetKind( CPhotoboothMotion::KIND_TURNTABLE );
+        animated.motion.frames = 2;
+        line.model = "boothcli/model.gltf";
+        line.settingsFile = CORE::CombinePath( dir, "animated.json" );
+        ASSERT_TRUE( CPhotoboothFiles::SaveSettings( line.settingsFile, animated, problem ) );
+        ASSERT_TRUE( CPhotoboothCommandLine::ExitWritten == line.Run( mounter, capture, preferences, limits, result ) );
+        ASSERT_TRUE( result.success && 3 == result.files.size() && result.mainFile.HasSubstr( "_128x96_d00.gupimg" ) > 0 );
+
         line.model = "boothcli/nothing.gltf";
         ASSERT_TRUE( CPhotoboothCommandLine::ExitFailed == line.Run( mounter, capture, preferences, limits, result ) );
 
@@ -971,6 +1435,8 @@ PerformAssetWorkbenchPhotoboothAppTests( void )
 
     TestPhotoboothControl();
     TestPhotoboothJob();
+    TestAnimatedPhoto();
+    TestAnimatedMetalPhoto();
     TestPhotoboothMode();
     TestPhotoboothOpenFolder();
     TestPhotoboothConsole();

@@ -650,6 +650,8 @@ CAssetCapture::TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model
     m_stage->ApplyController( controller );
     // the shot records the camera it was taken with
     CPhotoboothSceneSetup::StoreCamera( controller, settings );
+    if ( settings.motion.IsAnimated() )
+        settings.cameraFrame = photo.settings->cameraFrame;     // an automatic camera is found for the whole motion
     settings.lightRigName = photo.rig->name;
     settings.hasInlineLightRig = false;
 
@@ -657,6 +659,7 @@ CAssetCapture::TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model
     {
         CPhotoboothJob job( *m_stage, m_window, m_backend, GUCEF_NULL );
         photo.limits->ApplyTo( job );
+        job.SetModelView( model );
         taken = job.Run( settings, vfsPath, *photo.result );
     }
     m_stage->ResetContentTransform();

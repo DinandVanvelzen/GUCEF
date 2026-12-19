@@ -58,6 +58,10 @@ namespace ASSETWORKBENCH {
  *
  *  Files of a shot: "<base>.png", "<base>_mask.png", "<base>_mip<level>.png" with the index "<base>.mips.json",
  *  "<base>.gupimg", "<base>.dds", "<base>.ktx2" and the sidecar "<base>.json".
+ *
+ *  The base name of an animated photo has the name of the animation before the number, "<model>_<rig>_<animation>_<number>", and
+ *  every file says its size: "<base>_<width>x<height>_d<direction>.gupimg", "<base>_<width>x<height>_sheet<number>.png",
+ *  "<base>_<width>x<height>_contact.png" and the sidecar "<base>_<width>x<height>.json".
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoFileNamer
 {
@@ -67,6 +71,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoFileNamer
     static const UInt32 ReservedNumberDigits = 10;  /**< the room a number is given when the names are shortened */
     static const UInt32 LongestSuffixBytes = 10;    /**< ".mips.json" and "_mip32.png" */
     static const UInt32 MaxRigNameBytes = 64;
+    static const UInt32 LongestAnimationSuffixBytes = 28;   /**< "_16384x16384_sheet99999.png" */
+    static const UInt32 MaxAnimationNameBytes = 32;
 
     static const CORE::CString MainSuffix;          /**< ".png" */
     static const CORE::CString MaskSuffix;          /**< "_mask.png" */
@@ -83,6 +89,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoFileNamer
 
     /** "<model>_<rig>_" of a model and a light rig, sanitised and shortened */
     static CORE::CString MakePrefix( const CORE::CString& modelPath, const CORE::CString& rigName );
+
+    /** "<model>_<rig>_<animation>_" of an animated photo */
+    static CORE::CString MakeAnimationPrefix( const CORE::CString& modelPath, const CORE::CString& rigName, const CORE::CString& animationName );
+
+    /** "_<width>x<height>", which starts the suffix of the files of a size */
+    static CORE::CString MakeSizeSuffix( UInt32 width, UInt32 height );
+
+    /** "_d<direction>.gupimg" with at least two digits, "_sheet<number>.png" and "_contact.png" */
+    static CORE::CString MakeDirectionSuffix( UInt32 direction );
+    static CORE::CString MakeSheetSuffix( UInt32 sheet );
+    static const CORE::CString ContactSuffix;
 
     /** The prefix followed by the number */
     static CORE::CString MakeBaseName( const CORE::CString& prefix, UInt64 number );

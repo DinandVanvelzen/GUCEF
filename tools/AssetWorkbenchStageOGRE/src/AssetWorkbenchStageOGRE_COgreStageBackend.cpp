@@ -57,6 +57,16 @@
 #define GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H
 #endif /* GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#include "pluginglueOGRE_COgreGlobal.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H
+#include "pluginglueOGRE_COgreRootSetup.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
 #include "AssetWorkbenchStageOGRE_COgreWorkbenchStage.h"
 #define ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
@@ -209,6 +219,21 @@ COgreStageBackend::CheckUsable( EStageUse use, CORE::CString& problem ) const
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreStageBackend::CheckDataFiles( CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    problem.Clear();
+    PLUGINGLUE::OGRE::COgreRootSetup& rootSetup = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup();
+    if ( rootSetup.IsShaderGeneratorStarted() || !rootSetup.GetShaderGeneratorEnabled() )
+        return true;
+    return CheckModuleData( PLUGINGLUE::OGRE::COgreRootSetup::OgreMediaModuleName, problem ) &&
+           CheckModuleData( PLUGINGLUE::OGRE::COgreRootSetup::RTShaderMediaModuleName, problem ) &&
+           CheckModuleData( PLUGINGLUE::OGRE::COgreRootSetup::PluginglueMediaModuleName, problem );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -172,6 +172,8 @@ CPhotoboothSettings::CPhotoboothSettings( void )
     , mipChain()
     , ddsLegacyHeader( false )
     , sidecar( true )
+    , motion()
+    , sheet()
     , maxRenderTile( DefaultMaxRenderTile )
     , maxOutputSide( DefaultMaxOutputSide )
 {GUCEF_TRACE;
@@ -244,6 +246,20 @@ CPhotoboothSettings::IsValid( CORE::CString& reason ) const
     {
         reason = "the scale of the model has to be above 0";
         return false;
+    }
+    if ( motion.IsAnimated() )
+    {
+        if ( mipsEnabled )
+        {
+            reason = "an animated photo has no mip levels: name the sizes that are wanted as those of the sheet";
+            return false;
+        }
+        if ( separateMask )
+        {
+            reason = "an animated photo has no separate mask: its files hold the alpha";
+            return false;
+        }
+        return motion.IsValid( reason ) && sheet.IsValid( width, height, reason );
     }
     return true;
 }
@@ -332,7 +348,7 @@ CPhotoboothSettings::SaveConfig( CORE::CDataNode& tree ) const
     CORE::CDataNode* dds = section->AddChild( "dds", GUCEF_DATATYPE_OBJECT );
     dds->SetAttribute( "header", CORE::CString( ddsLegacyHeader ? "legacy" : "dx10" ) );
     section->SetAttribute( "sidecar", sidecar );
-    return true;
+    return !motion.IsAnimated() || ( motion.SaveConfig( *section ) && sheet.SaveConfig( *section ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -459,6 +475,8 @@ CPhotoboothSettings::Load( const CORE::CDataNode& tree, CORE::CString& reason )
         loaded.ddsLegacyHeader = header == "legacy" ? true : ( header == "dx10" ? false : ddsLegacyHeader );
     }
     loaded.sidecar = ReadBool( *section, "sidecar", sidecar );
+    if ( !loaded.motion.Load( *section, reason ) || !loaded.sheet.Load( *section, reason ) )
+        return false;
     if ( !loaded.IsValid( reason ) )
         return false;
     *this = loaded;

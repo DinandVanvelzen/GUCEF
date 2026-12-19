@@ -50,6 +50,7 @@
 #include "TestImageUpscaler.h"
 #include "TestImageCodecPlugins.h"
 #include "TestPngImageCodec.h"
+#include "TestSpriteSheet.h"
 #include "TestGupImgImageCodec.h"
 #include "TestImageConverter.h"
 #include "TestPixelMapResampler.h"
@@ -106,6 +107,7 @@ GUCEF_OSMAIN_BEGIN
         PerformBlockCompressionTests();
         PerformTextureFormatTests();
         PerformMipLevelFileSetTests();
+        PerformSpriteSheetTests();
         PerformImageConverterTests();
         PerformImageCodecPluginTests();
         PerformPixelMapResamplerTests();

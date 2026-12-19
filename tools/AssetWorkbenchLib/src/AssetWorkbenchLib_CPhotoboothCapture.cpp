@@ -270,10 +270,19 @@ CPhotoboothCapture::Begin( CPhotoboothShot& shot )
     result.cookTarget = m_backend.GetCookTarget();
     result.renderer = m_backend.GetActiveRendererName();
     result.matted = settings.NeedsMatte();
-    result.picture = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, settings.width, settings.height, shot.background.HasAlpha() ? IMAGE::PSF_RGBA : IMAGE::PSF_RGB, DATATYPE_UINT8 ) );
-    if ( result.matted )
-        result.coverage = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, settings.width, settings.height, IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE, DATATYPE_UINT8 ) );
-    result.tiles = shot.plan.GetTileCount();
+    if ( shot.animation.IsNULL() )
+    {
+        result.picture = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, settings.width, settings.height, shot.background.HasAlpha() ? IMAGE::PSF_RGBA : IMAGE::PSF_RGB, DATATYPE_UINT8 ) );
+        if ( result.matted )
+            result.coverage = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, settings.width, settings.height, IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE, DATATYPE_UINT8 ) );
+        result.tiles = shot.plan.GetTileCount();
+    }
+    else
+    {
+        // the frames have pictures of their own (CPhotoboothShot::MakeFrameShot())
+        shot.animation->SetHasAlpha( shot.background.HasAlpha() );
+        result.tiles = shot.plan.GetTileCount() * shot.animation->GetMotion().GetPictureCount();
+    }
     result.renderTileSize = renderTile;
 
     // the scene stays as it is for all tiles and passes; it is given back when the last tile has been read

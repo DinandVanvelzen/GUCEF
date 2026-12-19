@@ -69,6 +69,7 @@
 #include "gucefGUI_CCarouselPainter.h"
 #include "gucefGUI_CRichTextView.h"
 #include "gucefGUI_CRichTextViewPainter.h"
+#include "gucefGUI_CSpriteImage.h"
 #include "gucefGUI_CTicker.h"
 #include "gucefGUI_CTickerPainter.h"
 #include "gucefGUI_CListMenu.h"
@@ -1302,6 +1303,16 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     if ( IsA( widget, "Button" ) )
     {
         PaintButton( widget, context, area, commands );
+        return;
+    }
+    if ( const CSpriteImage* sprite = AsType< CSpriteImage >( widget ) )
+    {
+        // the trimmed frame, at the place it was cut from
+        Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) ) );
+        CString image;
+        CRect source, target;
+        if ( sprite->GetPicture( area, image, source, target ) )
+            Image( commands, image, target, source, ColourOr( widget, EWidgetProperty_Tint, CColour( 255, 255, 255, 255 ) ) );
         return;
     }
     if ( IsA( widget, "ImageFrame" ) )

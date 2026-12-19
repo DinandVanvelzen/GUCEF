@@ -184,6 +184,10 @@ COgrePlatformWindowSupport::AddVideoSettingParams( const CORE::CString& backendN
         miscParams[ "FSAA" ] = Ogre::StringConverter::toString( videoSettings.GetAntiAliasingFactor() );
     if ( videoSettings.GetFrequency() > 0 )
         miscParams[ "displayFrequency" ] = Ogre::StringConverter::toString( videoSettings.GetFrequency() );
+
+    // where Ogre has no surface without a window (Windows) it makes a window of its own: that one is never shown
+    if ( OffscreenBackend == backendName )
+        miscParams[ "hidden" ] = "true";
 }
 
 /*-------------------------------------------------------------------------*/

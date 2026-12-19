@@ -1195,6 +1195,7 @@ CWorkbenchAutomation::MakeCaptureSettings( UInt32 width, UInt32 height ) const
     settings.width = width;
     settings.height = height;
     settings.supersample = 1;
+    settings.motion = CPhotoboothMotion();      // a capture is one picture of what is shown
     return settings;
 }
 

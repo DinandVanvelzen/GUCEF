@@ -170,6 +170,7 @@
 #endif /* GUCEF_GUI_CLAYOUTDEBUGOVERLAY_H ? */
 
 #include "gucefVECTORGFX_CDrawingLoader.h"
+#include "gucefGUI_CSpriteImageCache.h"
 #include "gucefGUI_CVectorSkin.h"
 #include "gucefGUI_CImageSkin.h"
 #include "gucefGUI_CGUIContext.h"
@@ -390,6 +391,7 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_displayTextTransform( GUCEF_NULL )
     , m_layoutRevision( 0 )
     , m_layoutDebugOverlay( GUCEF_NULL )
+    , m_spriteImages( GUCEF_NULL )
     , m_renderRotationReported( false )
 {GUCEF_TRACE;
 
@@ -425,6 +427,8 @@ CGUIContext::~CGUIContext()
     DestroyAllWidgets();
     GUCEF_DELETE m_layoutDebugOverlay;
     m_layoutDebugOverlay = GUCEF_NULL;
+    GUCEF_DELETE m_spriteImages;
+    m_spriteImages = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1820,6 +1824,17 @@ CGUIContext::ResolveImage( const CString& reference, IMAGE::TPixelMapPtr& pixels
     pixels = entry.pixels;
     revision = entry.revision;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSpriteImageCache&
+CGUIContext::GetSpriteImages( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_spriteImages )
+        m_spriteImages = GUCEF_NEW CSpriteImageCache( *this );
+    return *m_spriteImages;
 }
 
 /*-------------------------------------------------------------------------*/

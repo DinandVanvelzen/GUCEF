@@ -98,6 +98,11 @@ CPhotoboothShot::CPhotoboothShot( void )
     , background()
     , result()
     , thumbnailSize( 0 )
+    , animation()
+    , m_isFrame( false )
+    , m_frame( 0 )
+    , m_direction( 0 )
+    , m_tilesComposed( 0 )
 {GUCEF_TRACE;
 
 }
@@ -107,6 +112,28 @@ CPhotoboothShot::CPhotoboothShot( void )
 CPhotoboothShot::~CPhotoboothShot()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+TPhotoboothShotPtr
+CPhotoboothShot::MakeFrameShot( UInt32 frame, UInt32 direction ) const
+{GUCEF_TRACE;
+
+    if ( animation.IsNULL() || m_isFrame )
+        return TPhotoboothShotPtr();
+    TPhotoboothShotPtr shot( GUCEF_NEW CPhotoboothShot() );
+    shot->settings = settings;
+    shot->modelPath = modelPath;
+    shot->plan = plan;
+    shot->background = background;
+    shot->animation = animation;
+    shot->m_isFrame = true;
+    shot->m_frame = frame;
+    shot->m_direction = direction;
+    shot->result.matted = result.matted;
+    shot->result.picture = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, settings.width, settings.height, IMAGE::PSF_RGBA, DATATYPE_UINT8 ) );
+    return shot;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -128,6 +155,13 @@ CPhotoboothShot::ProcessTile( UInt32 tileIndex, const IMAGE::CPixelMap& overBlac
     {
         problem = "Render tile " + CORE::UInt32ToString( tileIndex ) + " cannot be processed";
         return false;
+    }
+    if ( m_isFrame && m_tilesComposed.FetchAdd( 1 ) + 1 == plan.GetTileCount() )
+    {
+        // all tiles are in the picture: what is kept of it are the sizes that are written
+        const bool added = animation->AddPicture( m_frame, m_direction, *result.picture, problem );
+        result.picture.Unlink();
+        return added;
     }
     return true;
 }
@@ -201,29 +235,57 @@ CPhotoboothShot::FinishPicture( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CPhotoboothShot::FinishAnimation( void )
+{GUCEF_TRACE;
+
+    if ( !animation->IsComplete() || !animation->MakeWholeFrame( 0, 0, 0, settings.dilateColour, result.picture ) )
+    {
+        result.problem = "The animated photo lacks frames";
+        return false;
+    }
+    animation->GetCoveredBox( 0, result.boundsX, result.boundsY, result.boundsWidth, result.boundsHeight );
+    result.hasPivot = animation->GetPivot( 0, result.pivotX, result.pivotY );
+    result.success = true;
+    const CPhotoboothMotion& motion = animation->GetMotion();
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CPhotoboothShot: An animated photo of " << motion.frames << " frames in " << motion.directions << " directions, " << settings.width << " x "
+               << settings.height << " at supersample " << settings.supersample << ", in " << animation->GetSizeCount() << " sizes, rendered in " << result.renderMs
+               << " ms, processed in " << result.processMs << " ms" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPhotoboothShot::MakeThumbnail( void )
+{GUCEF_TRACE;
+
+    if ( result.picture.IsNULL() )
+        return;
+    result.width = result.picture->GetWidthInPixels();
+    result.height = result.picture->GetHeightInPixels();
+    // the small copy is made here, on the thread of the task, while the picture is still there
+    if ( 0 == thumbnailSize || 0 == result.width || 0 == result.height )
+        return;
+    UInt32 width = thumbnailSize;
+    UInt32 height = thumbnailSize;
+    if ( result.width >= result.height )
+        height = result.height * thumbnailSize / result.width;
+    else
+        width = result.width * thumbnailSize / result.height;
+    if ( !IMAGE::CPixelMapResampler::Resample( *result.picture, width > 0 ? width : 1, height > 0 ? height : 1, IMAGE::RESAMPLEFILTER_BOX,
+                                               IMAGE::COLOURSPACE_SRGB, IMAGE::WRAPMODE_CLAMP, result.thumbnail ) )
+        result.thumbnail.Unlink();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CPhotoboothShot::Finish( CPhotoboothControl* control, MT::CMutex* writeLock )
 {GUCEF_TRACE;
 
-    if ( !FinishPicture() )
+    if ( animation.IsNULL() ? !FinishPicture() : !FinishAnimation() )
         return false;
-    if ( !result.picture.IsNULL() )
-    {
-        result.width = result.picture->GetWidthInPixels();
-        result.height = result.picture->GetHeightInPixels();
-        // the small copy is made here, on the thread of the task, while the picture is still there
-        if ( thumbnailSize > 0 && result.width > 0 && result.height > 0 )
-        {
-            UInt32 width = thumbnailSize;
-            UInt32 height = thumbnailSize;
-            if ( result.width >= result.height )
-                height = result.height * thumbnailSize / result.width;
-            else
-                width = result.width * thumbnailSize / result.height;
-            if ( !IMAGE::CPixelMapResampler::Resample( *result.picture, width > 0 ? width : 1, height > 0 ? height : 1, IMAGE::RESAMPLEFILTER_BOX,
-                                                       IMAGE::COLOURSPACE_SRGB, IMAGE::WRAPMODE_CLAMP, result.thumbnail ) )
-                result.thumbnail.Unlink();
-        }
-    }
+    MakeThumbnail();
     if ( GUCEF_NULL != writeLock )
         writeLock->Lock();
     bool written = false;
@@ -237,7 +299,10 @@ CPhotoboothShot::Finish( CPhotoboothControl* control, MT::CMutex* writeLock )
             result.problem = problem;
         }
         else
+        if ( animation.IsNULL() )
             written = writer.Write( settings, modelPath, result, control );
+        else
+            written = writer.Write( settings, modelPath, *animation, result, control );
     }
     catch ( ... )
     {

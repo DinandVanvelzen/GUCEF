@@ -60,6 +60,7 @@
 #include "gucefGUI_CCarousel.h"
 #include "gucefGUI_CRichTextView.h"
 #include "gucefGUI_CTicker.h"
+#include "gucefGUI_CSpriteImage.h"
 #include "gucefGUI_CScaledCanvas.h"
 #include "gucefGUI_COverlayPanel.h"
 #include "gucefGUI_CSizeBox.h"
@@ -547,6 +548,18 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     video.AddProperty( Prop( EWidgetProperty_Playing, PD::VALUETYPE_BOOL, "false", RUNTIMEFLAGS, "State", "Whether the movie plays" ) );
     video.AddProperty( EnumProp( EWidgetProperty_ScaleMode, "Fit", "Stretch,None,Fit,Integer,Center", DEFAULTFLAGS, "Look", "How the picture fills the frame" ) );
     registry.RegisterType( video );
+
+    CWidgetTypeInfo sprite = Type( "SpriteImage", "ImageFrame", "Media", &CSpriteImage::Create, "Plays an animated sprite sheet in the size that suits the screen" );
+    sprite.AddProperty( Prop( EWidgetProperty_Source, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Media", "The sidecar of any size of the sprite, a VFS path" ) );
+    sprite.AddProperty( EnumProp( EWidgetProperty_PlayMode, "Auto", "Auto,Once,Loop,PingPong", DEFAULTFLAGS, "Motion", "Once stops at the last frame, Loop starts again, PingPong goes back and forth; Auto does what the sheet says" ) );
+    sprite.AddProperty( Prop( EWidgetProperty_Speed, PD::VALUETYPE_FLOAT, "1", DEFAULTFLAGS, "Motion", "How fast it plays: 1 as it was made, 2 twice as fast, 0 not at all" ) );
+    sprite.AddProperty( Prop( EWidgetProperty_Angle, PD::VALUETYPE_FLOAT, "0", DEFAULTFLAGS, "Motion", "Degrees the subject is turned counter clockwise, seen from above; the nearest direction of the sprite shows" ) );
+    sprite.AddProperty( Prop( EWidgetProperty_Paused, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Motion", "Holds the frame that shows" ) );
+    sprite.AddProperty( Prop( EWidgetProperty_ReducedMotion, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Motion", "The first frame as a still" ) );
+    sprite.AddProperty( EnumProp( EWidgetProperty_ScaleMode, "Fit", "Stretch,None,Fit,Integer,Center", DEFAULTFLAGS, "Look", "How the picture fills the frame" ) );
+    sprite.AddProperty( Prop( EWidgetProperty_Image, PD::VALUETYPE_IMAGE, "", RUNTIMEFLAGS, "State", "The page the frame that shows is on" ) );
+    sprite.AddProperty( Prop( EWidgetProperty_SubRect, PD::VALUETYPE_RECT, "", RUNTIMEFLAGS, "State", "Where the frame that shows is on its page" ) );
+    registry.RegisterType( sprite );
 
     CWidgetTypeInfo webPage = Type( "WebPageView", "ImageFrame", "Media", &CWebPageView::Create, "Shows a page of a web view and passes the pointer, wheel, keys and text to it" );
     webPage.AddProperty( EnumProp( EWidgetProperty_ScaleMode, "Stretch", "Stretch,None,Fit,Integer,Center", DEFAULTFLAGS, "Look", "How the page fills the widget while a frame of another size is shown" ) );

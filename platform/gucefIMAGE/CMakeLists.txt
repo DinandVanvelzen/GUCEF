@@ -28,6 +28,7 @@ set( HEADER_FILES
   include/gucefIMAGE_CIImageCodec.h
   include/gucefIMAGE_CIMGCodec.h
   include/gucefIMAGE_CIMipLevelFileProvider.h
+  include/gucefIMAGE_CISpriteSheetSource.h
   include/gucefIMAGE_CImage.h
   include/gucefIMAGE_CImageCodecCapabilities.h
   include/gucefIMAGE_CImageCodecPlugin.h
@@ -55,6 +56,11 @@ set( HEADER_FILES
   include/gucefIMAGE_CPixelMapResampler.h
   include/gucefIMAGE_CPluginImageCodecItem.h
   include/gucefIMAGE_CPngImageCodec.h
+  include/gucefIMAGE_CSpriteAnimation.h
+  include/gucefIMAGE_CSpritePlayer.h
+  include/gucefIMAGE_CSpriteSheet.h
+  include/gucefIMAGE_CSpriteSheetCache.h
+  include/gucefIMAGE_CSpriteSheetSet.h
   include/gucefIMAGE_CTextureContainerSource.h
   include/gucefIMAGE_ETypes.h
   include/gucefIMAGE_c_image_tags.h
@@ -105,6 +111,11 @@ set( SOURCE_FILES
   src/gucefIMAGE_CPixelMapCompositor.cpp
   src/gucefIMAGE_CPixelMapResampler.cpp
   src/gucefIMAGE_CPngImageCodec.cpp
+  src/gucefIMAGE_CSpriteAnimation.cpp
+  src/gucefIMAGE_CSpritePlayer.cpp
+  src/gucefIMAGE_CSpriteSheet.cpp
+  src/gucefIMAGE_CSpriteSheetCache.cpp
+  src/gucefIMAGE_CSpriteSheetSet.cpp
   src/gucefIMAGE_CTextureContainerSource.cpp
 )
 

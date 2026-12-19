@@ -102,14 +102,14 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     typedef enum EColliderShape TColliderShape;
 
     /** A weight map. The layout of a map in the document */
-    struct SWeightMap
+    struct GUCEF_ANIMATION_PUBLIC_CPP SWeightMap
     {
         CORE::CString name;
         TFloat32Vector values;
     };
 
     /** A parameter. The layout of a parameter in the document */
-    struct SParameter
+    struct GUCEF_ANIMATION_PUBLIC_CPP SParameter
     {
         CORE::CString name;
         Float32 low;
@@ -121,7 +121,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     };
 
     /** A collision shape in the frame of a bone. The layout of a collider in the document */
-    struct SCollider
+    struct GUCEF_ANIMATION_PUBLIC_CPP SCollider
     {
         CORE::CString boneName;
         TColliderShape shape;
@@ -135,7 +135,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     };
 
     /** Everything the definition holds; the layout of the document */
-    struct SContent
+    struct GUCEF_ANIMATION_PUBLIC_CPP SContent
     {
         CORE::CString name;
         CORE::CString renderMesh;                       /**< the mesh whose vertices the render mapping covers; empty: not stated */

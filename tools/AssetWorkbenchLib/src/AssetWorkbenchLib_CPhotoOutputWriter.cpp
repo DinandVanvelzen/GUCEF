@@ -124,6 +124,11 @@
 
 #include "AssetWorkbenchLib_CPhotoOutputWriter.h"
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOANIMATIONWRITER_H
+#include "AssetWorkbenchLib_CPhotoAnimationWriter.h"
+#define ASSETWORKBENCHLIB_CPHOTOANIMATIONWRITER_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOANIMATIONWRITER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -407,6 +412,17 @@ CPhotoOutputWriter::StoreFirst( const CORE::CString& prefix, const CORE::CString
 /*-------------------------------------------------------------------------*/
 
 bool
+CPhotoOutputWriter::StoreShotFile( const CORE::CString& prefix, const CORE::CString& suffix, const CORE::CDynamicBuffer& data, CPhotoboothResult& result )
+{GUCEF_TRACE;
+
+    if ( result.baseName.IsNULLOrEmpty() )
+        return StoreFirst( prefix, suffix, data, result );
+    return Store( result.baseName + suffix, data, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CPhotoOutputWriter::MakeLevels( const CPhotoboothSettings& settings, const CPhotoboothResult& result, IMAGE::CImage::TMipMapList& levels, CORE::CString& problem )
 {GUCEF_TRACE;
 
@@ -450,15 +466,8 @@ CPhotoOutputWriter::EncodeJson( const CORE::CDataNode& tree, CORE::CDynamicBuffe
 /*-------------------------------------------------------------------------*/
 
 void
-CPhotoOutputWriter::MakeSidecar( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothResult& result, CORE::CDataNode& sidecar )
+CPhotoOutputWriter::MakeSidecarHead( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothResult& result, CORE::CDataNode& sidecar )
 {GUCEF_TRACE;
-
-    const CORE::CString& base = result.baseName;
-    const UInt32 width = result.picture->GetWidthInPixels();
-    const UInt32 height = result.picture->GetHeightInPixels();
-    const bool alpha = result.picture->GetHasAlpha();
-    const bool mips = settings.mipsEnabled;
-    CORE::CString mainFile = result.mainFile;
 
     sidecar.SetNodeType( GUCEF_DATATYPE_OBJECT );
     sidecar.SetAttribute( "photobooth", (UInt32) 1 );
@@ -471,6 +480,22 @@ CPhotoOutputWriter::MakeSidecar( const CPhotoboothSettings& settings, const CORE
     used.SaveConfig( *sidecar.AddChild( "settings", GUCEF_DATATYPE_OBJECT ) );
     CORE::CDataNode* rig = sidecar.AddChild( "lightRig", GUCEF_DATATYPE_OBJECT );
     result.lightRig.SaveConfig( *rig->AddChild( CStageLightRig::RigNodeName, GUCEF_DATATYPE_OBJECT ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPhotoOutputWriter::MakeSidecar( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothResult& result, CORE::CDataNode& sidecar )
+{GUCEF_TRACE;
+
+    const CORE::CString& base = result.baseName;
+    const UInt32 width = result.picture->GetWidthInPixels();
+    const UInt32 height = result.picture->GetHeightInPixels();
+    const bool alpha = result.picture->GetHasAlpha();
+    const bool mips = settings.mipsEnabled;
+    CORE::CString mainFile = result.mainFile;
+
+    MakeSidecarHead( settings, modelPath, result, sidecar );
 
     CORE::CDataNode* image = sidecar.AddChild( "image", GUCEF_DATATYPE_OBJECT );
     image->SetAttribute( "file", mainFile );
@@ -687,6 +712,24 @@ bool
 CPhotoOutputWriter::Write( const CPhotoboothSettings& settings, const CORE::CString& modelPath, CPhotoboothResult& result, CPhotoboothControl* control )
 {GUCEF_TRACE;
 
+    return WriteFiles( settings, modelPath, GUCEF_NULL, result, control );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPhotoOutputWriter::Write( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothAnimation& animation, CPhotoboothResult& result, CPhotoboothControl* control )
+{GUCEF_TRACE;
+
+    return WriteFiles( settings, modelPath, &animation, result, control );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPhotoOutputWriter::WriteFiles( const CPhotoboothSettings& settings, const CORE::CString& modelPath, const CPhotoboothAnimation* animation, CPhotoboothResult& result, CPhotoboothControl* control )
+{GUCEF_TRACE;
+
     result.ClearFiles();
     if ( !result.success || result.picture.IsNULL() )
     {
@@ -703,7 +746,7 @@ CPhotoOutputWriter::Write( const CPhotoboothSettings& settings, const CORE::CStr
     }
     result.outputFolder = m_nativeFolder;
     m_control = control;
-    const bool written = WriteShot( settings, modelPath, result );
+    const bool written = GUCEF_NULL == animation ? WriteShot( settings, modelPath, result ) : CPhotoAnimationWriter( *this, settings, modelPath, *animation ).Write( result );
     m_control = GUCEF_NULL;
     if ( !written )
     {

@@ -19,6 +19,7 @@ if (LINUX32)
     include/TestAssetWorkbenchBoneAuthoring.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchPackIndexSource.h
+    include/TestAssetWorkbenchPhotoAnimation.h
     include/TestAssetWorkbenchResourceView.h
     include/TestAssetWorkbenchServiceAdapters.h
     include/TestAssetWorkbenchStageSeam.h
@@ -49,6 +50,7 @@ if (LINUX32)
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
+    src/TestAssetWorkbenchPhotoAnimation.cpp
     src/TestAssetWorkbenchResourceView.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
     src/TestAssetWorkbenchStageSeam.cpp
@@ -68,6 +70,7 @@ elseif (LINUX64)
     include/TestAssetWorkbenchBoneAuthoring.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchPackIndexSource.h
+    include/TestAssetWorkbenchPhotoAnimation.h
     include/TestAssetWorkbenchResourceView.h
     include/TestAssetWorkbenchServiceAdapters.h
     include/TestAssetWorkbenchStageSeam.h
@@ -98,6 +101,7 @@ elseif (LINUX64)
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
+    src/TestAssetWorkbenchPhotoAnimation.cpp
     src/TestAssetWorkbenchResourceView.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
     src/TestAssetWorkbenchStageSeam.cpp
@@ -117,6 +121,7 @@ elseif (WIN32)
     include/TestAssetWorkbenchBoneAuthoring.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchPackIndexSource.h
+    include/TestAssetWorkbenchPhotoAnimation.h
     include/TestAssetWorkbenchResourceView.h
     include/TestAssetWorkbenchServiceAdapters.h
     include/TestAssetWorkbenchStageSeam.h
@@ -147,6 +152,7 @@ elseif (WIN32)
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
+    src/TestAssetWorkbenchPhotoAnimation.cpp
     src/TestAssetWorkbenchResourceView.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
     src/TestAssetWorkbenchStageSeam.cpp
@@ -166,6 +172,7 @@ elseif (WIN64)
     include/TestAssetWorkbenchBoneAuthoring.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchPackIndexSource.h
+    include/TestAssetWorkbenchPhotoAnimation.h
     include/TestAssetWorkbenchResourceView.h
     include/TestAssetWorkbenchServiceAdapters.h
     include/TestAssetWorkbenchStageSeam.h
@@ -196,6 +203,7 @@ elseif (WIN64)
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
+    src/TestAssetWorkbenchPhotoAnimation.cpp
     src/TestAssetWorkbenchResourceView.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
     src/TestAssetWorkbenchStageSeam.cpp

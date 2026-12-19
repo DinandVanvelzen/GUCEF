@@ -3264,7 +3264,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="262" Path="include" >
+				<Dir FileCount="270" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -3352,22 +3352,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.h" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.h" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.h" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.h" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
@@ -3403,6 +3410,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.h" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
@@ -3530,7 +3538,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="250" Path="src" >
+				<Dir FileCount="258" Path="src" >
 					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
@@ -3616,22 +3624,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.cpp" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
@@ -3667,6 +3682,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.cpp" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
@@ -3853,7 +3869,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="262" Path="include" >
+				<Dir FileCount="270" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -3941,22 +3957,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.h" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.h" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.h" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.h" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
@@ -3992,6 +4015,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.h" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
@@ -4119,7 +4143,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="250" Path="src" >
+				<Dir FileCount="258" Path="src" >
 					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
@@ -4205,22 +4229,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.cpp" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
@@ -4256,6 +4287,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.cpp" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
@@ -4442,7 +4474,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="262" Path="include" >
+				<Dir FileCount="270" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -4530,22 +4562,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.h" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.h" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.h" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.h" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
@@ -4581,6 +4620,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.h" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
@@ -4708,7 +4748,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="250" Path="src" >
+				<Dir FileCount="258" Path="src" >
 					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
@@ -4794,22 +4834,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.cpp" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
@@ -4845,6 +4892,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.cpp" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
@@ -5033,7 +5081,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="262" Path="include" >
+				<Dir FileCount="270" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -5121,22 +5169,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.h" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.h" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.h" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.h" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.h" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.h" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
@@ -5172,6 +5227,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.h" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
@@ -5299,7 +5355,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="250" Path="src" >
+				<Dir FileCount="258" Path="src" >
 					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
@@ -5385,22 +5441,29 @@
 					<File Name="AssetWorkbenchLib_CPackPreviewPostProcessor.cpp" />
 					<File Name="AssetWorkbenchLib_CPackShowcaseLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CParticleFraming.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoAnimationWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoContactSheet.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoFileNamer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoOutputWriter.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTilePlan.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoTileProcessor.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCapture.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothCommandLine.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothControl.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothFiles.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothForm.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothFraming.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothJob.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothLimits.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothMode.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotion.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothMotionStage.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothResult.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSceneSetup.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CPhotoboothSheetSettings.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothShot.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
@@ -5436,6 +5499,7 @@
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CSpriteSheetPacker.cpp" />
 					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
@@ -5795,11 +5859,12 @@
 		</Module>
 		<Module BuildOrder="493" Name="AssetWorkbenchLib_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="19" Path="include" >
+				<Dir FileCount="20" Path="include" >
 					<File Name="TestAssetWorkbenchAssets.h" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.h" />
 					<File Name="TestAssetWorkbenchHeadless.h" />
 					<File Name="TestAssetWorkbenchPackIndexSource.h" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.h" />
 					<File Name="TestAssetWorkbenchResourceView.h" />
 					<File Name="TestAssetWorkbenchServiceAdapters.h" />
 					<File Name="TestAssetWorkbenchStageSeam.h" />
@@ -5825,13 +5890,14 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="14" Path="src" >
+				<Dir FileCount="15" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAssets.cpp" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.cpp" />
 					<File Name="TestAssetWorkbenchHeadless.cpp" />
 					<File Name="TestAssetWorkbenchNeutralHost.cpp" />
 					<File Name="TestAssetWorkbenchPackIndexSource.cpp" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.cpp" />
 					<File Name="TestAssetWorkbenchResourceView.cpp" />
 					<File Name="TestAssetWorkbenchServiceAdapters.cpp" />
 					<File Name="TestAssetWorkbenchStageSeam.cpp" />
@@ -5914,11 +5980,12 @@
 		</Module>
 		<Module BuildOrder="493" Name="AssetWorkbenchLib_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="19" Path="include" >
+				<Dir FileCount="20" Path="include" >
 					<File Name="TestAssetWorkbenchAssets.h" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.h" />
 					<File Name="TestAssetWorkbenchHeadless.h" />
 					<File Name="TestAssetWorkbenchPackIndexSource.h" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.h" />
 					<File Name="TestAssetWorkbenchResourceView.h" />
 					<File Name="TestAssetWorkbenchServiceAdapters.h" />
 					<File Name="TestAssetWorkbenchStageSeam.h" />
@@ -5944,13 +6011,14 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="14" Path="src" >
+				<Dir FileCount="15" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAssets.cpp" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.cpp" />
 					<File Name="TestAssetWorkbenchHeadless.cpp" />
 					<File Name="TestAssetWorkbenchNeutralHost.cpp" />
 					<File Name="TestAssetWorkbenchPackIndexSource.cpp" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.cpp" />
 					<File Name="TestAssetWorkbenchResourceView.cpp" />
 					<File Name="TestAssetWorkbenchServiceAdapters.cpp" />
 					<File Name="TestAssetWorkbenchStageSeam.cpp" />
@@ -6143,11 +6211,12 @@
 		</Module>
 		<Module BuildOrder="496" Name="AssetWorkbenchLib_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="19" Path="include" >
+				<Dir FileCount="20" Path="include" >
 					<File Name="TestAssetWorkbenchAssets.h" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.h" />
 					<File Name="TestAssetWorkbenchHeadless.h" />
 					<File Name="TestAssetWorkbenchPackIndexSource.h" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.h" />
 					<File Name="TestAssetWorkbenchResourceView.h" />
 					<File Name="TestAssetWorkbenchServiceAdapters.h" />
 					<File Name="TestAssetWorkbenchStageSeam.h" />
@@ -6173,13 +6242,14 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="14" Path="src" >
+				<Dir FileCount="15" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAssets.cpp" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.cpp" />
 					<File Name="TestAssetWorkbenchHeadless.cpp" />
 					<File Name="TestAssetWorkbenchNeutralHost.cpp" />
 					<File Name="TestAssetWorkbenchPackIndexSource.cpp" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.cpp" />
 					<File Name="TestAssetWorkbenchResourceView.cpp" />
 					<File Name="TestAssetWorkbenchServiceAdapters.cpp" />
 					<File Name="TestAssetWorkbenchStageSeam.cpp" />
@@ -6264,11 +6334,12 @@
 		</Module>
 		<Module BuildOrder="496" Name="AssetWorkbenchLib_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="19" Path="include" >
+				<Dir FileCount="20" Path="include" >
 					<File Name="TestAssetWorkbenchAssets.h" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.h" />
 					<File Name="TestAssetWorkbenchHeadless.h" />
 					<File Name="TestAssetWorkbenchPackIndexSource.h" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.h" />
 					<File Name="TestAssetWorkbenchResourceView.h" />
 					<File Name="TestAssetWorkbenchServiceAdapters.h" />
 					<File Name="TestAssetWorkbenchStageSeam.h" />
@@ -6294,13 +6365,14 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="14" Path="src" >
+				<Dir FileCount="15" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAssets.cpp" />
 					<File Name="TestAssetWorkbenchBoneAuthoring.cpp" />
 					<File Name="TestAssetWorkbenchHeadless.cpp" />
 					<File Name="TestAssetWorkbenchNeutralHost.cpp" />
 					<File Name="TestAssetWorkbenchPackIndexSource.cpp" />
+					<File Name="TestAssetWorkbenchPhotoAnimation.cpp" />
 					<File Name="TestAssetWorkbenchResourceView.cpp" />
 					<File Name="TestAssetWorkbenchServiceAdapters.cpp" />
 					<File Name="TestAssetWorkbenchStageSeam.cpp" />
@@ -99922,7 +99994,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="258" Path="include" >
+				<Dir FileCount="260" Path="include" >
 					<File Name="gucefGUI.h" />
 					<File Name="gucefGUI_CActionBindingRow.h" />
 					<File Name="gucefGUI_CActionProfileBindingModel.h" />
@@ -100110,6 +100182,8 @@
 					<File Name="gucefGUI_CSphereEffect.h" />
 					<File Name="gucefGUI_CSpinner.h" />
 					<File Name="gucefGUI_CSplitter.h" />
+					<File Name="gucefGUI_CSpriteImage.h" />
+					<File Name="gucefGUI_CSpriteImageCache.h" />
 					<File Name="gucefGUI_CStatusStripForm.h" />
 					<File Name="gucefGUI_CTabAreaNavigator.h" />
 					<File Name="gucefGUI_CTabContentPane.h" />
@@ -100184,7 +100258,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="253" Path="src" >
+				<Dir FileCount="255" Path="src" >
 					<File Name="gucefGUI.cpp" />
 					<File Name="gucefGUI_CActionBindingRow.cpp" />
 					<File Name="gucefGUI_CActionProfileBindingModel.cpp" />
@@ -100371,6 +100445,8 @@
 					<File Name="gucefGUI_CSphereEffect.cpp" />
 					<File Name="gucefGUI_CSpinner.cpp" />
 					<File Name="gucefGUI_CSplitter.cpp" />
+					<File Name="gucefGUI_CSpriteImage.cpp" />
+					<File Name="gucefGUI_CSpriteImageCache.cpp" />
 					<File Name="gucefGUI_CStatusStripForm.cpp" />
 					<File Name="gucefGUI_CTabAreaNavigator.cpp" />
 					<File Name="gucefGUI_CTabContentPane.cpp" />
@@ -100631,7 +100707,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -100689,6 +100765,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -100795,7 +100872,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -100853,6 +100930,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -100977,7 +101055,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -101035,6 +101113,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -101127,7 +101206,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -101185,6 +101264,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -101331,7 +101411,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -101389,6 +101469,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -101499,7 +101580,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -101557,6 +101638,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -101757,7 +101839,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -101815,6 +101897,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -101930,7 +102013,7 @@
 					<File Name="TestFakeWebView.cpp" />
 					<File Name="TestFakeWebViewEngine.cpp" />
 				</Dir>
-				<Dir FileCount="70" Path="src" >
+				<Dir FileCount="71" Path="src" >
 					<File Name="TestAudioSettingsForm.cpp" />
 					<File Name="TestGuiActionAdapter.cpp" />
 					<File Name="TestGuiActivityService.cpp" />
@@ -101988,6 +102071,7 @@
 					<File Name="TestGuiSoftKeyboard.cpp" />
 					<File Name="TestGuiSphereEffect.cpp" />
 					<File Name="TestGuiSplitter.cpp" />
+					<File Name="TestGuiSpriteImage.cpp" />
 					<File Name="TestGuiTextEditor.cpp" />
 					<File Name="TestGuiTicker.cpp" />
 					<File Name="TestGuiTimelineForm.cpp" />
@@ -102665,7 +102749,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="49" Path="include" >
+				<Dir FileCount="55" Path="include" >
 					<File Name="CGUCEFIMAGEModule.h" />
 					<File Name="gucefIMAGE.h" />
 					<File Name="gucefIMAGEDLLInit.h" />
@@ -102682,6 +102766,7 @@
 					<File Name="gucefIMAGE_CIImageCodec.h" />
 					<File Name="gucefIMAGE_CIMGCodec.h" />
 					<File Name="gucefIMAGE_CIMipLevelFileProvider.h" />
+					<File Name="gucefIMAGE_CISpriteSheetSource.h" />
 					<File Name="gucefIMAGE_CImage.h" />
 					<File Name="gucefIMAGE_CImageCodecCapabilities.h" />
 					<File Name="gucefIMAGE_CImageCodecPlugin.h" />
@@ -102709,6 +102794,11 @@
 					<File Name="gucefIMAGE_CPixelMapResampler.h" />
 					<File Name="gucefIMAGE_CPluginImageCodecItem.h" />
 					<File Name="gucefIMAGE_CPngImageCodec.h" />
+					<File Name="gucefIMAGE_CSpriteAnimation.h" />
+					<File Name="gucefIMAGE_CSpritePlayer.h" />
+					<File Name="gucefIMAGE_CSpriteSheet.h" />
+					<File Name="gucefIMAGE_CSpriteSheetCache.h" />
+					<File Name="gucefIMAGE_CSpriteSheetSet.h" />
 					<File Name="gucefIMAGE_CTextureContainerSource.h" />
 					<File Name="gucefIMAGE_ETypes.h" />
 					<File Name="gucefIMAGE_c_image_tags.h" />
@@ -102718,7 +102808,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="42" Path="src" >
+				<Dir FileCount="47" Path="src" >
 					<File Name="CGUCEFIMAGEModule.cpp" />
 					<File Name="gucefIMAGE.cpp" />
 					<File Name="gucefIMAGE_CAsyncImageUpscale.cpp" />
@@ -102760,6 +102850,11 @@
 					<File Name="gucefIMAGE_CPixelMapCompositor.cpp" />
 					<File Name="gucefIMAGE_CPixelMapResampler.cpp" />
 					<File Name="gucefIMAGE_CPngImageCodec.cpp" />
+					<File Name="gucefIMAGE_CSpriteAnimation.cpp" />
+					<File Name="gucefIMAGE_CSpritePlayer.cpp" />
+					<File Name="gucefIMAGE_CSpriteSheet.cpp" />
+					<File Name="gucefIMAGE_CSpriteSheetCache.cpp" />
+					<File Name="gucefIMAGE_CSpriteSheetSet.cpp" />
 					<File Name="gucefIMAGE_CTextureContainerSource.cpp" />
 				</Dir>
 			</Files>
@@ -102849,7 +102944,7 @@
 		</Module>
 		<Module BuildOrder="273" Name="gucefIMAGE_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="20" Path="include" >
+				<Dir FileCount="21" Path="include" >
 					<File Name="TestBlockCompression.h" />
 					<File Name="TestChannelOperations.h" />
 					<File Name="TestCubemapPrefilter.h" />
@@ -102869,11 +102964,12 @@
 					<File Name="TestPixelMapConversion.h" />
 					<File Name="TestPixelMapResampler.h" />
 					<File Name="TestPngImageCodec.h" />
+					<File Name="TestSpriteSheet.h" />
 					<File Name="TestTextureFormats.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="21" Path="src" >
+				<Dir FileCount="22" Path="src" >
 					<File Name="TestBlockCompression.cpp" />
 					<File Name="TestChannelOperations.cpp" />
 					<File Name="TestCubemapPrefilter.cpp" />
@@ -102893,6 +102989,7 @@
 					<File Name="TestPixelMapConversion.cpp" />
 					<File Name="TestPixelMapResampler.cpp" />
 					<File Name="TestPngImageCodec.cpp" />
+					<File Name="TestSpriteSheet.cpp" />
 					<File Name="TestTextureFormats.cpp" />
 					<File Name="gucefIMAGE_TestApp.cpp" />
 				</Dir>
@@ -102934,7 +103031,7 @@
 		</Module>
 		<Module BuildOrder="273" Name="gucefIMAGE_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="20" Path="include" >
+				<Dir FileCount="21" Path="include" >
 					<File Name="TestBlockCompression.h" />
 					<File Name="TestChannelOperations.h" />
 					<File Name="TestCubemapPrefilter.h" />
@@ -102954,11 +103051,12 @@
 					<File Name="TestPixelMapConversion.h" />
 					<File Name="TestPixelMapResampler.h" />
 					<File Name="TestPngImageCodec.h" />
+					<File Name="TestSpriteSheet.h" />
 					<File Name="TestTextureFormats.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="21" Path="src" >
+				<Dir FileCount="22" Path="src" >
 					<File Name="TestBlockCompression.cpp" />
 					<File Name="TestChannelOperations.cpp" />
 					<File Name="TestCubemapPrefilter.cpp" />
@@ -102978,6 +103076,7 @@
 					<File Name="TestPixelMapConversion.cpp" />
 					<File Name="TestPixelMapResampler.cpp" />
 					<File Name="TestPngImageCodec.cpp" />
+					<File Name="TestSpriteSheet.cpp" />
 					<File Name="TestTextureFormats.cpp" />
 					<File Name="gucefIMAGE_TestApp.cpp" />
 				</Dir>
@@ -103019,7 +103118,7 @@
 		</Module>
 		<Module BuildOrder="278" Name="gucefIMAGE_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="20" Path="include" >
+				<Dir FileCount="21" Path="include" >
 					<File Name="TestBlockCompression.h" />
 					<File Name="TestChannelOperations.h" />
 					<File Name="TestCubemapPrefilter.h" />
@@ -103039,11 +103138,12 @@
 					<File Name="TestPixelMapConversion.h" />
 					<File Name="TestPixelMapResampler.h" />
 					<File Name="TestPngImageCodec.h" />
+					<File Name="TestSpriteSheet.h" />
 					<File Name="TestTextureFormats.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="21" Path="src" >
+				<Dir FileCount="22" Path="src" >
 					<File Name="TestBlockCompression.cpp" />
 					<File Name="TestChannelOperations.cpp" />
 					<File Name="TestCubemapPrefilter.cpp" />
@@ -103063,6 +103163,7 @@
 					<File Name="TestPixelMapConversion.cpp" />
 					<File Name="TestPixelMapResampler.cpp" />
 					<File Name="TestPngImageCodec.cpp" />
+					<File Name="TestSpriteSheet.cpp" />
 					<File Name="TestTextureFormats.cpp" />
 					<File Name="gucefIMAGE_TestApp.cpp" />
 				</Dir>
@@ -103105,7 +103206,7 @@
 		</Module>
 		<Module BuildOrder="278" Name="gucefIMAGE_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="20" Path="include" >
+				<Dir FileCount="21" Path="include" >
 					<File Name="TestBlockCompression.h" />
 					<File Name="TestChannelOperations.h" />
 					<File Name="TestCubemapPrefilter.h" />
@@ -103125,11 +103226,12 @@
 					<File Name="TestPixelMapConversion.h" />
 					<File Name="TestPixelMapResampler.h" />
 					<File Name="TestPngImageCodec.h" />
+					<File Name="TestSpriteSheet.h" />
 					<File Name="TestTextureFormats.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="21" Path="src" >
+				<Dir FileCount="22" Path="src" >
 					<File Name="TestBlockCompression.cpp" />
 					<File Name="TestChannelOperations.cpp" />
 					<File Name="TestCubemapPrefilter.cpp" />
@@ -103149,6 +103251,7 @@
 					<File Name="TestPixelMapConversion.cpp" />
 					<File Name="TestPixelMapResampler.cpp" />
 					<File Name="TestPngImageCodec.cpp" />
+					<File Name="TestSpriteSheet.cpp" />
 					<File Name="TestTextureFormats.cpp" />
 					<File Name="gucefIMAGE_TestApp.cpp" />
 				</Dir>

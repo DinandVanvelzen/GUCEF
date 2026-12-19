@@ -241,6 +241,7 @@ CPhotoboothMode::Initialize( GUI::CGUIContext& context, GUI::CWidget* host, GUI:
     }
     m_job = GUCEF_NEW CPhotoboothJob( m_shell.GetStage(), window, backend, &m_shell.GetActivityService() );
     m_job->SetJobRegistry( &m_shell.GetJobRegistry() );
+    m_job->SetModelView( &m_shell.GetModelView() );
     m_limits.ApplyTo( *m_job );
     TEventCallback takenCallback( this, &CPhotoboothMode::OnPhotoTaken );
     SubscribeTo( m_job, CPhotoboothJob::PhotoTakenEvent, takenCallback );
@@ -644,6 +645,8 @@ CPhotoboothMode::TakePicture( const CPhotoboothSettings& shot )
     }
     // the shot records the camera it was taken with, and the settings of the photobooth keep it
     CPhotoboothSceneSetup::StoreCamera( controller, settings );
+    if ( settings.motion.IsAnimated() )
+        settings.cameraFrame = CPhotoboothSettings::CAMERAFRAME_AUTO;       // seen from the angles of the view, from where the whole motion is in the picture
     settings.lightRigName = stage.GetLightRig().name;
     settings.hasInlineLightRig = false;
     CPhotoboothSceneSetup::StoreCamera( controller, m_shell.GetPreferences().photobooth );
@@ -652,7 +655,14 @@ CPhotoboothMode::TakePicture( const CPhotoboothSettings& shot )
 
     const CORE::CString model = m_shell.GetShownPath().IsNULLOrEmpty() ? m_shell.GetPackRoot() : m_shell.GetShownPath();
     SetStatus( "Taking the picture..." );
-    if ( !m_job->Begin( settings, model ) )
+    const bool started = m_job->Begin( settings, model );
+    if ( settings.motion.IsAnimated() )
+    {
+        // the photo has copied the camera of the motion: the view has its own again, and its lights when nothing is rendered
+        stage.SetMainProjection( m_shell.GetPreferences().photobooth.projection, 0.0f );
+        stage.ApplyController( controller );
+    }
+    if ( !started )
     {
         SetStatus( "No picture: " + m_job->GetLastResult().problem );
         GiveRigBack();
@@ -697,6 +707,8 @@ CPhotoboothMode::PhotographOnOtherTarget( const CPhotoboothSettings& shot, CPhot
         return false;
     // the photo is of the view as it is framed, seen by the line that was asked for
     CPhotoboothSceneSetup::StoreCamera( m_shell.GetController(), settings );
+    if ( settings.motion.IsAnimated() )
+        settings.cameraFrame = CPhotoboothSettings::CAMERAFRAME_AUTO;
 
     CWorkbenchCapturePass pass( global->GetStageBackendRegistry(), GUCEF_NULL, OtherTargetTileSize );
     const CWorkbenchTargetWindowSet* windows = m_shell.GetTargetWindows();

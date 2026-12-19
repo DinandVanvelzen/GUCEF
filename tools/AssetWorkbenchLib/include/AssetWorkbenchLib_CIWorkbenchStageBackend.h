@@ -139,6 +139,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIWorkbenchStageBackend
     /** Whether the backend can be used for windows or for captures; 'problem' says what is missing when not */
     virtual bool CheckUsable( EStageUse use, CORE::CString& problem ) const = 0;
 
+    /**
+     *  Whether the data files the line draws with (shader libraries, scripts) are there, asked before an asset is loaded for a
+     *  picture; 'problem' says which are missing when not. True, the default, for a line that needs none
+     */
+    virtual bool CheckDataFiles( CORE::CString& problem ) const;
+
     /** The window backend of gucefGUI that makes the windows of the line: "Ogre", "OgreNext" */
     virtual CORE::CString GetWindowBackendName( void ) const = 0;
 
@@ -233,6 +239,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIWorkbenchStageBackend
     protected:
 
     CIWorkbenchStageBackend( void );
+
+    /** Whether the data files of a module can be mounted, see VFS::CVFS::MountModuleData(); 'problem' says where they are looked for */
+    static bool CheckModuleData( const CORE::CString& moduleName, CORE::CString& problem );
 
     private:
 

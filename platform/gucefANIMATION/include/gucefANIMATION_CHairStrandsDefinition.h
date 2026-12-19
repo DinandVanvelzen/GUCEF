@@ -108,7 +108,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CHairStrandsDefinition
     static const UInt32 FormatVersion = 1;
 
     /** One level of detail that draws strands */
-    struct SLod
+    struct GUCEF_ANIMATION_PUBLIC_CPP SLod
     {
         Float32 screenSize;
         Float32 curveDecimation;                        /**< the fraction of the drawn strands of a group that stays */
@@ -122,7 +122,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CHairStrandsDefinition
     };
 
     /** The strands of one set of hair settings */
-    struct SGroup
+    struct GUCEF_ANIMATION_PUBLIC_CPP SGroup
     {
         CORE::CString name;
         CORE::CString material;                         /**< the name of the material of the group; empty: none */
@@ -153,7 +153,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CHairStrandsDefinition
     };
 
     /** Everything the definition holds; the layout of the document */
-    struct SContent
+    struct GUCEF_ANIMATION_PUBLIC_CPP SContent
     {
         CORE::CString name;
         CORE::CString nodeName;                         /**< the node the groom sits on (a head joint or the character root); empty: none */

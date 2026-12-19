@@ -148,11 +148,11 @@ CWorkbenchPreferences::GetLightRigNames( CORE::CString::StringVector& names ) co
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CWorkbenchPreferences::AddMissingSeededLightRigs( void )
+CWorkbenchPreferences::AddMissingSeededLightRigs( UInt32 firstIndex )
 {GUCEF_TRACE;
 
     UInt32 added = 0;
-    for ( UInt32 i=0; i<CStageLightRig::SeededRigCount; ++i )
+    for ( UInt32 i=firstIndex; i<CStageLightRig::SeededRigCount; ++i )
     {
         CStageLightRig rig;
         if ( GUCEF_NULL == FindLightRig( CStageLightRig::GetSeededRigName( i ) ) && CStageLightRig::MakeSeeded( i, rig ) )
@@ -477,9 +477,12 @@ CWorkbenchPreferences::Load( const CORE::CDataNode& section )
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchPreferences: A light rig of the settings without a name of its own is left out" );
         }
     }
-    // settings of a version below 3 get the built-in light rigs added
+    // settings of a version below 3 get the built-in light rigs added, those of version 3 only the one that version 4 brought: a
+    // rig that the user deleted does not come back
     if ( settingsVersion < 3 )
         AddMissingSeededLightRigs();
+    else if ( settingsVersion < 4 )
+        AddMissingSeededLightRigs( 4 );
     activeLightRig = section.GetAttributeValueOrChildValueByName( ActiveLightRigName ).AsString( activeLightRig, true );
     if ( GUCEF_NULL != section.FindChild( CPhotoboothSettings::ConfigSectionName ) )
         photobooth.LoadConfig( section );
