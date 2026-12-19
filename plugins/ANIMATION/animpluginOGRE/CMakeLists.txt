@@ -23,6 +23,8 @@ set( HEADER_FILES
   include/animpluginOGRE_COgreSkeletonImporter.h
   include/animpluginOGRE_COgreSocketAttacher.h
   include/animpluginOGRE_CPluginGlobal.h
+  include/animpluginOGRE_CRigLogicFile.h
+  include/animpluginOGRE_CRigLogicMorphSink.h
   include/animpluginOGRE_OgreMathFunctions.h
   include/animpluginOGRE_config.h
   include/animpluginOGRE_macros.h
@@ -40,6 +42,8 @@ set( SOURCE_FILES
   src/animpluginOGRE_COgreSkeletonImporter.cpp
   src/animpluginOGRE_COgreSocketAttacher.cpp
   src/animpluginOGRE_CPluginGlobal.cpp
+  src/animpluginOGRE_CRigLogicFile.cpp
+  src/animpluginOGRE_CRigLogicMorphSink.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined

@@ -116,6 +116,7 @@ configuration( { "LINUX32" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
+      "include/TestRigLogicChain.h",
       "include/TestSkeletonInstance.h",
       "include/TestSocketEffects.h"
     } )
@@ -128,6 +129,7 @@ configuration( { "LINUX32" } )
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
+      "src/TestRigLogicChain.cpp",
       "src/TestSkeletonInstance.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
@@ -144,6 +146,7 @@ configuration( { "LINUX64" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
+      "include/TestRigLogicChain.h",
       "include/TestSkeletonInstance.h",
       "include/TestSocketEffects.h"
     } )
@@ -156,6 +159,7 @@ configuration( { "LINUX64" } )
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
+      "src/TestRigLogicChain.cpp",
       "src/TestSkeletonInstance.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
@@ -172,6 +176,7 @@ configuration( { "WIN32" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
+      "include/TestRigLogicChain.h",
       "include/TestSkeletonInstance.h",
       "include/TestSocketEffects.h"
     } )
@@ -184,6 +189,7 @@ configuration( { "WIN32" } )
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
+      "src/TestRigLogicChain.cpp",
       "src/TestSkeletonInstance.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
@@ -200,6 +206,7 @@ configuration( { "WIN64" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
+      "include/TestRigLogicChain.h",
       "include/TestSkeletonInstance.h",
       "include/TestSocketEffects.h"
     } )
@@ -212,6 +219,7 @@ configuration( { "WIN64" } )
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
+      "src/TestRigLogicChain.cpp",
       "src/TestSkeletonInstance.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"

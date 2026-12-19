@@ -32,7 +32,9 @@ LOCAL_SRC_FILES := \
   src/animpluginOGRE_COgreSkeletonCodec.cpp \
   src/animpluginOGRE_COgreSkeletonImporter.cpp \
   src/animpluginOGRE_COgreSocketAttacher.cpp \
-  src/animpluginOGRE_CPluginGlobal.cpp
+  src/animpluginOGRE_CPluginGlobal.cpp \
+  src/animpluginOGRE_CRigLogicFile.cpp \
+  src/animpluginOGRE_CRigLogicMorphSink.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \

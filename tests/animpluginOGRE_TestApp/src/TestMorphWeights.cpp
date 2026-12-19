@@ -36,6 +36,11 @@
 #define GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H
 #endif /* GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H ? */
 
+#ifndef GUCEF_ANIMPLUGIN_OGRE_CRIGLOGICMORPHSINK_H
+#include "animpluginOGRE_CRigLogicMorphSink.h"
+#define GUCEF_ANIMPLUGIN_OGRE_CRIGLOGICMORPHSINK_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_CRIGLOGICMORPHSINK_H ? */
+
 #include "TestOgreAnimSupport.h"
 #include "TestMorphWeights.h"
 
@@ -200,6 +205,45 @@ PerformMorphWeightTests( void )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MorphWeights test: " << e.getDescription() );
         ERRORHERE;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MorphWeights: the weights of a rig logic reach the poses named like its blend shapes, the blend shape without a pose is left out" )
+    try
+    {
+        Ogre::MeshPtr mesh = BuildQuad( "gucefTestRigLogicQuad", true );
+        Ogre::SceneManager* sceneManager = Ogre::Root::getSingleton().createSceneManager();
+        Ogre::Entity* entity = sceneManager->createEntity( "rigLogicMorph", mesh );
+        sceneManager->getRootSceneNode()->createChildSceneNode()->attachObject( entity );
+        COgreMorphWeightApplier applier;
+        ASSERT_TRUE( applier.Attach( entity ) );
+
+        ANIMATION::CRigLogicDefinition definition;
+        ANIMATION::CRigLogicDefinition::SContent content;
+        content.blendShapes.push_back( "Blink" ); content.blendShapes.push_back( "head/Smile" ); content.blendShapes.push_back( "NoPose" );
+        definition.SetContent( content );
+        CRigLogicMorphSink sink;
+        ASSERT_TRUE( 2 == sink.Bind( definition, applier ) );
+        const Float32 weights[ 3 ] = { 0.75f, 0.25f, 0.5f };
+        sink.OnRigLogicWeights( definition, weights, 3, GUCEF_NULL, 0 );
+        ASSERT_TRUE( 0.25f == applier.GetWeight( (UInt32) applier.FindWeight( "Smile" ) ) && 0.75f == applier.GetWeight( (UInt32) applier.FindWeight( "Blink" ) ) );
+        applier.Apply();
+        entity->_updateAnimation();
+        // fewer weights than blend shapes are given, and none once unbound
+        const Float32 one[ 1 ] = { 1.0f };
+        sink.OnRigLogicWeights( definition, one, 1, GUCEF_NULL, 0 );
+        ASSERT_TRUE( 1.0f == applier.GetWeight( (UInt32) applier.FindWeight( "Blink" ) ) && 0.25f == applier.GetWeight( (UInt32) applier.FindWeight( "Smile" ) ) );
+        sink.Unbind();
+        sink.OnRigLogicWeights( definition, weights, 3, GUCEF_NULL, 0 );
+        ASSERT_TRUE( 1.0f == applier.GetWeight( (UInt32) applier.FindWeight( "Blink" ) ) );
+        applier.Detach();
+        sceneManager->destroyAllEntities();
+        Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+        Ogre::MeshManager::getSingleton().remove( mesh );
     }
     catch ( ... )
     {

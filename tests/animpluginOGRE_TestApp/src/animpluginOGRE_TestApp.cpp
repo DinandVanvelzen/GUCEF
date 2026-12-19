@@ -50,6 +50,7 @@
 #include "TestOgreImport.h"
 #include "TestPoseApplier.h"
 #include "TestMorphWeights.h"
+#include "TestRigLogicChain.h"
 #include "TestSocketEffects.h"
 
 /*-------------------------------------------------------------------------//
@@ -101,6 +102,7 @@ GUCEF_OSMAIN_BEGIN
         if ( cooked )
         {
             PerformSkeletonWithoutRenderSystemTests();
+            PerformRigLogicChainTests();                // the data store codecs of the cook plugins are loaded now
             PerformOgreImportTests();
             PerformPoseApplierTests();
             PerformMorphWeightTests();

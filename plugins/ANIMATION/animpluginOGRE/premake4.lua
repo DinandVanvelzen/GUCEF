@@ -71,6 +71,8 @@ files( {
   "include/animpluginOGRE_COgreSkeletonImporter.h",
   "include/animpluginOGRE_COgreSocketAttacher.h",
   "include/animpluginOGRE_CPluginGlobal.h",
+  "include/animpluginOGRE_CRigLogicFile.h",
+  "include/animpluginOGRE_CRigLogicMorphSink.h",
   "include/animpluginOGRE_OgreMathFunctions.h",
   "include/animpluginOGRE_config.h",
   "include/animpluginOGRE_macros.h"
@@ -91,7 +93,9 @@ files( {
   "src/animpluginOGRE_COgreSkeletonCodec.cpp",
   "src/animpluginOGRE_COgreSkeletonImporter.cpp",
   "src/animpluginOGRE_COgreSocketAttacher.cpp",
-  "src/animpluginOGRE_CPluginGlobal.cpp"
+  "src/animpluginOGRE_CPluginGlobal.cpp",
+  "src/animpluginOGRE_CRigLogicFile.cpp",
+  "src/animpluginOGRE_CRigLogicMorphSink.cpp"
  } )
 
 
