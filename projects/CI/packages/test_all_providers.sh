@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the tests of every package provider plugin of ProjectGenerator (debian, conan, rpm, nuget, cargo) against a package
+# Runs the tests of every package provider plugin of ProjectGenerator (debian, conan, rpm, nuget, cargo, maven) against a package
 # server that runs on this machine: each test makes packages, serves them (a static http server, or conan_server) and runs
 # update, fetch and status through projects/CI/scripts/gucef_packages.sh. Nothing is published and no secret is used. No
 # root, apart from installing cmake and ninja-build with apt where they are missing and ProjectGenerator has to be built
@@ -7,7 +7,7 @@
 #
 # usage: test_all_providers.sh [provider...]       (default: all of them)
 # Environment:
-#   PROJECTGENERATOR_DIR   a build dir with bin/ProjectGenerator and lib/ that has the five plugins
+#   PROJECTGENERATOR_DIR   a build dir with bin/ProjectGenerator and lib/ that has the six plugins
 #                          (default: GUCEF_HOME/common/bin/CBNINJA_ProjectGenerator, built here when it is missing or lacks a plugin)
 #   GUCEF_HOME             the repository root (default: found from this script)
 #   PACKAGE_TESTS_NO_BUILD=1   never build ProjectGenerator
@@ -22,6 +22,7 @@
 #   rpm     rpmbuild, rpm, rpm2cpio, cpio, gcc, readelf, objcopy, strip, curl, python3
 #   nuget   unzip, curl, python3
 #   cargo   tar, curl, python3
+#   maven   unzip, curl, python3
 # Exit code: 0 when every test that ran passed, 1 when one failed.
 set -u
 
@@ -40,8 +41,9 @@ declare -A SCRIPT=(
     [rpm]="${CI_DIR}/rpm/test_rpm_provider.sh"
     [nuget]="${CI_DIR}/nuget/test_nuget_provider.sh"
     [cargo]="${CI_DIR}/cargo/test_cargo_provider.sh"
+    [maven]="${CI_DIR}/maven/test_maven_provider.sh"
 )
-ALL="debian conan rpm nuget cargo"
+ALL="debian conan rpm nuget cargo maven"
 SELECTED="${*:-${ALL}}"
 SELECTED=" ${SELECTED} "
 SELECTED="${SELECTED// deb / debian }"
@@ -55,13 +57,13 @@ done
 tool_ready()
 {
     [ -x "${PROJECTGENERATOR_DIR}/bin/ProjectGenerator" ] || return 1
-    for plugin in Debian Conan Rpm NuGet Cargo; do
+    for plugin in Debian Conan Rpm NuGet Cargo Maven; do
         ls "${PROJECTGENERATOR_DIR}"/lib/libProjectGen${plugin}Packages*.so >/dev/null 2>&1 || return 1
     done
 }
 if ! tool_ready; then
     if [ -n "${PACKAGE_TESTS_NO_BUILD:-}" ]; then
-        echo "${PROJECTGENERATOR_DIR} has no ProjectGenerator with the five package plugins and PACKAGE_TESTS_NO_BUILD is set"
+        echo "${PROJECTGENERATOR_DIR} has no ProjectGenerator with the six package plugins and PACKAGE_TESTS_NO_BUILD is set"
         exit 1
     fi
     need=""

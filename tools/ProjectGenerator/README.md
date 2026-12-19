@@ -554,6 +554,10 @@ one for `android` not on Windows. The lock holds what the provider says about ea
 fetched, and generating on Linux for Windows needs no download. The description is recorded when the package is locked (that
 downloads the package once, wherever that is done).
 
+**Several processes.** Update, fetch and the fetch of the definitions hold an exclusive lock of the operating system on
+`<packages dir>/.lock`, so that parallel CI cells, or a generator run and a fetch, take turns in one packages dir. A process
+that finds it taken waits up to 600 seconds. Where the lock dir cannot be made nothing is locked.
+
 ### The `debian` provider
 
 Plugin `plugins/PROJECTGEN/ProjectGenDebianPackages`. Attributes: `Url` (the apt repository), `Distribution`,

@@ -27,6 +27,11 @@
 
 #include <map>
 
+#ifndef GUCEF_CORE_CSINGLEINSTANCE_H
+#include "gucefCORE_CSingleInstance.h"
+#define GUCEF_CORE_CSINGLEINSTANCE_H
+#endif /* GUCEF_CORE_CSINGLEINSTANCE_H ? */
+
 #ifndef GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
 #include "gucefProjectGen_CIPackageProvider.h"
 #define GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
@@ -71,6 +76,14 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
     typedef std::vector< CPackageFeed > TPackageFeedVector;
     typedef std::map< CORE::CString, CPackageSnapshot > TStringToPackageSnapshotMap;
 
+    /**
+     *  The name of the lock that keeps the processes that work in one packages dir apart: Update(), Fetch() and
+     *  EnsureDefinitions() hold it while they change the lock file, the downloads and the unpacked packages. It is an
+     *  exclusive lock of the operating system on a file in GetLockFolder(), so it ends with the process. A process that
+     *  finds it taken waits for it (SetLockWaitSeconds()); where the folder cannot be made nothing is locked.
+     */
+    static const char* LockName;                /**< "gucef-packages" */
+
     explicit CPackageManager( const CORE::CString& packagesDir );
 
     ~CPackageManager();
@@ -82,6 +95,12 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
      *  runs on, which is empty here.
      */
     void SetTargetPlatforms( const CORE::CString& platforms );
+
+    /** How long to wait for another process that works in the packages dir, 600 seconds by default. Zero does not wait */
+    void SetLockWaitSeconds( CORE::UInt32 seconds );
+
+    /** The folder of the lock file of the packages dir (a sub dir of it, which git ignores like the rest of what is fetched) */
+    CORE::CString GetLockFolder( void ) const;
 
     /** The platforms this runs on: the targets unless SetTargetPlatforms() says otherwise */
     static CORE::CStringSet GetHostPlatforms( void );
@@ -142,6 +161,25 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
 
     private:
 
+    /** Holds the lock of the packages dir for its lifetime. Nesting is fine: the outermost one takes it, the last one gives it up */
+    class CLockScope
+    {
+        public:
+        explicit CLockScope( const CPackageManager& manager );
+        ~CLockScope();
+        bool IsHeld( void ) const;
+
+        private:
+        CLockScope( const CLockScope& src );
+        CLockScope& operator=( const CLockScope& src );
+        const CPackageManager& m_manager;
+        bool m_held;
+    };
+    friend class CLockScope;
+
+    bool AcquireLock( void ) const;
+    void ReleaseLock( void ) const;
+
     CPackageManager( const CPackageManager& src );
     CPackageManager& operator=( const CPackageManager& src );
 
@@ -177,6 +215,9 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
 
     CORE::CString m_packagesDir;
     CORE::CStringSet m_targetPlatforms;
+    CORE::UInt32 m_lockWaitSeconds;
+    mutable CORE::CSingleInstance* m_lock;
+    mutable CORE::UInt32 m_lockDepth;
 };
 
 /*-------------------------------------------------------------------------//
