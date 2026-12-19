@@ -106,6 +106,8 @@ class GucefModule( ConanFile ):
 
     def _platform_key( self ):
         # the platform key of ModuleInfo.xml for the host this package is made for
+        if str( self.settings.os ) == "Macos":
+            return "osx"
         bits = "64" if "64" in str( self.settings.arch ) or str( self.settings.arch ) in ( "armv8", "sparcv9", "s390x" ) else "32"
         name = { "Windows": "win", "Linux": "linux", "Android": "android", "Emscripten": "emscripten" }.get( str( self.settings.os ) )
         return name + bits if name else None
@@ -167,7 +169,10 @@ class GucefModule( ConanFile ):
         # source, instead of coming last as system include dirs (GUCEF_dependency_include_directories)
         toolchain.variables[ "CMAKE_NO_SYSTEM_FROM_IMPORTED" ] = "ON"
         toolchain.variables[ "CMAKE_POLICY_VERSION_MINIMUM" ] = "3.5"
-        toolchain.variables[ "CMAKE_INSTALL_RPATH" ] = "$ORIGIN:$ORIGIN/../lib:$ORIGIN/../plugins:$ORIGIN/../../lib:$ORIGIN/../../plugins"
+        # the dirs a binary finds the libraries it needs in, relative to itself: ELF and Mach-O name that dir differently
+        here = "@loader_path" if str( self.settings.os ) == "Macos" else "$ORIGIN"
+        rpaths = [ here + suffix for suffix in ( "", "/../lib", "/../plugins", "/../../lib", "/../../plugins" ) ]
+        toolchain.variables[ "CMAKE_INSTALL_RPATH" ] = ( ";" if str( self.settings.os ) == "Macos" else ":" ).join( rpaths )
         if str( self.settings.os ) == "Linux":
             for flag in ( "EXE", "SHARED", "MODULE" ):
                 toolchain.variables[ "CMAKE_%s_LINKER_FLAGS" % flag ] = "-Wl,--build-id"
