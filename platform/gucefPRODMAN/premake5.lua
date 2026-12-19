@@ -259,7 +259,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefAUTH/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefDRN/include", "../gucefDRNUTILS/include", "../gucefGUPPACK/include", "../gucefIMAGE/include", "../gucefMT/include", "../gucefPATCHER/include", "../gucefVFS/include", "../gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../gucefAUTH/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefDRN/include", "../gucefDRNUTILS/include", "../gucefGUPPACK/include", "../gucefIMAGE/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefPATCHER/include", "../gucefVFS/include", "../gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCOMCORE/include/android", "../gucefCORE/include/android" } )

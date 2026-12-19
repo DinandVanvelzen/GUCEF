@@ -92,6 +92,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefDRN/include \
   $(MY_MODULE_PATH)/../gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../gucefMATH/include \
+  $(MY_MODULE_PATH)/../gucefMATH/src \
   $(MY_MODULE_PATH)/../gucefMT/include \
   $(MY_MODULE_PATH)/../gucefVFS/include \
   $(MY_MODULE_PATH)/../gucefWEB/include

@@ -175,7 +175,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../../dependencies/ncnn/.", "../../../dependencies/ncnn/generated", "../../../dependencies/ncnn/generated/glslang", "../../../dependencies/ncnn/generated/layer/vulkan/shader", "../../../dependencies/ncnn/glslang", "../../../dependencies/ncnn/glslang/SPIRV", "../../../dependencies/ncnn/glslang/StandAlone", "../../../dependencies/ncnn/glslang/glslang/HLSL", "../../../dependencies/ncnn/glslang/glslang/Include", "../../../dependencies/ncnn/glslang/glslang/MachineIndependent", "../../../dependencies/ncnn/glslang/glslang/MachineIndependent/preprocessor", "../../../dependencies/ncnn/glslang/glslang/OSDependent", "../../../dependencies/ncnn/glslang/glslang/Public", "../../../dependencies/ncnn/src", "../../../dependencies/ncnn/src/layer", "../../../dependencies/ncnn/src/layer/vulkan", "../../../dependencies/ncnn/src/layer/x86", "../../../platform/gucefCORE/include/linux", "include" } )
