@@ -110,6 +110,7 @@ defines( { "GUCEF_IMAGE_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefIMAGE_TestApp" 
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestBlockCompression.h",
       "include/TestChannelOperations.h",
       "include/TestCubemapPrefilter.h",
       "include/TestDdsFile.h",
@@ -120,17 +121,20 @@ configuration( { "LINUX32" } )
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx1ImageCodec.h",
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
       "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
-      "include/TestPngImageCodec.h"
+      "include/TestPngImageCodec.h",
+      "include/TestTextureFormats.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestBlockCompression.cpp",
       "src/TestChannelOperations.cpp",
       "src/TestCubemapPrefilter.cpp",
       "src/TestDdsFile.cpp",
@@ -141,6 +145,7 @@ configuration( { "LINUX32" } )
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx1ImageCodec.cpp",
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
@@ -148,6 +153,7 @@ configuration( { "LINUX32" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )
 
@@ -156,6 +162,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestBlockCompression.h",
       "include/TestChannelOperations.h",
       "include/TestCubemapPrefilter.h",
       "include/TestDdsFile.h",
@@ -166,17 +173,20 @@ configuration( { "LINUX64" } )
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx1ImageCodec.h",
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
       "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
-      "include/TestPngImageCodec.h"
+      "include/TestPngImageCodec.h",
+      "include/TestTextureFormats.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestBlockCompression.cpp",
       "src/TestChannelOperations.cpp",
       "src/TestCubemapPrefilter.cpp",
       "src/TestDdsFile.cpp",
@@ -187,6 +197,7 @@ configuration( { "LINUX64" } )
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx1ImageCodec.cpp",
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
@@ -194,6 +205,7 @@ configuration( { "LINUX64" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )
 
@@ -202,6 +214,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestBlockCompression.h",
       "include/TestChannelOperations.h",
       "include/TestCubemapPrefilter.h",
       "include/TestDdsFile.h",
@@ -212,17 +225,20 @@ configuration( { "WIN32" } )
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx1ImageCodec.h",
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
       "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
-      "include/TestPngImageCodec.h"
+      "include/TestPngImageCodec.h",
+      "include/TestTextureFormats.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestBlockCompression.cpp",
       "src/TestChannelOperations.cpp",
       "src/TestCubemapPrefilter.cpp",
       "src/TestDdsFile.cpp",
@@ -233,6 +249,7 @@ configuration( { "WIN32" } )
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx1ImageCodec.cpp",
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
@@ -240,6 +257,7 @@ configuration( { "WIN32" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )
 
@@ -248,6 +266,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestBlockCompression.h",
       "include/TestChannelOperations.h",
       "include/TestCubemapPrefilter.h",
       "include/TestDdsFile.h",
@@ -258,17 +277,20 @@ configuration( { "WIN64" } )
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx1ImageCodec.h",
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
       "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
-      "include/TestPngImageCodec.h"
+      "include/TestPngImageCodec.h",
+      "include/TestTextureFormats.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestBlockCompression.cpp",
       "src/TestChannelOperations.cpp",
       "src/TestCubemapPrefilter.cpp",
       "src/TestDdsFile.cpp",
@@ -279,6 +301,7 @@ configuration( { "WIN64" } )
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx1ImageCodec.cpp",
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
@@ -286,12 +309,13 @@ configuration( { "WIN64" } )
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
+      "src/TestTextureFormats.cpp",
       "src/gucefIMAGE_TestApp.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

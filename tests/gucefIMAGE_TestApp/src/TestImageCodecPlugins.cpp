@@ -516,7 +516,7 @@ TestFreeImageGifFramesAndCapabilities( void )
                 IMAGE::CImageCodecCapabilities::SImageCodecInfo info;
                 GUCEF_TESTFW_ASSERT_TRUE( IMAGE::CImageCodecCapabilities::TryGetCodec( writable[ i ], info ) && info.canDecode && info.canEncode );
             }
-            const char* const readOnly[] = { "dds", "cut" };
+            const char* const readOnly[] = { "cut", "ktx" };
             for ( size_t i=0; i<sizeof( readOnly ) / sizeof( readOnly[ 0 ] ); ++i )
             {
                 IMAGE::CImageCodecCapabilities::SImageCodecInfo info;

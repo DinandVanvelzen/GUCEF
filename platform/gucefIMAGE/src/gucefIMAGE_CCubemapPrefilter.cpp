@@ -22,8 +22,25 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <math.h>
-#include <string.h>
+#ifndef GUCEF_MATH_VECTORS_H
+#include "gucefMATH_vectors.h"
+#define GUCEF_MATH_VECTORS_H
+#endif /* GUCEF_MATH_VECTORS_H ? */
+
+#ifndef GUCEF_MATH_CTMATHCONSTANTS_H
+#include "gucefMATH_CTMathConstants.h"
+#define GUCEF_MATH_CTMATHCONSTANTS_H
+#endif /* GUCEF_MATH_CTMATHCONSTANTS_H ? */
+
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
+#ifndef GUCEF_MATH_LOWDISCREPANCYSEQUENCES_H
+#include "gucefMATH_LowDiscrepancySequences.h"
+#define GUCEF_MATH_LOWDISCREPANCYSEQUENCES_H
+#endif /* GUCEF_MATH_LOWDISCREPANCYSEQUENCES_H ? */
 
 #include "gucefIMAGE_CCubemapPrefilter.h"
 
@@ -44,7 +61,9 @@ namespace IMAGE {
 
 namespace {
 
-const Float64 Pi = 3.14159265358979323846;
+typedef MATH::CTNumericTraits< Float64 > TTraits;
+typedef MATH::CTMathConstants< Float64 > TConstants;
+typedef MATH::TFloat64Vector3D TVector3;
 
 typedef CCubemapPrefilter::TFloatVector TFloatVector;
 typedef CCubemapPrefilter::TLevel TLevel;
@@ -60,7 +79,7 @@ typedef GUCEF::vector< SPyramidLevel > TPyramid;
 /** A sample of the lobe in tangent space: direction, its N.L weight and the fractional pyramid level to read */
 struct SLobeSample
 {
-    Float64 x, y, z;
+    TVector3 direction;
     Float64 weight;
     Float64 lod;
 };
@@ -78,27 +97,13 @@ GetSide( UInt32 size, UInt32 level )
 
 /*-------------------------------------------------------------------------*/
 
-/** The van der Corput radical inverse in base 2 of i */
-Float64
-RadicalInverse( UInt32 i )
-{GUCEF_TRACE;
-
-    i = ( i << 16 ) | ( i >> 16 );
-    i = ( ( i & 0x55555555 ) << 1 ) | ( ( i & 0xAAAAAAAA ) >> 1 );
-    i = ( ( i & 0x33333333 ) << 2 ) | ( ( i & 0xCCCCCCCC ) >> 2 );
-    i = ( ( i & 0x0F0F0F0F ) << 4 ) | ( ( i & 0xF0F0F0F0 ) >> 4 );
-    i = ( ( i & 0x00FF00FF ) << 8 ) | ( ( i & 0xFF00FF00 ) >> 8 );
-    return (Float64) i / 4294967296.0;
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** The face and the texture coordinates ( 0 ... 1, v downwards ) the direction hits */
 void
-GetFaceCoordinates( Float64 x, Float64 y, Float64 z, UInt32& face, Float64& s, Float64& t )
+GetFaceCoordinates( const TVector3& direction, UInt32& face, Float64& s, Float64& t )
 {GUCEF_TRACE;
 
-    const Float64 ax = fabs( x ), ay = fabs( y ), az = fabs( z );
+    const Float64 x = direction.x, y = direction.y, z = direction.z;
+    const Float64 ax = TTraits::Abs( x ), ay = TTraits::Abs( y ), az = TTraits::Abs( z );
     Float64 u, v;
     if ( ax >= ay && ax >= az )
     {
@@ -129,17 +134,17 @@ SampleFace( const TFloatVector& face, UInt32 size, Float64 s, Float64 t, Float64
 
     const Float64 fx = s * size - 0.5;
     const Float64 fy = t * size - 0.5;
-    Float64 x0f = floor( fx );
-    Float64 y0f = floor( fy );
+    const Float64 x0f = TTraits::Floor( fx );
+    const Float64 y0f = TTraits::Floor( fy );
     const Float64 wx = fx - x0f;
     const Float64 wy = fy - y0f;
     const Int64 limit = (Int64) size - 1;
     Int64 x0 = (Int64) x0f, y0 = (Int64) y0f;
     Int64 x1 = x0 + 1, y1 = y0 + 1;
-    x0 = x0 < 0 ? 0 : ( x0 > limit ? limit : x0 );
-    x1 = x1 < 0 ? 0 : ( x1 > limit ? limit : x1 );
-    y0 = y0 < 0 ? 0 : ( y0 > limit ? limit : y0 );
-    y1 = y1 < 0 ? 0 : ( y1 > limit ? limit : y1 );
+    x0 = MATH::Clamp< Int64 >( x0, 0, limit );
+    x1 = MATH::Clamp< Int64 >( x1, 0, limit );
+    y0 = MATH::Clamp< Int64 >( y0, 0, limit );
+    y1 = MATH::Clamp< Int64 >( y1, 0, limit );
 
     const Float32* p00 = &face[ (size_t) ( ( y0 * size + x0 ) * 4 ) ];
     const Float32* p10 = &face[ (size_t) ( ( y0 * size + x1 ) * 4 ) ];
@@ -157,16 +162,15 @@ SampleFace( const TFloatVector& face, UInt32 size, Float64 s, Float64 t, Float64
 
 /** Trilinear lookup of the pyramid in a direction at the fractional level 'lod' */
 void
-SamplePyramid( const TPyramid& pyramid, Float64 x, Float64 y, Float64 z, Float64 lod, Float64 ( &rgba )[ 4 ] )
+SamplePyramid( const TPyramid& pyramid, const TVector3& direction, Float64 lod, Float64 ( &rgba )[ 4 ] )
 {GUCEF_TRACE;
 
     UInt32 face = 0;
     Float64 s = 0, t = 0;
-    GetFaceCoordinates( x, y, z, face, s, t );
+    GetFaceCoordinates( direction, face, s, t );
 
     const Float64 maxLevel = (Float64) ( pyramid.size() - 1 );
-    if ( lod < 0.0 ) lod = 0.0;
-    if ( lod > maxLevel ) lod = maxLevel;
+    lod = MATH::Clamp( lod, 0.0, maxLevel );
     const UInt32 lower = (UInt32) lod;
     const UInt32 upper = lower + 1 < pyramid.size() ? lower + 1 : lower;
     const Float64 blend = lod - (Float64) lower;
@@ -207,10 +211,10 @@ BuildPyramid( const Float32* const ( &faces )[ 6 ], UInt32 size, TPyramid& pyram
             {
                 for ( UInt32 x=0; x<target.size; ++x )
                 {
-                    const UInt32 x0 = x * 2 > sourceLimit ? sourceLimit : x * 2;
-                    const UInt32 x1 = x0 + 1 > sourceLimit ? sourceLimit : x0 + 1;
-                    const UInt32 y0 = y * 2 > sourceLimit ? sourceLimit : y * 2;
-                    const UInt32 y1 = y0 + 1 > sourceLimit ? sourceLimit : y0 + 1;
+                    const UInt32 x0 = MATH::CTNumericTraits< UInt32 >::Min( x * 2, sourceLimit );
+                    const UInt32 x1 = MATH::CTNumericTraits< UInt32 >::Min( x0 + 1, sourceLimit );
+                    const UInt32 y0 = MATH::CTNumericTraits< UInt32 >::Min( y * 2, sourceLimit );
+                    const UInt32 y1 = MATH::CTNumericTraits< UInt32 >::Min( y0 + 1, sourceLimit );
                     for ( UInt32 c=0; c<4; ++c )
                     {
                         const Float64 sum = (Float64) source.faces[ f ][ ( y0 * source.size + x0 ) * 4 + c ] +
@@ -238,36 +242,33 @@ BuildLobeSamples( Float64 alpha, UInt32 sampleCount, UInt32 sourceSize, TLobeSam
 
     samples.clear();
     const Float64 a2 = alpha * alpha;
-    const Float64 texelSolidAngle = 4.0 * Pi / ( 6.0 * (Float64) sourceSize * (Float64) sourceSize );
+    const Float64 pi = TConstants::Pi();
+    const Float64 texelSolidAngle = 4.0 * pi / ( 6.0 * (Float64) sourceSize * (Float64) sourceSize );
     for ( UInt32 i=0; i<sampleCount; ++i )
     {
         const Float64 e1 = ( (Float64) i + 0.5 ) / (Float64) sampleCount;
-        const Float64 e2 = RadicalInverse( i );
-        const Float64 phi = 2.0 * Pi * e2;
-        const Float64 cosTheta = sqrt( ( 1.0 - e1 ) / ( 1.0 + ( a2 - 1.0 ) * e1 ) );
-        const Float64 sinTheta = sqrt( 1.0 - cosTheta * cosTheta );
-        const Float64 hx = sinTheta * cos( phi );
-        const Float64 hy = sinTheta * sin( phi );
-        const Float64 hz = cosTheta;
+        const Float64 e2 = MATH::RadicalInverseBase2< Float64 >( i );
+        const Float64 phi = 2.0 * pi * e2;
+        const Float64 cosTheta = TTraits::Sqrt( ( 1.0 - e1 ) / ( 1.0 + ( a2 - 1.0 ) * e1 ) );
+        const Float64 sinTheta = TTraits::Sqrt( 1.0 - cosTheta * cosTheta );
+        const TVector3 halfVector( sinTheta * TTraits::Cos( phi ), sinTheta * TTraits::Sin( phi ), cosTheta );
+        const Float64 hz = halfVector.z;
 
         // V = N = ( 0, 0, 1 ): L = 2 ( V.H ) H - V
+        const TVector3 viewDirection( 0.0, 0.0, 1.0 );
         SLobeSample sample;
-        sample.x = 2.0 * hz * hx;
-        sample.y = 2.0 * hz * hy;
-        sample.z = 2.0 * hz * hz - 1.0;
-        if ( sample.z <= 0.0 )
+        sample.direction = halfVector * ( 2.0 * viewDirection.Dot( halfVector ) ) - viewDirection;
+        if ( sample.direction.z <= 0.0 )
             continue;
-        sample.weight = sample.z;
+        sample.weight = sample.direction.z;
 
         // pdf( L ) = D( H ) ( N.H ) / ( 4 V.H ) = D( H ) / 4 for N = V
         const Float64 denominator = hz * hz * ( a2 - 1.0 ) + 1.0;
-        const Float64 d = a2 / ( Pi * denominator * denominator );
+        const Float64 d = a2 / ( pi * denominator * denominator );
         const Float64 pdf = d * 0.25;
         const Float64 sampleSolidAngle = 1.0 / ( (Float64) sampleCount * pdf + 1e-12 );
-        Float64 lod = 0.5 * log( sampleSolidAngle / texelSolidAngle ) / log( 2.0 ) + 1.0;
-        if ( lod < 0.0 )
-            lod = 0.0;
-        sample.lod = lod;
+        const Float64 lod = 0.5 * TTraits::Log2( sampleSolidAngle / texelSolidAngle ) + 1.0;
+        sample.lod = TTraits::Max( lod, 0.0 );
         samples.push_back( sample );
     }
 }
@@ -361,14 +362,14 @@ CCubemapPrefilter::GetRoughnessOfMip( TConvention convention, UInt32 mip, UInt32
         case CONVENTION_UNREAL :
         {
             // mip = mipCount - 2 + 1.2 log2( roughness )
-            roughness = pow( 2.0, ( (Float64) mip - ( (Float64) mipCount - 2.0 ) ) / 1.2 );
+            roughness = TTraits::Exp2( ( (Float64) mip - ( (Float64) mipCount - 2.0 ) ) / 1.2 );
             break;
         }
         case CONVENTION_UNITY :
         {
             // mip / 6 = r ( 1.7 - 0.7 r ): the smaller root of 0.7 r^2 - 1.7 r + t = 0
             const Float64 t = (Float64) mip / 6.0;
-            roughness = t >= 1.0 ? 1.0 : ( 1.7 - sqrt( 2.89 - 2.8 * t ) ) / 1.4;
+            roughness = t >= 1.0 ? 1.0 : ( 1.7 - TTraits::Sqrt( 2.89 - 2.8 * t ) ) / 1.4;
             break;
         }
         case CONVENTION_FILAMENT :
@@ -376,15 +377,11 @@ CCubemapPrefilter::GetRoughnessOfMip( TConvention convention, UInt32 mip, UInt32
             // mip / ( mipCount - 1 ) = r ( 2 - r )
             const Float64 last = (Float64) ( mipCount > 1 ? mipCount - 1 : 1 );
             const Float64 t = (Float64) mip / last;
-            roughness = t >= 1.0 ? 1.0 : 1.0 - sqrt( 1.0 - t );
+            roughness = t >= 1.0 ? 1.0 : 1.0 - TTraits::Sqrt( 1.0 - t );
             break;
         }
     }
-    if ( roughness > 1.0 )
-        roughness = 1.0;
-    if ( roughness < 0.0 )
-        roughness = 0.0;
-    return (Float32) roughness;
+    return (Float32) MATH::Clamp01( roughness );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -457,41 +454,28 @@ CCubemapPrefilter::Prefilter( const Float32* const ( &faces )[ 6 ] ,
                 {
                     Float32 direction[ 3 ];
                     GetTexelDirection( f, x, y, target.size, direction );
-                    const Float64 length = sqrt( (Float64) direction[ 0 ] * direction[ 0 ] + (Float64) direction[ 1 ] * direction[ 1 ] + (Float64) direction[ 2 ] * direction[ 2 ] );
-                    const Float64 nx = direction[ 0 ] / length;
-                    const Float64 ny = direction[ 1 ] / length;
-                    const Float64 nz = direction[ 2 ] / length;
+                    const TVector3 normal = TVector3( direction[ 0 ], direction[ 1 ], direction[ 2 ] ).Normalized();
 
                     Float64 sum[ 4 ] = { 0, 0, 0, 0 };
                     Float64 weightSum = 0.0;
                     if ( isMirror )
                     {
-                        SamplePyramid( pyramid, nx, ny, nz, (Float64) mip, sum );
+                        SamplePyramid( pyramid, normal, (Float64) mip, sum );
                         weightSum = 1.0;
                     }
                     else
                     {
                         // tangent frame of N
-                        const Float64 upx = fabs( nz ) < 0.999 ? 0.0 : 1.0;
-                        const Float64 upy = 0.0;
-                        const Float64 upz = fabs( nz ) < 0.999 ? 1.0 : 0.0;
-                        Float64 tx = upy * nz - upz * ny;
-                        Float64 ty = upz * nx - upx * nz;
-                        Float64 tz = upx * ny - upy * nx;
-                        const Float64 tl = sqrt( tx * tx + ty * ty + tz * tz );
-                        tx /= tl; ty /= tl; tz /= tl;
-                        const Float64 bx = ny * tz - nz * ty;
-                        const Float64 by = nz * tx - nx * tz;
-                        const Float64 bz = nx * ty - ny * tx;
+                        const TVector3 up = TTraits::Abs( normal.z ) < 0.999 ? TVector3( 0.0, 0.0, 1.0 ) : TVector3( 1.0, 0.0, 0.0 );
+                        const TVector3 tangent = up.Cross( normal ).Normalized();
+                        const TVector3 bitangent = normal.Cross( tangent );
 
                         for ( size_t i=0; i<samples.size(); ++i )
                         {
                             const SLobeSample& sample = samples[ i ];
-                            const Float64 lx = tx * sample.x + bx * sample.y + nx * sample.z;
-                            const Float64 ly = ty * sample.x + by * sample.y + ny * sample.z;
-                            const Float64 lz = tz * sample.x + bz * sample.y + nz * sample.z;
+                            const TVector3 light = tangent * sample.direction.x + bitangent * sample.direction.y + normal * sample.direction.z;
                             Float64 rgba[ 4 ];
-                            SamplePyramid( pyramid, lx, ly, lz, sample.lod, rgba );
+                            SamplePyramid( pyramid, light, sample.lod, rgba );
                             for ( UInt32 c=0; c<4; ++c )
                                 sum[ c ] += rgba[ c ] * sample.weight;
                             weightSum += sample.weight;

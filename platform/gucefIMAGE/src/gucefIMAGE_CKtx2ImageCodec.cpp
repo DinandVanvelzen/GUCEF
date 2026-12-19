@@ -59,6 +59,31 @@
 #define GUCEF_CORE_CUTF8STRING_H
 #endif /* GUCEF_CORE_CUTF8STRING_H ? */
 
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CCODECREGISTRY_H
+#include "CCodecRegistry.h"
+#define GUCEF_CORE_CCODECREGISTRY_H
+#endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
+
+#ifndef GUCEF_CORE_CORECODECTYPES_H
+#include "gucefCORE_CoreCodecTypes.h"
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#ifndef GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#include "gucefIMAGE_CBlockCompression.h"
+#define GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#endif /* GUCEF_IMAGE_CBLOCKCOMPRESSION_H ? */
+
 #include "gucefIMAGE_CKtx2ImageCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -98,6 +123,16 @@ const UInt32 VkFormatR8G8B8A8Srgb = 43;
 const UInt32 VkFormatB8G8R8A8Unorm = 44;
 const UInt32 VkFormatB8G8R8A8Srgb = 50;
 
+/** The block compressed formats of Vulkan that are read, in the order of VkFormat: BC1 RGB to BC7, ETC2 and EAC */
+const UInt32 VkFormatBc1RgbUnorm = 131;
+const UInt32 VkFormatEacR11G11Snorm = 156;
+
+/** The supercompression schemes of KTX2 */
+const UInt32 SupercompressionNone = 0;
+const UInt32 SupercompressionBasisLz = 1;
+const UInt32 SupercompressionZstd = 2;
+const UInt32 SupercompressionZlib = 3;
+
 /** The data format descriptor: its total size and one basic descriptor block with four samples */
 const UInt32 DfdTotalSize = 92;
 const UInt32 DfdBlockSize = 88;
@@ -129,8 +164,13 @@ struct SKtx2Info
     UInt32 height;
     UInt32 levelCount;
     TPixelStorageFormat format;
+    bool isBlockCompressed;
+    CBlockCompression::TFormat blockFormat;
+    UInt32 supercompression;
     bool bottomUp;
     UInt64 levelOffsets[ 32 ];
+    UInt64 levelLengths[ 32 ];              /**< the bytes stored for the level */
+    UInt64 levelUncompressedLengths[ 32 ];  /**< the bytes the level has after the supercompression is undone */
     CORE::CValueList metaData;
 };
 
@@ -210,6 +250,114 @@ ReadKeyValue( const UInt8* data, UInt32 size, SKtx2Info& info, CString& problem 
 
 /*-------------------------------------------------------------------------*/
 
+/** The codec of the highest priority of the compression family that has this type, an empty pointer when none is loaded */
+CORE::CCodecRegistry::TICodecPtr
+FindCompressionCodec( const CString& type )
+{GUCEF_TRACE;
+
+    CORE::CCodecRegistry::TICodecPtrVector codecs;
+    if ( CORE::CCoreGlobal::Instance()->GetCodecRegistry().GetCodecs( CORE::CoreCodecTypes::CompressionCodec, type, codecs ) && !codecs.empty() )
+        return codecs.front();
+    return CORE::CCodecRegistry::TICodecPtr();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Reads the data of a level and undoes the supercompression of the file, so 'data' holds the uncompressed level. False with the reason in 'problem' */
+bool
+ReadLevelData( CORE::CIOAccess& input, UInt64 fileStart, const SKtx2Info& info, UInt32 level, CORE::CDynamicBuffer& data, CString& problem )
+{GUCEF_TRACE;
+
+    const UInt64 storedLength = info.levelLengths[ level ];
+    const UInt64 expectedLength = info.levelUncompressedLengths[ level ];
+    if ( storedLength > CTextureContainerSource::MaxLevelSize || expectedLength > CBlockCompression::MaxDecodedLevelSize )
+    {
+        problem = "level " + CORE::UInt32ToString( level ) + " is too large";
+        return false;
+    }
+    CORE::CDynamicBuffer stored;
+    if ( !ReadAt( input, fileStart, info.levelOffsets[ level ], stored, (UInt32) storedLength ) )
+    {
+        problem = "the file is truncated in level " + CORE::UInt32ToString( level );
+        return false;
+    }
+    if ( SupercompressionNone == info.supercompression )
+    {
+        data = stored;
+        return true;
+    }
+
+    const CString codecType = SupercompressionZstd == info.supercompression ? "zstd" : "zlib";
+    CORE::CCodecRegistry::TICodecPtr codec = FindCompressionCodec( codecType );
+    if ( codec.IsNULL() )
+    {
+        problem = "level " + CORE::UInt32ToString( level ) + " is compressed with " + codecType + " and no " + codecType + " codec is loaded (the plugin codecsplugin" +
+                  ( SupercompressionZstd == info.supercompression ? "ZSTD" : "ZLIB" ) + " provides it)";
+        return false;
+    }
+    data.Clear( true );
+    data.SetBufferSize( (UInt32) expectedLength, false );
+    CORE::CDynamicBufferAccess storedAccess( &stored, false );
+    CORE::CDynamicBufferAccess dataAccess( &data, false );
+    if ( !codec->Decode( storedAccess, dataAccess ) || data.GetDataSize() != expectedLength )
+    {
+        problem = "level " + CORE::UInt32ToString( level ) + " does not decompress to its " + CORE::UInt64ToString( expectedLength ) + " bytes";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The format and colour space of a Vulkan format that is read, false when it is not one of them */
+bool
+GetKtx2Format( UInt32 vkFormat, SKtx2Info& info, TColourSpace& colourSpace )
+{GUCEF_TRACE;
+
+    info.isBlockCompressed = false;
+    info.blockFormat = CBlockCompression::FORMAT_UNKNOWN;
+    switch ( vkFormat )
+    {
+        case VkFormatR8G8B8A8Unorm : info.format = PSF_RGBA; colourSpace = COLOURSPACE_LINEAR; return true;
+        case VkFormatR8G8B8A8Srgb : info.format = PSF_RGBA; colourSpace = COLOURSPACE_SRGB; return true;
+        case VkFormatB8G8R8A8Unorm : info.format = PSF_BGRA; colourSpace = COLOURSPACE_LINEAR; return true;
+        case VkFormatB8G8R8A8Srgb : info.format = PSF_BGRA; colourSpace = COLOURSPACE_SRGB; return true;
+        default : break;
+    }
+    if ( vkFormat < VkFormatBc1RgbUnorm || vkFormat > VkFormatEacR11G11Snorm )
+        return false;
+
+    // the formats BC1 RGB to EAC RG11, even numbers are linear, odd ones are sRGB where the format has both
+    static const CBlockCompression::TFormat formats[] =
+    {
+        CBlockCompression::FORMAT_BC1, CBlockCompression::FORMAT_BC1, CBlockCompression::FORMAT_BC1, CBlockCompression::FORMAT_BC1,   /* 131 - 134 */
+        CBlockCompression::FORMAT_BC2, CBlockCompression::FORMAT_BC2, CBlockCompression::FORMAT_BC3, CBlockCompression::FORMAT_BC3,   /* 135 - 138 */
+        CBlockCompression::FORMAT_BC4_UNORM, CBlockCompression::FORMAT_BC4_SNORM,                                                       /* 139, 140 */
+        CBlockCompression::FORMAT_BC5_UNORM, CBlockCompression::FORMAT_BC5_SNORM,                                                       /* 141, 142 */
+        CBlockCompression::FORMAT_BC6H_UFLOAT, CBlockCompression::FORMAT_BC6H_SFLOAT,                                                   /* 143, 144 */
+        CBlockCompression::FORMAT_BC7, CBlockCompression::FORMAT_BC7,                                                                   /* 145, 146 */
+        CBlockCompression::FORMAT_ETC2_RGB8, CBlockCompression::FORMAT_ETC2_RGB8, CBlockCompression::FORMAT_ETC2_RGB8A1, CBlockCompression::FORMAT_ETC2_RGB8A1,   /* 147 - 150 */
+        CBlockCompression::FORMAT_ETC2_RGBA8, CBlockCompression::FORMAT_ETC2_RGBA8,                                                     /* 151, 152 */
+        CBlockCompression::FORMAT_EAC_R11_UNORM, CBlockCompression::FORMAT_EAC_R11_SNORM,                                               /* 153, 154 */
+        CBlockCompression::FORMAT_EAC_RG11_UNORM, CBlockCompression::FORMAT_EAC_RG11_SNORM                                              /* 155, 156 */
+    };
+    info.isBlockCompressed = true;
+    info.blockFormat = formats[ vkFormat - VkFormatBc1RgbUnorm ];
+    info.format = PSF_RGBA;
+    // sRGB: BC1 .. BC3 (even offsets: 132, 134, 136, 138 are the sRGB ones), BC7 146, ETC2 148, 150, 152
+    colourSpace = COLOURSPACE_LINEAR;
+    switch ( vkFormat )
+    {
+        case 132 : case 134 : case 136 : case 138 : case 146 : case 148 : case 150 : case 152 :
+            colourSpace = COLOURSPACE_SRGB;
+            break;
+        default : break;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Reads the header, the level index, the data format descriptor and the key/value data. False with the reason in 'problem' */
 bool
 ReadKtx2Info( CORE::CIOAccess& input, UInt64 fileStart, SKtx2Info& info, CString& problem )
@@ -249,23 +397,27 @@ ReadKtx2Info( CORE::CIOAccess& input, UInt64 fileStart, SKtx2Info& info, CString
     reader.ReadFixed32( kvdLength );
 
     TColourSpace formatColourSpace = COLOURSPACE_SRGB;
-    switch ( vkFormat )
+    if ( 0 == vkFormat )
     {
-        case VkFormatR8G8B8A8Unorm : info.format = PSF_RGBA; formatColourSpace = COLOURSPACE_LINEAR; break;
-        case VkFormatR8G8B8A8Srgb : info.format = PSF_RGBA; formatColourSpace = COLOURSPACE_SRGB; break;
-        case VkFormatB8G8R8A8Unorm : info.format = PSF_BGRA; formatColourSpace = COLOURSPACE_LINEAR; break;
-        case VkFormatB8G8R8A8Srgb : info.format = PSF_BGRA; formatColourSpace = COLOURSPACE_SRGB; break;
-        default :
-        {
-            problem = "the Vulkan format " + CORE::UInt32ToString( vkFormat ) + " is not read, only uncompressed 32 bit RGBA and BGRA are";
-            return false;
-        }
-    }
-    if ( 0 != supercompression )
-    {
-        problem = "supercompressed files are not read, the file uses scheme " + CORE::UInt32ToString( supercompression );
+        problem = "the file holds a Basis Universal texture (ETC1S or UASTC), which needs a transcoder that is not part of this reader";
         return false;
     }
+    if ( !GetKtx2Format( vkFormat, info, formatColourSpace ) )
+    {
+        problem = "the Vulkan format " + CORE::UInt32ToString( vkFormat ) + " is not read, only RGBA and BGRA with 8 bit channels, BC1 to BC7 and ETC2 and EAC are";
+        return false;
+    }
+    if ( SupercompressionBasisLz == supercompression )
+    {
+        problem = "the file uses the BasisLZ supercompression, which needs a transcoder that is not part of this reader";
+        return false;
+    }
+    if ( SupercompressionNone != supercompression && SupercompressionZstd != supercompression && SupercompressionZlib != supercompression )
+    {
+        problem = "the supercompression scheme " + CORE::UInt32ToString( supercompression ) + " is not read";
+        return false;
+    }
+    info.supercompression = supercompression;
     if ( 1 != typeSize )
     {
         problem = "the type size does not fit the format";
@@ -306,12 +458,16 @@ ReadKtx2Info( CORE::CIOAccess& input, UInt64 fileStart, SKtx2Info& info, CString
         indexReader.ReadFixed64( offset );
         indexReader.ReadFixed64( length );
         indexReader.ReadFixed64( uncompressedLength );
-        const UInt64 expected = (UInt64) CTextureContainerSource::GetLevelSide( info.width, level ) * CTextureContainerSource::GetLevelSide( info.height, level ) * 4;
-        if ( length != expected || uncompressedLength != expected )
+        const UInt32 levelWidth = CTextureContainerSource::GetLevelSide( info.width, level );
+        const UInt32 levelHeight = CTextureContainerSource::GetLevelSide( info.height, level );
+        const UInt64 expected = info.isBlockCompressed ? CBlockCompression::GetLevelSize( info.blockFormat, levelWidth, levelHeight ) : (UInt64) levelWidth * levelHeight * 4;
+        if ( uncompressedLength != expected || ( SupercompressionNone == supercompression ? length != expected : 0 == length ) )
         {
             problem = "the byte length of level " + CORE::UInt32ToString( level ) + " disagrees with its size";
             return false;
         }
+        info.levelLengths[ level ] = length;
+        info.levelUncompressedLengths[ level ] = uncompressedLength;
         if ( !IsRangeInFile( offset, length, dataMinimumOffset, fileSize ) )
         {
             problem = "the data of level " + CORE::UInt32ToString( level ) + " lies outside the file";
@@ -618,21 +774,47 @@ CKtx2ImageCodec::Decode( CORE::CIOAccess& encodedInput ,
 
     CImage::TMipMapList levels;
     UInt64 end = 0;
+    CORE::CDynamicBuffer levelData;
     for ( UInt32 level=0; level<info.levelCount; ++level )
     {
         const UInt32 width = CTextureContainerSource::GetLevelSide( info.width, level );
         const UInt32 height = CTextureContainerSource::GetLevelSide( info.height, level );
-        const UInt32 levelSize = width * height * 4;
-        TPixelMapPtr pixels( GUCEF_NEW CPixelMap( GUCEF_NULL, width, height, info.format, DATATYPE_UINT8 ) );
-        if ( 0 != encodedInput.Setpos( fileStart + info.levelOffsets[ level ] ) || 1 != encodedInput.Read( pixels->GetDataPtr(), levelSize, 1 ) )
+        TPixelMapPtr pixels;
+        if ( info.isBlockCompressed || SupercompressionNone != info.supercompression )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Ktx2ImageCodec: The file is truncated in level " << level );
-            return false;
+            if ( !ReadLevelData( encodedInput, fileStart, info, level, levelData, problem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Ktx2ImageCodec: " << problem );
+                return false;
+            }
+            if ( info.isBlockCompressed )
+            {
+                if ( !CBlockCompression::DecodeLevel( info.blockFormat, levelData.GetConstBufferPtr(), levelData.GetDataSize(), width, height, pixels, problem ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Ktx2ImageCodec: Level " << level << ": " << problem );
+                    return false;
+                }
+            }
+            else
+            {
+                pixels = TPixelMapPtr( GUCEF_NEW CPixelMap( GUCEF_NULL, width, height, info.format, DATATYPE_UINT8 ) );
+                memcpy( pixels->GetDataPtr(), levelData.GetConstBufferPtr(), width * height * 4 );
+            }
+        }
+        else
+        {
+            const UInt32 levelSize = width * height * 4;
+            pixels = TPixelMapPtr( GUCEF_NEW CPixelMap( GUCEF_NULL, width, height, info.format, DATATYPE_UINT8 ) );
+            if ( 0 != encodedInput.Setpos( fileStart + info.levelOffsets[ level ] ) || 1 != encodedInput.Read( pixels->GetDataPtr(), levelSize, 1 ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Ktx2ImageCodec: The file is truncated in level " << level );
+                return false;
+            }
         }
         if ( info.bottomUp )
             pixels->FlipVertical();
-        if ( info.levelOffsets[ level ] + levelSize > end )
-            end = info.levelOffsets[ level ] + levelSize;
+        if ( info.levelOffsets[ level ] + info.levelLengths[ level ] > end )
+            end = info.levelOffsets[ level ] + info.levelLengths[ level ];
         levels.push_back( pixels );
     }
     // the input is left behind the file, as a reader that goes through it in order would

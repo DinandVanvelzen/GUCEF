@@ -59,6 +59,11 @@
 #define GUCEF_IMAGE_CIMAGECONVERTER_H
 #endif /* GUCEF_IMAGE_CIMAGECONVERTER_H ? */
 
+#ifndef GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#include "gucefIMAGE_CBlockCompression.h"
+#define GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#endif /* GUCEF_IMAGE_CBLOCKCOMPRESSION_H ? */
+
 #include "TestDdsImageCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -466,7 +471,7 @@ static void
 TestDdsReaderScope( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "DDS codec: the reader takes the common uncompressed 32 bit variants and refuses the rest" )
+    GUCEF_TESTFW_TESTCASE( "DDS codec: the reader takes the common uncompressed 32 bit variants and refuses the formats it does not know" )
         try
         {
             IMAGE::CImage::TMipMapList levels = MakeChain( 4, 4, IMAGE::PSF_RGBA );
@@ -514,10 +519,11 @@ TestDdsReaderScope( void )
 
             // refused
             ASSERT_TRUE( IsRefusedWith( legacy, 0, 0x20534444 + 1 ) );       // magic
-            CORE::CDynamicBuffer dxt1( legacy );
-            PutU32( dxt1, 80, 0x4 );
-            ASSERT_TRUE( IsRefusedWith( dxt1, 84, 0x31545844 ) );             // FourCC DXT1
-            ASSERT_TRUE( IsRefusedWith( dx10, 128, 71 ) );                    // BC1 through DX10
+            CORE::CDynamicBuffer unknownFourCC( legacy );
+            PutU32( unknownFourCC, 80, 0x4 );
+            ASSERT_TRUE( IsRefusedWith( unknownFourCC, 84, 0x44434241 ) );    // FourCC "ABCD"
+            ASSERT_TRUE( IsRefusedWith( dx10, 128, 2 ) );                     // 32 bit float RGBA through DX10
+            ASSERT_TRUE( IsRefusedWith( dx10, 128, 1 ) );                     // typeless
             ASSERT_TRUE( IsRefusedWith( legacy, 112, 0x200 | 0x400 ) );       // cubemap bits
             ASSERT_TRUE( IsRefusedWith( legacy, 112, 0x200000 ) );            // volume
             ASSERT_TRUE( IsRefusedWith( dx10, 136, 0x4 ) );                   // cubemap through DX10
@@ -563,7 +569,7 @@ static void
 TestDdsRegistration( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "DDS codec: CImage saves and loads dds through the built-in codec, which a dds codec of a plugin precedes" )
+    GUCEF_TESTFW_TESTCASE( "DDS codec: CImage saves and loads dds through the built-in codec, which the plugin of FreeImage leaves alone" )
         try
         {
             CORE::CCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetCodecRegistry();
@@ -618,15 +624,180 @@ TestDdsRegistration( void )
             ASSERT_TRUE( DecodeDds( converted, fromConverter ) );
             ASSERT_TRUE( HasSameLevels( fromConverter, levels ) );
 
+            // the image plugin of FreeImage leaves dds to the built-in codec, which reads the block compressed formats it does not
             ASSERT_TRUE( LoadTestPlugin( "imgpluginFreeImage" ) );
-            ASSERT_TRUE( codecRegistry.GetCodecs( "ImageCodec", "dds", providers ) && 2 == providers.size() );
-            ASSERT_TRUE( 2 == providers.size() && "GUCEF::IMAGE::CDdsImageCodec" != providers[ 0 ]->GetClassTypeName() );
-            ASSERT_TRUE( 2 == providers.size() && "GUCEF::IMAGE::CDdsImageCodec" == providers[ 1 ]->GetClassTypeName() );
+            ASSERT_TRUE( codecRegistry.GetCodecs( "ImageCodec", "dds", providers ) && 1 == providers.size() );
+            ASSERT_TRUE( 1 == providers.size() && "GUCEF::IMAGE::CDdsImageCodec" == providers[ 0 ]->GetClassTypeName() );
             providers.clear();  // a codec that is held keeps its plugin from unloading
 
             ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( DdsTestPluginGroup ) );
             ASSERT_TRUE( codecRegistry.GetCodecs( "ImageCodec", "dds", providers ) && 1 == providers.size() );
             providers.clear();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+FillBlocks( CORE::CDynamicBuffer& blocks, UInt32 count, UInt32 blockSize, UInt32 seed )
+{GUCEF_TRACE;
+
+    blocks.SetDataSize( count * blockSize );
+    UInt8* data = static_cast< UInt8* >( blocks.GetBufferPtr() );
+    UInt32 state = 777 + seed * 104729;
+    for ( UInt32 i=0; i<count * blockSize; ++i )
+    {
+        state = state * 1664525u + 1013904223u;
+        data[ i ] = (UInt8) ( state >> 24 );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The 128 bytes of a file with the DX10 extension of 148 bytes when 'dxgiFormat' is not 0, or a legacy FourCC header otherwise */
+static void
+MakeBlockFile( CORE::CDynamicBuffer& file, UInt32 width, UInt32 height, UInt32 levels, UInt32 dxgiFormat, UInt32 fourCC, const CORE::CDynamicBuffer& blocks )
+{GUCEF_TRACE;
+
+    const UInt32 headerSize = 0 != dxgiFormat ? 148 : 128;
+    file.SetDataSize( headerSize + blocks.GetDataSize() );
+    memset( file.GetBufferPtr(), 0, headerSize );
+    PutU32( file, 0, 0x20534444 );
+    PutU32( file, 4, 124 );
+    PutU32( file, 8, 0x1 | 0x2 | 0x4 | 0x1000 | 0x80000 | ( levels > 1 ? 0x20000 : 0 ) );
+    PutU32( file, 12, height );
+    PutU32( file, 16, width );
+    PutU32( file, 28, levels );
+    PutU32( file, 76, 32 );
+    PutU32( file, 80, 0x4 );
+    PutU32( file, 84, 0 != dxgiFormat ? 0x30315844 : fourCC );
+    PutU32( file, 108, 0x1000 | ( levels > 1 ? 0x400008 : 0 ) );
+    if ( 0 != dxgiFormat )
+    {
+        PutU32( file, 128, dxgiFormat );
+        PutU32( file, 132, 3 );
+        PutU32( file, 140, 1 );
+    }
+    memcpy( static_cast< UInt8* >( file.GetBufferPtr() ) + headerSize, blocks.GetConstBufferPtr(), blocks.GetDataSize() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether every level of the image is what the blocks of that level decode into */
+static bool
+HasBlockLevels( const IMAGE::CImage& image, IMAGE::CBlockCompression::TFormat format, UInt32 width, UInt32 height, UInt32 levels, const CORE::CDynamicBuffer& blocks )
+{GUCEF_TRACE;
+
+    if ( 1 != image.GetFrameCount() || levels != image.GetFrame( 0 ).size() )
+        return false;
+    UInt64 offset = 0;
+    for ( UInt32 level=0; level<levels; ++level )
+    {
+        const UInt32 levelWidth = ( width >> level ) > 0 ? ( width >> level ) : 1;
+        const UInt32 levelHeight = ( height >> level ) > 0 ? ( height >> level ) : 1;
+        IMAGE::TPixelMapPtr expected;
+        CORE::CString problem;
+        if ( !IMAGE::CBlockCompression::DecodeLevel( format, static_cast< const UInt8* >( blocks.GetConstBufferPtr() ) + offset, blocks.GetDataSize() - offset, levelWidth, levelHeight, expected, problem ) )
+            return false;
+        if ( !IsSamePicture( *image.GetFrame( 0 )[ level ], *expected ) )
+            return false;
+        offset += IMAGE::CBlockCompression::GetLevelSize( format, levelWidth, levelHeight );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestDdsBlockFormats( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "DDS codec: block compressed files decode into the pictures their blocks stand for, with their colour space" )
+        try
+        {
+            typedef IMAGE::CBlockCompression BC;
+
+            // formats of the legacy header and of the DX10 header: width, height, levels, DXGI format (0: legacy), FourCC, format, block size, colour space
+            struct SCase { UInt32 width; UInt32 height; UInt32 levels; UInt32 dxgi; UInt32 fourCC; BC::TFormat format; UInt32 blockSize; const char* colourSpace; };
+            const SCase cases[] =
+            {
+                {  8,  8, 4,  0, 0x31545844, BC::FORMAT_BC1, 8, "linear" },          // DXT1
+                { 10,  6, 4,  0, 0x33545844, BC::FORMAT_BC2, 16, "linear" },         // DXT3
+                {  7,  9, 4,  0, 0x35545844, BC::FORMAT_BC3, 16, "linear" },         // DXT5
+                {  4,  4, 1,  0, 0x31495441, BC::FORMAT_BC4_UNORM, 8, "linear" },    // ATI1
+                {  5,  5, 3,  0, 0x32495441, BC::FORMAT_BC5_UNORM, 16, "linear" },   // ATI2
+                { 12,  8, 4, 71, 0, BC::FORMAT_BC1, 8, "linear" },
+                { 12,  8, 4, 72, 0, BC::FORMAT_BC1, 8, "srgb" },
+                { 16, 16, 5, 99, 0, BC::FORMAT_BC7, 16, "srgb" },
+                { 13,  7, 4, 98, 0, BC::FORMAT_BC7, 16, "linear" },
+                { 12,  8, 4, 80, 0, BC::FORMAT_BC4_UNORM, 8, "linear" },
+                {  6,  6, 3, 83, 0, BC::FORMAT_BC5_UNORM, 16, "linear" },
+                { 11,  5, 3, 95, 0, BC::FORMAT_BC6H_UFLOAT, 16, "linear" }
+            };
+            for ( UInt32 c=0; c<sizeof( cases ) / sizeof( SCase ); ++c )
+            {
+                const SCase& test = cases[ c ];
+                UInt32 blockCount = 0;
+                for ( UInt32 level=0; level<test.levels; ++level )
+                {
+                    const UInt32 w = ( test.width >> level ) > 0 ? ( test.width >> level ) : 1;
+                    const UInt32 h = ( test.height >> level ) > 0 ? ( test.height >> level ) : 1;
+                    blockCount += ( ( w + 3 ) / 4 ) * ( ( h + 3 ) / 4 );
+                }
+                CORE::CDynamicBuffer blocks;
+                FillBlocks( blocks, blockCount, test.blockSize, c );
+                if ( BC::FORMAT_BC7 == test.format )
+                {
+                    // a mode of the format in every block
+                    for ( UInt32 b=0; b<blockCount; ++b )
+                        static_cast< UInt8* >( blocks.GetBufferPtr() )[ b * 16 ] |= 0x1;
+                }
+                CORE::CDynamicBuffer file;
+                MakeBlockFile( file, test.width, test.height, test.levels, test.dxgi, test.fourCC, blocks );
+                IMAGE::CImage decoded;
+                ASSERT_TRUE( DecodeDds( file, decoded ) );
+                ASSERT_TRUE( HasBlockLevels( decoded, test.format, test.width, test.height, test.levels, blocks ) );
+                ASSERT_TRUE( test.colourSpace == GetText( decoded.GetMetaData(), "colourSpace" ) );
+                ASSERT_TRUE( ( BC::FORMAT_BC6H_UFLOAT == test.format ? GUCEF::DATATYPE_LE_FLOAT32 : GUCEF::DATATYPE_UINT8 ) == decoded.GetPixelMap( 0, 0 )->GetPixelComponentDataType() );
+
+                // the meta-data alone
+                CORE::CDynamicBuffer copy( file );
+                CORE::CDynamicBufferAccess access( &copy, false );
+                IMAGE::CDdsImageCodec codec;
+                CORE::CValueList metaData;
+                ASSERT_TRUE( codec.DecodeMetaData( access, metaData ) );
+                ASSERT_TRUE( test.colourSpace == GetText( metaData, "colourSpace" ) );
+
+                // a file that lacks the last block is refused and leaves the image as it was
+                CORE::CDynamicBuffer truncated( file );
+                truncated.SetDataSize( file.GetDataSize() - 1 );
+                IMAGE::CImage untouched( MakePicture( 2, 2, IMAGE::PSF_RGBA, 1 ) );
+                ASSERT_FALSE( DecodeDds( truncated, untouched ) );
+                ASSERT_TRUE( 1 == untouched.GetMipmapLevels( 0 ) && 2 == untouched.GetPixelMap( 0, 0 )->GetWidthInPixels() );
+            }
+
+            // a format that is not known
+            CORE::CDynamicBuffer blocks;
+            FillBlocks( blocks, 1, 8, 99 );
+            CORE::CDynamicBuffer file;
+            MakeBlockFile( file, 4, 4, 1, 71, 0, blocks );
+            IMAGE::CImage decoded;
+            ASSERT_TRUE( DecodeDds( file, decoded ) );
+            PutU32( file, 128, 0xFFFF );
+            ASSERT_FALSE( DecodeDds( file, decoded ) );
+
+            // an array of block compressed textures and a cubemap are refused
+            PutU32( file, 128, 71 );
+            PutU32( file, 140, 2 );
+            ASSERT_FALSE( DecodeDds( file, decoded ) );
+            PutU32( file, 140, 1 );
+            PutU32( file, 136, 0x4 );
+            ASSERT_FALSE( DecodeDds( file, decoded ) );
         }
         catch ( ... )
         {
@@ -647,6 +818,7 @@ PerformDdsImageCodecTests( void )
     TestDdsInputFormats();
     TestDdsHeaderBytes();
     TestDdsReaderScope();
+    TestDdsBlockFormats();
     TestDdsRegistration();
 }
 
