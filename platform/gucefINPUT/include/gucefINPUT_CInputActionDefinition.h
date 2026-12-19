@@ -119,6 +119,9 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionDefinition
     CString description;
     TModifierVector modifiers;                  /**< applied in order to the combined value of the mappings */
     TTriggerVector triggers;
+    bool isRemappable;                          /**< whether a player may rebind the action on the input page, true */
+    bool isConsequential;                       /**< whether the action does something that cannot be undone easily: the input page warns before binding it to a bare press, false */
+    bool isHidden;                              /**< whether the input page leaves the action out, false */
 };
 
 /*-------------------------------------------------------------------------//

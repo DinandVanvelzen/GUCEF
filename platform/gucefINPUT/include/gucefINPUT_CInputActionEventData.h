@@ -84,7 +84,8 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEventData : public CORE::CICloneable
                            const TInputTriggerEvent event  ,
                            const CInputValue& value        ,
                            const Float64 elapsedSeconds    ,
-                           const Float64 triggeredSeconds  );
+                           const Float64 triggeredSeconds  ,
+                           const Float32 holdProgress = -1.0f );
 
     CInputActionEventData( const CInputActionEventData& src );
 
@@ -103,6 +104,9 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEventData : public CORE::CICloneable
     /** The seconds the action has been triggered */
     Float64 GetTriggeredSeconds( void ) const;
 
+    /** How far a hold trigger of the action is, 0 to 1, -1 when the action has no hold trigger */
+    Float32 GetHoldProgress( void ) const;
+
     virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The name of an event: none, triggered, started, ongoing, completed, canceled */
@@ -112,6 +116,8 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEventData : public CORE::CICloneable
 
     CInputActionEventData& operator=( const CInputActionEventData& src );  /**< not implemented, no need */
 
+    friend class CInputActionEvaluator;    /**< links the name to the action instead of copying it; a clone copies it */
+
     private:
 
     CString m_actionName;
@@ -119,6 +125,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEventData : public CORE::CICloneable
     CInputValue m_value;
     Float64 m_elapsedSeconds;
     Float64 m_triggeredSeconds;
+    Float32 m_holdProgress;
 };
 
 /*-------------------------------------------------------------------------//

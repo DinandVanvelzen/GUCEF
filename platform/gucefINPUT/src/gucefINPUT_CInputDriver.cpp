@@ -192,6 +192,119 @@ CInputDriver::RemoveDevice( const Int32 deviceID )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CInputDriver::InjectDeviceBooleanChange( const Int32 deviceID, const UInt32 index, const bool state )
+{GUCEF_TRACE;
+
+    m_controller->SetDeviceBoolState( deviceID, index, state );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::InjectDeviceVariableChange( const Int32 deviceID, const UInt32 index, const Float32 value )
+{GUCEF_TRACE;
+
+    m_controller->SetDeviceVarState( deviceID, index, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::AddGamepad( const Int32 deviceID, const CGamepadDescriptor& descriptor )
+{GUCEF_TRACE;
+
+    m_controller->AddGamepad( this, deviceID, descriptor );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::RemoveGamepad( const Int32 deviceID )
+{GUCEF_TRACE;
+
+    m_controller->RemoveGamepad( deviceID );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::InjectGamepadButtonChange( const Int32 deviceID, const EGamepadButton button, const bool pressed, const UInt64 timestamp )
+{GUCEF_TRACE;
+
+    m_controller->SetGamepadButton( deviceID, button, pressed, timestamp );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::InjectGamepadAxisChange( const Int32 deviceID, const EGamepadAxis axis, const Float32 value, const UInt64 timestamp )
+{GUCEF_TRACE;
+
+    m_controller->SetGamepadAxis( deviceID, axis, value, timestamp );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::AddTouchSurface( const Int32 deviceID, const Int32 contextId )
+{GUCEF_TRACE;
+
+    m_controller->AddTouchSurface( this, deviceID, contextId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::RemoveTouchSurface( const Int32 deviceID )
+{GUCEF_TRACE;
+
+    m_controller->RemoveTouchSurface( deviceID );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::InjectTouchPoint( const Int32 deviceID, const CTouchPoint& point, const UInt64 timestamp )
+{GUCEF_TRACE;
+
+    m_controller->SetTouchPoint( deviceID, point, timestamp );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputDriver::InjectTouchFrameEnd( const Int32 deviceID, const UInt64 timestamp )
+{GUCEF_TRACE;
+
+    m_controller->EndTouchFrame( deviceID, timestamp );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputDriver::SetGamepadRumble( const Int32 deviceID        ,
+                                const Float32 lowFrequency  ,
+                                const Float32 highFrequency ,
+                                const Float32 leftTrigger   ,
+                                const Float32 rightTrigger  ,
+                                const UInt32 durationInMs   )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputDriver::PlayDeviceHaptic( const EDeviceHapticPattern pattern )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CInputDriver::GetUnicodeForKeyCode( const KeyCode keyCode     ,
                                     const UInt32 keyModifiers ,
@@ -268,6 +381,15 @@ CInputDriver::GetUnicodeForKeyCode( const KeyCode keyCode     ,
 
 bool
 CInputDriver::HasHardwareKeyboard( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputDriver::NotifyDeviceChange( void )
 {GUCEF_TRACE;
 
     return false;

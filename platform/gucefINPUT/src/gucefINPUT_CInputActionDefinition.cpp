@@ -89,6 +89,9 @@ CInputActionDefinition::CInputActionDefinition( void )
     , description()
     , modifiers()
     , triggers()
+    , isRemappable( true )
+    , isConsequential( false )
+    , isHidden( false )
 {GUCEF_TRACE;
 
 }
@@ -105,6 +108,9 @@ CInputActionDefinition::CInputActionDefinition( const CString& actionName, const
     , description()
     , modifiers()
     , triggers()
+    , isRemappable( true )
+    , isConsequential( false )
+    , isHidden( false )
 {GUCEF_TRACE;
 
 }
@@ -188,6 +194,9 @@ CInputActionDefinition::Deserialize( const CORE::CDataNode& node )
     parsed.triggerWhenPaused = CInputConfigSupport::ReadBool( node, "triggerWhenPaused", parsed.triggerWhenPaused );
     parsed.reserveAllMappings = CInputConfigSupport::ReadBool( node, "reserveAllMappings", parsed.reserveAllMappings );
     parsed.description = CInputConfigSupport::ReadString( node, "description" );
+    parsed.isRemappable = CInputConfigSupport::ReadBool( node, "remappable", parsed.isRemappable );
+    parsed.isConsequential = CInputConfigSupport::ReadBool( node, "consequential", parsed.isConsequential );
+    parsed.isHidden = CInputConfigSupport::ReadBool( node, "hidden", parsed.isHidden );
 
     const CORE::CDataNode* modifiersNode = node.FindChild( "modifiers" );
     if ( GUCEF_NULL != modifiersNode )
@@ -238,7 +247,10 @@ CInputActionDefinition::Serialize( CORE::CDataNode& node ) const
          !CInputConfigSupport::WriteBool( node, "triggerWhenPaused", triggerWhenPaused, d.triggerWhenPaused ) ||
          !CInputConfigSupport::WriteBool( node, "reserveAllMappings", reserveAllMappings, d.reserveAllMappings ) ||
          ( accumulation != d.accumulation && !node.SetAttribute( "accumulation", AccumulationToString( accumulation ) ) ) ||
-         !CInputConfigSupport::WriteString( node, "description", description ) )
+         !CInputConfigSupport::WriteString( node, "description", description ) ||
+         !CInputConfigSupport::WriteBool( node, "remappable", isRemappable, d.isRemappable ) ||
+         !CInputConfigSupport::WriteBool( node, "consequential", isConsequential, d.isConsequential ) ||
+         !CInputConfigSupport::WriteBool( node, "hidden", isHidden, d.isHidden ) )
         return false;
 
     if ( !modifiers.empty() )
@@ -277,6 +289,7 @@ CInputActionDefinition::operator==( const CInputActionDefinition& other ) const
     if ( name != other.name || valueType != other.valueType || consumeInput != other.consumeInput ||
          triggerWhenPaused != other.triggerWhenPaused || reserveAllMappings != other.reserveAllMappings ||
          accumulation != other.accumulation || description != other.description ||
+         isRemappable != other.isRemappable || isConsequential != other.isConsequential || isHidden != other.isHidden ||
          modifiers.size() != other.modifiers.size() || triggers.size() != other.triggers.size() )
         return false;
 

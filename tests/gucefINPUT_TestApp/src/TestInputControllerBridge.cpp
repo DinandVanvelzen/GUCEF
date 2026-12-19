@@ -76,6 +76,22 @@ Path( const char* text )
 
 /*-------------------------------------------------------------------------*/
 
+/** Keeps the controls a bridge reports as used */
+class CTestControlListener : public INPUT::CIInputControlListener
+{
+    public:
+
+    virtual void OnInputControlUsed( const INPUT::CInputControlPath& control ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        used.push_back( control.GetPath() );
+    }
+
+    GUCEF::vector< CORE::CString > used;
+};
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformInputControllerBridgeTests( void )
 {GUCEF_TRACE;
@@ -387,6 +403,47 @@ PerformInputControllerBridgeTests( void )
         bridge.OnDeviceButton( "TestPad", 1, 0, true );
         bridge.Detach();
         ASSERT_TRUE( Near( 0.0f, evaluator.GetControlValue( Path( "gamepad/buttonSouth" ) ).GetX() ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Listener: a control is reported once per use, from a key or a button of a generic device" )
+    try
+    {
+        CTestInputDriver driver;
+        driver.Keyboard( keyboardId );
+        INPUT::CInputActionEvaluator evaluator;
+        INPUT::CInputControllerBridge bridge( evaluator, controller );
+        CTestControlListener listener;
+        ASSERT_TRUE( GUCEF_NULL == bridge.GetControlListener() );
+        bridge.SetControlListener( &listener );
+        ASSERT_TRUE( &listener == bridge.GetControlListener() );
+        bridge.Attach();
+
+        driver.Key( keyboardId, INPUT::KEYCODE_W, true );
+        driver.Key( keyboardId, INPUT::KEYCODE_W, false );
+        driver.Key( keyboardId, INPUT::KEYCODE_W, true );
+        ASSERT_TRUE( 2 == listener.used.size() );
+        ASSERT_TRUE( listener.used[ 0 ] == "keyboard/w" );
+        driver.Key( keyboardId, INPUT::KEYCODE_W, false );
+
+        listener.used.clear();
+        bridge.OnDeviceButton( "TestPad", 1, 0, true );
+        ASSERT_TRUE( 1 == listener.used.size() );
+        ASSERT_TRUE( listener.used[ 0 ] == "gamepad/buttonSouth" );
+        bridge.OnDeviceButton( "TestPad", 1, 0, false );
+        ASSERT_TRUE( 1 == listener.used.size() );
+
+        // without a listener nothing is reported
+        bridge.SetControlListener( GUCEF_NULL );
+        driver.Key( keyboardId, INPUT::KEYCODE_S, true );
+        ASSERT_TRUE( 1 == listener.used.size() );
+        driver.Key( keyboardId, INPUT::KEYCODE_S, false );
+        bridge.Detach();
+        driver.NoKeyboard( keyboardId );
     }
     catch ( ... )
     {

@@ -35,6 +35,11 @@
 #define GUCEF_INPUT_CINPUTVALUE_H
 #endif /* GUCEF_INPUT_CINPUTVALUE_H ? */
 
+#ifndef GUCEF_INPUT_CSTICKRESPONSE_H
+#include "gucefINPUT_CStickResponse.h"
+#define GUCEF_INPUT_CSTICKRESPONSE_H
+#endif /* GUCEF_INPUT_CSTICKRESPONSE_H ? */
+
 #ifndef GUCEF_INPUT_MACROS_H
 #include "gucefINPUT_macros.h"
 #define GUCEF_INPUT_MACROS_H
@@ -68,6 +73,7 @@ enum EInputModifierType
     INPUTMODIFIER_RESPONSE_CURVE_USER   ,   /**< "responseCurveUser": maps each axis through a curve of points */
     INPUTMODIFIER_FOV_SCALING           ,   /**< "fovScaling": scales with the field of view relative to 90 degrees */
     INPUTMODIFIER_TO_WORLD_SPACE        ,   /**< "toWorldSpace": input space to world space, swaps x and y */
+    INPUTMODIFIER_STICK_RESPONSE        ,   /**< "stickResponse": scaled radial dead zone, outer saturation, exponent and anti-snapback of a stick, see CStickResponse */
 
     INPUTMODIFIER_COUNT                     /**< not a modifier, the number of entries */
 };
@@ -130,6 +136,8 @@ class GUCEF_INPUT_PUBLIC_CPP CInputModifierDefinition
     {
         CInputValue smoothed;
         bool isSmoothInitialized;
+        CStickResponse stickResponse;   /**< stickResponse: the release detection of the stick */
+        UInt64 stickTimeInMicroseconds; /**< stickResponse: the time of the updates added up */
 
         SState( void );
     };
@@ -184,6 +192,8 @@ class GUCEF_INPUT_PUBLIC_CPP CInputModifierDefinition
 
     Float32 fovScale;                       /**< fovScaling, 1 */
     TInputFovScalingType fovScalingType;    /**< fovScaling, standard */
+    Float32 releaseSpeed;                   /**< stickResponse: throws per second of falling magnitude that mark a release, 6; lowerThreshold 0.12 and upperThreshold 0.95 are its dead zones, exponentX its curve */
+    Float32 releaseFreeze;                  /**< stickResponse: seconds the output stays zero after a release, 0.05 */
 };
 
 /*-------------------------------------------------------------------------//

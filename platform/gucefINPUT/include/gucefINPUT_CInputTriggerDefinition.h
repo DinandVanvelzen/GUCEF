@@ -72,6 +72,7 @@ enum EInputTriggerType
     INPUTTRIGGER_PULSE          ,   /**< "pulse": triggered at an interval while actuated */
     INPUTTRIGGER_CHORD_ACTION   ,   /**< "chordAction": triggered while another action is triggered and the value is actuated */
     INPUTTRIGGER_COMBO          ,   /**< "combo": triggered when other actions were triggered in order within their times and the value is actuated */
+    INPUTTRIGGER_DOUBLE_PRESS   ,   /**< "doublePress": triggered at the second actuation within the double press time, ongoing in between */
 
     INPUTTRIGGER_COUNT              /**< not a trigger, the number of entries */
 };
@@ -132,6 +133,8 @@ class GUCEF_INPUT_PUBLIC_CPP CInputTriggerDefinition
         Float64 pulseTimer;
         UInt32 comboStep;
         Float64 comboTimer;
+        UInt32 pressCount;          /**< double press and press-twice: the presses counted */
+        Float64 pressTimer;         /**< double press and press-twice: the seconds since the first press */
 
         SState( void );
     };
@@ -153,6 +156,9 @@ class GUCEF_INPUT_PUBLIC_CPP CInputTriggerDefinition
 
     /** Whether the magnitude of the value reaches the actuation threshold, a threshold of zero asks for a value that is not zero */
     bool IsActuated( const CInputValue& value ) const;
+
+    /** As IsActuated(), with the release threshold for a value that was actuated */
+    bool IsActuated( const CInputValue& value, const bool wasActuated ) const;
 
     static CString TypeToString( const TInputTriggerType type );
 
@@ -181,6 +187,11 @@ class GUCEF_INPUT_PUBLIC_CPP CInputTriggerDefinition
     CString chordAction;                /**< chord action: the action that has to be triggered */
     TComboSteps comboSteps;             /**< combo: the actions that have to be triggered in order */
     TStringVector comboCancelActions;   /**< combo: actions that reset the progress when they start */
+    Float32 releaseThreshold;           /**< an actuated value stays actuated down to this magnitude, 0 for the actuation threshold */
+    Float32 doublePressTime;            /**< double press: seconds between the two presses, 0.3 */
+    bool holdTimeFromPlayer;            /**< hold, hold and release: holdTimeThreshold is a factor of the player's hold seconds, written by the player profile, false */
+    bool pressTwiceInsteadOfHold;       /**< hold: two presses within pressTwiceTime take the place of the hold, false */
+    Float32 pressTwiceTime;             /**< hold: seconds for the second press, 1.5 */
 };
 
 /*-------------------------------------------------------------------------//

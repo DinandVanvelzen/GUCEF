@@ -46,6 +46,11 @@
 #define GUCEF_INPUT_CINPUTDRIVER_H
 #endif /* GUCEF_INPUT_CINPUTDRIVER_H ? */
 
+#ifndef GUCEF_INPUT_INPUTDRIVERPLUGINSTRUCTS_H
+#include "inputdriverpluginstructs.h"
+#define GUCEF_INPUT_INPUTDRIVERPLUGINSTRUCTS_H
+#endif /* GUCEF_INPUT_INPUTDRIVERPLUGINSTRUCTS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -88,6 +93,17 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriverPlugin : public CInputDriver   ,
     virtual CString GetName( void ) const;
 
     virtual bool HasHardwareKeyboard( void ) const;
+
+    virtual bool SetGamepadRumble( const Int32 deviceID           ,
+                                   const Float32 lowFrequency     ,
+                                   const Float32 highFrequency    ,
+                                   const Float32 leftTrigger      ,
+                                   const Float32 rightTrigger     ,
+                                   const UInt32 durationInMs      ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool PlayDeviceHaptic( const EDeviceHapticPattern pattern ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool NotifyDeviceChange( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     protected:
 
@@ -186,6 +202,47 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriverPlugin : public CInputDriver   ,
     OnDeviceDetached( void* userData        ,
                       const Int32 deviceID  ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnGamepadAttached( void* userData                         ,
+                       const Int32 deviceID                   ,
+                       const TGamepadDescriptorC* descriptor  ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnGamepadDetached( void* userData       ,
+                       const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnGamepadButton( void* userData        ,
+                     const Int32 deviceID  ,
+                     const UInt32 button   ,
+                     const UInt32 pressed  ,
+                     const UInt64 timeUs   ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnGamepadAxis( void* userData        ,
+                   const Int32 deviceID  ,
+                   const UInt32 axis     ,
+                   const Float32 value   ,
+                   const UInt64 timeUs   ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnTouchSurfaceAttached( void* userData       ,
+                            const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnTouchSurfaceDetached( void* userData       ,
+                            const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnTouch( void* userData            ,
+             const Int32 deviceID      ,
+             const TTouchPointC* point ,
+             const UInt64 timeUs       ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+    static void GUCEF_PLUGIN_CALLSPEC_PREFIX
+    OnTouchFrame( void* userData       ,
+                  const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
     CInputDriverPlugin( const CInputDriverPlugin& src );            /**< not applicable, do not use */
     CInputDriverPlugin& operator=( const CInputDriverPlugin& src ); /**< not applicable, do not use */
 
@@ -193,7 +250,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriverPlugin : public CInputDriver   ,
 
     void* m_sohandle;
     void* m_plugdata;
-    CORE::TDefaultFuncPtr m_fptable[ 9 ];    /**< see the INPUTDRIVERPLUG_ enum in the source */
+    CORE::TDefaultFuncPtr m_fptable[ 11 ];   /**< see the INPUTDRIVERPLUG_ enum in the source */
     CORE::TPluginMetaDataStoragePtr m_metaData;
 };
 

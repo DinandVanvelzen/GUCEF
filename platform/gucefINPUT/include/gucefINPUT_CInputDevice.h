@@ -31,6 +31,16 @@
 #define GUCEF_INPUT_CABSTRACTINPUTDEVICE_H
 #endif /* GUCEF_INPUT_CABSTRACTINPUTDEVICE_H ? */
 
+#ifndef GUCEF_INPUT_CINPUTDEVICEBOOLSTATECHANGEDEVENTDATA_H
+#include "gucefINPUT_CInputDeviceBoolStateChangedEventData.h"
+#define GUCEF_INPUT_CINPUTDEVICEBOOLSTATECHANGEDEVENTDATA_H
+#endif /* GUCEF_INPUT_CINPUTDEVICEBOOLSTATECHANGEDEVENTDATA_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTDEVICEVARSTATECHANGEDEVENTDATA_H
+#include "gucefINPUT_CInputDeviceVarStateChangedEventData.h"
+#define GUCEF_INPUT_CINPUTDEVICEVARSTATECHANGEDEVENTDATA_H
+#endif /* GUCEF_INPUT_CINPUTDEVICEVARSTATECHANGEDEVENTDATA_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -47,45 +57,71 @@ namespace INPUT {
 //-------------------------------------------------------------------------*/
 
 /**
- *  In-software representation of a hardware input device
- *  This representation will typically be used for things like joysticks
+ *  In-software representation of a hardware input device that is neither a mouse, a keyboard nor a gamepad in the
+ *  standard layout: a raw joystick (a flight stick, a wheel, a pad the mapping database cannot place). Its controls
+ *  are indexed booleans (buttons) and indexed variables (axes, sliders, hats) as its driver numbers them.
  */
 class GUCEF_INPUT_PUBLIC_CPP CInputDevice : public CAbstractInputDevice
 {
     public:
-    
+
     static const CORE::CEvent BoolStateChangedEvent; /**< send when a device boolean state changes, data = CInputDeviceBoolStateChangedEventData */
     static const CORE::CEvent VarStateChangedEvent;  /**< send when a device variable state changes, data = CInputDeviceVarStateChangedEventData */
-    
+
     static void RegisterEvents( void );
 
     static const char* DeviceType;
-    
-    public:
-    
-    typedef std::map< UInt32, bool > TBooleanStates;
-    
-    bool GetBoolState( const UInt32 index ) const;
-    
-    virtual const char* GetDeviceType( void ) const;
 
-    virtual bool IsDeviceType( const char* deviceType ) const;
-    
+    public:
+
+    typedef GUCEF::map< UInt32, bool > TBooleanStates;
+    typedef GUCEF::map< UInt32, Float32 > TVariableStates;
+
+    Int32 GetDeviceID( void ) const;
+
+    /** False for an index that never reported */
+    bool GetBoolState( const UInt32 index ) const;
+
+    /** 0 for an index that never reported */
+    Float32 GetVarState( const UInt32 index ) const;
+
+    const TBooleanStates& GetBoolStates( void ) const;
+
+    const TVariableStates& GetVarStates( void ) const;
+
+    virtual const char* GetDeviceType( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool IsDeviceType( const char* deviceType ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CInputDriver* GetInputDriver( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     private:
     friend class CInputController;
-    
-    CInputDevice( void );
-    
+
+    CInputDevice( CInputDriver& inputDriver, const Int32 deviceID );
+
     virtual ~CInputDevice();
 
-       
+    void SetBoolState( const UInt32 index, const bool state );
+
+    void SetVarState( const UInt32 index, const Float32 value );
+
+    /** Releases every boolean and rests every variable at 0, with their events */
+    void ResetStates( void );
+
     private:
-    
+
     CInputDevice( const CInputDevice& src );            /**< cannot be used */
     CInputDevice& operator=( const CInputDevice& src ); /**< cannot be used */
-    
+
     private:
- 
+
+    CInputDriver* m_inputDriver;
+    Int32 m_deviceID;
+    TBooleanStates m_boolStates;
+    TVariableStates m_varStates;
 };
 
 /*-------------------------------------------------------------------------//
@@ -98,5 +134,5 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDevice : public CAbstractInputDevice
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
-          
+
 #endif /* GUCEF_INPUT_CINPUTDEVICE_H ? */

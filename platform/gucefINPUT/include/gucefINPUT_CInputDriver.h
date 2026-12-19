@@ -46,6 +46,16 @@
 #define GUCEF_INPUT_KEYBOARD_H
 #endif /* GUCEF_INPUT_KEYBOARD_H ? */
 
+#ifndef GUCEF_INPUT_CGAMEPADDESCRIPTOR_H
+#include "gucefINPUT_CGamepadDescriptor.h"
+#define GUCEF_INPUT_CGAMEPADDESCRIPTOR_H
+#endif /* GUCEF_INPUT_CGAMEPADDESCRIPTOR_H ? */
+
+#ifndef GUCEF_INPUT_CTOUCHPOINT_H
+#include "gucefINPUT_CTouchPoint.h"
+#define GUCEF_INPUT_CTOUCHPOINT_H
+#endif /* GUCEF_INPUT_CTOUCHPOINT_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -104,7 +114,30 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriver
      *  Drivers that cannot tell keep the default: false.
      */
     virtual bool HasHardwareKeyboard( void ) const;
-    
+
+    /**
+     *  Runs the motors of a gamepad of this driver (0..1 each) for a duration; 0 for every strength stops them.
+     *  Drivers without rumble keep the default: false.
+     */
+    virtual bool SetGamepadRumble( const Int32 deviceID           ,
+                                   const Float32 lowFrequency     ,
+                                   const Float32 highFrequency    ,
+                                   const Float32 leftTrigger      ,
+                                   const Float32 rightTrigger     ,
+                                   const UInt32 durationInMs      );
+
+    /**
+     *  Plays a pattern on the haptic actuator of the device itself (the vibrator of a phone).
+     *  Drivers without one keep the default: false.
+     */
+    virtual bool PlayDeviceHaptic( const EDeviceHapticPattern pattern );
+
+    /**
+     *  Tells the driver that the devices of the system changed (WM_DEVICECHANGE on Windows), so it looks for new and
+     *  removed devices now instead of at its next periodic check. Drivers that do not need it keep the default: false.
+     */
+    virtual bool NotifyDeviceChange( void );
+
     protected:
     friend class CInputController;
     
@@ -158,6 +191,36 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriver
     void AddDevice( const Int32 deviceID );
     
     void RemoveDevice( const Int32 deviceID );
+
+    /** A boolean control (button) of a raw device changed */
+    void InjectDeviceBooleanChange( const Int32 deviceID, const UInt32 index, const bool state );
+
+    /** A variable control (axis, slider, hat) of a raw device changed */
+    void InjectDeviceVariableChange( const Int32 deviceID, const UInt32 index, const Float32 value );
+
+    /** Adds a gamepad; the descriptor's device id is set to deviceID and the controller gives the player index */
+    void AddGamepad( const Int32 deviceID, const CGamepadDescriptor& descriptor );
+
+    /** Removes a gamepad after releasing every button and resting every axis */
+    void RemoveGamepad( const Int32 deviceID );
+
+    /** A button of a gamepad; timestamp in microseconds on the system's monotonic clock, 0 for the controller's clock */
+    void InjectGamepadButtonChange( const Int32 deviceID, const EGamepadButton button, const bool pressed, const UInt64 timestamp );
+
+    /** An axis of a gamepad: sticks -1..1 with Y positive down, triggers 0..1 */
+    void InjectGamepadAxisChange( const Int32 deviceID, const EGamepadAxis axis, const Float32 value, const UInt64 timestamp );
+
+    /** Adds a touch surface of an input context (window) */
+    void AddTouchSurface( const Int32 deviceID, const Int32 contextId );
+
+    /** Removes a touch surface after cancelling its contacts */
+    void RemoveTouchSurface( const Int32 deviceID );
+
+    /** A contact that changed in the frame in progress */
+    void InjectTouchPoint( const Int32 deviceID, const CTouchPoint& point, const UInt64 timestamp );
+
+    /** Ends the touch frame in progress */
+    void InjectTouchFrameEnd( const Int32 deviceID, const UInt64 timestamp );
                           
     private:
     

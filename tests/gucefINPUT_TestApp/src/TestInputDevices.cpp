@@ -320,6 +320,23 @@ PerformInputDeviceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Keyboard: The bit index of each key modifier gives its flag" )
+    try
+    {
+        ASSERT_TRUE( ( 1u << INPUT::KEYMOD_SHIFT_BIT ) == (UInt32) INPUT::KEYMOD_SHIFT );
+        ASSERT_TRUE( ( 1u << INPUT::KEYMOD_CTRL_BIT ) == (UInt32) INPUT::KEYMOD_CTRL );
+        ASSERT_TRUE( ( 1u << INPUT::KEYMOD_ALT_BIT ) == (UInt32) INPUT::KEYMOD_ALT );
+        ASSERT_TRUE( ( 1u << INPUT::KEYMOD_META_BIT ) == (UInt32) INPUT::KEYMOD_META );
+        ASSERT_TRUE( ( 1u << INPUT::KEYMOD_CAPSLOCK_BIT ) == (UInt32) INPUT::KEYMOD_CAPSLOCK );
+        ASSERT_TRUE( ( 1u << INPUT::KEYMOD_NUMLOCK_BIT ) == (UInt32) INPUT::KEYMOD_NUMLOCK );
+        ASSERT_TRUE( ( 1u << INPUT::KEYMOD_SCROLLLOCK_BIT ) == (UInt32) INPUT::KEYMOD_SCROLLLOCK );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Keyboard: A key that never reported is up, also when a modifier key of the other side is asked for" )
     try
     {

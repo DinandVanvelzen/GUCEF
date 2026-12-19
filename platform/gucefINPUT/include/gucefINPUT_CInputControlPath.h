@@ -138,6 +138,9 @@ class GUCEF_INPUT_PUBLIC_CPP CInputControlPath
     /** The path of the whole control, the path itself when it is not a component */
     CInputControlPath GetBasePath( void ) const;
 
+    /** The text of GetBasePath(), without making a path */
+    const CString& GetBasePathText( void ) const;
+
     /** Whether the device and control name are part of the known vocabulary */
     bool IsKnownControl( void ) const;
 

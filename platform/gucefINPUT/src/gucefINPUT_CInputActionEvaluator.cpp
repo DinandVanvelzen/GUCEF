@@ -170,7 +170,10 @@ BestState( const TInputTriggerState a, const TInputTriggerState b )
 
 CInputActionEvaluator::SControlState::SControlState( void )
     : value()
+    , releasedValue()
     , isDelta( false )
+    , isPressLatched( false )
+    , hasPendingRelease( false )
 {GUCEF_TRACE;
 
 }
@@ -186,6 +189,7 @@ CInputActionEvaluator::SActionEntry::SActionEntry( void )
     , elapsedSeconds( 0.0 )
     , triggeredSeconds( 0.0 )
     , hasStartedInUpdate( false )
+    , key( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -197,6 +201,7 @@ CInputActionEvaluator::SContextEntry::SContextEntry( void )
     , priority( 0 )
     , sequence( 0 )
     , pipelines()
+    , isActiveDuringTextEntry( false )
 {GUCEF_TRACE;
 
 }
@@ -216,11 +221,12 @@ CInputActionEvaluator::SMappingResult::SMappingResult( void )
 
 CInputActionEvaluator::SPendingEvent::SPendingEvent( void )
     : eventId( GUCEF_NULL )
-    , actionName()
+    , actionName( GUCEF_NULL )
     , event( INPUTTRIGGEREVENT_NONE )
     , value()
     , elapsedSeconds( 0.0 )
     , triggeredSeconds( 0.0 )
+    , holdProgress( -1.0f )
 {GUCEF_TRACE;
 
 }
@@ -252,6 +258,16 @@ CInputActionEvaluator::CInputActionEvaluator( void )
     , m_fieldOfView( 90.0f )
     , m_isPaused( false )
     , m_isOrderDirty( false )
+    , m_isTextEntryActive( false )
+    , m_isRaisingEvents( false )
+    , m_isClearDeferred( false )
+    , m_contextsActiveDuringTextEntry()
+    , m_deferredRemovals()
+    , m_results()
+    , m_events()
+    , m_consumed()
+    , m_consumedByContext()
+    , m_latchedControls()
 {GUCEF_TRACE;
 
 }
@@ -269,6 +285,16 @@ void
 CInputActionEvaluator::Clear( void )
 {GUCEF_TRACE;
 
+    if ( m_isRaisingEvents )
+    {
+        m_isClearDeferred = true;
+        return;
+    }
+    m_results.clear();
+    m_events.clear();
+    m_consumed.clear();
+    m_consumedByContext.clear();
+    m_latchedControls.clear();
     m_actions.clear();
     m_contexts.clear();
     m_controls.clear();
@@ -293,8 +319,12 @@ void
 CInputActionEvaluator::AddAction( const CInputActionDefinition& action )
 {GUCEF_TRACE;
 
-    SActionEntry& entry = m_actions[ action.name ];
+    TActionMap::iterator found = m_actions.find( action.name );
+    if ( found == m_actions.end() )
+        found = m_actions.insert( TActionMap::value_type( action.name, SActionEntry() ) ).first;
+    SActionEntry& entry = found->second;
     entry = SActionEntry();
+    entry.key = &found->first;
     entry.definition = action;
     ResetPipeline( entry.pipeline, action.modifiers, action.triggers );
     m_isOrderDirty = true;
@@ -307,10 +337,44 @@ bool
 CInputActionEvaluator::RemoveAction( const CString& name )
 {GUCEF_TRACE;
 
+    if ( m_isRaisingEvents )
+    {
+        // the events of the update refer to the names of the actions
+        if ( m_actions.end() == m_actions.find( name ) )
+            return false;
+        m_deferredRemovals.push_back( name );
+        return true;
+    }
     if ( 0 == m_actions.erase( name ) )
         return false;
     m_isOrderDirty = true;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CInputActionDefinition*
+CInputActionEvaluator::GetActionDefinition( const CString& name ) const
+{GUCEF_TRACE;
+
+    const SActionEntry* action = FindAction( name );
+    return GUCEF_NULL != action ? &action->definition : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CInputMapping*
+CInputActionEvaluator::FindMapping( const CString& actionName, const CInputControlPath& control ) const
+{GUCEF_TRACE;
+
+    for ( size_t c=0; c<m_contexts.size(); ++c )
+    {
+        const CInputMappingContext::TMappingVector& mappings = m_contexts[ c ].context.mappings;
+        for ( size_t m=0; m<mappings.size(); ++m )
+            if ( mappings[ m ].actionName == actionName && mappings[ m ].control == control )
+                return &mappings[ m ];
+    }
+    return GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -379,6 +443,7 @@ CInputActionEvaluator::AddContext( const CInputMappingContext& context, const In
     entry.context = context;
     entry.priority = priority;
     entry.sequence = m_nextContextSequence++;
+    entry.isActiveDuringTextEntry = m_contextsActiveDuringTextEntry.end() != m_contextsActiveDuringTextEntry.find( context.name );
     entry.pipelines.resize( context.mappings.size() );
     for ( size_t i=0; i<context.mappings.size(); ++i )
         ResetPipeline( entry.pipelines[ i ], context.mappings[ i ].modifiers, context.mappings[ i ].triggers );
@@ -434,12 +499,33 @@ CInputActionEvaluator::SetControlValue( const CInputControlPath& path, const CIn
     if ( !path.IsValid() )
         return;
 
-    SControlState& control = m_controls[ path.GetBasePath().GetPath() ];
+    SControlState& control = m_controls[ path.GetBasePathText() ];
     control.isDelta = path.IsDeltaControl();
+
+    // the value as the caller set it so far: a release within the update is pending
+    CInputValue newValue = control.hasPendingRelease ? control.releasedValue : control.value;
     if ( path.IsComponent() )
-        StoreComponent( control.value, path.GetComponent(), value.GetX() );
+        StoreComponent( newValue, path.GetComponent(), value.GetX() );
     else
-        control.value = value.Reshape( path.GetValueDimension() );
+        newValue = value.Reshape( path.GetValueDimension() );
+
+    if ( !control.isDelta )
+    {
+        if ( control.isPressLatched && !newValue.IsNonZero() )
+        {
+            // pressed and released within one update: the update sees the press, the release follows after it
+            control.releasedValue = newValue;
+            control.hasPendingRelease = true;
+            return;
+        }
+        if ( !control.isPressLatched && !control.value.IsNonZero() && newValue.IsNonZero() )
+        {
+            control.isPressLatched = true;
+            m_latchedControls.push_back( &control );
+        }
+    }
+    control.value = newValue;
+    control.hasPendingRelease = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -451,7 +537,7 @@ CInputActionEvaluator::AddControlDelta( const CInputControlPath& path, const CIn
     if ( !path.IsValid() )
         return;
 
-    SControlState& control = m_controls[ path.GetBasePath().GetPath() ];
+    SControlState& control = m_controls[ path.GetBasePathText() ];
     control.isDelta = true;
     if ( path.IsComponent() )
         AddToComponent( control.value, path.GetComponent(), value.GetX() );
@@ -465,16 +551,27 @@ CInputValue
 CInputActionEvaluator::GetControlValue( const CInputControlPath& path ) const
 {GUCEF_TRACE;
 
+    return GetControlValue( path, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CInputValue
+CInputActionEvaluator::GetControlValue( const CInputControlPath& path, const bool asEvaluated ) const
+{GUCEF_TRACE;
+
     if ( !path.IsValid() )
         return CInputValue();
 
-    TControlMap::const_iterator i = m_controls.find( path.GetBasePath().GetPath() );
+    TControlMap::const_iterator i = m_controls.find( path.GetBasePathText() );
     if ( i == m_controls.end() )
         return CInputValue();
 
+    const SControlState& control = i->second;
+    const CInputValue& value = ( control.hasPendingRelease && !asEvaluated ) ? control.releasedValue : control.value;
     if ( path.IsComponent() )
-        return ExtractComponent( i->second.value, path.GetComponent() );
-    return i->second.value;
+        return ExtractComponent( value, path.GetComponent() );
+    return value;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -484,6 +581,75 @@ CInputActionEvaluator::SetPaused( const bool isPaused )
 {GUCEF_TRACE;
 
     m_isPaused = isPaused;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputActionEvaluator::SetTextEntryActive( const bool isActive )
+{GUCEF_TRACE;
+
+    m_isTextEntryActive = isActive;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputActionEvaluator::IsTextEntryActive( void ) const
+{GUCEF_TRACE;
+
+    return m_isTextEntryActive;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputActionEvaluator::SetContextActiveDuringTextEntry( const CString& contextName, const bool isActive )
+{GUCEF_TRACE;
+
+    if ( isActive )
+        m_contextsActiveDuringTextEntry.insert( contextName );
+    else
+        m_contextsActiveDuringTextEntry.erase( contextName );
+    for ( size_t i=0; i<m_contexts.size(); ++i )
+        if ( m_contexts[ i ].context.name == contextName )
+            m_contexts[ i ].isActiveDuringTextEntry = isActive;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputActionEvaluator::IsSuspendedByTextEntry( const SContextEntry& context, const CInputMapping& mapping, const SActionEntry& action ) const
+{GUCEF_TRACE;
+
+    static const CString keyboardDevice( "keyboard" );
+    if ( !m_isTextEntryActive || context.isActiveDuringTextEntry || mapping.control.GetDevice() != keyboardDevice )
+        return false;
+    for ( size_t i=0; i<mapping.triggers.size(); ++i )
+        if ( INPUTTRIGGER_CHORD_ACTION == mapping.triggers[ i ].type )
+            return false;
+    for ( size_t i=0; i<action.definition.triggers.size(); ++i )
+        if ( INPUTTRIGGER_CHORD_ACTION == action.definition.triggers[ i ].type )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CInputActionEvaluator::GetHoldProgress( const CInputActionDefinition::TTriggerVector& triggers, const SPipeline& pipeline )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<triggers.size() && i<pipeline.triggerStates.size(); ++i )
+    {
+        const CInputTriggerDefinition& trigger = triggers[ i ];
+        const bool isHold = ( INPUTTRIGGER_HOLD == trigger.type && !trigger.pressTwiceInsteadOfHold ) || INPUTTRIGGER_HOLD_AND_RELEASE == trigger.type;
+        if ( !isHold || trigger.holdTimeThreshold <= 0.0f )
+            continue;
+        const Float64 progress = pipeline.triggerStates[ i ].heldTime / trigger.holdTimeThreshold;
+        return progress >= 1.0 ? 1.0f : (Float32) progress;
+    }
+    return -1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -759,11 +925,11 @@ void
 CInputActionEvaluator::CollectMappingResults( const Float64 deltaSeconds, TMappingResultVector& results )
 {GUCEF_TRACE;
 
-    TStringSet consumed;
+    m_consumed.clear();
     for ( size_t c=0; c<m_contexts.size(); ++c )
     {
         SContextEntry& context = m_contexts[ c ];
-        GUCEF::vector< CString > consumedByContext;
+        m_consumedByContext.clear();
 
         for ( size_t m=0; m<context.context.mappings.size(); ++m )
         {
@@ -782,12 +948,15 @@ CInputActionEvaluator::CollectMappingResults( const Float64 deltaSeconds, TMappi
 
             SActionEntry& action = actionIterator->second;
             const bool isBlockedByPause = m_isPaused && !action.definition.triggerWhenPaused;
-            const bool isConsumed = consumed.end() != consumed.find( mapping.control.GetPath() ) ||
-                                    ( mapping.control.IsComponent() && consumed.end() != consumed.find( mapping.control.GetBasePath().GetPath() ) );
+            bool isConsumed = false;
+            for ( size_t k=0; k<m_consumed.size() && !isConsumed; ++k )
+                isConsumed = *m_consumed[ k ] == mapping.control.GetPath() ||
+                             ( mapping.control.IsComponent() && *m_consumed[ k ] == mapping.control.GetBasePathText() );
+            const bool isSuspended = IsSuspendedByTextEntry( context, mapping, action );
 
             CInputValue raw;
-            if ( !isBlockedByPause && !isConsumed )
-                raw = GetControlValue( mapping.control );
+            if ( !isBlockedByPause && !isConsumed && !isSuspended )
+                raw = GetControlValue( mapping.control, true );
 
             SMappingResult result;
             result.action = &action;
@@ -798,12 +967,12 @@ CInputActionEvaluator::CollectMappingResults( const Float64 deltaSeconds, TMappi
 
             if ( !isBlockedByPause && !isConsumed && action.definition.consumeInput &&
                  ( result.value.IsNonZero() || action.definition.reserveAllMappings ) )
-                consumedByContext.push_back( mapping.control.GetPath() );
+                m_consumedByContext.push_back( &mapping.control.GetPath() );
         }
 
         // the controls an action used are not available to the contexts of lower priority
-        for ( size_t i=0; i<consumedByContext.size(); ++i )
-            consumed.insert( consumedByContext[ i ] );
+        for ( size_t i=0; i<m_consumedByContext.size(); ++i )
+            m_consumed.push_back( m_consumedByContext[ i ] );
     }
 }
 
@@ -861,6 +1030,12 @@ CInputActionEvaluator::EvaluateAction( SActionEntry& action, const TMappingResul
         newState = mappingState;
     else
         newState = value.IsNonZero() ? INPUTTRIGGERSTATE_TRIGGERED : INPUTTRIGGERSTATE_NONE;
+
+    // the progress of a hold, of the action's triggers or else of its mappings
+    Float32 holdProgress = GetHoldProgress( definition.triggers, action.pipeline );
+    for ( size_t i=0; i<results.size() && holdProgress < 0.0f; ++i )
+        if ( results[ i ].action == &action )
+            holdProgress = GetHoldProgress( results[ i ].mapping->triggers, *results[ i ].pipeline );
 
     // the change of state decides the events
     const TInputTriggerState previousState = action.state;
@@ -921,11 +1096,12 @@ CInputActionEvaluator::EvaluateAction( SActionEntry& action, const TMappingResul
             case INPUTTRIGGEREVENT_COMPLETED: pending.eventId = &ActionCompletedEvent; break;
             default: pending.eventId = &ActionCanceledEvent; break;
         }
-        pending.actionName = definition.name;
+        pending.actionName = action.key;
         pending.event = raised[ e ];
         pending.value = value;
         pending.elapsedSeconds = elapsed;
         pending.triggeredSeconds = triggeredTime;
+        pending.holdProgress = holdProgress;
         events.push_back( pending );
 
         action.lastEvent = raised[ e ];
@@ -945,6 +1121,11 @@ void
 CInputActionEvaluator::Update( const Float64 deltaSeconds )
 {GUCEF_TRACE;
 
+    if ( m_isRaisingEvents )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "InputActionEvaluator: Update() called by an observer of an action event is ignored" );
+        return;
+    }
     if ( m_isOrderDirty )
         UpdateEvaluationOrder();
 
@@ -954,22 +1135,53 @@ CInputActionEvaluator::Update( const Float64 deltaSeconds )
         i->second.lastEvent = INPUTTRIGGEREVENT_NONE;
     }
 
-    TMappingResultVector results;
-    CollectMappingResults( deltaSeconds, results );
+    m_results.clear();
+    CollectMappingResults( deltaSeconds, m_results );
 
-    TPendingEventVector events;
+    m_events.clear();
     for ( size_t i=0; i<m_evaluationOrder.size(); ++i )
-        EvaluateAction( *m_evaluationOrder[ i ], results, deltaSeconds, events );
+        EvaluateAction( *m_evaluationOrder[ i ], m_results, deltaSeconds, m_events );
 
     // delta controls report the change since the previous update
     for ( TControlMap::iterator i = m_controls.begin(); i != m_controls.end(); ++i )
         if ( i->second.isDelta )
             i->second.value = CInputValue();
 
-    for ( size_t i=0; i<events.size(); ++i )
+    // a press and release within the update: the release takes effect now
+    for ( size_t i=0; i<m_latchedControls.size(); ++i )
     {
-        CInputActionEventData data( events[ i ].actionName, events[ i ].event, events[ i ].value, events[ i ].elapsedSeconds, events[ i ].triggeredSeconds );
-        NotifyObservers( *events[ i ].eventId, &data );
+        SControlState& control = *m_latchedControls[ i ];
+        control.isPressLatched = false;
+        if ( control.hasPendingRelease )
+        {
+            control.value = control.releasedValue;
+            control.hasPendingRelease = false;
+        }
+    }
+    m_latchedControls.clear();
+
+    m_isRaisingEvents = true;
+    for ( size_t i=0; i<m_events.size(); ++i )
+    {
+        const SPendingEvent& pending = m_events[ i ];
+        CInputActionEventData data( CString::Empty, pending.event, pending.value, pending.elapsedSeconds, pending.triggeredSeconds, pending.holdProgress );
+        data.m_actionName.LinkTo( *pending.actionName );
+        NotifyObservers( *pending.eventId, &data );
+    }
+    m_isRaisingEvents = false;
+
+    if ( m_isClearDeferred )
+    {
+        m_isClearDeferred = false;
+        m_deferredRemovals.clear();
+        Clear();
+    }
+    else
+    if ( !m_deferredRemovals.empty() )
+    {
+        for ( size_t i=0; i<m_deferredRemovals.size(); ++i )
+            RemoveAction( m_deferredRemovals[ i ] );
+        m_deferredRemovals.clear();
     }
 }
 

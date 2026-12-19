@@ -74,6 +74,59 @@ typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnKeyboardText ) ( v
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A gamepad as a driver describes it when it attaches. A memory layout of the plugin boundary (a struct of plain
+ *  values shared between modules built apart): members are only added at the end, and structSize tells which exist.
+ */
+struct SGamepadDescriptorC
+{
+    UInt32 structSize;          /**< sizeof( TGamepadDescriptorC ) of the driver */
+    UInt16 bus;                 /**< EGamepadBus */
+    UInt16 vendorId;
+    UInt16 productId;
+    UInt16 version;
+    UInt32 family;              /**< EGamepadFamily */
+    UInt32 layoutSource;        /**< EGamepadLayoutSource */
+    UInt32 capabilities;        /**< EGamepadCapability flags */
+    UInt32 paddleCount;
+    char displayName[ 128 ];    /**< UTF-8, null terminated */
+    char mappingGuid[ 33 ];     /**< 32 hexadecimal digits, null terminated; empty when unknown */
+};
+typedef struct SGamepadDescriptorC TGamepadDescriptorC;
+
+/**
+ *  A contact of a touch surface as a driver reports it. A memory layout of the plugin boundary: members are only
+ *  added at the end.
+ */
+struct STouchPointC
+{
+    Int32 touchId;              /**< stable while the contact lasts */
+    UInt32 phase;               /**< ETouchPhase */
+    Float32 x;                  /**< window pixels */
+    Float32 y;
+    Float32 pressure;           /**< 0..1, -1 when unknown */
+    Float32 majorAxisInMm;      /**< 0 when unknown */
+    Float32 minorAxisInMm;
+    UInt32 toolType;            /**< ETouchToolType */
+    UInt32 flags;               /**< ETouchPointFlag */
+};
+typedef struct STouchPointC TTouchPointC;
+
+/*
+ *  Gamepads and touch. Time stamps are microseconds on the monotonic clock of the system (CLOCK_MONOTONIC on Linux, the
+ *  performance counter on Windows); 0 lets the input controller stamp the event with its own clock.
+ */
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnGamepadAttached ) ( void* userData, const Int32 deviceID, const TGamepadDescriptorC* descriptor ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnGamepadDetached ) ( void* userData, const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnGamepadButton ) ( void* userData, const Int32 deviceID, const UInt32 button, const UInt32 pressed, const UInt64 timeUs ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnGamepadAxis ) ( void* userData, const Int32 deviceID, const UInt32 axis, const Float32 value, const UInt64 timeUs ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnTouchSurfaceAttached ) ( void* userData, const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnTouchSurfaceDetached ) ( void* userData, const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnTouch ) ( void* userData, const Int32 deviceID, const TTouchPointC* point, const UInt64 timeUs ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTCALLBACK_OnTouchFrame ) ( void* userData, const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+/*-------------------------------------------------------------------------*/
+
 struct SInputCallbacks
 {
     TINPUTCALLBACK_OnMouseButtonDown  onMouseButtonDown;
@@ -98,6 +151,14 @@ struct SInputCallbacks
      *  at the same place. A driver checks for NULL before calling these.
      */
     TINPUTCALLBACK_OnKeyboardText     onKeyboardText;
+    TINPUTCALLBACK_OnGamepadAttached  onGamepadAttached;
+    TINPUTCALLBACK_OnGamepadDetached  onGamepadDetached;
+    TINPUTCALLBACK_OnGamepadButton    onGamepadButton;
+    TINPUTCALLBACK_OnGamepadAxis      onGamepadAxis;
+    TINPUTCALLBACK_OnTouchSurfaceAttached onTouchSurfaceAttached;
+    TINPUTCALLBACK_OnTouchSurfaceDetached onTouchSurfaceDetached;
+    TINPUTCALLBACK_OnTouch            onTouch;
+    TINPUTCALLBACK_OnTouchFrame       onTouchFrame;
 };
 typedef struct SInputCallbacks TInputCallbacks;
 
