@@ -320,7 +320,7 @@ class CHighlightScope
 {
     public:
 
-    explicit CHighlightScope( CSkinWeightDisplay& display )
+    explicit CHighlightScope( COgreSkinWeightDisplay& display )
         : m_display( display )
     {
     }
@@ -337,7 +337,7 @@ class CHighlightScope
     CHighlightScope( const CHighlightScope& src );
     CHighlightScope& operator=( const CHighlightScope& src );
 
-    CSkinWeightDisplay& m_display;
+    COgreSkinWeightDisplay& m_display;
 };
 
 /** The clip and time the model shows, and whether the time line plays, put back when the scope ends; inactive it keeps nothing */
@@ -1378,7 +1378,7 @@ CWorkbenchSessionTool::RunViewCapture( CWorkbenchAutomation& automation, const C
         // a heat map a rig edit left on the view is not part of a picture that asks for no colouring
         if ( !weights && !unweighted && !highlights && CModelView::IsWeightDisplayMode( view.GetDisplayMode() ) )
             view.SetDisplayMode( CModelView::DISPLAYMODE_SHADED );
-        CSkinWeightDisplay& weightDisplay = view.GetWeightDisplay();
+        COgreSkinWeightDisplay& weightDisplay = view.GetWeightDisplay();
         CHighlightScope highlightScope( weightDisplay );
         if ( highlights )
         {

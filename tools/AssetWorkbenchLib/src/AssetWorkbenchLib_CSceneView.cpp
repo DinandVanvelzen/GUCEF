@@ -846,6 +846,29 @@ CSceneView::GetFramingBox( const GUCEF::vector< Ogre::AxisAlignedBox >& boxes, c
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CSceneView::GetFramingBox( const GUCEF::vector< GEOMETRY::CTAxisAlignedBox3D< Float32 > >& boxes, const CORE::CString::StringVector& names, Float32 maxRatio, GEOMETRY::CTAxisAlignedBox3D< Float32 >& box, UInt32& left )
+{GUCEF_TRACE;
+
+    GUCEF::vector< Ogre::AxisAlignedBox > ogreBoxes;
+    for ( size_t i=0; i<boxes.size(); ++i )
+    {
+        Ogre::AxisAlignedBox ogreBox;
+        if ( !boxes[ i ].IsEmpty() )
+            ogreBox.setExtents( boxes[ i ].min.x, boxes[ i ].min.y, boxes[ i ].min.z, boxes[ i ].max.x, boxes[ i ].max.y, boxes[ i ].max.z );
+        ogreBoxes.push_back( ogreBox );
+    }
+    Ogre::AxisAlignedBox framing;
+    const bool found = GetFramingBox( ogreBoxes, names, maxRatio, framing, left );
+    box = GEOMETRY::CTAxisAlignedBox3D< Float32 >();
+    if ( framing.isFinite() && !framing.isNull() )
+        box = GEOMETRY::CTAxisAlignedBox3D< Float32 >( MATH::CTPoint3D< Float32 >( framing.getMinimum().x, framing.getMinimum().y, framing.getMinimum().z ),
+                                                       MATH::CTPoint3D< Float32 >( framing.getMaximum().x, framing.getMaximum().y, framing.getMaximum().z ) );
+    return found;
+}
+
+/*-------------------------------------------------------------------------*/
+
 Float32
 CSceneView::GetReach( void ) const
 {GUCEF_TRACE;

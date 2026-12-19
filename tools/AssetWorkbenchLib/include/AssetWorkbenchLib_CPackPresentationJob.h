@@ -72,7 +72,7 @@ class CWorkbenchShell;
  *  after 300 ms, can be cancelled, and is dropped when another request came meanwhile.
  *
  *  Prepare() runs on a thread of a pool: the conversion of an asset of an engine pack (CPackAssetConverter), and the preparation of the
- *  files of the models (CModelView::PrepareMesh()). Step() runs on the thread of the renderer: one model of the showcase per step (so
+ *  files of the models (CIWorkbenchStageBackend::PrepareModel()). Step() runs on the thread of the renderer: one model of the showcase per step (so
  *  the slice of 8 ms of the loader is kept), then the camera, the light and the panels. The shell is a friend: the job uses the same
  *  pieces of the shell that opening one asset uses.
  *
@@ -110,7 +110,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
         CORE::CString vfsPath;
         CORE::CString group;
         CORE::CString relative;
-        CModelView::SPreparedMesh prepared;
+        CIStagePreparedModel* prepared;     /**< made by the backend of the window, given back to it; not owned by a copy */
         bool ok;
         CCookedOutputResolver::SCookedOutput cooked;
         bool probed;                    /**< the cooked output of the model was found (current or not: Prepare() compares it with the source) */
@@ -129,6 +129,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
     void NoteCooked( const CCookedOutputResolver::SCookedOutput& cooked );
     void NoteCookedModels( UInt32 cooked, UInt32 prepared );
     bool PrepareModelFiles( SModel& model, CAssetLoadControl& control, bool& fromCooked );
+
+    /** Prepares a model on the backend of the window; false when it failed or was cancelled. What was held before is given back */
+    bool PrepareMesh( const CORE::CString& group, const CORE::CString& name, CIStagePreparedModel*& prepared, CAssetLoadControl& control );
+
+    /** Gives a preparation back to the backend; on the thread of the renderer */
+    void ReleasePrepared( CIStagePreparedModel*& prepared );
     void ReleaseCookMount( void );
     void TakeOverShownConversion( const CPackAssetConverter::SRequest& own );
     bool PrepareGrid( CAssetLoadControl& control );
@@ -155,7 +161,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
     CORE::CString m_mainVfs;            /**< the glTF or the cooked scene of a conversion */
     CORE::CString m_mainGroup;
     CORE::CString m_mainRelative;
-    CModelView::SPreparedMesh m_mainPrepared;
+    CIStagePreparedModel* m_mainPrepared;
     UInt32 m_step;
     UInt32 m_attached;
     bool m_kept;

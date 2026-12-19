@@ -25,10 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#include "guidriverOgre_COgreWindowContext.h"
-#define GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#endif /* GUIDRIVEROGRE_COGREWINDOWCONTEXT_H ? */
+#ifndef GUCEF_GUI_CWINDOWCONTEXT_H
+#include "gucefGUI_CWindowContext.h"
+#define GUCEF_GUI_CWINDOWCONTEXT_H
+#endif /* GUCEF_GUI_CWINDOWCONTEXT_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
 #include "AssetWorkbenchLib_CWorkbenchStage.h"
@@ -90,8 +95,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothCapture
 {
     public:
 
-    /** 'window' draws the frames; NULL draws them with the Root of Ogre alone */
-    CPhotoboothCapture( CWorkbenchStage& stage, GUIDRIVEROGRE::COgreWindowContext* window );
+    /** 'window' draws the frames, NULL draws them with the Root of the backend alone; 'backend' is the one of the window and has to outlive this */
+    CPhotoboothCapture( CWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend );
 
     ~CPhotoboothCapture();
 
@@ -133,7 +138,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothCapture
     private:
 
     CWorkbenchStage& m_stage;
-    GUIDRIVEROGRE::COgreWindowContext* m_window;
+    GUI::TWindowContextPtr m_window;
+    CIWorkbenchStageBackend& m_backend;
     CStageCaptureScope* m_scope;
     Float32 m_fullRight;                /**< the half extents of the frustum of the whole picture */
     Float32 m_fullTop;

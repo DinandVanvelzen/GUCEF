@@ -29,10 +29,10 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #include "AssetWorkbenchLib_CStageCaptureScope.h"
 
@@ -63,36 +63,11 @@ const char* const MeshLodBiasKey = "AssetWorkbench/MeshLodBias";
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CStageCaptureScope::CStageCaptureScope( CWorkbenchStage& stage )
+CStageCaptureScope::CStageCaptureScope( CIWorkbenchStage& stage )
     : m_stage( stage )
-    , m_outermost( 0 == stage.m_captureScopes )
-    , m_timeFactor( 1.0f )
-    , m_particles()
-    , m_entities()
 {GUCEF_TRACE;
 
-    ++m_stage.m_captureScopes;
-    if ( !m_outermost )
-        return;
-    try
-    {
-        if ( GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
-        {
-            m_timeFactor = Ogre::ControllerManager::getSingleton().getTimeFactor();
-            Ogre::ControllerManager::getSingleton().setTimeFactor( 0.0f );
-        }
-        Collect( m_stage.GetContentNode() );
-        for ( size_t i=0; i<m_particles.size(); ++i )
-            m_particles[ i ].system->setSpeedFactor( 0.0f );
-        // the most detailed level: level 0 is both the most and the least detailed level allowed
-        for ( size_t i=0; i<m_entities.size(); ++i )
-            m_entities[ i ].entity->setMeshLodBias( 1.0f, 0, 0 );
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CStageCaptureScope: The scene of " << m_stage.GetName() << " cannot be frozen fully: " << e.getFullDescription() );
-    }
-    m_stage.MarkDirty();
+    m_stage.BeginCaptureFreeze();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -100,61 +75,7 @@ CStageCaptureScope::CStageCaptureScope( CWorkbenchStage& stage )
 CStageCaptureScope::~CStageCaptureScope()
 {GUCEF_TRACE;
 
-    if ( m_stage.m_captureScopes > 0 )
-        --m_stage.m_captureScopes;
-    if ( !m_outermost )
-        return;
-    try
-    {
-        if ( GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
-            Ogre::ControllerManager::getSingleton().setTimeFactor( m_timeFactor );
-        for ( size_t i=0; i<m_particles.size(); ++i )
-            m_particles[ i ].system->setSpeedFactor( m_particles[ i ].speedFactor );
-        for ( size_t i=0; i<m_entities.size(); ++i )
-        {
-            const SMeshLodBias& bias = m_entities[ i ].bias;
-            m_entities[ i ].entity->setMeshLodBias( bias.factor, bias.maxDetailIndex, bias.minDetailIndex );
-        }
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CStageCaptureScope: The scene of " << m_stage.GetName() << " cannot be restored fully: " << e.getFullDescription() );
-    }
-    m_stage.MarkDirty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CStageCaptureScope::Collect( Ogre::SceneNode* node )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL == node )
-        return;
-    const Ogre::SceneNode::ObjectMap& objects = node->getAttachedObjects();
-    for ( size_t i=0; i<objects.size(); ++i )
-    {
-        Ogre::MovableObject* object = objects[ i ];
-        const Ogre::String& type = object->getMovableType();
-        if ( type == Ogre::MOT_PARTICLE_SYSTEM )
-        {
-            SParticleState state;
-            state.system = static_cast< Ogre::ParticleSystem* >( object );
-            state.speedFactor = state.system->getSpeedFactor();
-            m_particles.push_back( state );
-        }
-        else
-        if ( type == Ogre::MOT_ENTITY )
-        {
-            SEntityState state;
-            state.entity = static_cast< Ogre::Entity* >( object );
-            state.bias = GetMeshLodBias( *state.entity );
-            m_entities.push_back( state );
-        }
-    }
-    const Ogre::SceneNode::ChildNodeMap& children = node->getChildren();
-    for ( size_t i=0; i<children.size(); ++i )
-        Collect( static_cast< Ogre::SceneNode* >( children[ i ] ) );
+    m_stage.EndCaptureFreeze();
 }
 
 /*-------------------------------------------------------------------------*/

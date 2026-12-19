@@ -47,6 +47,26 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H
+#include "AssetWorkbenchLib_CStageCaptureTarget.h"
+#define ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H
+#endif /* ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H
+#include "AssetWorkbenchLib_CStageCaptureScope.h"
+#define ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H
+#endif /* ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H
+#include "AssetWorkbenchLib_SStageLineVertex.h"
+#define ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H
+#endif /* ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #include "AssetWorkbenchLib_COrbitController.h"
 #define ASSETWORKBENCHLIB_CORBITCONTROLLER_H
@@ -88,9 +108,11 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 class CStageViewportListener;
-class CStageCaptureTarget;
-class CStageCaptureScope;
 class CBoundsShadowCameraSetup;
+class COgreStageLineSet;
+class COgreStageDebugOverlay;
+class COgreStageMaterialPreview;
+class COgreStageModel;
 
 /**
  *  A scene of its own with a camera, lights, a grid and axes, that draws into a render texture: the surface of the model,
@@ -121,8 +143,13 @@ class CBoundsShadowCameraSetup;
  *  For photos the stage has a capture target (GetCaptureTarget()): a half float render texture with a camera of its own in the
  *  same scene, drawn with the capture mask (GetCaptureMask()), so that a picture leaves out the grid, the axes, the bounds and
  *  the overlays while the interactive view keeps them, and the view the user looks at is not touched.
+ *
+ *  The class implements CIWorkbenchStage on Ogre 1.x, so that a caller that needs no Ogre type holds the interface. CreateModel() and
+ *  CreateMaterialPreview() make the model and the material preview of the line. What the interface leaves to the scene class of a
+ *  backend (CreateScene()) is not made by this stage: that call answers NULL, the views of the workbench make their scenes on
+ *  GetSceneManager() and GetContentNode().
  */
-class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
+class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage : public CIWorkbenchStage
 {
     public:
 
@@ -135,14 +162,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
         LIGHTPRESET_COUNT
     };
 
-    /** The visibility flags of what a view or a photo can leave out; everything else has all flags */
+    /** The visibility flags of what a view or a photo can leave out; everything else has all flags (EStageVisibilityKind) */
     enum EVisibility
     {
-        VISIBILITY_GRID             = 0x0100 ,
-        VISIBILITY_AXES             = 0x0200 ,
-        VISIBILITY_BOUNDS           = 0x0400 ,
-        VISIBILITY_OVERLAY          = 0x0800 ,  /**< the line objects of GetLineObject() other than "Bounds": normals, skeleton lines */
-        VISIBILITY_BACKGROUNDIMAGE  = 0x1000    /**< the background picture of the preview */
+        VISIBILITY_GRID             = STAGEVISIBILITY_GRID ,
+        VISIBILITY_AXES             = STAGEVISIBILITY_AXES ,
+        VISIBILITY_BOUNDS           = STAGEVISIBILITY_BOUNDS ,
+        VISIBILITY_OVERLAY          = STAGEVISIBILITY_OVERLAY ,         /**< the line objects of GetLineObject() other than "Bounds": normals, skeleton lines */
+        VISIBILITY_BACKGROUNDIMAGE  = STAGEVISIBILITY_BACKGROUNDIMAGE   /**< the background picture of the preview */
     };
 
     /** The visibility mask of a photo: everything but the grid, the axes, the bounds, the background image and (unless asked) the overlays */
@@ -150,20 +177,20 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
 
     explicit CWorkbenchStage( const CORE::CString& name );
 
-    ~CWorkbenchStage();
+    virtual ~CWorkbenchStage() GUCEF_VIRTUAL_OVERRIDE;
 
     /** Makes the scene manager, the camera and the texture of this size; needs the Root of Ogre with a render system */
-    bool Initialize( UInt32 width, UInt32 height );
+    virtual bool Initialize( UInt32 width, UInt32 height ) GUCEF_VIRTUAL_OVERRIDE;
 
-    void Shutdown( void );
+    virtual void Shutdown( void ) GUCEF_VIRTUAL_OVERRIDE;
 
-    bool IsInitialized( void ) const;
+    virtual bool IsInitialized( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Makes the texture of another size; the picture is gone until Render() draws it again */
-    bool Resize( UInt32 width, UInt32 height );
+    virtual bool Resize( UInt32 width, UInt32 height ) GUCEF_VIRTUAL_OVERRIDE;
 
-    UInt32 GetWidth( void ) const;
-    UInt32 GetHeight( void ) const;
+    virtual UInt32 GetWidth( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual UInt32 GetHeight( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     Ogre::SceneManager* GetSceneManager( void ) const;
     Ogre::Camera* GetCamera( void ) const;
@@ -174,21 +201,36 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      *  then turned (degrees about x, then y, then z) about 'pivot', and moved by 'offset' (both in the units of the asset). For
      *  the photobooth; ResetContentTransform() takes it away
      */
-    void SetContentTransform( const Float32 rotationDegrees[ 3 ], const Float32 offset[ 3 ], Float32 scale, const Float32 pivot[ 3 ] );
+    virtual void SetContentTransform( const Float32 rotationDegrees[ 3 ], const Float32 offset[ 3 ], Float32 scale, const Float32 pivot[ 3 ] ) GUCEF_VIRTUAL_OVERRIDE;
 
-    void ResetContentTransform( void );
+    virtual void ResetContentTransform( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The node of SetContentTransform(), the parent of the content node; NULL before Initialize() */
     Ogre::SceneNode* GetContentTransformNode( void ) const;
+
+    /** The placement of the content node in the world, with what SetContentTransform() does to it; the identity before Initialize() */
+    virtual void GetContentToWorld( MATH::CTTransform3D< Float32 >& transform ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The box of the entities below the content node in the world; the empty box without one */
+    virtual void GetContentBounds( GEOMETRY::CTAxisAlignedBox3D< Float32 >& worldBounds ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  The bounds, the number of meshes and the sum of their statistics of the entities below the content node, added to what the
+     *  info holds (the kind of the asset and the size of a picture are not known to the stage)
+     */
+    virtual void CollectContentInfo( CStageContentInfo& info ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The same for the entities below any scene node: what CAssetCapture lists for a scene it loaded below the content node */
+    static void CollectEntityInfo( Ogre::SceneNode* root, CStageContentInfo& info );
     Ogre::TexturePtr GetRenderTexture( void ) const;
-    const CORE::CString& GetName( void ) const;
+    virtual const CORE::CString& GetName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /*
      *  The view
      */
 
     /** Moves the camera to where the controller says, with its field of view, aspect ratio and clip distances */
-    void ApplyController( const COrbitController& controller );
+    virtual void ApplyController( const COrbitController& controller ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The background colour with alpha 1 */
     void SetBackgroundColour( Float32 red, Float32 green, Float32 blue );
@@ -197,9 +239,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      *  The background colour of the photo; alpha below 1 means that the photo is transparent there. The views always clear with the
      *  colour at alpha 1: a photo does not read the clear alpha (it is matted, see CDifferenceMatte)
      */
-    void SetBackgroundColour( Float32 red, Float32 green, Float32 blue, Float32 alpha );
+    virtual void SetBackgroundColour( Float32 red, Float32 green, Float32 blue, Float32 alpha ) GUCEF_VIRTUAL_OVERRIDE;
 
-    void GetBackgroundColour( Float32& red, Float32& green, Float32& blue, Float32& alpha ) const;
+    virtual void GetBackgroundColour( Float32& red, Float32& green, Float32& blue, Float32& alpha ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The size of the squares of the transparency backdrop in pixels of the view */
     static const UInt32 CheckerSquarePixels = 12;
@@ -211,52 +253,52 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      *  The background picture of the preview, fitted to the photo as CPhotoBackgroundCompositor::ComputePlacement() fits it; NULL
      *  takes it away. The picture is copied. False (no picture is shown then) when it cannot be made into a texture
      */
-    bool SetBackgroundImage( const IMAGE::TPixelMapPtr& image, CPhotoBackgroundCompositor::EImageFit fit );
+    virtual bool SetBackgroundImage( const IMAGE::TPixelMapPtr& image, CPhotoBackgroundCompositor::EImageFit fit ) GUCEF_VIRTUAL_OVERRIDE;
 
-    bool HasBackgroundImage( void ) const;
+    virtual bool HasBackgroundImage( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  The size of the photo in pixels, which the preview places the background picture in (the fit mode centre depends on it).
      *  0 x 0 (the start) takes the pixels of the view
      */
-    void SetBackgroundOutputSize( UInt32 width, UInt32 height );
+    virtual void SetBackgroundOutputSize( UInt32 width, UInt32 height ) GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  The corners of the rectangle of the background picture in the view, in normalised device coordinates (-1 the left and the
      *  bottom edge, 1 the right and the top edge; a cropped picture reaches past them); false without a picture
      */
-    bool GetBackgroundImageCorners( Float32& left, Float32& top, Float32& right, Float32& bottom ) const;
+    virtual bool GetBackgroundImageCorners( Float32& left, Float32& top, Float32& right, Float32& bottom ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Whether the squares of the transparency backdrop are shown */
-    bool IsTransparencyBackdropVisible( void ) const;
+    virtual bool IsTransparencyBackdropVisible( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  The projection of the main camera (the first view). Orthographic uses a window of 'orthoHeight' units; 0 or less makes it
      *  follow the controller: 2 * distance * tan( field of view / 2 ), so the framing at the point looked at stays and the wheel
      *  keeps zooming. Takes effect at once and at every ApplyController()
      */
-    void SetMainProjection( CWorkbenchViewLayout::EProjection projection, Float32 orthoHeight = 0.0f );
+    virtual void SetMainProjection( CWorkbenchViewLayout::EProjection projection, Float32 orthoHeight = 0.0f ) GUCEF_VIRTUAL_OVERRIDE;
 
-    CWorkbenchViewLayout::EProjection GetMainProjection( void ) const;
+    virtual CWorkbenchViewLayout::EProjection GetMainProjection( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The height of the orthographic window of the main camera: the one set, or the one that follows the controller */
-    Float32 GetMainOrthoHeight( void ) const;
+    virtual Float32 GetMainOrthoHeight( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  The aspect ratio (width over height) of the photo frame: the single view is the largest rectangle of that aspect in the
      *  texture, centred, and the backdrop fills the rest. 0 (the start) makes the view fill the texture. Only for the single view layout
      */
-    void SetViewFrameAspect( Float32 aspect );
+    virtual void SetViewFrameAspect( Float32 aspect ) GUCEF_VIRTUAL_OVERRIDE;
 
-    Float32 GetViewFrameAspect( void ) const;
+    virtual Float32 GetViewFrameAspect( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Lights the stage with this rig; lights past CStageLightRig::MaxLights are left out */
-    void SetLightRig( const CStageLightRig& rig );
+    virtual void SetLightRig( const CStageLightRig& rig ) GUCEF_VIRTUAL_OVERRIDE;
 
-    const CStageLightRig& GetLightRig( void ) const;
+    virtual const CStageLightRig& GetLightRig( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The number of Ogre lights of the rig that is shown; 0 before Initialize() */
-    UInt32 GetLightCount( void ) const;
+    virtual UInt32 GetLightCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The Ogre light of the light of this index of the rig; NULL for an index that is not there */
     Ogre::Light* GetLight( UInt32 index ) const;
@@ -272,10 +314,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      *  light that casts. The shadow cameras are fitted to the content (CBoundsShadowCameraSetup), not to the view, so every view and
      *  every tile of a photo sees the same shadows. Without shadows the stage draws exactly as it does without this feature
      */
-    bool AreShadowsActive( void ) const;
+    virtual bool AreShadowsActive( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The number of lights that cast shadows now; 0 when AreShadowsActive() is false */
-    UInt32 GetShadowCasterCount( void ) const;
+    virtual UInt32 GetShadowCasterCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The material scheme the views of a stage with this many shadow casting lights draw with */
     static CORE::CString GetShadowSchemeName( UInt32 shadowCasterCount );
@@ -310,7 +352,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      *  of intensity 1 gives a surface that faces it the same brightness in either kind of shading. Brought up to date
      *  before every viewport is drawn
      */
-    Float32 GetLightPowerScale( void ) const;
+    virtual Float32 GetLightPowerScale( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Whether the shader generator draws the material with the physically based metal_roughness lighting stage */
     static bool IsPhysicallyBased( const Ogre::MaterialPtr& material );
@@ -320,35 +362,35 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
 
     static const char* GetLightPresetName( ELightPreset preset );
 
-    void SetGridVisible( bool visible );
-    bool IsGridVisible( void ) const;
-    void SetAxesVisible( bool visible );
-    bool IsAxesVisible( void ) const;
+    virtual void SetGridVisible( bool visible ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsGridVisible( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetAxesVisible( bool visible ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsAxesVisible( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The size of one grid cell and of the axes, in the units of the asset; the grid is made again */
-    void SetGridUnit( Float32 unit );
-    Float32 GetGridUnit( void ) const;
+    virtual void SetGridUnit( Float32 unit ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual Float32 GetGridUnit( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Draws the polygons as lines (the polygon mode of the camera) */
-    void SetWireframe( bool wireframe );
-    bool IsWireframe( void ) const;
+    virtual void SetWireframe( bool wireframe ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsWireframe( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /*
      *  The views
      */
 
     /** Divides the surface into the views of the layout; the first cell has to be a perspective view. False (the layout stays) otherwise */
-    bool SetViewLayout( const CWorkbenchViewLayout& layout );
+    virtual bool SetViewLayout( const CWorkbenchViewLayout& layout ) GUCEF_VIRTUAL_OVERRIDE;
 
-    const CWorkbenchViewLayout& GetViewLayout( void ) const;
+    virtual const CWorkbenchViewLayout& GetViewLayout( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    UInt32 GetViewCount( void ) const;
+    virtual UInt32 GetViewCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** What the view draws of the grid, the axes and the bounds, on top of the display of the whole stage */
-    bool SetViewDisplay( UInt32 viewIndex, bool showGrid, bool showAxes, bool showBounds );
+    virtual bool SetViewDisplay( UInt32 viewIndex, bool showGrid, bool showAxes, bool showBounds ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The pixels of the texture that the view draws in; false for a view that is not there */
-    bool GetViewRect( UInt32 viewIndex, UInt32& left, UInt32& top, UInt32& width, UInt32& height ) const;
+    virtual bool GetViewRect( UInt32 viewIndex, UInt32& left, UInt32& top, UInt32& width, UInt32& height ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  The ray of the controller through a point of a surface that shows this stage (in the pixels of the surface, from its top
@@ -356,11 +398,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      *  that pixel. False for a point outside of such a view, or a surface without pixels. The view of a view index found is set
      *  when the pointer is not NULL
      */
+    virtual bool GetPickRay( const COrbitController& controller, Int32 surfaceX, Int32 surfaceY, UInt32 surfaceWidth, UInt32 surfaceHeight,
+                             GEOMETRY::CTRay3D< Float32 >& ray ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** As above, and the index of the view the point is in is set when the pointer is not NULL */
     bool GetPickRay( const COrbitController& controller, Int32 surfaceX, Int32 surfaceY, UInt32 surfaceWidth, UInt32 surfaceHeight,
-                     GEOMETRY::CTRay3D< Float32 >& ray, UInt32* viewIndex = GUCEF_NULL ) const;
+                     GEOMETRY::CTRay3D< Float32 >& ray, UInt32* viewIndex ) const;
 
     /** The camera of a view; NULL for a view that is not there */
     Ogre::Camera* GetViewCamera( UInt32 viewIndex ) const;
+
+    /** The pose, projection, field of view and clip distances of the camera of a view; false for a view that is not there */
+    virtual bool GetViewCamera( UInt32 viewIndex, CStageCameraState& camera ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Pixels of the texture between two views */
     enum
@@ -373,7 +422,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      */
 
     /** Draws the scene into the texture; call it inside a frame of the window */
-    bool Render( void );
+    virtual bool Render( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     /*
      *  Photos
@@ -383,26 +432,26 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
      *  The capture target with a texture of at least this size, made on first use and kept while the size is not exceeded; NULL
      *  when it cannot be made (larger than the tile size the render system takes, see CStageCaptureTarget::ProbeMaxTileSize())
      */
-    CStageCaptureTarget* GetCaptureTarget( UInt32 width, UInt32 height );
+    virtual CStageCaptureTarget* GetCaptureTarget( UInt32 width, UInt32 height ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The capture target when it is there; NULL otherwise */
-    CStageCaptureTarget* GetExistingCaptureTarget( void ) const;
+    virtual CStageCaptureTarget* GetExistingCaptureTarget( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Draws the capture target; call it inside a frame of the window */
-    bool RenderCaptureTarget( void );
+    virtual bool RenderCaptureTarget( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The picture of the viewport of the capture target as RGBA Float32, the first row at the top */
-    bool ReadCaptureTarget( IMAGE::TPixelMapPtr& pixels );
+    virtual bool ReadCaptureTarget( IMAGE::TPixelMapPtr& pixels ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Whether a CStageCaptureScope is open: the scene is frozen, animation time is not advanced */
-    bool IsCaptureFrozen( void ) const;
+    /** Whether a BeginCaptureFreeze() is open (a CStageCaptureScope has one): the scene is frozen, animation time is not advanced */
+    virtual bool IsCaptureFrozen( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Whether something changed since the texture was drawn last (or an animation runs): the application draws when it does */
-    bool IsDirty( void ) const;
-    void MarkDirty( void );
+    virtual bool IsDirty( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void MarkDirty( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The picture of the texture as RGBA with 8 bits per channel, the first row at the top; false when the read back fails */
-    bool ReadPixels( IMAGE::TPixelMapPtr& pixels );
+    virtual bool ReadPixels( IMAGE::TPixelMapPtr& pixels ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** A line object that this stage owns, for the overlays of the views, attached to the content node: made once per name */
     Ogre::ManualObject* GetLineObject( const CORE::CString& name );
@@ -410,22 +459,74 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     /** Takes the line objects away again, with what they draw */
     void ClearLineObjects( void );
 
+    /** The vertices of the line objects: a position and a colour each */
+    typedef SStageLineVertex SLineVertex;
+    typedef TStageLineVertexVector TLineVertexVector;
+
     /** Rewrites a line object with segments (pairs of points) of a colour each */
-    struct SLineVertex
-    {
-        Float32 x, y, z;
-        Float32 r, g, b;
-    };
-    typedef GUCEF::vector< SLineVertex > TLineVertexVector;
     static void FillLineObject( Ogre::ManualObject& object, const TLineVertexVector& vertices );
 
     /** Adds the twelve edges of a box to a list of lines */
     static void AddBoxLines( TLineVertexVector& lines, const Ogre::AxisAlignedBox& box, Float32 red, Float32 green, Float32 blue );
 
+    /*
+     *  CIWorkbenchStage: objects in the content node
+     */
+
+    /**
+     *  A COgreStageModel that shows its model in the content node. Made also before Initialize(); the entity is made when a model is
+     *  loaded. Owned by the stage, given back with DestroyObject(); the stage releases what is left of them when it is destroyed
+     */
+    virtual CIStageModel* CreateModel( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Not made by this stage: answers NULL */
+    virtual CIStageScene* CreateScene( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  A COgreStageMaterialPreview that shows its material on a shape in the content node. Made also before Initialize(); the
+     *  shape is made when a material is shown. Owned by the stage, given back with DestroyObject(); the stage releases what is left
+     *  of them when it is destroyed
+     */
+    virtual CIStageMaterialPreview* CreateMaterialPreview( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Releases a model or a material preview of this stage; the call is logged and changes nothing for another object or for one of another stage */
+    virtual void DestroyObject( CIStageObject* object ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  The line set of a name, on the line object of that name (GetLineObject()): made once per name, owned by the stage, valid
+     *  until the stage is destroyed. NULL before Initialize(). After a Shutdown() and an Initialize() the same set is on the new line object
+     */
+    virtual CIStageLineSet* GetLineSet( const CORE::CString& name ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Empties every line set, as ClearLineObjects() does; the sets stay */
+    virtual void ClearLineSets( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  A debug overlay (COgreDebugDrawRenderer) below the content node, or below the root node when 'inContentSpace' is false; the
+     *  name is for the log. NULL before Initialize(). Owned by the stage, given back with DestroyDebugOverlay(). Shutdown() releases what
+     *  it draws in the scene and leaves an overlay that draws nothing
+     */
+    virtual CIStageDebugOverlay* CreateDebugOverlay( const CORE::CString& name, bool inContentSpace ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void DestroyDebugOverlay( CIStageDebugOverlay* overlay ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /*
+     *  CIWorkbenchStage: photos
+     */
+
+    /**
+     *  Time factor of the controllers of Ogre 0, speed factor of the particle systems below the content node 0, the most detailed
+     *  mesh level for its entities (the bias they had is the one that CStageCaptureScope::SetMeshLodBias() gave them), and
+     *  IsCaptureFrozen() answers true. Calls nest: only the first changes the scene and only the last one gives it back as it was.
+     *  What is attached below the content node while the scene is frozen is not touched
+     */
+    virtual void BeginCaptureFreeze( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void EndCaptureFreeze( void ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     friend class CStageViewportListener;
-    friend class CStageCaptureScope;
 
     struct SViewSlot
     {
@@ -446,6 +547,45 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     };
 
     typedef GUCEF::vector< SLightSlot > TLightSlotVector;
+
+    /** A particle system that BeginCaptureFreeze() changed, with its speed factor from before */
+    class CFrozenParticle
+    {
+        public:
+
+        CFrozenParticle( Ogre::ParticleSystem* system, Float32 speedFactor ) : m_system( system ), m_speedFactor( speedFactor ) {}
+
+        Ogre::ParticleSystem* GetSystem( void ) const { return m_system; }
+        Float32 GetSpeedFactor( void ) const { return m_speedFactor; }
+
+        private:
+
+        Ogre::ParticleSystem* m_system;
+        Float32 m_speedFactor;
+    };
+
+    /** An entity that BeginCaptureFreeze() changed, with its mesh level of detail bias from before */
+    class CFrozenEntity
+    {
+        public:
+
+        CFrozenEntity( Ogre::Entity* entity, const CStageCaptureScope::SMeshLodBias& bias ) : m_entity( entity ), m_bias( bias ) {}
+
+        Ogre::Entity* GetEntity( void ) const { return m_entity; }
+        const CStageCaptureScope::SMeshLodBias& GetBias( void ) const { return m_bias; }
+
+        private:
+
+        Ogre::Entity* m_entity;
+        CStageCaptureScope::SMeshLodBias m_bias;
+    };
+
+    typedef GUCEF::vector< CFrozenParticle > TFrozenParticleVector;
+    typedef GUCEF::vector< CFrozenEntity > TFrozenEntityVector;
+    typedef GUCEF::map< CORE::CString, COgreStageLineSet* > TLineSetMap;
+    typedef GUCEF::vector< COgreStageDebugOverlay* > TDebugOverlayVector;
+    typedef GUCEF::vector< COgreStageMaterialPreview* > TMaterialPreviewVector;
+    typedef GUCEF::vector< COgreStageModel* > TModelVector;
 
     CWorkbenchStage( const CWorkbenchStage& src );
     CWorkbenchStage& operator=( const CWorkbenchStage& src );
@@ -473,6 +613,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     void UpdateBackdrop( void );
     void ReleaseBackgroundTexture( void );
     void ReleaseBackdrop( void );
+    void CollectFrozen( Ogre::SceneNode* node );
+    static void MergeEntityBounds( Ogre::SceneNode* root, Ogre::AxisAlignedBox& bounds );
+
+    /** Brings the derived transforms of the nodes up to date with what was set on them since the last render */
+    void UpdateNodeTransforms( void ) const;
+    void ReleaseLineSets( void );
+    void ReleaseDebugOverlays( bool shutdownOnly );
+    void ReleaseMaterialPreviews( void );
+    void ReleaseModels( void );
 
     private:
 
@@ -504,6 +653,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     Ogre::ManualObject* m_grid;
     Ogre::ManualObject* m_axes;
     GUCEF::map< CORE::CString, Ogre::ManualObject* > m_lineObjects;
+    TLineSetMap m_lineSets;
+    TDebugOverlayVector m_debugOverlays;
+    TMaterialPreviewVector m_materialPreviews;
+    TModelVector m_models;
     Ogre::TexturePtr m_texture;
     Ogre::RenderTarget* m_renderTarget;
     Ogre::Viewport* m_viewport;
@@ -520,7 +673,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     Float32 m_controllerOrthoHeight;        /**< 2 * distance * tan( field of view / 2 ) of the last controller */
     Float32 m_frameAspect;
     CStageCaptureTarget* m_captureTarget;
-    UInt32 m_captureScopes;
+    UInt32 m_captureScopes;                 /**< the open BeginCaptureFreeze() calls */
+    Float32 m_frozenTimeFactor;             /**< the time factor of the controllers of Ogre before the first BeginCaptureFreeze() */
+    TFrozenParticleVector m_frozenParticles;
+    TFrozenEntityVector m_frozenEntities;
     Ogre::SceneNode* m_backdropNode;
     Ogre::Rectangle2D* m_checkerRectangle;
     Ogre::Rectangle2D* m_imageRectangle;

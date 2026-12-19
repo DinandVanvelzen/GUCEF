@@ -30,6 +30,16 @@
 #define ASSETWORKBENCHLIB_CMODELVIEW_H
 #endif /* ASSETWORKBENCHLIB_CMODELVIEW_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEMATERIALPREVIEW_H
+#include "AssetWorkbenchLib_CIStageMaterialPreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEMATERIALPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEMATERIALPREVIEW_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -46,12 +56,12 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The materials of an Ogre .material script, or of a Wavefront material library (.mtl), which is shown through the Ogre
- *  script TranslateWavefrontLibrary() makes of it. The script is read from a resource group, the material that is picked is put on a
- *  preview shape (a sphere, a cube or a plane, made by Ogre) that sits in the stage like a model does (GetPreview()), and the
- *  inspector lists the first pass of the first technique: the lighting colours, the shininess, the culling and depth settings,
- *  and one row per texture slot with the size, format and memory of its texture. The colours, the shininess, the lighting switch
- *  and the depth write switch can be edited; the shaders of the scene are made again after an edit.
+ *  The materials of a material script, or of a Wavefront material library (.mtl), shown on a preview shape (a sphere, a cube or a
+ *  plane) that sits in the stage like a model does. The view keeps the choice of the script, the material and the shape and
+ *  routes the inspector; the stage makes the preview (CIWorkbenchStage::CreateMaterialPreview()) that reads the script, shows the
+ *  material and describes it, and releases it when the view goes. The inspector lists the first pass of the first technique: the
+ *  lighting colours, the shininess, the culling and depth settings, and one row per texture slot with the size, format and memory
+ *  of its texture. The colours, the shininess, the lighting switch and the depth write switch can be edited.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
 {
@@ -72,7 +82,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
     /** Reads the script (or .mtl library) of a resource group and shows its first material */
     bool LoadScript( const CORE::CString& groupName, const CORE::CString& scriptName );
 
-    /** Shows a material that Ogre knows already (also one of a model) */
+    /** Shows a material that the engine knows already (also one of a model) */
     bool ShowMaterial( const CORE::CString& materialName, const CORE::CString& groupName );
 
     void Unload( void );
@@ -84,8 +94,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
     EShape GetShape( void ) const;
     static const char* GetShapeName( EShape shape );
 
-    /** The preview shape, in the stage: the shell frames it and updates it like a model */
+    /**
+     *  The preview shape as a model of the stage: the shell frames it and updates it like a model. Only for a stage of the Ogre 1.x
+     *  line, which is what the constructor takes; the callers switch to GetPreviewObject() when the models are neutral
+     */
     CModelView& GetPreview( void );
+
+    /** The preview of the stage this view shows its material in */
+    CIStageMaterialPreview& GetPreviewObject( void );
 
     /** The names of the materials a script defines ("material <name>" at the start of a line, with the quotes of a name taken off) */
     static void ParseMaterialNames( const CORE::CString& scriptText, CORE::CString::StringVector& names );
@@ -110,13 +126,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
     CMaterialView( const CMaterialView& src );
     CMaterialView& operator=( const CMaterialView& src );
 
-    Ogre::MaterialPtr GetMaterial( void ) const;
-    bool ShowShape( void );
-
     private:
 
-    CWorkbenchStage& m_stage;
-    CModelView m_preview;
+    CIWorkbenchStage& m_stage;
+    CIStageMaterialPreview* m_preview;
     CORE::CString::StringVector m_materialNames;
     CORE::CString m_selectedMaterial;
     CORE::CString m_groupName;

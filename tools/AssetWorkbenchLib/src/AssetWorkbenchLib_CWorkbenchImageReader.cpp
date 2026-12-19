@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib: a picture of the VFS, read with the codecs of Ogre or of gucefIMAGE
+ *  AssetWorkbenchLib: a picture of the VFS, read through the image decoder of a stage backend
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -23,7 +23,6 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -45,15 +44,15 @@
 #define ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #endif /* ASSETWORKBENCHLIB_CASSETMOUNTER_H ? */
 
-#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
-#include "CDynamicBuffer.h"
-#define GUCEF_CORE_CDYNAMICBUFFER_H
-#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
-
 #ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #include "CDynamicBufferAccess.h"
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#ifndef GUCEF_IMAGE_CPIXELMAP_H
+#include "gucefIMAGE_CPixelMap.h"
+#define GUCEF_IMAGE_CPIXELMAP_H
+#endif /* GUCEF_IMAGE_CPIXELMAP_H ? */
 
 #ifndef GUCEF_IMAGE_CPIXELMAPCHANNELACCESS_H
 #include "gucefIMAGE_CPixelMapChannelAccess.h"
@@ -75,10 +74,10 @@
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
-#include "AssetWorkbenchLib_CAssetTypeResolver.h"
-#define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
-#endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_COgreStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CBLOCKDECODER_H
 #include "AssetWorkbenchLib_CBlockDecoder.h"
@@ -127,110 +126,100 @@ FitsPixelMap( UInt32 width, UInt32 height, CORE::CString& problem )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CWorkbenchImageReader::EDecoder
-CWorkbenchImageReader::Read( const CORE::CString& vfsPath, Ogre::Image& ogreImage, IMAGE::CImage& image, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    problem.Clear();
-    CORE::CDynamicBuffer data;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( data, vfsPath, "rb" ) || 0 == data.GetDataSize() )
-    {
-        problem = "The file cannot be read";
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchImageReader: " << vfsPath << " cannot be read" );
-        return DECODER_NONE;
-    }
-
-    const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath );
-    try
-    {
-        Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( data.GetBufferPtr(), data.GetDataSize(), false, true ) );
-        ogreImage.load( stream, extension.STL_String() );
-        return DECODER_OGRE;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchImageReader: Ogre has no decoder for " << vfsPath << " (" << e.getDescription() << "), trying the image codecs of gucefIMAGE" );
-    }
-
-    // the codecs of gucefIMAGE
-    CORE::CDynamicBufferAccess access( data );
-    if ( image.Load( access, extension ) && image.GetFrameCount() > 0 && image.GetMipmapLevels( 0 ) > 0 )
-        return DECODER_GUCEFIMAGE;
-    problem = "No codec reads this file";
-    GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchImageReader: No image codec of Ogre or gucefIMAGE reads " << vfsPath );
-    return DECODER_NONE;
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CWorkbenchImageReader::ReadPixelMap( const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    rgba.Unlink();
-    Ogre::Image ogreImage;
-    IMAGE::CImage image;
-    const EDecoder decoder = Read( vfsPath, ogreImage, image, problem );
-    if ( DECODER_NONE == decoder )
-        return false;
-    if ( DECODER_GUCEFIMAGE == decoder )
-        return ConvertToRgba8( *image.GetPixelMap( 0, 0 ), rgba, problem );
-    try
-    {
-        Ogre::PixelBox box = ogreImage.getPixelBox( 0, 0 );
-        if ( box.getDepth() > 1 )
-            box = box.getSubVolume( Ogre::Box( 0, 0, 0, box.getWidth(), box.getHeight(), 1 ) );
-        if ( ConvertPixelBox( box, rgba, problem ) )
-            return true;
-        if ( problem.IsNULLOrEmpty() )
-            problem = "The compressed data of the picture cannot be decoded";
-        return false;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        problem = "The pixels cannot be converted: " + CORE::CString( e.getDescription() );
-        return false;
-    }
+    return ReadPixelMap( COgreStageImageDecoder::GetDefault(), vfsPath, rgba, problem );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchImageReader::ConvertPixelBox( const Ogre::PixelBox& source, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
+CWorkbenchImageReader::ReadPixelMap( CIStageImageDecoder& decoder, const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    rgba.Unlink();
+    CStageDecodedImage decoded;
+    if ( !decoder.ReadFirstPicture( vfsPath, decoded, problem ) )
+        return false;
+    return GetFirstPixelMap( decoded, rgba, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchImageReader::ReadPixelMapOfBuffer( CORE::CDynamicBuffer& data, const CORE::CString& extension, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    rgba.Unlink();
     problem.Clear();
-    const UInt32 width = (UInt32) source.getWidth();
-    const UInt32 height = (UInt32) source.getHeight();
+    IMAGE::CImage image;
+    CORE::CDynamicBufferAccess access( data );
+    if ( !image.Load( access, extension ) || 0 == image.GetFrameCount() || 0 == image.GetMipmapLevels( 0 ) )
+    {
+        problem = "No codec reads this picture";
+        return false;
+    }
+    return ConvertToRgba8( *image.GetPixelMap( 0, 0 ), rgba, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchImageReader::GetFirstPixelMap( const CStageDecodedImage& decoded, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    rgba.Unlink();
+    problem.Clear();
+    if ( decoded.HasFrames() )
+    {
+        const IMAGE::CImage::TFrameList& frames = decoded.GetFrames();
+        if ( !frames[ 0 ].empty() && !frames[ 0 ][ 0 ].IsNULL() )
+        {
+            const IMAGE::TPixelMapPtr& first = frames[ 0 ][ 0 ];
+            if ( IMAGE::PSF_RGBA == first->GetPixelStorageFormat() && DATATYPE_UINT8 == first->GetPixelComponentDataType() )
+            {
+                rgba = first;
+                return true;
+            }
+            return ConvertToRgba8( *first, rgba, problem );
+        }
+    }
+    return DecodeBlocks( decoded, rgba, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchImageReader::DecodeBlocks( const CStageDecodedImage& decoded, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    rgba.Unlink();
+    problem.Clear();
+    const EStageBlockFormat format = decoded.GetBlockFormat();
+    if ( decoded.IsCompressed() && !CBlockDecoder::CanDecode( format ) )
+    {
+        problem = "The format " + decoded.GetFormatName() + " is not decoded";
+        return false;
+    }
+    const UInt32 width = decoded.GetBlockWidth();
+    const UInt32 height = decoded.GetBlockHeight();
+    if ( !CBlockDecoder::CanDecode( format ) || decoded.GetBlocks().size() < CBlockDecoder::GetBlocksSize( format, width, height ) )
+    {
+        problem = "The compressed data of the picture cannot be decoded";
+        return false;
+    }
     if ( !FitsPixelMap( width, height, problem ) )
         return false;
-    const bool compressed = Ogre::PixelUtil::isCompressed( source.format );
-    if ( compressed && !CBlockDecoder::CanDecode( source.format ) )
+    IMAGE::TPixelMapPtr map( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, width, height, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+    if ( !CBlockDecoder::Decode( format, &decoded.GetBlocks()[ 0 ], width, height, static_cast< UInt8* >( map->GetDataPtr() ) ) )
     {
-        problem = "The format " + CORE::CString( Ogre::PixelUtil::getFormatName( source.format ) ) + " is not decoded";
+        problem = "The compressed data of the picture cannot be decoded";
         return false;
     }
-    try
-    {
-        IMAGE::TPixelMapPtr map( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, width, height, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
-        if ( compressed )
-        {
-            if ( !CBlockDecoder::Decode( source.format, source.data, width, height, static_cast< UInt8* >( map->GetDataPtr() ) ) )
-                return false;
-        }
-        else
-        {
-            Ogre::PixelBox target( width, height, 1, Ogre::PF_BYTE_RGBA, map->GetDataPtr() );
-            Ogre::PixelUtil::bulkPixelConversion( source, target );
-        }
-        rgba = map;
-        return true;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        problem = "The pixels cannot be converted: " + CORE::CString( e.getDescription() );
-        return false;
-    }
+    rgba = map;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -280,11 +269,20 @@ bool
 CWorkbenchImageReader::ReadPixelMapOfPath( const CORE::CString& path, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    return ReadPixelMapOfPath( COgreStageImageDecoder::GetDefault(), path, rgba, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchImageReader::ReadPixelMapOfPath( CIStageImageDecoder& decoder, const CORE::CString& path, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
+{GUCEF_TRACE;
+
     rgba.Unlink();
     problem.Clear();
     CORE::CString vfsPath;
     if ( ResolveVfsPath( path, vfsPath ) )
-        return ReadPixelMap( vfsPath, rgba, problem );
+        return ReadPixelMap( decoder, vfsPath, rgba, problem );
 
     const CORE::CString file = CAssetMounter::NormalizeDiskPath( path );
     if ( !CORE::FileExists( file ) )
@@ -301,7 +299,7 @@ CWorkbenchImageReader::ReadPixelMapOfPath( const CORE::CString& path, IMAGE::TPi
         problem = "The folder of the file cannot be mounted: " + vfs.GetLastMountFailureReason();
         return false;
     }
-    const bool read = ReadPixelMap( mountPoint + "/" + CORE::ExtractFilename( file ), rgba, problem );
+    const bool read = ReadPixelMap( decoder, mountPoint + "/" + CORE::ExtractFilename( file ), rgba, problem );
     vfs.UnmountArchiveByName( mountName );
     return read;
 }

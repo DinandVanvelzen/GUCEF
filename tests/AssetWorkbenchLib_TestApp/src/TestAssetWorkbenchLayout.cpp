@@ -144,7 +144,7 @@ class CLayoutFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( window );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );

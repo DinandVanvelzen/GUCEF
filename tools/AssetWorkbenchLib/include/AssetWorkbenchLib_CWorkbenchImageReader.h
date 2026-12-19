@@ -25,13 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreImage.h>
-#include <OgrePixelFormat.h>
-
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
 
 #ifndef GUCEF_IMAGE_CPIXELMAP_H
 #include "gucefIMAGE_CPixelMap.h"
@@ -42,6 +44,16 @@
 #include "gucefIMAGE_CImage.h"
 #define GUCEF_IMAGE_CIMAGE_H
 #endif /* GUCEF_IMAGE_CIMAGE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGEDECODEDIMAGE_H
+#include "AssetWorkbenchLib_CStageDecodedImage.h"
+#define ASSETWORKBENCHLIB_CSTAGEDECODEDIMAGE_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEDECODEDIMAGE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_CIStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
@@ -64,27 +76,13 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Reads pictures of the VFS for the workbench, the one reader of the texture view and of the background of a photo: the
- *  image codecs of Ogre by the extension of the file (DDS, KTX, PNG, JPEG and what its codec plugins add), and the codecs of
- *  gucefIMAGE when Ogre has none for it. It holds no state and can be used from any thread.
+ *  Reads pictures of the VFS for the workbench, the one reader of the background of a photo and of the thumbnails: the file is
+ *  decoded by an image decoder of a stage backend (CIStageImageDecoder). The functions without a decoder use the decoder of the
+ *  Ogre 1.x stage. It holds no state and can be used from any thread.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchImageReader
 {
     public:
-
-    /** Which codecs read a file */
-    enum EDecoder
-    {
-        DECODER_NONE = 0 ,  /**< the file was not read */
-        DECODER_OGRE     ,  /**< the Ogre image holds the file */
-        DECODER_GUCEFIMAGE  /**< the gucefIMAGE image holds the file */
-    };
-
-    /**
-     *  Reads and decodes a file of the VFS: 'ogreImage' or 'image' receives it, as the returned decoder says. DECODER_NONE with
-     *  the reason in 'problem' when the file cannot be read or no codec reads it
-     */
-    static EDecoder Read( const CORE::CString& vfsPath, Ogre::Image& ogreImage, IMAGE::CImage& image, CORE::CString& problem );
 
     /**
      *  The first picture of a file of the VFS (level 0 of the first face, slice or frame) as RGBA with 8 bits per channel, the
@@ -93,10 +91,25 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchImageReader
     static bool ReadPixelMap( const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
 
     /**
-     *  The pixels of a two dimensional box of an Ogre image as an RGBA UInt8 pixel map; block compressed data of the formats
-     *  CBlockDecoder knows is decoded. False with the reason; the reason stays empty when the block decoder refuses the data
+     *  The first picture of the content of a picture file that is in memory, with the image codecs of gucefIMAGE chosen by the
+     *  extension ("png"), as RGBA with 8 bits per channel. False with the reason
      */
-    static bool ConvertPixelBox( const Ogre::PixelBox& source, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
+    static bool ReadPixelMapOfBuffer( CORE::CDynamicBuffer& data, const CORE::CString& extension, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
+
+    /** ReadPixelMap() with the decoder of a stage backend */
+    static bool ReadPixelMap( CIStageImageDecoder& decoder, const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
+
+    /**
+     *  The first picture of a decoded image as RGBA with 8 bits per channel: the first level of the first frame, or the picture
+     *  of the blocks of the block formats CBlockDecoder knows. False with the reason
+     */
+    static bool GetFirstPixelMap( const CStageDecodedImage& decoded, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
+
+    /**
+     *  The picture of the blocks of a decoded image (the formats CBlockDecoder knows) as RGBA with 8 bits per channel. False with
+     *  the reason when the image has no blocks or the block format is not decoded
+     */
+    static bool DecodeBlocks( const CStageDecodedImage& decoded, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
 
     /** A pixel map of any format and data type with colour or grey channels as a new RGBA UInt8 map; false with the reason */
     static bool ConvertToRgba8( const IMAGE::CPixelMap& source, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
@@ -106,6 +119,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchImageReader
      *  mount of its folder that is gone again afterwards
      */
     static bool ReadPixelMapOfPath( const CORE::CString& path, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
+
+    /** ReadPixelMapOfPath() with the decoder of a stage backend */
+    static bool ReadPixelMapOfPath( CIStageImageDecoder& decoder, const CORE::CString& path, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem );
 
     /**
      *  The path in the VFS of a file given as a path of the VFS or as a path of the disk below a mount (or a volume root) of the

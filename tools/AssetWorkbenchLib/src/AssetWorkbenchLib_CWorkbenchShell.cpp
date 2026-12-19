@@ -258,6 +258,16 @@
 #define ASSETWORKBENCHLIB_CASSETHISTORYFORM_H
 #endif /* ASSETWORKBENCHLIB_CASSETHISTORYFORM_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
+
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
@@ -267,17 +277,16 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The frame listener of Ogre that gives the shell its turn at the start of every frame */
-class CShellFrameListener : public Ogre::FrameListener
+/** The frame callback that gives the shell its turn at the start of every frame of the backend of its window */
+class CShellFrameListener : public CIStageFrameCallback
 {
     public:
 
     explicit CShellFrameListener( CWorkbenchShell& shell ) : m_shell( shell ) {}
 
-    virtual bool frameStarted( const Ogre::FrameEvent& evt ) GUCEF_VIRTUAL_OVERRIDE
+    virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE
     {
-        m_shell.OnOgreFrameStarted( (UInt32) ( evt.timeSinceLastFrame * 1000.0f ) );
-        return true;
+        m_shell.OnStageFrameStarted( (UInt32) ( secondsSinceLastFrame * 1000.0f ) );
     }
 
     private:
@@ -767,6 +776,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_chainFormTop( -1 )
     , m_thumbnails( GUCEF_NULL )
     , m_frameListener( GUCEF_NULL )
+    , m_backend( GUCEF_NULL )
     , m_root( GUCEF_NULL )
     , m_menuBar( GUCEF_NULL )
     , m_frame( GUCEF_NULL )
@@ -1089,7 +1099,7 @@ CWorkbenchShell::BuildFormHome( GUI::CWidget& home )
     m_openStrip->AddAction( ActionOpenFolder, "Open folder...", "Browse a folder of this computer or of the VFS (Ctrl+Shift+O)" );
     m_openStrip->AddAction( ActionOpenArchive, "Open archive or pack...", "Browse a zip, 7z, rar, tar or Unity package as a folder" );
     m_openStrip->AddAction( ActionOpenFile, "Open file...", "Show a model, scene or picture; an archive is browsed (Ctrl+O)" );
-    const bool built = m_openStrip->Build( openHost ) && m_browser->Build( browserHost ) && m_sceneBrowser->Build( sceneHost ) && m_stageView.Build( *m_context, *viewportHost ) &&
+    const bool built = m_openStrip->Build( openHost ) && m_browser->Build( browserHost ) && m_sceneBrowser->Build( sceneHost ) && m_stageView.Build( *m_context, *viewportHost, *m_backend ) &&
                        m_timeline->Build( timelineHost ) && m_inspector->Build( inspectorHost ) && m_imageView->Build( imageHost ) &&
                        m_uvView->Build( uvHost );
     if ( !built )
@@ -1189,6 +1199,20 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
 
     if ( m_initialized )
         return true;
+
+    // the backend of the line that draws the window: the one of the capture, else the one of the window of the context
+    CIWorkbenchStageBackend* backend = GUCEF_NULL != capture ? &capture->GetBackend() : GUCEF_NULL;
+    if ( GUCEF_NULL == backend )
+    {
+        CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+        backend = GUCEF_NULL != global ? global->GetStageBackendRegistry().TryGetForWindow( context.GetWindowContext() ) : GUCEF_NULL;
+    }
+    if ( GUCEF_NULL == backend )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: There is no stage backend for the window of the GUI context" );
+        return false;
+    }
+    m_backend = backend;
     m_context = &context;
 
     // the workbench's own log: warnings and errors of what is loaded
@@ -1282,7 +1306,7 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_sceneBrowser->AddRoot( SkeletonRootName, m_model.GetSkeletonOverlay().GetJointTree() );
 
     // the reports that came before the report view did
-    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, CORE::CString::Empty, "Asset workbench started", "Renderer: " + CORE::CString( Ogre::Root::getSingleton().getRenderSystem()->getName() ) );
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, CORE::CString::Empty, "Asset workbench started", "Renderer: " + m_backend->GetActiveRendererName() );
     if ( !m_anythingOpened )
         m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, CORE::CString::Empty, "Nothing is open", GetEmptyStateText() );
     UpdateEmptyState();
@@ -1423,14 +1447,14 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_stage.ApplyController( m_controller );
 
     m_frameListener = GUCEF_NEW CShellFrameListener( *this );
-    Ogre::Root::getSingleton().addFrameListener( m_frameListener );
+    m_backend->AddFrameCallback( m_frameListener );
 
     m_initialized = true;
     BindStage();
     m_handoff = GUCEF_NEW CWorkbenchHandoff( *this );
     m_photobooth = GUCEF_NEW CPhotoboothMode( *this );
     m_photobooth->SetLimits( m_photoboothLimits );
-    if ( !m_photobooth->Initialize( *m_context, m_photoboothHost, GUCEF_NULL != capture ? capture->GetWindow() : GUCEF_NULL ) )
+    if ( !m_photobooth->Initialize( *m_context, m_photoboothHost, GUCEF_NULL != capture ? capture->GetWindow() : GUI::TWindowContextPtr(), *m_backend ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: There is no photobooth" );
 
     // the window starts in the Catalog; the application switches to the mode of the last session (CWorkbenchApp)
@@ -1451,8 +1475,8 @@ CWorkbenchShell::Shutdown( void )
 
     if ( GUCEF_NULL != m_frameListener )
     {
-        if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
-            Ogre::Root::getSingleton().removeFrameListener( m_frameListener );
+        if ( GUCEF_NULL != m_backend )
+            m_backend->RemoveFrameCallback( m_frameListener );
         GUCEF_DELETE m_frameListener;
         m_frameListener = GUCEF_NULL;
     }
@@ -5498,7 +5522,7 @@ CWorkbenchShell::GetLogger( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CWorkbenchShell::OnOgreFrameStarted( UInt32 deltaInMs )
+CWorkbenchShell::OnStageFrameStarted( UInt32 deltaInMs )
 {GUCEF_TRACE;
 
     if ( !m_initialized || !m_stage.IsInitialized() )
@@ -5780,6 +5804,7 @@ CThumbnailProvider* CWorkbenchShell::GetThumbnailProvider( void ) const { return
 CWorkbenchStage& CWorkbenchShell::GetStage( void ) { return m_stage; }
 COrbitController& CWorkbenchShell::GetController( void ) { return m_controller; }
 CAssetCapture* CWorkbenchShell::GetCapture( void ) const { return m_capture; }
+CIWorkbenchStageBackend* CWorkbenchShell::GetBackend( void ) const { return m_backend; }
 CModelView& CWorkbenchShell::GetModelView( void ) { return m_model; }
 CRigSelection& CWorkbenchShell::GetRigSelection( void ) { return m_rigSelection; }
 CJointPickTool& CWorkbenchShell::GetJointPickTool( void ) { return m_jointPick; }
@@ -7378,7 +7403,7 @@ CWorkbenchShell::OnRigSessionEvent( CORE::CNotifier* notifier, const CORE::CEven
             CORE::CString relative;
             const CORE::CString group = m_mounter.GetResourceGroup( mesh, relative );
             if ( !group.IsNULLOrEmpty() )
-                CParticlePreview::ParseMaterialsNear( group, relative );
+                GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative );
             m_presenter->OpenAsset( mesh );
             m_presenter->m_sourceText = "cooked with the rig edits (" + m_rigSession.GetPlace().documentLocation + ")";
             RefreshInspector();

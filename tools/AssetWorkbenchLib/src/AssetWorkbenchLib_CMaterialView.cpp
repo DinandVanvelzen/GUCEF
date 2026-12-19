@@ -1,5 +1,6 @@
 /*
- *  AssetWorkbenchLib: the material view: the materials of a script on a sphere, a cube or a plane, with their values in the inspector
+ *  AssetWorkbenchLib: the material view: the materials of a script on a sphere, a cube or a plane, with their values in the inspector;
+ *  what the engine does for it is done by the material preview of the stage
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -22,9 +23,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <Ogre.h>
-#include <OgreShaderGenerator.h>
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -35,10 +33,15 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H
-#include "gucefGUI_CPropertyRowDescriptor.h"
-#define GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H
-#endif /* GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H ? */
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H
+#include "AssetWorkbenchLib_COgreStageMaterialPreview.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H ? */
 
 #include "AssetWorkbenchLib_CMaterialView.h"
 
@@ -58,25 +61,6 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-CORE::CString
-ColourText( const Ogre::ColourValue& colour )
-{
-    return CORE::UInt32ToString( (UInt32) ( colour.r * 255.0f + 0.5f ) ) + "," + CORE::UInt32ToString( (UInt32) ( colour.g * 255.0f + 0.5f ) ) + "," +
-           CORE::UInt32ToString( (UInt32) ( colour.b * 255.0f + 0.5f ) ) + "," + CORE::UInt32ToString( (UInt32) ( colour.a * 255.0f + 0.5f ) );
-}
-
-bool
-ParseColour( const CORE::CString& text, Ogre::ColourValue& colour )
-{
-    GUI::CColour parsed;
-    if ( !GUI::CColour::FromString( text, parsed ) )
-        return false;
-    colour = Ogre::ColourValue( (Float32) parsed.r / 255.0f, (Float32) parsed.g / 255.0f, (Float32) parsed.b / 255.0f, (Float32) parsed.a / 255.0f );
-    return true;
-}
-
-const char* const CullingNames[] = { "None", "Clockwise", "Anticlockwise" };
 
 /** The keyword of a line in lower case and what follows it; comments and empty lines give an empty keyword */
 void
@@ -171,9 +155,26 @@ struct SWavefrontMaterial
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace {
+
+EStagePrimitive
+ToPrimitive( CMaterialView::EShape shape )
+{
+    switch ( shape )
+    {
+        case CMaterialView::SHAPE_SPHERE:   return STAGEPRIMITIVE_SPHERE;
+        case CMaterialView::SHAPE_CUBE:     return STAGEPRIMITIVE_CUBE;
+        default:                            return STAGEPRIMITIVE_PLANE;
+    }
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CMaterialView::CMaterialView( CWorkbenchStage& stage )
     : m_stage( stage )
-    , m_preview( stage )
+    , m_preview( stage.CreateMaterialPreview() )
     , m_materialNames()
     , m_selectedMaterial()
     , m_groupName()
@@ -188,6 +189,8 @@ CMaterialView::~CMaterialView()
 {GUCEF_TRACE;
 
     Unload();
+    m_stage.DestroyObject( m_preview );
+    m_preview = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -196,7 +199,7 @@ void
 CMaterialView::Unload( void )
 {GUCEF_TRACE;
 
-    m_preview.Unload();
+    m_preview->Clear();
     m_materialNames.clear();
     m_selectedMaterial.Clear();
 }
@@ -207,7 +210,17 @@ CModelView&
 CMaterialView::GetPreview( void )
 {GUCEF_TRACE;
 
-    return m_preview;
+    // the stage of this view is a CWorkbenchStage, which makes the preview of the Ogre 1.x line
+    return static_cast< COgreStageMaterialPreview* >( m_preview )->GetModelView();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageMaterialPreview&
+CMaterialView::GetPreviewObject( void )
+{GUCEF_TRACE;
+
+    return *m_preview;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -317,62 +330,13 @@ CMaterialView::LoadScript( const CORE::CString& groupName, const CORE::CString& 
 {GUCEF_TRACE;
 
     Unload();
-    try
-    {
-        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( scriptName.STL_String(), groupName.STL_String() );
-        CORE::CString text = stream->getAsString();
-        if ( scriptName.Lowercase().EndsWith( ".mtl" ) )
-        {
-            const Int32 slash = scriptName.HasChar( '/', false );
-            const CORE::CString folder = slash >= 0 ? scriptName.SubstrToIndex( (UInt32) slash + 1, true ) : CORE::CString::Empty;
-            CORE::CString::StringVector named;
-            ListWavefrontTextures( text, folder, named );
-            CORE::CString::StringSet present;
-            for ( size_t i=0; i<named.size(); ++i )
-                if ( Ogre::ResourceGroupManager::getSingleton().resourceExists( groupName.STL_String(), named[ i ].STL_String() ) )
-                    present.insert( named[ i ] );
-            CORE::CString script;
-            if ( !TranslateWavefrontLibrary( text, scriptName, folder, &present, script ) )
-            {
-                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CMaterialView: The library " << scriptName << " defines no material" );
-                return false;
-            }
-            text = script;
-            stream = Ogre::DataStreamPtr( OGRE_NEW Ogre::MemoryDataStream( ( scriptName + ".material" ).STL_String(), (void*) text.C_String(), text.ByteSize() - 1, false, true ) );
-        }
-        ParseMaterialNames( text, m_materialNames );
-        // a script that was read before is read again: the materials of it that are there are taken out, as Ogre refuses the same name twice
-        for ( size_t i=0; i<m_materialNames.size(); ++i )
-            if ( Ogre::MaterialManager::getSingleton().resourceExists( m_materialNames[ i ].STL_String(), groupName.STL_String() ) )
-                Ogre::MaterialManager::getSingleton().remove( m_materialNames[ i ].STL_String(), groupName.STL_String() );
-        stream->seek( 0 );
-        Ogre::MaterialManager::getSingleton().parseScript( stream, groupName.STL_String() );
-        m_groupName = groupName;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CMaterialView: The script " << scriptName << " cannot be read: " << e.getDescription() );
+    CORE::CString::StringVector names;
+    const bool shown = m_preview->ShowScript( groupName, scriptName, ToPrimitive( m_shape ), names );
+    m_materialNames = names;
+    if ( !shown || names.empty() )
         return false;
-    }
-    if ( m_materialNames.empty() )
-    {
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CMaterialView: The script " << scriptName << " defines no material" );
-        return false;
-    }
-    return ShowMaterial( m_materialNames[ 0 ], groupName );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CMaterialView::ShowShape( void )
-{GUCEF_TRACE;
-
-    const char* const names[ SHAPE_COUNT ] = { Ogre::SceneManager::PT_SPHERE, Ogre::SceneManager::PT_CUBE, Ogre::SceneManager::PT_PLANE };
-    if ( !m_preview.LoadMesh( Ogre::RGN_DEFAULT, names[ m_shape ] ) )
-        return false;
-    if ( !m_selectedMaterial.IsNULLOrEmpty() )
-        m_preview.SetSubMeshMaterial( 0, m_selectedMaterial, m_groupName );
+    m_groupName = groupName;
+    m_selectedMaterial = names[ 0 ];
     return true;
 }
 
@@ -382,17 +346,13 @@ bool
 CMaterialView::ShowMaterial( const CORE::CString& materialName, const CORE::CString& groupName )
 {GUCEF_TRACE;
 
-    if ( !Ogre::MaterialManager::getSingleton().resourceExists( materialName.STL_String(), groupName.STL_String() ) &&
-         !Ogre::MaterialManager::getSingleton().resourceExists( materialName.STL_String() ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CMaterialView: There is no material " << materialName );
+    if ( !m_preview->Show( groupName, materialName, ToPrimitive( m_shape ) ) )
         return false;
-    }
     m_selectedMaterial = materialName;
     m_groupName = groupName;
     if ( m_materialNames.empty() )
         m_materialNames.push_back( materialName );
-    return ShowShape();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -423,7 +383,7 @@ CMaterialView::SetShape( EShape shape )
         return;
     m_shape = shape;
     if ( !m_selectedMaterial.IsNULLOrEmpty() )
-        ShowShape();
+        m_preview->Show( m_groupName, m_selectedMaterial, ToPrimitive( m_shape ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -451,77 +411,11 @@ CMaterialView::GetShapeName( EShape shape )
 
 /*-------------------------------------------------------------------------*/
 
-Ogre::MaterialPtr
-CMaterialView::GetMaterial( void ) const
-{GUCEF_TRACE;
-
-    if ( m_selectedMaterial.IsNULLOrEmpty() )
-        return Ogre::MaterialPtr();
-    return Ogre::MaterialManager::getSingleton().getByName( m_selectedMaterial.STL_String(), m_groupName.STL_String() );
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 CMaterialView::WriteInspectorData( CORE::CDataNode& root ) const
 {GUCEF_TRACE;
 
-    root.SetName( "Material" );
-    root.SetAttribute( "Name", m_selectedMaterial );
-    Ogre::MaterialPtr material = GetMaterial();
-    if ( !material )
-        return;
-
-    CORE::CDataNode* general = root.AddChild( "General" );
-    general->SetAttribute( "Group", CORE::CString( material->getGroup() ) );
-    general->SetAttribute( "Techniques", CORE::UInt32ToString( material->getNumTechniques() ) );
-    general->SetAttribute( "Shape", GetShapeName( m_shape ) );
-    if ( material->getNumTechniques() > 0 )
-        general->SetAttribute( "Passes", CORE::UInt32ToString( material->getTechnique( 0 )->getNumPasses() ) );
-    if ( m_materialNames.size() > 1 )
-    {
-        CORE::CString all;
-        for ( size_t i=0; i<m_materialNames.size(); ++i )
-            all += ( 0 == i ? "" : ", " ) + m_materialNames[ i ];
-        general->SetAttribute( "InScript", all );
-    }
-
-    if ( 0 == material->getNumTechniques() || 0 == material->getTechnique( 0 )->getNumPasses() )
-        return;
-    Ogre::Pass* pass = material->getTechnique( 0 )->getPass( 0 );
-    CORE::CDataNode* parameters = root.AddChild( "Pass" );
-    parameters->SetAttribute( "Lighting", pass->getLightingEnabled() ? "true" : "false" );
-    parameters->SetAttribute( "Ambient", ColourText( pass->getAmbient() ) );
-    parameters->SetAttribute( "Diffuse", ColourText( pass->getDiffuse() ) );
-    parameters->SetAttribute( "Specular", ColourText( pass->getSpecular() ) );
-    parameters->SetAttribute( "Emissive", ColourText( pass->getSelfIllumination() ) );
-    parameters->SetAttribute( "Shininess", GUI::CPropertyRowDescriptor::NumberToText( pass->getShininess(), 1 ) );
-    parameters->SetAttribute( "DepthWrite", pass->getDepthWriteEnabled() ? "true" : "false" );
-    parameters->SetAttribute( "DepthCheck", pass->getDepthCheckEnabled() ? "yes" : "no" );
-    const UInt32 culling = (UInt32) pass->getCullingMode() > 0 ? (UInt32) pass->getCullingMode() - 1 : 0;
-    parameters->SetAttribute( "Culling", CullingNames[ culling < 3 ? culling : 0 ] );
-    parameters->SetAttribute( "Programs", pass->hasGpuProgram( Ogre::GPT_VERTEX_PROGRAM ) || pass->hasGpuProgram( Ogre::GPT_FRAGMENT_PROGRAM ) ? "yes" : "generated" );
-
-    CORE::CDataNode* textures = root.AddChild( "Textures" );
-    for ( unsigned short u=0; u<pass->getNumTextureUnitStates(); ++u )
-    {
-        Ogre::TextureUnitState* unit = pass->getTextureUnitState( u );
-        CORE::CDataNode* slot = textures->AddChild( "Slot" + CORE::UInt32ToString( u ) );
-        const CORE::CString textureName = unit->getNumFrames() > 0 ? CORE::CString( unit->getFrameTextureName( 0 ) ) : CORE::CString::Empty;
-        slot->SetAttribute( "Texture", textureName );
-        if ( !textureName.IsNULLOrEmpty() )
-        {
-            Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().getByName( textureName.STL_String(), material->getGroup() );
-            if ( texture && texture->isLoaded() )
-            {
-                slot->SetAttribute( "Size", CORE::UInt32ToString( texture->getWidth() ) + " x " + CORE::UInt32ToString( texture->getHeight() ) );
-                slot->SetAttribute( "Format", CORE::CString( Ogre::PixelUtil::getFormatName( texture->getFormat() ) ) );
-                slot->SetAttribute( "Memory", CMeshInspector::FormatByteCount( texture->getSize() ) );
-            }
-            else
-                slot->SetAttribute( "Size", "not loaded" );
-        }
-    }
+    m_preview->WriteInspectorData( root );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -530,18 +424,7 @@ void
 CMaterialView::GetInspectorDescriptors( GUI::CPropertyInspectorForm::TDescriptorMap& descriptors ) const
 {GUCEF_TRACE;
 
-    descriptors.clear();
-    CORE::CString::StringVector culling;
-    for ( UInt32 i=0; i<3; ++i )
-        culling.push_back( CullingNames[ i ] );
-    descriptors[ "Pass@Lighting" ] = GUI::CPropertyRowDescriptor::Boolean();
-    descriptors[ "Pass@Ambient" ] = GUI::CPropertyRowDescriptor::Colour();
-    descriptors[ "Pass@Diffuse" ] = GUI::CPropertyRowDescriptor::Colour();
-    descriptors[ "Pass@Specular" ] = GUI::CPropertyRowDescriptor::Colour();
-    descriptors[ "Pass@Emissive" ] = GUI::CPropertyRowDescriptor::Colour();
-    descriptors[ "Pass@Shininess" ] = GUI::CPropertyRowDescriptor::NumberInRange( 0.0, 128.0, 1 );
-    descriptors[ "Pass@DepthWrite" ] = GUI::CPropertyRowDescriptor::Boolean();
-    descriptors[ "Pass@Culling" ] = GUI::CPropertyRowDescriptor::Choice( culling );
+    m_preview->GetInspectorDescriptors( descriptors );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -550,54 +433,7 @@ bool
 CMaterialView::ApplyProperty( const CORE::CString& path, const CORE::CString& value )
 {GUCEF_TRACE;
 
-    Ogre::MaterialPtr material = GetMaterial();
-    if ( !material || 0 == material->getNumTechniques() || 0 == material->getTechnique( 0 )->getNumPasses() )
-        return false;
-    Ogre::Pass* pass = material->getTechnique( 0 )->getPass( 0 );
-    Ogre::ColourValue colour;
-    bool applied = true;
-    if ( "Pass@Lighting" == path )
-        pass->setLightingEnabled( CORE::StringToBool( value, true ) );
-    else
-    if ( "Pass@Ambient" == path && ParseColour( value, colour ) )
-        pass->setAmbient( colour );
-    else
-    if ( "Pass@Diffuse" == path && ParseColour( value, colour ) )
-        pass->setDiffuse( colour );
-    else
-    if ( "Pass@Specular" == path && ParseColour( value, colour ) )
-        pass->setSpecular( colour );
-    else
-    if ( "Pass@Emissive" == path && ParseColour( value, colour ) )
-        pass->setSelfIllumination( colour );
-    else
-    if ( "Pass@Shininess" == path )
-        pass->setShininess( CORE::StringToFloat( value, 0.0f ) );
-    else
-    if ( "Pass@DepthWrite" == path )
-        pass->setDepthWriteEnabled( CORE::StringToBool( value, true ) );
-    else
-    if ( "Pass@Culling" == path )
-    {
-        Ogre::CullingMode mode = Ogre::CULL_NONE;
-        if ( "Clockwise" == value )
-            mode = Ogre::CULL_CLOCKWISE;
-        else
-        if ( "Anticlockwise" == value )
-            mode = Ogre::CULL_ANTICLOCKWISE;
-        pass->setCullingMode( mode );
-    }
-    else
-        applied = false;
-
-    if ( applied )
-    {
-        // the generated shaders have the old values until the generator is told to make them again
-        if ( GUCEF_NULL != Ogre::RTShader::ShaderGenerator::getSingletonPtr() )
-            Ogre::RTShader::ShaderGenerator::getSingleton().invalidateMaterial( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, *material );
-        m_stage.MarkDirty();
-    }
-    return applied;
+    return m_preview->ApplyProperty( path, value );
 }
 
 /*-------------------------------------------------------------------------//

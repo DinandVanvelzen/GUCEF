@@ -247,6 +247,28 @@ RunChildProcess( const GUCEF::CORE::CString& exePath                        ,
 
 /*-------------------------------------------------------------------------*/
 
+GUCEF::CORE::CString
+ReadTextFile( const GUCEF::CORE::CString& path )
+{GUCEF_TRACE;
+
+    GUCEF::CORE::CString text;
+    GUCEF::CORE::CFileAccess file( path, "rb" );
+    if ( file.IsValid() )
+    {
+        const GUCEF::UInt64 size = file.GetSize();
+        if ( size > 0 && size < 4 * 1024 * 1024 )
+        {
+            GUCEF::vector< char > buffer;
+            buffer.resize( (size_t) size + 1, '\0' );
+            if ( 1 == file.Read( &buffer[ 0 ], (GUCEF::UInt32) size, 1 ) )
+                text = &buffer[ 0 ];
+        }
+    }
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static GUCEF::CORE::CString
 GetTestWorkRoot( void )
 {GUCEF_TRACE;

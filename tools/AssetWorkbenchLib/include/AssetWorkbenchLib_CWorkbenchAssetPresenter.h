@@ -261,11 +261,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
 
     void UnloadViews( void );
     bool ShowModel( const CORE::CString& vfsPath );
-    bool ShowModelLoad( const CORE::CString& vfsPath, CModelView::SPreparedMesh* prepared );
+    bool ShowModelLoad( const CORE::CString& vfsPath, CIStagePreparedModel* prepared );
     void ShowModelFinish( void );
     bool ProbeCooked( const CORE::CString& vfsPath, CCookedOutputResolver::SCookedOutput& cooked ) const;
     void NoteSource( const CORE::CString& vfsPath, const CCookedOutputResolver::SCookedOutput& cooked, bool probed, bool usedCooked );
-    bool ShowCooked( const CCookedOutputResolver::SCookedOutput& cooked, CModelView::SPreparedMesh* prepared, bool& isScene );
+    bool ShowCooked( const CCookedOutputResolver::SCookedOutput& cooked, CIStagePreparedModel* prepared, bool& isScene );
     void OnBulkNotification( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     bool ReopenShown( const CORE::CString& path );
     bool ShowTexture( const CORE::CString& vfsPath );

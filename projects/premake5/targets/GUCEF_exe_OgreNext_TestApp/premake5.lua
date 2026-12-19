@@ -27,6 +27,7 @@ filter "LINUX32"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
   include( "dependencies/OgreNext/Tools/MeshTool" )
@@ -34,8 +35,10 @@ filter "LINUX32"
   include( "dependencies/glslang" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefINPUT" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
+  include( "plugins/INPUT/inputdriverXWINMSG" )
   include( "tests/OgreNext_TestApp" )
 
 filter "LINUX64"
@@ -45,6 +48,7 @@ filter "LINUX64"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
   include( "dependencies/OgreNext/Tools/MeshTool" )
@@ -52,8 +56,10 @@ filter "LINUX64"
   include( "dependencies/glslang" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefINPUT" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
+  include( "plugins/INPUT/inputdriverXWINMSG" )
   include( "tests/OgreNext_TestApp" )
 
 filter "WIN32"
@@ -63,6 +69,7 @@ filter "WIN32"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
   include( "dependencies/OgreNext/Tools/MeshTool" )
@@ -81,6 +88,7 @@ filter "WIN64"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
   include( "dependencies/OgreNext/Tools/MeshTool" )

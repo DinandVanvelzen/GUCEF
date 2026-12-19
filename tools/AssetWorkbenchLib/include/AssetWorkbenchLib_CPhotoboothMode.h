@@ -40,10 +40,15 @@
 #define GUCEF_GUI_CMESSAGEBOXFORM_H
 #endif /* GUCEF_GUI_CMESSAGEBOXFORM_H ? */
 
-#ifndef GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#include "guidriverOgre_COgreWindowContext.h"
-#define GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#endif /* GUIDRIVEROGRE_COGREWINDOWCONTEXT_H ? */
+#ifndef GUCEF_GUI_CWINDOWCONTEXT_H
+#include "gucefGUI_CWindowContext.h"
+#define GUCEF_GUI_CWINDOWCONTEXT_H
+#endif /* GUCEF_GUI_CWINDOWCONTEXT_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHFORM_H
 #include "AssetWorkbenchLib_CPhotoboothForm.h"
@@ -102,8 +107,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothMode : public CORE::CObservingNoti
 
     virtual ~CPhotoboothMode() GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Builds the panel in 'host' (not shown yet); 'window' draws the frames of the photos (NULL: Ogre's Root alone) */
-    bool Initialize( GUI::CGUIContext& context, GUI::CWidget* host, GUIDRIVEROGRE::COgreWindowContext* window );
+    /** Builds the panel in 'host' (not shown yet); 'window' draws the frames of the photos (NULL: the Root of the backend alone), 'backend' is the one of the window */
+    bool Initialize( GUI::CGUIContext& context, GUI::CWidget* host, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend );
 
     /** Switches the mode off (a photo that is being written completes) and lets the panel go */
     void Shutdown( void );

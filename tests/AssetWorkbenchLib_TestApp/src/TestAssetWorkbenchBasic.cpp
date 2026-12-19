@@ -465,14 +465,14 @@ TestBlockDecoder( void )
     GUCEF_TESTFW_TESTCASE( "Block decoder: BC1 and BC3 blocks give their colours and alpha, BC4 and BC5 their channels, pictures that are no multiple of 4 are cut" )
     try
     {
-        ASSERT_TRUE( CBlockDecoder::CanDecode( Ogre::PF_DXT1 ) && CBlockDecoder::CanDecode( Ogre::PF_DXT5 ) && CBlockDecoder::CanDecode( Ogre::PF_BC4_UNORM ) && CBlockDecoder::CanDecode( Ogre::PF_BC5_UNORM ) );
-        ASSERT_FALSE( CBlockDecoder::CanDecode( Ogre::PF_BC7_UNORM ) || CBlockDecoder::CanDecode( Ogre::PF_ETC2_RGB8 ) || CBlockDecoder::CanDecode( Ogre::PF_BYTE_RGBA ) );
-        ASSERT_TRUE( 8 == CBlockDecoder::GetBlocksSize( Ogre::PF_DXT1, 4, 4 ) && 4 * 16 == CBlockDecoder::GetBlocksSize( Ogre::PF_DXT5, 5, 5 ) );
+        ASSERT_TRUE( CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_BC1 ) && CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_BC3 ) && CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_BC4_UNORM ) && CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_BC5_UNORM ) );
+        ASSERT_FALSE( CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_OTHER ) || CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_NONE ) );
+        ASSERT_TRUE( 8 == CBlockDecoder::GetBlocksSize( STAGEBLOCKFORMAT_BC1, 4, 4 ) && 4 * 16 == CBlockDecoder::GetBlocksSize( STAGEBLOCKFORMAT_BC3, 5, 5 ) );
 
         // white and black with the four ways to mix them
         const UInt8 bc1[ 8 ] = { 0xFF, 0xFF, 0x00, 0x00, 0xE4, 0x00, 0x00, 0x00 };
         UInt8 pixels[ 4 * 4 * 4 ];
-        ASSERT_TRUE( CBlockDecoder::Decode( Ogre::PF_DXT1, bc1, 4, 4, pixels ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC1, bc1, 4, 4, pixels ) );
         ASSERT_TRUE( 255 == pixels[ 0 ] && 255 == pixels[ 1 ] && 255 == pixels[ 2 ] && 255 == pixels[ 3 ] );          // index 0: the first end point
         ASSERT_TRUE( 0 == pixels[ 4 ] && 0 == pixels[ 5 ] && 0 == pixels[ 6 ] && 255 == pixels[ 7 ] );                // index 1: the second
         ASSERT_TRUE( 170 == pixels[ 8 ] && 170 == pixels[ 9 ] && 170 == pixels[ 10 ] );                                // index 2: two thirds of the first
@@ -480,24 +480,24 @@ TestBlockDecoder( void )
 
         // a block whose first end point is below the second has a transparent fourth colour
         const UInt8 transparent[ 8 ] = { 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
-        ASSERT_TRUE( CBlockDecoder::Decode( Ogre::PF_DXT1, transparent, 4, 4, pixels ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC1, transparent, 4, 4, pixels ) );
         ASSERT_TRUE( 0 == pixels[ 3 ] && 0 == pixels[ 63 ] );
 
         // BC3: an opaque alpha block and a red colour block
         const UInt8 bc3[ 16 ] = { 0xFF, 0x00, 0, 0, 0, 0, 0, 0,   0x00, 0xF8, 0x00, 0xF8, 0, 0, 0, 0 };
-        ASSERT_TRUE( CBlockDecoder::Decode( Ogre::PF_DXT5, bc3, 4, 4, pixels ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC3, bc3, 4, 4, pixels ) );
         ASSERT_TRUE( 255 == pixels[ 0 ] && 0 == pixels[ 1 ] && 0 == pixels[ 2 ] && 255 == pixels[ 3 ] );
         // alpha end points 40 and 200 with the index 1 for the first pixel: the second end point
         const UInt8 bc3Alpha[ 16 ] = { 40, 200, 0x01, 0, 0, 0, 0, 0,   0x00, 0xF8, 0x00, 0xF8, 0, 0, 0, 0 };
-        ASSERT_TRUE( CBlockDecoder::Decode( Ogre::PF_DXT5, bc3Alpha, 4, 4, pixels ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC3, bc3Alpha, 4, 4, pixels ) );
         ASSERT_TRUE( 200 == pixels[ 3 ] && 40 == pixels[ 7 ] );
 
         // BC4: one channel as grey; BC5: red and green
         const UInt8 bc4[ 8 ] = { 128, 128, 0, 0, 0, 0, 0, 0 };
-        ASSERT_TRUE( CBlockDecoder::Decode( Ogre::PF_BC4_UNORM, bc4, 4, 4, pixels ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC4_UNORM, bc4, 4, 4, pixels ) );
         ASSERT_TRUE( 128 == pixels[ 0 ] && 128 == pixels[ 1 ] && 128 == pixels[ 2 ] && 255 == pixels[ 3 ] );
         const UInt8 bc5[ 16 ] = { 200, 200, 0, 0, 0, 0, 0, 0,   50, 50, 0, 0, 0, 0, 0, 0 };
-        ASSERT_TRUE( CBlockDecoder::Decode( Ogre::PF_BC5_UNORM, bc5, 4, 4, pixels ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC5_UNORM, bc5, 4, 4, pixels ) );
         ASSERT_TRUE( 200 == pixels[ 0 ] && 50 == pixels[ 1 ] && 0 == pixels[ 2 ] );
 
         // 5 x 5 pixels are 2 x 2 blocks; the pixels beyond the picture are not written
@@ -506,10 +506,10 @@ TestBlockDecoder( void )
             memcpy( blocks + b * 8, bc1, 8 );
         UInt8 big[ 5 * 5 * 4 + 4 ];
         memset( big, 0x7A, sizeof( big ) );
-        ASSERT_TRUE( CBlockDecoder::Decode( Ogre::PF_DXT1, blocks, 5, 5, big ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC1, blocks, 5, 5, big ) );
         ASSERT_TRUE( 255 == big[ ( 4 * 5 + 4 ) * 4 ] );
         ASSERT_TRUE( 0x7A == big[ 5 * 5 * 4 ] );
-        ASSERT_FALSE( CBlockDecoder::Decode( Ogre::PF_BC7_UNORM, blocks, 4, 4, big ) );
+        ASSERT_FALSE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_OTHER, blocks, 4, 4, big ) );
     }
     catch ( ... )
     {
@@ -1436,6 +1436,58 @@ TestRigEditHistory( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestPictureBaselineComparison( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baseline pictures: equal pictures pass, a changed pixel fails unless the tolerance or the allowance covers it, another size and a missing file fail, the allowance of a picture comes from the list" )
+    try
+    {
+        const CORE::CString dir = MakeCleanTestDir( "baseline_compare" );
+        ASSERT_TRUE( !dir.IsNULLOrEmpty() );
+
+        IMAGE::TPixelMapPtr picture( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 8, 6, IMAGE::PSF_RGBA, DATATYPE_UINT8 ) );
+        UInt8* data = static_cast< UInt8* >( picture->GetDataPtr() );
+        for ( UInt32 i=0; i<8*6*4; ++i )
+            data[ i ] = (UInt8) ( i * 7 );
+        CORE::CString problem;
+        ASSERT_TRUE( IMAGE::CPngImageCodec::WritePixelMapToFile( *picture, dir + "/same.png", problem ) );
+
+        CORE::CString report;
+        ASSERT_TRUE( ComparePictureWithBaseline( picture, dir + "/same.png", 0, 0, report ) );
+        ASSERT_TRUE( report.IsNULLOrEmpty() );
+
+        // one pixel, one channel, 10 off
+        data[ 4 * 9 + 1 ] = (UInt8) ( data[ 4 * 9 + 1 ] + 10 );
+        ASSERT_FALSE( ComparePictureWithBaseline( picture, dir + "/same.png", 0, 0, report ) );
+        ASSERT_TRUE( report.HasSubstr( "1 pixels differ" ) >= 0 && report.HasSubstr( "up to 10" ) >= 0 );
+        ASSERT_TRUE( ComparePictureWithBaseline( picture, dir + "/same.png", 0, 1, report ) );
+        ASSERT_TRUE( ComparePictureWithBaseline( picture, dir + "/same.png", 10, 0, report ) );
+        ASSERT_FALSE( ComparePictureWithBaseline( picture, dir + "/same.png", 9, 0, report ) );
+
+        // another size, and a file that is not there
+        IMAGE::TPixelMapPtr larger( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 9, 6, IMAGE::PSF_RGBA, DATATYPE_UINT8 ) );
+        ASSERT_FALSE( ComparePictureWithBaseline( larger, dir + "/same.png", 255, 1000, report ) );
+        ASSERT_FALSE( ComparePictureWithBaseline( picture, dir + "/absent.png", 255, 1000, report ) );
+        ASSERT_FALSE( ComparePictureWithBaseline( IMAGE::TPixelMapPtr(), dir + "/same.png", 255, 1000, report ) );
+
+        // the allowance of a picture: the line of its name, else the default
+        ASSERT_TRUE( 3 == GetBaselineAllowedDifferingPixels( dir, "foo", 3 ) );
+        ASSERT_TRUE( WriteTestFile( dir + "/allowed_differences.txt", "# pictures with content that changes\nfoo 5\r\nbar 700\n\nfoobar 9\n" ) );
+        ASSERT_TRUE( 5 == GetBaselineAllowedDifferingPixels( dir, "foo", 3 ) );
+        ASSERT_TRUE( 700 == GetBaselineAllowedDifferingPixels( dir, "bar", 3 ) );
+        ASSERT_TRUE( 9 == GetBaselineAllowedDifferingPixels( dir, "foobar", 3 ) );
+        ASSERT_TRUE( 3 == GetBaselineAllowedDifferingPixels( dir, "baz", 3 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchBasicTests( void )
 {GUCEF_TRACE;
@@ -1460,6 +1512,7 @@ PerformAssetWorkbenchBasicTests( void )
     TestSummaryOfFolderWithArchive();
     TestOffscreenWindowRefusedInPulse();
     TestIdleFramesDoNotRepeatViewportMessages();
+    TestPictureBaselineComparison();
 }
 
 /*-------------------------------------------------------------------------*/

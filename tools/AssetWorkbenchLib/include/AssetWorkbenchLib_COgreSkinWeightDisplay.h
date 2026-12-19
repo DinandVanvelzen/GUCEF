@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
-#define ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
+#ifndef ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
+#define ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -77,7 +77,7 @@ namespace ASSETWORKBENCH {
  *  functions and Flush() allocates.
  *  Use it on the thread of the renderer.
  */
-class ASSETWORKBENCHLIB_PUBLIC_CPP CSkinWeightDisplay
+class ASSETWORKBENCHLIB_PUBLIC_CPP COgreSkinWeightDisplay
 {
     public:
 
@@ -88,8 +88,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkinWeightDisplay
      */
     enum { HeatTextureSet = 5 };
 
-    CSkinWeightDisplay( void );
-    ~CSkinWeightDisplay();
+    COgreSkinWeightDisplay( void );
+    ~COgreSkinWeightDisplay();
 
     /** Stands in for 'source', in the node it is in; false with the reason for an entity without skin weights */
     bool Attach( Ogre::SceneManager& sceneManager, Ogre::SceneNode& node, Ogre::Entity& source, CORE::CString& problem );
@@ -185,8 +185,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkinWeightDisplay
     void MarkAllDirty( void );
     void ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UInt16* bones, Float32* weights ) const;
 
-    CSkinWeightDisplay( const CSkinWeightDisplay& src );
-    CSkinWeightDisplay& operator=( const CSkinWeightDisplay& src );
+    COgreSkinWeightDisplay( const COgreSkinWeightDisplay& src );
+    COgreSkinWeightDisplay& operator=( const COgreSkinWeightDisplay& src );
 
     private:
 
@@ -226,4 +226,4 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkinWeightDisplay
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H ? */
+#endif /* ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H ? */

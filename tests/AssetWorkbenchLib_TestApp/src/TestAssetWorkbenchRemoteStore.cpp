@@ -118,7 +118,7 @@
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 
 #include "AssetWorkbenchLib.h"
-#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
+#include "AssetWorkbenchLib_COgreWorkbenchMaterials.h"
 #include "AssetWorkbenchLib_CWorkbenchPackDecorator.h"
 #include "AssetConverterLib.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
@@ -1046,7 +1046,7 @@ WriteCookedQuadFile( CWorkbenchStage& stage, const CORE::CString& diskPath )
 {
     Ogre::SceneManager* sceneManager = stage.GetSceneManager();
     Ogre::ManualObject* quad = sceneManager->createManualObject( "RemoteCookedQuadMaker" );
-    quad->begin( CWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
+    quad->begin( COgreWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
     const float xs[ 4 ] = { -1.0f, 1.0f, 1.0f, -1.0f };
     const float ys[ 4 ] = { -1.0f, -1.0f, 1.0f, 1.0f };
     for ( UInt32 i=0; i<4; ++i )
@@ -1679,7 +1679,7 @@ TestRemoteFilesThumbnails( void )
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->PutThumbnail( "wb-put-1", thumbnail, put ) );
 
         // the result list in the thumbnail view asks for the rows that are shown: one call for the two, the texture has a picture, the model none
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         CThumbnailProvider ownProvider( fixture.mounter, capture );
         CThumbnailProvider* provider = &ownProvider;
         provider->SetCacheFolder( fixture.dir + "/thumbs" );
@@ -2518,7 +2518,7 @@ WriteQuadMeshFile( CWorkbenchStage& stage, const CORE::CString& diskPath )
 {
     Ogre::SceneManager* sceneManager = stage.GetSceneManager();
     Ogre::ManualObject* quad = sceneManager->createManualObject( "RemoteModelQuadMaker" );
-    quad->begin( CWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
+    quad->begin( COgreWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
     const float xs[ 4 ] = { -1.0f, 1.0f, 1.0f, -1.0f };
     const float ys[ 4 ] = { -1.0f, -1.0f, 1.0f, 1.0f };
     for ( UInt32 i=0; i<4; ++i )

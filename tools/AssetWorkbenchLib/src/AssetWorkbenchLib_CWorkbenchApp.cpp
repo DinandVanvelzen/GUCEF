@@ -141,6 +141,9 @@
 
 #include "AssetWorkbenchLib_CWorkbenchApp.h"
 #include "AssetWorkbenchLib_CWorkbenchHandoff.h"
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
+#include "AssetWorkbenchLib_CWorkbenchStartTargetResolver.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -163,8 +166,6 @@ const CORE::CString CWorkbenchApp::WindowTitle = "Asset workbench";
 
 namespace {
 
-const char* const WindowBackendName = "Ogre";                   /**< the window backend of guidriverOgre */
-const char* const GuiDriverName = "ImGuiOgre";                  /**< the GUI driver of guidriverImGuiOgre */
 const char* const FontName = "WorkbenchFont";
 const UInt32 FontPixelSize = 16;
 const UInt32 DefaultTileSize = 256;
@@ -173,6 +174,17 @@ const UInt32 DefaultTileSize = 256;
 const UInt64 LayoutQuietTimeInMs = 600;
 const UInt32 ThumbnailTileSize = 128;
 const UInt32 ThumbnailBudgetInMs = 6;
+
+/** Draws a frame that nobody needs to be told about: the frames of a headless session bring the views and the forms up to date */
+class CIdleFrameCallback : public CIStageFrameCallback
+{
+    public:
+
+    CIdleFrameCallback( void ) : CIStageFrameCallback() {}
+
+    virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE {}
+};
+
 const UInt32 ScriptWaitPulses = 3000;            /**< how long --ingest and --search wait for the store before the script goes on */
 const UInt32 PairOnlyTimeoutInSeconds = 90;      /**< how long --store-pair-only waits for the pairing to end */
 const UInt32 OpenWaitPulses = 60000;           /**< how long a screenshot waits for what is opening (a conversion of a pack can take minutes) */
@@ -218,6 +230,9 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_configFile()
     , m_logFile()
     , m_renderer()
+    , m_cookTarget()
+    , m_settingsStartCookTarget( CWorkbenchStartTargetResolver::DefaultTarget )
+    , m_startTargetNotes()
     , m_openPath()
     , m_screenshotDelayInMs( 0 )
     , m_screenshotDelayStart( 0 )
@@ -294,7 +309,7 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_mounter()
     , m_window()
     , m_gui()
-    , m_ogreWindow( GUCEF_NULL )
+    , m_backend( GUCEF_NULL )
     , m_capture( GUCEF_NULL )
     , m_shell( GUCEF_NULL )
     , m_layer( GUCEF_NULL )
@@ -360,6 +375,8 @@ CWorkbenchApp::LogUsage( void )
         "                                     Four views writes the sheet of the four view layout instead of the contact sheet)\n"
         "  --layout <name>                    the Catalog at the start in the fold state of a layout name: Browse, Review or Preview\n"
         "  --renderer <name>                  draw with this renderer (OpenGL, Vulkan) instead of the one of the video settings\n"
+        "  --cook-target <target>             the cook target the window shows, ogre or ogrenext, and so the stage backend that draws it (the setting\n"
+        "                                     startCookTarget, else ogre, otherwise)\n"
         "  --capture <folder> <vfs path>...   headless: write a contact sheet PNG of every asset into the folder and exit\n"
         "  --capture-result <file.json>       with --capture: write what was captured and what failed, with bounds and statistics, to this file\n"
         "  --capture-stage <stage>            with --capture: source, intermediate or cooked, the label of the entries of the result\n"
@@ -534,6 +551,8 @@ CWorkbenchApp::ParseCommandLine( void )
         }
         else if ( "--renderer" == arg && hasValue )
             m_renderer = m_argv[ ++i ];
+        else if ( "--cook-target" == arg && hasValue )
+            m_cookTarget = m_argv[ ++i ];
         else if ( "--thumbnail-cache" == arg && hasValue )
             m_thumbnailCacheFolder = m_argv[ ++i ];
         else if ( "--tile" == arg && hasValue )
@@ -723,6 +742,10 @@ const CPhotoboothLimits& CWorkbenchApp::GetPhotoboothLimits( void ) const { retu
 const CORE::CString& CWorkbenchApp::GetOpenPath( void ) const { return m_openPath; }
 const CORE::CString& CWorkbenchApp::GetStartMode( void ) const { return m_startMode; }
 const CORE::CString& CWorkbenchApp::GetRenderer( void ) const { return m_renderer; }
+const CORE::CString& CWorkbenchApp::GetCookTarget( void ) const { return m_cookTarget; }
+const CORE::CString& CWorkbenchApp::GetStartCookTarget( void ) const { return m_settingsStartCookTarget; }
+CIWorkbenchStageBackend* CWorkbenchApp::GetBackend( void ) const { return m_backend; }
+const CORE::CString::StringVector& CWorkbenchApp::GetStartTargetNotes( void ) const { return m_startTargetNotes; }
 const CORE::CString& CWorkbenchApp::GetThumbnailCacheFolder( void ) const { return m_thumbnailCacheFolder; }
 const CORE::CString::StringVector& CWorkbenchApp::GetIngestPaths( void ) const { return m_ingestPaths; }
 const CORE::CString& CWorkbenchApp::GetSearchText( void ) const { return m_searchText; }
@@ -737,12 +760,30 @@ CWorkbenchSettingsLayer* CWorkbenchApp::GetSettingsLayer( void ) const { return 
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchApp::SetStartCookTarget( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    const CORE::CString target = cookTarget.Trim( true ).Trim( false );
+    if ( !CWorkbenchStartTargetResolver::IsKnownTarget( target ) )
+        return false;
+    if ( m_settingsStartCookTarget != target.Lowercase() )
+    {
+        m_settingsStartCookTarget = target.Lowercase();
+        m_settingsDirty = true;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchApp::SaveConfig( CORE::CDataNode& globalConfig ) const
 {GUCEF_TRACE;
 
     CORE::CDataNode* section = globalConfig.Structure( AppName, '/' );
     section->SetAttribute( "thumbnailCache", m_settingsThumbnailCache );
     section->SetAttribute( "captureTileSize", m_settingsTileSize );
+    section->SetAttribute( "startCookTarget", m_settingsStartCookTarget );
     m_recentLocations.Save( *section );
     // the legacy node Layout is not written: the layout belongs to the Catalog (Workspaces/catalog/Layout)
     section->DelChild( "Layout" );
@@ -769,6 +810,9 @@ CWorkbenchApp::LoadConfig( const CORE::CDataNode& globalConfig )
     {
         m_settingsThumbnailCache = section->GetAttributeValueOrChildValueByName( "thumbnailCache" ).AsString( CORE::CString::Empty, true );
         m_settingsTileSize = section->GetAttributeValueOrChildValueByName( "captureTileSize" ).AsUInt32( DefaultTileSize, true );
+        // what the settings say is kept as it is: a value that is no cook target is reported, and ignored, when the start target is chosen
+        const CORE::CString startCookTarget = section->GetAttributeValueOrChildValueByName( "startCookTarget" ).AsString( CORE::CString::Empty, true ).Trim( true ).Trim( false );
+        m_settingsStartCookTarget = startCookTarget.IsNULLOrEmpty() ? CWorkbenchStartTargetResolver::DefaultTarget : startCookTarget;
         if ( m_thumbnailCacheFolder.IsNULLOrEmpty() )
             m_thumbnailCacheFolder = m_settingsThumbnailCache;
         if ( DefaultTileSize == m_tileSize )
@@ -1007,14 +1051,15 @@ CWorkbenchApp::StepHeadless( void )
         return;
     }
     // an idle session draws nothing; while an agent works the views and the forms are brought up to date by the frames
-    if ( !m_headlessHost->Update() || GUCEF_NULL == m_ogreWindow )
+    if ( !m_headlessHost->Update() || m_window.IsNULL() || GUCEF_NULL == m_backend )
         return;
     const UInt64 now = MT::PrecisionTickCount();
     const UInt64 resolution = MT::PrecisionTimerResolution();
     if ( 0 != m_lastFrameTick && 0 != resolution && ( now - m_lastFrameTick ) * 1000 / resolution < 1000 / OffscreenFrameRate )
         return;
     m_lastFrameTick = now;
-    m_ogreWindow->RenderFrame( GUCEF_NULL );
+    CIdleFrameCallback idle;
+    m_backend->DrawFrame( m_window, idle );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1044,22 +1089,72 @@ CWorkbenchApp::ApplyDrawingSettings( GUI::CVideoSettings& settings, bool offscre
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchApp::ChooseStartTarget( void )
+{GUCEF_TRACE;
+
+    m_backend = GUCEF_NULL;
+    m_startTargetNotes.clear();
+
+    // the cook target of the window: the command line, the settings, the other backend when that one cannot make the window. A capture
+    // is made by the backend of the target it was asked for or not at all
+    CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+    if ( GUCEF_NULL == global )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The stage backends are not available" );
+        return false;
+    }
+    CWorkbenchStartTargetResolver resolver;
+    const bool resolved = m_capturing ? resolver.Resolve( global->GetStageBackendRegistry(), m_cookTarget, CORE::CString::Empty, STAGEUSE_CAPTURES, false )
+                                      : resolver.Resolve( global->GetStageBackendRegistry(), m_cookTarget, m_settingsStartCookTarget );
+    m_startTargetNotes = resolver.GetNotes();
+    for ( size_t i=0; i<m_startTargetNotes.size(); ++i )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": " << m_startTargetNotes[ i ] );
+    if ( !resolved )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The window cannot be made: " << resolver.GetProblem() );
+        return false;
+    }
+    m_backend = resolver.GetBackend();
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The window shows the cook target " << resolver.GetTarget() << " (" << m_backend->GetDisplayName() << ")" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::ReportStartTargetNotes( CWorkbenchShell& shell ) const
+{GUCEF_TRACE;
+
+    GUI::CReportViewForm* report = shell.GetReport();
+    if ( GUCEF_NULL == report )
+        return;
+    for ( size_t i=0; i<m_startTargetNotes.size(); ++i )
+        report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, CORE::CString::Empty, "Cook target", m_startTargetNotes[ i ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchApp::CreateWorkbenchWindow( void )
 {GUCEF_TRACE;
 
-    GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( WindowBackendName );
+    if ( !ChooseStartTarget() )
+        return false;
+
+    GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( m_backend->GetWindowBackendName() );
     if ( backend.IsNULL() )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no window backend " << WindowBackendName << " (is the plugin guidriverOgre loaded?)" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no window backend " << m_backend->GetWindowBackendName() << " (is its plugin loaded?)" );
+        m_backend = GUCEF_NULL;
         return false;
     }
 
-    // Ogre's own headless surface where there is no display to make a window on, and where it was asked for
+    // the backend's own headless surface where there is no display to make a window on, and where it was asked for
     const bool offscreen = IsOffscreen();
     LeaveDisplayWhenOffscreen();
     CORE::CValueList params;
     if ( offscreen )
-        params.Set( GUIDRIVEROGRE::COgreWindowContext::PlatformBackendParameterName, GUIDRIVEROGRE::COgreWindowContext::OffscreenPlatformBackend );
+        m_backend->GetOffscreenWindowParameters( params );
 
     GUI::CVideoSettings windowSettings( m_videoSettings );
     if ( !m_renderer.IsNULLOrEmpty() )
@@ -1074,12 +1169,12 @@ CWorkbenchApp::CreateWorkbenchWindow( void )
     if ( offscreen && !windowSettings.GetRenderer().IsNULLOrEmpty() && !windowSettings.GetRenderer().Equals( "OpenGL", false ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Without a display only the renderer OpenGL can draw, " << windowSettings.GetRenderer() << " needs a window" );
     m_window = backend->CreateWindowContext( WindowTitle, windowSettings, &params );
-    if ( m_window.IsNULL() || GUIDRIVEROGRE::COgreWindowContext::ClassTypeName != m_window->GetClassTypeName() )
+    if ( m_window.IsNULL() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The window could not be made" );
+        m_backend = GUCEF_NULL;
         return false;
     }
-    m_ogreWindow = static_cast< GUIDRIVEROGRE::COgreWindowContext* >( m_window.GetPointerAlways() );
 
     CORE::CString::StringVector renderers;
     backend->GetAvailableRenderers( renderers );
@@ -1097,7 +1192,7 @@ bool
 CWorkbenchApp::StartCapture( void )
 {GUCEF_TRACE;
 
-    m_capture = GUCEF_NEW CAssetCapture( m_ogreWindow );
+    m_capture = GUCEF_NEW CAssetCapture( m_window, *m_backend );
     if ( !m_capture->Initialize( m_tileSize ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The render path of the capture cannot be made" );
@@ -1204,11 +1299,11 @@ bool
 CWorkbenchApp::StartInteractive( void )
 {GUCEF_TRACE;
 
-    m_gui = GUI::CGuiGlobal::Instance()->GetGuiManager().CreateGUIContext( GuiDriverName, m_window );
+    m_gui = GUI::CGuiGlobal::Instance()->GetGuiManager().CreateGUIContext( m_backend->GetGuiDriverName(), m_window );
     GUI::CGUIContext* context = m_gui.IsNULL() ? GUCEF_NULL : m_gui->AsGUIContext();
     if ( GUCEF_NULL == context )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no GUI driver " << GuiDriverName << " (is the plugin guidriverImGuiOgre loaded?)" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no GUI driver " << m_backend->GetGuiDriverName() << " (is its plugin loaded?)" );
         return false;
     }
 
@@ -1221,7 +1316,7 @@ CWorkbenchApp::StartInteractive( void )
     context->SetTheme( theme );
 
     // the thumbnails are made by a render path of their own, the size of a thumbnail tile
-    m_capture = GUCEF_NEW CAssetCapture( m_ogreWindow );
+    m_capture = GUCEF_NEW CAssetCapture( m_window, *m_backend );
     if ( !m_capture->Initialize( ThumbnailTileSize ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The render path of the thumbnails cannot be made, the content browser shows no thumbnails" );
@@ -1238,6 +1333,8 @@ CWorkbenchApp::StartInteractive( void )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The forms of the workbench cannot be made" );
         return false;
     }
+    // what the choice of the start target had to say comes before the report view could take it
+    ReportStartTargetNotes( *m_shell );
     if ( !CreateInput() && !m_headless )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The window has no input, the workbench cannot be used" );
     // the sounds of the previews: the device of the audio settings, the null driver without a screen
@@ -1269,11 +1366,11 @@ CWorkbenchApp::StartInteractive( void )
     else
     {
         CORE::CString::StringVector renderers;
-        GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( WindowBackendName );
+        GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( m_backend->GetWindowBackendName() );
         if ( !backend.IsNULL() )
             backend->GetAvailableRenderers( renderers );
         m_layer->SetRenderers( renderers, m_window->GetProperty( "RENDERER" ) );
-        m_layer->SetWindow( WindowBackendName, m_window );
+        m_layer->SetWindow( m_backend->GetWindowBackendName(), m_window );
         m_layer->ApplyGeneralSettings();
         TEventCallback settingsCallback( this, &CWorkbenchApp::OnSettingsApplied );
         SubscribeTo( m_layer, CWorkbenchSettingsLayer::SettingsAppliedEvent, settingsCallback );
@@ -1855,10 +1952,10 @@ CWorkbenchApp::StepScript( void )
                 if ( ( MT::PrecisionTickCount() - m_screenshotDelayStart ) * 1000 / MT::PrecisionTimerResolution() < m_screenshotDelayInMs )
                     break;
             }
-            if ( !m_screenshotFile.IsNULLOrEmpty() && GUCEF_NULL != m_ogreWindow )
+            if ( !m_screenshotFile.IsNULLOrEmpty() && !m_window.IsNULL() && GUCEF_NULL != m_backend )
             {
                 IMAGE::TPixelMapPtr pixels;
-                if ( m_ogreWindow->RenderFrame( &pixels ) && !pixels.IsNULL() && CAssetCapture::WritePng( pixels, CORE::RelativePath( m_screenshotFile ) ) )
+                if ( m_backend->CaptureWindowFrame( m_window, pixels ) && !pixels.IsNULL() && CAssetCapture::WritePng( pixels, CORE::RelativePath( m_screenshotFile ) ) )
                 {
                     GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Wrote the window to " << m_screenshotFile << " (" << pixels->GetWidthInPixels() << "x" << pixels->GetHeightInPixels() << ")" );
                 }
@@ -1941,12 +2038,15 @@ CWorkbenchApp::Shutdown( void )
     if ( !m_window.IsNULL() )
     {
         UnsubscribeFrom( *m_window );
-        GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( WindowBackendName );
-        if ( !backend.IsNULL() )
-            backend->DestroyWindowContext( m_window );
+        if ( GUCEF_NULL != m_backend )
+        {
+            GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( m_backend->GetWindowBackendName() );
+            if ( !backend.IsNULL() )
+                backend->DestroyWindowContext( m_window );
+        }
         m_window.Unlink();
     }
-    m_ogreWindow = GUCEF_NULL;
+    m_backend = GUCEF_NULL;
     m_mounter.UnmountAll();
     // the saved passwords are locked again when the workbench ends
     m_credentials.Shutdown();

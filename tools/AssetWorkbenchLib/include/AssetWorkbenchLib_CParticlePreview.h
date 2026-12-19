@@ -91,14 +91,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CParticlePreview
 
     /**
      *  Parses the material scripts of the folder of a file of a resource group (each file once per group): the meshes of a
-     *  cooked scene name the materials of the script next to it. The number of material scripts of the folder.
+     *  cooked scene name the materials of the script next to it. The number of material scripts of the folder. The work is that of
+     *  COgreStageResourceLocations::LoadMaterialScriptsNear().
      */
     static UInt32 ParseMaterialsNear( const CORE::CString& groupName, const CORE::CString& fileName );
 
     /**
      *  Parses the material scripts among cooked files (VFS paths) by their names below the root of the resource group they are
      *  found by (each file once per group): the meshes of a cooked scene name the materials of those scripts, which need not be
-     *  in the folder of the scene. The number of scripts.
+     *  in the folder of the scene. The number of scripts. The work is that of COgreStageResourceLocations::LoadCookedMaterialScripts().
      */
     static UInt32 ParseCookedMaterials( const CORE::CString& groupName, const CORE::CString& resourceRoot, const CORE::CString::StringVector& files );
 

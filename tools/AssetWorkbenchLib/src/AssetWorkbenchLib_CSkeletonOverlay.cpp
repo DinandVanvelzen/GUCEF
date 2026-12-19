@@ -41,10 +41,10 @@
 #define GUCEF_GEOMETRY_CTCAPSULE_H
 #endif /* GUCEF_GEOMETRY_CTCAPSULE_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CMESHINSPECTOR_H
-#include "AssetWorkbenchLib_CMeshInspector.h"
-#define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
-#endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
+#ifndef ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
+#include "AssetWorkbenchLib_COgreMeshInspector.h"
+#define ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
+#endif /* ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSHOWCASEVIEW_H
 #include "AssetWorkbenchLib_CShowcaseView.h"
@@ -1017,7 +1017,7 @@ CSkeletonOverlay::ReadOccluders( void ) const
     for ( UInt32 s=0; s<(UInt32) mesh->getNumSubMeshes(); ++s )
     {
         SSubMeshGeometry geometry;
-        if ( !CMeshInspector::ReadSubMesh( mesh, s, geometry ) )
+        if ( !COgreMeshInspector::ReadSubMesh( mesh, s, geometry ) )
             continue;
         const UInt32 first = m_occluders.GetVertexCount();
         for ( UInt32 v=0; v<geometry.vertexCount; ++v )

@@ -59,7 +59,21 @@ if (LINUX32)
     include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureTarget.h
+    include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectsFeature.h
+    include/AssetWorkbenchLib_CIStageFrameCallback.h
+    include/AssetWorkbenchLib_CIStageImageDecoder.h
+    include/AssetWorkbenchLib_CIStageLineSet.h
+    include/AssetWorkbenchLib_CIStageMaterialPreview.h
+    include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStagePreparedModel.h
+    include/AssetWorkbenchLib_CIStageResourceLocations.h
+    include/AssetWorkbenchLib_CIStageScene.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
+    include/AssetWorkbenchLib_CIWorkbenchStage.h
+    include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
@@ -70,7 +84,19 @@ if (LINUX32)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
+    include/AssetWorkbenchLib_COgreMeshInspector.h
+    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
+    include/AssetWorkbenchLib_COgreStageBackend.h
+    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
+    include/AssetWorkbenchLib_COgreStageImageDecoder.h
+    include/AssetWorkbenchLib_COgreStageLineSet.h
+    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
+    include/AssetWorkbenchLib_COgreStageModel.h
+    include/AssetWorkbenchLib_COgreStagePreparedModel.h
+    include/AssetWorkbenchLib_COgreStageResourceLocations.h
+    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -132,11 +158,21 @@ if (LINUX32)
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
-    include/AssetWorkbenchLib_CSkinWeightDisplay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CStageBoneAssignments.h
+    include/AssetWorkbenchLib_CStageCameraState.h
+    include/AssetWorkbenchLib_CStageCapabilities.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
     include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
+    include/AssetWorkbenchLib_CStageLineBuilder.h
+    include/AssetWorkbenchLib_CStageSceneNodeInfo.h
+    include/AssetWorkbenchLib_CStageSceneObjectInfo.h
+    include/AssetWorkbenchLib_CStageSceneTree.h
+    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
@@ -176,6 +212,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
     include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchGlobal.h
     include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHeadlessHost.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
@@ -208,7 +245,9 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
+    include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
@@ -222,9 +261,19 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_EStageBlockFormat.h
+    include/AssetWorkbenchLib_EStageDisplayMode.h
+    include/AssetWorkbenchLib_EStageJointSpace.h
+    include/AssetWorkbenchLib_EStagePrimitive.h
+    include/AssetWorkbenchLib_EStageShadowTextureFormat.h
+    include/AssetWorkbenchLib_EStageUse.h
+    include/AssetWorkbenchLib_EStageVisibilityKind.h
     include/AssetWorkbenchLib_IPackIndexSource.h
     include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SMeshStatistics.h
     include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SStageLineVertex.h
+    include/AssetWorkbenchLib_SSubMeshGeometry.h
     include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
@@ -234,6 +283,7 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib.cpp
     src/AssetWorkbenchLib_CAddBoneTool.cpp
     src/AssetWorkbenchLib_CAddChainTool.cpp
     src/AssetWorkbenchLib_CAnimationPanelForm.cpp
@@ -276,6 +326,20 @@ if (LINUX32)
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
+    src/AssetWorkbenchLib_CIStageFrameCallback.cpp
+    src/AssetWorkbenchLib_CIStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CIStageLineSet.cpp
+    src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStagePreparedModel.cpp
+    src/AssetWorkbenchLib_CIStageResourceLocations.cpp
+    src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
@@ -286,7 +350,19 @@ if (LINUX32)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
+    src/AssetWorkbenchLib_COgreMeshInspector.cpp
+    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_COgreStageBackend.cpp
+    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
+    src/AssetWorkbenchLib_COgreStageLineSet.cpp
+    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_COgreStageModel.cpp
+    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
+    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
+    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -348,11 +424,21 @@ if (LINUX32)
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
-    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CStageBoneAssignments.cpp
+    src/AssetWorkbenchLib_CStageCameraState.cpp
+    src/AssetWorkbenchLib_CStageCapabilities.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
     src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
+    src/AssetWorkbenchLib_CStageLineBuilder.cpp
+    src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneTree.cpp
+    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
@@ -392,6 +478,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
     src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchGlobal.cpp
     src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
@@ -424,7 +511,9 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
+    src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
@@ -440,7 +529,9 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SMeshStatistics.cpp
     src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SSubMeshGeometry.cpp
     src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 
@@ -493,7 +584,21 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureTarget.h
+    include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectsFeature.h
+    include/AssetWorkbenchLib_CIStageFrameCallback.h
+    include/AssetWorkbenchLib_CIStageImageDecoder.h
+    include/AssetWorkbenchLib_CIStageLineSet.h
+    include/AssetWorkbenchLib_CIStageMaterialPreview.h
+    include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStagePreparedModel.h
+    include/AssetWorkbenchLib_CIStageResourceLocations.h
+    include/AssetWorkbenchLib_CIStageScene.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
+    include/AssetWorkbenchLib_CIWorkbenchStage.h
+    include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
@@ -504,7 +609,19 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
+    include/AssetWorkbenchLib_COgreMeshInspector.h
+    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
+    include/AssetWorkbenchLib_COgreStageBackend.h
+    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
+    include/AssetWorkbenchLib_COgreStageImageDecoder.h
+    include/AssetWorkbenchLib_COgreStageLineSet.h
+    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
+    include/AssetWorkbenchLib_COgreStageModel.h
+    include/AssetWorkbenchLib_COgreStagePreparedModel.h
+    include/AssetWorkbenchLib_COgreStageResourceLocations.h
+    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -566,11 +683,21 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
-    include/AssetWorkbenchLib_CSkinWeightDisplay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CStageBoneAssignments.h
+    include/AssetWorkbenchLib_CStageCameraState.h
+    include/AssetWorkbenchLib_CStageCapabilities.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
     include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
+    include/AssetWorkbenchLib_CStageLineBuilder.h
+    include/AssetWorkbenchLib_CStageSceneNodeInfo.h
+    include/AssetWorkbenchLib_CStageSceneObjectInfo.h
+    include/AssetWorkbenchLib_CStageSceneTree.h
+    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
@@ -610,6 +737,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
     include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchGlobal.h
     include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHeadlessHost.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
@@ -642,7 +770,9 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
+    include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
@@ -656,9 +786,19 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_EStageBlockFormat.h
+    include/AssetWorkbenchLib_EStageDisplayMode.h
+    include/AssetWorkbenchLib_EStageJointSpace.h
+    include/AssetWorkbenchLib_EStagePrimitive.h
+    include/AssetWorkbenchLib_EStageShadowTextureFormat.h
+    include/AssetWorkbenchLib_EStageUse.h
+    include/AssetWorkbenchLib_EStageVisibilityKind.h
     include/AssetWorkbenchLib_IPackIndexSource.h
     include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SMeshStatistics.h
     include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SStageLineVertex.h
+    include/AssetWorkbenchLib_SSubMeshGeometry.h
     include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
@@ -668,6 +808,7 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib.cpp
     src/AssetWorkbenchLib_CAddBoneTool.cpp
     src/AssetWorkbenchLib_CAddChainTool.cpp
     src/AssetWorkbenchLib_CAnimationPanelForm.cpp
@@ -710,6 +851,20 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
+    src/AssetWorkbenchLib_CIStageFrameCallback.cpp
+    src/AssetWorkbenchLib_CIStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CIStageLineSet.cpp
+    src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStagePreparedModel.cpp
+    src/AssetWorkbenchLib_CIStageResourceLocations.cpp
+    src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
@@ -720,7 +875,19 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
+    src/AssetWorkbenchLib_COgreMeshInspector.cpp
+    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_COgreStageBackend.cpp
+    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
+    src/AssetWorkbenchLib_COgreStageLineSet.cpp
+    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_COgreStageModel.cpp
+    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
+    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
+    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -782,11 +949,21 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
-    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CStageBoneAssignments.cpp
+    src/AssetWorkbenchLib_CStageCameraState.cpp
+    src/AssetWorkbenchLib_CStageCapabilities.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
     src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
+    src/AssetWorkbenchLib_CStageLineBuilder.cpp
+    src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneTree.cpp
+    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
@@ -826,6 +1003,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
     src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchGlobal.cpp
     src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
@@ -858,7 +1036,9 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
+    src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
@@ -874,7 +1054,9 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SMeshStatistics.cpp
     src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SSubMeshGeometry.cpp
     src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 
@@ -927,7 +1109,21 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureTarget.h
+    include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectsFeature.h
+    include/AssetWorkbenchLib_CIStageFrameCallback.h
+    include/AssetWorkbenchLib_CIStageImageDecoder.h
+    include/AssetWorkbenchLib_CIStageLineSet.h
+    include/AssetWorkbenchLib_CIStageMaterialPreview.h
+    include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStagePreparedModel.h
+    include/AssetWorkbenchLib_CIStageResourceLocations.h
+    include/AssetWorkbenchLib_CIStageScene.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
+    include/AssetWorkbenchLib_CIWorkbenchStage.h
+    include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
@@ -938,7 +1134,19 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
+    include/AssetWorkbenchLib_COgreMeshInspector.h
+    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
+    include/AssetWorkbenchLib_COgreStageBackend.h
+    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
+    include/AssetWorkbenchLib_COgreStageImageDecoder.h
+    include/AssetWorkbenchLib_COgreStageLineSet.h
+    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
+    include/AssetWorkbenchLib_COgreStageModel.h
+    include/AssetWorkbenchLib_COgreStagePreparedModel.h
+    include/AssetWorkbenchLib_COgreStageResourceLocations.h
+    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -1000,11 +1208,21 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
-    include/AssetWorkbenchLib_CSkinWeightDisplay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CStageBoneAssignments.h
+    include/AssetWorkbenchLib_CStageCameraState.h
+    include/AssetWorkbenchLib_CStageCapabilities.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
     include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
+    include/AssetWorkbenchLib_CStageLineBuilder.h
+    include/AssetWorkbenchLib_CStageSceneNodeInfo.h
+    include/AssetWorkbenchLib_CStageSceneObjectInfo.h
+    include/AssetWorkbenchLib_CStageSceneTree.h
+    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
@@ -1044,6 +1262,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
     include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchGlobal.h
     include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHeadlessHost.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
@@ -1076,7 +1295,9 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
+    include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
@@ -1090,9 +1311,19 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_EStageBlockFormat.h
+    include/AssetWorkbenchLib_EStageDisplayMode.h
+    include/AssetWorkbenchLib_EStageJointSpace.h
+    include/AssetWorkbenchLib_EStagePrimitive.h
+    include/AssetWorkbenchLib_EStageShadowTextureFormat.h
+    include/AssetWorkbenchLib_EStageUse.h
+    include/AssetWorkbenchLib_EStageVisibilityKind.h
     include/AssetWorkbenchLib_IPackIndexSource.h
     include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SMeshStatistics.h
     include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SStageLineVertex.h
+    include/AssetWorkbenchLib_SSubMeshGeometry.h
     include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
@@ -1102,6 +1333,7 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib.cpp
     src/AssetWorkbenchLib_CAddBoneTool.cpp
     src/AssetWorkbenchLib_CAddChainTool.cpp
     src/AssetWorkbenchLib_CAnimationPanelForm.cpp
@@ -1144,6 +1376,20 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
+    src/AssetWorkbenchLib_CIStageFrameCallback.cpp
+    src/AssetWorkbenchLib_CIStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CIStageLineSet.cpp
+    src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStagePreparedModel.cpp
+    src/AssetWorkbenchLib_CIStageResourceLocations.cpp
+    src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
@@ -1154,7 +1400,19 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
+    src/AssetWorkbenchLib_COgreMeshInspector.cpp
+    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_COgreStageBackend.cpp
+    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
+    src/AssetWorkbenchLib_COgreStageLineSet.cpp
+    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_COgreStageModel.cpp
+    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
+    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
+    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -1216,11 +1474,21 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
-    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CStageBoneAssignments.cpp
+    src/AssetWorkbenchLib_CStageCameraState.cpp
+    src/AssetWorkbenchLib_CStageCapabilities.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
     src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
+    src/AssetWorkbenchLib_CStageLineBuilder.cpp
+    src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneTree.cpp
+    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
@@ -1260,6 +1528,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
     src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchGlobal.cpp
     src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
@@ -1292,7 +1561,9 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
+    src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
@@ -1308,7 +1579,9 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SMeshStatistics.cpp
     src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SSubMeshGeometry.cpp
     src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 
@@ -1361,7 +1634,21 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureTarget.h
+    include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectsFeature.h
+    include/AssetWorkbenchLib_CIStageFrameCallback.h
+    include/AssetWorkbenchLib_CIStageImageDecoder.h
+    include/AssetWorkbenchLib_CIStageLineSet.h
+    include/AssetWorkbenchLib_CIStageMaterialPreview.h
+    include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStagePreparedModel.h
+    include/AssetWorkbenchLib_CIStageResourceLocations.h
+    include/AssetWorkbenchLib_CIStageScene.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
+    include/AssetWorkbenchLib_CIWorkbenchStage.h
+    include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
@@ -1372,7 +1659,19 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
+    include/AssetWorkbenchLib_COgreMeshInspector.h
+    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
+    include/AssetWorkbenchLib_COgreStageBackend.h
+    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
+    include/AssetWorkbenchLib_COgreStageImageDecoder.h
+    include/AssetWorkbenchLib_COgreStageLineSet.h
+    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
+    include/AssetWorkbenchLib_COgreStageModel.h
+    include/AssetWorkbenchLib_COgreStagePreparedModel.h
+    include/AssetWorkbenchLib_COgreStageResourceLocations.h
+    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -1434,11 +1733,21 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
-    include/AssetWorkbenchLib_CSkinWeightDisplay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CStageBoneAssignments.h
+    include/AssetWorkbenchLib_CStageCameraState.h
+    include/AssetWorkbenchLib_CStageCapabilities.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
     include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
+    include/AssetWorkbenchLib_CStageLineBuilder.h
+    include/AssetWorkbenchLib_CStageSceneNodeInfo.h
+    include/AssetWorkbenchLib_CStageSceneObjectInfo.h
+    include/AssetWorkbenchLib_CStageSceneTree.h
+    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
@@ -1478,6 +1787,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
     include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchGlobal.h
     include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHeadlessHost.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
@@ -1510,7 +1820,9 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
+    include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
@@ -1524,9 +1836,19 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_EStageBlockFormat.h
+    include/AssetWorkbenchLib_EStageDisplayMode.h
+    include/AssetWorkbenchLib_EStageJointSpace.h
+    include/AssetWorkbenchLib_EStagePrimitive.h
+    include/AssetWorkbenchLib_EStageShadowTextureFormat.h
+    include/AssetWorkbenchLib_EStageUse.h
+    include/AssetWorkbenchLib_EStageVisibilityKind.h
     include/AssetWorkbenchLib_IPackIndexSource.h
     include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SMeshStatistics.h
     include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SStageLineVertex.h
+    include/AssetWorkbenchLib_SSubMeshGeometry.h
     include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
@@ -1536,6 +1858,7 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib.cpp
     src/AssetWorkbenchLib_CAddBoneTool.cpp
     src/AssetWorkbenchLib_CAddChainTool.cpp
     src/AssetWorkbenchLib_CAnimationPanelForm.cpp
@@ -1578,6 +1901,20 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
+    src/AssetWorkbenchLib_CIStageFrameCallback.cpp
+    src/AssetWorkbenchLib_CIStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CIStageLineSet.cpp
+    src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStagePreparedModel.cpp
+    src/AssetWorkbenchLib_CIStageResourceLocations.cpp
+    src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
@@ -1588,7 +1925,19 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
+    src/AssetWorkbenchLib_COgreMeshInspector.cpp
+    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_COgreStageBackend.cpp
+    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
+    src/AssetWorkbenchLib_COgreStageLineSet.cpp
+    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
+    src/AssetWorkbenchLib_COgreStageModel.cpp
+    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
+    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
+    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -1650,11 +1999,21 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
-    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CStageBoneAssignments.cpp
+    src/AssetWorkbenchLib_CStageCameraState.cpp
+    src/AssetWorkbenchLib_CStageCapabilities.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
     src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
+    src/AssetWorkbenchLib_CStageLineBuilder.cpp
+    src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
+    src/AssetWorkbenchLib_CStageSceneTree.cpp
+    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
@@ -1694,6 +2053,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
     src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchGlobal.cpp
     src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
@@ -1726,7 +2086,9 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
+    src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
@@ -1742,7 +2104,9 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SMeshStatistics.cpp
     src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SSubMeshGeometry.cpp
     src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 

@@ -70,11 +70,14 @@ using namespace GUCEF;
 #include "DVCPPOSWRAP.h"
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchBasic.h"
+#include "TestAssetWorkbenchStageSeam.h"
+#include "TestAssetWorkbenchStageBackend.h"
 #include "TestAssetWorkbenchBoneAuthoring.h"
 #include "TestAssetWorkbenchWeightPaint.h"
 #include "TestAssetWorkbenchLayout.h"
 #include "TestAssetWorkbenchModes.h"
 #include "TestAssetWorkbenchRender.h"
+#include "TestAssetWorkbenchStageInterface.h"
 #include "TestAssetWorkbenchFraming.h"
 #include "TestAssetWorkbenchTerrain.h"
 #include "TestAssetWorkbenchSceneHooks.h"
@@ -233,7 +236,18 @@ GUCEF_OSMAIN_BEGIN
         else
         // GUCEF_TEST_ONLY_RENDER=1 runs only the suite of the stage, the capture and the views of a single asset
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_RENDER" ).empty() )
+        {
             PerformAssetWorkbenchRenderTests();
+            PerformAssetWorkbenchStageInterfaceTests();
+            PerformAssetWorkbenchStageBackendWindowTests();
+        }
+        else
+        // GUCEF_TEST_ONLY_STAGEINTERFACE=1 runs only the suite of the stage driven through its interface
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_STAGEINTERFACE" ).empty() )
+        {
+            PerformAssetWorkbenchStageInterfaceTests();
+            PerformAssetWorkbenchStageBackendWindowTests();
+        }
         else
         // GUCEF_TEST_ONLY_SHELL=1 runs only the suite of the shell
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_SHELL" ).empty() )
@@ -293,6 +307,13 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchBoneToolShellTests();
         }
         else
+        // GUCEF_TEST_ONLY_STAGESEAM=1 runs only the suite of the stage backend registry, the value classes and the line helpers
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_STAGESEAM" ).empty() )
+        {
+            PerformAssetWorkbenchStageSeamTests();
+            PerformAssetWorkbenchStageBackendTests();
+        }
+        else
         if ( onlyRemote )
             PerformAssetWorkbenchRemoteStoreTests();
         else
@@ -311,6 +332,8 @@ GUCEF_OSMAIN_BEGIN
         if ( onlyBasic )
         {
             PerformAssetWorkbenchBasicTests();
+            PerformAssetWorkbenchStageSeamTests();
+            PerformAssetWorkbenchStageBackendTests();
             PerformAssetWorkbenchBoneAuthoringTests();
             PerformAssetWorkbenchWeightPaintTests();
         }
@@ -338,6 +361,8 @@ GUCEF_OSMAIN_BEGIN
             // there is no window for the tests (no X server to make one on, or the rendering tests are switched off): the suites that need one say so
             // in one skipped case, the others run
             PerformAssetWorkbenchBasicTests();
+            PerformAssetWorkbenchStageSeamTests();
+            PerformAssetWorkbenchStageBackendTests();
             PerformAssetWorkbenchBoneAuthoringTests();
             PerformAssetWorkbenchWeightPaintTests();
             PerformAssetWorkbenchFramingTests();
@@ -358,12 +383,16 @@ GUCEF_OSMAIN_BEGIN
         if ( !onlyViews )
         {
             PerformAssetWorkbenchBasicTests();
+            PerformAssetWorkbenchStageSeamTests();
+            PerformAssetWorkbenchStageBackendTests();
             PerformAssetWorkbenchBoneAuthoringTests();
             PerformAssetWorkbenchWeightPaintTests();
             PerformAssetWorkbenchFramingTests();
             PerformAssetWorkbenchTerrainTests();
             PerformAssetWorkbenchSceneHooksTests();
             PerformAssetWorkbenchRenderTests();
+            PerformAssetWorkbenchStageInterfaceTests();
+            PerformAssetWorkbenchStageBackendWindowTests();
             PerformAssetWorkbenchPhotoboothTests();
             PerformAssetWorkbenchPhotoboothAppTests();
             PerformAssetWorkbenchShellTests();

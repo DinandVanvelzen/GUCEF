@@ -23,7 +23,6 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -131,18 +130,6 @@ class CStackAuthorScope
     CORE::CString m_previousRig;
     CORE::CString m_previousClip;
 };
-
-Ogre::Vector3
-ToOgre( const MATH::CTVector3D< Float32 >& v )
-{
-    return Ogre::Vector3( v.x, v.y, v.z );
-}
-
-CWorkbenchAutomation::TPoint
-FromOgre( const Ogre::Vector3& v )
-{
-    return CWorkbenchAutomation::TPoint( v.x, v.y, v.z );
-}
 
 const char* const AuthoredClipId = "authored";
 const char* const SourceClipPrefix = "source:";
@@ -707,11 +694,11 @@ CWorkbenchAutomation::GetJointPosition( const CORE::CString& joint, TPoint& pose
 
     if ( RefuseOffMainThread( message ) )
         return TResult::STATUS_WRONG_THREAD;
-    Ogre::Vector3 posedOgre, restOgre;
-    if ( m_shell.GetJointEditTool().GetJointModelPosition( joint, posedOgre, restOgre ) )
+    TVector posedVector, restVector;
+    if ( m_shell.GetJointEditTool().GetJointModelPosition( joint, posedVector, restVector ) )
     {
-        posed = FromOgre( posedOgre );
-        rest = FromOgre( restOgre );
+        posed = TPoint( posedVector.x, posedVector.y, posedVector.z );
+        rest = TPoint( restVector.x, restVector.y, restVector.z );
         message.Clear();
         return TResult::STATUS_OK;
     }
@@ -803,7 +790,7 @@ CWorkbenchAutomation::MoveJoint( const CORE::CString& joint, const TVector& offs
     if ( RefuseOffMainThread( message ) )
         return TResult::STATUS_WRONG_THREAD;
     CStackAuthorScope author( m_shell, m_author );
-    return Answer( m_shell.GetJointEditTool().MoveJoint( joint, ToOgre( offset ), message ) );
+    return Answer( m_shell.GetJointEditTool().MoveJoint( joint, offset, message ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -815,7 +802,7 @@ CWorkbenchAutomation::RotateJoint( const CORE::CString& joint, const TVector& ax
     if ( RefuseOffMainThread( message ) )
         return TResult::STATUS_WRONG_THREAD;
     CStackAuthorScope author( m_shell, m_author );
-    return Answer( m_shell.GetJointEditTool().RotateJoint( joint, ToOgre( axis ), degrees, message ) );
+    return Answer( m_shell.GetJointEditTool().RotateJoint( joint, axis, degrees, message ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -827,7 +814,7 @@ CWorkbenchAutomation::PlaceJoint( const CORE::CString& joint, const TPoint& posi
     if ( RefuseOffMainThread( message ) )
         return TResult::STATUS_WRONG_THREAD;
     CStackAuthorScope author( m_shell, m_author );
-    return Answer( m_shell.GetJointEditTool().SetJointModelPosition( joint, Ogre::Vector3( position.x, position.y, position.z ), message ) );
+    return Answer( m_shell.GetJointEditTool().SetJointModelPosition( joint, TVector( position.x, position.y, position.z ), message ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1200,7 +1187,13 @@ CWorkbenchAutomation::CaptureView( const CPhotoboothSettings& settings, CPhotobo
         return TResult::STATUS_NOT_POSSIBLE;
     }
     CAssetCapture* capture = m_shell.GetCapture();
-    CPhotoboothCapture camera( m_shell.GetStage(), GUCEF_NULL == capture ? GUCEF_NULL : capture->GetWindow() );
+    CIWorkbenchStageBackend* backend = m_shell.GetBackend();
+    if ( GUCEF_NULL == backend )
+    {
+        message = "The window has no stage backend";
+        return TResult::STATUS_NOT_POSSIBLE;
+    }
+    CPhotoboothCapture camera( m_shell.GetStage(), GUCEF_NULL == capture ? GUI::TWindowContextPtr() : capture->GetWindow(), *backend );
     if ( !camera.Run( settings, result ) )
     {
         message = result.problem;

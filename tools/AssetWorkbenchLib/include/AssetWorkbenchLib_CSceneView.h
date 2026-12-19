@@ -122,6 +122,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
      */
     static bool GetFramingBox( const GUCEF::vector< Ogre::AxisAlignedBox >& boxes, const CORE::CString::StringVector& names, Float32 maxRatio, Ogre::AxisAlignedBox& box, UInt32& left );
 
+    /** As above on boxes that hold no engine type; an empty box stands for a part without geometry */
+    static bool GetFramingBox( const GUCEF::vector< GEOMETRY::CTAxisAlignedBox3D< Float32 > >& boxes, const CORE::CString::StringVector& names, Float32 maxRatio, GEOMETRY::CTAxisAlignedBox3D< Float32 >& box, UInt32& left );
+
     /** How many terrains the scene has: nodes with the user data "terrain" (the resource name of a ".gupterrain") whose terrain was built */
     UInt32 GetTerrainCount( void ) const;
 

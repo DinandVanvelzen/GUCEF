@@ -42,6 +42,11 @@
 #define GUCEF_IMAGE_CPIXELMAP_H
 #endif /* GUCEF_IMAGE_CPIXELMAP_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H
+#include "AssetWorkbenchLib_CIStageCaptureTarget.h"
+#define ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H
+#endif /* ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHVIEWLAYOUT_H
 #include "AssetWorkbenchLib_CWorkbenchViewLayout.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHVIEWLAYOUT_H
@@ -81,7 +86,7 @@ class CWorkbenchStage;
  *
  *  Draw it inside a frame of the window, as the stage itself (CWorkbenchStage::RenderCaptureTarget()).
  */
-class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureTarget
+class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureTarget : public CIStageCaptureTarget
 {
     public:
 
@@ -90,7 +95,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureTarget
 
     explicit CStageCaptureTarget( CWorkbenchStage& stage );
 
-    ~CStageCaptureTarget();
+    virtual ~CStageCaptureTarget() GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  The largest square render texture of the capture format the render system makes, from 'configuredMax' halving on an
@@ -109,10 +114,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureTarget
      */
     bool Ensure( UInt32 width, UInt32 height, Ogre::RenderTargetListener* listener );
 
-    /** The texture, the viewport, the camera and its node go */
-    void Release( void );
+    /** As above with the listener that the last call with one gave; none before one */
+    virtual bool Ensure( UInt32 width, UInt32 height ) GUCEF_VIRTUAL_OVERRIDE;
 
-    bool IsValid( void ) const;
+    /** The texture, the viewport, the camera and its node go */
+    virtual void Release( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool IsValid( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     UInt32 GetTextureWidth( void ) const;
     UInt32 GetTextureHeight( void ) const;
@@ -126,32 +134,32 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureTarget
      *  Copies the pose, the field of view, the clip distances and the polygon mode of the main camera of the stage, with this
      *  projection; orthographic uses the window height of the main camera (CWorkbenchStage::GetMainOrthoHeight())
      */
-    void CopyMainCamera( CWorkbenchViewLayout::EProjection projection );
+    virtual void CopyMainCamera( CWorkbenchViewLayout::EProjection projection ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** The visibility mask of the viewport; CWorkbenchStage::GetCaptureMask() after Ensure() */
-    void SetVisibilityMask( UInt32 mask );
+    /** The visibility mask of the viewport; CStageVisibilityMask::GetCaptureMask() after Ensure() */
+    virtual void SetVisibilityMask( UInt32 mask ) GUCEF_VIRTUAL_OVERRIDE;
 
     UInt32 GetVisibilityMask( void ) const;
 
     /** The viewport covers this many pixels at the top left of the texture; false when that is larger than the texture */
-    bool SetTileRect( UInt32 width, UInt32 height );
+    virtual bool SetTileRect( UInt32 width, UInt32 height ) GUCEF_VIRTUAL_OVERRIDE;
 
     UInt32 GetTileWidth( void ) const;
     UInt32 GetTileHeight( void ) const;
 
     /** The off-centre frustum at the near plane, in eye space (Ogre::Frustum::setFrustumExtents()) */
-    void SetFrustumExtents( Float32 left, Float32 right, Float32 top, Float32 bottom );
+    virtual void SetFrustumExtents( Float32 left, Float32 right, Float32 top, Float32 bottom ) GUCEF_VIRTUAL_OVERRIDE;
 
-    void ResetFrustumExtents( void );
+    virtual void ResetFrustumExtents( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The clear colour of the viewport, alpha 1 */
-    void SetClearColour( Float32 red, Float32 green, Float32 blue );
+    virtual void SetClearColour( Float32 red, Float32 green, Float32 blue ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** Draws the viewport into the texture; call it inside a frame of the window */
-    bool Render( void );
+    virtual bool Render( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The pixels of the tile rectangle as RGBA Float32 values, the first row at the top */
-    bool Read( IMAGE::TPixelMapPtr& pixels );
+    virtual bool Read( IMAGE::TPixelMapPtr& pixels ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
@@ -170,6 +178,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureTarget
     Ogre::RenderTarget* m_renderTarget;
     Ogre::Viewport* m_viewport;
     Ogre::RenderTargetListener* m_listener;
+    Ogre::RenderTargetListener* m_lastListener;     /**< the listener of the last Ensure() that had one, kept over Release() */
     UInt32 m_textureWidth;
     UInt32 m_textureHeight;
     UInt32 m_tileWidth;

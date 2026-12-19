@@ -112,7 +112,7 @@ CPhotoboothSceneSetup::StoreCamera( const COrbitController& controller, CPhotobo
 /*-------------------------------------------------------------------------*/
 
 void
-CPhotoboothSceneSetup::ApplyModelTransform( const CPhotoboothSettings& settings, CWorkbenchStage& stage, const COrbitController& controller )
+CPhotoboothSceneSetup::ApplyModelTransform( const CPhotoboothSettings& settings, CIWorkbenchStage& stage, const COrbitController& controller )
 {GUCEF_TRACE;
 
     const Float32 radius = controller.GetBoundsRadius();

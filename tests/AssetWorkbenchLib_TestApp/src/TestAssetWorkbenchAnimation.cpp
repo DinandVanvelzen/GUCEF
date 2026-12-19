@@ -55,6 +55,7 @@
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 
+#include "AssetWorkbenchLib_COgreStageModel.h"
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
 #ifndef GUCEF_GUI_CLAYOUTLINT_H
@@ -139,7 +140,7 @@ class CAnimationFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( window );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );
@@ -838,7 +839,7 @@ TestMorphClipPlayback( void )
         ASSERT_TRUE( 0.0f == MorphWeightOf( view, "Smile" ) && 0.0f == MorphWeightOf( view, "Blink" ) );
 
         // the mesh has its animation of the applier while shown, and not after
-        Ogre::MeshPtr mesh = view.GetMesh();
+        Ogre::MeshPtr mesh = COgreStageModel::From( &view.GetStageModel() )->GetMesh();
         ASSERT_TRUE( mesh->hasAnimation( ANIMPLUGINOGRE::COgreMorphWeightApplier::ManualAnimationName ) );
         shell.CloseAsset();
         fixture.Frames( 2 );

@@ -49,17 +49,18 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CWorkbenchStage;
+class CIWorkbenchStage;
 
 /**
  *  Keeps the scene of a stage identical for all passes and tiles of a photo, and gives it back as it was when it ends. Made
- *  on the renderer thread when a capture starts, destroyed when the last tile has been read:
+ *  on the renderer thread when a capture starts, destroyed when the last tile has been read. The scope calls
+ *  CIWorkbenchStage::BeginCaptureFreeze() and EndCaptureFreeze(); the stage freezes the scene:
  *
  *    - the time factor of the controllers of Ogre is 0 (texture animation, scrolling);
  *    - the particle systems below the content node have a speed factor of 0;
  *    - the entities below the content node draw their most detailed mesh level of detail (the bias they had is the one that
  *      SetMeshLodBias() gave them);
- *    - the stage says that it is frozen (CWorkbenchStage::IsCaptureFrozen()), so the time line does not move the pose.
+ *    - the stage says that it is frozen (CIWorkbenchStage::IsCaptureFrozen()), so the time line does not move the pose.
  *
  *  Scopes nest: only the outermost one changes and restores the scene. What is attached below the content node while a scope
  *  is open is not touched.
@@ -68,7 +69,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureScope
 {
     public:
 
-    explicit CStageCaptureScope( CWorkbenchStage& stage );
+    explicit CStageCaptureScope( CIWorkbenchStage& stage );
 
     ~CStageCaptureScope();
 
@@ -96,30 +97,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureScope
     CStageCaptureScope( const CStageCaptureScope& src );
     CStageCaptureScope& operator=( const CStageCaptureScope& src );
 
-    void Collect( Ogre::SceneNode* node );
-
-    struct SParticleState
-    {
-        Ogre::ParticleSystem* system;
-        Float32 speedFactor;
-    };
-
-    struct SEntityState
-    {
-        Ogre::Entity* entity;
-        SMeshLodBias bias;
-    };
-
-    typedef GUCEF::vector< SParticleState > TParticleStateVector;
-    typedef GUCEF::vector< SEntityState > TEntityStateVector;
-
     private:
 
-    CWorkbenchStage& m_stage;
-    bool m_outermost;
-    Float32 m_timeFactor;
-    TParticleStateVector m_particles;
-    TEntityStateVector m_entities;
+    CIWorkbenchStage& m_stage;
 };
 
 /*-------------------------------------------------------------------------//

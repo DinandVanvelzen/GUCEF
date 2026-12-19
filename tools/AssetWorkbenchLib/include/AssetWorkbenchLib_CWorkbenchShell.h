@@ -605,8 +605,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     /** The log that feeds the report view (the application hands it to the log manager) */
     CReportLogger& GetLogger( void );
 
-    /** Called at the start of every frame of Ogre: draws the render texture of the stage when something changed it */
-    void OnOgreFrameStarted( UInt32 deltaInMs );
+    /** Called at the start of every frame of the backend of the window: draws the render texture of the stage when something changed it */
+    void OnStageFrameStarted( UInt32 deltaInMs );
 
     /*
      *  The parts, for tests and for applications that go beyond this
@@ -720,6 +720,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** The capture of the window given to Initialize(); NULL before it or when none was given */
     CAssetCapture* GetCapture( void ) const;
+
+    /** The backend of the window of the GUI context given to Initialize(): the one of the capture, else the one of the window; NULL before Initialize() */
+    CIWorkbenchStageBackend* GetBackend( void ) const;
 
     /** The joints selected in the skeleton of the model, shared by the viewport, the bone tree (Scene tab, root Skeleton) and the inspector */
     CRigSelection& GetRigSelection( void );
@@ -1616,6 +1619,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     Int32 m_chainFormTop;                           /**< where the chain panel was placed, below the tool bar */
     CThumbnailProvider* m_thumbnails;
     CShellFrameListener* m_frameListener;
+    CIWorkbenchStageBackend* m_backend;
 
     GUI::CWidget* m_root;
     GUI::CWidget* m_menuBar;

@@ -104,16 +104,15 @@ namespace ASSETWORKBENCH {
 namespace {
 
 /** Draws the capture target of the stage when the frame starts */
-class CCaptureFrameListener : public Ogre::FrameListener
+class CCaptureFrameListener : public CIStageFrameCallback
 {
     public:
 
     explicit CCaptureFrameListener( CWorkbenchStage& stage ) : m_stage( stage ), m_rendered( false ) {}
 
-    virtual bool frameStarted( const Ogre::FrameEvent& evt ) GUCEF_VIRTUAL_OVERRIDE
+    virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE
     {
         m_rendered = m_stage.RenderCaptureTarget();
-        return true;
     }
 
     bool WasRendered( void ) const { return m_rendered; }
@@ -184,9 +183,10 @@ FindPivot( CWorkbenchStage& stage, CStageCaptureTarget& target, const CPhotoboot
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CPhotoboothCapture::CPhotoboothCapture( CWorkbenchStage& stage, GUIDRIVEROGRE::COgreWindowContext* window )
+CPhotoboothCapture::CPhotoboothCapture( CWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend )
     : m_stage( stage )
     , m_window( window )
+    , m_backend( backend )
     , m_scope( GUCEF_NULL )
     , m_fullRight( 1.0f )
     , m_fullTop( 1.0f )
@@ -213,7 +213,7 @@ CPhotoboothCapture::RenderPass( Float32 red, Float32 green, Float32 blue, IMAGE:
         return false;
     target->SetClearColour( red, green, blue );
     CCaptureFrameListener listener( m_stage );
-    if ( !CAssetCapture::DrawFrame( m_window, listener ) || !listener.WasRendered() )
+    if ( !m_backend.DrawFrame( m_window, listener ) || !listener.WasRendered() )
         return false;
     return m_stage.ReadCaptureTarget( pixels );
 }

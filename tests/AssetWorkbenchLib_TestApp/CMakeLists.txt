@@ -49,6 +49,9 @@ if (LINUX32)
     include/TestAssetWorkbenchShell.h
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
+    include/TestAssetWorkbenchStageBackend.h
+    include/TestAssetWorkbenchStageInterface.h
+    include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
     include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
@@ -105,6 +108,9 @@ if (LINUX32)
     src/TestAssetWorkbenchShell.cpp
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
+    src/TestAssetWorkbenchStageBackend.cpp
+    src/TestAssetWorkbenchStageInterface.cpp
+    src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
     src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp
@@ -152,6 +158,9 @@ elseif (LINUX64)
     include/TestAssetWorkbenchShell.h
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
+    include/TestAssetWorkbenchStageBackend.h
+    include/TestAssetWorkbenchStageInterface.h
+    include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
     include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
@@ -208,6 +217,9 @@ elseif (LINUX64)
     src/TestAssetWorkbenchShell.cpp
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
+    src/TestAssetWorkbenchStageBackend.cpp
+    src/TestAssetWorkbenchStageInterface.cpp
+    src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
     src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp
@@ -255,6 +267,9 @@ elseif (WIN32)
     include/TestAssetWorkbenchShell.h
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
+    include/TestAssetWorkbenchStageBackend.h
+    include/TestAssetWorkbenchStageInterface.h
+    include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
     include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
@@ -311,6 +326,9 @@ elseif (WIN32)
     src/TestAssetWorkbenchShell.cpp
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
+    src/TestAssetWorkbenchStageBackend.cpp
+    src/TestAssetWorkbenchStageInterface.cpp
+    src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
     src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp
@@ -358,6 +376,9 @@ elseif (WIN64)
     include/TestAssetWorkbenchShell.h
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
+    include/TestAssetWorkbenchStageBackend.h
+    include/TestAssetWorkbenchStageInterface.h
+    include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
     include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
@@ -414,6 +435,9 @@ elseif (WIN64)
     src/TestAssetWorkbenchShell.cpp
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
+    src/TestAssetWorkbenchStageBackend.cpp
+    src/TestAssetWorkbenchStageInterface.cpp
+    src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
     src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp

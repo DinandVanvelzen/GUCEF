@@ -72,6 +72,16 @@
 #define GUCEF_MATH_CTEULERANGLES_H
 #endif /* GUCEF_MATH_CTEULERANGLES_H ? */
 
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
+
+#ifndef GUCEF_MATH_CTQUATERNION_H
+#include "gucefMATH_CTQuaternion.h"
+#define GUCEF_MATH_CTQUATERNION_H
+#endif /* GUCEF_MATH_CTQUATERNION_H ? */
+
 #include "gucefANIMATION.h"
 
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
@@ -189,7 +199,7 @@ UniqueName( const ANIMATION::CSocketSet& set, const CORE::CString& base )
 }
 
 GEOMETRY::CDebugDrawList::TPoint
-ToPoint( const Ogre::Vector3& v )
+ToPoint( const MATH::CTVector3D< Float32 >& v )
 {
     return GEOMETRY::CDebugDrawList::TPoint( v.x, v.y, v.z );
 }
@@ -993,15 +1003,17 @@ CSocketEditorForm::DrawGizmos( void )
     const Float32 length = radius * 0.1f;
 
     GUCEF::vector< Float32 > signature;
-    GUCEF::vector< Ogre::Vector3 > positions;
-    GUCEF::vector< Ogre::Quaternion > orientations;
+    GUCEF::vector< MATH::CTVector3D< Float32 > > positions;
+    GUCEF::vector< MATH::CTQuaternion< Float32 > > orientations;
     GUCEF::vector< bool > selected;
     for ( UInt32 i=0; i<count && i<(UInt32) resolved.size(); ++i )
     {
-        Ogre::Vector3 position;
-        Ogre::Quaternion orientation;
-        if ( !attacher.GetSocketWorldTransform( i, position, orientation ) )
+        Ogre::Vector3 ogrePosition;
+        Ogre::Quaternion ogreOrientation;
+        if ( !attacher.GetSocketWorldTransform( i, ogrePosition, ogreOrientation ) )
             continue;
+        const MATH::CTVector3D< Float32 > position( ogrePosition.x, ogrePosition.y, ogrePosition.z );
+        const MATH::CTQuaternion< Float32 > orientation = MATH::CTQuaternion< Float32 >::FromWXYZ( ogreOrientation.w, ogreOrientation.x, ogreOrientation.y, ogreOrientation.z );
         positions.push_back( position );
         orientations.push_back( orientation );
         const bool isSelected = m_selected >= 0 && m_selected < (Int32) m_set.sockets.size() && resolved[ i ].name == m_set.sockets[ (size_t) m_selected ].name;
@@ -1022,11 +1034,11 @@ CSocketEditorForm::DrawGizmos( void )
     const UInt8 flags = (UInt8) GEOMETRY::CDebugDrawList::DRAWFLAG_XRAY;
     for ( size_t i=0; i<positions.size(); ++i )
     {
-        const Ogre::Vector3& p = positions[ i ];
-        const Ogre::Quaternion& q = orientations[ i ];
-        m_list.AddSegment( ToPoint( p ), ToPoint( p + q * Ogre::Vector3( length, 0.0f, 0.0f ) ), ColourX, GizmoLayer, flags );
-        m_list.AddSegment( ToPoint( p ), ToPoint( p + q * Ogre::Vector3( 0.0f, length, 0.0f ) ), ColourY, GizmoLayer, flags );
-        m_list.AddSegment( ToPoint( p ), ToPoint( p + q * Ogre::Vector3( 0.0f, 0.0f, length ) ), ColourZ, GizmoLayer, flags );
+        const MATH::CTVector3D< Float32 >& p = positions[ i ];
+        const MATH::CTQuaternion< Float32 >& q = orientations[ i ];
+        m_list.AddSegment( ToPoint( p ), ToPoint( p + q * MATH::CTVector3D< Float32 >( length, 0.0f, 0.0f ) ), ColourX, GizmoLayer, flags );
+        m_list.AddSegment( ToPoint( p ), ToPoint( p + q * MATH::CTVector3D< Float32 >( 0.0f, length, 0.0f ) ), ColourY, GizmoLayer, flags );
+        m_list.AddSegment( ToPoint( p ), ToPoint( p + q * MATH::CTVector3D< Float32 >( 0.0f, 0.0f, length ) ), ColourZ, GizmoLayer, flags );
         m_list.AddSphere( ToPoint( p ), selected[ i ] ? length * 0.3f : length * 0.12f, selected[ i ] ? ColourSelected : ColourBall, GizmoLayer,
                           (UInt8) ( flags | GEOMETRY::CDebugDrawList::DRAWFLAG_SOLID ) );
     }

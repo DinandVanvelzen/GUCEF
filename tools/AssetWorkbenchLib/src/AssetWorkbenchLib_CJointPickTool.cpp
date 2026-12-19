@@ -62,7 +62,7 @@ CJointPickTool::RegisterEvents( void )
 
 /*-------------------------------------------------------------------------*/
 
-CJointPickTool::CJointPickTool( CWorkbenchStage& stage, const COrbitController& controller, CSkeletonOverlay& overlay, CRigSelection& selection )
+CJointPickTool::CJointPickTool( CIWorkbenchStage& stage, const COrbitController& controller, CSkeletonOverlay& overlay, CRigSelection& selection )
     : CORE::CNotifier()
     , GUI::CIViewportController()
     , m_stage( stage )

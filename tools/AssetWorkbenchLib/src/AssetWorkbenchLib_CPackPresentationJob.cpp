@@ -82,7 +82,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 CPackPresentationJob::SModel::SModel( void )
-    : path(), vfsPath(), group(), relative(), prepared(), ok( false ), cooked(), probed( false ), useCooked( false ), cookedGroup(), cookedRelative()
+    : path(), vfsPath(), group(), relative(), prepared( GUCEF_NULL ), ok( false ), cooked(), probed( false ), useCooked( false ), cookedGroup(), cookedRelative()
 {GUCEF_TRACE;
 
 }
@@ -122,7 +122,7 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
     , m_mainVfs()
     , m_mainGroup()
     , m_mainRelative()
-    , m_mainPrepared()
+    , m_mainPrepared( GUCEF_NULL )
     , m_step( 0 )
     , m_attached( 0 )
     , m_kept( false )
@@ -208,6 +208,36 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
 CPackPresentationJob::~CPackPresentationJob()
 {GUCEF_TRACE;
 
+    // what is left of the preparations was not loaded: the thread of the renderer lets go of it in Discard()
+    GUCEF_DELETE m_mainPrepared;
+    for ( size_t i=0; i<m_models.size(); ++i )
+        GUCEF_DELETE m_models[ i ].prepared;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackPresentationJob::PrepareMesh( const CORE::CString& group, const CORE::CString& name, CIStagePreparedModel*& prepared, CAssetLoadControl& control )
+{GUCEF_TRACE;
+
+    ReleasePrepared( prepared );
+    CIWorkbenchStageBackend* backend = m_shell.GetBackend();
+    if ( GUCEF_NULL == backend )
+        return false;
+    prepared = backend->PrepareModel( group, name, &control );
+    return GUCEF_NULL != prepared && prepared->IsValid();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackPresentationJob::ReleasePrepared( CIStagePreparedModel*& prepared )
+{GUCEF_TRACE;
+
+    CIWorkbenchStageBackend* backend = m_shell.GetBackend();
+    if ( GUCEF_NULL != prepared && GUCEF_NULL != backend )
+        backend->DiscardPrepared( prepared );
+    prepared = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -358,7 +388,7 @@ CPackPresentationJob::PrepareModelFiles( SModel& model, CAssetLoadControl& contr
         model.useCooked = model.cooked.IsCurrent();
         if ( model.useCooked )
         {
-            if ( CModelView::PrepareMesh( model.cookedGroup, model.cookedRelative, model.prepared, &control ) )
+            if ( PrepareMesh( model.cookedGroup, model.cookedRelative, model.prepared, control ) )
             {
                 fromCooked = true;
                 return true;
@@ -369,7 +399,7 @@ CPackPresentationJob::PrepareModelFiles( SModel& model, CAssetLoadControl& contr
     }
     if ( model.group.IsNULLOrEmpty() )
         return false;
-    return CModelView::PrepareMesh( model.group, model.relative, model.prepared, &control );
+    return PrepareMesh( model.group, model.relative, model.prepared, control );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -473,7 +503,7 @@ CPackPresentationJob::PrepareConverted( CAssetLoadControl& control )
             m_problem = "The converted file " + m_mainVfs + " is not in a mount";
             return false;
         }
-        if ( !CModelView::PrepareMesh( m_mainGroup, m_mainRelative, m_mainPrepared, &control ) )
+        if ( !PrepareMesh( m_mainGroup, m_mainRelative, m_mainPrepared, control ) )
         {
             m_problem = control.IsCancelled() ? CORE::CString( "Cancelled" ) : "The converted model " + m_mainVfs + " cannot be prepared";
             return false;
@@ -609,7 +639,9 @@ CPackPresentationJob::StepConvertedModel( void )
         m_shell.m_presenter->UnloadViews();
         // the quick look says what the cooked output is, in the inspector of the model as well as in the presentation
         m_shell.m_presenter->m_sourceText = m_presentation.GetSourceDescription();
-        if ( !m_shell.m_presenter->ShowModelLoad( m_mainVfs, &m_mainPrepared ) )
+        const bool shown = m_shell.m_presenter->ShowModelLoad( m_mainVfs, m_mainPrepared );
+        ReleasePrepared( m_mainPrepared );
+        if ( !shown )
             return Failed( "The converted model cannot be shown" );
         return STEP_MORE;
     }
@@ -639,7 +671,7 @@ CPackPresentationJob::StepCookedScene( void )
     if ( m_useCooked )
     {
         CORE::CString cookedRelative;
-        CParticlePreview::ParseCookedMaterials( m_shell.m_mounter.GetResourceGroup( main, cookedRelative ), m_cooked.resourceRoot, m_cooked.files );
+        m_shell.GetBackend()->GetResourceLocations().LoadCookedMaterialScripts( m_shell.m_mounter.GetResourceGroup( main, cookedRelative ), m_cooked.resourceRoot, m_cooked.files );
     }
     m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel();
     bool shown = false;
@@ -652,7 +684,7 @@ CPackPresentationJob::StepCookedScene( void )
         CORE::CString relative;
         const CORE::CString group = m_shell.m_mounter.GetResourceGroup( main, relative );
         if ( !group.IsNULLOrEmpty() )
-            CParticlePreview::ParseMaterialsNear( group, relative );
+            m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative );
         shown = m_shell.m_presenter->ShowModelLoad( main, GUCEF_NULL );
         if ( shown )
             m_shell.m_presenter->ShowModelFinish();
@@ -716,13 +748,14 @@ CPackPresentationJob::StepGrid( void )
         SModel& model = m_models[ m_attached++ ];
         if ( model.useCooked )
         {
-            CParticlePreview::ParseMaterialsNear( model.cookedGroup, model.cookedRelative );
+            m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( model.cookedGroup, model.cookedRelative );
             m_shell.m_presenter->m_showcase.AddModel( model.cookedGroup, model.cookedRelative, model.path, model.prepared );
         }
         else
         {
             m_shell.m_presenter->m_showcase.AddModel( model.group, model.relative, model.path, model.prepared );
         }
+        ReleasePrepared( model.prepared );
         return STEP_MORE;
     }
     if ( 0 == m_shell.m_presenter->m_showcase.GetModelCount() )
@@ -748,12 +781,17 @@ CPackPresentationJob::StepSingle( void )
                 if ( !m_models.empty() && m_models[ 0 ].useCooked )
                 {
                     m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel();
-                    CParticlePreview::ParseMaterialsNear( m_models[ 0 ].cookedGroup, m_models[ 0 ].cookedRelative );
-                    if ( !m_shell.m_presenter->ShowModelLoad( m_models[ 0 ].cooked.mainFile, &m_models[ 0 ].prepared ) )
+                    m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( m_models[ 0 ].cookedGroup, m_models[ 0 ].cookedRelative );
+                    const bool cookedShown = m_shell.m_presenter->ShowModelLoad( m_models[ 0 ].cooked.mainFile, m_models[ 0 ].prepared );
+                    ReleasePrepared( m_models[ 0 ].prepared );
+                    if ( !cookedShown )
                         return Failed( "The cooked model of the animation pack cannot be shown" );
                     return STEP_MORE;
                 }
-                if ( m_models.empty() || !m_shell.m_presenter->ShowModelLoad( first, &m_models[ 0 ].prepared ) )
+                const bool shown = !m_models.empty() && m_shell.m_presenter->ShowModelLoad( first, m_models[ 0 ].prepared );
+                if ( !m_models.empty() )
+                    ReleasePrepared( m_models[ 0 ].prepared );
+                if ( !shown )
                     return Failed( "The model of the animation pack cannot be shown" );
                 return STEP_MORE;
             }
@@ -821,10 +859,10 @@ void
 CPackPresentationJob::Discard( void )
 {GUCEF_TRACE;
 
-    CModelView::DiscardPrepared( m_mainPrepared );
+    ReleasePrepared( m_mainPrepared );
     ReleaseCookMount();
     for ( size_t i=0; i<m_models.size(); ++i )
-        CModelView::DiscardPrepared( m_models[ i ].prepared );
+        ReleasePrepared( m_models[ i ].prepared );
     // a request that was ended between its pieces leaves a half made presentation
     if ( m_step > 0 && m_shell.m_initialized )
         m_shell.m_presenter->UnloadViews();

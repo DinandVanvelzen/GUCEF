@@ -135,7 +135,7 @@ class CAutomationFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( window );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );
@@ -820,6 +820,17 @@ TestAutomationConsole( void )
         ASSERT_TRUE( commands.Run( "rig select Bone1" ) && 1 == shell.GetRigSelection().GetSelected().size() );
         ASSERT_TRUE( commands.Run( "rig select NoSuchBone" ) && 1 == shell.GetRigSelection().GetSelected().size() );
         ASSERT_TRUE( commands.Run( "rig where Bone1" ) && watch.Has( "Bone1 in the model: posed" ) );
+        // the camera frames a joint: the target is the place of the joint in the world, as the content node of the stage gives it
+        ASSERT_TRUE( commands.Run( "rig frame Bone1 2 30 20" ) && watch.Has( "The camera looks at Bone1" ) );
+        {
+            CWorkbenchAutomation::TPoint jointPosed, jointRest;
+            CORE::CString jointMessage;
+            ASSERT_TRUE( TResult::STATUS_OK == automation.GetJointPosition( "Bone1", jointPosed, jointRest, jointMessage ) );
+            const Ogre::Vector3 world = shell.GetStage().GetContentNode()->convertLocalToWorldPosition( Ogre::Vector3( jointPosed.x, jointPosed.y, jointPosed.z ) );
+            const COrbitController::SVector3& target = shell.GetController().GetTarget();
+            ASSERT_TRUE( fabsf( target.x - world.x ) < 1e-4f && fabsf( target.y - world.y ) < 1e-4f && fabsf( target.z - world.z ) < 1e-4f );
+            ASSERT_TRUE( fabsf( shell.GetController().GetDistance() - 2.0f ) < 1e-4f );
+        }
         ASSERT_TRUE( commands.Run( "rig edit bind" ) && fixture.WaitWhileBusy() );
         CRigEditSession& session = shell.GetRigEditSession();
         ASSERT_TRUE( session.IsActive() && CRigEditSession::MODE_BIND == session.GetMode() );
@@ -828,6 +839,20 @@ TestAutomationConsole( void )
         ASSERT_TRUE( CRigEditHistory::UserAuthor == session.GetHistory()->GetAuthor( 0 ) && CRigEditHistory::UserAuthor == session.GetHistory()->GetAuthor( 1 ) );
         ASSERT_TRUE( commands.Run( "rig undo" ) && 1 == session.GetOperationCount() && watch.Has( "undo done;" ) );
         ASSERT_TRUE( commands.Run( "rig redo" ) && 2 == session.GetOperationCount() && watch.Has( "redo done;" ) );
+        // move, place and rotate a joint: one bind operation each, the bind pose of the document has the joint where the command put it
+        watch.Clear();
+        {
+            MATH::TFloat32Matrix4D bind;
+            MATH::TFloat32Transform3D transform;
+            ASSERT_TRUE( commands.Run( "rig place Bone1 0.5 1 0" ) && 3 == session.GetOperationCount() && watch.Has( "Bone1 place: posed" ) );
+            ASSERT_TRUE( session.GetBindWorld( "Bone1", bind ) && ASSETCONVERTER::CRigEditDocument::MatrixToTransform( bind, transform ) );
+            ASSERT_TRUE( fabsf( transform.position.x - 0.5f ) < 1e-3f && fabsf( transform.position.y - 1.0f ) < 1e-3f && fabsf( transform.position.z ) < 1e-3f );
+            ASSERT_TRUE( commands.Run( "rig move Bone1 0.25 0 0" ) && 4 == session.GetOperationCount() && watch.Has( "Bone1 move: posed" ) );
+            ASSERT_TRUE( session.GetBindWorld( "Bone1", bind ) && ASSETCONVERTER::CRigEditDocument::MatrixToTransform( bind, transform ) && fabsf( transform.position.x - 0.75f ) < 1e-3f );
+            ASSERT_TRUE( commands.Run( "rig rotate Bone1 0 0 1 90" ) && 5 == session.GetOperationCount() );
+            ASSERT_TRUE( commands.Run( "rig place Bone1" ) && 5 == session.GetOperationCount() && watch.Has( "Usage: rig place" ) );
+            ASSERT_TRUE( commands.Run( "rig undo" ) && commands.Run( "rig undo" ) && commands.Run( "rig undo" ) && 2 == session.GetOperationCount() );
+        }
         watch.Clear();
         ASSERT_TRUE( commands.Run( "rig edits" ) && watch.Has( "renameBone" ) && !watch.Has( "(agent:" ) );
         ASSERT_TRUE( commands.Run( "rig edit off" ) && session.IsActive() && watch.Has( "The rig edits are not saved" ) );

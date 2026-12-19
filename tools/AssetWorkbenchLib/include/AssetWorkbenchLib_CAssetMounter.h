@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib: mounting of folders and archives in the VFS and the resource groups of Ogre over them
+ *  AssetWorkbenchLib: mounting of folders and archives in the VFS and the resource groups of the engine over them
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -35,6 +35,11 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CISTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchLib_CIStageResourceLocations.h"
+#define ASSETWORKBENCHLIB_CISTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHLIB_CISTAGERESOURCELOCATIONS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -60,7 +65,7 @@ namespace ASSETWORKBENCH {
  *  the VFS. The source is a folder, an archive file (zip, unitypackage and the formats of libarchive: by the extension) or the
  *  VFS path of an archive file inside a mount that was made before, which is how a package inside a zip is reached.
  *
- *  Ogre reads the assets through the same mounts: every mount gets a resource group of Ogre with the mount itself as a
+ *  The stage backend reads the assets through the same mounts: every mount gets a resource group of the engine with the mount itself as a
  *  location (names relative to the mount, "Assets/Models/House.fbx") and every folder below it that holds assets as a location
  *  of its own (names as a model refers to a texture next to it, "House.png"). The groups are made when an asset of the mount
  *  is first opened (EnsureResourceGroup()), never initialised: the scripts of a group are not read until a view asks for one.
@@ -80,7 +85,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
         CORE::CString source;           /**< the folder, the archive file or the VFS path of the archive file */
         CORE::CString archiveType;      /**< the archive type of the VFS ("FileSystem", "zip", "unitypackage", ...) */
         CORE::CString archiveName;      /**< the name the VFS knows the mount by */
-        CORE::CString groupName;        /**< the resource group of Ogre of this mount */
+        CORE::CString groupName;        /**< the resource group of the engine of this mount */
         bool groupReady;
         bool adopted;                   /**< the folder is mounted by someone else; it is not unmounted with the others */
         bool remote;                    /**< the folder is a location (or a pack of it) of a remote store service: its resource group is not made from a listing of everything below it */
@@ -94,9 +99,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     static const CORE::CString LocalDiskMountRoot;      /**< "local-assetstore/local/disk": where folders and archives of the disk are mounted, by their path */
     static const CORE::CString RemoteStoreRoot;         /**< "remote-assetstore": where the shares of a remote store are mounted, the 'Remote VFS' of the workbench */
 
+    /** A mounter that makes its resource groups through the Ogre 1.x resource locations of the library */
     CAssetMounter( void );
 
+    /** A mounter that makes its resource groups through the resource locations of a stage backend; they must outlive the mounter */
+    explicit CAssetMounter( CIStageResourceLocations& locations );
+
     ~CAssetMounter();
+
+    /** The resource locations the mounter makes its resource groups through */
+    CIStageResourceLocations& GetResourceLocations( void ) const;
 
     /** Splits "mountPoint=source"; false for a text without both parts */
     static bool ParseSpec( const CORE::CString& text, CORE::CString& mountPoint, CORE::CString& source );
@@ -157,7 +169,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     /**
      *  A pack of a remote store that is opened gets a mount of its own, so a resource group of its own, below the mount of its location: the group
      *  has the folder of the pack and the folders (inside it) that the files of the pack are in, as the catalogue gives them, so a texture is found by
-     *  the name a model gives it. The number of folders that were added; 0 when the folder is no mount of this class, or Ogre cannot make the group
+     *  the name a model gives it. The number of folders that were added; 0 when the folder is no mount of this class, or the engine cannot make the group
      */
     UInt32 AdoptRemotePack( const CORE::CString& packFolder, const CORE::CString::StringVector& folders );
 
@@ -169,7 +181,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
 
     /**
      *  Adds the VFS folder 'root' to the resource group of the mount of its folder 'scope', with only the files below 'scope' listed
-     *  (COgreVfsArchive::MakeScopedName()): they are found by their paths relative to 'root'. An empty scope adds all of 'root'.
+     *  (CIStageResourceLocations::AddScopedLocation()): they are found by their paths relative to 'root'. An empty scope adds all of 'root'.
      *  This is how the cooked files of a pack of a store are found: by their paths below the cooked area, listing only the pack.
      */
     bool AddScopedResourceLocation( const CORE::CString& root, const CORE::CString& scope );
@@ -178,7 +190,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     /** Mounts what a list of "mountPoint=source" texts names; the number that was mounted */
     UInt32 MountAll( const CORE::CString::StringVector& specs );
 
-    /** Takes every mount out of the VFS again, the one made last first, and drops the resource groups of Ogre */
+    /** Takes every mount out of the VFS again, the one made last first, and drops the resource groups of the engine */
     void UnmountAll( void );
 
     UInt32 GetMountCount( void ) const;
@@ -188,14 +200,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     bool FindMount( const CORE::CString& vfsPath, SMount& mount, CORE::CString& relativePath ) const;
 
     /**
-     *  Makes the resource group of the mount of Ogre when that was not done yet (the locations of the mount and of its folders
-     *  with assets); false when Ogre cannot do it
+     *  Makes the resource group of the mount in the engine when that was not done yet (the locations of the mount and of its folders
+     *  with assets); false when the engine cannot do it
      */
     bool EnsureResourceGroup( const CORE::CString& mountPoint );
 
     /**
-     *  Makes the archives that Ogre holds for the folders at and below a VFS path, and for the folders that hold it, list their files again at their next
-     *  query: the archives live as long as Ogre does, and what a conversion wrote or a transfer brought to a folder that was listed before is not in their
+     *  Makes the places the engine holds for the folders at and below a VFS path, and for the folders that hold it, list their files again at their next
+     *  query: the places live as long as the engine does, and what a conversion wrote or a transfer brought to a folder that was listed before is not in their
      *  listing. Returns how many archives were told. A resource group indexes the files of its locations when it is made, see InvalidateResourceGroup()
      */
     UInt32 InvalidateArchiveListings( const CORE::CString& vfsPath );
@@ -218,8 +230,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
 
     static CORE::CString MakeGroupName( const CORE::CString& folder );
 
-    /** Adds the folder as a place of the group (names relative to it) and, with 'withFolders', every folder below it that holds assets; the number of those */
-    static UInt32 AddAssetLocations( const CORE::CString& groupName, const CORE::CString& folder, bool withFolders );
+    /** Adds the folder as a place of the group (names relative to it) and, with 'withFolders', every folder below it that holds assets; 'folderCount' is the number of those. False when a place cannot be added */
+    bool AddAssetLocations( const CORE::CString& groupName, const CORE::CString& folder, bool withFolders, UInt32& folderCount );
 
     /** The innermost archive file of the VFS that the path below the mount passes through; false when it passes through none */
     static bool FindArchiveFolder( const SMount& mount, const CORE::CString& relativePath, CORE::CString& archiveFolder, CORE::CString& inside );
@@ -230,6 +242,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     private:
 
     TMountVector m_mounts;
+    CIStageResourceLocations* m_locations;
 };
 
 /*-------------------------------------------------------------------------//

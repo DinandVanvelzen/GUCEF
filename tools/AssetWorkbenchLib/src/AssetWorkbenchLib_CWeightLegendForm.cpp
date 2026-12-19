@@ -27,10 +27,10 @@
 #define GUCEF_GUI_CFORMLAYOUT_H
 #endif /* GUCEF_GUI_CFORMLAYOUT_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
-#include "AssetWorkbenchLib_CSkinWeightDisplay.h"
-#define ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
-#endif /* ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H ? */
+#ifndef ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
+#include "AssetWorkbenchLib_COgreSkinWeightDisplay.h"
+#define ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
+#endif /* ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H ? */
 
 #include "AssetWorkbenchLib_CWeightLegendForm.h"
 
@@ -121,7 +121,7 @@ CWeightLegendForm::Build( GUI::CWidget* placeholder )
     for ( UInt32 i=0; i<Steps; ++i )
     {
         Float32 r = 0.0f, g = 0.0f, b = 0.0f;
-        CSkinWeightDisplay::GetHeatColour( ( (Float32) i + 0.5f ) / (Float32) Steps, r, g, b );
+        COgreSkinWeightDisplay::GetHeatColour( ( (Float32) i + 0.5f ) / (Float32) Steps, r, g, b );
         const CORE::CString position = CORE::FloatToString( (Float32) i / (Float32) Steps ) + ",0 0,0";
         // a gap at every tenth: the contour lines
         const CORE::CString size = CORE::FloatToString( 1.0f / (Float32) Steps ) + ( 1 == i % 2 ? ",-1 0,14" : ",0 0,14" );

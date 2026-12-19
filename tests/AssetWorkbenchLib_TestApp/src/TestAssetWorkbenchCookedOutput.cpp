@@ -37,7 +37,7 @@
 #include "CDynamicBufferAccess.h"
 #include "gucefVFS_CIArchiveWriter.h"
 #include "AssetWorkbenchLib.h"
-#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
+#include "AssetWorkbenchLib_COgreWorkbenchMaterials.h"
 #include "AssetConverterLib.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetConverterLib_CAssetPluginRegistry.h"
@@ -164,7 +164,7 @@ WriteCookedQuad( CWorkbenchStage& stage, const CORE::CString& diskPath )
 {
     Ogre::SceneManager* sceneManager = stage.GetSceneManager();
     Ogre::ManualObject* quad = sceneManager->createManualObject( "CookedQuadMaker" );
-    quad->begin( CWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
+    quad->begin( COgreWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
     const float xs[ 4 ] = { -1.0f, 1.0f, 1.0f, -1.0f };
     const float ys[ 4 ] = { -1.0f, -1.0f, 1.0f, 1.0f };
     for ( UInt32 i=0; i<4; ++i )
@@ -327,7 +327,7 @@ class CCookedFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( window );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );

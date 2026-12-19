@@ -73,10 +73,10 @@
 #define ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #endif /* ASSETWORKBENCHLIB_CASSETMOUNTER_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CTEXTUREVIEW_H
-#include "AssetWorkbenchLib_CTextureView.h"
-#define ASSETWORKBENCHLIB_CTEXTUREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CTEXTUREVIEW_H ? */
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
+#include "AssetWorkbenchLib_CWorkbenchImageReader.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CTHUMBNAILPROVIDER_H
 #include "AssetWorkbenchLib_CThumbnailProvider.h"
@@ -312,22 +312,13 @@ CAutoThumbnailStore::Read( const CORE::CString& contentHash, UInt32 size, IMAGE:
     CORE::CDynamicBuffer data;
     if ( !data.LoadContentFromFile( file ) || 0 == data.GetDataSize() )
         return false;
-    try
+    CORE::CString problem;
+    if ( !CWorkbenchImageReader::ReadPixelMapOfBuffer( data, "png", pixels, problem ) || pixels.IsNULL() )
     {
-        Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( data.GetBufferPtr(), data.GetDataSize(), false, true ) );
-        Ogre::Image image;
-        image.load( stream, "png" );
-        CTextureView view;
-        if ( !view.SetImage( image, file ) )
-            return false;
-        pixels = view.GetFirstPixelMap();
-        return !pixels.IsNULL();
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAutoThumbnailStore: The file " << file << " cannot be read: " << e.getDescription() );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAutoThumbnailStore: The file " << file << " cannot be read: " << problem );
         return false;
     }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

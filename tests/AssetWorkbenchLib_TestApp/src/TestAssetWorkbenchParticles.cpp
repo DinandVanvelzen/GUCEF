@@ -141,7 +141,7 @@ TestParticleScript( void )
         ASSERT_TRUE( mounter.Mount( "avfx", dir ) );
         ASSERT_TRUE( ASSETKIND_PARTICLE == CAssetTypeResolver::GetKind( "avfx/fx/glow.particle" ) && "Particles" == CAssetTypeResolver::GetKindName( ASSETKIND_PARTICLE ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CORE::CString relative;
         const CORE::CString group = mounter.GetResourceGroup( "avfx/fx/glow.particle", relative );
@@ -233,7 +233,7 @@ TestParticleScene( void )
         ASSERT_TRUE( WriteParticleFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avfxscene", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -290,7 +290,7 @@ TestParticleShell( void )
         ASSERT_TRUE( GUCEF_NULL != context );
         if ( GUCEF_NULL == context )
             return;
-        CAssetCapture* capture = GUCEF_NEW CAssetCapture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture* capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         CWorkbenchShell* shell = GUCEF_NEW CWorkbenchShell( mounter );
         if ( capture->Initialize( 64 ) && shell->Initialize( *context, capture, MakeCleanTestDir( "particles_shell_cache" ) ) )
         {

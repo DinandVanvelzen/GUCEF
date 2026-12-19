@@ -25,12 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreFrameListener.h>
+#ifndef GUCEF_GUI_CWINDOWCONTEXT_H
+#include "gucefGUI_CWindowContext.h"
+#define GUCEF_GUI_CWINDOWCONTEXT_H
+#endif /* GUCEF_GUI_CWINDOWCONTEXT_H ? */
 
-#ifndef GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#include "guidriverOgre_COgreWindowContext.h"
-#define GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#endif /* GUIDRIVEROGRE_COGREWINDOWCONTEXT_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
 #include "AssetWorkbenchLib_CPhotoboothSettings.h"
@@ -86,7 +89,7 @@ class CPhotoboothLimits;
 
 /**
  *  The render path that the capture of the workbench (--capture) and its thumbnails share. It has a stage of its own, draws it
- *  inside a frame of an Ogre window (the window of the application, an offscreen one when there is no display) and reads the
+ *  inside a frame of a window of its stage backend (the window of the application, an offscreen one when there is no display) and reads the
  *  picture back; it needs no GUI and no window on the screen.
  *
  *  A contact sheet is the asset seen from four fixed views, in a grid of two by two tiles with a margin around and between them:
@@ -118,8 +121,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
         SSheetInfo( void );
     };
 
-    /** The window whose frames draw the stage; NULL draws the frames with the Root of Ogre alone (frame listeners run, no window is drawn) */
-    explicit CAssetCapture( GUIDRIVEROGRE::COgreWindowContext* window );
+    /**
+     *  The window whose frames draw the stage, and the backend of that window (the backend of the cook target that the stage shows).
+     *  A NULL window draws the frames with the Root of the backend alone (frame callbacks run, no window is drawn). The backend has
+     *  to outlive the capture
+     */
+    CAssetCapture( GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend );
 
     ~CAssetCapture();
 
@@ -141,7 +148,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     CWorkbenchStage& GetStage( void );
 
     /** The window whose frames draw, as given to the constructor; may be NULL */
-    GUIDRIVEROGRE::COgreWindowContext* GetWindow( void ) const;
+    GUI::TWindowContextPtr GetWindow( void ) const;
+
+    /** The backend as given to the constructor */
+    CIWorkbenchStageBackend& GetBackend( void ) const;
 
     /** The width and height of the sheet for tiles of this size */
     static UInt32 GetSheetSize( UInt32 tileSize );
@@ -157,13 +167,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     /** Draws the stage in a frame and reads the picture back */
     bool RenderStage( IMAGE::TPixelMapPtr& pixels );
-
-    /**
-     *  Draws one frame of the window (the Root of Ogre alone without one) with the listener added for that frame: render targets
-     *  that are drawn in its frameStarted() are drawn where the render systems and the shader generator expect it. False when the
-     *  frame was not drawn
-     */
-    static bool DrawFrame( GUIDRIVEROGRE::COgreWindowContext* window, Ogre::FrameListener& listener );
 
     /** The four views of the mesh of a resource group, on a sheet; 'fourViews' makes it the four view layout (see CaptureFourViewsOf()) */
     bool CaptureMeshSheet( const CORE::CString& groupName, const CORE::CString& meshName, IMAGE::TPixelMapPtr& sheet, bool fourViews = false );
@@ -224,7 +227,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     private:
 
-    GUIDRIVEROGRE::COgreWindowContext* m_window;
+    GUI::TWindowContextPtr m_window;
+    CIWorkbenchStageBackend& m_backend;
     CWorkbenchStage m_stage;
     UInt32 m_tileSize;
     const bool* m_preferCooked;

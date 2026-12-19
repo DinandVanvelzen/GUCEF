@@ -50,10 +50,20 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
-#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H ? */
+#ifndef ASSETWORKBENCHLIB_COGREWORKBENCHMATERIALS_H
+#include "AssetWorkbenchLib_COgreWorkbenchMaterials.h"
+#define ASSETWORKBENCHLIB_COGREWORKBENCHMATERIALS_H
+#endif /* ASSETWORKBENCHLIB_COGREWORKBENCHMATERIALS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H
+#include "AssetWorkbenchLib_COgreStageMaterialPreview.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEMODEL_H
+#include "AssetWorkbenchLib_COgreStageModel.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEMODEL_H ? */
 
 #include <OgreRenderTargetListener.h>
 
@@ -78,6 +88,26 @@
 #include "AssetWorkbenchLib_CBoundsShadowCameraSetup.h"
 #define ASSETWORKBENCHLIB_CBOUNDSSHADOWCAMERASETUP_H
 #endif /* ASSETWORKBENCHLIB_CBOUNDSSHADOWCAMERASETUP_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
+#include "AssetWorkbenchLib_COgreMeshInspector.h"
+#define ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
+#endif /* ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H
+#include "AssetWorkbenchLib_CStageVisibilityMask.h"
+#define ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGELINESET_H
+#include "AssetWorkbenchLib_COgreStageLineSet.h"
+#define ASSETWORKBENCHLIB_COGRESTAGELINESET_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGELINESET_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEDEBUGOVERLAY_H
+#include "AssetWorkbenchLib_COgreStageDebugOverlay.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEDEBUGOVERLAY_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEDEBUGOVERLAY_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -163,7 +193,8 @@ const UInt32 CWorkbenchStage::MaxPreviewSide;
 /*-------------------------------------------------------------------------*/
 
 CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
-    : m_name( name )
+    : CIWorkbenchStage()
+    , m_name( name )
     , m_sceneManager( GUCEF_NULL )
     , m_camera( GUCEF_NULL )
     , m_cameraNode( GUCEF_NULL )
@@ -172,6 +203,10 @@ CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
     , m_grid( GUCEF_NULL )
     , m_axes( GUCEF_NULL )
     , m_lineObjects()
+    , m_lineSets()
+    , m_debugOverlays()
+    , m_materialPreviews()
+    , m_models()
     , m_texture()
     , m_renderTarget( GUCEF_NULL )
     , m_viewport( GUCEF_NULL )
@@ -208,6 +243,9 @@ CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
     , m_frameAspect( 0.0f )
     , m_captureTarget( GUCEF_NULL )
     , m_captureScopes( 0 )
+    , m_frozenTimeFactor( 1.0f )
+    , m_frozenParticles()
+    , m_frozenEntities()
     , m_backdropNode( GUCEF_NULL )
     , m_checkerRectangle( GUCEF_NULL )
     , m_imageRectangle( GUCEF_NULL )
@@ -234,7 +272,11 @@ CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
 CWorkbenchStage::~CWorkbenchStage()
 {GUCEF_TRACE;
 
+    ReleaseMaterialPreviews();
+    ReleaseModels();
     Shutdown();
+    ReleaseLineSets();
+    ReleaseDebugOverlays( false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -245,7 +287,7 @@ CWorkbenchStage::Initialize( UInt32 width, UInt32 height )
 
     if ( IsInitialized() )
         return true;
-    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() || !CWorkbenchMaterials::Ensure() )
+    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() || !COgreWorkbenchMaterials::Ensure() )
         return false;
 
     try
@@ -314,6 +356,12 @@ void
 CWorkbenchStage::Shutdown( void )
 {GUCEF_TRACE;
 
+    // what the overlays and the line sets drew goes with the scene manager: they are told before it is destroyed
+    ReleaseDebugOverlays( true );
+    for ( TLineSetMap::iterator set = m_lineSets.begin(); set != m_lineSets.end(); ++set )
+        set->second->Detach();
+    m_frozenParticles.clear();
+    m_frozenEntities.clear();
     ReleaseCaptureTarget();
     ReleaseBackdrop();
     ReleaseRenderTexture();
@@ -560,6 +608,160 @@ CWorkbenchStage::GetContentTransformNode( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CWorkbenchStage::GetContentToWorld( MATH::CTTransform3D< Float32 >& transform ) const
+{GUCEF_TRACE;
+
+    transform = MATH::CTTransform3D< Float32 >();
+    if ( GUCEF_NULL == m_contentNode )
+        return;
+    UpdateNodeTransforms();
+    const Ogre::Vector3 position = m_contentNode->_getDerivedPosition();
+    const Ogre::Quaternion orientation = m_contentNode->_getDerivedOrientation();
+    const Ogre::Vector3 scale = m_contentNode->_getDerivedScale();
+    transform.position = MATH::CTVector3D< Float32 >( position.x, position.y, position.z );
+    transform.rotation = MATH::CTQuaternion< Float32 >::FromXYZW( orientation.x, orientation.y, orientation.z, orientation.w );
+    transform.scale = MATH::CTVector3D< Float32 >( scale.x, scale.y, scale.z );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::GetContentBounds( GEOMETRY::CTAxisAlignedBox3D< Float32 >& worldBounds ) const
+{GUCEF_TRACE;
+
+    worldBounds = GEOMETRY::CTAxisAlignedBox3D< Float32 >();
+    UpdateNodeTransforms();
+    Ogre::AxisAlignedBox bounds;
+    MergeEntityBounds( m_contentNode, bounds );
+    if ( !bounds.isFinite() )
+        return;
+    worldBounds = GEOMETRY::CTAxisAlignedBox3D< Float32 >( MATH::CTPoint3D< Float32 >( bounds.getMinimum().x, bounds.getMinimum().y, bounds.getMinimum().z ),
+                                                           MATH::CTPoint3D< Float32 >( bounds.getMaximum().x, bounds.getMaximum().y, bounds.getMaximum().z ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::CollectContentInfo( CStageContentInfo& info ) const
+{GUCEF_TRACE;
+
+    UpdateNodeTransforms();
+    CollectEntityInfo( m_contentNode, info );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::UpdateNodeTransforms( void ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_sceneManager )
+        m_sceneManager->getRootSceneNode()->_update( true, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::MergeEntityBounds( Ogre::SceneNode* root, Ogre::AxisAlignedBox& bounds )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == root )
+        return;
+    GUCEF::vector< Ogre::SceneNode* > nodes;
+    nodes.push_back( root );
+    while ( !nodes.empty() )
+    {
+        Ogre::SceneNode* node = nodes.back();
+        nodes.pop_back();
+        for ( size_t i=0; i<node->numAttachedObjects(); ++i )
+        {
+            Ogre::MovableObject* object = node->getAttachedObject( i );
+            if ( "Entity" != object->getMovableType() )
+                continue;
+            const Ogre::AxisAlignedBox& objectBox = object->getWorldBoundingBox( true );
+            if ( objectBox.isFinite() )
+                bounds.merge( objectBox );
+        }
+        Ogre::Node::ChildNodeMap::const_iterator child = node->getChildren().begin();
+        while ( child != node->getChildren().end() )
+        {
+            nodes.push_back( static_cast< Ogre::SceneNode* >( *child ) );
+            ++child;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::CollectEntityInfo( Ogre::SceneNode* root, CStageContentInfo& info )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == root )
+        return;
+    Ogre::AxisAlignedBox bounds;
+    MergeEntityBounds( root, bounds );
+
+    SMeshStatistics sum = info.GetStatistics();
+    UInt32 meshCount = info.GetMeshCount();
+    GUCEF::set< CORE::CString > counted;
+    GUCEF::vector< Ogre::SceneNode* > nodes;
+    nodes.push_back( root );
+    while ( !nodes.empty() )
+    {
+        Ogre::SceneNode* node = nodes.back();
+        nodes.pop_back();
+        for ( size_t i=0; i<node->numAttachedObjects(); ++i )
+        {
+            Ogre::MovableObject* object = node->getAttachedObject( i );
+            if ( "Entity" != object->getMovableType() )
+                continue;
+            const Ogre::MeshPtr& mesh = static_cast< Ogre::Entity* >( object )->getMesh();
+            if ( !mesh || !counted.insert( CORE::CString( mesh->getName() ) ).second )
+                continue;
+            SMeshStatistics one;
+            COgreMeshInspector::GetStatistics( mesh, one );
+            const bool first = 0 == meshCount;
+            ++meshCount;
+            sum.subMeshCount += one.subMeshCount;
+            sum.vertexCount += one.vertexCount;
+            sum.triangleCount += one.triangleCount;
+            sum.boneCount += one.boneCount;
+            sum.animationCount += one.animationCount;
+            sum.materialCount += one.materialCount;
+            sum.textureCount += one.textureCount;
+            sum.textureMemory += one.textureMemory;
+            if ( one.lodLevelCount > sum.lodLevelCount )
+                sum.lodLevelCount = one.lodLevelCount;
+            if ( one.uvSetCount > sum.uvSetCount )
+                sum.uvSetCount = one.uvSetCount;
+            sum.hasNormals = first ? one.hasNormals : sum.hasNormals && one.hasNormals;
+            sum.hasTangents = first ? one.hasTangents : sum.hasTangents && one.hasTangents;
+            sum.hasVertexColours = sum.hasVertexColours || one.hasVertexColours;
+            sum.hasSkeleton = sum.hasSkeleton || one.hasSkeleton;
+            if ( one.boundingRadius > sum.boundingRadius )
+                sum.boundingRadius = one.boundingRadius;
+        }
+        Ogre::Node::ChildNodeMap::const_iterator child = node->getChildren().begin();
+        while ( child != node->getChildren().end() )
+        {
+            nodes.push_back( static_cast< Ogre::SceneNode* >( *child ) );
+            ++child;
+        }
+    }
+    info.SetStatistics( sum );
+    info.SetMeshCount( meshCount );
+    if ( bounds.isFinite() )
+    {
+        info.SetHasBounds( true );
+        info.SetBounds( GEOMETRY::CTAxisAlignedBox3D< Float32 >( MATH::CTPoint3D< Float32 >( bounds.getMinimum().x, bounds.getMinimum().y, bounds.getMinimum().z ),
+                                                                 MATH::CTPoint3D< Float32 >( bounds.getMaximum().x, bounds.getMaximum().y, bounds.getMaximum().z ) ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CWorkbenchStage::ApplyController( const COrbitController& controller )
 {GUCEF_TRACE;
 
@@ -671,10 +873,7 @@ UInt32
 CWorkbenchStage::GetCaptureMask( bool includeOverlays )
 {GUCEF_TRACE;
 
-    UInt32 mask = 0xFFFFFFFFu & ~( VisibilityGrid | VisibilityAxes | VisibilityBounds | VisibilityBackgroundImage );
-    if ( !includeOverlays )
-        mask &= ~VisibilityOverlay;
-    return mask;
+    return CStageVisibilityMask::GetCaptureMask( includeOverlays );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -771,7 +970,7 @@ CWorkbenchStage::UpdateBackdrop( void )
             if ( GUCEF_NULL == m_checkerRectangle )
             {
                 m_checkerRectangle = MakeBackdropRectangle( Ogre::RENDER_QUEUE_BACKGROUND );
-                m_checkerRectangle->setMaterial( Ogre::MaterialManager::getSingleton().getByName( CWorkbenchMaterials::TransparencyCheckerMaterialName.STL_String(), Ogre::RGN_INTERNAL ) );
+                m_checkerRectangle->setMaterial( Ogre::MaterialManager::getSingleton().getByName( COgreWorkbenchMaterials::TransparencyCheckerMaterialName.STL_String(), Ogre::RGN_INTERNAL ) );
             }
             // behind the picture only the part of it inside the view
             const Float32 left = corners[ 0 ] > -1.0f ? corners[ 0 ] : -1.0f;
@@ -808,7 +1007,7 @@ CWorkbenchStage::ReleaseBackgroundTexture( void )
         if ( GUCEF_NULL != m_imageRectangle )
         {
             m_imageRectangle->setVisible( false );
-            m_imageRectangle->setMaterial( Ogre::MaterialManager::getSingleton().getByName( CWorkbenchMaterials::TransparencyCheckerMaterialName.STL_String(), Ogre::RGN_INTERNAL ) );
+            m_imageRectangle->setMaterial( Ogre::MaterialManager::getSingleton().getByName( COgreWorkbenchMaterials::TransparencyCheckerMaterialName.STL_String(), Ogre::RGN_INTERNAL ) );
         }
         if ( m_backgroundMaterial && GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() )
         {
@@ -1824,6 +2023,16 @@ CWorkbenchStage::SetViewDisplay( UInt32 viewIndex, bool showGrid, bool showAxes,
 
 bool
 CWorkbenchStage::GetPickRay( const COrbitController& controller, Int32 surfaceX, Int32 surfaceY, UInt32 surfaceWidth, UInt32 surfaceHeight,
+                             GEOMETRY::CTRay3D< Float32 >& ray ) const
+{GUCEF_TRACE;
+
+    return GetPickRay( controller, surfaceX, surfaceY, surfaceWidth, surfaceHeight, ray, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::GetPickRay( const COrbitController& controller, Int32 surfaceX, Int32 surfaceY, UInt32 surfaceWidth, UInt32 surfaceHeight,
                              GEOMETRY::CTRay3D< Float32 >& ray, UInt32* viewIndex ) const
 {GUCEF_TRACE;
 
@@ -1870,6 +2079,27 @@ CWorkbenchStage::GetViewCamera( UInt32 viewIndex ) const
 {GUCEF_TRACE;
 
     return viewIndex < m_layout.GetCellCount() && viewIndex < (UInt32) m_slots.size() ? m_slots[ viewIndex ].camera : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::GetViewCamera( UInt32 viewIndex, CStageCameraState& camera ) const
+{GUCEF_TRACE;
+
+    const Ogre::Camera* source = GetViewCamera( viewIndex );
+    if ( GUCEF_NULL == source )
+        return false;
+    const Ogre::Vector3& position = source->getDerivedPosition();
+    const Ogre::Quaternion& orientation = source->getDerivedOrientation();
+    camera.SetPosition( MATH::CTVector3D< Float32 >( position.x, position.y, position.z ) );
+    camera.SetOrientation( MATH::CTQuaternion< Float32 >::FromXYZW( orientation.x, orientation.y, orientation.z, orientation.w ) );
+    camera.SetProjection( Ogre::PT_ORTHOGRAPHIC == source->getProjectionType() ? CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC : CWorkbenchViewLayout::PROJECTION_PERSPECTIVE );
+    camera.SetFieldOfViewDegrees( source->getFOVy().valueDegrees() );
+    camera.SetOrthoHeight( source->getOrthoWindowHeight() );
+    camera.SetNearClip( source->getNearClipDistance() );
+    camera.SetFarClip( source->getFarClipDistance() );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2182,7 +2412,7 @@ CWorkbenchStage::FillLineObject( Ogre::ManualObject& object, const TLineVertexVe
     object.clear();
     if ( vertices.empty() )
         return;
-    object.begin( CWorkbenchMaterials::LinesMaterialName.STL_String(), Ogre::RenderOperation::OT_LINE_LIST );
+    object.begin( COgreWorkbenchMaterials::LinesMaterialName.STL_String(), Ogre::RenderOperation::OT_LINE_LIST );
     for ( size_t i=0; i<vertices.size(); ++i )
     {
         object.position( vertices[ i ].x, vertices[ i ].y, vertices[ i ].z );
@@ -2213,6 +2443,290 @@ CWorkbenchStage::AddBoxLines( TLineVertexVector& lines, const Ogre::AxisAlignedB
             AddLine( lines, x[ a ], y[ b ], z[ 0 ], x[ a ], y[ b ], z[ 1 ], red, green, blue );
         }
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageModel*
+CWorkbenchStage::CreateModel( void )
+{GUCEF_TRACE;
+
+    COgreStageModel* model = GUCEF_NEW COgreStageModel( *this );
+    m_models.push_back( model );
+    return model;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageScene*
+CWorkbenchStage::CreateScene( void )
+{GUCEF_TRACE;
+
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The stage " << m_name << " makes no stage scene objects: a scene is shown by a CSceneView" );
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageMaterialPreview*
+CWorkbenchStage::CreateMaterialPreview( void )
+{GUCEF_TRACE;
+
+    COgreStageMaterialPreview* preview = GUCEF_NEW COgreStageMaterialPreview( *this );
+    m_materialPreviews.push_back( preview );
+    return preview;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::DestroyObject( CIStageObject* object )
+{GUCEF_TRACE;
+
+    for ( TMaterialPreviewVector::iterator i = m_materialPreviews.begin(); i != m_materialPreviews.end(); ++i )
+    {
+        if ( static_cast< CIStageObject* >( *i ) == object )
+        {
+            GUCEF_DELETE *i;
+            m_materialPreviews.erase( i );
+            MarkDirty();
+            return;
+        }
+    }
+    for ( TModelVector::iterator i = m_models.begin(); i != m_models.end(); ++i )
+    {
+        if ( static_cast< CIStageObject* >( *i ) == object )
+        {
+            GUCEF_DELETE *i;
+            m_models.erase( i );
+            MarkDirty();
+            return;
+        }
+    }
+    if ( GUCEF_NULL != object )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The stage " << m_name << " did not make this object and does not destroy it" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ReleaseMaterialPreviews( void )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_materialPreviews.size(); ++i )
+        GUCEF_DELETE m_materialPreviews[ i ];
+    m_materialPreviews.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ReleaseModels( void )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_models.size(); ++i )
+        GUCEF_DELETE m_models[ i ];
+    m_models.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageLineSet*
+CWorkbenchStage::GetLineSet( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    Ogre::ManualObject* object = GetLineObject( name );
+    if ( GUCEF_NULL == object )
+        return GUCEF_NULL;
+    TLineSetMap::iterator i = m_lineSets.find( name );
+    if ( i != m_lineSets.end() )
+    {
+        i->second->Attach( object );
+        return i->second;
+    }
+    COgreStageLineSet* set = GUCEF_NEW COgreStageLineSet( *this, object );
+    m_lineSets[ name ] = set;
+    return set;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ClearLineSets( void )
+{GUCEF_TRACE;
+
+    ClearLineObjects();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ReleaseLineSets( void )
+{GUCEF_TRACE;
+
+    TLineSetMap::iterator i = m_lineSets.begin();
+    while ( i != m_lineSets.end() )
+    {
+        GUCEF_DELETE i->second;
+        ++i;
+    }
+    m_lineSets.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageDebugOverlay*
+CWorkbenchStage::CreateDebugOverlay( const CORE::CString& name, bool inContentSpace )
+{GUCEF_TRACE;
+
+    if ( !IsInitialized() )
+        return GUCEF_NULL;
+    COgreStageDebugOverlay* overlay = GUCEF_NEW COgreStageDebugOverlay( *this );
+    if ( !overlay->Initialize( m_sceneManager, inContentSpace ? m_contentNode : GUCEF_NULL ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The debug overlay " << name << " of the stage " << m_name << " cannot be made" );
+        GUCEF_DELETE overlay;
+        return GUCEF_NULL;
+    }
+    m_debugOverlays.push_back( overlay );
+    return overlay;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::DestroyDebugOverlay( CIStageDebugOverlay* overlay )
+{GUCEF_TRACE;
+
+    for ( TDebugOverlayVector::iterator i = m_debugOverlays.begin(); i != m_debugOverlays.end(); ++i )
+    {
+        if ( static_cast< CIStageDebugOverlay* >( *i ) == overlay )
+        {
+            GUCEF_DELETE *i;
+            m_debugOverlays.erase( i );
+            MarkDirty();
+            return;
+        }
+    }
+    if ( GUCEF_NULL != overlay )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The stage " << m_name << " did not make this debug overlay and does not destroy it" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ReleaseDebugOverlays( bool shutdownOnly )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_debugOverlays.size(); ++i )
+    {
+        if ( shutdownOnly )
+        {
+            m_debugOverlays[ i ]->Shutdown();
+        }
+        else
+        {
+            GUCEF_DELETE m_debugOverlays[ i ];
+        }
+    }
+    if ( !shutdownOnly )
+        m_debugOverlays.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::BeginCaptureFreeze( void )
+{GUCEF_TRACE;
+
+    ++m_captureScopes;
+    if ( m_captureScopes > 1 )
+        return;
+    try
+    {
+        if ( GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
+        {
+            m_frozenTimeFactor = Ogre::ControllerManager::getSingleton().getTimeFactor();
+            Ogre::ControllerManager::getSingleton().setTimeFactor( 0.0f );
+        }
+        CollectFrozen( m_contentNode );
+        for ( size_t i=0; i<m_frozenParticles.size(); ++i )
+            m_frozenParticles[ i ].GetSystem()->setSpeedFactor( 0.0f );
+        // the most detailed level: level 0 is both the most and the least detailed level allowed
+        for ( size_t i=0; i<m_frozenEntities.size(); ++i )
+            m_frozenEntities[ i ].GetEntity()->setMeshLodBias( 1.0f, 0, 0 );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The scene of " << m_name << " cannot be frozen fully: " << e.getFullDescription() );
+    }
+    MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::EndCaptureFreeze( void )
+{GUCEF_TRACE;
+
+    if ( 0 == m_captureScopes )
+        return;
+    --m_captureScopes;
+    if ( m_captureScopes > 0 )
+        return;
+    try
+    {
+        if ( GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
+            Ogre::ControllerManager::getSingleton().setTimeFactor( m_frozenTimeFactor );
+        for ( size_t i=0; i<m_frozenParticles.size(); ++i )
+            m_frozenParticles[ i ].GetSystem()->setSpeedFactor( m_frozenParticles[ i ].GetSpeedFactor() );
+        for ( size_t i=0; i<m_frozenEntities.size(); ++i )
+        {
+            const CStageCaptureScope::SMeshLodBias& bias = m_frozenEntities[ i ].GetBias();
+            m_frozenEntities[ i ].GetEntity()->setMeshLodBias( bias.factor, bias.maxDetailIndex, bias.minDetailIndex );
+        }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The scene of " << m_name << " cannot be restored fully: " << e.getFullDescription() );
+    }
+    m_frozenParticles.clear();
+    m_frozenEntities.clear();
+    MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::CollectFrozen( Ogre::SceneNode* node )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == node )
+        return;
+    const Ogre::SceneNode::ObjectMap& objects = node->getAttachedObjects();
+    for ( size_t i=0; i<objects.size(); ++i )
+    {
+        Ogre::MovableObject* object = objects[ i ];
+        const Ogre::String& type = object->getMovableType();
+        if ( type == Ogre::MOT_PARTICLE_SYSTEM )
+        {
+            Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( object );
+            m_frozenParticles.push_back( CFrozenParticle( system, system->getSpeedFactor() ) );
+        }
+        else
+        if ( type == Ogre::MOT_ENTITY )
+        {
+            Ogre::Entity* entity = static_cast< Ogre::Entity* >( object );
+            m_frozenEntities.push_back( CFrozenEntity( entity, CStageCaptureScope::GetMeshLodBias( *entity ) ) );
+        }
+    }
+    const Ogre::SceneNode::ChildNodeMap& children = node->getChildren();
+    for ( size_t i=0; i<children.size(); ++i )
+        CollectFrozen( static_cast< Ogre::SceneNode* >( children[ i ] ) );
 }
 
 /*-------------------------------------------------------------------------//

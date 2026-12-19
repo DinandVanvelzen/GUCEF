@@ -190,6 +190,32 @@ TestLevelMapping( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestLineMacros( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Log adapter: the line macros of the shared headers name the Ogre 1.x line, its namespaces and its log prefix" )
+        try
+        {
+            ASSERT_TRUE( 0 == GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT );
+            ASSERT_TRUE( CORE::CString( "Ogre" ) == CORE::CString( GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAME ) );
+
+            // the namespaces the macros open are the ones the consumers of the 1.x line use
+            typedef PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE::COgreLogLevelMapper TLineMapper;
+            typedef PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::COgreLogAdapter TLineAdapter;
+            PLUGINGLUE::OGRECOMMON::COgreLogLevelMapper* mapper = static_cast< TLineMapper* >( GUCEF_NULL );
+            PLUGINGLUE::OGRE::COgreLogAdapter* adapter = static_cast< TLineAdapter* >( GUCEF_NULL );
+            ASSERT_TRUE( GUCEF_NULL == mapper && GUCEF_NULL == adapter );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestAdapterOnOgreLog( void )
 {GUCEF_TRACE;
 
@@ -286,6 +312,7 @@ PerformLogAdapterTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.LogAdapter" );
 
     TestLevelMapping();
+    TestLineMacros();
     TestAdapterOnOgreLog();
     TestAdapterOnExistingManager();
 }

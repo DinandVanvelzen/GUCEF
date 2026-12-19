@@ -22,8 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <Ogre.h>
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -53,6 +51,11 @@
 #include "AssetWorkbenchLib_CWorkbenchImageReader.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_COgreStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H ? */
 
 #include "AssetWorkbenchLib_CTextureView.h"
 
@@ -179,111 +182,103 @@ bool
 CTextureView::Load( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
-    Unload();
-    m_info.path = vfsPath;
-
-    Ogre::Image ogreImage;
-    CORE::CString problem;
-    const CWorkbenchImageReader::EDecoder decoder = CWorkbenchImageReader::Read( vfsPath, ogreImage, m_image, problem );
-    if ( CWorkbenchImageReader::DECODER_OGRE == decoder )
-        return Convert( ogreImage );
-    if ( CWorkbenchImageReader::DECODER_GUCEFIMAGE == decoder )
-    {
-        // the codecs of gucefIMAGE
-        IMAGE::TPixelMapPtr first = m_image.GetPixelMap( 0, 0 );
-        m_info.width = first->GetWidthInPixels();
-        m_info.height = first->GetHeightInPixels();
-        m_info.mipLevels = m_image.GetMipmapLevels( 0 );
-        m_info.faces = m_image.GetFrameCount();
-        m_info.formatName = "gucefIMAGE";
-        m_info.memoryBytes = m_image.GetTotalPixelStorageSize();
-        m_info.hasAlpha = IMAGE::PSF_RGBA == first->GetPixelStorageFormat() || IMAGE::PSF_BGRA == first->GetPixelStorageFormat();
-        m_info.displayable = true;
-        m_hasImage = true;
-        m_loaded = true;
-        return true;
-    }
-    m_info.note = problem;
-    return false;
+    return Load( COgreStageImageDecoder::GetDefault(), vfsPath );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTextureView::SetImage( const Ogre::Image& image, const CORE::CString& name )
+CTextureView::Load( CIStageImageDecoder& decoder, const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    Unload();
+    m_info.path = vfsPath;
+
+    CStageDecodedImage decoded;
+    CORE::CString problem;
+    if ( !decoder.Read( vfsPath, decoded, problem ) )
+    {
+        m_info.note = problem;
+        return false;
+    }
+    return Convert( decoded, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureView::SetDecoded( const CStageDecodedImage& decoded, const CORE::CString& problem, const CORE::CString& name )
 {GUCEF_TRACE;
 
     Unload();
     m_info.path = name;
-    return Convert( image );
+    return Convert( decoded, problem );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTextureView::Convert( const Ogre::Image& image )
+CTextureView::Convert( const CStageDecodedImage& decoded, const CORE::CString& problem )
 {GUCEF_TRACE;
 
-    const Ogre::PixelFormat format = image.getFormat();
-    m_info.formatName = Ogre::PixelUtil::getFormatName( format );
-    m_info.width = image.getWidth();
-    m_info.height = image.getHeight();
-    m_info.depth = image.getDepth();
-    m_info.mipLevels = image.getNumMipmaps() + 1;
-    m_info.faces = image.getNumFaces();
-    m_info.isCube = image.hasFlag( Ogre::IF_CUBEMAP );
-    m_info.memoryBytes = image.getSize();
-    m_info.isCompressed = Ogre::PixelUtil::isCompressed( format );
-    m_info.hasAlpha = Ogre::PixelUtil::hasAlpha( format );
+    m_info.formatName = decoded.GetFormatName();
+    m_info.width = decoded.GetWidth();
+    m_info.height = decoded.GetHeight();
+    m_info.depth = decoded.GetDepth();
+    m_info.mipLevels = decoded.GetMipLevelCount();
+    m_info.faces = decoded.GetFaceCount();
+    m_info.isCube = decoded.IsCube();
+    m_info.memoryBytes = decoded.GetMemoryBytes();
+    m_info.isCompressed = decoded.IsCompressed();
+    m_info.hasAlpha = decoded.HasAlpha();
     m_loaded = true;
 
-    if ( m_info.isCompressed && !CBlockDecoder::CanDecode( format ) )
+    if ( decoded.MakeImage( m_image ) )
     {
-        m_info.note = "The format " + m_info.formatName + " is not decoded for display";
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CTextureView: " << m_info.path << ": " << m_info.note );
-        return true;
-    }
-
-    try
-    {
-        IMAGE::CImage::TFrameList frames;
-        const bool slices = !m_info.isCube && m_info.depth > 1;
-        const UInt32 frameCount = slices ? m_info.depth : m_info.faces;
-        for ( UInt32 f=0; f<frameCount; ++f )
-        {
-            IMAGE::CImage::TMipMapList levels;
-            const UInt32 levelCount = slices ? 1 : m_info.mipLevels;
-            for ( UInt32 m=0; m<levelCount; ++m )
-            {
-                Ogre::PixelBox source = image.getPixelBox( slices ? 0 : f, m );
-                if ( slices )
-                    source = source.getSubVolume( Ogre::Box( 0, 0, f, source.getWidth(), source.getHeight(), f+1 ) );
-                IMAGE::TPixelMapPtr map;
-                CORE::CString problem;
-                if ( !CWorkbenchImageReader::ConvertPixelBox( source, map, problem ) )
-                {
-                    if ( !problem.IsNULLOrEmpty() )
-                    {
-                        m_info.note = problem;
-                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CTextureView: " << m_info.path << ": " << m_info.note );
-                    }
-                    return true;
-                }
-                levels.push_back( map );
-            }
-            frames.push_back( levels );
-        }
-        m_image.Assign( frames );
         m_hasImage = true;
         m_info.displayable = true;
         return true;
     }
-    catch ( const Ogre::Exception& e )
+
+    // the facts are known, the pixels are not: the decoder says why, or the block format is one that is not decoded
+    if ( !problem.IsNULLOrEmpty() )
     {
-        m_info.note = "The pixels cannot be converted: " + CORE::CString( e.getDescription() );
+        m_info.note = problem;
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CTextureView: " << m_info.path << ": " << m_info.note );
         return true;
     }
+    if ( m_info.isCompressed )
+    {
+        if ( !CBlockDecoder::CanDecode( decoded.GetBlockFormat() ) )
+        {
+            m_info.note = "The format " + m_info.formatName + " is not decoded for display";
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CTextureView: " << m_info.path << ": " << m_info.note );
+            return true;
+        }
+
+        // blocks of the first level only, as a decoder that does not decode them hands them over
+        if ( !decoded.GetBlocks().empty() )
+        {
+            IMAGE::TPixelMapPtr map;
+            CORE::CString blockProblem;
+            if ( CWorkbenchImageReader::DecodeBlocks( decoded, map, blockProblem ) )
+            {
+                IMAGE::CImage::TMipMapList levels;
+                levels.push_back( map );
+                IMAGE::CImage::TFrameList frames;
+                frames.push_back( levels );
+                m_image.Assign( frames );
+                m_hasImage = true;
+                m_info.displayable = true;
+            }
+            else if ( !blockProblem.IsNULLOrEmpty() )
+            {
+                m_info.note = blockProblem;
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CTextureView: " << m_info.path << ": " << m_info.note );
+            }
+        }
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

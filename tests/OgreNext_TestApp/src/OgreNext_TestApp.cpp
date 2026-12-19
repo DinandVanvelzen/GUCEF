@@ -58,6 +58,8 @@
 #include "TestOgreNextMeshTool.h"
 #include "TestOgreNextOverlay.h"
 #include "TestOgreNextVulkan.h"
+#include "TestOgreNextWindows.h"
+#include "TestOgreNextGuiPass.h"
 #include "TestOgreNextShutdown.h"
 #include "OgreNextTest_ChildProcess.h"
 
@@ -77,11 +79,17 @@ GUCEF_OSMAIN_BEGIN
 
     try
     {
-        // the Vulkan cases start this application again as a helper process of their own
+        // the Vulkan and window cases start this application again as a helper process of their own
         OgreNextTest::SetTestAppPath( argc > 0 ? argv[ 0 ] : GUCEF_NULL );
         const CORE::CString helper = CORE::GetEnv( OgreNextTest::HelperEnvironmentVariable );
         if ( !helper.IsNULLOrEmpty() )
+        {
+            if ( helper.StartsWith( "guipass-" ) )
+                return OgreNextTest::RunGuiPassHelper( helper );
+            if ( helper.StartsWith( "window-" ) )
+                return OgreNextTest::RunWindowHelper( helper );
             return OgreNextTest::RunVulkanHelper( helper );
+        }
 
         CORE::CString logFilename = CORE::RelativePath( "$CURWORKDIR$" );
         CORE::AppendToPath( logFilename, "OgreNext_TestApp_Log.txt" );
@@ -108,6 +116,8 @@ GUCEF_OSMAIN_BEGIN
             OgreNextTest::PerformMeshToolTests( environment );
             OgreNextTest::PerformOverlayTests( environment );
             OgreNextTest::PerformVulkanTests();
+            OgreNextTest::PerformWindowTests();
+            OgreNextTest::PerformGuiPassTests();
             OgreNextTest::PerformShutdownTests( environment );
         }
 

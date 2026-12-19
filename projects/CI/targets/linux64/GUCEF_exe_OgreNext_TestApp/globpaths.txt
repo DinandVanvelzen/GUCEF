@@ -8,6 +8,7 @@ dependencies/OgreNext/Components/MeshLodGenerator/*
 dependencies/OgreNext/Components/Overlay/*
 dependencies/OgreNext/Components/PlanarReflections/*
 dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/RenderSystems/GL3Plus/*
 dependencies/OgreNext/RenderSystems/NULL/*
 dependencies/OgreNext/RenderSystems/Vulkan/*
 dependencies/OgreNext/Tools/MeshTool/*
@@ -18,6 +19,8 @@ dependencies/glslang/*
 dependencies/rapidjson/include/*
 dependencies/zlib/*
 platform/gucefCORE/*
+platform/gucefINPUT/*
 platform/gucefMT/*
 platform/gucefVFS/*
+plugins/INPUT/inputdriverXWINMSG/*
 tests/OgreNext_TestApp/*

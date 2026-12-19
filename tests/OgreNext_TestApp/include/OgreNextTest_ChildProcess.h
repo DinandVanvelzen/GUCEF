@@ -74,6 +74,10 @@ RunChildProcess( const GUCEF::CORE::CString& exePath                        ,
                  GUCEF::CORE::CString& output                               ,
                  GUCEF::UInt32 timeoutInMs                                  );
 
+/** The text of a file of at most a few megabytes, empty when the file does not exist */
+GUCEF::CORE::CString
+ReadTextFile( const GUCEF::CORE::CString& path );
+
 /** The directory the cases of this test application make their files in. It is made on the first call */
 GUCEF::CORE::CString
 GetTestWorkDir( const GUCEF::CORE::CString& name );

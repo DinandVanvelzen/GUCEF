@@ -183,7 +183,7 @@ TestOpaqueCaptures( void )
     {
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         COrbitController controller;
         controller.SetAspectRatio( 1.0f );

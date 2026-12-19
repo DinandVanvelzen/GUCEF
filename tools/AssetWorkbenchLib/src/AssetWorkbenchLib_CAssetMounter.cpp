@@ -22,8 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <Ogre.h>
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -49,11 +47,6 @@
 #define GUCEF_VFS_CVFSSUBARCHIVELEASE_H
 #endif /* GUCEF_VFS_CVFSSUBARCHIVELEASE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
-#include "pluginglueOGRECOMMON_COgreVfsArchive.h"
-#define GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
-#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H ? */
-
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -63,6 +56,11 @@
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchLib_COgreStageResourceLocations.h"
+#define ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H ? */
 
 #include "AssetWorkbenchLib_CAssetMounter.h"
 
@@ -94,7 +92,6 @@ const CORE::CString CAssetMounter::RemoteStoreRoot = "remote-assetstore";
 
 namespace {
 
-const char* const OgreArchiveType = "GucefVFS";
 const UInt32 MaxListedFiles = 0xFFFFFFFFU;
 
 /** The folder part of a path, without the file name; empty for a file in the root */
@@ -132,6 +129,16 @@ CAssetMounter::SMount::SMount( void )
 
 CAssetMounter::CAssetMounter( void )
     : m_mounts()
+    , m_locations( &COgreStageResourceLocations::GetDefault() )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CAssetMounter::CAssetMounter( CIStageResourceLocations& locations )
+    : m_mounts()
+    , m_locations( &locations )
 {GUCEF_TRACE;
 
 }
@@ -142,6 +149,15 @@ CAssetMounter::~CAssetMounter()
 {GUCEF_TRACE;
 
     UnmountAll();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageResourceLocations&
+CAssetMounter::GetResourceLocations( void ) const
+{GUCEF_TRACE;
+
+    return *m_locations;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -530,19 +546,7 @@ CAssetMounter::AddScopedResourceLocation( const CORE::CString& root, const CORE:
     const CORE::CString group = GetResourceGroup( NormalizePath( ASSETCONVERTER::CVfsPaths::Join( folder, below ) ), relative );
     if ( group.IsNULLOrEmpty() || folder.IsNULLOrEmpty() )
         return false;
-    const Ogre::String name = PLUGINGLUE::OGRECOMMON::COgreVfsArchive::MakeScopedName( folder.STL_String(), below.STL_String() );
-    try
-    {
-        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-        if ( !groups.resourceLocationExists( name, group.STL_String() ) )
-            groups.addResourceLocation( name, OgreArchiveType, group.STL_String(), true );
-        return true;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The place " << name << " cannot be added: " << e.getDescription() );
-        return false;
-    }
+    return m_locations->AddScopedLocation( group, folder, below );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -554,18 +558,7 @@ CAssetMounter::AddResourceLocation( const CORE::CString& vfsFolder, const CORE::
     const CORE::CString folder = NormalizePath( vfsFolder );
     if ( group.IsNULLOrEmpty() || folder.IsNULLOrEmpty() )
         return false;
-    try
-    {
-        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-        if ( !groups.resourceLocationExists( folder.STL_String(), group.STL_String() ) )
-            groups.addResourceLocation( folder.STL_String(), OgreArchiveType, group.STL_String(), true );
-        return true;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The place " << folder << " cannot be added: " << e.getDescription() );
-        return false;
-    }
+    return m_locations->AddLocation( group, folder, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -614,39 +607,13 @@ void
 CAssetMounter::DropResourceGroup( SMount& mount )
 {GUCEF_TRACE;
 
-    if ( !mount.archiveFolders.empty() && GUCEF_NULL != Ogre::Root::getSingletonPtr() && GUCEF_NULL != Ogre::ResourceGroupManager::getSingletonPtr() )
-    {
-        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-        for ( size_t a=0; a<mount.archiveFolders.size(); ++a )
-        {
-            const CORE::CString groupName = MakeGroupName( mount.archiveFolders[ a ] );
-            try
-            {
-                if ( groups.resourceGroupExists( groupName.STL_String() ) )
-                    groups.destroyResourceGroup( groupName.STL_String() );
-            }
-            catch ( const Ogre::Exception& e )
-            {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: The resource group " << groupName << " cannot be dropped: " << e.getFullDescription() );
-            }
-        }
-    }
+    for ( size_t a=0; a<mount.archiveFolders.size(); ++a )
+        m_locations->RemoveGroup( MakeGroupName( mount.archiveFolders[ a ] ) );
     mount.archiveFolders.clear();
     if ( !mount.groupReady )
         return;
     mount.groupReady = false;
-    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() || GUCEF_NULL == Ogre::ResourceGroupManager::getSingletonPtr() )
-        return;
-    try
-    {
-        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-        if ( groups.resourceGroupExists( mount.groupName.STL_String() ) )
-            groups.destroyResourceGroup( mount.groupName.STL_String() );
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: The resource group " << mount.groupName << " cannot be dropped: " << e.getFullDescription() );
-    }
+    m_locations->RemoveGroup( mount.groupName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -724,27 +691,21 @@ CAssetMounter::EnsureResourceGroup( const CORE::CString& mountPoint )
         return false;
     if ( mount->groupReady )
         return true;
-    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() || GUCEF_NULL == Ogre::ResourceGroupManager::getSingletonPtr() )
+    if ( !m_locations->IsAvailable() )
         return false;
 
-    try
-    {
-        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-        if ( groups.resourceGroupExists( mount->groupName.STL_String() ) )
-            groups.destroyResourceGroup( mount->groupName.STL_String() );
-        groups.createResourceGroup( mount->groupName.STL_String(), false );
+    m_locations->RemoveGroup( mount->groupName );
 
-        // a mount of a remote store service is not listed for its folders: the packs that are opened add theirs (AdoptRemotePack())
-        const UInt32 folders = AddAssetLocations( mount->groupName, mount->mountPoint, !mount->remote );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: Resource group " << mount->groupName << " has the mount and " << folders << " folders with assets" );
-        mount->groupReady = true;
-        return true;
-    }
-    catch ( const Ogre::Exception& e )
+    // a mount of a remote store service is not listed for its folders: the packs that are opened add theirs (AdoptRemotePack())
+    UInt32 folders = 0;
+    if ( !AddAssetLocations( mount->groupName, mount->mountPoint, !mount->remote, folders ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The resource group of " << mountPoint << " cannot be made: " << e.getFullDescription() );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The resource group of " << mountPoint << " cannot be made" );
         return false;
     }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: Resource group " << mount->groupName << " has the mount and " << folders << " folders with assets" );
+    mount->groupReady = true;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -758,14 +719,15 @@ CAssetMounter::MakeGroupName( const CORE::CString& folder )
 
 /*-------------------------------------------------------------------------*/
 
-UInt32
-CAssetMounter::AddAssetLocations( const CORE::CString& groupName, const CORE::CString& folder, bool withFolders )
+bool
+CAssetMounter::AddAssetLocations( const CORE::CString& groupName, const CORE::CString& folder, bool withFolders, UInt32& folderCount )
 {GUCEF_TRACE;
 
-    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+    folderCount = 0;
 
     // the folder as a whole: names relative to it
-    groups.addResourceLocation( folder.STL_String(), OgreArchiveType, groupName.STL_String(), true );
+    if ( !m_locations->AddLocation( groupName, folder, true ) )
+        return false;
 
     // and the folders with assets, for the names that a model gives the files next to it
     VFS::CVFS::TStringVector files;
@@ -782,8 +744,10 @@ CAssetMounter::AddAssetLocations( const CORE::CString& groupName, const CORE::CS
             folders.insert( below );
     }
     for ( GUCEF::set< CORE::CString >::const_iterator f = folders.begin(); f != folders.end(); ++f )
-        groups.addResourceLocation( ( folder + "/" + *f ).STL_String(), OgreArchiveType, groupName.STL_String(), false );
-    return (UInt32) folders.size();
+        if ( !m_locations->AddLocation( groupName, folder + "/" + *f, false ) )
+            return false;
+    folderCount = (UInt32) folders.size();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -826,38 +790,32 @@ CAssetMounter::EnsureArchiveGroup( const CORE::CString& mountPoint, const CORE::
     for ( size_t i=0; i<m_mounts.size(); ++i )
         if ( m_mounts[ i ].mountPoint == mountPoint )
             mount = &m_mounts[ i ];
-    if ( GUCEF_NULL == mount || GUCEF_NULL == Ogre::Root::getSingletonPtr() || GUCEF_NULL == Ogre::ResourceGroupManager::getSingletonPtr() )
+    if ( GUCEF_NULL == mount || !m_locations->IsAvailable() )
         return CORE::CString::Empty;
     const CORE::CString groupName = MakeGroupName( archiveFolder );
     bool known = false;
     for ( size_t a=0; a<mount->archiveFolders.size() && !known; ++a )
         known = mount->archiveFolders[ a ] == archiveFolder;
-    try
-    {
-        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-        if ( known && groups.resourceGroupExists( groupName.STL_String() ) )
-            return groupName;
-        // opens the archive file; a thread that must not wait is answered no while that is under way, and no group is made of nothing
-        if ( !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( "/" + archiveFolder + "/" ) )
-        {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: The content of " << archiveFolder << " is not there (yet)" );
-            return CORE::CString::Empty;
-        }
-        if ( groups.resourceGroupExists( groupName.STL_String() ) )
-            groups.destroyResourceGroup( groupName.STL_String() );
-        groups.createResourceGroup( groupName.STL_String(), false );
-        InvalidateArchiveListings( archiveFolder );
-        if ( !known )
-            mount->archiveFolders.push_back( archiveFolder );
-        const UInt32 folders = AddAssetLocations( groupName, archiveFolder, true );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: Resource group " << groupName << " has the content of the archive file and " << folders << " folders with assets" );
+    if ( known && m_locations->GroupExists( groupName ) )
         return groupName;
-    }
-    catch ( const Ogre::Exception& e )
+    // opens the archive file; a thread that must not wait is answered no while that is under way, and no group is made of nothing
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( "/" + archiveFolder + "/" ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The resource group of " << archiveFolder << " cannot be made: " << e.getFullDescription() );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: The content of " << archiveFolder << " is not there (yet)" );
         return CORE::CString::Empty;
     }
+    m_locations->RemoveGroup( groupName );
+    InvalidateArchiveListings( archiveFolder );
+    if ( !known )
+        mount->archiveFolders.push_back( archiveFolder );
+    UInt32 folders = 0;
+    if ( !AddAssetLocations( groupName, archiveFolder, true, folders ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The resource group of " << archiveFolder << " cannot be made" );
+        return CORE::CString::Empty;
+    }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: Resource group " << groupName << " has the content of the archive file and " << folders << " folders with assets" );
+    return groupName;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -866,30 +824,7 @@ UInt32
 CAssetMounter::InvalidateArchiveListings( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() || GUCEF_NULL == Ogre::ArchiveManager::getSingletonPtr() )
-        return 0;
-    // the archives of Ogre are kept by name for as long as Ogre runs, also when the resource group that used them is gone: the
-    // listing of one of them is what the groups that use it again are indexed from
-    const Ogre::String path = PLUGINGLUE::OGRECOMMON::COgreArchiveListing::Normalize( vfsPath.STL_String() );
-    UInt32 invalidated = 0;
-    Ogre::ArchiveManager::ArchiveMapIterator archives = Ogre::ArchiveManager::getSingleton().getArchiveIterator();
-    while ( archives.hasMoreElements() )
-    {
-        Ogre::Archive* archive = archives.getNext();
-        if ( GUCEF_NULL == archive || archive->getType() != OgreArchiveType )
-            continue;
-        PLUGINGLUE::OGRECOMMON::COgreVfsArchive* vfsArchive = static_cast< PLUGINGLUE::OGRECOMMON::COgreVfsArchive* >( archive );
-        const Ogre::String root = PLUGINGLUE::OGRECOMMON::COgreArchiveListing::Normalize( vfsArchive->GetRootPath() );
-        // the archives that hold the path and the archives below it
-        const bool holdsPath = path == root || ( path.size() > root.size() && 0 == path.compare( 0, root.size(), root ) && '/' == path[ root.size() ] );
-        const bool belowPath = root.size() > path.size() && 0 == root.compare( 0, path.size(), path ) && '/' == root[ path.size() ];
-        if ( holdsPath || belowPath )
-        {
-            vfsArchive->InvalidateListing();
-            ++invalidated;
-        }
-    }
-    return invalidated;
+    return m_locations->InvalidateListings( vfsPath );
 }
 
 /*-------------------------------------------------------------------------*/
