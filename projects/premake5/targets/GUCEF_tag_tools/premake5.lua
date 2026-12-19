@@ -151,8 +151,6 @@ filter "ALL"
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tools/AncestryDotComBackup" )
   include( "tools/AncestryDotComBackupLib" )
-  include( "tools/ArchiveDiff" )
-  include( "tools/ArchiveDiffLib" )
   include( "tools/AssetConverterLib" )
   include( "tools/AssetStoreConverterHook" )
   include( "tools/AssetStoreService" )

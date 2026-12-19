@@ -138,8 +138,6 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginZ
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/WEB/httpclientpluginCURL ${CMAKE_BINARY_DIR}/httpclientpluginCURL )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AncestryDotComBackup ${CMAKE_BINARY_DIR}/AncestryDotComBackup )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AncestryDotComBackupLib ${CMAKE_BINARY_DIR}/AncestryDotComBackupLib )
-add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ArchiveDiff ${CMAKE_BINARY_DIR}/ArchiveDiff )
-add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ArchiveDiffLib ${CMAKE_BINARY_DIR}/ArchiveDiffLib )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AssetConverterLib ${CMAKE_BINARY_DIR}/AssetConverterLib )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AssetStoreConverterHook ${CMAKE_BINARY_DIR}/AssetStoreConverterHook )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AssetStoreService ${CMAKE_BINARY_DIR}/AssetStoreService )
