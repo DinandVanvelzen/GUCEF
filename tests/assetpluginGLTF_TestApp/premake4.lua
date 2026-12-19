@@ -111,7 +111,10 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestGltfAnimation.h",
+      "include/TestGltfBakedLighting.h",
+      "include/TestGltfCameras.h",
       "include/TestGltfCli.h",
+      "include/TestGltfClothGroomRig.h",
       "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
       "include/TestGltfInstanceBatch.h",
@@ -123,7 +126,10 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestGltfAnimation.cpp",
+      "src/TestGltfBakedLighting.cpp",
+      "src/TestGltfCameras.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfClothGroomRig.cpp",
       "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfInstanceBatch.cpp",
@@ -139,7 +145,10 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestGltfAnimation.h",
+      "include/TestGltfBakedLighting.h",
+      "include/TestGltfCameras.h",
       "include/TestGltfCli.h",
+      "include/TestGltfClothGroomRig.h",
       "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
       "include/TestGltfInstanceBatch.h",
@@ -151,7 +160,10 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestGltfAnimation.cpp",
+      "src/TestGltfBakedLighting.cpp",
+      "src/TestGltfCameras.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfClothGroomRig.cpp",
       "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfInstanceBatch.cpp",
@@ -167,7 +179,10 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestGltfAnimation.h",
+      "include/TestGltfBakedLighting.h",
+      "include/TestGltfCameras.h",
       "include/TestGltfCli.h",
+      "include/TestGltfClothGroomRig.h",
       "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
       "include/TestGltfInstanceBatch.h",
@@ -179,7 +194,10 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestGltfAnimation.cpp",
+      "src/TestGltfBakedLighting.cpp",
+      "src/TestGltfCameras.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfClothGroomRig.cpp",
       "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfInstanceBatch.cpp",
@@ -195,7 +213,10 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestGltfAnimation.h",
+      "include/TestGltfBakedLighting.h",
+      "include/TestGltfCameras.h",
       "include/TestGltfCli.h",
+      "include/TestGltfClothGroomRig.h",
       "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
       "include/TestGltfInstanceBatch.h",
@@ -207,7 +228,10 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestGltfAnimation.cpp",
+      "src/TestGltfBakedLighting.cpp",
+      "src/TestGltfCameras.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfClothGroomRig.cpp",
       "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfInstanceBatch.cpp",
@@ -219,7 +243,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

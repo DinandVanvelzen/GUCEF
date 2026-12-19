@@ -669,6 +669,24 @@ CUnityModel::CutAnimation( const ASSETCONVERTER::CAssetAnimation& take, Float32 
 
     clip = take;
     clip.channels.clear();
+
+    // the events and sync markers of the take inside the range, in the time of the clip
+    clip.events.clear();
+    clip.syncMarkers.clear();
+    {
+        const Float32 low = to < from ? to : from;
+        const Float32 high = to < from ? from : to;
+        for ( size_t e=0; e<take.events.size(); ++e )
+            if ( take.events[ e ].time >= low - 1e-6f && take.events[ e ].time <= high + 1e-6f )
+            {
+                ASSETCONVERTER::CAssetAnimationEvent event = take.events[ e ];
+                event.time -= low;
+                clip.events.push_back( event );
+            }
+        for ( size_t s=0; s<take.syncMarkers.size(); ++s )
+            if ( take.syncMarkers[ s ].time >= low - 1e-6f && take.syncMarkers[ s ].time <= high + 1e-6f )
+                clip.syncMarkers.push_back( ASSETCONVERTER::CAssetSyncMarker( take.syncMarkers[ s ].name, take.syncMarkers[ s ].time - low ) );
+    }
     if ( to < from )
     {
         const Float32 swap = to;
@@ -816,8 +834,16 @@ CUnityModel::ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds )
         clip.loop = split.loopTime;
         if ( split.mirror )
             project.Approximate( subject, "the clip " + split.name + " is mirrored in Unity: the mirror is not applied" );
-        if ( split.eventCount > 0 )
-            project.Skip( subject, "the clip " + split.name + " has " + CORE::UInt32ToString( split.eventCount ) + " animation event(s): events are not part of the intermediate" );
+        if ( split.eventCount > split.events.size() )
+            project.Warn( subject, "the clip " + split.name + " has " + CORE::UInt64ToString( split.eventCount - split.events.size() ) + " animation event(s) without a function name: they are left out" );
+        // the time of an event of a clip of the .meta file is a fraction of the clip
+        const Float32 clipDuration = ( split.lastFrame - split.firstFrame ) / rate;
+        for ( size_t e=0; e<split.events.size(); ++e )
+        {
+            ASSETCONVERTER::CAssetAnimationEvent event = split.events[ e ];
+            event.time = event.time * ( clipDuration < 0.0f ? -clipDuration : clipDuration );
+            clip.events.push_back( event );
+        }
         scene.animations.push_back( clip );
 
         CORE::CDataNode* item = clipIds.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );

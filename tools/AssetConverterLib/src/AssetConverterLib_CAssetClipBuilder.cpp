@@ -39,6 +39,11 @@
 #define GUCEF_ANIMATION_CANIMATIONCLIP_H
 #endif /* GUCEF_ANIMATION_CANIMATIONCLIP_H ? */
 
+#ifndef GUCEF_ANIMATION_CTRANSLATIONRETARGET_H
+#include "gucefANIMATION_CTranslationRetarget.h"
+#define GUCEF_ANIMATION_CTRANSLATIONRETARGET_H
+#endif /* GUCEF_ANIMATION_CTRANSLATIONRETARGET_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #include "AssetConverterLib_CConversionReport.h"
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
@@ -382,6 +387,139 @@ CAssetClipBuilder::AnimatesSkeleton( const CAssetScene& scene          ,
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+bool
+IsNumber( Float32 value )
+{
+    return value >= -GUCEF_FLOAT32MAX && value <= GUCEF_FLOAT32MAX;
+}
+
+/** Puts a time on the clip: false (and reported) before the start or not a number, moved to the end after it */
+bool
+FitTime( Float32 time, Float32 duration, const CORE::CString& subject, const CORE::CString& what, CConversionReport* report, Float32& fitted )
+{
+    if ( !IsNumber( time ) || time < 0.0f )
+    {
+        if ( GUCEF_NULL != report )
+            report->AddSkipped( ClipSource, subject, what + " has a time that is before the start of the clip or no number: left out" );
+        return false;
+    }
+    fitted = time;
+    if ( time > duration )
+    {
+        fitted = duration;
+        if ( GUCEF_NULL != report )
+            report->AddApproximation( ClipSource, subject, what + " lies after the end of the clip: moved to the end" );
+    }
+    return true;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetClipBuilder::AddEvents( const CAssetAnimation& animation   ,
+                              ANIMATION::CAnimationClip& clip    ,
+                              CConversionReport* report          )
+{GUCEF_TRACE;
+
+    const CORE::CString subject = clip.GetInfo().name;
+    const Float32 duration = clip.GetInfo().duration;
+    UInt32 added = 0;
+    for ( size_t e=0; e<animation.events.size(); ++e )
+    {
+        const CAssetAnimationEvent& event = animation.events[ e ];
+        if ( event.name.IsNULLOrEmpty() || !IsNumber( event.floatValue ) || !IsNumber( event.duration ) )
+        {
+            if ( GUCEF_NULL != report )
+                report->AddSkipped( ClipSource, subject, "an event without a name or with a payload that is no number is left out" );
+            continue;
+        }
+        Float32 begin = 0.0f;
+        if ( !FitTime( event.time, duration, subject, "the event \"" + event.name + "\"", report, begin ) )
+            continue;
+        if ( !event.IsState() )
+        {
+            if ( clip.GetEvents().AddEvent( begin, event.name, event.intValue, event.floatValue, event.stringValue ) )
+                ++added;
+            continue;
+        }
+        Float32 end = begin;
+        if ( !FitTime( event.time + event.duration, duration, subject, "the end of the event \"" + event.name + "\"", report, end ) )
+            end = begin;
+        if ( clip.GetEvents().AddEvent( begin, event.name + ".begin", event.intValue, event.floatValue, event.stringValue ) )
+            ++added;
+        if ( clip.GetEvents().AddEvent( end, event.name + ".end", event.intValue, event.floatValue, event.stringValue ) )
+            ++added;
+    }
+
+    for ( size_t m=0; m<animation.syncMarkers.size(); ++m )
+    {
+        const CAssetSyncMarker& marker = animation.syncMarkers[ m ];
+        Float32 time = 0.0f;
+        if ( marker.name.IsNULLOrEmpty() )
+        {
+            if ( GUCEF_NULL != report )
+                report->AddSkipped( ClipSource, subject, "a sync marker without a name is left out" );
+            continue;
+        }
+        if ( FitTime( marker.time, duration, subject, "the sync marker \"" + marker.name + "\"", report, time ) && clip.GetSyncMarkers().AddMarker( time, marker.name ) )
+            ++added;
+    }
+    return added;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetClipBuilder::AddExtras( const CAssetAnimation& animation, ANIMATION::CAnimationClip& clip )
+{GUCEF_TRACE;
+
+    if ( 0 == animation.extras.GetAttCount() && !animation.extras.HasChildren() )
+        return;
+
+    CORE::CDataNode& target = clip.GetExtras();
+    for ( CORE::CDataNode::TAttributeMap::const_iterator a = animation.extras.AttributeBegin(); a != animation.extras.AttributeEnd(); ++a )
+        if ( GUCEF_NULL == target.GetAttribute( (*a).first ) )
+            target.SetAttribute( (*a).first, (*a).second );
+    for ( CORE::CDataNode::const_iterator c = animation.extras.ConstBegin(); c != animation.extras.ConstEnd(); ++c )
+        if ( GUCEF_NULL == target.FindChild( (*c)->GetName() ) )
+            target.AddChild( *(*c) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetClipBuilder::ReadEvents( const ANIMATION::CAnimationClip& clip, CAssetAnimation& animation )
+{GUCEF_TRACE;
+
+    const ANIMATION::CAnimationEventTrack& events = clip.GetEvents();
+    for ( UInt32 e=0; e<events.GetEventCount(); ++e )
+    {
+        const ANIMATION::CAnimationEventTrack::SEvent& source = events.GetEvent( e );
+        CAssetAnimationEvent event( source.time, events.GetEventName( e ) );
+        event.intValue = source.intValue;
+        event.floatValue = source.floatValue;
+        event.stringValue = events.GetEventString( e );
+        animation.events.push_back( event );
+    }
+    const ANIMATION::CSyncMarkerTrack& markers = clip.GetSyncMarkers();
+    for ( UInt32 m=0; m<markers.GetMarkerCount(); ++m )
+        animation.syncMarkers.push_back( CAssetSyncMarker( markers.GetMarkerName( m ), markers.GetMarker( m ).time ) );
+
+    const CORE::CDataNode& extras = clip.GetExtras();
+    for ( CORE::CDataNode::TAttributeMap::const_iterator a = extras.AttributeBegin(); a != extras.AttributeEnd(); ++a )
+        if ( (*a).first != ANIMATION::CTranslationRetarget::SourceSkeletonMember && (*a).first != ANIMATION::CTranslationRetarget::RetargetSourceMember )
+            animation.extras.SetAttribute( (*a).first, (*a).second );
+    for ( CORE::CDataNode::const_iterator c = extras.ConstBegin(); c != extras.ConstEnd(); ++c )
+        if ( "provenance" != (*c)->GetName() )
+            animation.extras.AddChild( *(*c) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetClipBuilder::Build( const CAssetScene& scene                         ,
                           const CAssetAnimation& animation                 ,
@@ -493,6 +631,8 @@ CAssetClipBuilder::Build( const CAssetScene& scene                         ,
         }
     }
     AddMorphTracks( scene, channels, skins, made );
+    AddEvents( animation, made, report );
+    AddExtras( animation, made );
 
     CORE::CString problem;
     if ( 0 == made.GetTrackCount() || !made.Validate( &problem ) )

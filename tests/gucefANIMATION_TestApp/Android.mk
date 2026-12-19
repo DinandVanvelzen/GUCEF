@@ -35,10 +35,12 @@ LOCAL_SRC_FILES := \
   src/TestClipEditor.cpp \
   src/TestClipLibrary.cpp \
   src/TestClipQuality.cpp \
+  src/TestClothSolver.cpp \
   src/TestDeterminism.cpp \
   src/TestFullBodyIk.cpp \
   src/TestGraph.cpp \
   src/TestHarvestSupport.cpp \
+  src/TestHumanoidFootIk.cpp \
   src/TestIkRig.cpp \
   src/TestMuscleDecoder.cpp \
   src/TestParallelBatch.cpp \
@@ -49,7 +51,9 @@ LOCAL_SRC_FILES := \
   src/TestReferencePose.cpp \
   src/TestResourceLoader.cpp \
   src/TestRetarget.cpp \
+  src/TestRigLogic.cpp \
   src/TestRigProfiles.cpp \
+  src/TestRigProgram.cpp \
   src/TestRigSupport.cpp \
   src/TestRigTemplateCatalogue.cpp \
   src/TestSkeletonDefinition.cpp \

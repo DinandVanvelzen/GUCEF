@@ -1,0 +1,6 @@
+<PROJECTGENERATOR>
+    <!-- The zip archive needs zip support, which is off, see src/Android/ProjectGenInstructions.xml -->
+    <EXCLUDES PLATFORM="android">
+        <ITEM NAME="OgreAPKZipArchive.h" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

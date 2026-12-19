@@ -56,6 +56,7 @@ filter "ALL"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
   include( "platform/gucefMULTIPLAY" )
   include( "platform/gucefPUBSUB" )

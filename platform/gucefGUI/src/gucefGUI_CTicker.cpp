@@ -62,20 +62,17 @@ namespace {
 /** Pixels between the icon of an item and its text */
 const Int32 IconGap = 4;
 
-/** More copies of a strip than this are never placed: a strip that short is an error of the application */
-const UInt32 MaxCopies = 256;
-
-Float32
-FloorF( Float32 value )
+CTickerStrip::EDirection
+ToStripDirection( CTicker::EDirection direction )
 {
-    Float32 truncated = (Float32)(Int32) value;
-    return truncated > value ? truncated - 1.0f : truncated;
-}
-
-Int32
-RoundF( Float32 value )
-{
-    return (Int32) FloorF( value + 0.5f );
+    switch ( direction )
+    {
+        case CTicker::DIRECTION_RIGHT: return CTickerStrip::DIRECTION_RIGHT;
+        case CTicker::DIRECTION_UP: return CTickerStrip::DIRECTION_UP;
+        case CTicker::DIRECTION_DOWN: return CTickerStrip::DIRECTION_DOWN;
+        case CTicker::DIRECTION_LEFT:
+        default: return CTickerStrip::DIRECTION_LEFT;
+    }
 }
 
 Int32
@@ -96,64 +93,6 @@ MeasureWidth( CGUIContext& context, const CString& font, const CString& text )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CTicker::CPlacedItem::CPlacedItem( void )
-    : m_index( 0 )
-    , m_rect()
-    , m_iconRect()
-    , m_textRect()
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-CTicker::CPlacedItem::CPlacedItem( UInt32 index, const CRect& rect, const CRect& iconRect, const CRect& textRect )
-    : m_index( index )
-    , m_rect( rect )
-    , m_iconRect( iconRect )
-    , m_textRect( textRect )
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CTicker::CPlacedItem::GetIndex( void ) const
-{GUCEF_TRACE;
-
-    return m_index;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CRect&
-CTicker::CPlacedItem::GetRect( void ) const
-{GUCEF_TRACE;
-
-    return m_rect;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CRect&
-CTicker::CPlacedItem::GetIconRect( void ) const
-{GUCEF_TRACE;
-
-    return m_iconRect;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CRect&
-CTicker::CPlacedItem::GetTextRect( void ) const
-{GUCEF_TRACE;
-
-    return m_textRect;
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 CTicker::RegisterEvents( void )
 {GUCEF_TRACE;
@@ -167,11 +106,10 @@ CTicker::CTicker( void )
     : CWidget( "Ticker" )
     , m_model( GUCEF_NULL )
     , m_items()
-    , m_lengths()
-    , m_strip( 0 )
+    , m_tickerStrip()
+    , m_placed()
     , m_lineHeight( 0 )
     , m_metricsValid( false )
-    , m_offset( 0.0f )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -264,7 +202,7 @@ CTicker::SetModel( CITickerModel* model )
         SubscribeTo( m_model, CITickerModel::ItemsChangedEvent, callback );
     }
     m_metricsValid = false;
-    m_offset = 0.0f;
+    m_tickerStrip.SetOffset( 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -313,6 +251,18 @@ CTicker::GetItem( UInt32 index, CTickerItem& item ) const
 
 /*-------------------------------------------------------------------------*/
 
+const CTickerItem*
+CTicker::GetItemPtr( UInt32 index ) const
+{GUCEF_TRACE;
+
+    EnsureMetrics();
+    if ( index >= (UInt32) m_items.size() )
+        return GUCEF_NULL;
+    return &m_items[ index ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 CString
 CTicker::GetItemFont( const CTickerItem& item ) const
 {GUCEF_TRACE;
@@ -341,8 +291,7 @@ CTicker::EnsureMetrics( void ) const
     if ( m_metricsValid )
         return;
     m_items.clear();
-    m_lengths.clear();
-    m_strip = 0;
+    m_tickerStrip.ClearItems();
     m_lineHeight = 1;
     m_metricsValid = true;
 
@@ -360,9 +309,7 @@ CTicker::EnsureMetrics( void ) const
 
     const bool vertical = IsVertical();
     const UInt32 count = m_model->GetItemCount();
-    Int32 spacing = GetIntProperty( EWidgetProperty_Spacing );
-    if ( spacing < 0 )
-        spacing = 0;
+    m_tickerStrip.SetSpacing( GetIntProperty( EWidgetProperty_Spacing ) );
     for ( UInt32 i=0; i<count; ++i )
     {
         CTickerItem item;
@@ -376,10 +323,25 @@ CTicker::EnsureMetrics( void ) const
             if ( !item.GetIcon().IsNULLOrEmpty() )
                 length += m_lineHeight + IconGap;
         }
-        m_strip += ( m_items.empty() ? 0 : spacing ) + length;
         m_items.push_back( item );
-        m_lengths.push_back( length );
+        m_tickerStrip.AddItem( length );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CTickerStrip&
+CTicker::SyncStrip( void ) const
+{GUCEF_TRACE;
+
+    EnsureMetrics();
+    m_tickerStrip.SetDirection( ToStripDirection( GetDirection() ) );
+    m_tickerStrip.SetSpacing( GetIntProperty( EWidgetProperty_Spacing ) );
+    m_tickerStrip.SetLoop( GetBoolProperty( EWidgetProperty_Loop ) );
+    m_tickerStrip.SetViewport( GetViewportRect() );
+    m_tickerStrip.SetLineHeight( m_lineHeight );
+    m_tickerStrip.SetScrollStep( GetIntProperty( EWidgetProperty_ScrollStep ) );
+    return m_tickerStrip;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -388,8 +350,7 @@ Int32
 CTicker::GetStripLength( void ) const
 {GUCEF_TRACE;
 
-    EnsureMetrics();
-    return m_strip;
+    return SyncStrip().GetStripLength();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -398,13 +359,7 @@ Int32
 CTicker::GetCycleLength( void ) const
 {GUCEF_TRACE;
 
-    EnsureMetrics();
-    if ( m_items.empty() )
-        return 0;
-    Int32 spacing = GetIntProperty( EWidgetProperty_Spacing );
-    if ( spacing < 0 )
-        spacing = 0;
-    return m_strip + spacing;
+    return SyncStrip().GetCycleLength();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -438,7 +393,7 @@ Float32
 CTicker::GetOffset( void ) const
 {GUCEF_TRACE;
 
-    return m_offset;
+    return m_tickerStrip.GetOffset();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -447,8 +402,8 @@ void
 CTicker::SetOffset( Float32 offset )
 {GUCEF_TRACE;
 
-    m_offset = offset;
-    NormalizeOffset();
+    SyncStrip();
+    m_tickerStrip.SetOffset( offset );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -457,20 +412,8 @@ void
 CTicker::NormalizeOffset( void )
 {GUCEF_TRACE;
 
-    if ( GetBoolProperty( EWidgetProperty_Loop ) )
-    {
-        const Int32 cycle = GetCycleLength();
-        if ( cycle > 0 )
-            m_offset -= (Float32) cycle * FloorF( m_offset / (Float32) cycle );
-        else
-            m_offset = 0.0f;
-        return;
-    }
-    const Float32 end = (Float32)( GetViewportLength() + GetStripLength() );
-    if ( m_offset > end )
-        m_offset = end;
-    if ( m_offset < 0.0f )
-        m_offset = 0.0f;
+    SyncStrip();
+    m_tickerStrip.NormalizeOffset();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -488,9 +431,7 @@ bool
 CTicker::IsFinished( void ) const
 {GUCEF_TRACE;
 
-    if ( GetBoolProperty( EWidgetProperty_Loop ) || 0 == GetItemCount() )
-        return false;
-    return m_offset >= (Float32)( GetViewportLength() + GetStripLength() );
+    return SyncStrip().IsFinished();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -513,75 +454,44 @@ CTicker::IsPaused( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CTicker::FitIcons( TPlacedItemVector& items ) const
+{GUCEF_TRACE;
+
+    const bool vertical = IsVertical();
+    for ( UInt32 i=0; i<(UInt32) items.size(); ++i )
+    {
+        CPlacedItem& placed = items[ i ];
+        if ( placed.GetIndex() >= (UInt32) m_items.size() || m_items[ placed.GetIndex() ].GetIcon().IsNULLOrEmpty() )
+            continue;
+        const CRect& rect = placed.GetRect();
+        placed.SetIconRect( CRect( rect.left, rect.top, m_lineHeight, m_lineHeight ) );
+        const Int32 textLeft = rect.left + m_lineHeight + IconGap;
+        const Int32 textWidth = rect.Right() - textLeft;
+        if ( vertical )
+            placed.SetTextRect( CRect( textLeft, rect.top, textWidth > 0 ? textWidth : 0, rect.height ) );
+        else
+            placed.SetTextRect( CRect( textLeft, rect.top, textWidth, m_lineHeight ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CTicker::GetPlacedItems( TPlacedItemVector& items ) const
 {GUCEF_TRACE;
 
-    items.clear();
-    EnsureMetrics();
-    if ( m_items.empty() )
-        return;
+    SyncStrip().GetPlacedItems( items );
+    FitIcons( items );
+}
 
-    const bool vertical = IsVertical();
-    const EDirection direction = GetDirection();
-    const CRect viewport = GetViewportRect();
-    const Int32 viewportLength = vertical ? viewport.height : viewport.width;
-    Int32 spacing = GetIntProperty( EWidgetProperty_Spacing );
-    if ( spacing < 0 )
-        spacing = 0;
-    const Int32 cycle = m_strip + spacing;
-    const bool loop = GetBoolProperty( EWidgetProperty_Loop );
-    const bool forwards = DIRECTION_LEFT == direction || DIRECTION_UP == direction;
+/*-------------------------------------------------------------------------*/
 
-    // where the first item of the strip starts, along the direction of the room
-    Int32 start = 0;
-    UInt32 copies = 1;
-    if ( loop && cycle > 0 )
-    {
-        const Int32 wrapped = RoundF( m_offset );
-        start = forwards ? -wrapped : wrapped - cycle;
-        copies = (UInt32)( ( viewportLength - start ) / cycle ) + 2;
-        if ( copies > MaxCopies )
-            copies = MaxCopies;
-    }
-    else
-    {
-        start = forwards ? viewportLength - RoundF( m_offset ) : -m_strip + RoundF( m_offset );
-    }
+const CTicker::TPlacedItemVector&
+CTicker::PlaceItems( void ) const
+{GUCEF_TRACE;
 
-    for ( UInt32 k=0; k<copies; ++k )
-    {
-        Int32 at = start + (Int32) k * cycle;
-        for ( UInt32 i=0; i<(UInt32) m_items.size(); ++i )
-        {
-            const Int32 length = m_lengths[ i ];
-            if ( at + length > 0 && at < viewportLength )
-            {
-                const bool hasIcon = !m_items[ i ].GetIcon().IsNULLOrEmpty();
-                CRect rect, icon, text;
-                if ( vertical )
-                {
-                    rect = CRect( viewport.left, viewport.top + at, viewport.width, length );
-                    if ( hasIcon )
-                        icon = CRect( rect.left, rect.top, m_lineHeight, m_lineHeight );
-                    const Int32 textLeft = rect.left + ( hasIcon ? m_lineHeight + IconGap : 0 );
-                    text = CRect( textLeft, rect.top, rect.Right() - textLeft > 0 ? rect.Right() - textLeft : 0, length );
-                }
-                else
-                {
-                    const Int32 top = viewport.top + ( viewport.height - m_lineHeight ) / 2;
-                    rect = CRect( viewport.left + at, top, length, m_lineHeight );
-                    if ( hasIcon )
-                        icon = CRect( rect.left, rect.top, m_lineHeight, m_lineHeight );
-                    const Int32 textLeft = rect.left + ( hasIcon ? m_lineHeight + IconGap : 0 );
-                    text = CRect( textLeft, rect.top, rect.Right() - textLeft, m_lineHeight );
-                }
-                items.push_back( CPlacedItem( i, rect, icon, text ) );
-            }
-            at += length + spacing;
-        }
-        if ( !loop )
-            break;
-    }
+    GetPlacedItems( m_placed );
+    return m_placed;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -590,14 +500,7 @@ Int32
 CTicker::GetItemAt( Int32 localX, Int32 localY ) const
 {GUCEF_TRACE;
 
-    if ( !GetViewportRect().Contains( localX, localY ) )
-        return -1;
-    TPlacedItemVector placed;
-    GetPlacedItems( placed );
-    for ( UInt32 i=0; i<(UInt32) placed.size(); ++i )
-        if ( placed[ i ].GetRect().Contains( localX, localY ) )
-            return (Int32) placed[ i ].GetIndex();
-    return -1;
+    return SyncStrip().GetItemAt( localX, localY );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -646,8 +549,9 @@ CTicker::OnUpdate( UInt32 deltaInMs )
     const Float32 speed = GetFloatProperty( EWidgetProperty_Speed );
     if ( speed <= 0.0f )
         return;
-    m_offset += speed * (Float32) deltaInMs / 1000.0f;
-    NormalizeOffset();
+    SyncStrip();
+    m_tickerStrip.SetSpeed( speed );
+    m_tickerStrip.Update( deltaInMs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -661,13 +565,9 @@ CTicker::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventDa
         if ( 0 == GetItemCount() )
             return false;
         const CWheelEventData* wheel = static_cast< const CWheelEventData* >( &eventData );
-        Int32 step = GetIntProperty( EWidgetProperty_ScrollStep );
-        if ( step <= 0 )
-            step = 48;
-        const EDirection direction = GetDirection();
-        const bool forwards = DIRECTION_LEFT == direction || DIRECTION_UP == direction;
         // a notch up moves the items back the way they came from
-        SetOffset( m_offset + (Float32)( forwards ? -wheel->delta : wheel->delta ) * (Float32) step );
+        SyncStrip();
+        m_tickerStrip.ScrollByWheel( wheel->delta );
         return true;
     }
     if ( MouseMoveEvent == eventId )

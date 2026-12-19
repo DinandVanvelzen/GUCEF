@@ -1,0 +1,10 @@
+common/include/*
+common/test/include/*
+dependencies/jpcy/xatlas/*
+platform/gucefCORE/*
+platform/gucefGEOMETRY/*
+platform/gucefIMAGE/*
+platform/gucefLIGHTBAKE/*
+platform/gucefMATH/*
+platform/gucefMT/*
+tests/gucefLIGHTBAKE_TestApp/*

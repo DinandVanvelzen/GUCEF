@@ -4,7 +4,9 @@ dependencies/MyGui/MyGUIEngine/*
 dependencies/MyGui/Platforms/OgrePlatform/*
 dependencies/MyGui/Platforms/OpenGLESPlatform/*
 dependencies/MyGui/Platforms/Utils/*
+dependencies/Ogre/Components/Paging/*
 dependencies/Ogre/Components/RTShaderSystem/*
+dependencies/Ogre/Components/Terrain/*
 dependencies/Ogre/OgreMain/*
 dependencies/Ogre/include/*
 dependencies/RmlUi/Include/*
@@ -37,11 +39,13 @@ platform/gucefGEOMETRY/include/*
 platform/gucefGUI/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/*
+platform/gucefMATERIAL/include/*
 platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefMULTIPLAY/include/*
 platform/gucefVECTORGFX/include/*
+platform/gucefVECTORGFX/src/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*

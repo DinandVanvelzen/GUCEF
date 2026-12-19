@@ -72,6 +72,8 @@ namespace INPUT {
  *    -> the state of the action: none, ongoing or triggered -> the events of the change of state.
  *
  *  Delta controls start every update at zero: what was added since the previous update is what the update sees.
+ *  A control that goes from zero to a value and back to zero between two updates keeps its value for one update, so a
+ *  short press is not lost; GetControlValue() reports the value as it was set.
  *
  *  Contexts are evaluated in order of priority, the context added first first among equals. An action that consumes
  *  its input keeps the controls it uses (while they have a value that is not zero, or always for an action that reserves all
@@ -85,7 +87,12 @@ namespace INPUT {
  *  Of a list of triggers all implicit triggers have to trigger and at least one explicit trigger, a trigger of the
  *  blocker kind that triggers blocks the list. A list with only blockers acts as a list with no triggers.
  *
- *  The events of an update are raised at the end of Update(), in the order of the actions. Not thread safe: use one thread.
+ *  While text entry is active (SetTextEntryActive) the mappings of keyboard controls see zero, except mappings with a
+ *  chord action trigger and the mappings of contexts marked with SetContextActiveDuringTextEntry.
+ *
+ *  The events of an update are raised at the end of Update(), in the order of the actions. An action removed by an
+ *  observer of these events is removed after the last event of the update; Update() called from an observer is ignored.
+ *  Once the actions, contexts and controls are known an update allocates no memory. Not thread safe: use one thread.
  */
 class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNotifier ,
                                                      public CIInputActionStateProvider
@@ -116,6 +123,12 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
 
     bool HasAction( const CString& name ) const;
 
+    /** The definition of the action, NULL for actions that do not exist */
+    const CInputActionDefinition* GetActionDefinition( const CString& name ) const;
+
+    /** The mapping of the control to the action in the contexts that are on, the highest priority first; NULL when there is none */
+    const CInputMapping* FindMapping( const CString& actionName, const CInputControlPath& control ) const;
+
     /** Adds the actions of the set, and when asked also all its contexts at their own priority */
     void AddBindingSet( const CInputBindingSet& set, const bool addContexts = false );
 
@@ -143,6 +156,14 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
 
     /** Evaluates all actions for a step of the given length and raises the events of the changes */
     void Update( const Float64 deltaSeconds );
+
+    /** While text entry is active the mappings of keyboard controls see zero, see the class description */
+    void SetTextEntryActive( const bool isActive );
+
+    bool IsTextEntryActive( void ) const;
+
+    /** Whether the keyboard mappings of the context stay active during text entry, false */
+    void SetContextActiveDuringTextEntry( const CString& contextName, const bool isActive );
 
     /** While paused only the actions that trigger when paused see their controls, the others see zero */
     void SetPaused( const bool isPaused );
@@ -184,7 +205,10 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
     struct SControlState
     {
         CInputValue value;
+        CInputValue releasedValue;  /**< the value set after a press within one update, taken at the end of the update */
         bool isDelta;
+        bool isPressLatched;        /**< went from zero to a value since the last update */
+        bool hasPendingRelease;
 
         SControlState( void );
     };
@@ -199,6 +223,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
         Float64 elapsedSeconds;
         Float64 triggeredSeconds;
         bool hasStartedInUpdate;
+        const CString* key;         /**< the key of the entry in the action map, the name the events carry */
 
         SActionEntry( void );
     };
@@ -209,6 +234,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
         Int32 priority;
         UInt32 sequence;
         GUCEF::vector< SPipeline > pipelines;       /**< one per mapping of the context */
+        bool isActiveDuringTextEntry;
 
         SContextEntry( void );
     };
@@ -226,11 +252,12 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
     struct SPendingEvent
     {
         const CORE::CEvent* eventId;
-        CString actionName;
+        const CString* actionName;  /**< the key of the action in the action map */
         TInputTriggerEvent event;
         CInputValue value;
         Float64 elapsedSeconds;
         Float64 triggeredSeconds;
+        Float32 holdProgress;
 
         SPendingEvent( void );
     };
@@ -242,6 +269,9 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
     typedef GUCEF::vector< SMappingResult >         TMappingResultVector;
     typedef GUCEF::vector< SPendingEvent >          TPendingEventVector;
     typedef GUCEF::set< CString >                   TStringSet;
+    typedef GUCEF::vector< const CString* >         TStringPtrVector;
+    typedef GUCEF::vector< SControlState* >         TControlStatePtrVector;
+    typedef GUCEF::vector< CString >                TStringVector;
 
     private:
 
@@ -270,6 +300,13 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
 
     static CInputValue Accumulate( const CInputValue& current, const CInputValue& addition, const TInputAccumulationBehavior behavior );
 
+    static Float32 GetHoldProgress( const CInputActionDefinition::TTriggerVector& triggers, const SPipeline& pipeline );
+
+    /** The value as the caller set it, or with asEvaluated the value the next update sees (a press within the update kept) */
+    CInputValue GetControlValue( const CInputControlPath& path, const bool asEvaluated ) const;
+
+    bool IsSuspendedByTextEntry( const SContextEntry& context, const CInputMapping& mapping, const SActionEntry& action ) const;
+
     private:
 
     TActionMap m_actions;
@@ -281,6 +318,16 @@ class GUCEF_INPUT_PUBLIC_CPP CInputActionEvaluator : public CORE::CObservingNoti
     Float32 m_fieldOfView;
     bool m_isPaused;
     bool m_isOrderDirty;
+    bool m_isTextEntryActive;
+    bool m_isRaisingEvents;
+    bool m_isClearDeferred;
+    TStringSet m_contextsActiveDuringTextEntry;
+    TStringVector m_deferredRemovals;
+    TMappingResultVector m_results;             /**< reused by every update */
+    TPendingEventVector m_events;               /**< reused by every update */
+    TStringPtrVector m_consumed;                /**< reused by every update */
+    TStringPtrVector m_consumedByContext;       /**< reused by every update */
+    TControlStatePtrVector m_latchedControls;
 };
 
 /*-------------------------------------------------------------------------//

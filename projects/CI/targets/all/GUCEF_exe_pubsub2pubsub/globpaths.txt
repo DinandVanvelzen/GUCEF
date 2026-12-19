@@ -20,6 +20,7 @@ platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefPUBSUB/*
 platform/gucefVFS/*

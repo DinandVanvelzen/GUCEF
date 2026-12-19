@@ -11,6 +11,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -22,6 +23,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE" />

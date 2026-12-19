@@ -71,6 +71,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CCookProfile
     UInt32 maxTextureSize;
     bool generateMips;
     Float32 lodBias;
+    CORE::CString platform;     /**< the platform name that platform specific settings of an asset apply to (the MinLod of Unreal LOD settings by platform: "Android", "Mobile"); empty selects by the name of the profile */
 
     /** The default profile: "desktop", PNG for every usage, mips, no size limit */
     CCookProfile( void );

@@ -196,6 +196,16 @@
 #define ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H
 #endif /* ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H
+#include "AssetConverterLib_CAssetRigDocumentExporter.h"
+#define ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H
+#include "AssetConverterLib_CAssetSocketExporter.h"
+#define ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #include "AssetConverterLib_CRigMappingLookup.h"
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
@@ -1771,6 +1781,31 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     {
         CAssetAnimationGraphExporter::Export( scene, intermediateDir, job.assetPath, report );
         current.plugins[ "animationGraphs" ] = CAssetAnimationGraphExporter::Version;
+        if ( entry.HasErrors() && !validationErrors )
+        {
+            Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
+            return false;
+        }
+    }
+
+    // the rig documents (IK rigs, retargeters, rig programs): written next to the asset, the references of a retargeter
+    // become the paths of the IK rig files
+    if ( CAssetRigDocumentExporter::AppliesTo( scene ) )
+    {
+        CAssetRigDocumentExporter::Export( scene, intermediateDir, job.assetPath, report );
+        current.plugins[ "rigDocuments" ] = CAssetRigDocumentExporter::Version;
+        if ( entry.HasErrors() && !validationErrors )
+        {
+            Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
+            return false;
+        }
+    }
+
+    // the sockets that hang on no joint (those of a static mesh): a socket set on the origin of the model
+    if ( CAssetSocketExporter::AppliesTo( scene ) )
+    {
+        CAssetSocketExporter::Export( scene, intermediateDir, job.assetPath, report );
+        current.plugins[ "originSockets" ] = CAssetSocketExporter::Version;
         if ( entry.HasErrors() && !validationErrors )
         {
             Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );

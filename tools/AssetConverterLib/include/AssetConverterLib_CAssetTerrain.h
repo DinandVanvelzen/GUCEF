@@ -45,6 +45,16 @@
 #define ASSETCONVERTERLIB_CASSETTERRAINLAYER_H
 #endif /* ASSETCONVERTERLIB_CASSETTERRAINLAYER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETTERRAINDETAILLAYER_H
+#include "AssetConverterLib_CAssetTerrainDetailLayer.h"
+#define ASSETCONVERTERLIB_CASSETTERRAINDETAILLAYER_H
+#endif /* ASSETCONVERTERLIB_CASSETTERRAINDETAILLAYER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETTERRAINGRASSMAP_H
+#include "AssetConverterLib_CAssetTerrainGrassMap.h"
+#define ASSETCONVERTERLIB_CASSETTERRAINGRASSMAP_H
+#endif /* ASSETCONVERTERLIB_CASSETTERRAINGRASSMAP_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -85,7 +95,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTerrain
     Float32 rowAxis[ 3 ];
     Float32 upAxis[ 3 ];
     CAssetTexture holes;                /**< optional 8 bit single channel picture, 255: hole; no sources: no holes */
+    bool holesPerQuad;                  /**< true: the holes picture is (columns-1) x (rows-1), one texel per quad, nearest sampling; false: columns x rows, interpolated */
     CAssetTerrainLayer::TLayerVector layers;    /**< in blend order */
+    CAssetTerrainDetailLayer::TDetailLayerVector details;   /**< painted density maps of grass types */
+    CAssetTerrainGrassMap::TGrassMapVector grassMaps;      /**< the weights of grass types per vertex, from the grass outputs of the terrain material */
+    bool castShadows;                   /**< whether the terrain casts shadows */
+    Float32 maxPixelError;              /**< the largest error in pixels that the level of detail of the heights may have; 0: the engine default */
+    Float32 baseMapDistance;            /**< distance beyond which the layers are drawn as one pre-blended texture; 0: the engine default */
     CORE::CDataNode extras;             /**< facts of the source: component sizes, missing components, guid, material, edit layers */
 
     CAssetTerrain( void );
@@ -93,7 +109,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTerrain
     /**
      *  Moves the terrain to another coordinate system. 'p' is the column-major 3x3 matrix that maps the axes of the source
      *  to those of the target (the matrix of the normaliser), 'scale' the factor of the lengths: spacing, the height
-     *  scale, the height bias and the repeat lengths of the layers are multiplied by it.
+     *  scale, the height bias, the base map distance, and the repeat lengths and offsets of the layers are multiplied by it.
+     *  The cull distances of the detail layers are multiplied too.
      */
     void ConvertSpace( const Float32 p[ 9 ], Float32 scale );
 
@@ -109,7 +126,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTerrain
     /** Writes the samples as a height file (little endian), creating its folder */
     static bool WriteHeights( const CORE::CString& vfsPath, const GUCEF::vector< UInt16 >& samples );
 
-    /** Writes the attributes, the axes, the "holes" texture (only with sources), the "layers" and the "extras" */
+    /** Writes the attributes, the axes, the "holes" texture (only with sources), the "layers", the "details" (only with details), the "grassMaps" (only with grass maps) and the "extras" */
     bool Serialize( CORE::CDataNode& node ) const;
 
     /** Reads what Serialize() writes; false when a layer or the holes cannot be read */

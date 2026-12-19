@@ -1,0 +1,59 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext Vulkan render system plugin (OgreNextRenderSystem_Vulkan)</DescriptionHeadline>
+        <DescriptionDetails>The Vulkan render system of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd), a plugin of the OgreNext core library OgreNextMain. It is not the Vulkan render system of Ogre 1.x, which is the module OgreRenderSystem_Vulkan. The Vulkan functions are loaded at run time by volk (src/volk.c, a copy of the one in the Ogre 1.x module, linked into this library and hidden), so the module links no Vulkan library and the plugin loads on a machine without a Vulkan loader: its installation then raises an exception, which Root::loadPlugin with the optional flag logs. The Vulkan headers come from the module Vulkan-Headers.Includes and the shader compiler is the static library glslang (GLSL to SPIR-V). The window of the render system is the NULL window on every platform (render to a texture), an xcb window on Linux, a Win32 window on Windows and an Android window on Android. On Android the render system is a static library: the application installs it with Root::installPlugin and the entry points dllStartPlugin and dllStopPlugin are left out. It is built with the define Ogre=OgreNext, and its C code (volk, SPIRV-Reflect) is hidden from the dynamic symbol table. Linux needs the development headers of X11-xcb and xcb-randr (libx11-xcb-dev and libxcb-randr0-dev). Local edits are marked DV edit and listed in LOCAL_PATCHES.md of OgreNext.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Type="StaticLibrary" Platform="android">
+    </Module>
+    <Module Name="OgreNextRenderSystem_Vulkan" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="rapidjson.Includes" />
+            <Dependency Name="Vulkan-Headers.Includes" />
+            <Dependency Name="glslang" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="glslang" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="RenderSystem_Vulkan_EXPORTS" />
+            <Define String="VK_NO_PROTOTYPES" />
+        </Preprocessor>
+        <Compiler MinCppStandard="17">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+    <Module Platform="linux">
+        <Preprocessor>
+            <Define String="VK_USE_PLATFORM_XCB_KHR" />
+        </Preprocessor>
+        <Linker>
+            <Dependency Name="X11" />
+            <Dependency Name="X11-xcb" />
+            <Dependency Name="xcb" />
+            <Dependency Name="xcb-randr" />
+            <Dependency Name="dl" />
+        </Linker>
+    </Module>
+    <Module Platform="mswin">
+        <Preprocessor>
+            <Define String="VK_USE_PLATFORM_WIN32_KHR" />
+        </Preprocessor>
+    </Module>
+    <Module Platform="android">
+        <Preprocessor>
+            <Define String="VK_USE_PLATFORM_ANDROID_KHR" />
+        </Preprocessor>
+        <Linker>
+            <Dependency Name="android" />
+            <Dependency Name="dl" />
+        </Linker>
+    </Module>
+</ModuleInfoEntry>

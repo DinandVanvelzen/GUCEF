@@ -88,6 +88,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNativeStructs
      */
     static bool IsBinaryMaterialInput( const CORE::CString& structName, Int64 declaredSize );
 
+    /** The size in bytes of the binary form of a material expression input struct of this name, 0 when the struct is no such input */
+    static Int64 GetMaterialInputSize( const CORE::CString& structName );
+
     /** The size in bytes of one struct of this name with the versions, 0 when its size is not fixed or the struct is not known */
     static UInt32 GetFixedSize( const CORE::CString& structName, const CUnrealVersionContext& versions );
 

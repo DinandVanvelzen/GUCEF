@@ -96,7 +96,7 @@ PerformGltfRoundTripTests( void )
         TAssetImporterPtr importer;
         TAssetExporterPtr exporter;
         ASSERT_TRUE( GetPlugins( importer, exporter ) );
-        ASSERT_TRUE( 4 == importer->GetVersion() && 3 == exporter->GetVersion() );
+        ASSERT_TRUE( 5 == importer->GetVersion() && 4 == exporter->GetVersion() );
         CAssetPackContext context;
         ASSERT_TRUE( importer->CanImport( "pack/model.gltf", context ) && importer->CanImport( "pack/model.GLB", context ) );
         ASSERT_FALSE( importer->CanImport( "pack/model.fbx", context ) || importer->CanImport( "pack/model", context ) );
@@ -459,6 +459,73 @@ PerformGltfRoundTripTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Round trip: the events, sync markers and extras of an animation travel in its extras, the members of a foreign file are kept as extras" )
+    try
+    {
+        MakeWorkFolder( "animmeta" );
+        CAssetScene source;
+        BuildFullScene( source, "full" );
+        ASSERT_TRUE( !source.animations.empty() );
+        CAssetAnimation& animation = source.animations[ 0 ];
+        CAssetAnimationEvent step( 0.25f, "footstep" );
+        step.intValue = 3;
+        step.floatValue = 0.5f;
+        step.stringValue = "left";
+        animation.events.push_back( step );
+        CAssetAnimationEvent state( 0.5f, "Window" );
+        state.duration = 0.25f;
+        animation.events.push_back( state );
+        animation.syncMarkers.push_back( CAssetSyncMarker( "LeftDown", 0.1f ) );
+        animation.extras.SetAttribute( "rateScale", 0.5f );
+        animation.extras.AddChild( "origin", GUCEF_DATATYPE_OBJECT )->SetAttribute( "engine", CORE::CString( "test" ) );
+
+        CConversionReport report;
+        CAssetScene result;
+        ASSERT_TRUE( RoundTrip( source, "work/animmeta/full", result, report ) );
+        ASSERT_TRUE( !result.animations.empty() );
+        const CAssetAnimation& read = result.animations[ 0 ];
+        ASSERT_TRUE( 2 == read.events.size() && 1 == read.syncMarkers.size() );
+        if ( 2 == read.events.size() && 1 == read.syncMarkers.size() )
+        {
+            ASSERT_TRUE( "footstep" == read.events[ 0 ].name && 0.25f == read.events[ 0 ].time && 3 == read.events[ 0 ].intValue );
+            ASSERT_TRUE( 0.5f == read.events[ 0 ].floatValue && "left" == read.events[ 0 ].stringValue && !read.events[ 0 ].IsState() );
+            ASSERT_TRUE( "Window" == read.events[ 1 ].name && 0.25f == read.events[ 1 ].duration && read.events[ 1 ].IsState() );
+            ASSERT_TRUE( "LeftDown" == read.syncMarkers[ 0 ].name && 0.1f == read.syncMarkers[ 0 ].time );
+        }
+        ASSERT_TRUE( 0.5f == read.extras.GetAttributeValueOrChildValueByName( "rateScale" ).AsFloat32() );
+        ASSERT_TRUE( GUCEF_NULL != read.extras.FindChild( "origin" ) && "test" == read.extras.FindChild( "origin" )->GetAttributeValueOrChildValueByName( "engine" ).AsString() );
+        // the facts of the clip itself stay members of the animation of the file, not extras
+        ASSERT_TRUE( GUCEF_NULL == read.extras.FindChild( "events" ) && read.extras.GetAttributeValueOrChildValueByName( "frameRate" ).IsNULLOrEmpty() );
+
+        // a clip without them writes none of the members
+        CAssetScene plain;
+        BuildFullScene( plain, "plain" );
+        ASSERT_TRUE( RoundTrip( plain, "work/animmeta/plain", result, report ) );
+        const CORE::CString plainText = ReadVfsText( "work/animmeta/plain/plain.gltf" );
+        ASSERT_TRUE( plainText.HasSubstr( "\"events\"" ) < 0 && plainText.HasSubstr( "syncMarkers" ) < 0 && plainText.HasSubstr( "clipExtras" ) < 0 );
+
+        // a member of the extras of an animation that this converter does not write is an extra of the animation
+        CORE::CString text = ReadVfsText( "work/animmeta/plain/plain.gltf" );
+        const CORE::CString foreign = text.ReplaceSubstr( "\"frameRate\"", "\"authorTool\": \"exporter\", \"frameRate\"" );
+        ASSERT_TRUE( foreign != text );
+        ASSERT_TRUE( WriteWorkText( "animmeta/plain/foreign.gltf", foreign ) );
+        TAssetImporterPtr importer;
+        TAssetExporterPtr exporter;
+        ASSERT_TRUE( GetPlugins( importer, exporter ) );
+        CAssetPackContext context;
+        ASSERT_TRUE( OpenPackContext( context, "work/animmeta/plain", "work/animmeta/plain/inter" ) );
+        CAssetScene imported;
+        imported.name = "plain";
+        ASSERT_TRUE( importer->Import( "work/animmeta/plain/foreign.gltf", context, imported, report ) );
+        ASSERT_TRUE( !imported.animations.empty() );
+        ASSERT_TRUE( "exporter" == imported.animations[ 0 ].extras.GetAttributeValueOrChildValueByName( "authorTool" ).AsString() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Round trip: the terrain of a node travels in its extras and the extras of the node keep nothing of it" )
     try
     {
@@ -523,7 +590,7 @@ PerformGltfRoundTripTests( void )
         const CORE::CString gltfHash = CContentHash::HashFile( "work/det/one/full.gltf" );
         const CORE::CString binHash = CContentHash::HashFile( "work/det/one/full.bin" );
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Golden: full.gltf " << gltfHash << " full.bin " << binHash );
-        ASSERT_TRUE( "9a29241534d45872f40338e6c0467f9fa01d5af88f22261b20f2eaf6cbe8dc86" == gltfHash );
+        ASSERT_TRUE( "6cc3d0d946dc854f36484dcb25810282f04c4f252b0647e0a3ef7227460321af" == gltfHash );
         ASSERT_TRUE( "fa0558d083c0a08525e51bf013e61448d24a421d68eeff7b3c5064aab7aef1a3" == binHash );
     }
     catch ( ... )

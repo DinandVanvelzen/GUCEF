@@ -56,7 +56,7 @@ namespace {
 const char* const g_typeNames[ INPUTMODIFIER_COUNT ] =
 {
     "deadZone", "negate", "scalar", "swizzleAxis", "smooth", "scaleByDeltaTime",
-    "responseCurveExponential", "responseCurveUser", "fovScaling", "toWorldSpace"
+    "responseCurveExponential", "responseCurveUser", "fovScaling", "toWorldSpace", "stickResponse"
 };
 
 const char* const g_deadZoneNames[] = { "axial", "radial", "unscaledRadial" };
@@ -201,6 +201,8 @@ CInputModifierDefinition::SCurvePoint::SCurvePoint( const Float32 inputValue, co
 CInputModifierDefinition::SState::SState( void )
     : smoothed()
     , isSmoothInitialized( false )
+    , stickResponse()
+    , stickTimeInMicroseconds( 0 )
 {GUCEF_TRACE;
 
 }
@@ -209,8 +211,8 @@ CInputModifierDefinition::SState::SState( void )
 
 CInputModifierDefinition::CInputModifierDefinition( const TInputModifierType modifierType )
     : type( modifierType )
-    , lowerThreshold( 0.2f )
-    , upperThreshold( 1.0f )
+    , lowerThreshold( INPUTMODIFIER_STICK_RESPONSE == modifierType ? CStickResponse::DefaultInnerDeadZone : 0.2f )
+    , upperThreshold( INPUTMODIFIER_STICK_RESPONSE == modifierType ? CStickResponse::DefaultOuterDeadZone : 1.0f )
     , deadZoneType( INPUTDEADZONE_RADIAL )
     , negateX( true )
     , negateY( true )
@@ -228,6 +230,8 @@ CInputModifierDefinition::CInputModifierDefinition( const TInputModifierType mod
     , curveZ()
     , fovScale( 1.0f )
     , fovScalingType( INPUTFOVSCALING_STANDARD )
+    , releaseSpeed( CStickResponse::DefaultReleaseSpeedInThrowsPerSecond )
+    , releaseFreeze( CStickResponse::DefaultReleaseFreezeInMicroseconds / 1000000.0f )
 {GUCEF_TRACE;
 
 }
@@ -337,6 +341,15 @@ CInputModifierDefinition::Deserialize( const CORE::CDataNode& node )
             ReadCurve( node, "curveZ", parsed.curveZ );
             break;
         }
+        case INPUTMODIFIER_STICK_RESPONSE:
+        {
+            parsed.lowerThreshold = CInputConfigSupport::ReadFloat( node, "lowerThreshold", parsed.lowerThreshold );
+            parsed.upperThreshold = CInputConfigSupport::ReadFloat( node, "upperThreshold", parsed.upperThreshold );
+            parsed.exponentX = CInputConfigSupport::ReadFloat( node, "exponent", parsed.exponentX );
+            parsed.releaseSpeed = CInputConfigSupport::ReadFloat( node, "releaseSpeed", parsed.releaseSpeed );
+            parsed.releaseFreeze = CInputConfigSupport::ReadFloat( node, "releaseFreeze", parsed.releaseFreeze );
+            break;
+        }
         case INPUTMODIFIER_FOV_SCALING:
         {
             parsed.fovScale = CInputConfigSupport::ReadFloat( node, "fovScale", parsed.fovScale );
@@ -411,6 +424,14 @@ CInputModifierDefinition::Serialize( CORE::CDataNode& node ) const
         case INPUTMODIFIER_RESPONSE_CURVE_USER:
         {
             return WriteCurve( node, "curveX", curveX ) && WriteCurve( node, "curveY", curveY ) && WriteCurve( node, "curveZ", curveZ );
+        }
+        case INPUTMODIFIER_STICK_RESPONSE:
+        {
+            return CInputConfigSupport::WriteFloat( node, "lowerThreshold", lowerThreshold, d.lowerThreshold ) &&
+                   CInputConfigSupport::WriteFloat( node, "upperThreshold", upperThreshold, d.upperThreshold ) &&
+                   CInputConfigSupport::WriteFloat( node, "exponent", exponentX, d.exponentX ) &&
+                   CInputConfigSupport::WriteFloat( node, "releaseSpeed", releaseSpeed, d.releaseSpeed ) &&
+                   CInputConfigSupport::WriteFloat( node, "releaseFreeze", releaseFreeze, d.releaseFreeze );
         }
         case INPUTMODIFIER_FOV_SCALING:
         {
@@ -531,6 +552,19 @@ CInputModifierDefinition::Apply( const CInputValue& value, const Float32 deltaSe
         {
             return Swizzle( value, INPUTSWIZZLE_YXZ );
         }
+        case INPUTMODIFIER_STICK_RESPONSE:
+        {
+            CStickResponse& response = state.stickResponse;
+            response.SetInnerDeadZone( lowerThreshold );
+            response.SetOuterDeadZone( upperThreshold );
+            response.SetReleaseSpeed( releaseSpeed );
+            response.SetReleaseFreezeInMicroseconds( releaseFreeze > 0.0f ? (UInt32) ( releaseFreeze * 1000000.0f ) : 0 );
+            if ( deltaSeconds > 0.0f )
+                state.stickTimeInMicroseconds += (UInt64) ( deltaSeconds * 1000000.0f );
+            CInputAxisSample sample;
+            response.Process( value.GetX(), value.GetY(), state.stickTimeInMicroseconds, exponentX, sample );
+            return CInputValue( sample.GetProcessedX(), sample.GetProcessedY(), 0.0f );
+        }
         default:
         {
             return value;
@@ -556,6 +590,8 @@ CInputModifierDefinition::operator==( const CInputModifierDefinition& other ) co
         case INPUTMODIFIER_SMOOTH: return smoothTime == other.smoothTime;
         case INPUTMODIFIER_RESPONSE_CURVE_EXPONENTIAL: return exponentX == other.exponentX && exponentY == other.exponentY && exponentZ == other.exponentZ;
         case INPUTMODIFIER_FOV_SCALING: return fovScale == other.fovScale && fovScalingType == other.fovScalingType;
+        case INPUTMODIFIER_STICK_RESPONSE: return lowerThreshold == other.lowerThreshold && upperThreshold == other.upperThreshold && exponentX == other.exponentX &&
+                                                  releaseSpeed == other.releaseSpeed && releaseFreeze == other.releaseFreeze;
         case INPUTMODIFIER_RESPONSE_CURVE_USER:
         {
             if ( curveX.size() != other.curveX.size() || curveY.size() != other.curveY.size() || curveZ.size() != other.curveZ.size() )

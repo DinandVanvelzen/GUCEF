@@ -77,10 +77,45 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYMODEL_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYMODEL_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYTERRAINCONVERTER_H
+#include "assetpluginUNITY_CUnityTerrainConverter.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYTERRAINCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYTERRAINCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYPREFABREADER_H
 #include "assetpluginUNITY_CUnityPrefabReader.h"
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYPREFABREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYPREFABREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYBAKEDLIGHTINGCONVERTER_H
+#include "assetpluginUNITY_CUnityBakedLightingConverter.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYBAKEDLIGHTINGCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYBAKEDLIGHTINGCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTINGDATAREADER_H
+#include "assetpluginUNITY_CUnityLightingDataReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTINGDATAREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTINGDATAREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYOCCLUSIONCULLINGREADER_H
+#include "assetpluginUNITY_CUnityOcclusionCullingReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYOCCLUSIONCULLINGREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYOCCLUSIONCULLINGREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYINDIRECTLIGHTINGCONVERTER_H
+#include "assetpluginUNITY_CUnityIndirectLightingConverter.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYINDIRECTLIGHTINGCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYINDIRECTLIGHTINGCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERSETTINGSREADER_H
+#include "assetpluginUNITY_CUnityRenderSettingsReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERSETTINGSREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERSETTINGSREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYCANVASCONVERTER_H
+#include "assetpluginUNITY_CUnityCanvasConverter.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYCANVASCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYCANVASCONVERTER_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYANIMATIONCLIPREADER_H
 #include "assetpluginUNITY_CUnityAnimationClipReader.h"
@@ -179,7 +214,9 @@ CUnityImporter::GetVersion( void ) const
     //    scripts, audio clips), the GUIDs that are not in the package kept unresolved
     // 4: keeps the muscle space curves of humanoid clips and the avatar description of humanoid models in the rig facts
     // 5: converts AnimatorControllers and AnimatorOverrideControllers into animation graphs
-    return 5;
+    // 6: converts Terrain components and TerrainData assets into terrains, grass types, detail layers and tree batches
+    // 7: converts uGUI canvases into GUILayout data objects
+    return 7;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -207,6 +244,14 @@ CUnityImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetP
         return GetPackRule( context, "importScenes", true );
     if ( CUnityModel::IsModelExtension( extension ) )
         return GetPackRule( context, "importModels", true ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath + ".meta" );
+    if ( "asset" == extension )
+    {
+        // a TerrainData is the only .asset with a converter: the .meta names its main object
+        ASSETCONVERTER::CAssetScene scene;
+        ASSETCONVERTER::CConversionReport report;
+        CUnityProject project( context, scene, report, vfsPath );
+        return CUnityTerrainConverter::IsTerrainDataAsset( project, vfsPath );
+    }
     return false;
 }
 
@@ -482,6 +527,154 @@ CUnityImporter::ImportModel( CUnityProject& project, CUnityMaterialReader& mater
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** The VFS path of the file a reference of the scene points at, empty when it is none or not in the package */
+CORE::CString
+ResolveFile( CUnityProject& project, const CUnityReference& reference )
+{
+    CORE::CString path;
+    if ( !reference.IsNull() && !reference.IsLocal() && !reference.IsBuiltin() && project.ResolveGuid( reference.guid, path ) )
+        return path;
+    return CORE::CString::Empty;
+}
+
+/**
+ *  The baked lighting of a scene: the LightingDataAsset that the LightmapSettings of the scene name, converted into the baked
+ *  lighting of the scene. A scene without lighting data, or with data that cannot be read, is left as it is (reported).
+ */
+void
+AddBakedLighting( CUnityProject& project, const CUnityPrefabReader& prefabs )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetScene& scene = project.GetScene();
+    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
+    const CORE::CDataNode* lightmapSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "LightmapSettings" );
+    if ( GUCEF_NULL == lightmapSettings )
+        return;
+    const CUnityReference lightingReference = CUnityReference::Get( *lightmapSettings, "m_LightingDataAsset" );
+    const CORE::CString lightingPath = ResolveFile( project, lightingReference );
+    if ( lightingPath.IsNULLOrEmpty() )
+        return;
+    const CUnityYamlFile* file = project.GetYaml( lightingPath );
+    if ( GUCEF_NULL == file )
+        return;
+
+    CUnityLightingData lighting;
+    CUnityLightProbes probes;
+    CORE::CString problem;
+    if ( !CUnityLightingDataReader::Read( *file, lighting, probes, problem ) )
+    {
+        project.Warn( project.Describe( lightingPath ), "the lighting data cannot be read: " + problem );
+        return;
+    }
+    project.AddReference( ASSETCONVERTER::CAssetReference::KindUsesFile, lightingPath, lightingReference.guid );
+
+    CORE::CString::StringVector lightmapFiles, directionFiles, shadowMaskFiles;
+    for ( size_t l=0; l<lighting.lightmaps.size(); ++l )
+    {
+        lightmapFiles.push_back( ResolveFile( project, lighting.lightmaps[ l ].lightmap ) );
+        directionFiles.push_back( ResolveFile( project, lighting.lightmaps[ l ].dirLightmap ) );
+        shadowMaskFiles.push_back( ResolveFile( project, lighting.lightmaps[ l ].shadowMask ) );
+        if ( lightmapFiles.back().IsNULLOrEmpty() )
+            project.Warn( project.Describe( lightingPath ), "lightmap " + CORE::UInt32ToString( (UInt32) l ) + " is not in the package" );
+    }
+
+    CORE::CString::StringVector notes;
+    if ( !CUnityBakedLightingConverter::AddScene( lighting, probes, prefabs.GetObjectNodes(), lightmapFiles, directionFiles, shadowMaskFiles, scene, notes ) )
+        project.Warn( project.Describe( lightingPath ), "the baked lighting is not converted" );
+    for ( size_t n=0; n<notes.size(); ++n )
+        project.Warn( project.Describe( lightingPath ), notes[ n ] );
+}
+
+/**
+ *  The precomputed occlusion culling data of a scene: the OcclusionCullingData that the OcclusionCullingSettings of the scene
+ *  name. The engine culls by frustum and occlusion is a choice of the runtime, so the data is not carried: its counts go in
+ *  the notConverted node of the baked lighting of the scene and in the report.
+ */
+void
+AddOcclusionCulling( CUnityProject& project )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetScene& scene = project.GetScene();
+    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
+    const CORE::CDataNode* occlusionSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "OcclusionCullingSettings" );
+    if ( GUCEF_NULL == occlusionSettings )
+        return;
+    const CUnityReference reference = CUnityReference::Get( *occlusionSettings, "m_OcclusionCullingData" );
+    const CORE::CString path = ResolveFile( project, reference );
+    if ( path.IsNULLOrEmpty() )
+        return;
+    const CUnityYamlFile* file = project.GetYaml( path );
+    if ( GUCEF_NULL == file )
+        return;
+
+    CORE::CDataNode counts( "counts", GUCEF_DATATYPE_OBJECT );
+    CORE::CString problem;
+    if ( !CUnityOcclusionCullingReader::Read( *file, counts, problem ) )
+    {
+        project.Warn( project.Describe( path ), "the occlusion culling data cannot be read: " + problem );
+        return;
+    }
+    project.AddReference( ASSETCONVERTER::CAssetReference::KindUsesFile, path, reference.guid );
+
+    ASSETCONVERTER::CAssetBakedLighting& baked = scene.bakedLighting;
+    CORE::CString summary;
+    for ( CORE::CDataNode::TAttributeMap::const_iterator a = counts.AttributeBegin(); a != counts.AttributeEnd(); ++a )
+    {
+        baked.notConverted.SetAttribute( (*a).first, (*a).second );
+        summary += ( summary.IsNULLOrEmpty() ? "" : ", " ) + (*a).first + " " + (*a).second.AsString();
+    }
+    if ( baked.source.IsNULLOrEmpty() )
+        baked.source = "unity";
+    project.Skip( project.Describe( path ), "the precomputed occlusion culling data is not converted (the engine culls by frustum): " + summary );
+}
+
+/**
+ *  The scale of the indirect lighting that the RenderSettings of a scene hold (the reflection intensity): it becomes the
+ *  indirect lighting scale of the look of the scene environment.
+ */
+void
+AddIndirectLightingScale( CUnityProject& project )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetScene& scene = project.GetScene();
+    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
+    const CORE::CDataNode* renderSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "RenderSettings" );
+    if ( GUCEF_NULL == renderSettings )
+        return;
+    // an indirect lighting controller of a global volume overrides the reflection intensity of the RenderSettings
+    if ( 0 != ( scene.environment.look.overrides & ASSETCONVERTER::CAssetLookSettings::OVERRIDE_INDIRECT ) )
+        return;
+    if ( CUnityIndirectLightingConverter::ConvertRenderSettings( *renderSettings, scene.environment.look ) )
+        project.Info( "RenderSettings", "the reflection intensity " + CORE::FloatToString( scene.environment.look.reflectionIntensity ) + " is the reflection scale of the look of the scene" );
+}
+
+/**
+ *  The RenderSettings of a scene (fog, ambient light, skybox, custom reflection, sun source): converted into the environment
+ *  of the scene, below what the volumes of the scene set.
+ */
+void
+AddRenderSettings( CUnityProject& project, const CUnityPrefabReader& prefabs )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetScene& scene = project.GetScene();
+    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
+    const CORE::CDataNode* renderSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "RenderSettings" );
+    if ( GUCEF_NULL == renderSettings )
+        return;
+    CUnityRenderSettingsReader reader( project );
+    reader.Convert( *renderSettings, prefabs.GetObjectNodes(), prefabs.GetRenderPipeline() );
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
@@ -514,6 +707,19 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
     {
         CUnityPrefabReader prefabs( project, materials );
         ok = prefabs.ReadAsset( vfsPath );
+        if ( ok && "unity" == extension )
+            AddBakedLighting( project, prefabs );
+        if ( ok && "unity" == extension )
+            AddOcclusionCulling( project );
+        if ( ok && "unity" == extension )
+            AddIndirectLightingScale( project );
+        if ( ok && "unity" == extension )
+            AddRenderSettings( project, prefabs );
+        if ( ok && project.GetSettingBool( "convertUi", true ) )
+        {
+            CUnityCanvasConverter canvases( project );
+            canvases.Convert();
+        }
     }
     else
     if ( "anim" == extension )
@@ -530,6 +736,12 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
         ok = controllers.ReadAsset( vfsPath, controller ) && controllers.BuildGraph( controller, graph );
         if ( ok )
             out.animationGraphs.push_back( graph );
+    }
+    else
+    if ( "asset" == extension )
+    {
+        ok = CUnityTerrainConverter::IsTerrainDataAsset( project, vfsPath ) &&
+             CUnityTerrainConverter::ImportTerrainDataAsset( project, materials, vfsPath, CUnityTerrainConverter::GetFolder( context, vfsPath ) );
     }
     else
     if ( CUnityModel::IsModelExtension( extension ) )
@@ -558,7 +770,7 @@ CUnityImporter::GetFileKinds( ASSETCONVERTER::TAssetFileKindVector& kinds ) cons
 
     static const char* const scenes[] = { "unity", GUCEF_NULL };
     static const char* const prefabs[] = { "prefab", GUCEF_NULL };
-    static const char* const materials[] = { "mat", "physicmaterial", GUCEF_NULL };
+    static const char* const materials[] = { "mat", "physicmaterial", "terrainlayer", GUCEF_NULL };
     static const char* const animations[] = { "anim", "controller", "overridecontroller", "playable", GUCEF_NULL };
     static const char* const shaders[] = { "shader", "cginc", "compute", "shadergraph", "hlsl", GUCEF_NULL };
     static const char* const data[] = { "asset", "mask", "lighting", "flare", "cs", GUCEF_NULL };

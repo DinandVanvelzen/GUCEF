@@ -1,0 +1,6 @@
+dependencies/OgreNext/Components/MeshLodGenerator/*
+dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/RenderSystems/NULL/*
+dependencies/OgreNext/Tools/MeshTool/*
+dependencies/OgreNext/include/*
+dependencies/rapidjson/include/*

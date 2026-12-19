@@ -53,6 +53,12 @@ namespace UNREAL {
  *  (0: pans and rotations stand still). What depends on the scene (depth fade, the camera, world positions) is replaced
  *  by the value of a sprite that faces the camera in open space, and named in GetApproximations().
  *
+ *  A material that gives its outputs as a material attributes bundle (MaterialAttributes output) is evaluated per
+ *  attribute by the output name of Evaluate(): Make, Set, Get, Break and BlendMaterialAttributes, the GUIDs of
+ *  CUnrealMaterialAttributes, bundles through function inputs and outputs. Calls of material function instances take the
+ *  parameter values of the instance (CUnrealMaterialGraph::overrides), the innermost instance first. A curve atlas row
+ *  parameter is the colour of the atlas texture at (InputTime, the row of the curve of the instance).
+ *
  *  An expression this evaluator does not know, a flipbook (its frame comes from the particle) and a texture the sampler
  *  cannot read make the evaluation fail; GetUnsupported() names them. Values are linear, up to four components.
  */
@@ -98,10 +104,25 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
      *  Evaluates the graph for one layer of a landscape: LandscapeLayerBlend gives the input of that layer, the layer sample,
      *  weight and switch expressions see weight 1 for it and 0 for the others, LandscapeLayerCoords gives (u, v) divided by the
      *  mapping scale, LandscapeVisibilityMask is 1, and TextureCoordinate is the position in landscape quads (u, v of Evaluate()).
-     *  An empty name switches the mode off. The material attributes (BaseColor, Normal, ...) are selected by the output name
-     *  of Evaluate() when the material gives a MakeMaterialAttributes node.
+     *  An empty name switches the mode off.
      */
     void SetLandscapeLayer( const CORE::CString& layerName );
+
+    /**
+     *  Evaluates the graph at one vertex of a landscape with the weights of all its layers ('names' and 'weights' of the
+     *  same length, weights 0..1): the layer sample of a layer is its weight (0 for a layer that is not listed), the layer
+     *  weight is base + layer * weight, LandscapeLayerCoords and TextureCoordinate as SetLandscapeLayer() has them. The
+     *  layer blend, the layer switch (which depends on the layers of the component) and the visibility mask are refused
+     *  by name. Empty names switch the mode off; SetLandscapeLayer() takes precedence.
+     */
+    void SetLandscapeWeights( const CORE::CString::StringVector& names, const GUCEF::vector< Float32 >& weights );
+
+    /**
+     *  The value of an input of an expression of the material graph at (u, v), as Evaluate() gives the value of an output:
+     *  'nodeExport' is the export index of the expression, 'input' the key of the input ("GrassTypes[0].Input"); false
+     *  when the input is not connected or cannot be evaluated (see GetUnsupported())
+     */
+    bool EvaluateInput( Int32 nodeExport, const CORE::CString& input, Float32 u, Float32 v, SValue& value );
 
     /** Whether an evaluation sampled a flipbook: the picture is a sheet of frames */
     bool UsesSheet( void ) const;
@@ -153,7 +174,16 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
 
     Float32 Property( const CUnrealMaterialGraph::SNode& node, const char* name, Float32 fallback ) const;
     bool BoolProperty( const CUnrealMaterialGraph::SNode& node, const char* name, bool fallback ) const;
-    CORE::CString TextureOf( const CUnrealMaterialGraph::SNode& node ) const;
+    CORE::CString TextureOf( const SFrame& frame, const CUnrealMaterialGraph::SNode& node ) const;
+    /** The value a function instance of the frame or of a calling frame gives a parameter; NULL when none does */
+    const CUnrealMaterialGraph::TFloatVector* OverrideOf( const SFrame& frame, const CORE::CString& parameter ) const;
+    /**
+     *  The value of attribute 'attribute' (BaseColor, Roughness, ...) of the material attributes bundle 'link' carries:
+     *  through Make/Set/Get/BlendMaterialAttributes, reroutes and function inputs and outputs; an attribute the bundle
+     *  does not set has the default of CUnrealMaterialAttributes
+     */
+    bool AttributeOf( const SFrame& frame, const CUnrealMaterialGraph::SLink& link, const CORE::CString& attribute, SValue& out );
+    bool AttributeDefault( const CORE::CString& attribute, SValue& out );
     bool StaticSwitchValue( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out );
     bool LandscapeExpression( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out, bool& handled );
     /** The MakeMaterialAttributes node the material output "MaterialAttributes" comes from, NULL when it is not one */
@@ -169,6 +199,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     UInt32 m_row;
     bool m_usesSheet;
     CORE::CString m_landscapeLayer;     /**< the layer of the landscape mode, empty: not in that mode */
+    CORE::CString::StringVector m_landscapeWeightNames;    /**< the layers of the landscape weights mode, empty: not in that mode */
+    GUCEF::vector< Float32 > m_landscapeWeights;
     Float32 m_particleColour[ 4 ];
     Float32 m_dynamic[ 4 ][ 4 ];
     TCache m_cache;

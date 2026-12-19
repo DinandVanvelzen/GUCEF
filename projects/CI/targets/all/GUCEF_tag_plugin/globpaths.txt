@@ -22,6 +22,7 @@ dependencies/cegui/cegui/*
 dependencies/cgltf/*
 dependencies/curl/*
 dependencies/dr_libs/*
+dependencies/facebook/zstd/*
 dependencies/flic/*
 dependencies/freetype/*
 dependencies/hiredis/*
@@ -32,6 +33,7 @@ dependencies/libarchive/*
 dependencies/libparsifal/*
 dependencies/librdkafka/*
 dependencies/libyaml/*
+dependencies/lz4/lz4/*
 dependencies/miniupnpc/*
 dependencies/minizip/*
 dependencies/monocypher/*
@@ -48,6 +50,7 @@ dependencies/zziplib/*
 platform/gucefANIMATION/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
+platform/gucefBEHAVETREE/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCOMPUTE/*
@@ -60,6 +63,7 @@ platform/gucefGUI/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefMULTIPLAY/*

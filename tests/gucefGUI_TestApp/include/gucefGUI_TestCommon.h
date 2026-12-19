@@ -70,6 +70,7 @@ void PerformGuiCoreTests( void );
 void PerformGuiFormFactoryEventTests( void );
 void PerformGuiWidgetTests( void );
 void PerformGuiLayoutTests( void );
+void PerformGuiLayoutAdditionTests( void );
 void PerformGuiMediaTests( void );
 void PerformGuiRenderTests( void );
 void PerformGuiSphereEffectTests( void );
@@ -129,6 +130,14 @@ void PerformGuiTickerTests( void );
 void PerformGuiTextEditorTests( void );
 void PerformGuiLocalizedStringsTests( void );
 void PerformGuiWorkspaceTests( void );
+void PerformGuiMenuModelTests( void );
+void PerformGuiRadialLayoutTests( void );
+void PerformGuiRadialSelectorTests( void );
+void PerformGuiRadialMenuTests( void );
+void PerformGuiListMenuTests( void );
+void PerformGuiMenuRenderTests( void );
+void PerformGuiActionAdapterTests( void );
+void PerformGuiInputBindingPageTests( void );
 
 /*-------------------------------------------------------------------------*/
 

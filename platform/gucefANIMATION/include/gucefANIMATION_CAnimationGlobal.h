@@ -54,6 +54,7 @@ class CAnimationGraphNodeRegistry;
 class CPoseModifierRegistry;
 class CProceduralClipGeneratorRegistry;
 class CRigProfileRegistry;
+class CRigUnitRegistry;
 
 /*-------------------------------------------------------------------------*/
 
@@ -80,6 +81,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationGlobal
 
     /** The rig profiles, alias tables and synonyms, with the built-in ones registered */
     CRigProfileRegistry& GetRigProfileRegistry( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
+
+    /** The units of rig programs, with the built-in ones registered; plugins add theirs */
+    CRigUnitRegistry& GetRigUnitRegistry( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
     /** The pose modifier types, with the built-in ones registered; plugins add theirs */
     CPoseModifierRegistry& GetPoseModifierRegistry( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
@@ -124,6 +128,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationGlobal
     CAnimationNameTable* m_nameTable;
     CAnimationCodecRegistry* m_codecRegistry;
     CRigProfileRegistry* m_rigProfileRegistry;
+    CRigUnitRegistry* m_rigUnitRegistry;
     CPoseModifierRegistry* m_poseModifierRegistry;
     CProceduralClipGeneratorRegistry* m_generatorRegistry;
     CAnimationGraphNodeRegistry* m_graphNodeRegistry;

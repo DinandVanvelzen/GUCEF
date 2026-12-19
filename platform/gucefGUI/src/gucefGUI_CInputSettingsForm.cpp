@@ -32,6 +32,11 @@
 #define GUCEF_GUI_CLISTBOX_H
 #endif /* GUCEF_GUI_CLISTBOX_H ? */
 
+#ifndef GUCEF_INPUT_CINPUTCONTROLPATH_H
+#include "gucefINPUT_CInputControlPath.h"
+#define GUCEF_INPUT_CINPUTCONTROLPATH_H
+#endif /* GUCEF_INPUT_CINPUTCONTROLPATH_H ? */
+
 #include "gucefGUI_CInputSettingsForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -62,6 +67,11 @@ CInputSettingsForm::CInputSettingsForm( void )
     , m_groups()
     , m_rebindingGroupId()
     , m_lineActions()
+    , m_model()
+    , m_profileMode( false )
+    , m_profilePath()
+    , m_importPath()
+    , m_importContext( "imported" )
 {GUCEF_TRACE;
 
 }
@@ -364,9 +374,37 @@ void
 CInputSettingsForm::BuildLines( CString::StringVector& lines, GUCEF::vector< Int32 >& lineActions ) const
 {GUCEF_TRACE;
 
-    // without groups a line per action; with groups the global actions under "Global", then each group under its title
     lines.clear();
     lineActions.clear();
+
+    // the actions of a binding set: a line per row, a title line per context when there are several
+    if ( m_profileMode )
+    {
+        UInt32 contextCount = 0;
+        CString lastContext;
+        for ( UInt32 r=0; r<m_model.GetRowCount(); ++r )
+        {
+            if ( 0 == r || m_model.GetRow( r ).GetContextName() != lastContext )
+                ++contextCount;
+            lastContext = m_model.GetRow( r ).GetContextName();
+        }
+        lastContext.Clear();
+        for ( UInt32 r=0; r<m_model.GetRowCount(); ++r )
+        {
+            const CActionBindingRow& row = m_model.GetRow( r );
+            if ( contextCount > 1 && ( 0 == r || row.GetContextName() != lastContext ) )
+            {
+                lines.push_back( "[" + row.GetContextName() + "]" );
+                lineActions.push_back( -1 );
+            }
+            lastContext = row.GetContextName();
+            lines.push_back( m_model.GetRowText( r ) );
+            lineActions.push_back( (Int32) r );
+        }
+        return;
+    }
+
+    // without groups a line per action; with groups the global actions under "Global", then each group under its title
     const bool titled = !m_groups.empty();
     for ( Int32 g=-1; g<(Int32) m_groups.size(); ++g )
     {
@@ -422,6 +460,158 @@ CInputSettingsForm::GetStatusText( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CInputSettingsForm::SetActionProfile( const INPUT::CInputBindingSet& defaults, INPUT::CInputPlayerProfile* profile )
+{GUCEF_TRACE;
+
+    m_profileMode = true;
+    m_model.SetActionProfile( defaults, profile );
+    TEventCallback callback( this, &CInputSettingsForm::OnModelChanged );
+    SubscribeTo( &m_model, CActionProfileBindingModel::ChangedEvent, callback );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::IsActionProfileMode( void ) const
+{GUCEF_TRACE;
+
+    return m_profileMode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CActionProfileBindingModel&
+CInputSettingsForm::GetBindingModel( void )
+{GUCEF_TRACE;
+
+    return m_model;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SetCaptureSource( INPUT::CInputControllerBridge* bridge )
+{GUCEF_TRACE;
+
+    m_model.SetCaptureSource( bridge );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SetProfilePath( const CString& path )
+{GUCEF_TRACE;
+
+    m_profilePath = path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SetImportPath( const CString& path, const CString& contextName )
+{GUCEF_TRACE;
+
+    m_importPath = path;
+    if ( !contextName.IsNULLOrEmpty() )
+        m_importContext = contextName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::SaveProfile( void )
+{GUCEF_TRACE;
+
+    if ( !m_profileMode || m_profilePath.IsNULLOrEmpty() )
+        return false;
+    return m_model.SaveProfile( m_profilePath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::LoadProfile( void )
+{GUCEF_TRACE;
+
+    if ( !m_profileMode || m_profilePath.IsNULLOrEmpty() )
+        return false;
+    CActionProfileBindingModel::TStringVector errors;
+    return m_model.LoadProfile( m_profilePath, errors );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::ImportMap( void )
+{GUCEF_TRACE;
+
+    if ( !m_profileMode || m_importPath.IsNULLOrEmpty() )
+        return false;
+    CActionProfileBindingModel::TStringVector errors;
+    return m_model.ImportActionMap( m_importPath, m_importContext, errors );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::UpdateCapture( Float64 deltaSeconds )
+{GUCEF_TRACE;
+
+    if ( m_profileMode )
+        m_model.Update( deltaSeconds );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::SelectDeviceClass( const CString& deviceClass )
+{GUCEF_TRACE;
+
+    return m_profileMode && m_model.SetDeviceClass( deviceClass );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CInputSettingsForm::GetRowLine( UInt32 row ) const
+{GUCEF_TRACE;
+
+    return m_model.GetRowText( row );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::RefreshProfilePage( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == GetRootWidget() )
+        return;
+    ShowActions();
+    ShowStatus( m_model.GetStatusText() );
+    const bool conflict = m_model.IsConflictPending();
+    SetWidgetProperty( "Swap", EWidgetProperty_Visible, conflict ? "true" : "false" );
+    SetWidgetProperty( "Replace", EWidgetProperty_Visible, conflict ? "true" : "false" );
+    SetWidgetProperty( "CancelConflict", EWidgetProperty_Visible, conflict ? "true" : "false" );
+    if ( m_model.HasChanges() && !HasChanges() )
+    {
+        SetHasChanges( true );
+        NotifyObservers( PageChangedEvent );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnModelChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    RefreshProfilePage();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CInputSettingsForm::ShowActions( void )
 {GUCEF_TRACE;
 
@@ -451,6 +641,8 @@ CInputSettingsForm::BeginRebind( void )
     const Int32 index = GetSelectedActionIndex();
     if ( index < 0 )
         return false;
+    if ( m_profileMode )
+        return m_model.BeginCapture( (UInt32) index, 0 );
     const TAction* action = &m_actions[ (UInt32) index ];
     m_rebindingActionId = action->actionId;
     m_rebindingGroupId = action->groupId;
@@ -468,7 +660,7 @@ bool
 CInputSettingsForm::IsRebinding( void ) const
 {GUCEF_TRACE;
 
-    return !m_rebindingActionId.IsNULLOrEmpty();
+    return m_profileMode ? m_model.IsCapturing() : !m_rebindingActionId.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -561,6 +753,43 @@ CInputSettingsForm::BuildLayout( CORE::CDataNode& layout )
 
     CORE::CDataNode* page = CFormLayout::AddWidgetNode( layout, "Panel", "InputSettings", "0,0 0,0", "1,0 1,0" );
 
+    if ( m_profileMode )
+    {
+        CORE::CDataNode* profileHint = CFormLayout::AddWidgetNode( *page, "Label", "Hint", "0,24 0,10", "1,-48 0,48" );
+        CFormLayout::SetWidgetNodeProperty( *profileHint, EWidgetProperty_Text, "Choose a device, select an action, press Change and then the control it gets" );
+        static const char* const deviceButtons[ 4 ] = { "DeviceKeyboard", "DeviceMouse", "DeviceGamepad", "DeviceTouch" };
+        static const char* const deviceTexts[ 4 ] = { "Keyboard", "Mouse", "Gamepad", "Touch" };
+        static const char* const columns[ 4 ] = { "0,24", "0.25,24", "0.5,24", "0.75,24" };
+        for ( UInt32 d=0; d<4; ++d )
+        {
+            CString position = columns[ d ];
+            position += " 0,64";
+            CORE::CDataNode* device = CFormLayout::AddWidgetNode( *page, "Button", deviceButtons[ d ], position, "0.25,-12 0,48" );
+            CFormLayout::SetWidgetNodeProperty( *device, EWidgetProperty_Text, deviceTexts[ d ] );
+        }
+        CFormLayout::AddWidgetNode( *page, "Listbox", "Actions", "0,24 0,120", "1,-48 1,-428" );
+
+        // the rows of buttons from the bottom: the conflict answers, the resets, the changes, the files
+        static const char* const buttonNames[ 13 ] = { "SaveProfile", "LoadProfile", "ImportMap", "Change", "ChangeSecondary", "Clear", "Reset",
+                                                       "ResetContext", "ResetDevice", "ResetAll", "Swap", "Replace", "CancelConflict" };
+        static const char* const buttonTexts[ 13 ] = { "Save profile", "Load profile", "Import", "Change", "Change 2nd", "Clear", "Reset",
+                                                       "Reset group", "Reset device", "Reset all", "Swap", "Replace", "Cancel" };
+        static const char* const buttonPositions[ 13 ] = { "0,24 1,-288", "0.25,24 1,-288", "0.5,24 1,-288",
+                                                           "0,24 1,-232", "0.25,24 1,-232", "0.5,24 1,-232", "0.75,24 1,-232",
+                                                           "0,24 1,-176", "0.25,24 1,-176", "0.5,24 1,-176",
+                                                           "0,24 1,-120", "0.25,24 1,-120", "0.5,24 1,-120" };
+        for ( UInt32 b=0; b<13; ++b )
+        {
+            CORE::CDataNode* button = CFormLayout::AddWidgetNode( *page, "Button", buttonNames[ b ], buttonPositions[ b ], "0.25,-12 0,48" );
+            CFormLayout::SetWidgetNodeProperty( *button, EWidgetProperty_Text, buttonTexts[ b ] );
+            if ( b >= 10 )
+                CFormLayout::SetWidgetNodeProperty( *button, EWidgetProperty_Visible, "false" );
+        }
+        CORE::CDataNode* profileStatus = CFormLayout::AddWidgetNode( *page, "Label", "Status", "0,24 1,-60", "1,-48 0,52" );
+        CFormLayout::SetWidgetNodeProperty( *profileStatus, EWidgetProperty_WordWrap, "true" );
+        return;
+    }
+
     CORE::CDataNode* hint = CFormLayout::AddWidgetNode( *page, "Label", "Hint", "0,24 0,10", "1,-48 0,48" );
     CFormLayout::SetWidgetNodeProperty( *hint, EWidgetProperty_Text, "Select an action, press Change and then the key it gets" );
     CFormLayout::AddWidgetNode( *page, "Listbox", "Actions", "0,24 0,64", "1,-48 1,-188" );
@@ -606,6 +835,25 @@ CInputSettingsForm::OnPostLayoutLoad( void )
         TEventCallback callback( this, &CInputSettingsForm::OnRootKeyDown );
         SubscribeTo( root, CWidget::KeyDownEvent, callback );
     }
+    if ( m_profileMode )
+    {
+        SubscribeButton( "ChangeSecondary", &CInputSettingsForm::OnChangeSecondaryActivated );
+        SubscribeButton( "Clear", &CInputSettingsForm::OnClearActivated );
+        SubscribeButton( "ResetContext", &CInputSettingsForm::OnResetContextActivated );
+        SubscribeButton( "ResetDevice", &CInputSettingsForm::OnResetDeviceActivated );
+        SubscribeButton( "DeviceKeyboard", &CInputSettingsForm::OnDeviceActivated );
+        SubscribeButton( "DeviceMouse", &CInputSettingsForm::OnDeviceActivated );
+        SubscribeButton( "DeviceGamepad", &CInputSettingsForm::OnDeviceActivated );
+        SubscribeButton( "DeviceTouch", &CInputSettingsForm::OnDeviceActivated );
+        SubscribeButton( "Swap", &CInputSettingsForm::OnSwapActivated );
+        SubscribeButton( "Replace", &CInputSettingsForm::OnReplaceActivated );
+        SubscribeButton( "CancelConflict", &CInputSettingsForm::OnCancelConflictActivated );
+        SubscribeButton( "SaveProfile", &CInputSettingsForm::OnSaveProfileActivated );
+        SubscribeButton( "LoadProfile", &CInputSettingsForm::OnLoadProfileActivated );
+        SubscribeButton( "ImportMap", &CInputSettingsForm::OnImportMapActivated );
+        RefreshProfilePage();
+        return;
+    }
     ShowActions();
 }
 
@@ -615,6 +863,14 @@ void
 CInputSettingsForm::ReadSettings( void )
 {GUCEF_TRACE;
 
+    if ( m_profileMode )
+    {
+        m_model.Revert();
+        if ( GUCEF_NULL != GetRootWidget() )
+            RefreshProfilePage();
+        SetHasChanges( false );
+        return;
+    }
     m_rebindingActionId.Clear();
     m_rebindingGroupId.Clear();
     for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
@@ -648,6 +904,14 @@ bool
 CInputSettingsForm::ApplySettings( void )
 {GUCEF_TRACE;
 
+    if ( m_profileMode )
+    {
+        if ( !m_model.Apply() )
+            return false;
+        SetHasChanges( false );
+        NotifyObservers( SettingsAppliedEvent );
+        return true;
+    }
     if ( GUCEF_NULL == m_shortcuts && m_groups.empty() )
         return false;
     // unbound first, then bound: actions may have taken each other's chords; every group in its own map
@@ -683,6 +947,13 @@ void
 CInputSettingsForm::OnResetActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    if ( m_profileMode )
+    {
+        const Int32 row = GetSelectedActionIndex();
+        if ( row >= 0 )
+            m_model.ResetRow( (UInt32) row );
+        return;
+    }
     m_rebindingActionId.Clear();
     const Int32 index = GetSelectedActionIndex();
     if ( index >= 0 )
@@ -695,8 +966,148 @@ void
 CInputSettingsForm::OnResetAllActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    if ( m_profileMode )
+    {
+        m_model.ResetAll();
+        return;
+    }
     m_rebindingActionId.Clear();
     ResetAll();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SubscribeButton( const char* widgetName, void (CInputSettingsForm::*handler)( CORE::CNotifier*, const CORE::CEvent&, CORE::CICloneable* ) )
+{GUCEF_TRACE;
+
+    CWidget* widget = GetWidget( widgetName );
+    if ( GUCEF_NULL == widget )
+        return;
+    TEventCallback callback( this, handler );
+    SubscribeTo( widget, CWidget::ActivatedEvent, callback );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::BeginProfileCapture( UInt32 slot )
+{GUCEF_TRACE;
+
+    const Int32 row = GetSelectedActionIndex();
+    if ( row < 0 )
+        return;
+    m_model.BeginCapture( (UInt32) row, slot );
+    // the keys that follow come through this page: its root holds the focus
+    CWidget* change = GetWidget( 0 == slot ? "Change" : "ChangeSecondary" );
+    if ( GUCEF_NULL != change && !change->HasFocus() )
+        change->SetFocus();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnChangeSecondaryActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    BeginProfileCapture( 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnClearActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const Int32 row = GetSelectedActionIndex();
+    if ( row >= 0 )
+        m_model.Clear( (UInt32) row, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnResetContextActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const Int32 row = GetSelectedActionIndex();
+    if ( row >= 0 )
+        m_model.ResetContext( m_model.GetRow( (UInt32) row ).GetContextName() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnResetDeviceActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    m_model.ResetDeviceClass();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnDeviceActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    static const char* const deviceButtons[ 4 ] = { "DeviceKeyboard", "DeviceMouse", "DeviceGamepad", "DeviceTouch" };
+    for ( UInt32 d=0; d<4; ++d )
+        if ( notifier == GetWidget( deviceButtons[ d ] ) )
+            m_model.SetDeviceClass( CActionProfileBindingModel::GetDeviceClassName( d ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnSwapActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    m_model.ResolveConflict( BINDINGCONFLICT_SWAP );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnReplaceActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    m_model.ResolveConflict( BINDINGCONFLICT_REPLACE );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnCancelConflictActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    m_model.ResolveConflict( BINDINGCONFLICT_CANCEL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnSaveProfileActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    SaveProfile();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnLoadProfileActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    LoadProfile();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnImportMapActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    ImportMap();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -706,6 +1117,17 @@ CInputSettingsForm::OnRootKeyDown( CORE::CNotifier* notifier, const CORE::CEvent
 {GUCEF_TRACE;
 
     CKeyEventData* key = CORE::CICloneable::CloneableAs< CKeyEventData >( eventData );
+    if ( m_profileMode )
+    {
+        // the keyboard tab takes a key of its own as the control; the other tabs wait for their devices
+        INPUT::CInputControlPath control;
+        if ( GUCEF_NULL == key || key->handled || EVENTPHASE_BUBBLE == key->phase || !m_model.IsCapturing() ||
+             m_model.GetDeviceClass() != "keyboard" || !INPUT::CInputControlPath::FromKeyCode( key->keyCode, control ) )
+            return;
+        key->handled = true;
+        m_model.CaptureControl( control );
+        return;
+    }
     if ( GUCEF_NULL == key || key->handled || EVENTPHASE_BUBBLE == key->phase || m_rebindingActionId.IsNULLOrEmpty() )
         return;
 

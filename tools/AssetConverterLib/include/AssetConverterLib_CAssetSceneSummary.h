@@ -64,6 +64,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
         CORE::CString name;
         Float32 duration;
         bool loop;
+        UInt32 eventCount;
+        UInt32 syncMarkerCount;
     };
     typedef GUCEF::vector< SClip > TClipVector;
     typedef GUCEF::map< CORE::CString, UInt32 > TKindCountMap;
@@ -87,11 +89,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
     UInt32 audioEffectCount;        /**< written only when there are audio effects */
     UInt32 terrainCount;            /**< written only when there are terrains */
     UInt32 terrainLayerCount;       /**< the layers of all terrains; written only when there are terrains */
+    UInt32 terrainDetailLayerCount; /**< the detail layers of all terrains; written only when there are any */
+    UInt32 terrainGrassMapCount;    /**< the grass maps of all terrains; written only when there are any */
     UInt32 foliageTypeCount;        /**< written only when there are foliage types */
     UInt32 grassTypeCount;          /**< written only when there are grass types */
     UInt32 instanceBatchCount;      /**< written only when there are instance batches */
     UInt32 instanceCount;           /**< the instances of all batches; written only when there are instance batches */
+    UInt32 cameraCount;             /**< written only when there are cameras */
+    UInt32 sequenceCount;           /**< written only when there are sequences */
     UInt32 decalCount;              /**< written only when there are decals */
+    UInt32 physicalMaterialCount;   /**< written only when there are physical materials ("physicalMaterials") */
     UInt32 subsurfaceProfileCount;  /**< written only when there are subsurface profiles ("subsurfaceProfiles") */
     UInt32 lightProfileCount;       /**< written only when there are light profiles ("lightProfiles") */
     UInt32 parameterCollectionCount;    /**< written only when there are parameter collections ("parameterCollections") */
@@ -102,6 +109,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
     UInt32 groomCount;              /**< written only when there are grooms */
     UInt32 groomStrandCount;        /**< the strands of all grooms ("groomStrands"); written only when there are grooms */
     UInt32 rigLogicCount;           /**< written only when there are facial rig logics */
+    UInt32 lightmapPageCount;       /**< the lightmap pages of the baked lighting ("lightmapPages"); written only when there are any */
+    UInt32 lightmapBindingCount;    /**< the bindings of nodes and instance batches to pages ("lightmapBindings"); written only when there are any */
+    UInt32 lightProbeFieldCount;    /**< the light probe fields ("lightProbeFields"); written only when there are any */
+    UInt32 lightProbeCount;         /**< the probes of all fields ("lightProbes"); written only when there are fields */
+    UInt32 reflectionProbeCount;    /**< the baked reflection probes ("reflectionProbes"); written only when there are any */
     UInt32 dataObjectCount;         /**< written only when there are data objects */
     TKindCountMap dataObjectKinds;  /**< the data objects per kind ("dataObjectKinds"); written only when there are data objects */
     bool hasBounds;

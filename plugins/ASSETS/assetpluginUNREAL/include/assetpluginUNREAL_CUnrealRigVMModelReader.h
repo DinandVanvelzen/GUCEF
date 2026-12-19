@@ -59,10 +59,18 @@ namespace UNREAL {
 /**
  *  Reads a ControlRigBlueprint export into a CUnrealRigVMModel: the NewVariables, the RigVMGraph exports with the outer chain
  *  that gives the nesting (collapse node contained graphs, function library), the nodes with their pins and the links (read
- *  with CUnrealRigVMLinkReader). The hierarchy (bones, nulls, controls) of the rig is read by the same class from WS17k on.
+ *  with CUnrealRigVMLinkReader). The functions of the function library are read as graphs of their own (isFunction), the
+ *  nodes injected on pins (the editor puts nodes such as debug drawing and interpolation on the pin of another node) as nodes
+ *  of the graph that hold the name of the host node and pin. Function reference nodes get the graph of the function they
+ *  refer to as 'containedGraph'.
  *
- *  STUB: filled in by the sub work package WS17j. Until then Read() fails with an error that says "not implemented yet".
+ *  Forms: UE 5.0 (the Model and FunctionLibrary properties of the blueprint), UE 5.1 and later (RigVMClient with Models and
+ *  FunctionLibrary; the referenced function as ReferencedNodePtr or, from UE 5.3, as the library pointer of the function
+ *  header). The hierarchy of the rig (bones, nulls, controls, curves) is read from the RigHierarchy export of the blueprint
+ *  with CUnrealRigHierarchyReader into 'hierarchy'; a hierarchy that cannot be read leaves it empty and adds a note.
  */
+class CIUnrealOodleProvider;
+
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealRigVMModelReader
 {
     public:
@@ -70,6 +78,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealRigVMModelReader
     CUnrealRigVMModelReader( void );
 
     bool Read( CUnrealPackage& package, UInt32 exportIndex, CUnrealRigVMModel& out );
+
+    /** The Oodle provider for compressed hierarchies; NULL (the default): such a hierarchy is left out with a note */
+    void SetOodleProvider( CIUnrealOodleProvider* provider );
 
     const CORE::CString& GetError( void ) const;
 
@@ -82,6 +93,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealRigVMModelReader
 
     CORE::CString m_error;
     CORE::CString::StringVector m_notes;
+    CIUnrealOodleProvider* m_oodle;
 };
 
 /*-------------------------------------------------------------------------*/

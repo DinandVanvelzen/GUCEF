@@ -53,7 +53,7 @@ namespace {
 
 const char* const g_typeNames[ INPUTTRIGGER_COUNT ] =
 {
-    "down", "pressed", "released", "hold", "holdAndRelease", "tap", "pulse", "chordAction", "combo"
+    "down", "pressed", "released", "hold", "holdAndRelease", "tap", "pulse", "chordAction", "combo", "doublePress"
 };
 
 const char* const g_kindNames[] = { "explicit", "implicit", "blocker" };
@@ -75,6 +75,43 @@ StringToIndex( const CString& text, const char* const* names, const UInt32 count
             return true;
         }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Two presses within the time: ongoing from the first press, triggered at the second, none when the time runs out.
+ *  The double press trigger and the press-twice form of the hold trigger use it.
+ */
+TInputTriggerState
+UpdateSecondPress( const bool isActuated, const Float64 deltaSeconds, const Float32 time, CInputTriggerDefinition::SState& state )
+{GUCEF_TRACE;
+
+    const bool isPress = isActuated && !state.wasActuated;
+    if ( 0 == state.pressCount )
+    {
+        if ( !isPress )
+            return INPUTTRIGGERSTATE_NONE;
+        state.pressCount = 1;
+        state.pressTimer = 0.0;
+        return INPUTTRIGGERSTATE_ONGOING;
+    }
+
+    state.pressTimer += deltaSeconds;
+    if ( state.pressTimer > time + g_timeEpsilon )
+    {
+        // too late for a second press: a press now is the first of a new pair
+        state.pressCount = isPress ? 1 : 0;
+        state.pressTimer = 0.0;
+        return isPress ? INPUTTRIGGERSTATE_ONGOING : INPUTTRIGGERSTATE_NONE;
+    }
+    if ( isPress )
+    {
+        state.pressCount = 0;
+        state.pressTimer = 0.0;
+        return INPUTTRIGGERSTATE_TRIGGERED;
+    }
+    return INPUTTRIGGERSTATE_ONGOING;
 }
 
 } /* anonymous namespace */
@@ -111,6 +148,8 @@ CInputTriggerDefinition::SState::SState( void )
     , pulseTimer( 0.0 )
     , comboStep( 0 )
     , comboTimer( 0.0 )
+    , pressCount( 0 )
+    , pressTimer( 0.0 )
 {GUCEF_TRACE;
 
 }
@@ -130,6 +169,11 @@ CInputTriggerDefinition::CInputTriggerDefinition( const TInputTriggerType trigge
     , chordAction()
     , comboSteps()
     , comboCancelActions()
+    , releaseThreshold( 0.0f )
+    , doublePressTime( 0.3f )
+    , holdTimeFromPlayer( false )
+    , pressTwiceInsteadOfHold( false )
+    , pressTwiceTime( 1.5f )
 {GUCEF_TRACE;
 
 }
@@ -214,17 +258,27 @@ CInputTriggerDefinition::Deserialize( const CORE::CDataNode& node )
     }
 
     parsed.actuationThreshold = CInputConfigSupport::ReadFloat( node, "actuationThreshold", parsed.actuationThreshold );
+    parsed.releaseThreshold = CInputConfigSupport::ReadFloat( node, "releaseThreshold", parsed.releaseThreshold );
     switch ( parsedType )
     {
         case INPUTTRIGGER_HOLD:
         {
             parsed.holdTimeThreshold = CInputConfigSupport::ReadFloat( node, "holdTimeThreshold", parsed.holdTimeThreshold );
             parsed.isOneShot = CInputConfigSupport::ReadBool( node, "isOneShot", parsed.isOneShot );
+            parsed.holdTimeFromPlayer = CInputConfigSupport::ReadBool( node, "holdTimeFromPlayer", parsed.holdTimeFromPlayer );
+            parsed.pressTwiceInsteadOfHold = CInputConfigSupport::ReadBool( node, "pressTwiceInsteadOfHold", parsed.pressTwiceInsteadOfHold );
+            parsed.pressTwiceTime = CInputConfigSupport::ReadFloat( node, "pressTwiceTime", parsed.pressTwiceTime );
             break;
         }
         case INPUTTRIGGER_HOLD_AND_RELEASE:
         {
             parsed.holdTimeThreshold = CInputConfigSupport::ReadFloat( node, "holdTimeThreshold", parsed.holdTimeThreshold );
+            parsed.holdTimeFromPlayer = CInputConfigSupport::ReadBool( node, "holdTimeFromPlayer", parsed.holdTimeFromPlayer );
+            break;
+        }
+        case INPUTTRIGGER_DOUBLE_PRESS:
+        {
+            parsed.doublePressTime = CInputConfigSupport::ReadFloat( node, "doublePressTime", parsed.doublePressTime );
             break;
         }
         case INPUTTRIGGER_TAP:
@@ -284,7 +338,8 @@ CInputTriggerDefinition::Serialize( CORE::CDataNode& node ) const
     const CInputTriggerDefinition d( type );
     if ( kind != d.kind && !node.SetAttribute( "kind", KindToString( kind ) ) )
         return false;
-    if ( !CInputConfigSupport::WriteFloat( node, "actuationThreshold", actuationThreshold, d.actuationThreshold ) )
+    if ( !CInputConfigSupport::WriteFloat( node, "actuationThreshold", actuationThreshold, d.actuationThreshold ) ||
+         !CInputConfigSupport::WriteFloat( node, "releaseThreshold", releaseThreshold, d.releaseThreshold ) )
         return false;
 
     switch ( type )
@@ -292,11 +347,19 @@ CInputTriggerDefinition::Serialize( CORE::CDataNode& node ) const
         case INPUTTRIGGER_HOLD:
         {
             return CInputConfigSupport::WriteFloat( node, "holdTimeThreshold", holdTimeThreshold, d.holdTimeThreshold ) &&
-                   CInputConfigSupport::WriteBool( node, "isOneShot", isOneShot, d.isOneShot );
+                   CInputConfigSupport::WriteBool( node, "isOneShot", isOneShot, d.isOneShot ) &&
+                   CInputConfigSupport::WriteBool( node, "holdTimeFromPlayer", holdTimeFromPlayer, d.holdTimeFromPlayer ) &&
+                   CInputConfigSupport::WriteBool( node, "pressTwiceInsteadOfHold", pressTwiceInsteadOfHold, d.pressTwiceInsteadOfHold ) &&
+                   CInputConfigSupport::WriteFloat( node, "pressTwiceTime", pressTwiceTime, d.pressTwiceTime );
         }
         case INPUTTRIGGER_HOLD_AND_RELEASE:
         {
-            return CInputConfigSupport::WriteFloat( node, "holdTimeThreshold", holdTimeThreshold, d.holdTimeThreshold );
+            return CInputConfigSupport::WriteFloat( node, "holdTimeThreshold", holdTimeThreshold, d.holdTimeThreshold ) &&
+                   CInputConfigSupport::WriteBool( node, "holdTimeFromPlayer", holdTimeFromPlayer, d.holdTimeFromPlayer );
+        }
+        case INPUTTRIGGER_DOUBLE_PRESS:
+        {
+            return CInputConfigSupport::WriteFloat( node, "doublePressTime", doublePressTime, d.doublePressTime );
         }
         case INPUTTRIGGER_TAP:
         {
@@ -361,11 +424,22 @@ CInputTriggerDefinition::IsActuated( const CInputValue& value ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CInputTriggerDefinition::IsActuated( const CInputValue& value, const bool wasActuated ) const
+{GUCEF_TRACE;
+
+    if ( !wasActuated || releaseThreshold <= 0.0f || releaseThreshold >= actuationThreshold )
+        return IsActuated( value );
+    return value.GetMagnitudeSquared() >= releaseThreshold * releaseThreshold;
+}
+
+/*-------------------------------------------------------------------------*/
+
 TInputTriggerState
 CInputTriggerDefinition::Update( const CInputValue& value, const Float64 deltaSeconds, const CIInputActionStateProvider* provider, SState& state ) const
 {GUCEF_TRACE;
 
-    const bool isActuated = IsActuated( value );
+    const bool isActuated = IsActuated( value, state.wasActuated );
     TInputTriggerState result = INPUTTRIGGERSTATE_NONE;
 
     switch ( type )
@@ -390,6 +464,11 @@ CInputTriggerDefinition::Update( const CInputValue& value, const Float64 deltaSe
         }
         case INPUTTRIGGER_HOLD:
         {
+            if ( pressTwiceInsteadOfHold )
+            {
+                result = UpdateSecondPress( isActuated, deltaSeconds, pressTwiceTime, state );
+                break;
+            }
             if ( isActuated )
             {
                 state.heldTime += deltaSeconds;
@@ -487,6 +566,11 @@ CInputTriggerDefinition::Update( const CInputValue& value, const Float64 deltaSe
             }
             break;
         }
+        case INPUTTRIGGER_DOUBLE_PRESS:
+        {
+            result = UpdateSecondPress( isActuated, deltaSeconds, doublePressTime, state );
+            break;
+        }
         case INPUTTRIGGER_CHORD_ACTION:
         {
             if ( isActuated && GUCEF_NULL != provider && !chordAction.IsNULLOrEmpty() && provider->IsActionTriggered( chordAction ) )
@@ -572,13 +656,15 @@ bool
 CInputTriggerDefinition::operator==( const CInputTriggerDefinition& other ) const
 {GUCEF_TRACE;
 
-    if ( type != other.type || kind != other.kind || actuationThreshold != other.actuationThreshold )
+    if ( type != other.type || kind != other.kind || actuationThreshold != other.actuationThreshold || releaseThreshold != other.releaseThreshold )
         return false;
 
     switch ( type )
     {
-        case INPUTTRIGGER_HOLD: return holdTimeThreshold == other.holdTimeThreshold && isOneShot == other.isOneShot;
-        case INPUTTRIGGER_HOLD_AND_RELEASE: return holdTimeThreshold == other.holdTimeThreshold;
+        case INPUTTRIGGER_HOLD: return holdTimeThreshold == other.holdTimeThreshold && isOneShot == other.isOneShot && holdTimeFromPlayer == other.holdTimeFromPlayer &&
+                                       pressTwiceInsteadOfHold == other.pressTwiceInsteadOfHold && pressTwiceTime == other.pressTwiceTime;
+        case INPUTTRIGGER_HOLD_AND_RELEASE: return holdTimeThreshold == other.holdTimeThreshold && holdTimeFromPlayer == other.holdTimeFromPlayer;
+        case INPUTTRIGGER_DOUBLE_PRESS: return doublePressTime == other.doublePressTime;
         case INPUTTRIGGER_TAP: return tapReleaseTimeThreshold == other.tapReleaseTimeThreshold;
         case INPUTTRIGGER_PULSE: return triggerOnStart == other.triggerOnStart && interval == other.interval && triggerLimit == other.triggerLimit;
         case INPUTTRIGGER_CHORD_ACTION: return chordAction == other.chordAction;

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
 #include "assetpluginUNREAL_CUnrealObjectProperties.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
@@ -154,6 +156,49 @@ CUnrealObjectProperties::GetCount( const CORE::CString& path ) const
     if ( GUCEF_NULL != packed && node->GetAttributeValue( "packed" ).AsBool() )
         return packed->second.AsUInt32();
     return node->GetNrOfDirectChildNodes();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealObjectProperties::GetInt32List( const CORE::CString& path, GUCEF::vector< Int32 >& values ) const
+{GUCEF_TRACE;
+
+    values.clear();
+    const CORE::CDataNode* array = Find( path );
+    if ( GUCEF_NULL == array )
+        return true;
+    if ( !array->GetAttributeValue( "packed" ).AsBool( false, true ) )
+    {
+        for ( const CORE::CDataNode* element = array->GetFirstChild(); GUCEF_NULL != element; element = element->GetNext() )
+            values.push_back( element->GetValue().AsInt32( 0, true ) );
+        return true;
+    }
+
+    const UInt32 count = array->GetAttributeValue( "count" ).AsUInt32( 0, true );
+    const UInt32 elementBytes = array->GetAttributeValue( "elementBytes" ).AsUInt32( 0, true );
+    const CORE::CVariant& block = array->GetValue();
+    const UInt8* data = static_cast< const UInt8* >( block.AsVoidPtr() );
+    const UInt32 size = block.ByteSize( false );
+    if ( 0 == count )
+        return true;
+    if ( GUCEF_NULL == data || ( 1 != elementBytes && 2 != elementBytes && 4 != elementBytes && 8 != elementBytes ) || (UInt64) count * elementBytes > size )
+        return false;
+    values.reserve( count );
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        const UInt8* at = data + (size_t) i * elementBytes;
+        Int64 value = 0;
+        switch ( elementBytes )
+        {
+            case 1: value = (Int8) at[ 0 ]; break;
+            case 2: { Int16 v = 0; memcpy( &v, at, 2 ); value = v; break; }
+            case 4: { Int32 v = 0; memcpy( &v, at, 4 ); value = v; break; }
+            default: { Int64 v = 0; memcpy( &v, at, 8 ); value = v; break; }
+        }
+        values.push_back( (Int32) value );
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

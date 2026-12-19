@@ -177,6 +177,31 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxVariation
     SAudioFxVariation( void );
 };
 
+/**
+ *  A concurrency group of an effect: the plays that name the same id count against one limit. An effect can be in several
+ *  groups; a new play must be admitted by every one of them. The player keeps the plays of a group apart per owner when
+ *  perOwner is set (CAudioFxPlayer::SPlayParams::owner).
+ */
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxConcurrencyGroup
+{
+    public:
+
+    CString id;                                 /**< plays of all effects with the same id count together; empty: the plays of this effect alone */
+    UInt32 maxInstances;                        /**< plays of the group at once; 0: no limit */
+    TAudioFxResolution resolution;              /**< at the limit */
+    Float32 volumeScale;                        /**< each older play of the group is scaled by this per newer play; 1: off */
+    Float32 retriggerTime;                      /**< seconds a new play of the group waits after the last one; 0: off */
+    bool perOwner;                              /**< the plays of one owner are counted, scaled and retriggered apart from those of the other owners */
+
+    SAudioFxConcurrencyGroup( void );
+
+    bool operator==( const SAudioFxConcurrencyGroup& other ) const;
+    bool operator!=( const SAudioFxConcurrencyGroup& other ) const;
+
+    /** Whether the resolution is known and the volume scale and the retrigger time are finite and not negative */
+    bool IsValid( void ) const;
+};
+
 /** A game parameter an effect reads: set per play or for all plays on the player, else its default */
 struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxParameter
 {
@@ -405,7 +430,8 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxNode
  *  - graph: 'nodes', root at index 0, the leaves are clips. The flat members other than the ones of the whole effect
  *    (attenuation, spatial, concurrency, priority, category, parameters) are then unused and 'variations' is empty.
  *  ToGraph() gives the graph of either form: the player plays that.
- *  Version 3 adds the limiter node. A definition is written as the lowest version that holds it.
+ *  Version 3 adds the limiter node. Version 4 adds the list of concurrency groups. A definition is written as the lowest
+ *  version that holds it; every older version is read.
  *
  *  Distances are in world units: metres for the converted assets.
  */
@@ -416,10 +442,11 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxDefinition : public CORE::CIDataNodeSeriali
     typedef GUCEF::vector< SAudioFxVariation > TVariationVector;
     typedef GUCEF::vector< SAudioFxNode > TNodeVector;
     typedef GUCEF::vector< SAudioFxParameter > TParameterVector;
+    typedef GUCEF::vector< SAudioFxConcurrencyGroup > TConcurrencyGroupVector;
 
     /** The value of the format member of the stand-alone DataNode form */
     static const char* const FormatName;        /**< "gupafx" */
-    static const UInt32 FormatVersion = 3;
+    static const UInt32 FormatVersion = 4;
     static const char* const FileExtension;     /**< "gupafx" */
     static const UInt32 MaxNodes = 4096;
     static const UInt32 MaxDepth = 64;
@@ -448,6 +475,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxDefinition : public CORE::CIDataNodeSeriali
     CString concurrencyGroup;                   /**< plays of all effects of the same group count together; empty: this effect alone */
     Float32 concurrencyVolumeScale;             /**< each older play of the group is scaled by this per newer play; 1: off */
     Float32 retriggerTime;                      /**< seconds a new play of the group waits after the last one; 0: off */
+    TConcurrencyGroupVector concurrencyGroups;  /**< the groups of the effect, all of which must admit a play; empty: the single group of the members above. The members above hold the first entry */
     bool spatial;                               /**< true: placed in the world, with the attenuation; false: 2D (UI) */
     SAudioFxAttenuation attenuation;            /**< of spatial plays */
     Float32 dopplerFactor;                      /**< of spatial plays: 0 off, 1 the physical shift; DOPPLER nodes set their own */
@@ -460,6 +488,12 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxDefinition : public CORE::CIDataNodeSeriali
     CAudioFxDefinition& operator=( const CAudioFxDefinition& src );
 
     bool HasGraph( void ) const;
+
+    /** The concurrency groups that apply: 'concurrencyGroups', or the single group of the members maxInstances, resolution, concurrencyGroup, concurrencyVolumeScale and retriggerTime */
+    void GetConcurrencyGroups( TConcurrencyGroupVector& groups ) const;
+
+    /** Replaces the groups: 'concurrencyGroups' becomes the list and the single members of the effect hold the first entry; an empty list resets both to the defaults of no limit */
+    void SetConcurrencyGroups( const TConcurrencyGroupVector& groups );
 
     /**
      *  A non-empty id; flat: at least one variation, clips named, weights > 0, min <= max; graph: valid indices, no

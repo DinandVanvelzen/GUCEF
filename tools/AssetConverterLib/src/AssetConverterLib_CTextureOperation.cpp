@@ -176,6 +176,18 @@ CTextureOperation::ColourSpaceTag( IMAGE::TColourSpace colourSpace )
 
 /*-------------------------------------------------------------------------*/
 
+CTextureOperation
+CTextureOperation::NormalScale( Float32 scale )
+{GUCEF_TRACE;
+
+    CTextureOperation op;
+    op.type = TEXTUREOPERATION_NORMALSCALE;
+    op.scale = scale;
+    return op;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTextureOperation::ChangesTexels( void ) const
 {GUCEF_TRACE;
@@ -203,6 +215,9 @@ CTextureOperation::ToKeyText( void ) const
             break;
         case TEXTUREOPERATION_SCALEBIAS:
             text += "(" + CORE::UInt32ToString( channelMask ) + "," + CCanonicalJson::FormatFloat32( scale ) + "," + CCanonicalJson::FormatFloat32( bias ) + ")";
+            break;
+        case TEXTUREOPERATION_NORMALSCALE:
+            text += "(" + CCanonicalJson::FormatFloat32( scale ) + ")";
             break;
         case TEXTUREOPERATION_PACK:
         {
@@ -267,6 +282,9 @@ CTextureOperation::Serialize( CORE::CDataNode& node ) const
             node.SetAttribute( "channelMask", channelMask );
             node.SetAttribute( "scale", scale );
             node.SetAttribute( "bias", bias );
+            break;
+        case TEXTUREOPERATION_NORMALSCALE:
+            node.SetAttribute( "scale", scale );
             break;
         case TEXTUREOPERATION_PACK:
         {

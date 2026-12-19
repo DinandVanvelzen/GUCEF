@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The scaffolding of the Control Rig conversion: the link reader, the model reader, the program compiler and the converter report that the conversion is not implemented yet */
+/** The Control Rig conversion: the RigVM link and model readers, the program compiler, the converter and the Control Rig node of the AnimBlueprint converter */
 void PerformUnrealControlRigTests( void );
 
 /*-------------------------------------------------------------------------*/

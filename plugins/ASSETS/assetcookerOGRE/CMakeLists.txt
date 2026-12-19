@@ -15,6 +15,7 @@ set( HEADER_FILES
   include/assetcookerOGRE.h
   include/assetcookerOGRE_CAssetCook.h
   include/assetcookerOGRE_CAudioCook.h
+  include/assetcookerOGRE_CBehaveCook.h
   include/assetcookerOGRE_CBoneSubsetSplitter.h
   include/assetcookerOGRE_CBufferDataStream.h
   include/assetcookerOGRE_CCollisionWriter.h
@@ -25,22 +26,30 @@ set( HEADER_FILES
   include/assetcookerOGRE_CDotSceneWriter.h
   include/assetcookerOGRE_CFoliageCook.h
   include/assetcookerOGRE_CIDataObjectCookStep.h
+  include/assetcookerOGRE_CInputCook.h
   include/assetcookerOGRE_CInstanceExpansionCook.h
+  include/assetcookerOGRE_CLightProfileCook.h
   include/assetcookerOGRE_CLodCooker.h
+  include/assetcookerOGRE_CLodSettingsFacts.h
+  include/assetcookerOGRE_CMaterialGraphCook.h
   include/assetcookerOGRE_CMaterialNameRegistry.h
   include/assetcookerOGRE_CMaterialScriptWriter.h
   include/assetcookerOGRE_CMeshCooker.h
+  include/assetcookerOGRE_CMeshLodDocument.h
   include/assetcookerOGRE_CNodeAnimationSampler.h
   include/assetcookerOGRE_COgreCookEnvironment.h
   include/assetcookerOGRE_COgreCooker.h
   include/assetcookerOGRE_COutputNames.h
   include/assetcookerOGRE_CParticleScriptWriter.h
+  include/assetcookerOGRE_CPhysicalMaterialCook.h
+  include/assetcookerOGRE_CSceneLookCook.h
   include/assetcookerOGRE_CSceneMath.h
   include/assetcookerOGRE_CSequenceCook.h
   include/assetcookerOGRE_CSkeletonCooker.h
   include/assetcookerOGRE_CTerrainCooker.h
   include/assetcookerOGRE_CTextureCooker.h
   include/assetcookerOGRE_CWeightChannelSampler.h
+  include/assetcookerOGRE_CWindSourceCook.h
   include/assetcookerOGRE_config.h
   include/assetcookerOGRE_macros.h
 )
@@ -49,6 +58,7 @@ set( SOURCE_FILES
   src/assetcookerOGRE.cpp
   src/assetcookerOGRE_CAssetCook.cpp
   src/assetcookerOGRE_CAudioCook.cpp
+  src/assetcookerOGRE_CBehaveCook.cpp
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp
   src/assetcookerOGRE_CBufferDataStream.cpp
   src/assetcookerOGRE_CCollisionWriter.cpp
@@ -59,22 +69,30 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CDotSceneWriter.cpp
   src/assetcookerOGRE_CFoliageCook.cpp
   src/assetcookerOGRE_CIDataObjectCookStep.cpp
+  src/assetcookerOGRE_CInputCook.cpp
   src/assetcookerOGRE_CInstanceExpansionCook.cpp
+  src/assetcookerOGRE_CLightProfileCook.cpp
   src/assetcookerOGRE_CLodCooker.cpp
+  src/assetcookerOGRE_CLodSettingsFacts.cpp
+  src/assetcookerOGRE_CMaterialGraphCook.cpp
   src/assetcookerOGRE_CMaterialNameRegistry.cpp
   src/assetcookerOGRE_CMaterialScriptWriter.cpp
   src/assetcookerOGRE_CMeshCooker.cpp
+  src/assetcookerOGRE_CMeshLodDocument.cpp
   src/assetcookerOGRE_CNodeAnimationSampler.cpp
   src/assetcookerOGRE_COgreCookEnvironment.cpp
   src/assetcookerOGRE_COgreCooker.cpp
   src/assetcookerOGRE_COutputNames.cpp
   src/assetcookerOGRE_CParticleScriptWriter.cpp
+  src/assetcookerOGRE_CPhysicalMaterialCook.cpp
+  src/assetcookerOGRE_CSceneLookCook.cpp
   src/assetcookerOGRE_CSceneMath.cpp
   src/assetcookerOGRE_CSequenceCook.cpp
   src/assetcookerOGRE_CSkeletonCooker.cpp
   src/assetcookerOGRE_CTerrainCooker.cpp
   src/assetcookerOGRE_CTextureCooker.cpp
   src/assetcookerOGRE_CWeightChannelSampler.cpp
+  src/assetcookerOGRE_CWindSourceCook.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -102,8 +120,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreMeshLodGenerator gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreMeshLodGenerator gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreMeshLodGenerator gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreMeshLodGenerator gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETCOOKER_OGRE_BUILD_MODULE;MODULE_CONSENSUS_NAME=assetcookerOGRE;MODULE_IS_PLUGIN=1;MODULE_NAME=assetcookerOGRE;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
@@ -124,9 +142,12 @@ GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/i
 GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )

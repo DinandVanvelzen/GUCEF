@@ -1,0 +1,43 @@
+<ModuleInfoEntry>
+    <Module Name="assetpluginMAX" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF asset converter plugin: 3ds Max import</DescriptionHeadline>
+            <DescriptionDetails>The importer "max" reads 3ds Max scene files (.max, a compound file container) through the VFS into the model of the asset converter: the node hierarchy with the transforms of the position, rotation and scale controllers and the object offsets, Editable Poly and Editable Mesh geometry with their map channels (texture coordinates, vertex colours), specified normals, material ids and smoothing groups, Standard (Legacy) and Multi/Sub-Object materials with their bitmap textures, and the axes of the file for the normalisation. What it does not evaluate (modifiers, parametric primitives, animation keys, other material classes) is reported with the reason. Needs the vfspluginCFB plugin.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="AssetConverterLib" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="AssetConverterLib" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ASSETPLUGIN_MAX_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+    <Module Type="StaticLibrary" Platform="emscripten" >
+    </Module>
+</ModuleInfoEntry>

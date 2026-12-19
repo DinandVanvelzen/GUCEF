@@ -58,7 +58,7 @@ namespace ANIMATION {
 /**
  *  The node kinds of animation graphs by kind name: an abstract factory of
  *  CIAnimationGraphNode. The built-in kinds "clip", "blendSpace1D", "blendSpace2D", "blend", "select", "additive",
- *  "layer", "stateMachine", "subGraph", "externalPose", "modifier" and "procedural" are registered from the start; plugins register factories
+ *  "layer", "stateMachine", "subGraph", "externalPose", "modifier", "procedural", "retarget" and "rigProgram" are registered from the start; plugins register factories
  *  of their own kinds (CORE::CTFactory< CIAnimationGraphNode, CMyNode, MT::CMutex >) and unregister them before they
  *  unload, once no graph instance uses a node of theirs. A registration replaces the kind of that name.
  *  Graph definitions validate the settings of a node through a node made for the check (ValidateNode()); graph

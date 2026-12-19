@@ -57,6 +57,7 @@ LOCAL_SRC_FILES := \
   src/TestNumericConversions.cpp \
   src/TestNumericTraits.cpp \
   src/TestOctahedral.cpp \
+  src/TestPackingFunctions.cpp \
   src/TestPath.cpp \
   src/TestPoints.cpp \
   src/TestPolynomialSolver.cpp \

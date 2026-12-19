@@ -145,6 +145,30 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPropertyReader
      *  definition as the child "TypeDef" (and its type as "typeName"), the offset as "offset", the value bytes as the value */
     bool ReadNiagaraVariable( CUnrealArchiveReader& reader, const CORE::CString& structName, CORE::CDataNode& node, UInt32 depth );
 
+    /**
+     *  An FInstancedStruct: a struct of a type chosen per value. The node gets the attribute "struct" with the name of the
+     *  struct it holds and that struct's tagged properties as children. Layout: a version byte for packages without the
+     *  InstancedStructCustomVersion, the script struct (a package index), the size in bytes of the struct data, then the data
+     *  as tagged properties up to "None". A null script struct has no size and no data. The layout with and without the
+     *  version byte is tried in the order the custom version suggests, the one whose data ends exactly at the size wins.
+     *  @param endsAtEnd the value is a whole property: its data must end at the end of the reader, which tells the layouts apart for a null struct
+     */
+    bool ReadInstancedStruct( CUnrealArchiveReader& reader, CORE::CDataNode& node, UInt32 depth, bool endsAtEnd );
+
+    bool ReadInstancedStructLayout( CUnrealArchiveReader& reader, bool hasVersionByte, CORE::CDataNode& node, UInt32 depth );
+
+    /**
+     *  Reads a struct that has a binary form as tagged properties: used when the binary reading failed or did not use the
+     *  declared bytes. On success the node holds the tagged form and the reader stands at dataEnd; otherwise the node and
+     *  the problem lists are as before and the reader is at dataStart.
+     */
+    bool TryTaggedStruct( CUnrealArchiveReader& reader, const CUnrealPropertyTag& tag, UInt64 dataStart, UInt64 dataEnd, CORE::CDataNode& node, UInt32 depth );
+
+    static bool IsInstancedStruct( const CORE::CString& structName );
+
+    /** Structs whose binary form this reader knows: instanced structs, the native structs and the movie scene channels */
+    static bool IsKnownBinaryStruct( const CORE::CString& structName );
+
 
     bool ReadObjectIndex( CUnrealArchiveReader& reader, CORE::CDataNode& node );
 
@@ -166,6 +190,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPropertyReader
     UInt64 m_elements;
     UInt32 m_propertyCount;
     bool m_forceTaggedStruct;       /**< the next struct is stored as tagged properties although its type has a binary form */
+    Int64 m_materialInputBytes;     /**< the next struct is an element of an array of material expression inputs in their binary form of this size, else 0 */
 };
 
 /*-------------------------------------------------------------------------*/

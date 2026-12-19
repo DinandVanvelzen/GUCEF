@@ -139,7 +139,7 @@ PerformUnrealAnimAssetsTests( void )
     GUCEF_TESTFW_TESTCASE( "Dispatch: LOD settings, montages and motion matching are skipped once with their reason, without errors" )
     try
     {
-        struct SCase { Int32 legacy; Int32 ue4; Int32 ue5; const char* file; const char* className; const char* reason; };
+        class SCase { public: Int32 legacy; Int32 ue4; Int32 ue5; const char* file; const char* className; const char* reason; };
         const SCase cases[] =
         {
             { -8, 522, 1012, "Content/LODS_Ue5.uasset", "SkeletalMeshLODSettings", "applied through the meshes that use it" },
@@ -169,16 +169,13 @@ PerformUnrealAnimAssetsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Dispatch: blend spaces, pose assets, AnimBlueprints, Control Rigs, IK rigs and retargeters reach their converters, which skip an asset without content or not yet implemented without errors" )
+    GUCEF_TESTFW_TESTCASE( "Dispatch: blend spaces, pose assets, AnimBlueprints, Control Rigs reach their converters, which skip an asset without content or not yet implemented without errors" )
     try
     {
-        struct SCase { Int32 legacy; Int32 ue4; Int32 ue5; const char* file; const char* className; const char* reason; };
+        class SCase { public: Int32 legacy; Int32 ue4; Int32 ue5; const char* file; const char* className; const char* reason; };
         const SCase cases[] =
         {
-            { -8, 522, 1012, "Content/CR_Ue5.uasset", "ControlRigBlueprint", "Class ControlRigBlueprint: the conversion of this asset kind is not implemented yet" },
-            { -8, 522, 1012, "Content/IKR_Ue5.uasset", "IKRetargeter", "Class IKRetargeter: the conversion of this asset kind is not implemented yet" },
-            { -7, 517, 0, "Content/IKR_Ue4.uasset", "IKRetargeter", "Class IKRetargeter: the conversion of this asset kind is not implemented yet" },
-            { -8, 522, 1012, "Content/IKD_Ue5.uasset", "IKRigDefinition", "Class IKRigDefinition: the conversion of this asset kind is not implemented yet" },
+            { -8, 522, 1012, "Content/CR_Ue5.uasset", "ControlRigBlueprint", "Class ControlRigBlueprint: the package holds no RigVM model" },
             { -8, 522, 1012, "Content/BS1_Ue5.uasset", "BlendSpace1D", "has no samples" },
             { -7, 517, 0, "Content/BS1_Ue4.uasset", "BlendSpace1D", "has no samples" },
             { -8, 522, 1012, "Content/BS2_Ue5.uasset", "BlendSpace", "has no samples" },
@@ -202,6 +199,39 @@ PerformUnrealAnimAssetsTests( void )
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Dispatch of " << cases[ c ].file << ": status " << ToString( status ) << ", " << skipped << " skipped items, " << errors << " errors" );
             ASSERT_TRUE( ASSETSTATUS_SKIPPED == status && 1 == skipped && 0 == errors );
         }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Dispatch: a retargeter without content gives an empty document and an IK rig without bones is a read error" )
+    try
+    {
+        class SCase { public: Int32 legacy; Int32 ue4; Int32 ue5; const char* file; const char* className; };
+        static const SCase retargeters[] =
+        {
+            { -8, 522, 1012, "Content/IKR_Ue5.uasset", "IKRetargeter" },
+            { -7, 517, 0, "Content/IKR_Ue4.uasset", "IKRetargeter" }
+        };
+        for ( UInt32 c=0; c<sizeof( retargeters ) / sizeof( retargeters[ 0 ] ); ++c )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildKindPackage( retargeters[ c ].legacy, retargeters[ c ].ue4, retargeters[ c ].ue5, retargeters[ c ].className, bytes );
+            ASSERT_TRUE( WriteWorkFile( CORE::CString( "animassets/" ) + retargeters[ c ].file, bytes ) );
+            CConversionReport report;
+            const TAssetStatus status = ImportKindPackage( retargeters[ c ].file, report );
+            if ( 0 != CountReportItems( report, REPORTITEM_ERROR, "" ) )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Dispatch of " << retargeters[ c ].file << ": status " << ToString( status ) << ", " << CountReportItems( report, REPORTITEM_ERROR, "" ) << " errors" );
+            ASSERT_TRUE( ASSETSTATUS_CONVERTED == status && 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) && 0 == CountReportItems( report, REPORTITEM_SKIPPED, "" ) );
+        }
+        GUCEF::vector< UInt8 > bytes;
+        BuildKindPackage( -8, 522, 1012, "IKRigDefinition", bytes );
+        ASSERT_TRUE( WriteWorkFile( "animassets/Content/IKD_Ue5.uasset", bytes ) );
+        CConversionReport report;
+        const TAssetStatus status = ImportKindPackage( "Content/IKD_Ue5.uasset", report );
+        ASSERT_TRUE( ASSETSTATUS_FAILED == status && 1 == CountReportItems( report, REPORTITEM_ERROR, "no bones" ) );
     }
     catch( ... )
     {

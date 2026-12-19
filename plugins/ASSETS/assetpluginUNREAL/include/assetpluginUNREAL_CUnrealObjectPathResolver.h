@@ -81,6 +81,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealObjectPathResolver
     /** The package name of an object path: the text in front of the first dot */
     static CORE::CString PackageNameOf( const CORE::CString& objectPath );
 
+    /** The name of the object in an object path: the text between the first dot and a following colon (a sub object), empty when the path has no dot */
+    static CORE::CString ObjectNameOf( const CORE::CString& objectPath );
+
     /**
      *  The package name of a package file: the one its summary carries, or, when the summary carries none (packages of UE 4 store
      *  "None"), the one its place gives: the path below a folder "Content" with /Game in front, below "Plugins/<Name>/Content" with

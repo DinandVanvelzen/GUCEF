@@ -1,4 +1,4 @@
-// The materials of the sky (CSkyRenderable) and of the atmosphere tables (CAtmosphereLuts).
+// The materials of the sky (CSkyRenderable), of the atmosphere tables (CAtmosphereLuts) and of the cloud shadow map (CCloudShadowMap).
 
 material GucefSky/Sky
 {
@@ -22,7 +22,7 @@ material GucefSky/Sky
     }
 }
 
-material GucefAtmosphere/Lut
+material GucefAtmosphere/Transmittance
 {
     technique
     {
@@ -37,7 +37,73 @@ material GucefAtmosphere/Lut
             {
             }
 
-            fragment_program_ref GucefAtmosphere/LutFP
+            fragment_program_ref GucefAtmosphere/TransmittanceFP
+            {
+            }
+        }
+    }
+}
+
+material GucefAtmosphere/MultiScattering
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefAtmosphere/MultiScatteringFP
+            {
+            }
+        }
+    }
+}
+
+material GucefAtmosphere/SkyView
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefAtmosphere/SkyViewFP
+            {
+            }
+        }
+    }
+}
+
+material GucefAtmosphere/AerialPerspective
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefAtmosphere/AerialPerspectiveFP
             {
             }
         }
@@ -55,11 +121,33 @@ material GucefSky/Prefilter
             depth_write off
             cull_hardware none
 
-            vertex_program_ref GucefSceneLook/QuadVP
+            vertex_program_ref GucefSky/SkyVP
             {
             }
 
             fragment_program_ref GucefSky/PrefilterFP
+            {
+            }
+        }
+    }
+}
+
+material GucefCloudShadow/Map
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefCloudShadow/MapFP
             {
             }
         }

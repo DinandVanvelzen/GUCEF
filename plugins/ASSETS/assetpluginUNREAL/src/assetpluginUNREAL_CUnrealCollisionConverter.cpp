@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <algorithm>
 
 #ifndef GUCEF_GEOMETRY_CTQUICKHULL3D_H
 #include "gucefGEOMETRY_CTQuickHull3D.h"
@@ -33,6 +34,11 @@
 #include "assetpluginUNREAL_CUnrealCollisionConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H
+#include "assetpluginUNREAL_CUnrealPhysicalMaterialReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBODYSETUPREADER_H
 #include "assetpluginUNREAL_CUnrealBodySetupReader.h"
@@ -213,16 +219,18 @@ SetVectorAttributes( CORE::CDataNode& node, const Float64 value[ 3 ] )
 
 /*-------------------------------------------------------------------------*/
 
-/** Adds the shapes of the body to the node and counts them by kind */
+/** Adds the shapes of the body to the node, with the physical material of the body, and counts them by kind */
 void
-AddBodyShapes( const CUnrealBodySetup& body, const CORE::CString& ownerName, UInt32 node, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, SCounts& counts )
+AddBodyShapes( const CUnrealBodySetup& body, const CORE::CString& ownerName, UInt32 node, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, SCounts& counts )
 {GUCEF_TRACE;
 
+    const Int32 physicalMaterial = CUnrealPhysicalMaterialReader::AddReferenced( body.physMaterial, resolver, scene, report );
     for ( size_t s=0; s<body.shapes.size(); ++s )
     {
         const Int32 added = CUnrealCollisionConverter::AddShape( body.shapes[ s ], ownerName, node, scene, report );
         if ( added < 0 )
             continue;
+        scene.nodes[ node ].colliders[ (size_t) added ].physicalMaterial = physicalMaterial;
         switch ( scene.nodes[ node ].colliders[ (size_t) added ].shape )
         {
             case ASSETCONVERTER::COLLIDERSHAPE_BOX: ++counts.boxes; break;
@@ -371,7 +379,7 @@ ReadCollisionDisableTable( CUnrealPackage& package, UInt32 exportIndex, GUCEF::v
 //-------------------------------------------------------------------------*/
 
 UInt32
-CUnrealCollisionConverter::AddStaticMeshColliders( CUnrealPackage& package, UInt32 staticMeshExport, UInt32 meshNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+CUnrealCollisionConverter::AddStaticMeshColliders( CUnrealPackage& package, UInt32 staticMeshExport, UInt32 meshNode, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
     const CUnrealPackage::TExportVector& exports = package.GetExports();
@@ -406,7 +414,7 @@ CUnrealCollisionConverter::AddStaticMeshColliders( CUnrealPackage& package, UInt
         report.AddInfo( SourceName, meshName, reader.GetNotes()[ n ] );
 
     SCounts counts;
-    AddBodyShapes( body, meshName, meshNode, scene, report, counts );
+    AddBodyShapes( body, meshName, meshNode, resolver, scene, report, counts );
 
     // the complex collision (the render triangles) stands in for the simple one
     if ( 3 == body.collisionTraceFlag )
@@ -418,6 +426,7 @@ CUnrealCollisionConverter::AddStaticMeshColliders( CUnrealPackage& package, UInt
             collider.name = meshName + "_complex";
             collider.shape = ASSETCONVERTER::COLLIDERSHAPE_TRIMESH;
             collider.meshIndex = renderMesh;
+            collider.physicalMaterial = CUnrealPhysicalMaterialReader::AddReferenced( body.physMaterial, resolver, scene, report );
             scene.nodes[ meshNode ].colliders.push_back( collider );
             ++counts.trimesh;
         }
@@ -427,6 +436,137 @@ CUnrealCollisionConverter::AddStaticMeshColliders( CUnrealPackage& package, UInt
         scene.nodes[ meshNode ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "profile" ), CORE::CVariant( body.collisionProfile ) );
     if ( counts.Total() > 0 )
         report.AddInfo( SourceName, meshName, DescribeCounts( counts ) + " from the simple collision" );
+    return counts.Total();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Adds the colliders of the bodies of the physics asset 'assetName' of the package to the bone nodes below rootNode; 'colliderNodes' receives the nodes that got colliders */
+static UInt32
+AddPhysicsAssetBodies( CUnrealPackage& physicsPackage, const CORE::CString& assetName, const CORE::CString& ownerName, const CUnrealObjectPathResolver& resolver, UInt32 rootNode,
+                       ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, GUCEF::vector< UInt32 >* colliderNodes )
+{GUCEF_TRACE;
+
+    const CUnrealPackage::TExportVector& exports = physicsPackage.GetExports();
+    Int32 assetExport = -1;
+    for ( size_t i=0; i<exports.size(); ++i )
+    {
+        if ( physicsPackage.GetClassName( exports[ i ] ) != "PhysicsAsset" )
+            continue;
+        if ( assetExport < 0 || exports[ i ].objectName == assetName )
+            assetExport = (Int32) i;
+    }
+    if ( assetExport < 0 )
+    {
+        report.AddWarning( SourceName, ownerName, "The package of the physics asset holds no physics asset: the colliders of the skeleton are left out" );
+        return 0;
+    }
+
+    CUnrealExportPropertyCache assetCache;
+    const CORE::CDataNode* assetProperties = assetCache.Get( physicsPackage, assetExport );
+    if ( GUCEF_NULL == assetProperties )
+    {
+        report.AddWarning( SourceName, ownerName, "The physics asset cannot be read: " + assetCache.GetError() );
+        return 0;
+    }
+    const CUnrealObjectProperties assetView( *assetProperties );
+
+    // the bodies: the array of the releases from UE 4.13, else the exports of the class
+    GUCEF::vector< UInt32 > bodyExports;
+    CollectExportRefs( assetView, "SkeletalBodySetups", (UInt32) exports.size(), bodyExports );
+    if ( bodyExports.empty() )
+        CollectExportRefs( assetView, "BodySetup", (UInt32) exports.size(), bodyExports );
+    if ( bodyExports.empty() )
+    {
+        for ( size_t i=0; i<exports.size(); ++i )
+            if ( physicsPackage.GetClassName( exports[ i ] ) == "SkeletalBodySetup" )
+                bodyExports.push_back( (UInt32) i );
+    }
+
+    SCounts counts;
+    UInt32 bonesWithBodies = 0;
+    CORE::CString missing;
+    UInt32 missingCount = 0;
+    GUCEF::vector< CORE::CString > bodyBones;
+    for ( size_t b=0; b<bodyExports.size(); ++b )
+    {
+        CUnrealBodySetupReader reader;
+        CUnrealBodySetup body;
+        if ( !reader.Read( physicsPackage, bodyExports[ b ], body ) )
+        {
+            report.AddWarning( SourceName, ownerName, "A body of the physics asset cannot be read: " + reader.GetError() );
+            bodyBones.push_back( CORE::CString() );
+            continue;
+        }
+        for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+            report.AddInfo( SourceName, ownerName, reader.GetNotes()[ n ] );
+        bodyBones.push_back( body.boneName );
+        const Int32 target = FindNodeByName( scene, rootNode, body.boneName );
+        if ( target < 0 )
+        {
+            ++missingCount;
+            missing += ( missing.IsNULLOrEmpty() ? "" : ", " ) + body.boneName;
+            continue;
+        }
+        const UInt32 before = counts.Total();
+        AddBodyShapes( body, body.boneName, (UInt32) target, resolver, scene, report, counts );
+        if ( counts.Total() > before )
+        {
+            ++bonesWithBodies;
+            if ( GUCEF_NULL != colliderNodes && std::find( colliderNodes->begin(), colliderNodes->end(), (UInt32) target ) == colliderNodes->end() )
+                colliderNodes->push_back( (UInt32) target );
+        }
+        if ( !body.collisionProfile.IsNULLOrEmpty() )
+            scene.nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "profile" ), CORE::CVariant( body.collisionProfile ) );
+        if ( body.physicsType > 0 )
+            scene.nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "physicsType" ), CORE::CVariant( body.physicsType ) );
+    }
+    if ( missingCount > 0 )
+        report.AddWarning( SourceName, ownerName, CORE::UInt32ToString( missingCount ) + " bodies of the physics asset name bones that the mesh does not have: " + missing );
+
+    // the constraints stay in the extras: the intermediate has no joint type
+    UInt32 constraints = 0;
+    UInt32 unplaced = 0;
+    GUCEF::vector< UInt32 > constraintExports;
+    CollectExportRefs( assetView, "ConstraintSetup", (UInt32) exports.size(), constraintExports );
+    for ( size_t c=0; c<constraintExports.size(); ++c )
+    {
+        const CORE::CDataNode* constraintProperties = assetCache.Get( physicsPackage, (Int32) constraintExports[ c ] );
+        if ( GUCEF_NULL == constraintProperties )
+            continue;
+        bool placed = false;
+        if ( AddConstraint( CUnrealObjectProperties( *constraintProperties ), scene, rootNode, placed ) )
+        {
+            if ( placed )
+                ++constraints;
+            else
+                ++unplaced;
+        }
+    }
+    if ( unplaced > 0 )
+        report.AddWarning( SourceName, ownerName, CORE::UInt32ToString( unplaced ) + " constraints of the physics asset name child bones that the mesh does not have" );
+
+    GUCEF::vector< Int32 > disabled;
+    if ( ReadCollisionDisableTable( physicsPackage, (UInt32) assetExport, disabled ) && !disabled.empty() )
+    {
+        CORE::CDataNode* table = scene.nodes[ rootNode ].extras.FindOrAddChild( "physicsCollisionDisabled", GUCEF_DATATYPE_ARRAY );
+        for ( size_t i=0; i+1<disabled.size(); i+=2 )
+        {
+            if ( disabled[ i ] < 0 || disabled[ i + 1 ] < 0 || (size_t) disabled[ i ] >= bodyBones.size() || (size_t) disabled[ i + 1 ] >= bodyBones.size() )
+                continue;
+            CORE::CDataNode* pair = table->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            pair->SetAttribute( CORE::CString( "boneA" ), CORE::CVariant( bodyBones[ (size_t) disabled[ i ] ] ) );
+            pair->SetAttribute( CORE::CString( "boneB" ), CORE::CVariant( bodyBones[ (size_t) disabled[ i + 1 ] ] ) );
+        }
+    }
+
+    if ( counts.Total() > 0 || constraints > 0 )
+    {
+        CORE::CString text = DescribeCounts( counts ) + " on " + CORE::UInt32ToString( bonesWithBodies ) + " bones from the physics asset";
+        if ( constraints > 0 )
+            text += "; " + CORE::UInt32ToString( constraints ) + " constraints kept in the node extras, no joint type in the intermediate";
+        report.AddInfo( SourceName, ownerName, text );
+    }
     return counts.Total();
 }
 
@@ -479,123 +619,34 @@ CUnrealCollisionConverter::AddPhysicsAssetColliders( CUnrealPackage& meshPackage
         assetName = dot >= 0 ? objectPath.SubstrToIndex( (UInt32) dot + 1, false ) : CORE::CString();
     }
 
-    const CUnrealPackage::TExportVector& exports = physicsPackage->GetExports();
-    Int32 assetExport = -1;
-    for ( size_t i=0; i<exports.size(); ++i )
+    return AddPhysicsAssetBodies( *physicsPackage, assetName, meshName, resolver, meshRootNode, scene, report, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( const CORE::CString& objectPath, const CORE::CString& ownerName, const CUnrealObjectPathResolver& resolver, UInt32 rootNode,
+                                                           ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, GUCEF::vector< UInt32 >& colliderNodes )
+{GUCEF_TRACE;
+
+    colliderNodes.clear();
+    if ( objectPath.IsNULLOrEmpty() || rootNode >= scene.nodes.size() )
+        return 0;
+    CORE::CString vfsPath;
+    if ( !resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
     {
-        if ( physicsPackage->GetClassName( exports[ i ] ) != "PhysicsAsset" )
-            continue;
-        if ( assetExport < 0 || exports[ i ].objectName == assetName )
-            assetExport = (Int32) i;
-    }
-    if ( assetExport < 0 )
-    {
-        report.AddWarning( SourceName, meshName, "The package of the physics asset holds no physics asset: the colliders of the skeleton are left out" );
+        report.AddWarning( SourceName, ownerName, "The physics asset " + objectPath + " is not in the pack: its colliders are left out" );
         return 0;
     }
-
-    CUnrealExportPropertyCache assetCache;
-    const CORE::CDataNode* assetProperties = assetCache.Get( *physicsPackage, assetExport );
-    if ( GUCEF_NULL == assetProperties )
+    CUnrealPackage package;
+    if ( !package.Open( vfsPath ) )
     {
-        report.AddWarning( SourceName, meshName, "The physics asset cannot be read: " + assetCache.GetError() );
+        report.AddWarning( SourceName, ownerName, "The physics asset " + objectPath + " cannot be opened: " + package.GetError() );
         return 0;
     }
-    const CUnrealObjectProperties assetView( *assetProperties );
-
-    // the bodies: the array of the releases from UE 4.13, else the exports of the class
-    GUCEF::vector< UInt32 > bodyExports;
-    CollectExportRefs( assetView, "SkeletalBodySetups", (UInt32) exports.size(), bodyExports );
-    if ( bodyExports.empty() )
-        CollectExportRefs( assetView, "BodySetup", (UInt32) exports.size(), bodyExports );
-    if ( bodyExports.empty() )
-    {
-        for ( size_t i=0; i<exports.size(); ++i )
-            if ( physicsPackage->GetClassName( exports[ i ] ) == "SkeletalBodySetup" )
-                bodyExports.push_back( (UInt32) i );
-    }
-
-    SCounts counts;
-    UInt32 bonesWithBodies = 0;
-    CORE::CString missing;
-    UInt32 missingCount = 0;
-    GUCEF::vector< CORE::CString > bodyBones;
-    for ( size_t b=0; b<bodyExports.size(); ++b )
-    {
-        CUnrealBodySetupReader reader;
-        CUnrealBodySetup body;
-        if ( !reader.Read( *physicsPackage, bodyExports[ b ], body ) )
-        {
-            report.AddWarning( SourceName, meshName, "A body of the physics asset cannot be read: " + reader.GetError() );
-            bodyBones.push_back( CORE::CString() );
-            continue;
-        }
-        for ( size_t n=0; n<reader.GetNotes().size(); ++n )
-            report.AddInfo( SourceName, meshName, reader.GetNotes()[ n ] );
-        bodyBones.push_back( body.boneName );
-        const Int32 target = FindNodeByName( scene, meshRootNode, body.boneName );
-        if ( target < 0 )
-        {
-            ++missingCount;
-            missing += ( missing.IsNULLOrEmpty() ? "" : ", " ) + body.boneName;
-            continue;
-        }
-        const UInt32 before = counts.Total();
-        AddBodyShapes( body, body.boneName, (UInt32) target, scene, report, counts );
-        if ( counts.Total() > before )
-            ++bonesWithBodies;
-        if ( !body.collisionProfile.IsNULLOrEmpty() )
-            scene.nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "profile" ), CORE::CVariant( body.collisionProfile ) );
-        if ( body.physicsType > 0 )
-            scene.nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "physicsType" ), CORE::CVariant( body.physicsType ) );
-    }
-    if ( missingCount > 0 )
-        report.AddWarning( SourceName, meshName, CORE::UInt32ToString( missingCount ) + " bodies of the physics asset name bones that the mesh does not have: " + missing );
-
-    // the constraints stay in the extras: the intermediate has no joint type
-    UInt32 constraints = 0;
-    UInt32 unplaced = 0;
-    GUCEF::vector< UInt32 > constraintExports;
-    CollectExportRefs( assetView, "ConstraintSetup", (UInt32) exports.size(), constraintExports );
-    for ( size_t c=0; c<constraintExports.size(); ++c )
-    {
-        const CORE::CDataNode* constraintProperties = assetCache.Get( *physicsPackage, (Int32) constraintExports[ c ] );
-        if ( GUCEF_NULL == constraintProperties )
-            continue;
-        bool placed = false;
-        if ( AddConstraint( CUnrealObjectProperties( *constraintProperties ), scene, meshRootNode, placed ) )
-        {
-            if ( placed )
-                ++constraints;
-            else
-                ++unplaced;
-        }
-    }
-    if ( unplaced > 0 )
-        report.AddWarning( SourceName, meshName, CORE::UInt32ToString( unplaced ) + " constraints of the physics asset name child bones that the mesh does not have" );
-
-    GUCEF::vector< Int32 > disabled;
-    if ( ReadCollisionDisableTable( *physicsPackage, (UInt32) assetExport, disabled ) && !disabled.empty() )
-    {
-        CORE::CDataNode* table = scene.nodes[ meshRootNode ].extras.FindOrAddChild( "physicsCollisionDisabled", GUCEF_DATATYPE_ARRAY );
-        for ( size_t i=0; i+1<disabled.size(); i+=2 )
-        {
-            if ( disabled[ i ] < 0 || disabled[ i + 1 ] < 0 || (size_t) disabled[ i ] >= bodyBones.size() || (size_t) disabled[ i + 1 ] >= bodyBones.size() )
-                continue;
-            CORE::CDataNode* pair = table->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            pair->SetAttribute( CORE::CString( "boneA" ), CORE::CVariant( bodyBones[ (size_t) disabled[ i ] ] ) );
-            pair->SetAttribute( CORE::CString( "boneB" ), CORE::CVariant( bodyBones[ (size_t) disabled[ i + 1 ] ] ) );
-        }
-    }
-
-    if ( counts.Total() > 0 || constraints > 0 )
-    {
-        CORE::CString text = DescribeCounts( counts ) + " on " + CORE::UInt32ToString( bonesWithBodies ) + " bones from the physics asset";
-        if ( constraints > 0 )
-            text += "; " + CORE::UInt32ToString( constraints ) + " constraints kept in the node extras, no joint type in the intermediate";
-        report.AddInfo( SourceName, meshName, text );
-    }
-    return counts.Total();
+    const Int32 dot = objectPath.HasChar( '.' );
+    const CORE::CString assetName = dot >= 0 ? objectPath.SubstrToIndex( (UInt32) dot + 1, false ) : CORE::CString();
+    return AddPhysicsAssetBodies( package, assetName, ownerName, resolver, rootNode, scene, report, &colliderNodes );
 }
 
 /*-------------------------------------------------------------------------*/

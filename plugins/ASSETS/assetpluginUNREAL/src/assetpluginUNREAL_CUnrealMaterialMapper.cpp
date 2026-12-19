@@ -128,6 +128,74 @@ TextureSlotOf( const CORE::CString& parameter )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The decal blend of a DecalBlendMode value and the properties of the surface the decal changes: the DBuffer variants name them, a
+ *  translucent decal changes all, normal only the normal, a stain the base colour, an emissive decal the emission. An empty value is
+ *  the default of the engine, translucent.
+ */
+static void
+MapDecalBlend( const CORE::CString& mode, const CORE::CString& name, ASSETCONVERTER::CConversionReport& report, ASSETCONVERTER::CAssetMaterial& out )
+{GUCEF_TRACE;
+
+    typedef ASSETCONVERTER::CAssetDecal Decal;
+    typedef ASSETCONVERTER::CAssetMaterial Material;
+    const UInt32 all = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_NORMAL | Decal::AFFECTS_ROUGHNESS | Decal::AFFECTS_METALLIC | Decal::AFFECTS_OCCLUSION | Decal::AFFECTS_EMISSIVE;
+    out.decalBlend = Material::DECALBLEND_TRANSLUCENT;
+    out.decalAffects = all;
+    if ( mode.IsNULLOrEmpty() || "DBM_Translucent" == mode )
+        return;
+    if ( "DBM_Stain" == mode )
+    {
+        out.decalBlend = Material::DECALBLEND_STAIN;
+        out.decalAffects = Decal::AFFECTS_BASECOLOUR;
+    }
+    else
+    if ( "DBM_Normal" == mode )
+        out.decalAffects = Decal::AFFECTS_NORMAL;
+    else
+    if ( "DBM_Emissive" == mode || "DBM_DBuffer_Emissive" == mode )
+    {
+        out.decalBlend = Material::DECALBLEND_EMISSIVE;
+        out.decalAffects = Decal::AFFECTS_EMISSIVE;
+    }
+    else
+    if ( "DBM_AlphaComposite" == mode || "DBM_DBuffer_AlphaComposite" == mode )
+    {
+        out.decalBlend = Material::DECALBLEND_ALPHACOMPOSITE;
+        out.decalAffects = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_NORMAL | Decal::AFFECTS_ROUGHNESS;
+    }
+    else
+    if ( "DBM_DBuffer_EmissiveAlphaComposite" == mode )
+    {
+        out.decalBlend = Material::DECALBLEND_ALPHACOMPOSITE;
+        out.decalAffects = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_EMISSIVE;
+    }
+    else
+    if ( mode.HasSubstr( "DBM_DBuffer_" ) == 0 )
+    {
+        // Color, Normal and Roughness in the name, in any combination
+        const CORE::CString parts = mode.SubstrFromRange( 12, mode.Length() );
+        out.decalAffects = 0;
+        if ( parts.HasSubstr( "Color" ) >= 0 ) out.decalAffects |= Decal::AFFECTS_BASECOLOUR;
+        if ( parts.HasSubstr( "Normal" ) >= 0 ) out.decalAffects |= Decal::AFFECTS_NORMAL;
+        if ( parts.HasSubstr( "Roughness" ) >= 0 ) out.decalAffects |= Decal::AFFECTS_ROUGHNESS;
+        if ( 0 == out.decalAffects )
+        {
+            out.decalAffects = all;
+            report.AddApproximation( SourceName, name, "the decal blend mode " + mode + " is not known: the decal is translucent and changes everything" );
+        }
+    }
+    else
+    if ( "DBM_AmbientOcclusion" == mode )
+        out.decalAffects = Decal::AFFECTS_OCCLUSION;
+    else
+    {
+        report.AddApproximation( SourceName, name, "the decal blend mode " + mode + " has no counterpart: the decal is translucent and changes everything" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE::CString& name, ASSETCONVERTER::CAssetMaterial& out, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
@@ -288,6 +356,13 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
     }
     else
         out.alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE;
+    // a decal material: the paint that is projected, its alpha is the Opacity output
+    if ( "MD_DeferredDecal" == resolved.materialDomain )
+    {
+        out.domain = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL;
+        out.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        MapDecalBlend( resolved.decalBlendMode, name, report, out );
+    }
     if ( ASSETCONVERTER::ALPHAMODE_BLEND == out.alphaMode )
     {
         CUnrealResolvedMaterial::TScalarMap::const_iterator opacity = FindParameter( resolved.scalars, OpacityScalars );

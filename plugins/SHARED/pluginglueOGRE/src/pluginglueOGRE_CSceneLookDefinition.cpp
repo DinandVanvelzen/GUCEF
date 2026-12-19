@@ -100,6 +100,7 @@ CSceneLookDefinition::SFog::SFog( void )
     , secondDensity( 0.0f )
     , secondHeightFalloff( 0.0f )
     , secondHeightOffset( 0.0f )
+    , cutoffDistance( 0.0f )
 {GUCEF_TRACE;
 
     colour[ 0 ] = colour[ 1 ] = colour[ 2 ] = 0.5f;
@@ -156,6 +157,11 @@ CSceneLookDefinition::SSky::SSky( void )
     , clouds()
     , ambientFromSky( false )
     , lowerHemisphereBlack( false )
+    , skyLightCubemap()
+    , skyLightCubemapAngle( 0.0f )
+    , skyLightIntensity( 1.0f )
+    , skyLightRecaptureAngle( 0.0174532925f )
+    , skyLightRecaptureInterval( 0.0f )
 {GUCEF_TRACE;
 
     // the atmosphere of the Earth (Hillaire 2020), per metre
@@ -464,15 +470,15 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
         return false;
     }
     const Float32 fogScalars[] = { fog.density, fog.start, fog.end, fog.height, fog.heightFalloff, fog.maxOpacity, fog.directionalExponent,
-                                   fog.directionalStart, fog.secondDensity, fog.secondHeightFalloff, fog.secondHeightOffset };
+                                   fog.directionalStart, fog.secondDensity, fog.secondHeightFalloff, fog.secondHeightOffset, fog.cutoffDistance };
     if ( !AreFinite( fogScalars, (UInt32) ( sizeof( fogScalars ) / sizeof( fogScalars[ 0 ] ) ) ) || !AreFinite( fog.colour, 3 ) || !AreFinite( fog.directionalInscattering, 3 ) )
     {
         problem = "a fog value is not a finite number";
         return false;
     }
-    if ( fog.density < 0.0f || fog.secondDensity < 0.0f || fog.start < 0.0f )
+    if ( fog.density < 0.0f || fog.secondDensity < 0.0f || fog.start < 0.0f || fog.cutoffDistance < 0.0f )
     {
-        problem = "the fog densities and the fog start cannot be negative";
+        problem = "the fog densities, the fog start and the fog cutoff distance cannot be negative";
         return false;
     }
     if ( fog.maxOpacity < 0.0f || fog.maxOpacity > 1.0f )
@@ -495,7 +501,8 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
     const Float32 skyScalars[] = { sky.intensity, sky.planetRadius, sky.atmosphereHeight, sky.rayleighScaleHeight, sky.mieScaleHeight, sky.mieAnisotropy,
                                    sky.ozoneTipAltitude, sky.ozoneWidth, sky.multiScattering, sky.aerialPerspectiveScale, sky.aerialPerspectiveStart,
                                    sky.heightFogContribution, sky.sunDiscAngle, sky.sunDiscLuminanceScale, sky.horizonFalloff, sky.starsBrightness,
-                                   sky.textureRotation, sky.textureIntensity, sky.sunElevation, sky.sunAzimuth };
+                                   sky.textureRotation, sky.textureIntensity, sky.sunElevation, sky.sunAzimuth, sky.skyLightCubemapAngle,
+                                   sky.skyLightIntensity, sky.skyLightRecaptureAngle, sky.skyLightRecaptureInterval };
     if ( !AreFinite( skyScalars, (UInt32) ( sizeof( skyScalars ) / sizeof( skyScalars[ 0 ] ) ) ) ||
          !AreFinite( sky.rayleighScattering, 3 ) || !AreFinite( sky.mieScattering, 3 ) || !AreFinite( sky.mieAbsorption, 3 ) ||
          !AreFinite( sky.ozoneAbsorption, 3 ) || !AreFinite( sky.groundAlbedo, 3 ) || !AreFinite( sky.skyLuminanceFactor, 3 ) ||
@@ -504,6 +511,11 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
          !AreFinite( sky.lowerHemisphereColour, 3 ) )
     {
         problem = "a sky value is not a finite number";
+        return false;
+    }
+    if ( sky.skyLightIntensity < 0.0f || sky.skyLightRecaptureAngle < 0.0f || sky.skyLightRecaptureInterval < 0.0f )
+    {
+        problem = "the sky light intensity, recapture angle and recapture interval must not be negative";
         return false;
     }
     if ( sky.mieAnisotropy <= -1.0f || sky.mieAnisotropy >= 1.0f )
@@ -688,10 +700,12 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
             ok = ok && node->SetAttribute( "directionalExponent", fog.directionalExponent ) && node->SetAttribute( "directionalStart", fog.directionalStart );
             ok = ok && node->SetAttribute( "secondDensity", fog.secondDensity ) && node->SetAttribute( "secondHeightFalloff", fog.secondHeightFalloff );
             ok = ok && node->SetAttribute( "secondHeightOffset", fog.secondHeightOffset );
+            if ( defaultFog.cutoffDistance != fog.cutoffDistance )
+                ok = ok && node->SetAttribute( "cutoffDistance", fog.cutoffDistance );
         }
     }
 
-    if ( !sky.kind.IsNULLOrEmpty() )
+    if ( !sky.kind.IsNULLOrEmpty() || !sky.skyLightCubemap.IsNULLOrEmpty() )
     {
         CORE::CDataNode* node = domRootNode.AddChild( "sky", GUCEF_DATATYPE_OBJECT );
         ok = ok && GUCEF_NULL != node;
@@ -721,7 +735,13 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
             GUCEF_SKY_WRITE_SCALAR( textureIntensity )
             GUCEF_SKY_WRITE_SCALAR( sunElevation )
             GUCEF_SKY_WRITE_SCALAR( sunAzimuth )
+            GUCEF_SKY_WRITE_SCALAR( skyLightCubemapAngle )
+            GUCEF_SKY_WRITE_SCALAR( skyLightIntensity )
+            GUCEF_SKY_WRITE_SCALAR( skyLightRecaptureAngle )
+            GUCEF_SKY_WRITE_SCALAR( skyLightRecaptureInterval )
             #undef GUCEF_SKY_WRITE_SCALAR
+            if ( !sky.skyLightCubemap.IsNULLOrEmpty() )
+                ok = ok && SetString( *node, "skyLightCubemap", sky.skyLightCubemap );
             ok = ok && node->SetAttribute( "planetTopAtOrigin", sky.planetTopAtOrigin ) && node->SetAttribute( "coloursFromSun", sky.coloursFromSun );
             ok = ok && node->SetAttribute( "ambientFromSky", sky.ambientFromSky ) && node->SetAttribute( "lowerHemisphereBlack", sky.lowerHemisphereBlack );
             #define GUCEF_SKY_WRITE_ARRAY( member, count ) ok = ok && WriteFloats( *node, #member, sky.member, count );
@@ -841,6 +861,7 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
         fog.secondDensity = fogNode->GetAttributeValueOrChildValueByName( "secondDensity" ).AsFloat32( fog.secondDensity );
         fog.secondHeightFalloff = fogNode->GetAttributeValueOrChildValueByName( "secondHeightFalloff" ).AsFloat32( fog.secondHeightFalloff );
         fog.secondHeightOffset = fogNode->GetAttributeValueOrChildValueByName( "secondHeightOffset" ).AsFloat32( fog.secondHeightOffset );
+        fog.cutoffDistance = fogNode->GetAttributeValueOrChildValueByName( "cutoffDistance" ).AsFloat32( fog.cutoffDistance );
     }
 
     const CORE::CDataNode* skyNode = domRootNode.FindChild( "sky" );
@@ -870,7 +891,12 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
         GUCEF_SKY_READ_SCALAR( textureIntensity )
         GUCEF_SKY_READ_SCALAR( sunElevation )
         GUCEF_SKY_READ_SCALAR( sunAzimuth )
+        GUCEF_SKY_READ_SCALAR( skyLightCubemapAngle )
+        GUCEF_SKY_READ_SCALAR( skyLightIntensity )
+        GUCEF_SKY_READ_SCALAR( skyLightRecaptureAngle )
+        GUCEF_SKY_READ_SCALAR( skyLightRecaptureInterval )
         #undef GUCEF_SKY_READ_SCALAR
+        sky.skyLightCubemap = skyNode->GetAttributeValueOrChildValueByName( "skyLightCubemap" ).AsString();
         sky.planetTopAtOrigin = skyNode->GetAttributeValueOrChildValueByName( "planetTopAtOrigin" ).AsBool( sky.planetTopAtOrigin );
         sky.coloursFromSun = skyNode->GetAttributeValueOrChildValueByName( "coloursFromSun" ).AsBool( sky.coloursFromSun );
         sky.ambientFromSky = skyNode->GetAttributeValueOrChildValueByName( "ambientFromSky" ).AsBool( sky.ambientFromSky );

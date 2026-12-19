@@ -37,6 +37,16 @@
 #define GUCEF_GUI_CGRIDVIEW_H
 #endif /* GUCEF_GUI_CGRIDVIEW_H ? */
 
+#ifndef GUCEF_GUI_CRADIALMENU_H
+#include "gucefGUI_CRadialMenu.h"
+#define GUCEF_GUI_CRADIALMENU_H
+#endif /* GUCEF_GUI_CRADIALMENU_H ? */
+
+#ifndef GUCEF_GUI_CLISTMENU_H
+#include "gucefGUI_CListMenu.h"
+#define GUCEF_GUI_CLISTMENU_H
+#endif /* GUCEF_GUI_CLISTMENU_H ? */
+
 #ifndef GUCEF_GUI_CSOFTWARERENDERER_H
 #include "gucefGUI_CSoftwareRenderer.h"
 #define GUCEF_GUI_CSOFTWARERENDERER_H
@@ -276,6 +286,8 @@ CNullGUIDriver::GetCapabilities( void )
     capabilities.insert( "DynamicImages" );
     // the grid features the own painter of gucefGUI draws
     GUI::CGridView::GetCapabilities( capabilities );
+    GUI::CRadialMenu::GetCapabilities( capabilities );
+    GUI::CListMenu::GetCapabilities( capabilities );
     return capabilities;
 }
 

@@ -1,0 +1,43 @@
+<ModuleInfoEntry>
+    <Module Name="assetpluginABC" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF asset converter plugin: Alembic import</DescriptionHeadline>
+            <DescriptionDetails>The importer "alembic" reads Alembic archives (.abc, the Ogawa container) through the VFS into the model of the asset converter. It has its own Ogawa reader: the object hierarchy, the transforms of the Xform operation stacks with their animation, PolyMesh and SubD geometry with normals, UV sets and colours of every geometry scope, face sets as materials, vertex animation as morph targets for a constant topology, and cameras. Points and curves are kept as data of their node. What it does not evaluate (the HDF5 container of old files, subdivision, topology changes over time, other schemas) is reported with the reason.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="AssetConverterLib" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="AssetConverterLib" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ASSETPLUGIN_ABC_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+    <Module Type="StaticLibrary" Platform="emscripten" >
+    </Module>
+</ModuleInfoEntry>

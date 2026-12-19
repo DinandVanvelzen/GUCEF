@@ -1,0 +1,10 @@
+<PROJECTGENERATOR>
+    <!-- The xcb window is for Linux only. The name X11 is not the name of a platform, so the other platforms leave the
+         directory out explicitly. The directories win32 and Android are platform names. -->
+    <EXCLUDES PLATFORM="mswin;android">
+        <ITEM NAME="X11" TYPE="DIR" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="linux">
+        <ITEM NAME="X11" TYPE="DIR" />
+    </INCLUDES>
+</PROJECTGENERATOR>

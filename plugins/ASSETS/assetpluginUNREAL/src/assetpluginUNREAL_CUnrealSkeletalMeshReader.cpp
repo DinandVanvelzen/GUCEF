@@ -159,6 +159,9 @@ CUnrealSkeletalMeshReader::ReadProperties( const CORE::CDataNode& root, CUnrealS
     const CORE::CDataNode* skeleton = properties.Find( "Skeleton" );
     if ( GUCEF_NULL != skeleton )
         mesh.skeletonAsset = CUnrealPackageIndex( skeleton->GetValue().AsInt32() );
+    const CORE::CDataNode* lodSettings = properties.Find( "LODSettings" );
+    if ( GUCEF_NULL != lodSettings )
+        mesh.lodSettingsAsset = CUnrealPackageIndex( lodSettings->GetValue().AsInt32() );
     mesh.morphTargetCount = properties.GetCount( "MorphTargets" );
     for ( UInt32 i=0; i<mesh.morphTargetCount; ++i )
     {

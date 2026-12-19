@@ -763,6 +763,13 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     UInt32 GetLayoutRevision( void ) const;
 
     /**
+     *  The factors the layout multiplies the pixel lengths of a widget by (positions, sizes, padding, spacing, slot padding, the size of
+     *  text with a FontSize): the product of the content scales (CWidget::GetContentScale()) of the widgets above it, the scaled canvases
+     *  and scale boxes. 1 and 1 for a widget that is not below any.
+     */
+    void GetLayoutScale( const CWidget& widget, Float32& scaleX, Float32& scaleY ) const;
+
+    /**
      *  The layout debug overlay of the context (CLayoutDebugOverlay): off unless switched on with its SetMode(), a developer
      *  console command or the environment variable GUCEF_GUI_LAYOUT_LINT ("overlay", "log" or "overlay,log") when the
      *  context is made. CWidgetPainter::PaintOverlay() draws it
@@ -896,6 +903,25 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     void UpdateLayout( void );
     void FlushLayoutIfNeeded( void );
     void ResolveSize( const CWidget& widget, const CRect& area, Int32& width, Int32& height ) const;
+
+    /** The rectangle a widget gets in 'area' from its Position, Size and alignment, as PlaceWidget() computes it when the size does not come from the area */
+    CRect ResolvePlacedRect( const CWidget& widget, const CRect& area ) const;
+
+    /** Places a child in 'area' by its slot (CLayoutSlot); 'defaultAlign' is the alignment (a CLayoutSlot::EAlign) of an axis the child has no slot alignment for */
+    void PlaceSlotChild( CWidget& child, const CRect& area, UInt32 defaultAlign );
+
+    /** HBox and VBox: the children in a row or a column with fill weights, slot padding and slot alignment */
+    void LayoutBox( CWidget& widget, const CRect& content, bool horizontal );
+
+    /** Grid: the children in rows of equal columns, each in its cell by its slot */
+    void LayoutGrid( CWidget& widget, const CRect& content );
+
+    /** ScaleBox: measures the content at its design size, sets the factors of the box and places the content */
+    void LayoutScaleBox( CWidget& widget );
+
+    /** Moves and scales the rectangles of a widget and everything below it for its RenderTransform and RenderPivot */
+    void ApplyRenderTransform( CWidget& widget );
+    void TransformSubtree( CWidget& widget, Float32 pivotX, Float32 pivotY, Float32 scaleX, Float32 scaleY, Float32 translateX, Float32 translateY );
     static bool IsSingleLineTextWidget( const CWidget& widget );
     void LayoutChildren( CWidget& widget );
     void LayoutScrollPanel( CScrollPanel& panel );
@@ -1101,6 +1127,7 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     CIDisplayTextTransform* m_displayTextTransform;
     UInt32 m_layoutRevision;
     CLayoutDebugOverlay* m_layoutDebugOverlay;
+    bool m_renderRotationReported;     /**< the log has said once that the rotation and shear of a RenderTransform are not drawn */
 };
 
 /*-------------------------------------------------------------------------//

@@ -65,15 +65,22 @@ class GUCEF_GUI_PUBLIC_CPP CPanel : public CWidget
 
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    static CWidget* Create( void );
-
-    protected:
-
-    /** The natural size of the children side by side or below each other, with the padding and spacing */
-    bool GetStackNaturalSize( bool horizontal, Int32& width, Int32& height ) const;
-
-    private:
-
+    static CWidget* Create( void );
+
+    protected:
+
+    /** The natural size of the children side by side or below each other, with the padding and spacing */
+    bool GetStackNaturalSize( bool horizontal, Int32& width, Int32& height ) const;
+
+    /**
+     *  The natural size of children that are on top of each other: the largest of their sizes (the pixels of the Size property,
+     *  scaled by the layout scale of the panel; a child without a Size counts with its natural size) with the slot padding of the
+     *  child and the Padding of the panel
+     */
+    bool GetExtentNaturalSize( Int32& width, Int32& height ) const;
+
+    private:
+
     CPanel( const CPanel& src );
     CPanel& operator=( const CPanel& src );
 };

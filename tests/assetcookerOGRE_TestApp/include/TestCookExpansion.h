@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The scaffolding of the instance expansion cook: the default settings write the batch file only */
+/** The instance expansion cook: settings, inline cells, chunk files, static geometry, instance managers, the manifest and the runtime loader reading them */
 void PerformCookExpansionTests( void );
 
 /*-------------------------------------------------------------------------*/

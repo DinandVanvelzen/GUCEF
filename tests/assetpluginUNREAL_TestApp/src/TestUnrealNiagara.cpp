@@ -60,6 +60,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALMAPPER_H
+#include "assetpluginUNREAL_CUnrealMaterialMapper.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALMAPPER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALMAPPER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
@@ -78,6 +83,7 @@
 
 using namespace GUCEF;
 using namespace GUCEF::ASSETPLUGIN::UNREAL;
+using namespace GUCEF::ASSETCONVERTER;
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
@@ -263,6 +269,40 @@ BuildEditorOnlyMaterialPackage( bool editorOnly, bool unnamed, bool materialHold
     #undef WRITE_EMISSIVE
     writer.Build( bytes );
 }
+
+/**
+ *  The package of a decal material: the domain MD_DeferredDecal, the blend mode BLEND_Translucent and the DecalBlendMode 'decalBlend'
+ *  (not written when null: the default of the engine).
+ */
+static void
+BuildDecalMaterialPackage( const char* decalBlend, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Decals/M_Decal";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Material" );
+
+    CTestByteWriter material;
+    writer.BeginBody( material );
+    CTestPropertyWriter m( material, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = m.Begin( "MaterialDomain", CTestType( "ByteProperty", CTestType( "EMaterialDomain" ) ) );
+    writer.names.WriteName( material, "MD_DeferredDecal" );
+    m.End( o );
+    o = m.Begin( "BlendMode", CTestType( "ByteProperty", CTestType( "EBlendMode" ) ) );
+    writer.names.WriteName( material, "BLEND_Translucent" );
+    m.End( o );
+    if ( GUCEF_NULL != decalBlend )
+    {
+        o = m.Begin( "DecalBlendMode", CTestType( "ByteProperty", CTestType( "EDecalBlendMode" ) ) );
+        writer.names.WriteName( material, decalBlend );
+        m.End( o );
+    }
+    m.None();
+    writer.AddExport( materialClass, 0, "M_Decal", material );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
 
 /**
  *  The package of a parameter collection with the scalar Glow = 3 and the vector Tint = (0.5, 1, 0, 1) as defaults.
@@ -834,6 +874,82 @@ PerformUnrealNiagaraTests( void )
             CUnrealMaterialGraphEvaluator::SValue oldValue;
             ASSERT_TRUE( oldEvaluator.HasOutput( "EmissiveColor" ) && oldEvaluator.Evaluate( "EmissiveColor", 0.5f, 0.5f, oldValue ) );
             ASSERT_TRUE( Near( oldValue.Get( 0 ), 2.0f ) && Near( oldValue.Get( 2 ), 0.5f ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Decal materials: the domain and the decal blend mode of the material become the domain, the blend and the affected properties" )
+        try
+        {
+            class SCase { public: const char* mode; CAssetMaterial::EDecalBlend blend; UInt32 affects; };
+            const UInt32 base = CAssetDecal::AFFECTS_BASECOLOUR, normal = CAssetDecal::AFFECTS_NORMAL, roughness = CAssetDecal::AFFECTS_ROUGHNESS;
+            const UInt32 all = 63;
+            const SCase cases[] = {
+                { GUCEF_NULL, CAssetMaterial::DECALBLEND_TRANSLUCENT, all },
+                { "DBM_Translucent", CAssetMaterial::DECALBLEND_TRANSLUCENT, all },
+                { "DBM_DBuffer_ColorNormalRoughness", CAssetMaterial::DECALBLEND_TRANSLUCENT, base | normal | roughness },
+                { "DBM_DBuffer_Color", CAssetMaterial::DECALBLEND_TRANSLUCENT, base },
+                { "DBM_DBuffer_Normal", CAssetMaterial::DECALBLEND_TRANSLUCENT, normal },
+                { "DBM_DBuffer_NormalRoughness", CAssetMaterial::DECALBLEND_TRANSLUCENT, normal | roughness },
+                { "DBM_Stain", CAssetMaterial::DECALBLEND_STAIN, base },
+                { "DBM_Normal", CAssetMaterial::DECALBLEND_TRANSLUCENT, normal },
+                { "DBM_Emissive", CAssetMaterial::DECALBLEND_EMISSIVE, CAssetDecal::AFFECTS_EMISSIVE },
+                { "DBM_AlphaComposite", CAssetMaterial::DECALBLEND_ALPHACOMPOSITE, base | normal | roughness }
+            };
+            for ( UInt32 c=0; c<sizeof(cases)/sizeof(cases[0]); ++c )
+            {
+                GUCEF::vector< UInt8 > bytes;
+                BuildDecalMaterialPackage( cases[ c ].mode, bytes );
+                ASSERT_TRUE( WriteWorkFile( "material/M_Decal.uasset", bytes ) );
+                CUnrealObjectPathResolver resolver;
+                CUnrealResolvedMaterial resolved;
+                ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "material/M_Decal.uasset" ), resolver, resolved ) );
+                ASSERT_TRUE( "MD_DeferredDecal" == resolved.materialDomain );
+                ASSERT_TRUE( ( GUCEF_NULL == cases[ c ].mode ? CORE::CString() : CORE::CString( cases[ c ].mode ) ) == resolved.decalBlendMode );
+
+                CAssetMaterial material;
+                CConversionReport report;
+                CUnrealMaterialMapper::Map( resolved, "M_Decal", material, report );
+                ASSERT_TRUE( CAssetMaterial::DOMAIN_DECAL == material.domain && ALPHAMODE_BLEND == material.alphaMode );
+                ASSERT_TRUE( cases[ c ].blend == material.decalBlend && cases[ c ].affects == material.decalAffects );
+            }
+
+            // the opacity of the graph is the alpha of the base colour; an instance of a decal material is a decal material
+            CUnrealResolvedMaterial instance;
+            instance.chain.push_back( "/Game/MI_Decal" );
+            instance.masterPath = "/Game/M_Decal.M_Decal";
+            instance.materialDomain = "MD_DeferredDecal";
+            instance.decalBlendMode = "DBM_DBuffer_Normal";
+            instance.blendMode = "BLEND_Translucent";
+            instance.scalars[ "Opacity" ] = 0.25;
+            CAssetMaterial material;
+            CConversionReport report;
+            CUnrealMaterialMapper::Map( instance, "MI_Decal", material, report );
+            ASSERT_TRUE( CAssetMaterial::DOMAIN_DECAL == material.domain && CAssetDecal::AFFECTS_NORMAL == material.decalAffects && Near( 0.25f, material.baseColorFactor[ 3 ] ) );
+
+            // a surface material stays a surface material
+            CUnrealResolvedMaterial surface;
+            surface.blendMode = "BLEND_Opaque";
+            CAssetMaterial surfaceMaterial;
+            CUnrealMaterialMapper::Map( surface, "M_Surface", surfaceMaterial, report );
+            ASSERT_TRUE( CAssetMaterial::DOMAIN_SURFACE == surfaceMaterial.domain );
+
+            // a decal blend mode without a counterpart is reported
+            CUnrealResolvedMaterial volumetric;
+            volumetric.materialDomain = "MD_DeferredDecal";
+            volumetric.decalBlendMode = "DBM_VolumetricDistanceFunction";
+            CConversionReport volumetricReport;
+            CAssetMaterial volumetricMaterial;
+            CUnrealMaterialMapper::Map( volumetric, "M_Volume", volumetricMaterial, volumetricReport );
+            UInt32 reported = 0;
+            for ( size_t e=0; e<volumetricReport.GetEntries().size(); ++e )
+                for ( size_t i=0; i<volumetricReport.GetEntries()[ e ].items.size(); ++i )
+                    if ( volumetricReport.GetEntries()[ e ].items[ i ].message.HasSubstr( "DBM_VolumetricDistanceFunction" ) >= 0 )
+                        ++reported;
+            ASSERT_TRUE( 1 == reported );
         }
         catch ( ... )
         {

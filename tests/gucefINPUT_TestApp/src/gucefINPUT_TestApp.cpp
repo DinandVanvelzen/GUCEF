@@ -58,6 +58,10 @@
 #include "TestInputActions.h"
 #include "TestInputBindingSet.h"
 #include "TestInputControllerBridge.h"
+#include "TestGamepadDevices.h"
+#include "TestInputActionExtensions.h"
+#include "TestInputPlayerProfile.h"
+#include "TestRawJoystickReporter.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -105,6 +109,10 @@ GUCEF_OSMAIN_BEGIN
         PerformInputActionTests();
         PerformInputBindingSetTests();
         PerformInputControllerBridgeTests();
+        PerformGamepadDeviceTests();
+        PerformInputActionExtensionTests();
+        PerformInputPlayerProfileTests();
+        PerformRawJoystickReporterTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;                                                                            

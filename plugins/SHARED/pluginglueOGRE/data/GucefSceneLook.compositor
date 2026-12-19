@@ -1,16 +1,67 @@
-// The high dynamic range compositor of the scene look (CSceneLook): the scene is drawn into a 16 bit float target and the
-// final pass maps it to the display. The luminance chain, the grading lookup table and the bloom slot are added to this
-// script by the sub work package WS21c; until then the final pass copies the scene.
+// The high dynamic range compositor of the scene look (CSceneLook). The scene is drawn into a 16 bit float target (the
+// exposure is applied by the sub render state GucefExposure while drawing). The luminance chain meters it into 64 x 64
+// texels of weighted log2 luminance and averages them down to one texel, which CSceneLook reads back for the automatic
+// exposure. The final pass applies the vignette and the grading lookup table and writes the display colour. The pass
+// identifiers let CSceneLook set the parameters and the table of its own instance.
 
 compositor GucefSceneLook/Hdr
 {
     technique
     {
         texture scene target_width target_height PF_FLOAT16_RGBA
+        texture luminance64 64 64 PF_FLOAT32_RGBA
+        texture luminance16 16 16 PF_FLOAT32_RGBA
+        texture luminance4 4 4 PF_FLOAT32_RGBA
+        texture luminance1 1 1 PF_FLOAT32_RGBA
 
         target scene
         {
             input previous
+        }
+
+        target luminance64
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/Luminance
+                input 0 scene
+                identifier 2
+            }
+        }
+
+        target luminance16
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/Downsample
+                input 0 luminance64
+            }
+        }
+
+        target luminance4
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/Downsample
+                input 0 luminance16
+            }
+        }
+
+        target luminance1
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/Downsample
+                input 0 luminance4
+            }
         }
 
         target_output
@@ -21,6 +72,7 @@ compositor GucefSceneLook/Hdr
             {
                 material GucefSceneLook/Tonemap
                 input 0 scene
+                identifier 1
             }
         }
     }

@@ -112,6 +112,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CFoliageCook
      */
     bool Cook( const CORE::CString::StringVector& materialNames, CDotSceneWriter& dotScene, TFileCallback addFile, void* context );
 
+    /**
+     *  Whether Cook() writes the .gupinst of the batches (by default). The batch nodes get the properties "instanceBatch" and
+     *  "instanceCount" either way; "instanceBatchFile" only comes with the file. The instance expansion output "expanded" leaves it out.
+     */
+    void SetBatchFileWanted( bool wanted );
+
     /** The resource names of the files the last Cook() wrote */
     const CORE::CString::StringVector& GetFiles( void ) const;
 
@@ -147,6 +153,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CFoliageCook
     CORE::CString::StringVector m_files;
     CORE::CString m_foliageFile;
     CORE::CString m_batchFile;
+    bool m_isBatchFileWanted;
 };
 
 /*-------------------------------------------------------------------------//

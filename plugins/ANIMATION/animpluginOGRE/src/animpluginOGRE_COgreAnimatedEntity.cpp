@@ -55,6 +55,8 @@ COgreAnimatedEntity::COgreAnimatedEntity( void )
     , m_applier()
     , m_pose()
     , m_applyRootMotion( false )
+    , m_lodOffset( 0 )
+    , m_heldLod( 0xFFFFFFFF )
 {GUCEF_TRACE;
 
 }
@@ -92,6 +94,7 @@ COgreAnimatedEntity::Bind( Ogre::Entity* entity, const ANIMATION::TSkeletonDefin
     m_pose.Reserve( definition->GetBoneCount() );
     definition->GetBindPose( m_pose );
     m_entity = entity;
+    m_heldLod = 0xFFFFFFFF;
     return true;
 }
 
@@ -103,6 +106,7 @@ COgreAnimatedEntity::Unbind( bool resetBones )
 
     m_applier.Unbind( resetBones );
     m_entity = GUCEF_NULL;
+    m_heldLod = 0xFFFFFFFF;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -168,7 +172,10 @@ COgreAnimatedEntity::Update( Float32 dt, ANIMATION::CAnimationEventBuffer* event
     if ( GUCEF_NULL == m_entity || GUCEF_NULL == m_player || !m_player->IsBound() )
         return false;
     m_player->Advance( dt, events, GUCEF_NULL );
-    if ( !m_player->Evaluate( m_pose ) || !m_applier.Apply( m_pose ) )
+    if ( !m_player->Evaluate( m_pose ) )
+        return false;
+    UpdateHeldBones();
+    if ( !m_applier.Apply( m_pose ) )
         return false;
     if ( m_applyRootMotion )
         ApplyRootMotion();
@@ -183,7 +190,43 @@ COgreAnimatedEntity::ApplyPose( const ANIMATION::CPose& pose ) GUCEF_ANIMATION_R
 
     if ( GUCEF_NULL == m_entity )
         return false;
+    UpdateHeldBones();
     return m_applier.Apply( pose );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreAnimatedEntity::SetLodOffset( UInt32 lodOffset )
+{GUCEF_TRACE;
+
+    m_lodOffset = lodOffset;
+    m_heldLod = 0xFFFFFFFF;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreAnimatedEntity::GetLodOffset( void ) const
+{GUCEF_TRACE;
+
+    return m_lodOffset;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreAnimatedEntity::UpdateHeldBones( void ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{GUCEF_TRACE;
+
+    const ANIMATION::TSkeletonDefinitionPtr& definition = m_applier.GetDefinition();
+    if ( GUCEF_NULL == m_entity || definition.IsNULL() )
+        return;
+    const UInt32 lod = (UInt32) m_entity->getCurrentLodIndex() + m_lodOffset;
+    if ( lod == m_heldLod )
+        return;
+    m_heldLod = lod;
+    m_applier.SetHeldBones( definition->GetLodRemovedBones( lod ) );
 }
 
 /*-------------------------------------------------------------------------*/

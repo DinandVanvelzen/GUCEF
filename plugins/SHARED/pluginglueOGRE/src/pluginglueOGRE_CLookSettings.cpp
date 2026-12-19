@@ -86,6 +86,8 @@ CLookSettings::CLookSettings( void )
     , bloomKernel( 0 )
     , vignetteIntensity( 0.0f )
     , vignetteSmoothness( 0.2f )
+    , indirectDiffuseIntensity( 1.0f )
+    , reflectionIntensity( 1.0f )
     , notConverted( "notConverted", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
@@ -103,6 +105,7 @@ CLookSettings::CLookSettings( void )
     colourFilter[ 0 ] = colourFilter[ 1 ] = colourFilter[ 2 ] = 1.0f;
     bloomTint[ 0 ] = bloomTint[ 1 ] = bloomTint[ 2 ] = 1.0f;
     vignetteColour[ 0 ] = vignetteColour[ 1 ] = vignetteColour[ 2 ] = 0.0f;
+    indirectDiffuseColour[ 0 ] = indirectDiffuseColour[ 1 ] = indirectDiffuseColour[ 2 ] = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -251,10 +254,11 @@ CLookSettings::Validate( CORE::CString& problem ) const
                                 filmBlackClip, filmWhiteClip, customCurveGamma, blueCorrection, expandGamut, whiteTemperature, whiteTint,
                                 shadowsMax, highlightsMin, highlightsMax, hueShift,
                                 gradingLutIntensity, bloomIntensity, bloomThreshold, bloomScatter, vignetteIntensity,
-                                vignetteSmoothness };
+                                vignetteSmoothness, indirectDiffuseIntensity, reflectionIntensity };
     if ( !AreFinite( scalars, (UInt32) ( sizeof( scalars ) / sizeof( scalars[ 0 ] ) ) ) ||
          !AreFinite( saturation, 4 ) || !AreFinite( contrast, 4 ) || !AreFinite( gamma, 4 ) || !AreFinite( gain, 4 ) ||
-         !AreFinite( offset, 4 ) || !AreFinite( colourFilter, 3 ) || !AreFinite( bloomTint, 3 ) || !AreFinite( vignetteColour, 3 ) )
+         !AreFinite( offset, 4 ) || !AreFinite( colourFilter, 3 ) || !AreFinite( bloomTint, 3 ) || !AreFinite( vignetteColour, 3 ) ||
+         !AreFinite( indirectDiffuseColour, 3 ) )
     {
         problem = "a look setting is not a finite number";
         return false;
@@ -356,6 +360,8 @@ CLookSettings::Serialize( CORE::CDataNode& node ) const
     GUCEF_LOOK_WRITE_SCALAR( bloomScatter )
     GUCEF_LOOK_WRITE_SCALAR( vignetteIntensity )
     GUCEF_LOOK_WRITE_SCALAR( vignetteSmoothness )
+    GUCEF_LOOK_WRITE_SCALAR( indirectDiffuseIntensity )
+    GUCEF_LOOK_WRITE_SCALAR( reflectionIntensity )
     #undef GUCEF_LOOK_WRITE_SCALAR
 
     if ( bloomKernel != defaults.bloomKernel )
@@ -372,6 +378,7 @@ CLookSettings::Serialize( CORE::CDataNode& node ) const
     GUCEF_LOOK_WRITE_ARRAY( colourFilter, 3 )
     GUCEF_LOOK_WRITE_ARRAY( bloomTint, 3 )
     GUCEF_LOOK_WRITE_ARRAY( vignetteColour, 3 )
+    GUCEF_LOOK_WRITE_ARRAY( indirectDiffuseColour, 3 )
     #undef GUCEF_LOOK_WRITE_ARRAY
 
     const Float32 ( *ranges[ 3 ] )[ 4 ] = { shadows, midtones, highlights };
@@ -437,6 +444,8 @@ CLookSettings::Deserialize( const CORE::CDataNode& node, CORE::CString& problem 
     GUCEF_LOOK_READ_SCALAR( bloomScatter )
     GUCEF_LOOK_READ_SCALAR( vignetteIntensity )
     GUCEF_LOOK_READ_SCALAR( vignetteSmoothness )
+    GUCEF_LOOK_READ_SCALAR( indirectDiffuseIntensity )
+    GUCEF_LOOK_READ_SCALAR( reflectionIntensity )
     #undef GUCEF_LOOK_READ_SCALAR
 
     parsed.bloomKernel = node.GetAttributeValueOrChildValueByName( "bloomKernel" ).AsInt32( parsed.bloomKernel );
@@ -450,6 +459,7 @@ CLookSettings::Deserialize( const CORE::CDataNode& node, CORE::CString& problem 
     ReadFloats( node, "colourFilter", parsed.colourFilter, 3 );
     ReadFloats( node, "bloomTint", parsed.bloomTint, 3 );
     ReadFloats( node, "vignetteColour", parsed.vignetteColour, 3 );
+    ReadFloats( node, "indirectDiffuseColour", parsed.indirectDiffuseColour, 3 );
 
     Float32 ( *ranges[ 3 ] )[ 4 ] = { parsed.shadows, parsed.midtones, parsed.highlights };
     for ( UInt32 r=0; r<3; ++r )
@@ -572,7 +582,54 @@ CLookSettings::Blend( const CLookSettings& other, Float32 weight, CORE::CString&
         LerpFloats( vignetteColour, other.vignetteColour, 3, weight );
     }
 
+    if ( 0 != ( other.overrides & OVERRIDE_INDIRECT ) )
+    {
+        LerpFloats( indirectDiffuseColour, other.indirectDiffuseColour, 3, weight );
+        indirectDiffuseIntensity = Lerp( indirectDiffuseIntensity, other.indirectDiffuseIntensity, weight );
+        reflectionIntensity = Lerp( reflectionIntensity, other.reflectionIntensity, weight );
+    }
+
     overrides |= other.overrides;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLookSettings::HasSameGrading( const CLookSettings& other ) const
+{GUCEF_TRACE;
+
+    const Float32 scalars[] = { filmSlope, filmToe, filmShoulder, filmBlackClip, filmWhiteClip, customCurveGamma, blueCorrection,
+                                expandGamut, whiteTemperature, whiteTint, shadowsMax, highlightsMin, highlightsMax, hueShift,
+                                gradingLutIntensity };
+    const Float32 otherScalars[] = { other.filmSlope, other.filmToe, other.filmShoulder, other.filmBlackClip, other.filmWhiteClip,
+                                     other.customCurveGamma, other.blueCorrection, other.expandGamut, other.whiteTemperature,
+                                     other.whiteTint, other.shadowsMax, other.highlightsMin, other.highlightsMax, other.hueShift,
+                                     other.gradingLutIntensity };
+    for ( UInt32 i=0; i<sizeof( scalars ) / sizeof( scalars[ 0 ] ); ++i )
+    {
+        if ( scalars[ i ] != otherScalars[ i ] )
+            return false;
+    }
+    if ( tonemapper != other.tonemapper || whiteBalanceModel != other.whiteBalanceModel || gradingLutTexture != other.gradingLutTexture )
+        return false;
+    for ( UInt32 i=0; i<4; ++i )
+    {
+        if ( saturation[ i ] != other.saturation[ i ] || contrast[ i ] != other.contrast[ i ] || gamma[ i ] != other.gamma[ i ] ||
+             gain[ i ] != other.gain[ i ] || offset[ i ] != other.offset[ i ] )
+            return false;
+        for ( UInt32 r=0; r<RANGEVALUE_COUNT; ++r )
+        {
+            if ( shadows[ r ][ i ] != other.shadows[ r ][ i ] || midtones[ r ][ i ] != other.midtones[ r ][ i ] ||
+                 highlights[ r ][ i ] != other.highlights[ r ][ i ] )
+                return false;
+        }
+    }
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        if ( colourFilter[ i ] != other.colourFilter[ i ] )
+            return false;
+    }
     return true;
 }
 

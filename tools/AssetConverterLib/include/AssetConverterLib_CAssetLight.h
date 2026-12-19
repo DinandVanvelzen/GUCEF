@@ -65,6 +65,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLight
 {
     public:
 
+    /** How the light takes part in baked lighting */
+    enum EBakeMode
+    {
+        BAKEMODE_REALTIME = 0,              /**< lights dynamically only (Unreal Movable, Unity Realtime) */
+        BAKEMODE_MIXED,                     /**< direct light dynamic, indirect light and shadows baked (Unreal Stationary, Unity Mixed) */
+        BAKEMODE_BAKED                      /**< baked only (Unreal Static, Unity Baked) */
+    };
+
     CORE::CString name;
     TLightType type;
     Float32 colour[ 3 ];
@@ -78,6 +86,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLight
     Int32 lightProfile;                         /**< CAssetScene::lightProfiles (an IES profile: the candela distribution of the light), -1: none */
     Float32 profileBrightness;                  /**< multiplier on the profile, 1 by default; only used with a light profile */
     Int32 lightFunctionMaterial;                /**< CAssetScene::materials: a material with the domain lightFunction that modulates the light, -1: none */
+    EBakeMode bakeMode;                         /**< how the light takes part in baked lighting; realtime by default */
+    Int32 shadowChannel;                        /**< the channel of the shadow mask that holds the shadow of a mixed light; -1: none */
 
     CAssetLight( void );
 

@@ -162,6 +162,8 @@ CChartAxis::CChartAxis( void )
     , m_fixedMax( 1.0 )
     , m_includeZero( true )
     , m_extendToTicks( true )
+    , m_integerSteps( false )
+    , m_rangeMargin( 0.0 )
     , m_prefix()
     , m_suffix()
     , m_decimals( -1 )
@@ -290,6 +292,60 @@ CChartAxis::GetExtendToTicks( void ) const
 {GUCEF_TRACE;
 
     return m_extendToTicks;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CChartAxis::SetIntegerSteps( bool integerSteps )
+{GUCEF_TRACE;
+
+    m_integerSteps = integerSteps;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CChartAxis::GetIntegerSteps( void ) const
+{GUCEF_TRACE;
+
+    return m_integerSteps;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CChartAxis::SetRangeMargin( Float64 fraction )
+{GUCEF_TRACE;
+
+    m_rangeMargin = ( fraction > 0.0 && IsFinite( fraction ) ) ? fraction : 0.0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CChartAxis::GetRangeMargin( void ) const
+{GUCEF_TRACE;
+
+    return m_rangeMargin;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CChartAxis::ChooseStep( Float64 roughStep ) const
+{GUCEF_TRACE;
+
+    if ( !m_integerSteps )
+        return NiceStep( roughStep );
+    if ( !( roughStep > 1.0 ) )
+        return 1.0;
+    Float64 step = NiceStep( roughStep );
+    // 2.5 times a power of 10 becomes 5 times it, so the steps go 1, 2, 5, 10, 20, 50 ...
+    const Float64 power = pow( 10.0, floor( log10( step ) + 1e-9 ) );
+    if ( fabs( step / power - 2.5 ) < 1e-6 )
+        step = 5.0 * power;
+    return floor( step + 0.5 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -514,6 +570,13 @@ void
 CChartAxis::ComputeLinear( Float64 low, Float64 high, UInt32 maxTicks )
 {GUCEF_TRACE;
 
+    if ( m_autoRange && m_rangeMargin > 0.0 )
+    {
+        const Float64 span = high - low;
+        const Float64 room = ( span > 0.0 ? span : ( 0.0 != low ? fabs( low ) : 1.0 ) ) * m_rangeMargin;
+        low -= room;
+        high += room;
+    }
     if ( m_autoRange && m_includeZero )
     {
         if ( low > 0.0 )
@@ -532,7 +595,7 @@ CChartAxis::ComputeLinear( Float64 low, Float64 high, UInt32 maxTicks )
         }
     }
 
-    Float64 step = NiceStep( ( high - low ) / (Float64) ( maxTicks - 1 ) );
+    Float64 step = ChooseStep( ( high - low ) / (Float64) ( maxTicks - 1 ) );
     if ( m_autoRange && m_extendToTicks )
     {
         // extending to whole steps can add ticks: take the next nice step until they fit
@@ -547,7 +610,7 @@ CChartAxis::ComputeLinear( Float64 low, Float64 high, UInt32 maxTicks )
                 high = extendedHigh;
                 break;
             }
-            step = NiceStep( step * 1.0001 );
+            step = ChooseStep( step * 1.0001 );
         }
     }
     m_min = low;

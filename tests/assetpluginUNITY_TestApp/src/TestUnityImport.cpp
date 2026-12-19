@@ -902,7 +902,11 @@ PerformUnityImportTests( void )
             const CAssetAnimationChannel& channel = scene.animations[ 1 ].channels[ 0 ];
             ASSERT_TRUE( ANIMATIONPATH_TRANSLATION == channel.path && Near( fabsf( channel.values[ 0 ] ), 0.5f, 1e-3f ) );
         }
-        ASSERT_TRUE( CountItems( report, REPORTITEM_SKIPPED, "animation event" ) >= 1 );
+        // the event of the Close clip: its time is a fraction of the clip, here half of a clip of one second
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_SKIPPED, "animation event" ) );
+        ASSERT_TRUE( 2 == scene.animations.size() && scene.animations[ 0 ].events.empty() && 1 == scene.animations[ 1 ].events.size() );
+        if ( 2 == scene.animations.size() && 1 == scene.animations[ 1 ].events.size() )
+            ASSERT_TRUE( "OnClosed" == scene.animations[ 1 ].events[ 0 ].name && Near( scene.animations[ 1 ].events[ 0 ].time, 0.5f, 1e-3f ) && !scene.animations[ 1 ].events[ 0 ].IsState() );
         const CORE::CDataNode* facts = scene.extras.FindChild( "unity" );
         ASSERT_TRUE( GUCEF_NULL != facts && GUCEF_NULL != facts->FindChild( "clips" ) && 2 == facts->FindChild( "clips" )->GetNrOfDirectChildNodes() );
     }
@@ -949,6 +953,15 @@ PerformUnityImportTests( void )
             ASSERT_TRUE( 3 == checked );
         }
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_SKIPPED, "humanoid muscle" ) );
+        // m_Events: the time in seconds, the function name, the string, float and int parameters; an item without a function name is left out
+        if ( 1 == scene.animations.size() )
+        {
+            const CAssetAnimation& eventClip = scene.animations[ 0 ];
+            ASSERT_TRUE( 1 == eventClip.events.size() );
+            if ( 1 == eventClip.events.size() )
+                ASSERT_TRUE( "Hit" == eventClip.events[ 0 ].name && Near( eventClip.events[ 0 ].time, 0.25f ) && 3 == eventClip.events[ 0 ].intValue && Near( eventClip.events[ 0 ].floatValue, 1.5f ) && "left" == eventClip.events[ 0 ].stringValue );
+            ASSERT_TRUE( CountItems( report, REPORTITEM_WARNING, "have no function name" ) >= 1 );
+        }
         const CORE::CDataNode* humanoidClips = CUnityHumanoidFacts::FindClips( scene );
         ASSERT_TRUE( GUCEF_NULL != humanoidClips && 1 == humanoidClips->GetNrOfDirectChildNodes() );
         if ( GUCEF_NULL != humanoidClips && 1 == humanoidClips->GetNrOfDirectChildNodes() )
@@ -1090,8 +1103,8 @@ WriteControllerProject( void )
     // Idle, Run (a blend tree on Speed) and Jump, with an Any State transition to Jump
     CORE::CString hero = CtrlHead( "Hero", ( CtrlParameter( "Speed", 1 ) + CtrlParameter( "Jump", 9 ) ).C_String(), CtrlLayer( "Base Layer", "1107000000", 0, "0" ).C_String() );
     hero += CtrlMachine( "1107000000", "Base Layer", ( CtrlChildState( "1102000001" ) + CtrlChildState( "1102000002" ) + CtrlChildState( "1102000003" ) ).C_String(), "  - {fileID: 1101000004}\n", "1102000001" );
-    hero += CtrlState( "1102000001", "Idle", "  - {fileID: 1101000001}\n", CtrlRef( GuidCtrlIdle ) );
-    hero += CtrlState( "1102000002", "Run", "  - {fileID: 1101000002}\n", "{fileID: 2060000001}" );
+    hero += CtrlState( "1102000001", "Idle", "  - {fileID: 1101000001}\n", CtrlRef( GuidCtrlIdle ), "  m_IKOnFeet: 1\n" );
+    hero += CtrlState( "1102000002", "Run", "  - {fileID: 1101000002}\n", "{fileID: 2060000001}", "  m_IKOnFeet: 1\n" );
     hero += CtrlState( "1102000003", "Jump", "  - {fileID: 1101000003}\n", CtrlRef( GuidCtrlJump ) );
     hero += CtrlTransition( "1101000001", CtrlCondition( 3, "Speed", "0.1" ).C_String(), "1102000002", false, "0.75", true, "0.25", 0, true );
     hero += CtrlTransition( "1101000002", CtrlCondition( 4, "Speed", "0.1" ).C_String(), "1102000001", false, "0.75", true, "0.25", 0, true );
@@ -1265,6 +1278,11 @@ PerformUnityAnimatorControllerTests( void )
             }
             const CORE::CDataNode* jump = graph.FindNode( "Jump" );
             ASSERT_TRUE( GUCEF_NULL != jump && "clip" == GraphText( *jump, "kind" ) );
+            // IK On Feet puts the feet on the foot goals of a humanoid motion; a motion without them is reported
+            ASSERT_TRUE( "true" == GraphText( *run, "footIK" ) );
+            ASSERT_TRUE( GUCEF_NULL != idle && GraphText( *idle, "footIK" ).IsNULLOrEmpty() );
+            ASSERT_TRUE( GUCEF_NULL != jump && GraphText( *jump, "footIK" ).IsNULLOrEmpty() );
+            ASSERT_TRUE( CountItems( report, REPORTITEM_WARNING, "IK On Feet" ) >= 1 );
 
             const CORE::CDataNode* idleRun = FindTransition( graph, "Idle", "Run" );
             ASSERT_TRUE( GUCEF_NULL != idleRun );

@@ -122,6 +122,11 @@
 #define GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H
 #endif /* GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H ? */
 
+#ifndef GUCEF_ANIMATION_CRIGUNITREGISTRY_H
+#include "gucefANIMATION_CRigUnitRegistry.h"
+#define GUCEF_ANIMATION_CRIGUNITREGISTRY_H
+#endif /* GUCEF_ANIMATION_CRIGUNITREGISTRY_H ? */
+
 #include "gucefANIMATION_CAnimationGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -233,6 +238,7 @@ CAnimationGlobal::CAnimationGlobal( void )
     : m_nameTable( GUCEF_NULL )
     , m_codecRegistry( GUCEF_NULL )
     , m_rigProfileRegistry( GUCEF_NULL )
+    , m_rigUnitRegistry( GUCEF_NULL )
     , m_poseModifierRegistry( GUCEF_NULL )
     , m_generatorRegistry( GUCEF_NULL )
     , m_graphNodeRegistry( GUCEF_NULL )
@@ -262,6 +268,8 @@ CAnimationGlobal::~CAnimationGlobal()
     m_generatorRegistry = GUCEF_NULL;
     GUCEF_DELETE m_poseModifierRegistry;
     m_poseModifierRegistry = GUCEF_NULL;
+    GUCEF_DELETE m_rigUnitRegistry;
+    m_rigUnitRegistry = GUCEF_NULL;
     GUCEF_DELETE m_rigProfileRegistry;
     m_rigProfileRegistry = GUCEF_NULL;
 
@@ -285,6 +293,7 @@ CAnimationGlobal::Initialize( void )
     m_codecRegistry = GUCEF_NEW CAnimationCodecRegistry();
     m_rigProfileRegistry = GUCEF_NEW CRigProfileRegistry();
     m_poseModifierRegistry = GUCEF_NEW CPoseModifierRegistry();
+    m_rigUnitRegistry = GUCEF_NEW CRigUnitRegistry();
     m_generatorRegistry = GUCEF_NEW CProceduralClipGeneratorRegistry();
     m_graphNodeRegistry = GUCEF_NEW CAnimationGraphNodeRegistry();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAnimationLoadTaskConsumer::TaskType, &g_animationLoadTaskConsumerFactory );
@@ -313,6 +322,14 @@ CRigProfileRegistry&
 CAnimationGlobal::GetRigProfileRegistry( void ) GUCEF_ANIMATION_REALTIME_CONTEXT
 {
     return *m_rigProfileRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CRigUnitRegistry&
+CAnimationGlobal::GetRigUnitRegistry( void ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return *m_rigUnitRegistry;
 }
 
 /*-------------------------------------------------------------------------*/

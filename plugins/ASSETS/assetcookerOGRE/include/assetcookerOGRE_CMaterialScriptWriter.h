@@ -35,6 +35,11 @@
 #define GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
+#include "assetcookerOGRE_CMaterialGraphCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCOOK_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -93,6 +98,32 @@ namespace OGRE {
  *  'texture "<base>.png" cubic' and 'env_map cubic_reflection' (no UV set, wrap mode or transform); a normal, metal-roughness,
  *  occlusion or emissive texture that is a cube cannot be read by its stage and is left out, which is reported.
  *  Extensions without a counterpart in the RTSS (clearcoat, specular, sheen, transmission, ...) are reported.
+ *
+ *  A material with a material graph (SetGraphCook(), CMaterialGraphCook) gets the states of pluginglueOGRE in its rtshader_system
+ *  section. With a vertex or a surface output that applies:
+ *
+ *      rtshader_system
+ *      {
+ *          gucef_transform graph "<res>.gupmatgraph.<codec>" graph_param "<name>=<v0> <v1>" wind_disable <metres> lod_dither true
+ *          gucef_material_graph "<res>.gupmatgraph.<codec>"            surface outputs only
+ *          gucef_material_param "<name>" <v0> [<v1> <v2> <v3>]         surface outputs only, one line per parameter value
+ *          gucef_lighting defaultLit|unlit|subsurface|twoSidedFoliage|cloth    surface outputs only
+ *      }
+ *
+ *  A graph with surface outputs replaces the base colour, normal, emissive and metal-roughness stages: the pass holds one
+ *  texture unit per texture of the graph, named after it, and the blend, depth write and cull lines come from the blend and the
+ *  two sidedness of the graph (opaque and masked write none, translucent alpha_blend, additive add, modulate, alphaComposite
+ *  'one one_minus_src_alpha', alphaHoldout 'zero one_minus_src_alpha'; every blend but those two stops the depth write). A graph
+ *  with a vertex output and no surface output keeps the plain PBR pass of the material and adds gucef_transform. A graph
+ *  with a vertex output also gets the material "<name>/caster" (shadow_caster_material of the technique): a pass with
+ *  gucef_transform, the alpha rejection and the base colour texture of masked materials, so shadows sway with the wind.
+ *
+ *  Materials of the decal domain (CAssetMaterial::domain) write the lines CDecalBuilder expects of a decal pass: depth_write off,
+ *  depth_func less_equal, depth_bias 1 1 and by blend: translucent 'scene_blend alpha_blend', alphaComposite 'scene_blend one
+ *  one_minus_src_alpha', emissive 'scene_blend src_alpha one' (unlit), stain 'scene_blend dest_colour zero' (unlit, the
+ *  colour blended to white by the texture alpha and by the vertex alpha: two texture units with colour_op_ex). The decal texture
+ *  coordinate of CDecalClipper has v = 0 at the top of the decal, as the V of the intermediate (glTF) and of the cooked meshes
+ *  and textures (no flip): the texture units of a decal are written as they are.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
 {
@@ -120,6 +151,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
      *  sheets clamp their texture.
      */
     void AddParticleMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system );
+
+    /** The cook of material graphs; none (the default): the graph of a material is not applied. Not owned, valid while the writer is used */
+    void SetGraphCook( CMaterialGraphCook* graphCook );
+
+    /** The resource names of the graph files (and parameter collection files) the script references */
+    const CORE::CString::StringVector& GetGraphFiles( void ) const;
 
     UInt32 GetMaterialCount( void ) const;
 
@@ -156,6 +193,21 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
 
     void Line( UInt32 depth, const CORE::CString& text );
 
+    /** The texture units of a graph: one per texture, named after the graph texture; 'only' (when not empty) lists the names to write */
+    void WriteGraphTextures( const CMaterialGraphCook::SCookedGraph& graph, const CORE::CString::StringVector& only );
+
+    /** The blend and depth lines of the blend of a graph */
+    void WriteGraphBlend( const CMaterialGraphCook::SCookedGraph& graph );
+
+    /** The lines of the rtshader_system section for the states of pluginglueOGRE */
+    void GetGraphStates( const CMaterialGraphCook::SCookedGraph& graph, bool isSurface, CORE::CString::StringVector& lines ) const;
+
+    /** The material "<name>/caster" of a material graph with a vertex output */
+    void AddGraphCaster( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CMaterialGraphCook::SCookedGraph& graph );
+
+    /** The blend, depth and texture units of the pass of a material of the decal domain; 'unlit' is set when the pass is not lit */
+    void WriteDecalPass( const ASSETCONVERTER::CAssetMaterial& material, bool& isUnlit );
+
     CMaterialScriptWriter( const CMaterialScriptWriter& src );              /**< not implemented */
     CMaterialScriptWriter& operator=( const CMaterialScriptWriter& src );   /**< not implemented */
 
@@ -167,6 +219,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     ASSETCONVERTER::CConversionReport& m_report;
     CORE::CString m_text;
     CORE::CString::StringVector m_references;
+    CORE::CString::StringVector m_graphFiles;
+    CMaterialGraphCook* m_graphCook;
     UInt32 m_materialCount;
 };
 

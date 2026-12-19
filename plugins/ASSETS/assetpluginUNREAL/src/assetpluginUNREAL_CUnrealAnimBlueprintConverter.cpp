@@ -532,6 +532,8 @@ class CConversion
             return MapApplyAdditive( node, depth );
         if ( "AnimGraphNode_LayeredBoneBlend" == className )
             return MapLayeredBoneBlend( node, depth );
+        if ( "AnimGraphNode_ControlRig" == className )
+            return MapControlRig( node, depth );
         if ( "AnimGraphNode_UseCachedPose" == className )
             return MapUseCachedPose( node, depth );
         if ( "AnimGraphNode_SaveCachedPose" == className )
@@ -751,6 +753,99 @@ class CConversion
             add->SetAttribute( "weightParam", alpha.parameter );
         else
             add->SetAttribute( "weight", (Float32) alpha.constant );
+        return id;
+    }
+
+    /**
+     *  A Control Rig node: a rigProgram node on the pose of the Source pin. The program is the rig document that the conversion of
+     *  the Control Rig asset writes (named by a program token, the exporter makes the path); the pins of the variables the node
+     *  exposes (CustomPinProperties) become the variables of the node: the parameter of a wired ABP variable or the default of the
+     *  pin.
+     */
+    CORE::CString MapControlRig( const TNode& node, UInt32 depth )
+    {GUCEF_TRACE;
+
+        const CUnrealEdGraphPin* source = FindPin( node, "Source" );
+        const CORE::CString inputId = GUCEF_NULL == source ? CORE::CString::Empty : MapPoseInput( *source, depth );
+        if ( inputId.IsNULLOrEmpty() )
+            return CORE::CString::Empty;
+        const CUnrealObjectProperties values( node.node );
+        const CORE::CString classPath = values.GetString( "Node/ControlRigClass" );
+        if ( classPath.IsNULLOrEmpty() )
+        {
+            m_report.AddApproximation( "unreal", m_blueprint.name, NodeName( node ) + " names no Control Rig class: the pose input passes through" );
+            return inputId;
+        }
+
+        // the generated class of the rig is "<rig>_C"
+        CORE::CString rigPath = classPath;
+        if ( rigPath.EndsWith( "_C" ) )
+            rigPath = rigPath.SubstrToIndex( rigPath.Length() - 2 );
+        CORE::CString vfsPath;
+        if ( !m_resolver.ResolveReference( rigPath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath ) )
+        {
+            m_report.AddApproximation( "unreal", m_blueprint.name, "the Control Rig " + rigPath + " of " + NodeName( node ) + " is not in the pack: the pose input passes through" );
+            return inputId;
+        }
+        const CORE::CString programName = CUnrealObjectPathResolver::ObjectNameOf( rigPath );
+        const UInt32 program = m_graph.AddProgram( vfsPath, programName );
+
+        const CORE::CString id = m_graph.MakeUniqueNodeId( NodeName( node ) );
+        CORE::CDataNode* rig = m_graph.AddNode( id, "rigProgram" );
+        if ( GUCEF_NULL == rig )
+            return inputId;
+        rig->SetAttribute( "input", inputId );
+        rig->SetAttribute( "program", TGraph::ProgramToken( program ) );
+
+        // the alpha: a float, or the switch of the boolean form
+        SValue alpha;
+        if ( values.GetString( "Node/AlphaInputType" ).HasSubstr( "Bool" ) >= 0 )
+            alpha = ReadValueInput( node, "bEnabled", "Node/bAlphaBoolEnabled", 1.0 );
+        else
+        {
+            if ( values.GetString( "Node/AlphaInputType" ).HasSubstr( "Curve" ) >= 0 )
+                m_report.AddApproximation( "unreal", m_blueprint.name, NodeName( node ) + " takes its alpha from a curve: the Alpha pin is used" );
+            alpha = ReadValueInput( node, "Alpha", "Node/Alpha", 1.0 );
+        }
+        if ( alpha.wired )
+            rig->SetAttribute( "alphaParam", alpha.parameter );
+        else
+        if ( alpha.constant != 1.0 )
+            rig->SetAttribute( "alpha", (Float32) alpha.constant );
+        if ( values.GetBool( "Node/bResetInputPoseToInitial", false ) )
+            rig->SetAttribute( "resetToInitial", true );
+
+        // the variables of the rig that the node exposes as pins
+        CORE::CDataNode* variables = GUCEF_NULL;
+        const UInt32 pinCount = values.GetCount( "CustomPinProperties" );
+        for ( UInt32 p=0; p<pinCount; ++p )
+        {
+            const CORE::CString pinName = values.GetString( "CustomPinProperties/" + CORE::UInt32ToString( p ) + "/PropertyName" );
+            const CUnrealEdGraphPin* pin = pinName.IsNULLOrEmpty() ? GUCEF_NULL : FindPin( node, pinName.C_String() );
+            if ( GUCEF_NULL == pin || 0 != ( pin->bitField & PINFLAG_HIDDEN ) )
+                continue;
+            CORE::CString value;
+            const TNode* producer = ProducerOf( *pin );
+            if ( GUCEF_NULL != producer )
+            {
+                if ( "K2Node_VariableGet" == producer->className )
+                    value = VariableParameter( CUnrealObjectProperties( producer->node ).GetString( "VariableReference/MemberName" ) );
+                else
+                {
+                    m_report.AddApproximation( "unreal", m_blueprint.name, "the pin " + pinName + " of " + NodeName( node ) + " is computed by " + producer->className + ": the default of the rig variable is used" );
+                    continue;
+                }
+            }
+            else
+            if ( pin->linkedTo.empty() && !pin->defaultValue.IsNULLOrEmpty() )
+                value = pin->defaultValue;
+            if ( value.IsNULLOrEmpty() )
+                continue;
+            if ( GUCEF_NULL == variables )
+                variables = rig->AddChild( "variables", GUCEF_DATATYPE_OBJECT );
+            variables->SetAttribute( pinName, value );
+        }
+        m_report.AddInfo( "unreal", m_blueprint.name, NodeName( node ) + " runs the Control Rig " + programName );
         return id;
     }
 

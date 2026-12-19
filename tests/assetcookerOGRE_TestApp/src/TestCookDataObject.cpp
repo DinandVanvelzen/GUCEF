@@ -24,6 +24,14 @@
 #include "assetcookerOGRE_CIDataObjectCookStep.h"
 #include "assetcookerOGRE_CDataObjectCookContext.h"
 #include "assetcookerOGRE_CDataObjectCookStepRegistry.h"
+#include "assetcookerOGRE_CInputCook.h"
+#include "assetcookerOGRE_CBehaveCook.h"
+#include "assetcookerOGRE_CPhysicalMaterialCook.h"
+#include "gucefINPUT_CInputBindingSet.h"
+#include "gucefINPUT_CInputActionEvaluator.h"
+#include "gucefBEHAVETREE_CBehaviorTreeDefinition.h"
+#include "gucefBEHAVETREE_CBlackboardDefinition.h"
+#include "gucefBEHAVETREE_CEnvQueryDefinition.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -133,6 +141,31 @@ CollectCooked( const CORE::CDataNode& node, const CORE::CString& propertyName, G
         CollectCooked( *child, name, cooked );
 }
 
+/** Takes the cook step of a kind out of the registry for the life of the object, the plugin registers its input bindings step at load */
+class CStepSuspension
+{
+    public:
+
+    explicit CStepSuspension( const CORE::CString& kind ) : m_step( CDataObjectCookStepRegistry::GetGlobal().Find( kind ) )
+    {GUCEF_TRACE;
+        if ( GUCEF_NULL != m_step )
+            CDataObjectCookStepRegistry::GetGlobal().Unregister( m_step );
+    }
+
+    ~CStepSuspension()
+    {GUCEF_TRACE;
+        if ( GUCEF_NULL != m_step )
+            CDataObjectCookStepRegistry::GetGlobal().Register( m_step );
+    }
+
+    private:
+
+    CStepSuspension( const CStepSuspension& );
+    CStepSuspension& operator=( const CStepSuspension& );
+
+    CIDataObjectCookStep* m_step;
+};
+
 /** A cook step for the input bindings: its own file kind, with the number of actions in the document */
 class CTestInputStep : public CIDataObjectCookStep
 {
@@ -176,6 +209,7 @@ PerformCookDataObjectTests( void )
     GUCEF_TESTFW_TESTCASE( "DataObjects: a scene of data objects only is cooked into one .gupassetdata.json each, with the references rewritten to cooked names" )
     try
     {
+        CStepSuspension noInputStep( CAssetDataObject::KindInputActions );
         MakeWorkFolder( "dataobjects" );
         CAssetScene scene;
         BuildDataScene( scene );
@@ -349,6 +383,311 @@ PerformCookDataObjectTests( void )
         ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
         ASSERT_FALSE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
         ASSERT_TRUE( GUCEF_NULL == CDataObjectCookStepRegistry::GetGlobal().Find( "inputActions" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DataObjects: the input bindings cook step writes the binding file that the runtime loads and runs, an inconsistent set is an error and writes no file" )
+    try
+    {
+        CInputCook step;
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &step ) );
+        try
+        {
+            MakeWorkFolder( "dataobjectsinput" );
+
+            // movement on the keys W and S with swizzle and negate, jump on the space key
+            INPUT::CInputBindingSet set;
+            INPUT::CInputActionDefinition move( "IA_Move", INPUT::INPUTVALUETYPE_AXIS2D );
+            set.AddAction( move );
+            set.AddAction( INPUT::CInputActionDefinition( "IA_Jump" ) );
+            INPUT::CInputMappingContext context( "IMC_Default" );
+            INPUT::CInputMapping forward( "IA_Move", INPUT::CInputControlPath( "keyboard/w" ) );
+            forward.modifiers.push_back( INPUT::CInputModifierDefinition( INPUT::INPUTMODIFIER_SWIZZLE_AXIS ) );
+            context.AddMapping( forward );
+            INPUT::CInputMapping backward( "IA_Move", INPUT::CInputControlPath( "keyboard/s" ) );
+            backward.modifiers.push_back( INPUT::CInputModifierDefinition( INPUT::INPUTMODIFIER_SWIZZLE_AXIS ) );
+            backward.modifiers.push_back( INPUT::CInputModifierDefinition( INPUT::INPUTMODIFIER_NEGATE ) );
+            context.AddMapping( backward );
+            context.AddMapping( "IA_Jump", INPUT::CInputControlPath( "keyboard/space" ) );
+            set.AddContext( context );
+
+            CAssetScene scene;
+            CAssetDataObject good( "IMC_Default", CAssetDataObject::KindInputActions );
+            good.className = "InputMappingContext";
+            good.sourcePath = AssetPath;
+            ASSERT_TRUE( set.SaveConfig( good.payload ) );
+            scene.dataObjects.push_back( good );
+
+            // a mapping of an action that the set does not have
+            CAssetDataObject broken( "IMC_Broken", CAssetDataObject::KindInputActions );
+            broken.className = "InputMappingContext";
+            broken.sourcePath = AssetPath;
+            broken.payload.SetAttribute( "format", CORE::CString( "gupinput" ) );
+            CORE::CDataNode* contexts = broken.payload.AddChild( "contexts", GUCEF_DATATYPE_ARRAY );
+            INPUT::CInputMappingContext brokenContext( "IMC_Broken" );
+            brokenContext.AddMapping( "IA_Nowhere", INPUT::CInputControlPath( "keyboard/q" ) );
+            ASSERT_TRUE( brokenContext.Serialize( *contexts->AddChild( "context", GUCEF_DATATYPE_OBJECT ) ) );
+            scene.dataObjects.push_back( broken );
+
+            CCookSettings settings;
+            CCookSettings::SAsset asset;
+            ASSERT_TRUE( MakeIntermediate( scene, "dataobjectsinput", AssetPath, asset ) );
+            settings.assets.push_back( asset );
+            CConversionReport report;
+            CookIntermediate( "dataobjectsinput", settings, report );
+
+            const CORE::CString folder = GetProfileDir( "dataobjectsinput" ) + "/" + AssetFolder;
+            ASSERT_TRUE( VfsFileExists( folder + "IMC_Default.gupinput.json" ) && ReportHasFile( report, folder + "IMC_Default.gupinput.json" ) );
+            ASSERT_FALSE( VfsFileExists( folder + "IMC_Default.gupassetdata.json" ) );
+            ASSERT_FALSE( VfsFileExists( folder + "IMC_Broken.gupinput.json" ) );
+            ASSERT_TRUE( ReportHas( report, REPORTITEM_ERROR, "the input bindings are not consistent" ) );
+
+            // the file is the one the runtime reads
+            CORE::CDataNode document;
+            ASSERT_TRUE( CDataFileCodec::Load( folder + "IMC_Default.gupinput.json", document ) );
+            INPUT::CInputBindingSet loaded;
+            ASSERT_TRUE( loaded.LoadConfig( document ) );
+            ASSERT_TRUE( loaded == set );
+            INPUT::CInputActionEvaluator evaluator;
+            evaluator.AddBindingSet( loaded, true );
+            evaluator.SetControlValue( INPUT::CInputControlPath( "keyboard/s" ), INPUT::CInputValue( 1.0f ) );
+            evaluator.Update( 0.016 );
+            ASSERT_TRUE( 0.0f == evaluator.GetActionValue( "IA_Move" ).GetX() && -1.0f == evaluator.GetActionValue( "IA_Move" ).GetY() );
+            evaluator.SetControlValue( INPUT::CInputControlPath( "keyboard/space" ), INPUT::CInputValue( 1.0f ) );
+            evaluator.Update( 0.016 );
+            ASSERT_TRUE( INPUT::INPUTTRIGGERSTATE_TRIGGERED == evaluator.GetActionState( "IA_Jump" ) );
+        }
+        catch ( ... )
+        {
+            CDataObjectCookStepRegistry::GetGlobal().Unregister( &step );
+            throw;
+        }
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DataObjects: the behavior tree, blackboard and environment query cook steps write the documents that the runtime loads, an invalid tree is an error and writes no file" )
+    try
+    {
+        CBehaveCook treeStep( CAssetDataObject::KindBehaviorTree );
+        CBehaveCook blackboardStep( CAssetDataObject::KindBlackboard );
+        CBehaveCook queryStep( CAssetDataObject::KindEnvQuery );
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &treeStep ) );
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &blackboardStep ) );
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &queryStep ) );
+        try
+        {
+            MakeWorkFolder( "dataobjectsbehave" );
+
+            BEHAVETREE::CBlackboardDefinition blackboard( "BB_Wolf" );
+            blackboard.AddKey( BEHAVETREE::CBlackboardKeyDefinition( "Target", BEHAVETREE::BLACKBOARDKEYTYPE_OBJECT ) );
+            blackboard.AddKey( BEHAVETREE::CBlackboardKeyDefinition( "Alert", BEHAVETREE::BLACKBOARDKEYTYPE_BOOL ) );
+
+            BEHAVETREE::CBehaviorTreeDefinition tree( "BT_Wolf" );
+            tree.SetBlackboardName( "BB_Wolf" );
+            BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr root = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_SELECTOR, "Root" );
+            BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr wait = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_WAIT, "Rest" );
+            wait->SetParameter( "waitTime", 2.0f );
+            BEHAVETREE::CBehaviorTreeDecoratorDefinition alert;
+            alert.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_BLACKBOARD );
+            alert.SetCondition( BEHAVETREE::CBlackboardCondition( "Alert", BEHAVETREE::BLACKBOARDOPERATION_SET ) );
+            alert.SetFlowAbortMode( BEHAVETREE::BTFLOWABORT_SELF );
+            wait->AddDecorator( alert );
+            root->AddChild( wait );
+            BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr attack = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_EXTERNAL, "Attack" );
+            attack->SetClassName( "BTT_DoAttack_C" );
+            attack->SetParameter( "Range", 300.0f );
+            root->AddChild( attack );
+            tree.SetRoot( root );
+
+            // a tree document whose root is missing: the definition refuses to write an invalid tree, so the payload is damaged after it was written
+            BEHAVETREE::CBehaviorTreeDefinition broken( "BT_Broken" );
+            BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr brokenRoot = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_SEQUENCE, "Root" );
+            brokenRoot->AddChild( BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_WAIT, "Go" ) );
+            broken.SetRoot( brokenRoot );
+
+            BEHAVETREE::CEnvQueryDefinition query( "EQ_Cover" );
+            BEHAVETREE::CEnvQueryGeneratorDefinition donut;
+            donut.SetRingCount( 2 );
+            BEHAVETREE::CEnvQueryOptionDefinition option( donut );
+            BEHAVETREE::CEnvQueryTestDefinition distance;
+            distance.SetPurpose( BEHAVETREE::ENVQUERYPURPOSE_SCORE );
+            option.AddTest( distance );
+            query.AddOption( option );
+
+            CAssetScene scene;
+            CAssetDataObject blackboardObject( "BB_Wolf", CAssetDataObject::KindBlackboard );
+            blackboardObject.sourcePath = AssetPath;
+            ASSERT_TRUE( blackboard.SaveConfig( blackboardObject.payload ) );
+            scene.dataObjects.push_back( blackboardObject );
+            CAssetDataObject treeObject( "BT_Wolf", CAssetDataObject::KindBehaviorTree );
+            treeObject.sourcePath = AssetPath;
+            ASSERT_TRUE( tree.SaveConfig( treeObject.payload ) );
+            scene.dataObjects.push_back( treeObject );
+            CAssetDataObject brokenObject( "BT_Broken", CAssetDataObject::KindBehaviorTree );
+            brokenObject.sourcePath = AssetPath;
+            ASSERT_TRUE( broken.SaveConfig( brokenObject.payload ) );
+            ASSERT_TRUE( brokenObject.payload.DelChild( "root" ) );
+            scene.dataObjects.push_back( brokenObject );
+            CAssetDataObject queryObject( "EQ_Cover", CAssetDataObject::KindEnvQuery );
+            queryObject.sourcePath = AssetPath;
+            ASSERT_TRUE( query.SaveConfig( queryObject.payload ) );
+            scene.dataObjects.push_back( queryObject );
+
+            CCookSettings settings;
+            CCookSettings::SAsset asset;
+            ASSERT_TRUE( MakeIntermediate( scene, "dataobjectsbehave", AssetPath, asset ) );
+            settings.assets.push_back( asset );
+            CConversionReport report;
+            CookIntermediate( "dataobjectsbehave", settings, report );
+
+            const CORE::CString folder = GetProfileDir( "dataobjectsbehave" ) + "/" + AssetFolder;
+            ASSERT_TRUE( VfsFileExists( folder + "BB_Wolf.gupbb.json" ) && ReportHasFile( report, folder + "BB_Wolf.gupbb.json" ) );
+            ASSERT_TRUE( VfsFileExists( folder + "BT_Wolf.gupbt.json" ) && ReportHasFile( report, folder + "BT_Wolf.gupbt.json" ) );
+            ASSERT_TRUE( VfsFileExists( folder + "EQ_Cover.gupeqs.json" ) && ReportHasFile( report, folder + "EQ_Cover.gupeqs.json" ) );
+            ASSERT_FALSE( VfsFileExists( folder + "BT_Wolf.gupassetdata.json" ) );
+            ASSERT_FALSE( VfsFileExists( folder + "BT_Broken.gupbt.json" ) );
+            ASSERT_TRUE( ReportHas( report, REPORTITEM_ERROR, "the behavior tree is not valid" ) );
+
+            // the files are the ones the runtime reads
+            CORE::CDataNode document;
+            ASSERT_TRUE( CDataFileCodec::Load( folder + "BT_Wolf.gupbt.json", document ) );
+            BEHAVETREE::CBehaviorTreeDefinition loadedTree;
+            ASSERT_TRUE( loadedTree.LoadConfig( document ) && loadedTree == tree );
+            CORE::CDataNode blackboardDocument;
+            ASSERT_TRUE( CDataFileCodec::Load( folder + "BB_Wolf.gupbb.json", blackboardDocument ) );
+            BEHAVETREE::CBlackboardDefinition loadedBlackboard;
+            ASSERT_TRUE( loadedBlackboard.LoadConfig( blackboardDocument ) && loadedBlackboard == blackboard );
+            CORE::CDataNode queryDocument;
+            ASSERT_TRUE( CDataFileCodec::Load( folder + "EQ_Cover.gupeqs.json", queryDocument ) );
+            BEHAVETREE::CEnvQueryDefinition loadedQuery;
+            ASSERT_TRUE( loadedQuery.LoadConfig( queryDocument ) && loadedQuery == query );
+        }
+        catch ( ... )
+        {
+            CDataObjectCookStepRegistry::GetGlobal().Unregister( &treeStep );
+            CDataObjectCookStepRegistry::GetGlobal().Unregister( &blackboardStep );
+            CDataObjectCookStepRegistry::GetGlobal().Unregister( &queryStep );
+            throw;
+        }
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &treeStep ) );
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &blackboardStep ) );
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &queryStep ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DataObjects: the physical material cook step writes <name>.gupphysmat.<codec> that reads back as the material, an invalid material is an error and writes no file" )
+    try
+    {
+        CPhysicalMaterialCook step;
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Register( &step ) );
+        try
+        {
+            MakeWorkFolder( "dataobjectsphysmat" );
+            CAssetScene scene;
+            CAssetPhysicalMaterial gravel;
+            gravel.name = "Gravel";
+            gravel.source = "unreal";
+            gravel.staticFriction = 0.9f;
+            gravel.dynamicFriction = 0.75f;
+            gravel.restitution = 0.05f;
+            gravel.density = 1600.0f;
+            gravel.frictionCombine = "multiply";
+            gravel.surfaceType = "SurfaceType4";
+            CAssetDataObject good( "PM_Gravel", CAssetDataObject::KindPhysicalMaterial );
+            good.className = "PhysicalMaterial";
+            good.sourcePath = AssetPath;
+            ASSERT_TRUE( gravel.Serialize( good.payload ) );
+            scene.dataObjects.push_back( good );
+
+            CAssetPhysicalMaterial invalid;
+            invalid.name = "Bad";
+            invalid.restitutionCombine = "sideways";
+            CAssetDataObject broken( "PM_Bad", CAssetDataObject::KindPhysicalMaterial );
+            broken.className = "PhysicalMaterial";
+            broken.sourcePath = AssetPath;
+            ASSERT_TRUE( invalid.Serialize( broken.payload ) );
+            scene.dataObjects.push_back( broken );
+
+            CCookSettings settings;
+            CCookSettings::SAsset asset;
+            ASSERT_TRUE( MakeIntermediate( scene, "dataobjectsphysmat", AssetPath, asset ) );
+            settings.assets.push_back( asset );
+            CConversionReport report;
+            CookIntermediate( "dataobjectsphysmat", settings, report );
+
+            const CORE::CString folder = GetProfileDir( "dataobjectsphysmat" ) + "/" + AssetFolder;
+            ASSERT_TRUE( VfsFileExists( folder + "PM_Gravel.gupphysmat.json" ) && ReportHasFile( report, folder + "PM_Gravel.gupphysmat.json" ) );
+            ASSERT_FALSE( VfsFileExists( folder + "PM_Gravel.gupassetdata.json" ) );
+            ASSERT_FALSE( VfsFileExists( folder + "PM_Bad.gupphysmat.json" ) );
+            ASSERT_TRUE( ReportHas( report, REPORTITEM_ERROR, "the physical material is not valid" ) );
+
+            CORE::CDataNode document;
+            ASSERT_TRUE( CDataFileCodec::Load( folder + "PM_Gravel.gupphysmat.json", document ) );
+            ASSERT_TRUE( "gupphysmat" == document.GetAttributeValueOrChildValueByName( "format" ).AsString() );
+            CAssetPhysicalMaterial loaded;
+            ASSERT_TRUE( loaded.Deserialize( document ) && loaded.HasSameValues( gravel ) && "Gravel" == loaded.name );
+        }
+        catch ( ... )
+        {
+            CDataObjectCookStepRegistry::GetGlobal().Unregister( &step );
+            throw;
+        }
+        ASSERT_TRUE( CDataObjectCookStepRegistry::GetGlobal().Unregister( &step ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DataObjects: a soundConcurrency data object is the generic container with the group of its sounds in the payload" )
+    try
+    {
+        MakeWorkFolder( "dataobjectsconcurrency" );
+        CAssetScene scene;
+        CAssetDataObject limit( "SC_Limit", CAssetDataObject::KindSoundConcurrency );
+        limit.className = "SoundConcurrency";
+        limit.sourcePath = AssetPath;
+        limit.payload.SetAttribute( "id", CORE::CString( "/Game/Sound/SC_Limit.SC_Limit" ) );
+        limit.payload.SetAttribute( "maxInstances", (UInt32) 4 );
+        limit.payload.SetAttribute( "resolution", CORE::CString( "StopQuietest" ) );
+        limit.payload.SetAttribute( "volumeScale", 0.5f );
+        limit.payload.SetAttribute( "retriggerTime", 0.25f );
+        limit.payload.SetAttribute( "perOwner", true );
+        scene.dataObjects.push_back( limit );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "dataobjectsconcurrency", AssetPath, asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "dataobjectsconcurrency", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        const CORE::CString folder = GetProfileDir( "dataobjectsconcurrency" ) + "/" + AssetFolder;
+        const CORE::CString path = folder + "SC_Limit.gupassetdata.json";
+        ASSERT_TRUE( VfsFileExists( path ) && ReportHasFile( report, path ) );
+        CORE::CDataNode loaded;
+        ASSERT_TRUE( CDataFileCodec::Load( path, loaded ) );
+        CAssetDataObject object;
+        ASSERT_TRUE( object.ParseDocument( loaded ) );
+        ASSERT_TRUE( CAssetDataObject::KindSoundConcurrency == object.kind && "SoundConcurrency" == object.className );
+        const CORE::CDataNode& payload = object.payload;
+        ASSERT_TRUE( "/Game/Sound/SC_Limit.SC_Limit" == payload.GetAttributeValueOrChildValueByName( "id" ).AsString() );
+        ASSERT_TRUE( 4 == payload.GetAttributeValueOrChildValueByName( "maxInstances" ).AsUInt32( 0, true ) && payload.GetAttributeValueOrChildValueByName( "perOwner" ).AsBool( false, true ) );
+        ASSERT_TRUE( 0.25f == payload.GetAttributeValueOrChildValueByName( "retriggerTime" ).AsFloat32( 0.0f, true ) );
     }
     catch ( ... )
     {

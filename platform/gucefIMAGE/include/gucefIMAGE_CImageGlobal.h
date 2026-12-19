@@ -100,6 +100,7 @@ class GUCEF_IMAGE_EXPORT_CPP CImageGlobal
     CORE::CCodecRegistry::TICodecPtr m_pngCodec;    /**< the built-in "png" codec, registered in the codec registry of gucefCORE */
     CORE::CCodecRegistry::TICodecPtr m_ddsCodec;    /**< the built-in "dds" codec, registered the same way */
     CORE::CCodecRegistry::TICodecPtr m_ktx2Codec;   /**< the built-in "ktx2" codec, registered the same way */
+    CORE::CCodecRegistry::TICodecPtr m_ktx1Codec;   /**< the built-in "ktx" codec, registered the same way */
     
     static CImageGlobal* g_instance;
 };

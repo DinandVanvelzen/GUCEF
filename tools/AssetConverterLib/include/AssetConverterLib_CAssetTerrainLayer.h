@@ -74,15 +74,19 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTerrainLayer
     Int32 material;                     /**< index into CAssetScene::materials: the surface of the layer; -1: none */
     CORE::CString materialName;         /**< written by the sidecar: finds the material again after the glTF round trip */
     Float32 repeatLength[ 2 ];          /**< world length of one repeat of the layer textures along the columns and the rows */
+    Float32 offset[ 2 ];                /**< world offset of the layer textures along the columns and the rows */
     Float32 rotation;                   /**< radians, the rotation of the layer textures */
     CAssetTexture weights;              /**< 8 bit single channel picture, one texel per vertex (columns x rows), 255: full weight */
+    CAssetTexture height;               /**< optional 8 bit single channel picture, R = height 0..1, sampled at the repeat of the layer; no sources: none */
+    Float32 heightTransition;           /**< TERRAINBLEND_HEIGHTTRANSITION: the width of the transition band, unitless in the 0..1 height space */
     TTerrainBlendMode blendMode;
     bool noWeightBlend;                 /**< the weight of the layer does not take part in the normalisation of the weights */
+    Int32 physicalMaterial;             /**< index into CAssetScene::physicalMaterials: the contact properties of the ground of the layer; -1: none (written only when set) */
     CORE::CDataNode extras;             /**< facts of the source: the layer info, the physical material, the grass types */
 
     CAssetTerrainLayer( void );
 
-    /** Writes the attributes, the "weights" texture and the "extras" */
+    /** Writes the attributes, the "weights" texture, the "height" texture (only with sources) and the "extras" */
     bool Serialize( CORE::CDataNode& node ) const;
 
     /** Reads what Serialize() writes; false for an unknown blend mode or an unreadable weights texture */

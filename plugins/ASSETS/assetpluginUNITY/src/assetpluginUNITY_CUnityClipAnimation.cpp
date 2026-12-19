@@ -56,6 +56,7 @@ CUnityClipAnimation::CUnityClipAnimation( void )
     , mirror( false )
     , cycleOffset( 0.0f )
     , eventCount( 0 )
+    , events()
     , internalId( 0 )
 {GUCEF_TRACE;
 
@@ -80,10 +81,37 @@ CUnityClipAnimation::Read( const CORE::CDataNode& item )
     mirror = CUnityYamlReader::GetBool( item, "mirror", false );
     cycleOffset = CUnityYamlReader::GetFloat( item, "cycleOffset", 0.0f );
     internalId = CUnityYamlReader::GetInt64( item, "internalID", 0 );
-    CUnityYamlReader::TNodeList events;
-    CUnityYamlReader::GetItems( item.FindChild( "events" ), events );
-    eventCount = (UInt32) events.size();
+    CUnityYamlReader::TNodeList eventItems;
+    CUnityYamlReader::GetItems( item.FindChild( "events" ), eventItems );
+    eventCount = (UInt32) eventItems.size();
+    ReadEvents( item.FindChild( "events" ), events );
     return !name.IsNULLOrEmpty() || !takeName.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUnityClipAnimation::ReadEvents( const CORE::CDataNode* sequence, GUCEF::vector< ASSETCONVERTER::CAssetAnimationEvent >& out )
+{GUCEF_TRACE;
+
+    UInt32 skipped = 0;
+    CUnityYamlReader::TNodeList items;
+    CUnityYamlReader::GetItems( sequence, items );
+    for ( size_t i=0; i<items.size(); ++i )
+    {
+        const CORE::CString functionName = CUnityYamlReader::GetString( *items[ i ], "functionName" );
+        if ( functionName.IsNULLOrEmpty() )
+        {
+            ++skipped;
+            continue;
+        }
+        ASSETCONVERTER::CAssetAnimationEvent event( CUnityYamlReader::GetFloat( *items[ i ], "time", 0.0f ), functionName );
+        event.intValue = CUnityYamlReader::GetInt32( *items[ i ], "intParameter", 0 );
+        event.floatValue = CUnityYamlReader::GetFloat( *items[ i ], "floatParameter", 0.0f );
+        event.stringValue = CUnityYamlReader::GetString( *items[ i ], "data" );
+        out.push_back( event );
+    }
+    return skipped;
 }
 
 /*-------------------------------------------------------------------------//

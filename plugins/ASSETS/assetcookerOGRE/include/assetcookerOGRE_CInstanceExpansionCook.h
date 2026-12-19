@@ -96,15 +96,24 @@ namespace OGRE {
  *    - instanceExpansionCellSize (metres, 64), instanceExpansionChunkInstances (16384), instanceManagerTechnique
  *      ("HWInstancingBasic", "ShaderBased", "TextureVTF", "HWInstancingVTF"), instanceManagerBatchSize (512)
  *
- *  The instances are sorted into cells (CInstanceCellPartition); a cell is a node "<batch>/cell_<x>_<z>" with a child node per
- *  instance. With the expanded output and no more instances than a chunk the cells are written inline below the node of the batch;
- *  otherwise (and always for "both") they go into the chunk files "<stem>.inst<batch>_<chunk>.scene", whose root nodes are cells
- *  relative to the node of the batch. The manifest "<stem>.gupexp" (format "gupexp", version 1) lists the chunks, the static
- *  geometry groups and the instance managers; the scene userData "instanceExpansion" names it. An application reads the manifest,
- *  creates the groups and managers it names, loads the scene, loads each chunk with SceneManager::getSceneNode( parentNode )->
- *  loadChildren( file ) and builds each static geometry. No total is capped: any count is written over as many chunk files as it needs.
+ *  The instances are sorted into cells (CInstanceCellPartition::SortIntoCells, cells of instanceExpansionCellSize metres counted
+ *  from the node of the batch); a cell is a node "<stem>/<batch>/cell_<x>_<z>" (a cell above the ground plane is "cell_<x>_<y>_<z>", the
+ *  parts of a cell that holds more instances than a chunk end in ".p<n>") with a child node "<stem>/<batch>/<index>" per instance,
+ *  <batch> being the index of the batch. With the expanded output and no more instances in the scene than a chunk the cells are
+ *  written inline below the node of the batch (CDotSceneWriter::SetNodeChildXml); otherwise (and always for "both") they go into the
+ *  chunk files "<stem>.inst<batch>_<chunk>.scene", whose root nodes are cells relative to the node of the batch; a chunk holds whole
+ *  cells up to instanceExpansionChunkInstances instances, a cell with more instances is split by index ranges. The entity of an
+ *  instance has the unique name "<stem>/<batch>/<index>" (instanced entities have none: an instance manager names them).
+ *  The manifest "<stem>.gupexp.<codec>" (format "gupexp", version 1; the codec is that of the cook setting "dataCodec", "json" by
+ *  default) lists the chunks, the static geometry groups and the instance managers; the scene userData "instanceExpansion" names
+ *  it. An application reads the manifest, creates the groups and managers it names, loads the scene, loads each chunk with
+ *  SceneManager::getSceneNode( parentNode )->loadChildren( file ) and builds each static geometry (CInstanceExpansionLoader of
+ *  pluginglueOGRE does this). No total is capped: any count is written over as many chunk files as it needs.
  *
- *  STUB: filled in by the sub work package WS22f. Until then SetSettings() reads nothing, Cook() writes nothing and fails.
+ *  A batch of a mesh asset that is no single mesh (a prefab) gets nodes with the properties "prefabInstance" and "prefabScene" and
+ *  no entity: stock loaders cannot draw it, and the report says so. The sub meshes of a mesh of another asset are not known to this
+ *  cook: its instance manager is the first sub mesh and the report says so; the sub meshes of a mesh of this scene are those the
+ *  mesh cooker makes (equal materials merged). An instance manager draws no mesh levels of detail and no material per instance.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
 {
@@ -146,8 +155,23 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
                             const CORE::CString& resourcePath            ,
                             ASSETCONVERTER::CConversionReport& report    );
 
-    /** Reads the settings from the cook settings of the pack (the settings node of CCookSettings) */
+    /**
+     *  Reads the settings from the cook settings of the pack (the settings node of CCookSettings); a value that is not valid keeps
+     *  the default and is reported. Also takes the codec of the manifest from "dataCodec".
+     */
     void SetSettings( const CORE::CDataNode& cookSettings );
+
+    /** The metadata of the instance batches (by index) and the foliage types of the sidecar, as CFoliageCook::SetSidecar() reads them */
+    void SetSidecar( const CORE::CDataNode& sidecar );
+
+    /** The resource names of the cooked meshes of the scene, by mesh index of the scene; an empty entry is a mesh that was not cooked (as a single mesh) */
+    void SetSceneMeshNames( const CORE::CString::StringVector& meshNames );
+
+    /** The asset paths known to be no single mesh (nested prefabs) */
+    void SetNotMeshAssets( const CORE::CString::StringVector& assets );
+
+    /** The names the DotScene writer gives the nodes of the scene (CDotSceneWriter::PreviewNodeNames()): the chunks name the node of their batch */
+    void SetNodeNames( const CDotSceneWriter::TNameMap& nodeNames );
 
     const SSettings& GetSettings( void ) const;
 
@@ -171,6 +195,11 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
 
     private:
 
+    /** Everything one batch needs: where its mesh is, the sub meshes of the manager, the materials */
+    class CBatchPlan;
+
+    bool ResolveBatch( UInt32 index, const CORE::CString::StringVector& materialNames, CBatchPlan& plan );
+
     CInstanceExpansionCook( const CInstanceExpansionCook& src );            /**< not implemented */
     CInstanceExpansionCook& operator=( const CInstanceExpansionCook& src ); /**< not implemented */
 
@@ -183,6 +212,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
     SSettings m_settings;
     CORE::CString::StringVector m_files;
     CORE::CString m_manifestFile;
+    CORE::CString m_codec;
+    ASSETCONVERTER::CAssetInstanceBatch::TInstanceBatchVector m_batchMetadata;
+    ASSETCONVERTER::CAssetFoliageType::TFoliageTypeVector m_foliageTypes;
+    CORE::CString::StringVector m_sceneMeshNames;
+    CORE::CString::StringVector m_notMeshAssets;
+    CDotSceneWriter::TNameMap m_nodeNames;
 };
 
 /*-------------------------------------------------------------------------*/

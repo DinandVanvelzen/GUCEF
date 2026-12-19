@@ -39,12 +39,13 @@ namespace INPUT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CInputActionEventData::CInputActionEventData( const CString& actionName, const TInputTriggerEvent event, const CInputValue& value, const Float64 elapsedSeconds, const Float64 triggeredSeconds )
+CInputActionEventData::CInputActionEventData( const CString& actionName, const TInputTriggerEvent event, const CInputValue& value, const Float64 elapsedSeconds, const Float64 triggeredSeconds, const Float32 holdProgress )
     : m_actionName( actionName )
     , m_event( event )
     , m_value( value )
     , m_elapsedSeconds( elapsedSeconds )
     , m_triggeredSeconds( triggeredSeconds )
+    , m_holdProgress( holdProgress )
 {GUCEF_TRACE;
 
 }
@@ -58,6 +59,7 @@ CInputActionEventData::CInputActionEventData( const CInputActionEventData& src )
     , m_value( src.m_value )
     , m_elapsedSeconds( src.m_elapsedSeconds )
     , m_triggeredSeconds( src.m_triggeredSeconds )
+    , m_holdProgress( src.m_holdProgress )
 {GUCEF_TRACE;
 
 }
@@ -112,6 +114,15 @@ CInputActionEventData::GetTriggeredSeconds( void ) const
 {GUCEF_TRACE;
 
     return m_triggeredSeconds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CInputActionEventData::GetHoldProgress( void ) const
+{GUCEF_TRACE;
+
+    return m_holdProgress;
 }
 
 /*-------------------------------------------------------------------------*/

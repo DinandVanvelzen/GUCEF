@@ -1,0 +1,31 @@
+<ModuleInfoEntry>
+    <Module Name="inputdriverEVDEV" Type="SharedLibrary" Platform="linux" Tags="plugin">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>1.0.0.0</SemVer>
+            <DescriptionHeadline>Input driver for gamepads and joysticks through the event devices of Linux</DescriptionHeadline>
+            <DescriptionDetails>Reads the event nodes of /dev/input: gamepads with the kernel gamepad layout or a mapping of the gamepad mapping database of the input controller, other joysticks as raw devices. Hot plug through a watch of the device directory, rumble through force feedback, time stamps on the monotonic clock, the device ignore lists of the environment. Window independent: the devices report to one input context at a time.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefINPUT" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefINPUT" />
+        </Linker>
+        <Preprocessor>
+            <Define String="INPUTDRIVEREVDEV_BUILD_MODULE" />
+            <Define String="BUILD_GUCEF_INPUT_PLUGIN_DLL" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

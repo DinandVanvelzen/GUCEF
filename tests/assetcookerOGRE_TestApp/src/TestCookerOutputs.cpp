@@ -338,6 +338,21 @@ PerformCookerOutputsTests( void )
             ASSERT_TRUE( 0 == hull.GetAttributeValueOrChildValueByName( "mesh" ).AsInt32( -1 ) );
             ASSERT_TRUE( "trimesh" == soup.GetAttributeValueOrChildValueByName( "shape" ).AsString() );
             ASSERT_TRUE( 1 == soup.GetAttributeValueOrChildValueByName( "mesh" ).AsInt32( -1 ) );
+
+            // the materials the colliders name by index; a collider without one has no member
+            ASSERT_TRUE( 0 == box.GetAttributeValueOrChildValueByName( "physicalMaterial" ).AsInt32( -1 ) );
+            ASSERT_TRUE( 1 == hull.GetAttributeValueOrChildValueByName( "physicalMaterial" ).AsInt32( -1 ) );
+            ASSERT_FALSE( soup.IsAttribute( "physicalMaterial" ) );
+        }
+        const CORE::CDataNode* materials = document.FindChild( "physicalMaterials" );
+        ASSERT_TRUE( GUCEF_NULL != materials && 2 == materials->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != materials && 2 == materials->GetNrOfDirectChildNodes() )
+        {
+            const CORE::CDataNode& brick = *materials->GetFirstChild();
+            const CORE::CDataNode& wood = *materials->GetLastChild();
+            ASSERT_TRUE( "gupphysmat" == brick.GetAttributeValueOrChildValueByName( "format" ).AsString() && "Brick" == brick.GetAttributeValueOrChildValueByName( "name" ).AsString() );
+            ASSERT_TRUE( Near( 0.8f, brick.GetAttributeValueOrChildValueByName( "staticFriction" ).AsFloat32() ) && Near( 1800.0f, brick.GetAttributeValueOrChildValueByName( "density" ).AsFloat32() ) );
+            ASSERT_TRUE( "minimum" == wood.GetAttributeValueOrChildValueByName( "frictionCombine" ).AsString() && "SurfaceType1" == wood.GetAttributeValueOrChildValueByName( "surfaceType" ).AsString() );
         }
     }
     catch ( ... )

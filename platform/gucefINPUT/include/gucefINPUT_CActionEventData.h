@@ -81,7 +81,8 @@ class GUCEF_INPUT_PUBLIC_CPP CActionEventData : public CORE::CICloneable
     private:
     
     UInt32 m_actionID;
-    CORE::CEvent m_orgEvent;
+    const CORE::CEvent* m_orgEvent;     /**< the event of the notification, or m_ownedEvent in a copy */
+    CORE::CEvent m_ownedEvent;          /**< a copy holds the event itself; the original refers to it without copying */
 };
 
 /*-------------------------------------------------------------------------//

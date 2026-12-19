@@ -35,6 +35,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_CORE_ETYPES_H
+#include "gucefCORE_ETypes.h"
+#define GUCEF_CORE_ETYPES_H
+#endif /* GUCEF_CORE_ETYPES_H ? */
+
 #ifndef ASSETCONVERTERLIB_MACROS_H
 #include "AssetConverterLib_macros.h"
 #define ASSETCONVERTERLIB_MACROS_H
@@ -79,11 +84,31 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigDocument
     CORE::CString name;                             /**< the name of the document; unique per kind within a scene */
     CORE::CDataNode document;                       /**< the document of the kind */
     CORE::CString::StringVector references;         /**< the assets the document names */
+    CORE::CString exportedPath;                     /**< set by the rig document exporter: the file written */
 
     CAssetRigDocument( void );
 
     /** Whether the kind is one of the three above */
     static bool IsKnownKind( const CORE::CString& kind );
+
+    /**
+     *  Re-expresses the document in another coordinate system and unit, with the signed axis permutation of the
+     *  conversion (column-major 3x3 'p', v' = scale * p * v), its determinant (-1 for a mirror) and the unit scale:
+     *  - ikrig: the reference transforms of the bones, and in the settings of the fullBodyIK solvers the per bone axis
+     *    limits and preferred angles (they follow the axes of the bone, which the conversion permutes) and the axes of the
+     *    pre pull alphas;
+     *  - retargeter: the root translation offsets and bone rotation offsets of the retarget poses and, per operation,
+     *    the offsets (vectors, rotations given as degrees, per axis weights), the speed threshold, the sideways offset and
+     *    the forward direction;
+     *  - rigprogram: nothing, the program converts the values it reads when it is bound.
+     *  The scalars that are no lengths and the names stay. The members of the document that the typed form does not hold
+     *  (the reference members the importer sets) stay.
+     *  @return false, with the reason in 'problem', when the document is not valid for its kind; the document is then unchanged
+     */
+    bool ConvertSpace( const Float32* p, Float32 scale, Float32 determinant, CORE::CString& problem );
+
+    /** The facts of the document for the sidecar: kind, name, file (exportedPath), references and the counts of what it holds */
+    void SerializeFacts( CORE::CDataNode& node ) const;
 };
 
 /*-------------------------------------------------------------------------*/

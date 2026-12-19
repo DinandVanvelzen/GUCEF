@@ -287,6 +287,13 @@ CUnrealBodySetupReader::Read( CUnrealPackage& package, UInt32 exportIndex, CUnre
     if ( out.collisionProfile == "None" )
         out.collisionProfile = CORE::CString();
 
+    // the material of the body instance overrides the material of the setup
+    out.physMaterial = p.GetInt32( "DefaultInstance/PhysMaterialOverride", 0 ) != 0 ? p.GetString( "DefaultInstance/PhysMaterialOverride" ) : CORE::CString();
+    if ( out.physMaterial.IsNULLOrEmpty() && p.GetInt32( "PhysMaterial", 0 ) != 0 )
+        out.physMaterial = p.GetString( "PhysMaterial" );
+    if ( out.physMaterial == "None" )
+        out.physMaterial = CORE::CString();
+
     UInt32 count = p.GetCount( "AggGeom/SphereElems" );
     for ( UInt32 i=0; i<count; ++i )
     {

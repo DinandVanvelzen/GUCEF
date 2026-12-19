@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The scaffolding of the instance expansion loader: nothing prepared, nothing loaded */
+/** The instance expansion loader: manifests, groups and managers, chunk files below a node, building and clearing */
 void PerformInstanceExpansionLoaderTests( void );
 
 /*-------------------------------------------------------------------------*/

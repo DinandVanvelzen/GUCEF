@@ -46,7 +46,7 @@ configuration( { "WIN32" } )
 links( { "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 configuration( { "WIN32" } )
-links( { "dinput8", "dxguid" } )
+links( { "dinput8", "dxguid", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 
 configuration( { "WIN32" } )
@@ -56,7 +56,7 @@ configuration( { "WIN64" } )
 links( { "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 configuration( { "WIN64" } )
-links( { "dinput8", "dxguid" } )
+links( { "dinput8", "dxguid", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 
 configuration( { "WIN64" } )
@@ -66,7 +66,16 @@ defines( { "BUILD_GUCEF_INPUT_PLUGIN_DLL", "INPUTDRIVERDIRECTINPUT8_BUILD_MODULE
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
-  "include/DLLMainInputDriverDI8.h"
+  "include/DLLMainInputDriverDI8.h",
+  "include/inputdriverDIRECTINPUT8_CDI8Driver.h",
+  "include/inputdriverDIRECTINPUT8_CDI8GamepadManager.h",
+  "include/inputdriverDIRECTINPUT8_CDI8InputContext.h",
+  "include/inputdriverDIRECTINPUT8_CDI8Joystick.h",
+  "include/inputdriverDIRECTINPUT8_CDI8JoystickConverter.h",
+  "include/inputdriverDIRECTINPUT8_CXInputGamepads.h",
+  "include/inputdriverDIRECTINPUT8_CXInputLibrary.h",
+  "include/inputdriverDIRECTINPUT8_DirectInputHeaders.h",
+  "include/inputdriverDIRECTINPUT8_XInputLayout.h"
  } )
 
 
@@ -74,7 +83,14 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
-  "src/DLLMainInputDriverDI8.cpp"
+  "src/DLLMainInputDriverDI8.cpp",
+  "src/inputdriverDIRECTINPUT8_CDI8Driver.cpp",
+  "src/inputdriverDIRECTINPUT8_CDI8GamepadManager.cpp",
+  "src/inputdriverDIRECTINPUT8_CDI8InputContext.cpp",
+  "src/inputdriverDIRECTINPUT8_CDI8Joystick.cpp",
+  "src/inputdriverDIRECTINPUT8_CDI8JoystickConverter.cpp",
+  "src/inputdriverDIRECTINPUT8_CXInputGamepads.cpp",
+  "src/inputdriverDIRECTINPUT8_CXInputLibrary.cpp"
  } )
 
 

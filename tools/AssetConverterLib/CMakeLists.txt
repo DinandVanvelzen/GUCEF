@@ -15,9 +15,11 @@ set( HEADER_FILES
   include/AssetConverterLib.h
   include/AssetConverterLib_CAssetAnimation.h
   include/AssetConverterLib_CAssetAnimationChannel.h
+  include/AssetConverterLib_CAssetAnimationEvent.h
   include/AssetConverterLib_CAssetAnimationExporter.h
   include/AssetConverterLib_CAssetAnimationGraph.h
   include/AssetConverterLib_CAssetAnimationGraphExporter.h
+  include/AssetConverterLib_CAssetBakedLighting.h
   include/AssetConverterLib_CAssetCacheEntry.h
   include/AssetConverterLib_CAssetCamera.h
   include/AssetConverterLib_CAssetClipBuilder.h
@@ -41,10 +43,14 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetGroomGroup.h
   include/AssetConverterLib_CAssetGroomLod.h
   include/AssetConverterLib_CAssetHiddenFaceSet.h
+  include/AssetConverterLib_CAssetHumanoidGoals.h
   include/AssetConverterLib_CAssetInstanceBatch.h
   include/AssetConverterLib_CAssetKindRegistry.h
   include/AssetConverterLib_CAssetLight.h
+  include/AssetConverterLib_CAssetLightProbeField.h
   include/AssetConverterLib_CAssetLightProfile.h
+  include/AssetConverterLib_CAssetLightmapBinding.h
+  include/AssetConverterLib_CAssetLightmapPage.h
   include/AssetConverterLib_CAssetLodGroup.h
   include/AssetConverterLib_CAssetLookSettings.h
   include/AssetConverterLib_CAssetLookVolume.h
@@ -65,6 +71,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetParticleCurve.h
   include/AssetConverterLib_CAssetParticleGradient.h
   include/AssetConverterLib_CAssetParticleSystem.h
+  include/AssetConverterLib_CAssetPhysicalMaterial.h
   include/AssetConverterLib_CAssetPipeline.h
   include/AssetConverterLib_CAssetPipelineOptions.h
   include/AssetConverterLib_CAssetPlanEntry.h
@@ -74,6 +81,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetPreset.h
   include/AssetConverterLib_CAssetProvenance.h
   include/AssetConverterLib_CAssetReference.h
+  include/AssetConverterLib_CAssetReflectionProbe.h
   include/AssetConverterLib_CAssetRigDocument.h
   include/AssetConverterLib_CAssetRigDocumentExporter.h
   include/AssetConverterLib_CAssetRigLogic.h
@@ -85,11 +93,14 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetSkin.h
   include/AssetConverterLib_CAssetSky.h
   include/AssetConverterLib_CAssetSocket.h
+  include/AssetConverterLib_CAssetSocketExporter.h
   include/AssetConverterLib_CAssetSoundEmitter.h
   include/AssetConverterLib_CAssetSubMesh.h
   include/AssetConverterLib_CAssetSubsurfaceProfile.h
   include/AssetConverterLib_CAssetSyncMarker.h
   include/AssetConverterLib_CAssetTerrain.h
+  include/AssetConverterLib_CAssetTerrainDetailLayer.h
+  include/AssetConverterLib_CAssetTerrainGrassMap.h
   include/AssetConverterLib_CAssetTerrainLayer.h
   include/AssetConverterLib_CAssetTexture.h
   include/AssetConverterLib_CAssetTextureReference.h
@@ -100,6 +111,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CBoneLimitValidator.h
   include/AssetConverterLib_CBoneNameMirror.h
   include/AssetConverterLib_CCanonicalJson.h
+  include/AssetConverterLib_CCatmullClarkSubdivider.h
   include/AssetConverterLib_CClipHarvester.h
   include/AssetConverterLib_CContentHash.h
   include/AssetConverterLib_CConversionReport.h
@@ -114,6 +126,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.h
   include/AssetConverterLib_CGenerateTangentsPostProcessor.h
   include/AssetConverterLib_CGeodesicSkinWeightMethod.h
+  include/AssetConverterLib_CHairRootBinder.h
   include/AssetConverterLib_CIAssetCooker.h
   include/AssetConverterLib_CIAssetExporter.h
   include/AssetConverterLib_CIAssetImporter.h
@@ -129,9 +142,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CIntermediateLock.h
   include/AssetConverterLib_CLayerPenetrationValidator.h
   include/AssetConverterLib_CLicenceRecord.h
-  include/AssetConverterLib_CMaterialGraphEvaluator.h
   include/AssetConverterLib_CMaterialGraphExporter.h
-  include/AssetConverterLib_CMaterialGraphIntrinsics.h
   include/AssetConverterLib_CMaterialGraphTemplateBuilder.h
   include/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.h
   include/AssetConverterLib_CMissingTexturesValidator.h
@@ -174,6 +185,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CPackRedoRequest.h
   include/AssetConverterLib_CPackWorkGate.h
   include/AssetConverterLib_CPluginStackEntry.h
+  include/AssetConverterLib_CPolygonMeshBuilder.h
   include/AssetConverterLib_CPruneEmptyNodesPostProcessor.h
   include/AssetConverterLib_CReferenceGraph.h
   include/AssetConverterLib_CRigEditApplier.h
@@ -190,8 +202,10 @@ set( HEADER_FILES
   include/AssetConverterLib_CSkinWeightTransfer.h
   include/AssetConverterLib_CSourceMaterial.h
   include/AssetConverterLib_CTextureBaker.h
+  include/AssetConverterLib_CTextureFileResolver.h
   include/AssetConverterLib_CTextureOperation.h
   include/AssetConverterLib_CTextureSizeValidator.h
+  include/AssetConverterLib_CTransformChannelBuilder.h
   include/AssetConverterLib_CTriangleBudgetValidator.h
   include/AssetConverterLib_CVfsPaths.h
   include/AssetConverterLib_ETypes.h
@@ -205,9 +219,11 @@ set( SOURCE_FILES
   src/AssetConverterLib.cpp
   src/AssetConverterLib_CAssetAnimation.cpp
   src/AssetConverterLib_CAssetAnimationChannel.cpp
+  src/AssetConverterLib_CAssetAnimationEvent.cpp
   src/AssetConverterLib_CAssetAnimationExporter.cpp
   src/AssetConverterLib_CAssetAnimationGraph.cpp
   src/AssetConverterLib_CAssetAnimationGraphExporter.cpp
+  src/AssetConverterLib_CAssetBakedLighting.cpp
   src/AssetConverterLib_CAssetCacheEntry.cpp
   src/AssetConverterLib_CAssetCamera.cpp
   src/AssetConverterLib_CAssetClipBuilder.cpp
@@ -231,10 +247,14 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetGroomGroup.cpp
   src/AssetConverterLib_CAssetGroomLod.cpp
   src/AssetConverterLib_CAssetHiddenFaceSet.cpp
+  src/AssetConverterLib_CAssetHumanoidGoals.cpp
   src/AssetConverterLib_CAssetInstanceBatch.cpp
   src/AssetConverterLib_CAssetKindRegistry.cpp
   src/AssetConverterLib_CAssetLight.cpp
+  src/AssetConverterLib_CAssetLightProbeField.cpp
   src/AssetConverterLib_CAssetLightProfile.cpp
+  src/AssetConverterLib_CAssetLightmapBinding.cpp
+  src/AssetConverterLib_CAssetLightmapPage.cpp
   src/AssetConverterLib_CAssetLodGroup.cpp
   src/AssetConverterLib_CAssetLookSettings.cpp
   src/AssetConverterLib_CAssetLookVolume.cpp
@@ -255,6 +275,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetParticleCurve.cpp
   src/AssetConverterLib_CAssetParticleGradient.cpp
   src/AssetConverterLib_CAssetParticleSystem.cpp
+  src/AssetConverterLib_CAssetPhysicalMaterial.cpp
   src/AssetConverterLib_CAssetPipeline.cpp
   src/AssetConverterLib_CAssetPipelineOptions.cpp
   src/AssetConverterLib_CAssetPlanEntry.cpp
@@ -264,6 +285,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetPreset.cpp
   src/AssetConverterLib_CAssetProvenance.cpp
   src/AssetConverterLib_CAssetReference.cpp
+  src/AssetConverterLib_CAssetReflectionProbe.cpp
   src/AssetConverterLib_CAssetRigDocument.cpp
   src/AssetConverterLib_CAssetRigDocumentExporter.cpp
   src/AssetConverterLib_CAssetRigLogic.cpp
@@ -275,11 +297,14 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetSkin.cpp
   src/AssetConverterLib_CAssetSky.cpp
   src/AssetConverterLib_CAssetSocket.cpp
+  src/AssetConverterLib_CAssetSocketExporter.cpp
   src/AssetConverterLib_CAssetSoundEmitter.cpp
   src/AssetConverterLib_CAssetSubMesh.cpp
   src/AssetConverterLib_CAssetSubsurfaceProfile.cpp
   src/AssetConverterLib_CAssetSyncMarker.cpp
   src/AssetConverterLib_CAssetTerrain.cpp
+  src/AssetConverterLib_CAssetTerrainDetailLayer.cpp
+  src/AssetConverterLib_CAssetTerrainGrassMap.cpp
   src/AssetConverterLib_CAssetTerrainLayer.cpp
   src/AssetConverterLib_CAssetTexture.cpp
   src/AssetConverterLib_CAssetTextureReference.cpp
@@ -290,6 +315,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CBoneLimitValidator.cpp
   src/AssetConverterLib_CBoneNameMirror.cpp
   src/AssetConverterLib_CCanonicalJson.cpp
+  src/AssetConverterLib_CCatmullClarkSubdivider.cpp
   src/AssetConverterLib_CClipHarvester.cpp
   src/AssetConverterLib_CContentHash.cpp
   src/AssetConverterLib_CConversionReport.cpp
@@ -304,6 +330,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp
+  src/AssetConverterLib_CHairRootBinder.cpp
   src/AssetConverterLib_CIAssetCooker.cpp
   src/AssetConverterLib_CIAssetExporter.cpp
   src/AssetConverterLib_CIAssetImporter.cpp
@@ -319,9 +346,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CIntermediateLock.cpp
   src/AssetConverterLib_CLayerPenetrationValidator.cpp
   src/AssetConverterLib_CLicenceRecord.cpp
-  src/AssetConverterLib_CMaterialGraphEvaluator.cpp
   src/AssetConverterLib_CMaterialGraphExporter.cpp
-  src/AssetConverterLib_CMaterialGraphIntrinsics.cpp
   src/AssetConverterLib_CMaterialGraphTemplateBuilder.cpp
   src/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.cpp
   src/AssetConverterLib_CMissingTexturesValidator.cpp
@@ -364,6 +389,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CPackRedoRequest.cpp
   src/AssetConverterLib_CPackWorkGate.cpp
   src/AssetConverterLib_CPluginStackEntry.cpp
+  src/AssetConverterLib_CPolygonMeshBuilder.cpp
   src/AssetConverterLib_CPruneEmptyNodesPostProcessor.cpp
   src/AssetConverterLib_CReferenceGraph.cpp
   src/AssetConverterLib_CRigEditApplier.cpp
@@ -380,8 +406,10 @@ set( SOURCE_FILES
   src/AssetConverterLib_CSkinWeightTransfer.cpp
   src/AssetConverterLib_CSourceMaterial.cpp
   src/AssetConverterLib_CTextureBaker.cpp
+  src/AssetConverterLib_CTextureFileResolver.cpp
   src/AssetConverterLib_CTextureOperation.cpp
   src/AssetConverterLib_CTextureSizeValidator.cpp
+  src/AssetConverterLib_CTransformChannelBuilder.cpp
   src/AssetConverterLib_CTriangleBudgetValidator.cpp
   src/AssetConverterLib_CVfsPaths.cpp
   src/AssetConverterLib_SSkinWeightProblem.cpp
@@ -399,8 +427,8 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "AssetConverterLib" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_BUILD_MODULE;MODULE_CONSENSUS_NAME=AssetConverterLib;MODULE_NAME=AssetConverterLib;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -411,6 +439,7 @@ GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/inclu
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )

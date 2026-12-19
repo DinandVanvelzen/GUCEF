@@ -40,6 +40,16 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYPARTICLEREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYPARTICLEREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYDECALREADER_H
+#include "assetpluginUNITY_CUnityDecalReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYDECALREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYDECALREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYVOLUMEREADER_H
+#include "assetpluginUNITY_CUnityVolumeReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYVOLUMEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYVOLUMEREADER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -88,6 +98,19 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
     /** Reads the prefab or scene into the scene of the project and records it as the prefab of the asset */
     bool ReadAsset( const CORE::CString& vfsPath );
 
+    /** The node of every GameObject, Transform and component ID of the file that ReadAsset() read, the stripped placeholders of prefab instances included */
+    typedef GUCEF::map< Int64, Int32 > TObjectNodeMap;
+
+    /** The objects of the file read by ReadAsset() and their nodes; empty before it, and after a failed one */
+    const TObjectNodeMap& GetObjectNodes( void ) const;
+
+    /**
+     *  The render pipeline of the scene that ReadAsset() read, from what the scene holds: the additional light data (HDRP or URP),
+     *  the DecalProjector scripts and the volume profiles. PIPELINE_UNKNOWN for a scene without such content (the built-in pipeline).
+     *  HDRP wins when a scene holds content of both.
+     */
+    CUnityPostProcessConverter::EPipeline GetRenderPipeline( void ) const;
+
     /** How often a source mesh was fetched and copied for a renderer: renderers that use the same mesh share it, so this is the number of different meshes */
     UInt32 GetSourceMeshCount( void ) const;
 
@@ -99,7 +122,6 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
 
     private:
 
-    typedef GUCEF::map< Int64, Int32 > TObjectNodeMap;
     typedef GUCEF::map< Int64, CORE::CDataNode > TObjectOverrideMap;
     typedef GUCEF::set< Int64 > TIdSet;
 
@@ -164,18 +186,28 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
 
     void ReadCollider( const CUnityYamlDocument& document, const CORE::CDataNode& body, UInt32 node, const CORE::CString& vfsPath );
 
-    void ReadLight( const CORE::CDataNode& body, UInt32 node );
+    /** 'additionalData' is the additional light data of the GameObject of the light (HDAdditionalLightData, UniversalAdditionalLightData), or NULL */
+    void ReadLight( const CORE::CDataNode& body, UInt32 node, const CORE::CDataNode* additionalData );
+
+    /** The Cloth component (class 183) of a node with a skinned mesh: a CAssetCloth of the scene, what has no counterpart reported */
+    void ReadCloth( const CORE::CDataNode& body, UInt32 node, const TObjectNodeMap& objectNodes );
 
     void ReadLodGroup( const CORE::CDataNode& body, UInt32 node, const SFileResult& result );
 
     CUnityPrefabReader( const CUnityPrefabReader& src );            /**< not implemented */
     CUnityPrefabReader& operator=( const CUnityPrefabReader& src ); /**< not implemented */
 
+    TObjectNodeMap m_objectNodes;   /**< of the file ReadAsset() read */
     CUnityProject& m_project;
     CUnityMaterialReader& m_materials;
     CUnityParticleReader m_particles;
     CORE::CString::StringVector m_stack;
     TIdSet m_inactive;
+    CUnityDecalReader::TDecalSourceVector m_decals;     /**< the DecalProjector components met; converted with the volumes, the scale of a node is known then */
+    bool m_hdrpEvidence;            /**< the scene holds HDRP content: HDAdditionalLightData, a DecalProjector of HDRP */
+    bool m_urpEvidence;             /**< the scene holds URP content: UniversalAdditionalLightData, a DecalProjector of URP */
+    bool m_hdrpVolumes;             /**< the volume profiles of the scene are those of HDRP */
+    CUnityVolumeReader::TVolumeSourceVector m_volumes;  /**< the Volume components met; converted once the hierarchy is complete, the scale of a node is known then */
     UInt32 m_sourceMeshCount;       /**< the source meshes fetched */
 
     /** A render mesh made for a renderer: its index in the scene (-1: none) with the skin and the model of its source */

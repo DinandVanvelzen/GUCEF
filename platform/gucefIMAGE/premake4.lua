@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT" } )
+links( { "gucefCORE", "gucefMATH", "gucefMT" } )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT" } )
+links( { "gucefCORE", "gucefMATH", "gucefMT" } )
 
 
 configuration( {} )
@@ -46,10 +46,13 @@ files( {
   "include/gucefIMAGE.h",
   "include/gucefIMAGEDLLInit.h",
   "include/gucefIMAGE_CAsyncImageUpscale.h",
+  "include/gucefIMAGE_CBcBlockDecoder.h",
+  "include/gucefIMAGE_CBlockCompression.h",
   "include/gucefIMAGE_CChannelOperations.h",
   "include/gucefIMAGE_CCubemapPrefilter.h",
   "include/gucefIMAGE_CDdsFile.h",
   "include/gucefIMAGE_CDdsImageCodec.h",
+  "include/gucefIMAGE_CEtcBlockDecoder.h",
   "include/gucefIMAGE_CGUIImageCodec.h",
   "include/gucefIMAGE_CGupImgImageCodec.h",
   "include/gucefIMAGE_CIImageCodec.h",
@@ -68,6 +71,7 @@ files( {
   "include/gucefIMAGE_CImageGlobal.h",
   "include/gucefIMAGE_CImageUpscaler.h",
   "include/gucefIMAGE_CImageUpscalerRegistry.h",
+  "include/gucefIMAGE_CKtx1ImageCodec.h",
   "include/gucefIMAGE_CKtx2ImageCodec.h",
   "include/gucefIMAGE_CMipChainGenerator.h",
   "include/gucefIMAGE_CMipChainSettings.h",
@@ -97,11 +101,14 @@ files( {
   "src/CGUCEFIMAGEModule.cpp",
   "src/gucefIMAGE.cpp",
   "src/gucefIMAGE_CAsyncImageUpscale.cpp",
+  "src/gucefIMAGE_CBcBlockDecoder.cpp",
+  "src/gucefIMAGE_CBlockCompression.cpp",
   "src/gucefIMAGE_CCPluginImageCodecItem.cpp",
   "src/gucefIMAGE_CChannelOperations.cpp",
   "src/gucefIMAGE_CCubemapPrefilter.cpp",
   "src/gucefIMAGE_CDdsFile.cpp",
   "src/gucefIMAGE_CDdsImageCodec.cpp",
+  "src/gucefIMAGE_CEtcBlockDecoder.cpp",
   "src/gucefIMAGE_CGUIImageCodec.cpp",
   "src/gucefIMAGE_CGupImgImageCodec.cpp",
   "src/gucefIMAGE_CIImageCodec.cpp",
@@ -119,6 +126,7 @@ files( {
   "src/gucefIMAGE_CImageGlobal.cpp",
   "src/gucefIMAGE_CImageUpscaler.cpp",
   "src/gucefIMAGE_CImageUpscalerRegistry.cpp",
+  "src/gucefIMAGE_CKtx1ImageCodec.cpp",
   "src/gucefIMAGE_CKtx2ImageCodec.cpp",
   "src/gucefIMAGE_CMipChainGenerator.cpp",
   "src/gucefIMAGE_CMipChainSettings.cpp",
@@ -136,7 +144,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefMT/include", "include" } )
+includedirs( { "../../common/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCORE/include/android" } )

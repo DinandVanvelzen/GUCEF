@@ -49,7 +49,8 @@ CActionEventData::CActionEventData( const UInt32 actionID        ,
                                     const CORE::CEvent& orgEvent )
     : CICloneable()          ,
       m_actionID( actionID ) ,
-      m_orgEvent( orgEvent )
+      m_orgEvent( &orgEvent ) ,
+      m_ownedEvent()
 {GUCEF_TRACE;
 
 }
@@ -59,8 +60,11 @@ CActionEventData::CActionEventData( const UInt32 actionID        ,
 CActionEventData::CActionEventData( const CActionEventData& src )
     : CICloneable( src )           ,
       m_actionID( src.m_actionID ) ,
-      m_orgEvent( src.m_orgEvent )
+      m_orgEvent( GUCEF_NULL )     ,
+      m_ownedEvent( *src.m_orgEvent )
 {GUCEF_TRACE;
+
+    m_orgEvent = &m_ownedEvent;
 
 }
 
@@ -86,7 +90,7 @@ const CORE::CEvent&
 CActionEventData::GetEvent( void ) const
 {GUCEF_TRACE;
 
-    return m_orgEvent;
+    return *m_orgEvent;
 }
     
 /*-------------------------------------------------------------------------//

@@ -71,6 +71,10 @@ class CAssetPackContext;
  *  - "materials": the resolved values with the source material (shader and every original property);
  *  - "textures": sources (paths in the pack), operation chains and baked files (relative to the intermediate);
  *  - "environment" (only when the asset has one): the CAssetEnvironment, with "sunNodeName" next to "sunNode";
+ *  - "cameras" (only when the asset has them): every CAssetCamera, in the order of the glTF cameras, with "node" and "nodeIndex",
+ *    the first node that carries it;
+ *  - "sequences" (only when the asset has them): every CAssetSequence, in the order of the scene, with "nodeName" next to
+ *    "node", the node of the sequence actor; the nodes the tracks name are indices into the nodes of the scene;
  *  - "lights" (rect lights with their sizes), "colliders" (per node), "lodGroups", "prefabs" with the overrides of nested instances, "extras";
  *  - "hiddenFaceSets" (only when the asset has them): every CAssetHiddenFaceSet; the glTF primitives name their sets in
  *    the extras ("gucefHiddenBy");
@@ -87,11 +91,20 @@ class CAssetPackContext;
  *    "count" and "nodeName" next to "node";
  *  - "decals" (only when the asset has them): every CAssetDecal, in the order of the scene (the glTF node extension
  *    GUCEF_decal and CAssetNode::decal hold the index into this list), with "materialName" next to "material";
+ *  - "physicalMaterials" (only when the asset has them): every CAssetPhysicalMaterial in the order of the scene; a collider
+ *    names its material by index ("physicalMaterial" in "colliders", only when it has one);
  *  - "subsurfaceProfiles", "lightProfiles", "parameterCollections", "curves" (each only when the asset has them): every
  *    CAssetSubsurfaceProfile, CAssetLightProfile, CAssetParameterCollection and CAssetCurve in the order of the scene
  *    (the extension GUCEF_materials_shading and CAssetLight::lightProfile hold the index into these lists); a light with a light
  *    function material has "lightFunctionMaterialName" next to "lightFunctionMaterial" in "lights";
  *  - "lookVolumes" (only when the asset has them): every CAssetLookVolume with "nodeName" next to "node";
+ *  - "cloths", "grooms", "rigLogics" (each only when the asset has them): the facts of every CAssetCloth, CAssetGroom and
+ *    CAssetRigLogic in the order of the scene, without their arrays (those are in the buffer of the glTF, in the root
+ *    extensions GUCEF_cloth, GUCEF_groom and GUCEF_rig_logic, entry i for element i);
+ *  - "bakedLighting" (only when the asset has baked lighting): the facts of CAssetBakedLighting with its pages, bindings,
+ *    reflection probes and probe fields, without the arrays of the bindings (instance biases) and of the probe fields (those
+ *    are in the buffer of the glTF, in the root extension GUCEF_baked_lighting, entry i for element i; the node of a binding
+ *    has "gucefLightmapBinding" with the index of its first binding in its extras);
  *  - "animationGraphs" (only when the asset has them): the facts of every CAssetAnimationGraph;
  *  - "audioEffects" and "soundEmitters" (only when the asset has them): every CAssetAudioEffect and CAssetSoundEmitter
  *    (the emitters with "node" as index and "nodeName", "particleSystem" as index into "particles");
@@ -135,6 +148,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
      */
     static bool ReadLights( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetLight >& lights );
 
+    /** Reads the "cameras" list of a sidecar (in the order of the glTF cameras); a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadCameras( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetCamera >& cameras );
+
+    /** Reads the "sequences" list of a sidecar (in the order of the scene); a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadSequences( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetSequence >& sequences );
+
     /** Reads the "environment" entry of a sidecar; a sidecar without it gives an empty environment. False when it cannot be read */
     static bool ReadEnvironment( const CORE::CDataNode& sidecar, CAssetEnvironment& environment );
 
@@ -172,9 +191,30 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
 
     /** Reads the "subsurfaceProfiles", "lightProfiles", "parameterCollections" and "curves" lists of a sidecar; a sidecar without the list gives an empty result. False when an entry cannot be read */
     static bool ReadSubsurfaceProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetSubsurfaceProfile >& profiles );
+
+    /** Reads the "physicalMaterials" list of a sidecar (the order of the list is that of CAssetCollider::physicalMaterial); a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadPhysicalMaterials( const CORE::CDataNode& sidecar, CAssetPhysicalMaterial::TPhysicalMaterialVector& materials );
     static bool ReadLightProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetLightProfile >& profiles );
     static bool ReadParameterCollections( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetParameterCollection >& collections );
     static bool ReadCurves( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetCurve >& curves );
+
+    /**
+     *  Reads the "cloths", "grooms" and "rigLogics" lists of a sidecar (in the order of the lists, so the indices are those
+     *  of the glTF extensions GUCEF_cloth, GUCEF_groom and GUCEF_rig_logic): the facts of every entry with its groups, weight
+     *  maps and joint groups made empty, one per written entry, for the arrays of the extension (assetpluginGLTF) to fill by
+     *  position. A sidecar without the list gives an empty result. False when an entry lacks a member that Serialize writes
+     *  always (a damaged sidecar); the entries are still returned, as far as they could be read.
+     */
+    static bool ReadCloths( const CORE::CDataNode& sidecar, CAssetCloth::TClothVector& cloths );
+    static bool ReadGrooms( const CORE::CDataNode& sidecar, CAssetGroom::TGroomVector& grooms );
+    static bool ReadRigLogics( const CORE::CDataNode& sidecar, CAssetRigLogic::TRigLogicVector& rigLogics );
+
+    /**
+     *  Reads the "bakedLighting" block of a sidecar: pages, bindings, reflection probes and probe fields without their
+     *  arrays (one binding and one field per written entry, for the arrays of the extension to fill by position). A sidecar
+     *  without the block gives an empty result. False when an entry cannot be read; the entries that can be are returned.
+     */
+    static bool ReadBakedLighting( const CORE::CDataNode& sidecar, CAssetBakedLighting& bakedLighting );
 
     /** Reads the "lookVolumes" list of a sidecar (the node index in 'node'); a sidecar without it gives an empty result. False when an entry cannot be read */
     static bool ReadLookVolumes( const CORE::CDataNode& sidecar, CAssetLookVolume::TLookVolumeVector& volumes );

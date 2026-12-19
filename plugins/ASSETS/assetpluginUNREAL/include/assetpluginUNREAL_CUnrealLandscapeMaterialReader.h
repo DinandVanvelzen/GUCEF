@@ -87,11 +87,21 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeMaterialReader
 
     typedef GUCEF::vector< SLayerSurface > TLayerSurfaceVector;
 
-    /** An entry of a LandscapeGrassOutput node: the grass type and the name the node gives its input (the layer it grows on) */
+    /**
+     *  An entry of a LandscapeGrassOutput node: the grass type, the name the node gives its input, and where the weight of
+     *  the grass comes from: the input "GrassTypes[<entry>].Input" of the expression 'node', or the layer whose LandscapeLayerSample
+     *  feeds the input directly ('layer' not empty)
+     */
     struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SGrassOutput
     {
         CORE::CString grassType;                /**< object path */
         CORE::CString input;
+        Int32 node;                             /**< export index of the LandscapeGrassOutput expression */
+        UInt32 entry;                           /**< index in its GrassTypes */
+        bool isConnected;                       /**< whether the input has a link */
+        CORE::CString layer;                    /**< the layer name when the input is a plain LandscapeLayerSample, else empty */
+
+        SGrassOutput( void );
     };
 
     typedef GUCEF::vector< SGrassOutput > TGrassOutputVector;

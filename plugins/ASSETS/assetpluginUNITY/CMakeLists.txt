@@ -16,20 +16,53 @@ set( HEADER_FILES
   include/assetpluginUNITY_CUnityAnimationClipReader.h
   include/assetpluginUNITY_CUnityAnimatorController.h
   include/assetpluginUNITY_CUnityAnimatorControllerReader.h
+  include/assetpluginUNITY_CUnityBakedLightingConverter.h
   include/assetpluginUNITY_CUnityBuiltins.h
+  include/assetpluginUNITY_CUnityCanvasConverter.h
   include/assetpluginUNITY_CUnityClipAnimation.h
+  include/assetpluginUNITY_CUnityClothReader.h
+  include/assetpluginUNITY_CUnityDecalReader.h
   include/assetpluginUNITY_CUnityHumanoidFacts.h
   include/assetpluginUNITY_CUnityImporter.h
+  include/assetpluginUNITY_CUnityIndirectLightingConverter.h
+  include/assetpluginUNITY_CUnityLightConverter.h
+  include/assetpluginUNITY_CUnityLightProbes.h
+  include/assetpluginUNITY_CUnityLightingData.h
+  include/assetpluginUNITY_CUnityLightingDataReader.h
   include/assetpluginUNITY_CUnityMaterialReader.h
   include/assetpluginUNITY_CUnityMeshDecoder.h
   include/assetpluginUNITY_CUnityMeta.h
   include/assetpluginUNITY_CUnityModel.h
+  include/assetpluginUNITY_CUnityOcclusionCullingReader.h
   include/assetpluginUNITY_CUnityParticleReader.h
+  include/assetpluginUNITY_CUnityPostProcessConverter.h
   include/assetpluginUNITY_CUnityPrefabReader.h
   include/assetpluginUNITY_CUnityProject.h
+  include/assetpluginUNITY_CUnityRectTransform.h
   include/assetpluginUNITY_CUnityReference.h
+  include/assetpluginUNITY_CUnityRenderSettingsReader.h
   include/assetpluginUNITY_CUnitySerializedFileReader.h
   include/assetpluginUNITY_CUnityShaderInfo.h
+  include/assetpluginUNITY_CUnityTerrainConverter.h
+  include/assetpluginUNITY_CUnityTerrainData.h
+  include/assetpluginUNITY_CUnityTerrainDataReader.h
+  include/assetpluginUNITY_CUnityUiBuildContext.h
+  include/assetpluginUNITY_CUnityUiBuiltinSprites.h
+  include/assetpluginUNITY_CUnityUiComponent.h
+  include/assetpluginUNITY_CUnityUiControlMapper.h
+  include/assetpluginUNITY_CUnityUiEvents.h
+  include/assetpluginUNITY_CUnityUiImageMapper.h
+  include/assetpluginUNITY_CUnityUiLayoutMapper.h
+  include/assetpluginUNITY_CUnityUiNodeInfo.h
+  include/assetpluginUNITY_CUnityUiNumbers.h
+  include/assetpluginUNITY_CUnityUiResources.h
+  include/assetpluginUNITY_CUnityUiScriptTable.h
+  include/assetpluginUNITY_CUnityUiSprite.h
+  include/assetpluginUNITY_CUnityUiTextMapper.h
+  include/assetpluginUNITY_CUnityUiTree.h
+  include/assetpluginUNITY_CUnityVolumeEnvironmentConverter.h
+  include/assetpluginUNITY_CUnityVolumeParameters.h
+  include/assetpluginUNITY_CUnityVolumeReader.h
   include/assetpluginUNITY_CUnityYamlDocument.h
   include/assetpluginUNITY_CUnityYamlFile.h
   include/assetpluginUNITY_CUnityYamlReader.h
@@ -42,20 +75,53 @@ set( SOURCE_FILES
   src/assetpluginUNITY_CUnityAnimationClipReader.cpp
   src/assetpluginUNITY_CUnityAnimatorController.cpp
   src/assetpluginUNITY_CUnityAnimatorControllerReader.cpp
+  src/assetpluginUNITY_CUnityBakedLightingConverter.cpp
   src/assetpluginUNITY_CUnityBuiltins.cpp
+  src/assetpluginUNITY_CUnityCanvasConverter.cpp
   src/assetpluginUNITY_CUnityClipAnimation.cpp
+  src/assetpluginUNITY_CUnityClothReader.cpp
+  src/assetpluginUNITY_CUnityDecalReader.cpp
   src/assetpluginUNITY_CUnityHumanoidFacts.cpp
   src/assetpluginUNITY_CUnityImporter.cpp
+  src/assetpluginUNITY_CUnityIndirectLightingConverter.cpp
+  src/assetpluginUNITY_CUnityLightConverter.cpp
+  src/assetpluginUNITY_CUnityLightProbes.cpp
+  src/assetpluginUNITY_CUnityLightingData.cpp
+  src/assetpluginUNITY_CUnityLightingDataReader.cpp
   src/assetpluginUNITY_CUnityMaterialReader.cpp
   src/assetpluginUNITY_CUnityMeshDecoder.cpp
   src/assetpluginUNITY_CUnityMeta.cpp
   src/assetpluginUNITY_CUnityModel.cpp
+  src/assetpluginUNITY_CUnityOcclusionCullingReader.cpp
   src/assetpluginUNITY_CUnityParticleReader.cpp
+  src/assetpluginUNITY_CUnityPostProcessConverter.cpp
   src/assetpluginUNITY_CUnityPrefabReader.cpp
   src/assetpluginUNITY_CUnityProject.cpp
+  src/assetpluginUNITY_CUnityRectTransform.cpp
   src/assetpluginUNITY_CUnityReference.cpp
+  src/assetpluginUNITY_CUnityRenderSettingsReader.cpp
   src/assetpluginUNITY_CUnitySerializedFileReader.cpp
   src/assetpluginUNITY_CUnityShaderInfo.cpp
+  src/assetpluginUNITY_CUnityTerrainConverter.cpp
+  src/assetpluginUNITY_CUnityTerrainData.cpp
+  src/assetpluginUNITY_CUnityTerrainDataReader.cpp
+  src/assetpluginUNITY_CUnityUiBuildContext.cpp
+  src/assetpluginUNITY_CUnityUiBuiltinSprites.cpp
+  src/assetpluginUNITY_CUnityUiComponent.cpp
+  src/assetpluginUNITY_CUnityUiControlMapper.cpp
+  src/assetpluginUNITY_CUnityUiEvents.cpp
+  src/assetpluginUNITY_CUnityUiImageMapper.cpp
+  src/assetpluginUNITY_CUnityUiLayoutMapper.cpp
+  src/assetpluginUNITY_CUnityUiNodeInfo.cpp
+  src/assetpluginUNITY_CUnityUiNumbers.cpp
+  src/assetpluginUNITY_CUnityUiResources.cpp
+  src/assetpluginUNITY_CUnityUiScriptTable.cpp
+  src/assetpluginUNITY_CUnityUiSprite.cpp
+  src/assetpluginUNITY_CUnityUiTextMapper.cpp
+  src/assetpluginUNITY_CUnityUiTree.cpp
+  src/assetpluginUNITY_CUnityVolumeEnvironmentConverter.cpp
+  src/assetpluginUNITY_CUnityVolumeParameters.cpp
+  src/assetpluginUNITY_CUnityVolumeReader.cpp
   src/assetpluginUNITY_CUnityYamlDocument.cpp
   src/assetpluginUNITY_CUnityYamlFile.cpp
   src/assetpluginUNITY_CUnityYamlReader.cpp
@@ -78,8 +144,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_BUILD_MODULE;MODULE_CONSENSUS_NAME=assetpluginUNITY;MODULE_IS_PLUGIN=1;MODULE_NAME=assetpluginUNITY;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -95,12 +161,20 @@ endif( EMSCRIPTEN64 )
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
 GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
 include_directories( include )
 

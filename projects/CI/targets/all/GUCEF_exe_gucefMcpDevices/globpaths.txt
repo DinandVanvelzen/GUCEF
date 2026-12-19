@@ -7,6 +7,7 @@ platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDEVICECONTROL/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*
 platform/gucefWEB/*

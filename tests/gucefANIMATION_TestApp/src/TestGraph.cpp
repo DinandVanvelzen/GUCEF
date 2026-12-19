@@ -2627,6 +2627,40 @@ PerformGraphTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Graph: The rate scale in the extras of a clip multiplies the speed of the clip node" )
+    try
+    {
+        ASSERT_TRUE( ready );
+        static const char* const rateText =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"ramp\",\n"
+            "  \"nodes\": [ { \"id\": \"ramp\", \"kind\": \"clip\", \"clip\": \"ramp\", \"loop\": \"once\", \"speed\": 1.5 } ] }\n";
+        static const char* const paths[] = { "ramp" };
+        CORE::CString problem;
+        for ( UInt32 pass=0; pass<2; ++pass )
+        {
+            // the clip turns the spine at 0.2 radians per second; pass 1 carries the rate scale 2
+            const TAnimationClipPtr clips[] = { RampClip( "ramp", "spine", AxisX, 0.2f, 4.0f, false ) };
+            ASSERT_TRUE( !clips[ 0 ].IsNULL() );
+            if ( 1 == pass )
+                const_cast< CAnimationClip& >( *clips[ 0 ] ).GetExtras().SetAttribute( "rateScale", 2.0f );
+            TAnimationGraphDefinitionPtr graph = MakeGraph( rateText, paths, clips, 1, problem );
+            ASSERT_TRUE( !graph.IsNULL() );
+            CAnimationGraphInstance instance;
+            ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+            instance.Update( 1.0f );
+            CPose pose( skeleton->GetBoneCount() );
+            ASSERT_TRUE( instance.Evaluate( pose ) );
+            // one second of the clip node speed 1.5, times the rate scale of the clip
+            const Float32 seconds = 1.5f * ( 0 == pass ? 1.0f : 2.0f );
+            ASSERT_TRUE( RotationsClose( pose.GetRotation( spine ), AxisAngle( AxisX, 0.2f * seconds ), 1.0e-4f ) );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

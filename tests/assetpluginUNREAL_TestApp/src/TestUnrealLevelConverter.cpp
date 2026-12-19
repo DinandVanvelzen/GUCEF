@@ -248,7 +248,7 @@ InitWriter( CTestPackageWriter& writer, const char* packageName )
 
 /** One mesh with two slots: body (default material M_Base) and head (no default) */
 static void
-BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< UInt8 >& bytes )
+BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< UInt8 >& bytes, bool withSocket = false )
 {
     CTestPackageWriter writer( -8, 522, 1012 );
     InitWriter( writer, packageName );
@@ -276,9 +276,31 @@ BuildMeshPackage( const char* packageName, const char* meshName, GUCEF::vector< 
         if ( !p.IsNewLayout() )
             p.End( inner );
         p.End( a );
+        if ( withSocket )
+        {
+            // the socket "muzzle" is the export 2 of the package
+            CTestPropertyWriter::SOpen sockets = p.Begin( "Sockets", T( "ArrayProperty", T( "ObjectProperty" ) ) );
+            body.I32( 1 );
+            body.I32( 2 );
+            p.End( sockets );
+        }
         p.None();
     }
     writer.AddExport( meshClass, 0, meshName, body );
+    if ( withSocket )
+    {
+        CTestByteWriter socketBody;
+        writer.BeginBody( socketBody );
+        {
+            CTestPropertyWriter q( socketBody, writer.names, writer.ue4, writer.ue5 );
+            CTestPropertyWriter::SOpen n = q.Begin( "SocketName", T( "NameProperty" ) );
+            writer.names.WriteName( socketBody, "muzzle" );
+            q.End( n );
+            WriteVectorProperty( writer, q, socketBody, "RelativeLocation", 10.0, 0.0, 5.0 );
+            q.None();
+        }
+        writer.AddExport( imports.Class( "StaticMeshSocket" ), 1, "muzzle", socketBody );
+    }
     writer.Build( bytes );
 }
 
@@ -298,12 +320,13 @@ struct SActor
     UInt32 instances;                       /**< instance matrices of an instanced component: translation (10 i, 0, 0) */
     Int32 endCull;                          /**< InstanceEndCullDistance, 0: not written */
     Int32 attachToActor;                    /**< the root component attaches to the component of this actor, -1: none */
+    const char* attachSocket;               /**< AttachSocketName of the root component, NULL: none */
     const char* worldPackage;               /**< WorldAsset of the actor, NULL: none */
     const char* worldName;
 
     SActor( void )
         : name( "Actor" ), label( GUCEF_NULL ), actorClass( "StaticMeshActor" ), componentClass( "StaticMeshComponent" )
-        , meshPackage( GUCEF_NULL ), meshName( GUCEF_NULL ), overrideCount( 0 ), instances( 0 ), endCull( 0 ), attachToActor( -1 )
+        , meshPackage( GUCEF_NULL ), meshName( GUCEF_NULL ), overrideCount( 0 ), instances( 0 ), endCull( 0 ), attachToActor( -1 ), attachSocket( GUCEF_NULL )
         , worldPackage( GUCEF_NULL ), worldName( GUCEF_NULL )
     {
         location[ 0 ] = location[ 1 ] = location[ 2 ] = 0.0;
@@ -408,6 +431,12 @@ BuildWorld( const char* packageName, const char* worldName, const GUCEF::vector<
             CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
             if ( actor.attachToActor >= 0 )
                 WriteReference( p, body, "AttachParent", 4 + 2 * actor.attachToActor );
+            if ( GUCEF_NULL != actor.attachSocket )
+            {
+                CTestPropertyWriter::SOpen o = p.Begin( "AttachSocketName", T( "NameProperty" ) );
+                writer.names.WriteName( body, actor.attachSocket );
+                p.End( o );
+            }
             WriteVectorProperty( writer, p, body, "RelativeLocation", actor.location[ 0 ], actor.location[ 1 ], actor.location[ 2 ] );
             if ( GUCEF_NULL != actor.meshPackage )
                 WriteReference( p, body, "StaticMesh", imports.Object( "StaticMesh", actor.meshPackage, actor.meshName ) );
@@ -516,10 +545,10 @@ CountReferences( const CAssetScene& scene, const CORE::CString& kind, bool resol
 
 /** Makes the mesh package and registers it */
 static bool
-PublishMesh( CUnrealObjectPathResolver& resolver )
+PublishMesh( CUnrealObjectPathResolver& resolver, bool withSocket = false )
 {
     GUCEF::vector< UInt8 > bytes;
-    BuildMeshPackage( "/Game/Props/SM_Crate", "SM_Crate", bytes );
+    BuildMeshPackage( "/Game/Props/SM_Crate", "SM_Crate", bytes, withSocket );
     return Publish( resolver, "/Game/Props/SM_Crate", MeshFile, bytes );
 }
 
@@ -1224,6 +1253,51 @@ PerformUnrealLevelConverterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: an actor that attaches to a socket of the static mesh of another actor is placed at the socket, a socket that the mesh does not have keeps the offset and is reported" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        ASSERT_TRUE( PublishMesh( resolver, true ) );
+        GUCEF::vector< SActor > actors;
+        actors.push_back( MeshActor( "SM_A", GUCEF_NULL, 100, 0, 0 ) );
+        actors.push_back( MeshActor( "SM_B", GUCEF_NULL, 0, 20, 0 ) );
+        actors.push_back( MeshActor( "SM_C", GUCEF_NULL, 0, 30, 0 ) );
+        actors[ 1 ].attachToActor = 0;
+        actors[ 1 ].attachSocket = "muzzle";
+        actors[ 2 ].attachToActor = 0;
+        actors[ 2 ].attachSocket = "missing";
+        GUCEF::vector< UInt8 > bytes;
+        BuildWorld( "/Game/Maps/Main", "Main", actors, GUCEF::vector< SStreaming >(), bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        Cleanup();
+        ASSERT_TRUE( ok );
+
+        const Int32 aComponent = scene.FindNode( "SM_A_Comp" );
+        const Int32 b = scene.FindNode( "SM_B" );
+        const Int32 c = scene.FindNode( "SM_C" );
+        ASSERT_TRUE( aComponent >= 0 && b >= 0 && c >= 0 );
+        ASSERT_TRUE( scene.nodes[ (size_t) b ].parent == aComponent && scene.nodes[ (size_t) c ].parent == aComponent );
+        // the socket is at (10, 0, 5) cm of the mesh: the actor at (0, 20, 0) of the socket is at (10, 20, 5) of the component
+        const CAssetNode& placed = scene.nodes[ (size_t) b ];
+        ASSERT_TRUE( Near( placed.transform.position.x, 10.0 ) && Near( placed.transform.position.y, 20.0 ) && Near( placed.transform.position.z, 5.0 ) );
+        const CAssetNode& kept = scene.nodes[ (size_t) c ];
+        ASSERT_TRUE( Near( kept.transform.position.x, 0.0 ) && Near( kept.transform.position.y, 30.0 ) && Near( kept.transform.position.z, 0.0 ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 components attach to a socket and are placed at it" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_APPROXIMATION, "1 components attach to a socket that cannot be found" ) );
+        ASSERT_TRUE( "muzzle" == scene.nodes[ (size_t) b ].extras.GetAttributeValue( "attachSocket" ).AsString() );
+    }
+    catch ( ... )
+    {
+        Cleanup();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "LevelConverter: a mesh that is not in the pack leaves the node, an unresolved relation and a warning, without an error" )
     try
     {
@@ -1477,11 +1551,14 @@ PerformUnrealLevelConverterTests( void )
 
         const Int32 decalNode = scene.FindNode( "Decal_Comp" );
         ASSERT_TRUE( decalNode >= 0 );
-        const CORE::CDataNode* size = scene.nodes[ (size_t) decalNode ].extras.FindChild( "decalSize" );
-        ASSERT_TRUE( GUCEF_NULL != size );
-        ASSERT_TRUE( Near( 128.0, size->GetAttributeValue( "x" ).AsFloat64() ) && Near( 256.0, size->GetAttributeValue( "y" ).AsFloat64() ) && Near( 256.0, size->GetAttributeValue( "z" ).AsFloat64() ) );
         ASSERT_TRUE( scene.nodes[ (size_t) decalNode ].extras.GetAttributeValue( "decalMaterial" ).AsString().HasSubstr( "M_Decal" ) >= 0 );
-        ASSERT_TRUE( 3 == scene.nodes[ (size_t) decalNode ].extras.GetAttributeValue( "decalSortOrder" ).AsInt32() );
+        // the decal is a child node that carries the projected decal: the full size in cm from the half extents, the sort order kept
+        const Int32 decalChild = scene.FindNode( "Decal_Comp.decal" );
+        ASSERT_TRUE( decalChild >= 0 && scene.nodes[ (size_t) decalChild ].parent == decalNode );
+        ASSERT_TRUE( scene.nodes[ (size_t) decalChild ].decal >= 0 && scene.decals.size() == 1 );
+        const CAssetDecal& projected = scene.decals[ (size_t) scene.nodes[ (size_t) decalChild ].decal ];
+        ASSERT_TRUE( Near( 512.0, projected.size[ 0 ] ) && Near( 512.0, projected.size[ 1 ] ) && Near( 256.0, projected.size[ 2 ] ) );
+        ASSERT_TRUE( 3 == projected.sortOrder );
         ASSERT_TRUE( 1 == CountReferences( scene, CAssetReference::KindUsesMaterial, false ) );
         ASSERT_TRUE( scene.nodes[ (size_t) scene.FindNode( "Decal" ) ].extras.GetAttributeValue( "dataLayers" ).AsString().HasSubstr( "DL_Interior" ) >= 0 );
 
@@ -1540,6 +1617,46 @@ PerformUnrealLevelConverterTests( void )
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "Class TriggerVolume: 1 volumes" ) );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_APPROXIMATION, "1 blocking volumes are boxes" ) );
         ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_SKIPPED, "BrushComponent" ) );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+    }
+    catch ( ... )
+    {
+        CleanupKinds();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LevelConverter: a post process volume with a cube builder becomes a look volume of the size of its brush, the decal and the level are counted" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        GUCEF::vector< SGenActor > actors;
+        SGenActor look( "Look", "PostProcessVolume" );
+        look.components.push_back( SGenComponent( "BrushComponent", "Look_Brush", GUCEF_NULL ) );
+        look.hasBuilder = true;
+        look.builder[ 0 ] = 400.0; look.builder[ 1 ] = 200.0; look.builder[ 2 ] = 100.0;
+        actors.push_back( look );
+        SGenActor decal( "Decal", "DecalActor" );
+        decal.components.push_back( SGenComponent( "DecalComponent", "Decal_Comp", WriteDecalProperties ) );
+        actors.push_back( decal );
+        GUCEF::vector< UInt8 > bytes;
+        BuildGeneric( "/Game/Maps/Main", "Main", actors, bytes );
+        ASSERT_TRUE( Publish( resolver, "/Game/Maps/Main", MapFile, bytes ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        const bool ok = Convert( resolver, scene, report, root );
+        CleanupKinds();
+        ASSERT_TRUE( ok );
+
+        ASSERT_TRUE( 1 == scene.lookVolumes.size() );
+        const Int32 node = scene.FindNode( "Look" );
+        ASSERT_TRUE( node >= 0 && scene.lookVolumes[ 0 ].node == node );
+        ASSERT_TRUE( Near( 400.0, scene.lookVolumes[ 0 ].extents[ 0 ] ) && Near( 200.0, scene.lookVolumes[ 0 ].extents[ 1 ] ) && Near( 100.0, scene.lookVolumes[ 0 ].extents[ 2 ] ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 post process volumes are converted into look volumes" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 decals are converted into projected decals" ) );
+        ASSERT_TRUE( "physical" == scene.environment.lightingUnits );
         ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
     }
     catch ( ... )

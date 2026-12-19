@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE.cpp \
   src/assetcookerOGRE_CAssetCook.cpp \
   src/assetcookerOGRE_CAudioCook.cpp \
+  src/assetcookerOGRE_CBehaveCook.cpp \
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp \
   src/assetcookerOGRE_CBufferDataStream.cpp \
   src/assetcookerOGRE_CCollisionWriter.cpp \
@@ -35,22 +36,30 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CDotSceneWriter.cpp \
   src/assetcookerOGRE_CFoliageCook.cpp \
   src/assetcookerOGRE_CIDataObjectCookStep.cpp \
+  src/assetcookerOGRE_CInputCook.cpp \
   src/assetcookerOGRE_CInstanceExpansionCook.cpp \
+  src/assetcookerOGRE_CLightProfileCook.cpp \
   src/assetcookerOGRE_CLodCooker.cpp \
+  src/assetcookerOGRE_CLodSettingsFacts.cpp \
+  src/assetcookerOGRE_CMaterialGraphCook.cpp \
   src/assetcookerOGRE_CMaterialNameRegistry.cpp \
   src/assetcookerOGRE_CMaterialScriptWriter.cpp \
   src/assetcookerOGRE_CMeshCooker.cpp \
+  src/assetcookerOGRE_CMeshLodDocument.cpp \
   src/assetcookerOGRE_CNodeAnimationSampler.cpp \
   src/assetcookerOGRE_COgreCookEnvironment.cpp \
   src/assetcookerOGRE_COgreCooker.cpp \
   src/assetcookerOGRE_COutputNames.cpp \
   src/assetcookerOGRE_CParticleScriptWriter.cpp \
+  src/assetcookerOGRE_CPhysicalMaterialCook.cpp \
+  src/assetcookerOGRE_CSceneLookCook.cpp \
   src/assetcookerOGRE_CSceneMath.cpp \
   src/assetcookerOGRE_CSequenceCook.cpp \
   src/assetcookerOGRE_CSkeletonCooker.cpp \
   src/assetcookerOGRE_CTerrainCooker.cpp \
   src/assetcookerOGRE_CTextureCooker.cpp \
-  src/assetcookerOGRE_CWeightChannelSampler.cpp
+  src/assetcookerOGRE_CWeightChannelSampler.cpp \
+  src/assetcookerOGRE_CWindSourceCook.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -68,11 +77,14 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefBEHAVETREE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
@@ -91,9 +103,12 @@ LOCAL_SHARED_LIBRARIES := \
   OgreMeshLodGenerator \
   gucefANIMATION \
   gucefAUDIO \
+  gucefBEHAVETREE \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \
+  gucefINPUT \
+  gucefMATERIAL \
   gucefMATH \
   gucefMT \
   gucefVFS \

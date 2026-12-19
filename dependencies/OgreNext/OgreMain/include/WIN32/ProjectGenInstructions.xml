@@ -1,0 +1,7 @@
+<PROJECTGENERATOR>
+    <!-- Windows Runtime headers are not built, see src/WIN32/ProjectGenInstructions.xml -->
+    <EXCLUDES PLATFORM="mswin">
+        <ITEM NAME="OgreConfigDialogImpWinRT.h" TYPE="FILE" />
+        <ITEM NAME="OgreErrorDialogImpWinRT.h" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

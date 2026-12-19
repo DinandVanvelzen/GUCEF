@@ -1,0 +1,29 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext Direct3D 11 render system plugin (OgreNextRenderSystem_Direct3D11)</DescriptionHeadline>
+        <DescriptionDetails>The Direct3D 11 render system of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd), a plugin of the core library OgreNextMain, for Windows. The vendor extensions for AMD (AGS) and NVIDIA (NVAPI) stereo rendering are compiled out (OGRE_NO_AMD_AGS and OGRE_NO_QUAD_BUFFER_STEREO in OgreBuildSettings.h), so neither vendor library is needed. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextRenderSystem_Direct3D11" Type="SharedLibrary" Platform="mswin" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="d3d11.lib" />
+            <Dependency Name="dxgi.lib" />
+            <Dependency Name="dxguid.lib" />
+            <Dependency Name="d3dcompiler.lib" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="OGRED3DENGINEDLL_EXPORTS" />
+            <Define String="_USRDLL" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

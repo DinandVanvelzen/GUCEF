@@ -1,0 +1,17 @@
+common/include/*
+common/test/include/*
+dependencies/assimp/*
+dependencies/pugixml/*
+dependencies/zlib/*
+platform/gucefANIMATION/*
+platform/gucefAUDIO/*
+platform/gucefCORE/*
+platform/gucefGEOMETRY/*
+platform/gucefIMAGE/*
+platform/gucefMATERIAL/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/ASSETS/assetpluginASSIMP/*
+tests/assetpluginASSIMP_TestApp/*
+tools/AssetConverterLib/*

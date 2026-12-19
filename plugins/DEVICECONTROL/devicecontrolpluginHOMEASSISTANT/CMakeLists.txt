@@ -48,6 +48,7 @@ GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCOR
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefDEVICECONTROL ../../../platform/gucefDEVICECONTROL/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
 GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )

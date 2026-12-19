@@ -122,6 +122,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMuscleClipBuilder
     /** The place of the root role in the reference pose of the muscle space, in the profile frame and heights of the source */
     MATH::TFloat32Vector3D GetRootPlace( void ) const;
 
+    /** A position of the muscle space (the body position, an IK goal) in the profile frame and heights of the source: the mirror of the table applied */
+    MATH::TFloat32Vector3D GetRolePosition( const MATH::TFloat32Vector3D& musclePosition ) const;
+
     /**
      *  @param entry                one of the entries of FindClips()
      *  @param minimumSampleRate    the clip is sampled at the rate of the source, at least this

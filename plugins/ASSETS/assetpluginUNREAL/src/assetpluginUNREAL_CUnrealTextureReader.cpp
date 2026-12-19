@@ -79,6 +79,8 @@ CUnrealTextureReader::STextureSource::STextureSource( void )
     , srgb( true )
     , compressionSettings()
     , lodGroup()
+    , addressX( "TA_Wrap" )
+    , addressY( "TA_Wrap" )
     , flipGreenChannel( false )
     , hasPayload( false )
     , isLegacyPayload( false )
@@ -129,6 +131,15 @@ CUnrealTextureReader::GetError( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealTextureReader::IsTextureClass( const CORE::CString& className )
+{GUCEF_TRACE;
+
+    return "Texture2D" == className || "CurveLinearColorAtlas" == className;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealTextureReader::Read( CUnrealPackage& package, UInt32 exportIndex, STextureSource& out )
 {GUCEF_TRACE;
 
@@ -165,6 +176,8 @@ CUnrealTextureReader::Read( CUnrealPackage& package, UInt32 exportIndex, STextur
     out.srgb = values.GetBool( "SRGB", true );
     out.compressionSettings = values.GetString( "CompressionSettings", "TC_Default" );
     out.lodGroup = values.GetString( "LODGroup", "TEXTUREGROUP_World" );
+    out.addressX = values.GetString( "AddressX", "TA_Wrap" );
+    out.addressY = values.GetString( "AddressY", "TA_Wrap" );
     out.flipGreenChannel = values.GetBool( "bFlipGreenChannel", false );
     if ( 0 == out.width || 0 == out.height )
     {

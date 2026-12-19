@@ -11,6 +11,9 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetpluginUNREAL" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefMATERIAL" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -22,6 +25,9 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetpluginUNREAL" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefMATERIAL" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE" />

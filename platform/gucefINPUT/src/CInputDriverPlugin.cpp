@@ -24,6 +24,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <stddef.h>
 
 #ifndef GUCEF_CORE_CLOGMANAGER_H
 #include "CLogManager.h"
@@ -73,6 +74,13 @@ enum
         /* optional: a driver that does not export it reports false */
         INPUTDRIVERPLUG_HASHARDWAREKEYBOARD        ,
 
+        /* optional: a driver without rumble or a haptic actuator of the device does not export them */
+        INPUTDRIVERPLUG_SETGAMEPADRUMBLE           ,
+        INPUTDRIVERPLUG_PLAYDEVICEHAPTIC           ,
+
+        /* optional: a driver that finds devices without being told does not export it */
+        INPUTDRIVERPLUG_NOTIFYDEVICECHANGE         ,
+
         INPUTDRIVERPLUG_LASTPTR
 };
 
@@ -90,6 +98,10 @@ typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_CreateContex
 typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_DestroyContext ) ( void* plugdata, void* contextdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_HasHardwareKeyboard ) ( const void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_SetGamepadRumble ) ( void* plugdata, Int32 deviceID, Float32 lowFrequency, Float32 highFrequency, Float32 leftTrigger, Float32 rightTrigger, UInt32 durationInMs ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_PlayDeviceHaptic ) ( void* plugdata, UInt32 pattern ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_NotifyDeviceChange ) ( void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -326,7 +338,7 @@ CInputDriverPlugin::OnDeviceBooleanOff( void* userData          ,
                                         const UInt32 stateindex ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
-    //@TODO
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->InjectDeviceBooleanChange( deviceid, stateindex, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -337,7 +349,7 @@ CInputDriverPlugin::OnDeviceBooleanOn( void* userData          ,
                                        const UInt32 stateindex ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
-    //@TODO
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->InjectDeviceBooleanChange( deviceid, stateindex, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -349,7 +361,138 @@ CInputDriverPlugin::OnDeviceVarChanged( void* userData          ,
                                         const Float32 value     ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
-    //@TODO
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->InjectDeviceVariableChange( deviceid, stateindex, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnGamepadAttached( void* userData                        ,
+                                       const Int32 deviceID                  ,
+                                       const TGamepadDescriptorC* descriptor ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == descriptor )
+        return;
+
+    // only the members the driver's struct has are read
+    CGamepadDescriptor gamepad;
+    const UInt32 size = descriptor->structSize;
+    if ( size >= offsetof( TGamepadDescriptorC, mappingGuid ) + sizeof( descriptor->mappingGuid ) )
+    {
+        char name[ sizeof( descriptor->displayName ) + 1 ];
+        memcpy( name, descriptor->displayName, sizeof( descriptor->displayName ) );
+        name[ sizeof( descriptor->displayName ) ] = '\0';
+        char guid[ sizeof( descriptor->mappingGuid ) + 1 ];
+        memcpy( guid, descriptor->mappingGuid, sizeof( descriptor->mappingGuid ) );
+        guid[ sizeof( descriptor->mappingGuid ) ] = '\0';
+
+        gamepad.SetBus( descriptor->bus < (UInt16) GAMEPADBUS_COUNT ? (EGamepadBus) descriptor->bus : GAMEPADBUS_UNKNOWN );
+        gamepad.SetVendorId( descriptor->vendorId );
+        gamepad.SetProductId( descriptor->productId );
+        gamepad.SetVersion( descriptor->version );
+        gamepad.SetFamily( descriptor->family < (UInt32) GAMEPADFAMILY_COUNT ? (EGamepadFamily) descriptor->family : GAMEPADFAMILY_GENERIC );
+        gamepad.SetLayoutSource( descriptor->layoutSource < (UInt32) GAMEPADLAYOUTSOURCE_COUNT ? (EGamepadLayoutSource) descriptor->layoutSource : GAMEPADLAYOUTSOURCE_RAW );
+        gamepad.SetCapabilities( descriptor->capabilities );
+        gamepad.SetPaddleCount( descriptor->paddleCount );
+        gamepad.SetDisplayName( name );
+        gamepad.SetMappingGuid( guid );
+    }
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->AddGamepad( deviceID, gamepad );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnGamepadDetached( void* userData       ,
+                                       const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->RemoveGamepad( deviceID );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnGamepadButton( void* userData       ,
+                                     const Int32 deviceID ,
+                                     const UInt32 button  ,
+                                     const UInt32 pressed ,
+                                     const UInt64 timeUs  ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    if ( button >= (UInt32) GAMEPADBUTTON_COUNT )
+        return;
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->InjectGamepadButtonChange( deviceID, (EGamepadButton) button, 0 != pressed, timeUs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnGamepadAxis( void* userData       ,
+                                   const Int32 deviceID ,
+                                   const UInt32 axis    ,
+                                   const Float32 value  ,
+                                   const UInt64 timeUs  ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    if ( axis >= (UInt32) GAMEPADAXIS_COUNT )
+        return;
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->InjectGamepadAxisChange( deviceID, (EGamepadAxis) axis, value, timeUs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnTouchSurfaceAttached( void* userData       ,
+                                            const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    CPluginInputContext* context = static_cast<CPluginInputContext*>( userData );
+    context->GetPluginAPI()->AddTouchSurface( deviceID, context->GetID() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnTouchSurfaceDetached( void* userData       ,
+                                            const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->RemoveTouchSurface( deviceID );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnTouch( void* userData            ,
+                             const Int32 deviceID      ,
+                             const TTouchPointC* point ,
+                             const UInt64 timeUs       ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == point )
+        return;
+    CTouchPoint touch;
+    touch.SetTouchId( point->touchId );
+    touch.SetPhase( point->phase < (UInt32) TOUCHPHASE_COUNT ? (ETouchPhase) point->phase : TOUCHPHASE_CANCELLED );
+    touch.SetPosition( point->x, point->y );
+    touch.SetPressure( point->pressure );
+    touch.SetContactSize( point->majorAxisInMm, point->minorAxisInMm );
+    touch.SetToolType( point->toolType < (UInt32) TOUCHTOOLTYPE_COUNT ? (ETouchToolType) point->toolType : TOUCHTOOLTYPE_UNKNOWN );
+    touch.SetFlags( point->flags );
+    touch.SetTimestampInMicroseconds( timeUs );
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->InjectTouchPoint( deviceID, touch, timeUs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void GUCEF_PLUGIN_CALLSPEC_PREFIX
+CInputDriverPlugin::OnTouchFrame( void* userData       ,
+                                  const Int32 deviceID ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    static_cast<CPluginInputContext*>( userData )->GetPluginAPI()->InjectTouchFrameEnd( deviceID, 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -390,6 +533,45 @@ CInputDriverPlugin::HasHardwareKeyboard( void ) const
     if ( GUCEF_NULL == m_fptable[ INPUTDRIVERPLUG_HASHARDWAREKEYBOARD ] )
         return false;
     return 0 != ( (TINPUTDRIVERPLUGFPTR_HasHardwareKeyboard) m_fptable[ INPUTDRIVERPLUG_HASHARDWAREKEYBOARD ] )( m_plugdata );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputDriverPlugin::SetGamepadRumble( const Int32 deviceID        ,
+                                      const Float32 lowFrequency  ,
+                                      const Float32 highFrequency ,
+                                      const Float32 leftTrigger   ,
+                                      const Float32 rightTrigger  ,
+                                      const UInt32 durationInMs   )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_fptable[ INPUTDRIVERPLUG_SETGAMEPADRUMBLE ] )
+        return false;
+    return 0 != ( (TINPUTDRIVERPLUGFPTR_SetGamepadRumble) m_fptable[ INPUTDRIVERPLUG_SETGAMEPADRUMBLE ] )( m_plugdata, deviceID, lowFrequency, highFrequency, leftTrigger, rightTrigger, durationInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputDriverPlugin::PlayDeviceHaptic( const EDeviceHapticPattern pattern )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_fptable[ INPUTDRIVERPLUG_PLAYDEVICEHAPTIC ] )
+        return false;
+    return 0 != ( (TINPUTDRIVERPLUGFPTR_PlayDeviceHaptic) m_fptable[ INPUTDRIVERPLUG_PLAYDEVICEHAPTIC ] )( m_plugdata, (UInt32) pattern );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputDriverPlugin::NotifyDeviceChange( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_fptable[ INPUTDRIVERPLUG_NOTIFYDEVICECHANGE ] )
+        return false;
+    ( (TINPUTDRIVERPLUGFPTR_NotifyDeviceChange) m_fptable[ INPUTDRIVERPLUG_NOTIFYDEVICECHANGE ] )( m_plugdata );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -443,6 +625,15 @@ CInputDriverPlugin::Link( void* modulePtr                         ,
     m_fptable[ INPUTDRIVERPLUG_HASHARDWAREKEYBOARD ] = CORE::GetFunctionAddress( m_sohandle                             ,
                                                                                  "INPUTDRIVERPLUG_HasHardwareKeyboard" ,
                                                                                  1*sizeof(void*)                        ).funcPtr;
+    m_fptable[ INPUTDRIVERPLUG_SETGAMEPADRUMBLE ] = CORE::GetFunctionAddress( m_sohandle                          ,
+                                                                              "INPUTDRIVERPLUG_SetGamepadRumble" ,
+                                                                              sizeof(void*)+6*sizeof(UInt32)     ).funcPtr;
+    m_fptable[ INPUTDRIVERPLUG_PLAYDEVICEHAPTIC ] = CORE::GetFunctionAddress( m_sohandle                          ,
+                                                                              "INPUTDRIVERPLUG_PlayDeviceHaptic" ,
+                                                                              sizeof(void*)+sizeof(UInt32)       ).funcPtr;
+    m_fptable[ INPUTDRIVERPLUG_NOTIFYDEVICECHANGE ] = CORE::GetFunctionAddress( m_sohandle                            ,
+                                                                                "INPUTDRIVERPLUG_NotifyDeviceChange" ,
+                                                                                1*sizeof(void*)                       ).funcPtr;
 
 
     if ( ( !m_fptable[ INPUTDRIVERPLUG_INIT ] ) ||
@@ -585,6 +776,14 @@ CInputDriverPlugin::CreateContext( const CORE::CValueList& params )
     callbacks.onDeviceDetached   = OnDeviceDetached;
     callbacks.userData = context;
     callbacks.onKeyboardText     = OnKeyboardText;
+    callbacks.onGamepadAttached  = OnGamepadAttached;
+    callbacks.onGamepadDetached  = OnGamepadDetached;
+    callbacks.onGamepadButton    = OnGamepadButton;
+    callbacks.onGamepadAxis      = OnGamepadAxis;
+    callbacks.onTouchSurfaceAttached = OnTouchSurfaceAttached;
+    callbacks.onTouchSurfaceDetached = OnTouchSurfaceDetached;
+    callbacks.onTouch            = OnTouch;
+    callbacks.onTouchFrame       = OnTouchFrame;
 
     char** argv = 0;
     int argc = 0;

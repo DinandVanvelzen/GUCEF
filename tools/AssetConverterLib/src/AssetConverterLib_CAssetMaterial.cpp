@@ -200,6 +200,48 @@ CAssetMaterial::GetTextureReferences( GUCEF::vector< CAssetTextureReference* >& 
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAssetMaterial::GetGraphTextureIndices( GUCEF::vector< Int32 >& indices ) const
+{GUCEF_TRACE;
+
+    indices.clear();
+    const CORE::CDataNode* extension = extensions.FindChild( "GUCEF_material_graph" );
+    const CORE::CDataNode* bindings = GUCEF_NULL != extension ? extension->FindChild( "textureBindings" ) : GUCEF_NULL;
+    if ( GUCEF_NULL == bindings )
+        return;
+    for ( const CORE::CDataNode* binding = bindings->GetFirstChild(); GUCEF_NULL != binding; binding = binding->GetNext() )
+        indices.push_back( binding->GetAttributeValueOrChildValueByName( "texture" ).AsInt32( -1 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetMaterial::RemapGraphTextureIndices( const GUCEF::vector< Int32 >& map )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* extension = extensions.FindChild( "GUCEF_material_graph" );
+    CORE::CDataNode* bindings = GUCEF_NULL != extension ? extension->FindChild( "textureBindings" ) : GUCEF_NULL;
+    if ( GUCEF_NULL == bindings )
+        return;
+    CORE::CDataNode::TDataNodeVector removed;
+    for ( CORE::CDataNode* binding = bindings->GetFirstChild(); GUCEF_NULL != binding; binding = binding->GetNext() )
+    {
+        const Int32 index = binding->GetAttributeValueOrChildValueByName( "texture" ).AsInt32( -1 );
+        const Int32 mapped = index >= 0 && (size_t) index < map.size() ? map[ (size_t) index ] : -1;
+        if ( mapped < 0 )
+            removed.push_back( binding );
+        else
+        {
+            binding->DelChild( "texture" );
+            binding->SetAttribute( "texture", mapped );
+        }
+    }
+    for ( size_t r=0; r<removed.size(); ++r )
+        GUCEF_DELETE removed[ r ];          // the destructor detaches the entry from the list
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetMaterial::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;

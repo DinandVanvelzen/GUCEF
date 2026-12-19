@@ -45,10 +45,20 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCONCURRENCYCONVERTER_H
+#include "assetpluginUNREAL_CUnrealSoundConcurrencyConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCONCURRENCYCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCONCURRENCYCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
 #include "TestUnrealSupport.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
+#include "TestUnrealWriter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H ? */
 
 #include "TestUnrealSound.h"
 
@@ -170,7 +180,8 @@ MakeCue( CORE::CDataNode& cue, Int32 firstNode )
 /**
  *  The sounds and assets of the synthetic cues: waves "/Game/A.A" (volume 0.5) and "/Game/B.B" (looping), others
  *  fail; the attenuation "/Game/Far.Far" (natural sound, held), the sound class "/Game/Sfx.Sfx" (volume 0.5, pitch
- *  2) under "/Game/Master.Master" (volume 0.8) and the concurrency "/Game/Limit.Limit" (3, prevent new)
+ *  2) under "/Game/Master.Master" (volume 0.8), the concurrency "/Game/Limit.Limit" (3, prevent new) and the concurrency
+ *  "/Game/Owner.Owner" (2, stop oldest, per owner, retrigger 0.25)
  */
 class CTestCueServices : public CIUnrealSoundCueServices
 {
@@ -221,6 +232,15 @@ class CTestCueServices : public CIUnrealSoundCueServices
             settings->AddChild( "MaxCount" )->SetValue( CORE::CVariant( (Int32) 3 ) );
             AddText( *settings, "ResolutionRule", "EMaxConcurrentResolutionRule::PreventNew" );
             AddFloat( *settings, "VolumeScale", 0.5f );
+            return true;
+        }
+        if ( "/Game/Owner.Owner" == objectPath && "SoundConcurrency" == className )
+        {
+            CORE::CDataNode* settings = properties.AddChild( "Concurrency" );
+            settings->AddChild( "MaxCount" )->SetValue( CORE::CVariant( (Int32) 2 ) );
+            AddText( *settings, "ResolutionRule", "EMaxConcurrentResolutionRule::StopOldest" );
+            AddBool( *settings, "bLimitToOwner", true );
+            AddFloat( *settings, "RetriggerTime", 0.25f );
             return true;
         }
         return false;
@@ -865,6 +885,128 @@ PerformUnrealSoundTests( void )
             ASSERT_FALSE( CUnrealSoundCueGraph::Map( noFirst, nodes, services, definition, notes, problems ) );
             ASSERT_TRUE( !problems.empty() );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sound cue graph: every entry of the ConcurrencySet is a group of the effect, bLimitToOwner makes it per owner, and a set that cannot be read is reported" )
+    try
+    {
+        CTestCueServices services;
+        CUnrealSoundCueGraph::TNodeMap nodes;
+        MakeWavePlayer( nodes, 1, "/Game/A.A" );
+        {
+            CORE::CDataNode cue( "root" );
+            MakeCue( cue, 1 );
+            CORE::CDataNode* set = cue.AddChild( "ConcurrencySet", GUCEF_DATATYPE_ARRAY );
+            AddObject( *set, "0", -3, "/Game/Limit.Limit" );
+            AddObject( *set, "1", -4, "/Game/Owner.Owner" );
+            AUDIO::CAudioFxDefinition definition;
+            CORE::CString::StringVector notes, problems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
+            ASSERT_TRUE( 2 == definition.concurrencyGroups.size() && problems.empty() && !HasNote( notes, "first" ) && !HasNote( notes, "owner" ) );
+            const AUDIO::SAudioFxConcurrencyGroup& first = definition.concurrencyGroups[ 0 ];
+            const AUDIO::SAudioFxConcurrencyGroup& second = definition.concurrencyGroups[ 1 ];
+            ASSERT_TRUE( "/Game/Limit.Limit" == first.id && 3 == first.maxInstances && AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW == first.resolution && Near( 0.5f, first.volumeScale ) && !first.perOwner );
+            ASSERT_TRUE( "/Game/Owner.Owner" == second.id && 2 == second.maxInstances && AUDIO::AUDIOFXRESOLUTION_STOP_OLDEST == second.resolution && Near( 0.25f, second.retriggerTime ) && second.perOwner );
+            // the single members hold the first group
+            ASSERT_TRUE( "/Game/Limit.Limit" == definition.concurrencyGroup && 3 == definition.maxInstances );
+            CORE::CString problem;
+            ASSERT_TRUE( definition.Validate( problem ) );
+        }
+        {
+            // one entry that is per owner: a list of one; an entry that cannot be read is left out and reported
+            CORE::CDataNode cue( "root" );
+            MakeCue( cue, 1 );
+            CORE::CDataNode* set = cue.AddChild( "ConcurrencySet", GUCEF_DATATYPE_ARRAY );
+            AddObject( *set, "0", -4, "/Game/Owner.Owner" );
+            AddObject( *set, "1", -5, "/Game/Missing.Missing" );
+            AUDIO::CAudioFxDefinition definition;
+            CORE::CString::StringVector notes, problems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
+            ASSERT_TRUE( 1 == definition.concurrencyGroups.size() && definition.concurrencyGroups[ 0 ].perOwner && 1 == problems.size() );
+        }
+        {
+            // one entry that is not per owner stays in the single members
+            CORE::CDataNode cue( "root" );
+            MakeCue( cue, 1 );
+            AddObject( *cue.AddChild( "ConcurrencySet", GUCEF_DATATYPE_ARRAY ), "0", -3, "/Game/Limit.Limit" );
+            AUDIO::CAudioFxDefinition definition;
+            CORE::CString::StringVector notes, problems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
+            ASSERT_TRUE( definition.concurrencyGroups.empty() && 3 == definition.maxInstances && "/Game/Limit.Limit" == definition.concurrencyGroup );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sound concurrency: a SoundConcurrency package becomes a soundConcurrency data object with the group of its sounds, and the usage in the import is reported" )
+    try
+    {
+        CTestPackageWriter writer( -9, 522, 1012 );
+        writer.packageName = "/Game/Sound/SC_Limit";
+        const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+        const Int32 concurrencyClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SoundConcurrency" );
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+        CTestPropertyWriter::SOpen s = p.Begin( "Concurrency", CTestType( "StructProperty", CTestType( "SoundConcurrencySettings", CTestType( "/Script/Engine" ) ) ) );
+        CTestPropertyWriter::SOpen o = p.Begin( "MaxCount", CTestType( "IntProperty" ) );
+        body.I32( 4 );
+        p.End( o );
+        o = p.Begin( "bLimitToOwner", CTestType( "BoolProperty" ), true );
+        p.End( o );
+        o = p.Begin( "ResolutionRule", CTestType( "EnumProperty", CTestType( "EMaxConcurrentResolutionRule" ), CTestType( "ByteProperty" ) ) );
+        writer.names.WriteName( body, "EMaxConcurrentResolutionRule::StopQuietest" );
+        p.End( o );
+        o = p.Begin( "RetriggerTime", CTestType( "FloatProperty" ) );
+        body.F32( 0.5f );
+        p.End( o );
+        p.None();
+        p.End( s );
+        p.None();
+        writer.AddExport( concurrencyClass, 0, "SC_Limit", body );
+        GUCEF::vector< UInt8 > bytes;
+        writer.Build( bytes );
+
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "soundconcurrency" ) );
+        ASSETCONVERTER::CAssetScene scene;
+        ASSETCONVERTER::CConversionReport report;
+        ASSERT_TRUE( CUnrealSoundConcurrencyConverter::AddToScene( package, 0, "Content/Sound/SC_Limit.uasset", scene, report ) );
+        ASSERT_TRUE( 1 == scene.dataObjects.size() );
+        const ASSETCONVERTER::CAssetDataObject& object = scene.dataObjects[ 0 ];
+        ASSERT_TRUE( "SC_Limit" == object.name && ASSETCONVERTER::CAssetDataObject::KindSoundConcurrency == object.kind && "SoundConcurrency" == object.className );
+        ASSERT_TRUE( "/Game/Sound/SC_Limit.SC_Limit" == object.payload.GetAttributeValueOrChildValueByName( "id" ).AsString() );
+        ASSERT_TRUE( 4 == object.payload.GetAttributeValueOrChildValueByName( "maxInstances" ).AsUInt32( 0, true ) );
+        ASSERT_TRUE( CORE::CString( AUDIO::CAudioFxDefinition::ResolutionToString( AUDIO::AUDIOFXRESOLUTION_STOP_QUIETEST ) ) == object.payload.GetAttributeValueOrChildValueByName( "resolution" ).AsString() );
+        ASSERT_TRUE( object.payload.GetAttributeValueOrChildValueByName( "perOwner" ).AsBool( false, true ) );
+        ASSERT_TRUE( Near( 0.5f, object.payload.GetAttributeValueOrChildValueByName( "retriggerTime" ).AsFloat32( 0.0f, true ) ) );
+
+        // two sounds of the import name it
+        ASSETCONVERTER::CAssetAudioEffect first;
+        first.name = "A";
+        first.definition.id = "A";
+        first.definition.concurrencyGroup = "/Game/Sound/SC_Limit.SC_Limit";
+        ASSETCONVERTER::CAssetAudioEffect other;
+        other.name = "B";
+        other.definition.id = "B";
+        scene.audioEffects.push_back( first );
+        scene.audioEffects.push_back( other );
+        CUnrealSoundConcurrencyConverter::ReportUsage( scene, report );
+        bool found = false;
+        const ASSETCONVERTER::CConversionReport::TEntryVector& entries = report.GetEntries();
+        for ( size_t e=0; e<entries.size(); ++e )
+            for ( size_t i=0; i<entries[ e ].items.size(); ++i )
+                if ( entries[ e ].items[ i ].message.HasSubstr( "used by 1 sound(s)" ) >= 0 )
+                    found = true;
+        ASSERT_TRUE( found );
     }
     catch ( ... )
     {

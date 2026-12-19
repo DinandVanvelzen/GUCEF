@@ -31,7 +31,9 @@
 #include "OgreException.h"
 #include "OgreConfigOptionMap.h"
 #include "OgreMaterialManager.h"
+#include "OgrePass.h"
 #include "OgreShaderGenerator.h"
+#include "OgreTextureManager.h"
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -100,6 +102,13 @@ namespace OGRE {
 //      CONSTANTS                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The lookup tables of the LTC area lights of the run time shader system */
+const char* const LtcTables[] = { "ltc_1.dds", "ltc_2.dds" };
+
+}
 
 const CORE::CString COgreRootSetup::DefaultArchiveType = "GucefVFS";
 const CORE::CString COgreRootSetup::WorkQueueTypeGucef = "Gucef";
@@ -617,6 +626,15 @@ COgreRootSetup::StartShaderGenerator( void )
                 "generator started: the scripts of the shader library were not parsed" );
         }
 
+        // the area lights of the Cook Torrance lighting sample the LTC tables by name from the group of the material:
+        // declared in the internal group, which is in the global pool, every group finds them
+        Ogre::TextureManager& textures = Ogre::TextureManager::getSingleton();
+        for ( size_t i=0; i<sizeof( LtcTables ) / sizeof( LtcTables[ 0 ] ); ++i )
+        {
+            if ( groupManager.resourceExists( Ogre::RGN_INTERNAL, LtcTables[ i ] ) )
+                textures.createOrRetrieve( LtcTables[ i ], Ogre::RGN_INTERNAL );
+        }
+
         m_sceneTracker = new COgreShaderGeneratorSceneTracker( *m_root, shaderGenerator );
         m_sceneTracker->Start();
 
@@ -670,6 +688,9 @@ COgreRootSetup::StopShaderGenerator( void )
             delete m_techniqueResolver;
             m_techniqueResolver = GUCEF_NULL;
         }
+        // the passes of removed materials wait in the pass graveyard of Ogre until the next frame, with the target render
+        // states in their user bindings: they go now, while the generator that made their sub render states exists
+        Ogre::Pass::processPendingPassUpdates();
         if ( GUCEF_NULL != Ogre::RTShader::ShaderGenerator::getSingletonPtr() )
             Ogre::RTShader::ShaderGenerator::destroy();
 

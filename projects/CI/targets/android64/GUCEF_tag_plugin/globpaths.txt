@@ -15,6 +15,11 @@ dependencies/Ogre/RenderSystems/GLES2/*
 dependencies/Ogre/RenderSystems/GLSupport/*
 dependencies/Ogre/RenderSystems/Vulkan/*
 dependencies/Ogre/include/*
+dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/PlugIns/ParticleFX/*
+dependencies/OgreNext/RenderSystems/NULL/*
+dependencies/OgreNext/RenderSystems/Vulkan/*
+dependencies/OgreNext/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/cegui/cegui/include/*
 dependencies/cegui/cegui/src/RendererModules/OpenGLES/*
@@ -30,6 +35,7 @@ dependencies/msdfgen/*
 dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pugixml/src/*
+dependencies/rapidjson/include/*
 dependencies/utfcpp/*
 platform/gucefANDROIDGLUE/*
 platform/gucefAUDIO/include/*
@@ -44,6 +50,7 @@ platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefVECTORGFX/include/*
+platform/gucefVECTORGFX/src/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*

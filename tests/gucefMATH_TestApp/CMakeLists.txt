@@ -50,6 +50,7 @@ set( HEADER_FILES
   include/TestNumericConversions.h
   include/TestNumericTraits.h
   include/TestOctahedral.h
+  include/TestPackingFunctions.h
   include/TestPath.h
   include/TestPoints.h
   include/TestPolynomialSolver.h
@@ -119,6 +120,7 @@ set( SOURCE_FILES
   src/TestNumericConversions.cpp
   src/TestNumericTraits.cpp
   src/TestOctahedral.cpp
+  src/TestPackingFunctions.cpp
   src/TestPath.cpp
   src/TestPoints.cpp
   src/TestPolynomialSolver.cpp

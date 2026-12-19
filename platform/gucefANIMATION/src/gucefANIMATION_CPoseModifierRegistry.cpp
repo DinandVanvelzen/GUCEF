@@ -47,6 +47,11 @@
 #define GUCEF_ANIMATION_CFULLBODYIKMODIFIER_H
 #endif /* GUCEF_ANIMATION_CFULLBODYIKMODIFIER_H ? */
 
+#ifndef GUCEF_ANIMATION_CRIGLOGICPOSEMODIFIER_H
+#include "gucefANIMATION_CRigLogicPoseModifier.h"
+#define GUCEF_ANIMATION_CRIGLOGICPOSEMODIFIER_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICPOSEMODIFIER_H ? */
+
 #include "gucefANIMATION_CPoseModifierRegistry.h"
 
 /*-------------------------------------------------------------------------//
@@ -74,6 +79,7 @@ class CPoseModifierRegistry::CBuiltInFactories
     CORE::CTFactory< CIPoseModifier, CBreathingModifier, MT::CMutex > breathingModifier;
     CORE::CTFactory< CIPoseModifier, CSpringChainModifier, MT::CMutex > springChainModifier;
     CORE::CTFactory< CIPoseModifier, CFullBodyIkModifier, MT::CMutex > fullBodyIkModifier;
+    CORE::CTFactory< CIPoseModifier, CRigLogicPoseModifier, MT::CMutex > rigLogicModifier;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -88,6 +94,7 @@ CPoseModifierRegistry::CPoseModifierRegistry( void )
     RegisterType( CBreathingModifier::TypeName, m_builtIn->breathingModifier );
     RegisterType( CSpringChainModifier::TypeName, m_builtIn->springChainModifier );
     RegisterType( CFullBodyIkModifier::TypeName, m_builtIn->fullBodyIkModifier );
+    RegisterType( CRigLogicPoseModifier::TypeName, m_builtIn->rigLogicModifier );
 }
 
 /*-------------------------------------------------------------------------*/

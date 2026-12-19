@@ -84,11 +84,31 @@ CRigProgramDefinition::SNode::FindInput( const CORE::CString& pin ) const
 
 /*-------------------------------------------------------------------------*/
 
+CRigProgramDefinition::SHierarchyItem::SHierarchyItem( void )
+    : name()
+    , type()
+    , parentType()
+    , parent()
+    , otherParents()
+    , initial()
+    , isInitialGlobal( false )
+    , offset()
+    , controlType()
+    , animationType()
+    , primaryAxis()
+    , isShapeVisible( true )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CRigProgramDefinition::CRigProgramDefinition( void )
     : CORE::CIDataNodeSerializable()
     , units()
     , axes()
     , variables()
+    , hierarchy()
     , nodes()
     , events()
 {GUCEF_TRACE;
@@ -102,6 +122,7 @@ CRigProgramDefinition::CRigProgramDefinition( const CRigProgramDefinition& src )
     , units( src.units )
     , axes( src.axes )
     , variables( src.variables )
+    , hierarchy( src.hierarchy )
     , nodes( src.nodes )
     , events( src.events )
 {GUCEF_TRACE;
@@ -127,6 +148,7 @@ CRigProgramDefinition::operator=( const CRigProgramDefinition& src )
         units = src.units;
         axes = src.axes;
         variables = src.variables;
+        hierarchy = src.hierarchy;
         nodes = src.nodes;
         events = src.events;
     }
@@ -157,6 +179,20 @@ CRigProgramDefinition::FindVariable( const CORE::CString& name ) const
     {
         if ( variables[ i ].name == name )
             return &variables[ i ];
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CRigProgramDefinition::SHierarchyItem*
+CRigProgramDefinition::FindHierarchyItem( const CORE::CString& type, const CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<hierarchy.size(); ++i )
+    {
+        if ( hierarchy[ i ].name == name && hierarchy[ i ].type == type )
+            return &hierarchy[ i ];
     }
     return GUCEF_NULL;
 }
@@ -194,6 +230,34 @@ CRigProgramDefinition::Validate( CORE::CString& problem ) const
         }
     }
 
+    for ( size_t h=0; h<hierarchy.size(); ++h )
+    {
+        const SHierarchyItem& item = hierarchy[ h ];
+        if ( item.name.IsNULLOrEmpty() || item.type.IsNULLOrEmpty() )
+        {
+            problem = "a hierarchy item without a name or a type";
+            return false;
+        }
+        for ( size_t other=0; other<h; ++other )
+        {
+            if ( hierarchy[ other ].name == item.name && hierarchy[ other ].type == item.type )
+            {
+                problem = "the hierarchy item " + item.type + " \"" + item.name + "\" is listed twice";
+                return false;
+            }
+        }
+        if ( !item.parent.IsNULLOrEmpty() )
+        {
+            bool isEarlier = false;
+            for ( size_t other=0; other<h && !isEarlier; ++other )
+                isEarlier = hierarchy[ other ].name == item.parent && hierarchy[ other ].type == item.parentType;
+            if ( !isEarlier )
+            {
+                problem = "the parent " + item.parentType + " \"" + item.parent + "\" of the hierarchy item \"" + item.name + "\" is not an earlier item";
+                return false;
+            }
+        }
+    }
     for ( size_t n=0; n<nodes.size(); ++n )
     {
         const SNode& node = nodes[ n ];
@@ -315,6 +379,47 @@ CRigProgramDefinition::Serialize( CORE::CDataNode& domRootNode                  
             return false;
     }
 
+    if ( !hierarchy.empty() )
+    {
+        CORE::CDataNode* hierarchyNode = domRootNode.AddChild( "hierarchy", GUCEF_DATATYPE_ARRAY );
+        if ( GUCEF_NULL == hierarchyNode )
+            return false;
+        for ( size_t h=0; h<hierarchy.size(); ++h )
+        {
+            const SHierarchyItem& item = hierarchy[ h ];
+            CORE::CDataNode* itemNode = hierarchyNode->AddChild( "item", GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == itemNode                                 ||
+                 !itemNode->SetAttribute( "name", item.name )           ||
+                 !itemNode->SetAttribute( "type", item.type )           )
+                return false;
+            if ( !item.parent.IsNULLOrEmpty() && ( !itemNode->SetAttribute( "parentType", item.parentType ) || !itemNode->SetAttribute( "parent", item.parent ) ) )
+                return false;
+            if ( !item.initial.IsNULLOrEmpty() && !itemNode->SetAttribute( "initial", item.initial ) )
+                return false;
+            if ( item.isInitialGlobal && !itemNode->SetAttribute( "initialSpace", "global" ) )
+                return false;
+            if ( !item.offset.IsNULLOrEmpty() && !itemNode->SetAttribute( "offset", item.offset ) )
+                return false;
+            if ( !item.controlType.IsNULLOrEmpty() )
+            {
+                if ( !itemNode->SetAttribute( "controlType", item.controlType )        ||
+                     !itemNode->SetAttribute( "animationType", item.animationType )    ||
+                     !itemNode->SetAttribute( "primaryAxis", item.primaryAxis )        ||
+                     !itemNode->SetAttribute( "shapeVisible", item.isShapeVisible ? "true" : "false" ) )
+                    return false;
+            }
+            if ( !item.otherParents.empty() )
+            {
+                CORE::CDataNode* parentsNode = itemNode->AddChild( "otherParents", GUCEF_DATATYPE_ARRAY );
+                if ( GUCEF_NULL == parentsNode )
+                    return false;
+                for ( size_t p=0; p<item.otherParents.size(); ++p )
+                    if ( GUCEF_NULL == parentsNode->AddValueAsChild( item.otherParents[ p ] ) )
+                        return false;
+            }
+        }
+    }
+
     CORE::CDataNode* nodesNode = domRootNode.AddChild( "nodes", GUCEF_DATATYPE_ARRAY );
     if ( GUCEF_NULL == nodesNode )
         return false;
@@ -388,6 +493,40 @@ CRigProgramDefinition::Deserialize( const CORE::CDataNode& domRootNode          
             variable.type = ReadStringMember( *(*i), "type" );
             variable.defaultValue = ReadStringMember( *(*i), "default" );
             parsed.variables.push_back( variable );
+            ++i;
+        }
+    }
+
+    const CORE::CDataNode* hierarchyNode = domRootNode.FindChild( "hierarchy" );
+    if ( GUCEF_NULL != hierarchyNode )
+    {
+        CORE::CDataNode::const_iterator i = hierarchyNode->ConstBegin();
+        while ( i != hierarchyNode->ConstEnd() )
+        {
+            const CORE::CDataNode& itemNode = *(*i);
+            SHierarchyItem item;
+            item.name = ReadStringMember( itemNode, "name" );
+            item.type = ReadStringMember( itemNode, "type" );
+            item.parentType = ReadStringMember( itemNode, "parentType" );
+            item.parent = ReadStringMember( itemNode, "parent" );
+            item.initial = ReadStringMember( itemNode, "initial" );
+            item.isInitialGlobal = "global" == ReadStringMember( itemNode, "initialSpace" );
+            item.offset = ReadStringMember( itemNode, "offset" );
+            item.controlType = ReadStringMember( itemNode, "controlType" );
+            item.animationType = ReadStringMember( itemNode, "animationType" );
+            item.primaryAxis = ReadStringMember( itemNode, "primaryAxis" );
+            item.isShapeVisible = "false" != ReadStringMember( itemNode, "shapeVisible" );
+            const CORE::CDataNode* parentsNode = itemNode.FindChild( "otherParents" );
+            if ( GUCEF_NULL != parentsNode )
+            {
+                CORE::CDataNode::const_iterator p = parentsNode->ConstBegin();
+                while ( p != parentsNode->ConstEnd() )
+                {
+                    item.otherParents.push_back( (*p)->GetValue().AsString() );
+                    ++p;
+                }
+            }
+            parsed.hierarchy.push_back( item );
             ++i;
         }
     }

@@ -15,6 +15,8 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestBakedLightingFormats.h
+    include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
     include/TestDecals.h
@@ -23,13 +25,19 @@ if (LINUX32)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLodHysteresis.h
     include/TestLogAdapter.h
+    include/TestMaterialGraphPixelStage.h
+    include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
     include/TestSceneLookRender.h
@@ -40,6 +48,7 @@ if (LINUX32)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -49,6 +58,8 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBakedLightingFormats.cpp
+    src/TestBakedLightingRender.cpp
     src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
     src/TestDecals.cpp
@@ -57,13 +68,19 @@ if (LINUX32)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
+    src/TestMaterialGraphPixelStage.cpp
+    src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
     src/TestSceneLookRender.cpp
@@ -74,6 +91,7 @@ if (LINUX32)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -85,6 +103,8 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestBakedLightingFormats.h
+    include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
     include/TestDecals.h
@@ -93,13 +113,19 @@ elseif (LINUX64)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLodHysteresis.h
     include/TestLogAdapter.h
+    include/TestMaterialGraphPixelStage.h
+    include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
     include/TestSceneLookRender.h
@@ -110,6 +136,7 @@ elseif (LINUX64)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -119,6 +146,8 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBakedLightingFormats.cpp
+    src/TestBakedLightingRender.cpp
     src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
     src/TestDecals.cpp
@@ -127,13 +156,19 @@ elseif (LINUX64)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
+    src/TestMaterialGraphPixelStage.cpp
+    src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
     src/TestSceneLookRender.cpp
@@ -144,6 +179,7 @@ elseif (LINUX64)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -155,6 +191,8 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestBakedLightingFormats.h
+    include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
     include/TestDecals.h
@@ -163,13 +201,19 @@ elseif (WIN32)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLodHysteresis.h
     include/TestLogAdapter.h
+    include/TestMaterialGraphPixelStage.h
+    include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
     include/TestSceneLookRender.h
@@ -180,6 +224,7 @@ elseif (WIN32)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -189,6 +234,8 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBakedLightingFormats.cpp
+    src/TestBakedLightingRender.cpp
     src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
     src/TestDecals.cpp
@@ -197,13 +244,19 @@ elseif (WIN32)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
+    src/TestMaterialGraphPixelStage.cpp
+    src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
     src/TestSceneLookRender.cpp
@@ -214,6 +267,7 @@ elseif (WIN32)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -225,6 +279,8 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestBakedLightingFormats.h
+    include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
     include/TestDecals.h
@@ -233,13 +289,19 @@ elseif (WIN64)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestHeightFog.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLodHysteresis.h
     include/TestLogAdapter.h
+    include/TestMaterialGraphPixelStage.h
+    include/TestMaterialGraphRuntime.h
     include/TestPluginLoading.h
+    include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
     include/TestSceneLookRender.h
@@ -250,6 +312,7 @@ elseif (WIN64)
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
+    include/TestTerrainSurface.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -259,6 +322,8 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBakedLightingFormats.cpp
+    src/TestBakedLightingRender.cpp
     src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
     src/TestDecals.cpp
@@ -267,13 +332,19 @@ elseif (WIN64)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestHeightFog.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
+    src/TestMaterialGraphPixelStage.cpp
+    src/TestMaterialGraphRuntime.cpp
     src/TestPluginLoading.cpp
+    src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
     src/TestSceneLookRender.cpp
@@ -284,6 +355,7 @@ elseif (WIN64)
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
+    src/TestTerrainSurface.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -338,29 +410,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -375,6 +447,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -393,6 +466,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -411,6 +485,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -429,6 +504,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )

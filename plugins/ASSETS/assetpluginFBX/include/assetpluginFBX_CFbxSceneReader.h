@@ -97,6 +97,7 @@ class GUCEF_ASSETPLUGIN_FBX_EXPORT_CPP CFbxSceneReader
     void ReadNode( const ufbx_scene& fbx, const ufbx_node& node, Int32 parent );
     void ReadMeshes( const ufbx_scene& fbx );
     void ReadLights( const ufbx_scene& fbx );
+    void ReadCameras( const ufbx_scene& fbx );
     void ReadLodGroups( const ufbx_scene& fbx );
 
     private:

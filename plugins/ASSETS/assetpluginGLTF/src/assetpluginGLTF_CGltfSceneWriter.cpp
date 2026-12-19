@@ -71,8 +71,61 @@ static const char* const ExtUnlit = "KHR_materials_unlit";
 static const char* const ExtLod = "MSFT_lod";
 static const char* const ExtPhysicsShape = "OMI_physics_shape";
 static const char* const ExtPhysicsBody = "OMI_physics_body";
+static const char* const ExtPhysicsRigidBodies = "KHR_physics_rigid_bodies";
 static const char* const ExtInstanceBatch = "GUCEF_instance_batch";
 static const char* const ExtDecal = "GUCEF_decal";
+static const char* const ExtCloth = "GUCEF_cloth";
+static const char* const ExtGroom = "GUCEF_groom";
+static const char* const ExtRigLogic = "GUCEF_rig_logic";
+static const char* const ExtBakedLighting = "GUCEF_baked_lighting";
+
+typedef CGltfBufferBuilder TBuilder;
+
+/** The element type that groups 'components' values of a stream: a stream that does not divide into elements is written as scalars */
+TBuilder::EElementType
+GetElementType( size_t valueCount, UInt32 components )
+{
+    if ( components >= 2 && components <= 4 && 0 == valueCount % components )
+        return (TBuilder::EElementType) ( components - 1 );
+    return TBuilder::ELEMENT_SCALAR;
+}
+
+/** Adds the stream as an accessor of the buffer and records its index as the attribute 'name' of 'owner'; an empty stream is not written */
+void
+AddFloatStream( TBuilder& binary, CORE::CDataNode& owner, const char* name, const GUCEF::vector< Float32 >& values, UInt32 components )
+{
+    if ( values.empty() )
+        return;
+    const TBuilder::EElementType type = GetElementType( values.size(), components );
+    const UInt32 count = (UInt32) ( TBuilder::ELEMENT_SCALAR == type ? values.size() : values.size() / components );
+    owner.SetAttribute( name, binary.AddFloats( &values[ 0 ], count, type, TBuilder::TARGET_NONE, false ) );
+}
+
+/** As AddFloatStream() for unsigned integers of the component type that the vector type has */
+template< typename T >
+void
+AddIntegerStream( TBuilder& binary, CORE::CDataNode& owner, const char* name, const GUCEF::vector< T >& values, UInt32 components )
+{
+    if ( values.empty() )
+        return;
+    const TBuilder::EComponentType componentType = 1 == sizeof( T ) ? TBuilder::COMPONENT_UBYTE : ( 2 == sizeof( T ) ? TBuilder::COMPONENT_USHORT : TBuilder::COMPONENT_UINT );
+    const TBuilder::EElementType type = GetElementType( values.size(), components );
+    const UInt32 count = (UInt32) ( TBuilder::ELEMENT_SCALAR == type ? values.size() : values.size() / components );
+    owner.SetAttribute( name, binary.AddAccessor( &values[ 0 ], count, componentType, type, TBuilder::TARGET_NONE, GUCEF_NULL, GUCEF_NULL ) );
+}
+
+/** The conditional table of a rig logic: the six streams */
+void
+AddConditionalTable( TBuilder& binary, CORE::CDataNode& owner, const char* name, const ASSETCONVERTER::CAssetRigLogic::SConditionalTable& table )
+{
+    CORE::CDataNode* node = owner.AddChild( name, GUCEF_DATATYPE_OBJECT );
+    AddIntegerStream( binary, *node, "inputs", table.inputs, 1 );
+    AddIntegerStream( binary, *node, "outputs", table.outputs, 1 );
+    AddFloatStream( binary, *node, "from", table.from, 1 );
+    AddFloatStream( binary, *node, "to", table.to, 1 );
+    AddFloatStream( binary, *node, "slope", table.slope, 1 );
+    AddFloatStream( binary, *node, "cut", table.cut, 1 );
+}
 
 bool
 IsIdentity( const MATH::TFloat32Transform3D& transform )
@@ -127,6 +180,7 @@ CGltfSceneWriter::CGltfSceneWriter( const ASSETCONVERTER::CAssetScene& scene  ,
     , m_firstColliderNode()
     , m_colliders()
     , m_samplerWraps()
+    , m_carriage( "carriage", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
 }
@@ -146,7 +200,9 @@ CGltfSceneWriter::GetVersion( void )
 
     // 2: the masks of the vertices as the attribute _MASK_0
     // 3: the hidden face sets (extras of the scene "gucefHiddenFaceSets", of the primitives "gucefHiddenBy")
-    return 3;
+    // 4: the arrays of cloths, grooms and rig logics (extensions GUCEF_cloth, GUCEF_groom, GUCEF_rig_logic) and of baked lighting
+    //    (extension GUCEF_baked_lighting, the extras "gucefLightmapBinding" of nodes and the lightmap facts of meshes)
+    return 4;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -238,6 +294,8 @@ CGltfSceneWriter::Write( void )
     WriteAnimations();
     WriteMaterials();
     WriteTextures();
+    WriteCameras();
+    AddCarriageBuffers();
     if ( m_binary.GetAccessorCount() > 0 )
     {
         m_binary.WriteTo( m_writer );
@@ -379,6 +437,15 @@ CGltfSceneWriter::WriteNodes( void )
             m_report.AddWarning( SourceName, m_scene.instanceBatches[ b ].name, "the instance batch has no node of its own: its instances are not written" );
     }
 
+    // the first lightmap binding of each node: the extras of the node name it
+    GUCEF::map< UInt32, UInt32 > bindingOfNode;
+    for ( size_t b=0; b<m_scene.bakedLighting.bindings.size(); ++b )
+    {
+        const Int32 bindingNode = m_scene.bakedLighting.bindings[ b ].node;
+        if ( bindingNode >= 0 && (size_t) bindingNode < m_scene.nodes.size() )
+            bindingOfNode.insert( GUCEF::map< UInt32, UInt32 >::value_type( (UInt32) bindingNode, (UInt32) b ) );
+    }
+
     m_writer.Key( "nodes" );
     m_writer.BeginArray();
     for ( size_t n=0; n<m_scene.nodes.size(); ++n )
@@ -423,6 +490,8 @@ CGltfSceneWriter::WriteNodes( void )
         {
             m_report.AddWarning( SourceName, node.name, "the node has a skin but no mesh: the skin is not written for it" );
         }
+        if ( node.camera >= 0 && (size_t) node.camera < m_scene.cameras.size() )
+            m_writer.Member( "camera", (Int32) node.camera );
         WriteNodeTransform( node );
 
         // extensions
@@ -498,6 +567,10 @@ CGltfSceneWriter::WriteNodes( void )
         // glTF has no terrains: the terrain is in the "terrains" list of the sidecar
         if ( node.terrain >= 0 )
             extras.SetAttribute( "gucefTerrain", node.terrain );
+        // the lightmap binding of the node: the index into "bindings" of the baked lighting of the sidecar
+        GUCEF::map< UInt32, UInt32 >::const_iterator binding = bindingOfNode.find( (UInt32) n );
+        if ( binding != bindingOfNode.end() )
+            extras.SetAttribute( "gucefLightmapBinding", (*binding).second );
         if ( extras.GetAttCount() > 0 || extras.HasChildren() )
             m_writer.MemberNode( "extras", extras );
         m_writer.EndObject();
@@ -521,6 +594,8 @@ CGltfSceneWriter::WriteNodes( void )
         m_writer.Key( collider.trigger ? "trigger" : "collider" );
         m_writer.BeginObject();
         m_writer.Member( "shape", (UInt32) c );
+        if ( collider.physicalMaterial >= 0 && (size_t) collider.physicalMaterial < m_scene.physicalMaterials.size() )
+            m_writer.Member( "physicsMaterial", (UInt32) collider.physicalMaterial );
         m_writer.EndObject();
         m_writer.EndObject();
         m_writer.EndObject();
@@ -705,6 +780,7 @@ CGltfSceneWriter::WriteMeshes( void )
                 withTargets = &mesh.subMeshes[ s ];
         }
 
+        bool hasTargetNames = false;
         m_writer.BeginObject();
         if ( !mesh.name.IsNULLOrEmpty() )
             m_writer.Member( "name", mesh.name );
@@ -727,17 +803,28 @@ CGltfSceneWriter::WriteMeshes( void )
                 }
             }
             m_writer.MemberFloatArray( "weights", &weights[ 0 ], targetCount );
-            if ( named )
+            hasTargetNames = named;
+        }
+        if ( hasTargetNames || mesh.HasLightmapFacts() )
+        {
+            m_writer.Key( "extras" );
+            m_writer.BeginObject();
+            if ( hasTargetNames )
             {
-                m_writer.Key( "extras" );
-                m_writer.BeginObject();
                 m_writer.Key( "targetNames" );
                 m_writer.BeginArray();
                 for ( UInt32 t=0; t<targetCount; ++t )
                     m_writer.String( t < withTargets->morphTargets.size() ? withTargets->morphTargets[ t ].name : CORE::CString::Empty );
                 m_writer.EndArray();
-                m_writer.EndObject();
             }
+            // the facts of the lightmap uv set of the mesh
+            if ( mesh.lightmapUvSet >= 0 )
+                m_writer.Member( "gucefLightmapUvSet", mesh.lightmapUvSet );
+            if ( 0 != mesh.lightmapResolution )
+                m_writer.Member( "gucefLightmapResolution", mesh.lightmapResolution );
+            if ( mesh.lightmapUvGenerated )
+                m_writer.Member( "gucefLightmapUvGenerated", true );
+            m_writer.EndObject();
         }
         m_writer.EndObject();
     }
@@ -878,6 +965,43 @@ CGltfSceneWriter::WriteAnimations( void )
         m_writer.Member( "sampled", animation.sampled );
         if ( !animation.sourceTake.IsNULLOrEmpty() )
             m_writer.Member( "sourceTake", animation.sourceTake );
+        if ( !animation.events.empty() )
+        {
+            m_writer.Key( "events" );
+            m_writer.BeginArray();
+            for ( size_t e=0; e<animation.events.size(); ++e )
+            {
+                const ASSETCONVERTER::CAssetAnimationEvent& event = animation.events[ e ];
+                m_writer.BeginObject();
+                m_writer.Member( "time", event.time );
+                m_writer.Member( "name", event.name );
+                if ( 0 != event.intValue )
+                    m_writer.Member( "int", event.intValue );
+                if ( 0.0f != event.floatValue )
+                    m_writer.Member( "float", event.floatValue );
+                if ( !event.stringValue.IsNULLOrEmpty() )
+                    m_writer.Member( "string", event.stringValue );
+                if ( event.IsState() )
+                    m_writer.Member( "duration", event.duration );
+                m_writer.EndObject();
+            }
+            m_writer.EndArray();
+        }
+        if ( !animation.syncMarkers.empty() )
+        {
+            m_writer.Key( "syncMarkers" );
+            m_writer.BeginArray();
+            for ( size_t m=0; m<animation.syncMarkers.size(); ++m )
+            {
+                m_writer.BeginObject();
+                m_writer.Member( "name", animation.syncMarkers[ m ].name );
+                m_writer.Member( "time", animation.syncMarkers[ m ].time );
+                m_writer.EndObject();
+            }
+            m_writer.EndArray();
+        }
+        if ( animation.extras.GetAttCount() > 0 || animation.extras.HasChildren() )
+            m_writer.MemberNode( "clipExtras", animation.extras );
         if ( !namedChannels.empty() )
         {
             m_writer.Key( "namedWeights" );
@@ -1142,12 +1266,224 @@ CGltfSceneWriter::WriteTextures( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CGltfSceneWriter::WriteCameras( void )
+{GUCEF_TRACE;
+
+    if ( m_scene.cameras.empty() )
+        return;
+
+    // the aspect ratio that glTF needs to give a vertical field of view when the camera does not constrain it
+    static const Float32 defaultAspectRatio = 1.777778f;
+
+    m_writer.Key( "cameras" );
+    m_writer.BeginArray();
+    for ( size_t c=0; c<m_scene.cameras.size(); ++c )
+    {
+        const ASSETCONVERTER::CAssetCamera& camera = m_scene.cameras[ c ];
+        const Float32 aspect = camera.aspectRatio > 0.0f ? camera.aspectRatio : defaultAspectRatio;
+        const bool isOrthographic = ASSETCONVERTER::CAssetCamera::PROJECTION_ORTHOGRAPHIC == camera.projection;
+
+        // what glTF has no place for goes to the extras of the camera, with the extras of the source
+        CORE::CDataNode extras( camera.extras );
+        extras.SetName( "extras" );
+        extras.SetAttribute( "horizontalFov", camera.horizontalFov );
+        extras.SetAttribute( "constrainAspectRatio", camera.constrainAspectRatio );
+        if ( camera.focalLength != 0.0f )
+            extras.SetAttribute( "focalLength", camera.focalLength );
+        if ( camera.sensorWidth != 0.0f )
+            extras.SetAttribute( "sensorWidth", camera.sensorWidth );
+        if ( camera.sensorHeight != 0.0f )
+            extras.SetAttribute( "sensorHeight", camera.sensorHeight );
+        if ( camera.aperture != 0.0f )
+            extras.SetAttribute( "aperture", camera.aperture );
+        if ( camera.focusDistance != 0.0f )
+            extras.SetAttribute( "focusDistance", camera.focusDistance );
+
+        m_writer.BeginObject();
+        if ( !camera.name.IsNULLOrEmpty() )
+            m_writer.Member( "name", camera.name );
+        if ( isOrthographic )
+        {
+            // glTF requires a far plane for an orthographic camera: an infinite one is written as a distant plane and marked
+            const bool hasFar = camera.farClip > 0.0f;
+            const Float32 xmag = camera.orthoWidth * 0.5f;
+            m_writer.Member( "type", "orthographic" );
+            m_writer.Key( "orthographic" );
+            m_writer.BeginObject();
+            m_writer.Member( "xmag", xmag );
+            m_writer.Member( "ymag", xmag / aspect );
+            m_writer.Member( "zfar", hasFar ? camera.farClip : 1000000.0f );
+            m_writer.Member( "znear", camera.nearClip );
+            m_writer.EndObject();
+            if ( !hasFar )
+                extras.SetAttribute( "infiniteFar", true );
+        }
+        else
+        {
+            m_writer.Member( "type", "perspective" );
+            m_writer.Key( "perspective" );
+            m_writer.BeginObject();
+            if ( camera.constrainAspectRatio )
+                m_writer.Member( "aspectRatio", aspect );
+            m_writer.Member( "yfov", camera.GetVerticalFov( aspect ) );
+            if ( camera.farClip > 0.0f )
+                m_writer.Member( "zfar", camera.farClip );
+            m_writer.Member( "znear", camera.nearClip );
+            m_writer.EndObject();
+        }
+        m_writer.MemberNode( "extras", extras );
+        m_writer.EndObject();
+    }
+    m_writer.EndArray();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGltfSceneWriter::AddCarriageBuffers( void )
+{GUCEF_TRACE;
+
+    // every cloth, groom, group and weight map has an entry, so the entries are the elements of the scene by position
+    m_carriage = CORE::CDataNode( "carriage", GUCEF_DATATYPE_OBJECT );
+
+    if ( !m_scene.cloths.empty() )
+    {
+        CORE::CDataNode* extension = m_carriage.AddChild( ExtCloth, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* list = extension->AddChild( "cloths", GUCEF_DATATYPE_ARRAY );
+        for ( size_t c=0; c<m_scene.cloths.size(); ++c )
+        {
+            const ASSETCONVERTER::CAssetCloth& cloth = m_scene.cloths[ c ];
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            AddFloatStream( m_binary, *entry, "simPositions", cloth.simPositions, 3 );
+            AddFloatStream( m_binary, *entry, "simNormals", cloth.simNormals, 3 );
+            AddFloatStream( m_binary, *entry, "simPatternPositions", cloth.simPatternPositions, 2 );
+            AddIntegerStream( m_binary, *entry, "simTriangles", cloth.simTriangles, 3 );
+            AddIntegerStream( m_binary, *entry, "simPatternTriangles", cloth.simPatternTriangles, 3 );
+            AddIntegerStream( m_binary, *entry, "simPatternToSim", cloth.simPatternToSim, 1 );
+            AddIntegerStream( m_binary, *entry, "simJoints", cloth.simJoints, cloth.simInfluencesPerVertex );
+            AddFloatStream( m_binary, *entry, "simWeights", cloth.simWeights, cloth.simInfluencesPerVertex );
+            AddIntegerStream( m_binary, *entry, "tetherStarts", cloth.tetherStarts, 1 );
+            AddIntegerStream( m_binary, *entry, "tetherAnchors", cloth.tetherAnchors, 1 );
+            AddFloatStream( m_binary, *entry, "tetherLengths", cloth.tetherLengths, 1 );
+            AddIntegerStream( m_binary, *entry, "renderToSim", cloth.renderToSim, 1 );
+            AddIntegerStream( m_binary, *entry, "proxyTriangles", cloth.proxyTriangles, 1 );
+            AddFloatStream( m_binary, *entry, "proxyData", cloth.proxyData, 1 );
+            CORE::CDataNode* maps = entry->AddChild( "weightMaps", GUCEF_DATATYPE_ARRAY );
+            for ( size_t w=0; w<cloth.weightMaps.size(); ++w )
+                AddFloatStream( m_binary, *maps->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ), "values", cloth.weightMaps[ w ].values, 1 );
+        }
+    }
+
+    if ( !m_scene.grooms.empty() )
+    {
+        CORE::CDataNode* extension = m_carriage.AddChild( ExtGroom, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* list = extension->AddChild( "grooms", GUCEF_DATATYPE_ARRAY );
+        for ( size_t g=0; g<m_scene.grooms.size(); ++g )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* groups = entry->AddChild( "groups", GUCEF_DATATYPE_ARRAY );
+            for ( size_t k=0; k<m_scene.grooms[ g ].groups.size(); ++k )
+            {
+                const ASSETCONVERTER::CAssetGroomGroup& group = m_scene.grooms[ g ].groups[ k ];
+                CORE::CDataNode* groupEntry = groups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                AddIntegerStream( m_binary, *groupEntry, "strandFirstPoint", group.strandFirstPoint, 1 );
+                AddIntegerStream( m_binary, *groupEntry, "strandPointCount", group.strandPointCount, 1 );
+                AddFloatStream( m_binary, *groupEntry, "rootUVs", group.rootUVs, 2 );
+                AddIntegerStream( m_binary, *groupEntry, "guide", group.guide, 1 );
+                AddFloatStream( m_binary, *groupEntry, "points", group.points, 3 );
+                AddFloatStream( m_binary, *groupEntry, "widths", group.widths, 1 );
+                AddFloatStream( m_binary, *groupEntry, "colours", group.colours, 3 );
+                AddIntegerStream( m_binary, *groupEntry, "bindTriangles", group.bindTriangles, 1 );
+                AddFloatStream( m_binary, *groupEntry, "bindBarycentrics", group.bindBarycentrics, 3 );
+                AddIntegerStream( m_binary, *groupEntry, "bindJoints", group.bindJoints, group.bindInfluences );
+                AddFloatStream( m_binary, *groupEntry, "bindWeights", group.bindWeights, group.bindInfluences );
+            }
+        }
+    }
+
+    if ( !m_scene.rigLogics.empty() )
+    {
+        CORE::CDataNode* extension = m_carriage.AddChild( ExtRigLogic, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* list = extension->AddChild( "rigLogics", GUCEF_DATATYPE_ARRAY );
+        for ( size_t r=0; r<m_scene.rigLogics.size(); ++r )
+        {
+            const ASSETCONVERTER::CAssetRigLogic& rig = m_scene.rigLogics[ r ];
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            AddFloatStream( m_binary, *entry, "neutralTranslations", rig.neutralTranslations, 3 );
+            AddFloatStream( m_binary, *entry, "neutralRotations", rig.neutralRotations, rig.neutralRotationsAreQuaternions ? 4 : 3 );
+            AddConditionalTable( m_binary, *entry, "guiToRaw", rig.guiToRaw );
+            AddConditionalTable( m_binary, *entry, "rawToAnimatedMaps", rig.rawToAnimatedMaps );
+            AddIntegerStream( m_binary, *entry, "psdRows", rig.psdRows, 1 );
+            AddIntegerStream( m_binary, *entry, "psdColumns", rig.psdColumns, 1 );
+            AddFloatStream( m_binary, *entry, "psdValues", rig.psdValues, 1 );
+            AddIntegerStream( m_binary, *entry, "blendShapeLods", rig.blendShapeLods, 1 );
+            AddIntegerStream( m_binary, *entry, "blendShapeInputs", rig.blendShapeInputs, 1 );
+            AddIntegerStream( m_binary, *entry, "blendShapeOutputs", rig.blendShapeOutputs, 1 );
+            AddIntegerStream( m_binary, *entry, "animatedMapLods", rig.animatedMapLods, 1 );
+            CORE::CDataNode* groups = entry->AddChild( "jointGroups", GUCEF_DATATYPE_ARRAY );
+            for ( size_t j=0; j<rig.jointGroups.size(); ++j )
+            {
+                const ASSETCONVERTER::CAssetRigLogic::SJointGroup& group = rig.jointGroups[ j ];
+                CORE::CDataNode* groupEntry = groups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                AddIntegerStream( m_binary, *groupEntry, "lods", group.lods, 1 );
+                AddIntegerStream( m_binary, *groupEntry, "inputs", group.inputs, 1 );
+                AddIntegerStream( m_binary, *groupEntry, "outputs", group.outputs, 1 );
+                AddFloatStream( m_binary, *groupEntry, "values", group.values, 1 );
+                AddIntegerStream( m_binary, *groupEntry, "joints", group.joints, 1 );
+            }
+        }
+    }
+
+    // the bindings and probe fields of baked lighting: entry i is element i; the probe tetrahedra hold -1 for a missing neighbour, which is
+    // written as the 32 bit pattern of the value
+    const ASSETCONVERTER::CAssetBakedLighting& baked = m_scene.bakedLighting;
+    if ( !baked.bindings.empty() || !baked.probeFields.empty() )
+    {
+        CORE::CDataNode* extension = m_carriage.AddChild( ExtBakedLighting, GUCEF_DATATYPE_OBJECT );
+        if ( !baked.bindings.empty() )
+        {
+            CORE::CDataNode* list = extension->AddChild( "bindings", GUCEF_DATATYPE_ARRAY );
+            for ( size_t b=0; b<baked.bindings.size(); ++b )
+            {
+                CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                entry->SetAttribute( "node", baked.bindings[ b ].node );
+                entry->SetAttribute( "instanceBatch", baked.bindings[ b ].instanceBatch );
+                AddFloatStream( m_binary, *entry, "instanceBiases", baked.bindings[ b ].instanceBiases, 4 );
+            }
+        }
+        if ( !baked.probeFields.empty() )
+        {
+            CORE::CDataNode* list = extension->AddChild( "probeFields", GUCEF_DATATYPE_ARRAY );
+            for ( size_t f=0; f<baked.probeFields.size(); ++f )
+            {
+                const ASSETCONVERTER::CAssetLightProbeField& field = baked.probeFields[ f ];
+                CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                AddFloatStream( m_binary, *entry, "positions", field.positions, 3 );
+                AddFloatStream( m_binary, *entry, "sh", field.sh, 1 );
+                GUCEF::vector< UInt32 > cells;
+                cells.reserve( field.tetrahedra.size() );
+                for ( size_t t=0; t<field.tetrahedra.size(); ++t )
+                    cells.push_back( (UInt32) field.tetrahedra[ t ] );
+                AddIntegerStream( m_binary, *entry, "tetrahedra", cells, 1 );
+                AddFloatStream( m_binary, *entry, "tetraMatrices", field.tetraMatrices, 1 );
+                AddFloatStream( m_binary, *entry, "hullRays", field.hullRays, 3 );
+                AddFloatStream( m_binary, *entry, "sampleRadii", field.sampleRadii, 1 );
+            }
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CGltfSceneWriter::WriteExtensions( void )
 {GUCEF_TRACE;
 
     const bool hasLights = !m_scene.lights.empty();
     const bool hasShapes = !m_colliders.empty();
-    if ( hasLights || hasShapes )
+    const bool hasPhysicalMaterials = !m_scene.physicalMaterials.empty();
+    const bool hasCarriage = m_carriage.HasChildren();
+    if ( hasLights || hasShapes || hasPhysicalMaterials || hasCarriage )
     {
         m_writer.Key( "extensions" );
         m_writer.BeginObject();
@@ -1236,6 +1572,44 @@ CGltfSceneWriter::WriteExtensions( void )
             }
             m_writer.EndArray();
             m_writer.EndObject();
+        }
+        if ( hasPhysicalMaterials )
+        {
+            // the contact properties of the colliders; the density (kg/m3) and the surface type have no member in the extension
+            m_extensionsUsed.insert( ExtPhysicsRigidBodies );
+            m_writer.Key( ExtPhysicsRigidBodies );
+            m_writer.BeginObject();
+            m_writer.Key( "physicsMaterials" );
+            m_writer.BeginArray();
+            for ( size_t p=0; p<m_scene.physicalMaterials.size(); ++p )
+            {
+                const ASSETCONVERTER::CAssetPhysicalMaterial& material = m_scene.physicalMaterials[ p ];
+                m_writer.BeginObject();
+                if ( !material.name.IsNULLOrEmpty() )
+                    m_writer.Member( "name", material.name );
+                m_writer.Member( "staticFriction", material.staticFriction );
+                m_writer.Member( "dynamicFriction", material.dynamicFriction );
+                m_writer.Member( "restitution", material.restitution );
+                m_writer.Member( "frictionCombine", material.frictionCombine );
+                m_writer.Member( "restitutionCombine", material.restitutionCombine );
+                m_writer.Key( "extras" );
+                m_writer.BeginObject();
+                m_writer.Member( "density", material.density );
+                if ( !material.surfaceType.IsNULLOrEmpty() )
+                    m_writer.Member( "surfaceType", material.surfaceType );
+                if ( !material.source.IsNULLOrEmpty() )
+                    m_writer.Member( "source", material.source );
+                m_writer.EndObject();
+                m_writer.EndObject();
+            }
+            m_writer.EndArray();
+            m_writer.EndObject();
+        }
+        // the arrays of cloths, grooms and rig logics: the extension objects were made when the buffer was filled
+        for ( CORE::CDataNode::const_iterator c = m_carriage.ConstBegin(); c != m_carriage.ConstEnd(); ++c )
+        {
+            m_extensionsUsed.insert( (*c)->GetName() );
+            m_writer.MemberNode( (*c)->GetName().C_String(), *(*c) );
         }
         m_writer.EndObject();
     }

@@ -45,6 +45,11 @@
 #define GUCEF_INPUT_CINPUTCONTROLLER_H
 #endif /* GUCEF_INPUT_CINPUTCONTROLLER_H ? */
 
+#ifndef GUCEF_INPUT_GAMEPADTYPES_H
+#include "gucefINPUT_GamepadTypes.h"
+#define GUCEF_INPUT_GAMEPADTYPES_H
+#endif /* GUCEF_INPUT_GAMEPADTYPES_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -53,6 +58,29 @@
 
 namespace GUCEF {
 namespace INPUT {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      TYPES                                                              //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** The classes of devices a bridge follows, as flags */
+enum EInputBridgeDeviceClass
+{
+    INPUTBRIDGEDEVICECLASS_NONE         = 0  ,
+    INPUTBRIDGEDEVICECLASS_KEYBOARD     = 1  ,
+    INPUTBRIDGEDEVICECLASS_MOUSE        = 2  ,
+    INPUTBRIDGEDEVICECLASS_GAMEPAD      = 4  ,
+    INPUTBRIDGEDEVICECLASS_TOUCH        = 8  ,
+    INPUTBRIDGEDEVICECLASS_RAW_DEVICE   = 16 ,
+    INPUTBRIDGEDEVICECLASS_ALL          = 31
+};
+typedef enum EInputBridgeDeviceClass TInputBridgeDeviceClass;
+
+class CGamepad;
+class CTouchFrame;
+class CIInputControlListener;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -68,8 +96,25 @@ namespace INPUT {
  *  driver reports it), the wheels mouse/scroll (y the wheel, x the horizontal wheel). A control is down while
  *  any device holds it. When a device goes away its held controls are released.
  *
- *  Generic devices such as gamepads reach the bridge through OnDeviceButton() and OnDeviceVariable(): the gamepad
- *  layout registered for the type name of the device maps the button and variable indices to gamepad/... controls.
+ *  Gamepads (CGamepad, in the standard layout) are followed as they come and go: their buttons become the gamepad/...
+ *  controls of the vocabulary (the face buttons buttonSouth .. buttonNorth, leftShoulder, rightShoulder,
+ *  leftStickPress, rightStickPress, select, start) and gamepad/guide, gamepad/misc1, gamepad/paddle1 .. paddle4; the
+ *  D-pad is gamepad/dpad (2D), the sticks gamepad/leftStick and gamepad/rightStick (2D, y upwards, after the rest
+ *  offset of the pad), the triggers gamepad/leftTrigger and gamepad/rightTrigger. With several pads a button is down
+ *  while any pad holds it and a stick or trigger takes the pad with the largest deflection. SetGamepadPlayerIndex()
+ *  limits the bridge to the pads of one player.
+ *
+ *  Touch surfaces are followed as they come and go: each contact gets the lowest free slot n while it lasts and sets
+ *  touch/<n>/press, touch/<n>/position (as the driver reports it) and touch/<n>/delta (y upwards).
+ *
+ *  Raw devices (CInputDevice) and devices of other code reach the controls through OnDeviceButton() and
+ *  OnDeviceVariable(): the gamepad layout registered for the type name of the device maps the button and variable
+ *  indices to gamepad/... controls. The bridge passes the raw devices of the controller with the name of their
+ *  driver as the type name.
+ *
+ *  SetDeviceClasses() selects the classes of devices that are followed, all by default. With SetUpdateOnInputFrame()
+ *  the bridge runs the evaluator's Update() at the end of every input pulse of the controller, with the time of the
+ *  controller's clock.
  */
 class GUCEF_INPUT_PUBLIC_CPP CInputControllerBridge : public CORE::CObserver
 {
@@ -100,6 +145,47 @@ class GUCEF_INPUT_PUBLIC_CPP CInputControllerBridge : public CORE::CObserver
     /** A variable of a generic device changed to the raw value, mapped through the layout of the device type */
     void OnDeviceVariable( const CString& deviceTypeName, const Int32 deviceId, const UInt32 variableIndex, const Float32 rawValue );
 
+    /** The classes of devices that are followed, flags of TInputBridgeDeviceClass, all by default */
+    void SetDeviceClasses( const UInt32 deviceClasses );
+
+    UInt32 GetDeviceClasses( void ) const;
+
+    /** Only the pads with this player index are followed, -1 (the default) follows every pad */
+    void SetGamepadPlayerIndex( const Int32 playerIndex );
+
+    Int32 GetGamepadPlayerIndex( void ) const;
+
+    /** Whether the bridge updates the evaluator at the end of every input pulse, off by default */
+    void SetUpdateOnInputFrame( const bool updateOnInputFrame );
+
+    bool GetUpdateOnInputFrame( void ) const;
+
+    /**
+     *  The class of the device that made the last deliberate input: a key or button press, a mouse move of more than
+     *  the mouse move threshold, a stick or trigger beyond the deflection threshold, a touch
+     */
+    TInputBridgeDeviceClass GetLastActiveDeviceClass( void ) const;
+
+    /** Counts the deliberate inputs: it changes with every one, also when the class is the same as before */
+    UInt64 GetLastActiveSerial( void ) const;
+
+    /** The family of the pad of the last deliberate gamepad input */
+    EGamepadFamily GetLastActiveGamepadFamily( void ) const;
+
+    /**
+     *  The listener that is told about every control that is used deliberately, NULL for none (the default). Not owned,
+     *  it has to outlive its use by the bridge.
+     */
+    void SetControlListener( CIInputControlListener* listener );
+
+    CIInputControlListener* GetControlListener( void ) const;
+
+    /** Pixels a mouse has to move to count as deliberate input, 12 */
+    void SetMouseMoveThreshold( const Float32 pixels );
+
+    /** The deflection of a stick or trigger that counts as deliberate input, 0.32 */
+    void SetAnalogActivityThreshold( const Float32 deflection );
+
     protected:
 
     virtual void OnNotify( CORE::CNotifier* notifier           ,
@@ -125,7 +211,36 @@ class GUCEF_INPUT_PUBLIC_CPP CInputControllerBridge : public CORE::CObserver
 
     bool IsPressedOnAnyDevice( const CInputControlPath& path ) const;
 
+    bool IsFollowed( const UInt32 deviceClass ) const;
+
+    bool IsFollowedGamepad( const CGamepad& gamepad ) const;
+
+    void FollowGamepad( const Int32 deviceId );
+
+    void ForgetGamepad( const Int32 deviceId );
+
+    void UpdateGamepadButton( const EGamepadButton button );
+
+    void UpdateGamepadDpad( void );
+
+    void UpdateGamepadStick( const UInt32 stick );
+
+    void UpdateGamepadTrigger( const UInt32 trigger );
+
+    void UpdateAllGamepadControls( void );
+
+    void OnTouchFrame( const CTouchFrame& frame );
+
+    void ReleaseTouchSlotsOfSurface( const Int32 deviceId );
+
+    void SetLastActive( const TInputBridgeDeviceClass deviceClass, const CGamepad* gamepad );
+    void ReportControl( const CInputControlPath& control ) const;
+
     private:
+
+    typedef GUCEF::vector< CGamepad* > TGamepadVector;
+
+    static const UInt32 TouchSlotCount = 10;
 
     CInputActionEvaluator* m_evaluator;
     CInputController* m_controller;
@@ -133,6 +248,35 @@ class GUCEF_INPUT_PUBLIC_CPP CInputControllerBridge : public CORE::CObserver
     TLayoutMap m_layouts;
     CGamepadLayout m_defaultLayout;
     bool m_isAttached;
+    UInt32 m_deviceClasses;
+    Int32 m_gamepadPlayerIndex;
+    bool m_updateOnInputFrame;
+    UInt64 m_lastFrameTime;
+    bool m_hasLastFrameTime;
+    TGamepadVector m_gamepads;
+    CInputControlPath m_buttonPaths[ GAMEPADBUTTON_COUNT ];
+    CInputControlPath m_dpadPath;
+    CInputControlPath m_stickPaths[ 2 ];
+    CInputControlPath m_triggerPaths[ 2 ];
+    CInputControlPath m_touchPressPaths[ TouchSlotCount ];
+    CInputControlPath m_touchPositionPaths[ TouchSlotCount ];
+    CInputControlPath m_touchDeltaPaths[ TouchSlotCount ];
+    Int32 m_touchSlotSurfaces[ TouchSlotCount ];    /**< the surface of the contact in the slot */
+    Int32 m_touchSlotIds[ TouchSlotCount ];         /**< the touch id of the contact in the slot, -1 for a free slot */
+    CInputControlPath m_mouseDeltaPath;
+    CInputControlPath m_mousePositionPath;
+    CInputControlPath m_mouseScrollPath;
+    TInputBridgeDeviceClass m_lastActiveDeviceClass;
+    EGamepadFamily m_lastActiveGamepadFamily;
+    UInt64 m_lastActiveSerial;
+    Float32 m_mouseMoveThreshold;
+    Float32 m_analogActivityThreshold;
+    Float32 m_mouseMoveAccumulated;
+    CIInputControlListener* m_controlListener;
+    bool m_buttonDown[ GAMEPADBUTTON_COUNT ];       /**< the pad buttons as last seen, for the report of a press */
+    UInt32 m_dpadDown;                              /**< the D-pad directions as last seen, one bit each: up, down, left, right */
+    Int32 m_stickDirection[ 2 ];                    /**< the direction a stick is reported in: 0 none, 1 up, 2 down, 3 left, 4 right */
+    bool m_triggerDown[ 2 ];
 };
 
 /*-------------------------------------------------------------------------//

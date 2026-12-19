@@ -372,6 +372,26 @@ PerformCookerAudioTests( void )
             limited.definition.nodes.push_back( limiter );
             limited.definition.nodes.push_back( clip );
             scene.audioEffects.push_back( limited );
+
+            // an effect in two concurrency groups, one of them per owner
+            CAssetAudioEffect grouped;
+            grouped.name = "Grouped";
+            grouped.definition.id = "Grouped";
+            AUDIO::SAudioFxNode groupedClip;
+            groupedClip.kind = AUDIO::AUDIOFXNODE_CLIP;
+            groupedClip.clip = "work/audiosounds/inter/Fx/embedded/Sounds/boom.wav";
+            grouped.definition.nodes.push_back( groupedClip );
+            AUDIO::CAudioFxDefinition::TConcurrencyGroupVector groups( 2 );
+            groups[ 0 ].id = "/Game/Limit.Limit";
+            groups[ 0 ].maxInstances = 3;
+            groups[ 0 ].resolution = AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW;
+            groups[ 0 ].volumeScale = 0.5f;
+            groups[ 1 ].id = "/Game/Owner.Owner";
+            groups[ 1 ].maxInstances = 2;
+            groups[ 1 ].retriggerTime = 0.25f;
+            groups[ 1 ].perOwner = true;
+            grouped.definition.SetConcurrencyGroups( groups );
+            scene.audioEffects.push_back( grouped );
         }
         CCookSettings settings;
         CCookSettings::SAsset asset;
@@ -402,6 +422,22 @@ PerformCookerAudioTests( void )
             ASSERT_TRUE( audio.nodes[ 0 ].limiter.kneeWidthDb == 10.0f );
             ASSERT_TRUE( AUDIO::AUDIOFXNODE_CLIP == audio.nodes[ 1 ].kind && 0 == audio.nodes[ 1 ].channel );
             ASSERT_TRUE( ( ogg ? "boom.ogg" : "boom.wav" ) == audio.nodes[ 1 ].clip );
+        }
+
+        // the concurrency groups of the third effect arrive intact, the first one also in the single members
+        ASSERT_TRUE( VfsFileExists( folder + "Grouped.gupafx" ) );
+        CORE::CDataNode groupedDocument;
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "Grouped.gupafx", groupedDocument ) );
+        AUDIO::CAudioFxDefinition groupedAudio;
+        ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( groupedDocument, groupedAudio ) );
+        ASSERT_TRUE( 2 == groupedAudio.concurrencyGroups.size() );
+        if ( 2 == groupedAudio.concurrencyGroups.size() )
+        {
+            ASSERT_TRUE( "/Game/Limit.Limit" == groupedAudio.concurrencyGroups[ 0 ].id && 3 == groupedAudio.concurrencyGroups[ 0 ].maxInstances && !groupedAudio.concurrencyGroups[ 0 ].perOwner );
+            ASSERT_TRUE( AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW == groupedAudio.concurrencyGroups[ 0 ].resolution && 0.5f == groupedAudio.concurrencyGroups[ 0 ].volumeScale );
+            ASSERT_TRUE( "/Game/Owner.Owner" == groupedAudio.concurrencyGroups[ 1 ].id && 2 == groupedAudio.concurrencyGroups[ 1 ].maxInstances && groupedAudio.concurrencyGroups[ 1 ].perOwner );
+            ASSERT_TRUE( 0.25f == groupedAudio.concurrencyGroups[ 1 ].retriggerTime );
+            ASSERT_TRUE( "/Game/Limit.Limit" == groupedAudio.concurrencyGroup && 3 == groupedAudio.maxInstances );
         }
     }
     catch ( ... )

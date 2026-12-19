@@ -74,7 +74,10 @@ ReadFromVfs( const cgltf_memory_options* memory, const cgltf_file_options* /* fi
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, path, "rb" ) )
         return cgltf_result_file_not_found;
 
+    // on entry '*size' is the size that cgltf expects (the byteLength of a buffer), 0 when it expects none: a file that is shorter holds no whole buffer
     const UInt32 byteSize = bytes.GetDataSize();
+    if ( byteSize < *size )
+        return cgltf_result_data_too_short;
     void* copy = GUCEF_NULL != memory->alloc_func ? memory->alloc_func( memory->user_data, byteSize ) : malloc( byteSize > 0 ? byteSize : 1 );
     if ( GUCEF_NULL == copy )
         return cgltf_result_out_of_memory;

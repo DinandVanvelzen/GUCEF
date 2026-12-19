@@ -105,6 +105,40 @@ MakeTerrain( void )
     return d;
 }
 
+/** The terrain of MakeTerrain() with every member of version 2 set to a value that is not its default */
+TDefinition
+MakeTerrainV2( void )
+{GUCEF_TRACE;
+
+    TDefinition d = MakeTerrain();
+    d.foliageFile = "hills.gupfoliage.json";
+    d.holesPerQuad = true;
+    d.castShadows = false;
+    d.maxPixelError = 5.0f;
+    d.compositeMapDistance = 1000.0f;
+    d.layers[ 0 ].repeatZ = 6.5f;
+    d.layers[ 0 ].offset[ 0 ] = 0.25f;
+    d.layers[ 0 ].offset[ 1 ] = -1.5f;
+    d.layers[ 0 ].rotation = 0.75f;
+    d.layers[ 0 ].surface = "Layer0_surface.png";
+    d.layers[ 1 ].blend = TDefinition::BlendHeight;
+    d.layers[ 2 ].blend = TDefinition::BlendHeightTransition;
+    d.layers[ 2 ].heightTransition = 0.3f;
+    d.pages[ 1 ].holes = "hills_1_0_holes.png";
+    TDefinition::SDetail detail;
+    detail.name = "Grass0";
+    detail.grassType = "Meadow";
+    detail.density = "hills_detail_0.png";
+    detail.resolution = 32;
+    detail.mode = TDefinition::DensityCoverage;
+    detail.densityScale = 0.5f;
+    detail.extent[ 0 ] = 128.0f;
+    detail.extent[ 1 ] = 64.0f;
+    detail.visibleTo = 80.0f;
+    d.details.push_back( detail );
+    return d;
+}
+
 bool
 LoadJsonCodec( void )
 {GUCEF_TRACE;
@@ -127,13 +161,30 @@ Same( const TDefinition& a, const TDefinition& b )
          a.heightBias != b.heightBias || a.spacing != b.spacing || a.pageQuads != b.pageQuads || a.pagesX != b.pagesX || a.pagesZ != b.pagesZ ||
          a.layers.size() != b.layers.size() || a.pages.size() != b.pages.size() || a.approximations != b.approximations )
         return false;
+    if ( a.foliageFile != b.foliageFile || a.holesPerQuad != b.holesPerQuad || a.castShadows != b.castShadows || a.maxPixelError != b.maxPixelError ||
+         a.compositeMapDistance != b.compositeMapDistance || a.details.size() != b.details.size() )
+        return false;
     for ( size_t l=0; l<a.layers.size(); ++l )
-        if ( a.layers[ l ].name != b.layers[ l ].name || a.layers[ l ].albedoSpecular != b.layers[ l ].albedoSpecular ||
-             a.layers[ l ].normalHeight != b.layers[ l ].normalHeight || a.layers[ l ].repeat != b.layers[ l ].repeat )
+    {
+        const TDefinition::SLayer& x = a.layers[ l ];
+        const TDefinition::SLayer& y = b.layers[ l ];
+        if ( x.name != y.name || x.albedoSpecular != y.albedoSpecular || x.normalHeight != y.normalHeight || x.repeat != y.repeat ||
+             x.repeatZ != y.repeatZ || x.offset[ 0 ] != y.offset[ 0 ] || x.offset[ 1 ] != y.offset[ 1 ] || x.rotation != y.rotation ||
+             x.surface != y.surface || x.blend != y.blend || x.heightTransition != y.heightTransition )
             return false;
+    }
     for ( size_t p=0; p<a.pages.size(); ++p )
-        if ( a.pages[ p ].x != b.pages[ p ].x || a.pages[ p ].z != b.pages[ p ].z || a.pages[ p ].layers != b.pages[ p ].layers || a.pages[ p ].blend != b.pages[ p ].blend )
+        if ( a.pages[ p ].x != b.pages[ p ].x || a.pages[ p ].z != b.pages[ p ].z || a.pages[ p ].layers != b.pages[ p ].layers ||
+             a.pages[ p ].blend != b.pages[ p ].blend || a.pages[ p ].holes != b.pages[ p ].holes )
             return false;
+    for ( size_t d=0; d<a.details.size(); ++d )
+    {
+        const TDefinition::SDetail& x = a.details[ d ];
+        const TDefinition::SDetail& y = b.details[ d ];
+        if ( x.name != y.name || x.grassType != y.grassType || x.density != y.density || x.resolution != y.resolution || x.mode != y.mode ||
+             x.densityScale != y.densityScale || x.extent[ 0 ] != y.extent[ 0 ] || x.extent[ 1 ] != y.extent[ 1 ] || x.visibleTo != y.visibleTo )
+            return false;
+    }
     return true;
 }
 
@@ -269,6 +320,152 @@ PerformTerrainDefinitionTests( void )
                 ASSERT_FALSE( problem.IsNULLOrEmpty() );
             }
             vfs.UnmountArchiveByName( "ogre_test_terrain" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain definition: version 2 round trip of every new member, through a .gupterrain.json file too" )
+        try
+        {
+            const TDefinition source = MakeTerrainV2();
+            CORE::CString problem;
+            ASSERT_TRUE( source.Validate( problem ) );
+
+            CORE::CDataNode document( "terrain", GUCEF_DATATYPE_OBJECT );
+            const CORE::CDataNodeSerializableSettings settings;
+            ASSERT_TRUE( source.Serialize( document, settings ) );
+            ASSERT_TRUE( 2 == document.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0 ) );
+            TDefinition back;
+            ASSERT_TRUE( back.Deserialize( document, settings ) );
+            ASSERT_TRUE( Same( source, back ) );
+
+            ASSERT_TRUE( LoadJsonCodec() );
+            const CORE::CString dir = MakeCleanTestDir( "terrain_v2" );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            ASSERT_TRUE( vfs.AddRoot( dir, "ogre_test_terrain_v2", true, false, "/terrainv2" ) );
+            ASSERT_TRUE( TDefinition::Save( "/terrainv2/hills.gupterrain.json", source, problem ) );
+            TDefinition loaded;
+            ASSERT_TRUE( TDefinition::Load( "/terrainv2/hills.gupterrain.json", loaded, problem ) );
+            ASSERT_TRUE( Same( source, loaded ) );
+            {
+                CORE::CFileAccess file( dir + "/hills.gupterrain.json", "rb" );
+                TDefinition fromAccess;
+                ASSERT_TRUE( file.IsValid() && TDefinition::Load( file, "hills.gupterrain.json", fromAccess, problem ) );
+                ASSERT_TRUE( Same( source, fromAccess ) );
+            }
+
+            // an invalid definition is not saved
+            TDefinition invalid = source;
+            invalid.layers[ 0 ].blend = "overlay";
+            ASSERT_FALSE( TDefinition::Save( "/terrainv2/invalid.gupterrain.json", invalid, problem ) );
+            vfs.UnmountArchiveByName( "ogre_test_terrain_v2" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain definition: a version 1 document loads with the defaults of the version 2 members" )
+        try
+        {
+            ASSERT_TRUE( LoadJsonCodec() );
+            const CORE::CString dir = MakeCleanTestDir( "terrain_v1" );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            ASSERT_TRUE( vfs.AddRoot( dir, "ogre_test_terrain_v1", true, false, "/terrainv1" ) );
+            const char* const text =
+                "{ \"format\": \"gupterrain\", \"version\": 1, \"name\": \"Old\", \"spacing\": 2, \"pageQuads\": 2, \"pagesX\": 1, \"pagesZ\": 1,\n"
+                "  \"heights\": { \"file\": \"old.r16\", \"columns\": 3, \"rows\": 3, \"scale\": 1, \"bias\": 0 },\n"
+                "  \"layers\": [ { \"name\": \"Base\", \"albedoSpecular\": \"base_as.png\", \"normalHeight\": \"base_nh.png\", \"repeat\": 4 },\n"
+                "                { \"name\": \"Top\", \"albedoSpecular\": \"top_as.png\", \"normalHeight\": \"top_nh.png\", \"repeat\": 8 } ],\n"
+                "  \"pages\": [ { \"x\": 0, \"z\": 0, \"layers\": [ 0, 1 ], \"blend\": [ \"old_0_0_1.png\" ] } ] }\n";
+            ASSERT_TRUE( WriteTestFile( dir + "/old.gupterrain", text ) );
+
+            TDefinition loaded;
+            CORE::CString problem;
+            ASSERT_TRUE( TDefinition::Load( "/terrainv1/old.gupterrain", loaded, problem ) );
+            ASSERT_TRUE( 2 == loaded.layers.size() && 1 == loaded.pages.size() );
+            for ( size_t l=0; l<loaded.layers.size(); ++l )
+            {
+                const TDefinition::SLayer& layer = loaded.layers[ l ];
+                ASSERT_TRUE( layer.blend == TDefinition::BlendWeight );
+                ASSERT_TRUE( 0.0f == layer.repeatZ && 0.0f == layer.offset[ 0 ] && 0.0f == layer.offset[ 1 ] && 0.0f == layer.rotation );
+                ASSERT_TRUE( layer.surface.IsNULLOrEmpty() );
+                ASSERT_TRUE( 0.1f == layer.heightTransition );
+            }
+            ASSERT_TRUE( loaded.pages[ 0 ].holes.IsNULLOrEmpty() );
+            ASSERT_TRUE( loaded.details.empty() );
+            ASSERT_FALSE( loaded.holesPerQuad );
+            ASSERT_TRUE( loaded.castShadows );
+            ASSERT_TRUE( 0.0f == loaded.maxPixelError && 0.0f == loaded.compositeMapDistance );
+            vfs.UnmountArchiveByName( "ogre_test_terrain_v1" );
+
+            // the codec of a name is its last extension; the single extension form is JSON
+            ASSERT_TRUE( CORE::CString( "json" ) == TDefinition::GetCodecOfFileName( "a/hills.gupterrain" ) );
+            ASSERT_TRUE( CORE::CString( "json" ) == TDefinition::GetCodecOfFileName( "a/hills.gupterrain.json" ) );
+            ASSERT_TRUE( CORE::CString( "xml" ) == TDefinition::GetCodecOfFileName( "a/hills.gupterrain.xml" ) );
+            ASSERT_TRUE( CORE::CString( "json" ) == TDefinition::GetCodecOfFileName( "hills" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain definition: Validate refuses an unknown blend, details without a foliage file or with a resolution of 0, holes on a page outside the grid" )
+        try
+        {
+            CORE::CString problem;
+            TDefinition d = MakeTerrainV2();
+            d.layers[ 1 ].blend = "overlay";
+            ASSERT_FALSE( d.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "overlay" ) >= 0 );
+
+            d = MakeTerrainV2();
+            d.layers[ 2 ].heightTransition = -0.1f;
+            ASSERT_FALSE( d.Validate( problem ) );
+
+            d = MakeTerrainV2();
+            d.layers[ 0 ].repeatZ = -1.0f;
+            ASSERT_FALSE( d.Validate( problem ) );
+
+            d = MakeTerrainV2();
+            d.foliageFile = CORE::CString::Empty;
+            ASSERT_FALSE( d.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "foliage file" ) >= 0 );
+
+            d = MakeTerrainV2();
+            d.details[ 0 ].resolution = 0;
+            ASSERT_FALSE( d.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "resolution" ) >= 0 );
+
+            d = MakeTerrainV2();
+            d.details[ 0 ].grassType = CORE::CString::Empty;
+            ASSERT_FALSE( d.Validate( problem ) );
+
+            d = MakeTerrainV2();
+            d.details[ 0 ].mode = "painted";
+            ASSERT_FALSE( d.Validate( problem ) );
+
+            d = MakeTerrainV2();
+            d.details[ 0 ].extent[ 1 ] = 0.0f;
+            ASSERT_FALSE( d.Validate( problem ) );
+
+            d = MakeTerrainV2();
+            d.maxPixelError = -1.0f;
+            ASSERT_FALSE( d.Validate( problem ) );
+
+            // a page with holes outside the page grid
+            d = MakeTerrainV2();
+            d.pages[ 1 ].x = 2;
+            ASSERT_FALSE( d.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "outside" ) >= 0 );
+
+            d = MakeTerrainV2();
+            ASSERT_TRUE( d.Validate( problem ) );
         }
         catch ( ... )
         {

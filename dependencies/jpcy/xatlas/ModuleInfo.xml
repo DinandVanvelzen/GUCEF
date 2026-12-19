@@ -1,0 +1,20 @@
+<ModuleInfoEntry>
+    <Module Name="xatlas" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>MIT</License>
+            <SemVer>0.0.0.0</SemVer>
+            <DescriptionHeadline>xatlas (Jonathan Young): mesh parameterization and chart packing for lightmap atlases</DescriptionHeadline>
+            <DescriptionDetails>xatlas at commit f700c7790aaa030e794b52ba7791a05c085faf0c as published upstream, see dependencies/README.txt. xatlas.cpp and xatlas.h are unmodified.</DescriptionDetails>
+        </ModuleMetaData>
+        <Includes Source="Self">
+            <Include Path="source/xatlas" />
+        </Includes>
+        <Preprocessor>
+            <!-- the library runs on the calling thread: no threads are created outside the GUCEF task manager -->
+            <Define String="XA_MULTITHREADED=0" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

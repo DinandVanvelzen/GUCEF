@@ -302,6 +302,44 @@ PerformTessellatorTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Tessellator: the thin stroke of a circle of two half arcs is a ring at every size, with nothing inside it" )
+    try
+    {
+        CDrawing drawing;
+        drawing.SetSize( 100.0, 100.0 );
+        CDrawingNode* ring = drawing.AddNode( GUCEF_NEW CDrawingNode() );
+        ring->geometry = DRAWINGGEOMETRY_PATH;
+        ring->pathData = "M 3 50 A 47 47 0 1 0 97 50 A 47 47 0 1 0 3 50 Z";
+        ring->style.base.stroke.SetSolid( CDrawingValue( "#ffffff" ) );
+        ring->style.base.strokeWidth = CDrawingValue( "1.5" );
+        static const UInt32 sizes[] = { 61, 100, 140, 200 };
+        for ( UInt32 s=0; s<sizeof( sizes ) / sizeof( sizes[ 0 ] ); ++s )
+        {
+            const UInt32 size = sizes[ s ];
+            // a stroke this thin comes out somewhat bolder in the mesh (its fringe), a filled hole is far off
+            ASSERT_TRUE( MeanDifference( drawing, CDrawingParameters(), size, size, 3 ) < 8.0 );
+
+            // the inside of the ring in each quarter and the centre stay empty
+            CTessellatedMesh mesh;
+            CMeshTessellator tessellator;
+            const Float64 scale = (Float64) size / 100.0;
+            ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D::Scaling( scale, scale ), STessellationOptions(), mesh ) );
+            CSampledMesh sampled( size, size );
+            sampled.Draw( mesh );
+            static const double inside[][ 2 ] = { { 50.0, 50.0 }, { 25.0, 30.0 }, { 75.0, 30.0 }, { 25.0, 70.0 }, { 75.0, 70.0 }, { 12.0, 50.0 }, { 50.0, 88.0 } };
+            for ( UInt32 p=0; p<sizeof( inside ) / sizeof( inside[ 0 ] ); ++p )
+                ASSERT_TRUE( sampled.Pixel( (UInt32) ( inside[ p ][ 0 ] * scale ), (UInt32) ( inside[ p ][ 1 ] * scale ), 3 ) < 1.0 );
+            // and the ring itself is drawn: left, right, top and bottom
+            ASSERT_TRUE( sampled.Pixel( (UInt32) ( 3.0 * scale ), (UInt32) ( 50.0 * scale ), 3 ) > 64.0 && sampled.Pixel( (UInt32) ( 97.0 * scale ), (UInt32) ( 50.0 * scale ), 3 ) > 64.0 );
+            ASSERT_TRUE( sampled.Pixel( (UInt32) ( 50.0 * scale ), (UInt32) ( 3.0 * scale ), 3 ) > 64.0 && sampled.Pixel( (UInt32) ( 50.0 * scale ), (UInt32) ( 97.0 * scale ), 3 ) > 64.0 );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Tessellator: gradients are the colours of the paint at the vertices, clips cut shapes, groups carry their opacity, conditions and parameters apply" )
     try
     {

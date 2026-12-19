@@ -44,6 +44,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBODYSETUPREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBODYSETUPREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H
+#include "assetpluginUNREAL_CUnrealPhysicalMaterialReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALCONVERTER_H
+#include "assetpluginUNREAL_CUnrealPhysicalMaterialConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
 #include "assetpluginUNREAL_CUnrealCollisionConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
@@ -93,6 +103,11 @@ Near( Float64 a, Float64 b, Float64 tolerance )
 {
     return fabs( a - b ) <= tolerance;
 }
+
+/*-------------------------------------------------------------------------*/
+
+/** A resolver that knows no package, for the meshes whose collision names no physical material */
+static const CUnrealObjectPathResolver resolver0 = CUnrealObjectPathResolver();
 
 /*-------------------------------------------------------------------------*/
 
@@ -265,12 +280,18 @@ WriteStandardAggGeom( CTestPackageWriter& package, CTestPropertyWriter& p, CTest
 
 /** A package with a StaticMesh export and, below it, a BodySetup export holding the standard collision */
 static void
-BuildStaticMeshPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool quatForm, bool complexAsSimple, bool withBodySetup, GUCEF::vector< UInt8 >& bytes )
+BuildStaticMeshPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool quatForm, bool complexAsSimple, bool withBodySetup, GUCEF::vector< UInt8 >& bytes, const char* physMaterialPackage = GUCEF_NULL, const char* physMaterialObject = GUCEF_NULL )
 {
     CTestPackageWriter writer( legacy, ue4, ue5 );
     const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
     const Int32 meshClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "StaticMesh" );
     const Int32 bodyClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "BodySetup" );
+    Int32 physMaterialImport = 0;
+    if ( GUCEF_NULL != physMaterialPackage )
+    {
+        const Int32 materialPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, physMaterialPackage );
+        physMaterialImport = writer.AddImport( "/Script/Engine", "PhysicalMaterial", materialPackage, physMaterialObject );
+    }
 
     CTestByteWriter meshBody;
     writer.BeginBody( meshBody );
@@ -283,6 +304,12 @@ BuildStaticMeshPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool quatForm, bool 
         CTestByteWriter body;
         writer.BeginBody( body );
         CTestPropertyWriter props( body, writer.names, writer.ue4, writer.ue5 );
+        if ( 0 != physMaterialImport )
+        {
+            CTestPropertyWriter::SOpen o = props.Begin( "PhysMaterial", T( "ObjectProperty" ) );
+            body.I32( physMaterialImport );
+            props.End( o );
+        }
         if ( complexAsSimple )
         {
             CTestPropertyWriter::SOpen o = props.Begin( "CollisionTraceFlag", T( "EnumProperty", T( "ECollisionTraceFlag" ), T( "ByteProperty" ) ) );
@@ -501,6 +528,44 @@ BuildSkeletalMeshPackage( bool withReference, GUCEF::vector< UInt8 >& bytes )
 
 /*-------------------------------------------------------------------------*/
 
+/** A package with a PhysicalMaterial export: no properties (the defaults of the class), or every property that the reader knows */
+static void
+BuildPhysicalMaterialPackage( bool withProperties, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -9, 522, 1012 );
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "PhysicalMaterial" );
+
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    if ( withProperties )
+    {
+        WriteFloatProperty( p, body, "Friction", 0.2f );
+        WriteFloatProperty( p, body, "StaticFriction", 0.5f );
+        WriteFloatProperty( p, body, "Restitution", 0.6f );
+        WriteFloatProperty( p, body, "Density", 2.5f );
+        CTestPropertyWriter::SOpen o = p.Begin( "bOverrideFrictionCombineMode", T( "BoolProperty" ), true );
+        p.End( o );
+        o = p.Begin( "FrictionCombineMode", T( "EnumProperty", T( "EFrictionCombineMode" ), T( "ByteProperty" ) ) );
+        writer.names.WriteName( body, "EFrictionCombineMode::Min" );
+        p.End( o );
+        // the restitution combine mode counts only with its override flag, which is not set
+        o = p.Begin( "RestitutionCombineMode", T( "EnumProperty", T( "EFrictionCombineMode" ), T( "ByteProperty" ) ) );
+        writer.names.WriteName( body, "EFrictionCombineMode::Max" );
+        p.End( o );
+        o = p.Begin( "SurfaceType", T( "EnumProperty", T( "EPhysicalSurface" ), T( "ByteProperty" ) ) );
+        writer.names.WriteName( body, "EPhysicalSurface::SurfaceType3" );
+        p.End( o );
+        WriteFloatProperty( p, body, "RaiseMassToPower", 0.5f );
+    }
+    p.None();
+    writer.AddExport( materialClass, 0, "PM_Test", body );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformUnrealCollisionTests( void )
 {GUCEF_TRACE;
@@ -517,7 +582,7 @@ PerformUnrealCollisionTests( void )
         CAssetScene scene;
         CConversionReport report;
         const UInt32 node = scene.AddNode( "SM_Test" );
-        ASSERT_TRUE( 4 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, node, scene, report ) );
+        ASSERT_TRUE( 4 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, node, resolver0, scene, report ) );
         ASSERT_TRUE( CheckStandardColliders( scene, node ) );
         ASSERT_TRUE( 1 == scene.meshes.size() );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "4 colliders (1 boxes, 1 spheres, 1 capsules, 1 convex, 0 trimesh)" ) );
@@ -543,7 +608,7 @@ PerformUnrealCollisionTests( void )
         CAssetScene scene;
         CConversionReport report;
         const UInt32 node = scene.AddNode( "SM_Test" );
-        ASSERT_TRUE( 4 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, node, scene, report ) );
+        ASSERT_TRUE( 4 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, node, resolver0, scene, report ) );
         ASSERT_TRUE( CheckStandardColliders( scene, node ) );
     }
     catch ( ... )
@@ -565,7 +630,7 @@ PerformUnrealCollisionTests( void )
         const UInt32 holder = scene.AddNode( "SM_Test" );
         const UInt32 lod0 = scene.AddNode( "SM_Test_LOD0", (Int32) holder );
         scene.nodes[ lod0 ].mesh = 0;
-        ASSERT_TRUE( 2 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, holder, scene, report ) );
+        ASSERT_TRUE( 2 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, holder, resolver0, scene, report ) );
         ASSERT_TRUE( 2 == scene.nodes[ holder ].colliders.size() );
         ASSERT_TRUE( COLLIDERSHAPE_SPHERE == scene.nodes[ holder ].colliders[ 0 ].shape );
         ASSERT_TRUE( COLLIDERSHAPE_TRIMESH == scene.nodes[ holder ].colliders[ 1 ].shape && 0 == scene.nodes[ holder ].colliders[ 1 ].meshIndex );
@@ -578,7 +643,7 @@ PerformUnrealCollisionTests( void )
         CAssetScene emptyScene;
         CConversionReport emptyReport;
         const UInt32 emptyNode = emptyScene.AddNode( "SM_Test" );
-        ASSERT_TRUE( 0 == CUnrealCollisionConverter::AddStaticMeshColliders( plainPackage, 0, emptyNode, emptyScene, emptyReport ) );
+        ASSERT_TRUE( 0 == CUnrealCollisionConverter::AddStaticMeshColliders( plainPackage, 0, emptyNode, resolver0, emptyScene, emptyReport ) );
         ASSERT_TRUE( emptyScene.nodes[ emptyNode ].colliders.empty() );
         ASSERT_TRUE( emptyReport.GetEntries().empty() );
     }
@@ -809,6 +874,130 @@ PerformUnrealCollisionTests( void )
         CConversionReport quiet;
         ASSERT_TRUE( 0 == CUnrealCollisionConverter::AddPhysicsAssetColliders( plainPackage, 0, resolver, root, scene, quiet ) );
         ASSERT_TRUE( quiet.GetEntries().empty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Physical material: the defaults of the class, and every property the reader knows (static friction 0 means the friction, g/cm3 to kg/m3, combine modes only with their override flag)" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildPhysicalMaterialPackage( false, bytes );
+        CUnrealPackage plain;
+        ASSERT_TRUE( OpenBytes( plain, bytes, "physmatdefault" ) );
+        CUnrealPhysicalMaterialReader reader;
+        CAssetPhysicalMaterial material;
+        ASSERT_TRUE( reader.Read( plain, 0, material ) );
+        ASSERT_TRUE( "PM_Test" == material.name && "unreal" == material.source );
+        ASSERT_TRUE( Near( material.dynamicFriction, 0.7, 1e-6 ) && Near( material.staticFriction, 0.7, 1e-6 ) && Near( material.restitution, 0.3, 1e-6 ) && Near( material.density, 1000.0, 1e-3 ) );
+        ASSERT_TRUE( "average" == material.frictionCombine && "average" == material.restitutionCombine && material.surfaceType.IsNULLOrEmpty() && reader.GetNotes().empty() );
+
+        BuildPhysicalMaterialPackage( true, bytes );
+        CUnrealPackage full;
+        ASSERT_TRUE( OpenBytes( full, bytes, "physmatfull" ) );
+        ASSERT_TRUE( reader.Read( full, 0, material ) );
+        ASSERT_TRUE( Near( material.dynamicFriction, 0.2, 1e-6 ) && Near( material.staticFriction, 0.5, 1e-6 ) && Near( material.restitution, 0.6, 1e-6 ) && Near( material.density, 2500.0, 1e-3 ) );
+        ASSERT_TRUE( "minimum" == material.frictionCombine && "average" == material.restitutionCombine && "SurfaceType3" == material.surfaceType );
+        ASSERT_TRUE( 1 == reader.GetNotes().size() && reader.GetNotes()[ 0 ].HasSubstr( "RaiseMassToPower" ) >= 0 );
+        CORE::CString problem;
+        ASSERT_TRUE( material.IsValid( problem ) );
+        ASSERT_FALSE( reader.Read( full, 5, material ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Physical material: a PhysicalMaterial package becomes a physicalMaterial data object whose payload is the gupphysmat document" )
+    try
+    {
+        GUCEF::vector< UInt8 > bytes;
+        BuildPhysicalMaterialPackage( true, bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( OpenBytes( package, bytes, "physmatobject" ) );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( CUnrealPhysicalMaterialConverter::AddToScene( package, 0, "Content/Collision/PM_Test.uasset", scene, report ) );
+        ASSERT_TRUE( 1 == scene.dataObjects.size() && scene.physicalMaterials.empty() );
+        const CAssetDataObject& object = scene.dataObjects[ 0 ];
+        ASSERT_TRUE( "PM_Test" == object.name && CAssetDataObject::KindPhysicalMaterial == object.kind && "PhysicalMaterial" == object.className );
+        ASSERT_TRUE( "gupphysmat" == object.payload.GetAttributeValueOrChildValueByName( "format" ).AsString() );
+        CAssetPhysicalMaterial back;
+        ASSERT_TRUE( back.Deserialize( object.payload ) && "SurfaceType3" == back.surfaceType && Near( back.density, 2500.0, 1e-3 ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "Physical material: friction" ) && 0 == CountReportItems( report, REPORTITEM_ERROR, "ysical material" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Physical material: the body setup of a mesh names its material, the colliders carry the index, two meshes with the same material share one entry" )
+    try
+    {
+        GUCEF::vector< UInt8 > materialBytes;
+        BuildPhysicalMaterialPackage( true, materialBytes );
+        ASSERT_TRUE( WriteWorkFile( "collision/PM_Test.uasset", materialBytes ) );
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Collision/PM_Test", WorkVfsPath( "collision/PM_Test.uasset" ) );
+
+        GUCEF::vector< UInt8 > bytes;
+        BuildStaticMeshPackage( -9, 522, 1012, false, true, true, bytes, "/Game/Collision/PM_Test", "PM_Test" );
+        CUnrealPackage package;
+        ASSERT_TRUE( OpenBytes( package, bytes, "collisionphysmat" ) );
+        CAssetScene scene;
+        CConversionReport report;
+        scene.meshes.push_back( CAssetMesh() );
+        const UInt32 first = scene.AddNode( "SM_A" );
+        const UInt32 firstLod = scene.AddNode( "SM_A_LOD0", (Int32) first );
+        scene.nodes[ firstLod ].mesh = 0;
+        const UInt32 second = scene.AddNode( "SM_B" );
+        ASSERT_TRUE( 2 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, first, resolver, scene, report ) );
+        ASSERT_TRUE( 1 == CUnrealCollisionConverter::AddStaticMeshColliders( package, 0, second, resolver, scene, report ) );
+
+        // the sphere and the complex trimesh of the first mesh, the sphere of the second, one material
+        ASSERT_TRUE( 1 == scene.physicalMaterials.size() && "PM_Test" == scene.physicalMaterials[ 0 ].name && "SurfaceType3" == scene.physicalMaterials[ 0 ].surfaceType );
+        ASSERT_TRUE( 2 == scene.nodes[ first ].colliders.size() && 0 == scene.nodes[ first ].colliders[ 0 ].physicalMaterial && 0 == scene.nodes[ first ].colliders[ 1 ].physicalMaterial );
+        ASSERT_TRUE( !scene.nodes[ second ].colliders.empty() && 0 == scene.nodes[ second ].colliders[ 0 ].physicalMaterial );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_WARNING, "ysical material" ) && 0 == CountReportItems( report, REPORTITEM_ERROR, "ysical material" ) );
+
+        // a body without a material names none: the default material of the physics engine
+        GUCEF::vector< UInt8 > noMaterial;
+        BuildStaticMeshPackage( -9, 522, 1012, false, false, true, noMaterial );
+        CUnrealPackage plainPackage;
+        ASSERT_TRUE( OpenBytes( plainPackage, noMaterial, "collisionnophysmat" ) );
+        CAssetScene plainScene;
+        CConversionReport plainReport;
+        const UInt32 plainNode = plainScene.AddNode( "SM_C" );
+        ASSERT_TRUE( 4 == CUnrealCollisionConverter::AddStaticMeshColliders( plainPackage, 0, plainNode, resolver, plainScene, plainReport ) );
+        ASSERT_TRUE( plainScene.physicalMaterials.empty() && -1 == plainScene.nodes[ plainNode ].colliders[ 0 ].physicalMaterial );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Physical material: the engine default physical material is declared once with the values of its class defaults, a material that is not in the pack gives -1 and a warning" )
+    try
+    {
+        CUnrealObjectPathResolver resolver;
+        CAssetScene scene;
+        CConversionReport report;
+        const Int32 first = CUnrealPhysicalMaterialReader::AddReferenced( "/Engine/EngineMaterials/DefaultPhysicalMaterial.DefaultPhysicalMaterial", resolver, scene, report );
+        const Int32 again = CUnrealPhysicalMaterialReader::AddReferenced( "/Engine/EngineMaterials/DefaultPhysicalMaterial.DefaultPhysicalMaterial", resolver, scene, report );
+        ASSERT_TRUE( 0 == first && 0 == again && 1 == scene.physicalMaterials.size() );
+        ASSERT_TRUE( "DefaultPhysicalMaterial" == scene.physicalMaterials[ 0 ].name && scene.physicalMaterials[ 0 ].HasSameValues( CAssetPhysicalMaterial() ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "engine default physical material" ) && 0 == CountReportItems( report, REPORTITEM_WARNING, "ysical material" ) );
+
+        ASSERT_TRUE( -1 == CUnrealPhysicalMaterialReader::AddReferenced( "/Game/Collision/PM_Missing.PM_Missing", resolver, scene, report ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "not in the pack" ) && 1 == scene.physicalMaterials.size() );
+        ASSERT_TRUE( -1 == CUnrealPhysicalMaterialReader::AddReferenced( CORE::CString::Empty, resolver, scene, report ) && -1 == CUnrealPhysicalMaterialReader::AddReferenced( "None", resolver, scene, report ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "ysical material" ) );
     }
     catch ( ... )
     {

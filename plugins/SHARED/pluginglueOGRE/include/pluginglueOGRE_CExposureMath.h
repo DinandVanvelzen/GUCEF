@@ -57,6 +57,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CExposureMath
 {
     public:
 
+    /**
+     *  The powerScale of an Ogre rect light (LT_RECTLIGHT, RTSS Cook Torrance with its LTC area lights) per cd/m2 of
+     *  luminance of the source: the light then gives a Lambert surface the radiance albedo x F x L of the form factor F.
+     *  Measured on the GPU by TestSceneLookRender (a 1 x 1 m source 1 m above a card).
+     */
+    static const Float32 RectLightPowerScalePerLuminance;
+
     /** Whether the functions are filled in */
     static bool IsImplemented( void );
 

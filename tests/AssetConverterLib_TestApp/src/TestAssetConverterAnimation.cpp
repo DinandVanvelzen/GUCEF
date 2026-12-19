@@ -79,6 +79,16 @@
 #define ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H
 #endif /* ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H
+#include "AssetConverterLib_CAssetSocketExporter.h"
+#define ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETSOCKETEXPORTER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H
+#include "AssetConverterLib_CAssetRigDocumentExporter.h"
+#define ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
 #include "AssetConverterLib_CPackIndexClipRecords.h"
 #define ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
@@ -632,6 +642,58 @@ PerformAssetConverterAnimationTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Export: the lodBoneRemoval rig fact gives the skeleton the bones each level of detail does not evaluate" )
+    try
+    {
+        MakeWorkFolder( "animlodbones" );
+        CAssetScene scene;
+        const UInt32 root = AddNode( scene, "Crate", -1, 0.0f, 0.0f, 0.0f );
+        GUCEF::vector< UInt32 > joints;
+        joints.push_back( root );
+        const UInt32 lid = AddNode( scene, "Lid", (Int32) root, 0.0f, 1.0f, 0.0f );
+        joints.push_back( lid );
+        const UInt32 handle = AddNode( scene, "Handle", (Int32) lid, 0.0f, 1.0f, 0.0f );
+        joints.push_back( handle );
+        AddSkin( scene, "Crate", joints );
+        const Float32 times[ 2 ] = { 0.0f, 1.0f };
+        GUCEF::vector< Float32 > values;
+        PushRotation( values, About( 0, 0.0f ) );
+        PushRotation( values, About( 0, 45.0f ) );
+        CAssetAnimation animation;
+        animation.frameRate = 30.0f;
+        animation.name = "Open";
+        animation.channels.push_back( Channel( lid, ANIMATIONPATH_ROTATION, ANIMATIONINTERPOLATION_LINEAR, times, 2, &values[ 0 ], (UInt32) values.size() ) );
+        scene.animations.push_back( animation );
+
+        // level 0 removes nothing, level 1 removes the lid and the handle, level 2 names a bone the skeleton does not have
+        CORE::CDataNode* removal = scene.rig.FindOrAddChild( "lodBoneRemoval", GUCEF_DATATYPE_ARRAY );
+        removal->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_ARRAY );
+        CORE::CDataNode* level1 = removal->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_ARRAY );
+        level1->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_STRING )->SetValue( CORE::CVariant( CORE::CString( "Lid" ) ) );
+        level1->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_STRING )->SetValue( CORE::CVariant( CORE::CString( "Handle" ) ) );
+        CORE::CDataNode* level2 = removal->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_ARRAY );
+        level2->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_STRING )->SetValue( CORE::CVariant( CORE::CString( "Nowhere" ) ) );
+
+        CConversionReport report;
+        report.SelectAsset( "crate.stub" );
+        ASSERT_TRUE( CAssetAnimationExporter::Export( scene, "work/animlodbones", "crate.stub", "rec", report ) );
+
+        VFS::TBasicVfsResourcePtr file = VFS::CVfsGlobal::Instance()->GetVfs().GetFile( "work/animlodbones/crate.gucskel.json", "rb", false );
+        ASSERT_TRUE( !file.IsNULL() );
+        ANIMATION::CSkeletonDefinition skeleton;
+        ASSERT_TRUE( ANIMATION::CAnimationJsonCodec().ReadSkeleton( *file->GetAccess().GetPointerAlways(), skeleton ) );
+        ASSERT_TRUE( 3 == skeleton.GetBoneCount() && 2 == skeleton.GetLodCount() );
+        ASSERT_TRUE( skeleton.GetLodRemovedBones( 0 ).empty() );
+        const ANIMATION::CSkeletonDefinition::TUInt32Vector& removed = skeleton.GetLodRemovedBones( 1 );
+        ASSERT_TRUE( 2 == removed.size() && removed[ 0 ] == (UInt32) skeleton.FindBone( "Lid" ) && removed[ 1 ] == (UInt32) skeleton.FindBone( "Handle" ) );
+        ASSERT_TRUE( 1 <= report.GetItemCount( REPORTITEM_APPROXIMATION ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Muscle clips: a curve restricted to a time range keeps its values, cuts cubic segments exactly and keeps held values held" )
     try
     {
@@ -684,6 +746,8 @@ PerformAssetConverterAnimationTests( void )
         AddLine( *walk, "RootT.y", 0.0f, 1.0f, 2.0f, 1.0f );
         AddLine( *walk, "RootT.z", 0.0f, 0.0f, 2.0f, 4.0f );
         AddLine( *walk, "LeftFootT.x", 0.0f, 0.0f, 2.0f, 1.0f );
+        AddLine( *walk, "LeftFootT.y", 0.0f, 0.0f, 2.0f, 0.0f );
+        AddLine( *walk, "LeftFootT.z", 0.0f, 0.0f, 2.0f, 4.0f );
         // values of an animator that turn nothing
         CORE::CDataNode* other = AddMuscleClip( scene, "Glow", 0.0f, 1.0f );
         AddLine( *other, "GlowAmount", 0.0f, 0.0f, 1.0f, 1.0f );
@@ -710,6 +774,23 @@ PerformAssetConverterAnimationTests( void )
         if ( hips >= 0 )
             ASSERT_TRUE( Near( ANIMATION::CTrackSampler::SampleVector( *clip.GetVectorTrack( (UInt32) hips ), 1.0f ).z, 1.0f, 1e-2f ) );
         ASSERT_TRUE( clip.FindTrack( "LeftFootT.x", ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR ) >= 0 );
+
+        // the foot goals of the left foot: the offset of the foot from the root with the root motion taken out. The foot travels
+        // with the root in z, so that component keeps its value over the clip while x follows the curve (mirrored into role space); the right foot has no curves
+        const ANIMATION::CScalarTrack* goalX = GUCEF_NULL;
+        const ANIMATION::CScalarTrack* goalZ = GUCEF_NULL;
+        const Int32 goalXEntry = clip.FindTrack( ANIMATION::CHumanoidFootIk::GetGoalTrackName( true, 0 ), ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR );
+        const Int32 goalZEntry = clip.FindTrack( ANIMATION::CHumanoidFootIk::GetGoalTrackName( true, 2 ), ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR );
+        ASSERT_TRUE( goalXEntry >= 0 && goalZEntry >= 0 && clip.FindTrack( ANIMATION::CHumanoidFootIk::GetGoalTrackName( true, 1 ), ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR ) >= 0 );
+        ASSERT_TRUE( clip.FindTrack( ANIMATION::CHumanoidFootIk::GetGoalTrackName( false, 0 ), ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR ) < 0 );
+        if ( goalXEntry >= 0 && goalZEntry >= 0 )
+        {
+            goalX = clip.GetScalarTrack( (UInt32) goalXEntry );
+            goalZ = clip.GetScalarTrack( (UInt32) goalZEntry );
+            ASSERT_TRUE( fabsf( ANIMATION::CTrackSampler::SampleScalar( *goalX, 1.0f ) - ANIMATION::CTrackSampler::SampleScalar( *goalX, 0.0f ) ) > 1e-3f );
+            ASSERT_TRUE( Near( ANIMATION::CTrackSampler::SampleScalar( *goalZ, 1.0f ), ANIMATION::CTrackSampler::SampleScalar( *goalZ, 0.0f ), 2e-2f ) );
+        }
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "foot IK goals" ) );
 
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_APPROXIMATION, "without an avatar" ) );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "no curve of a muscle" ) );
@@ -1031,6 +1112,121 @@ PerformAssetConverterAnimationTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Animation graph: program tokens round trip, a program is found by asset and name, the document has the program paths in place of the tokens" )
+    try
+    {
+        CAssetAnimationGraph graph;
+        ASSERT_TRUE( 0 == graph.AddProgram( "A/cr.uasset", "CR_Rig" ) );
+        ASSERT_TRUE( 0 == graph.AddProgram( "A/cr.uasset", "CR_Rig" ) );
+        ASSERT_TRUE( 1 == graph.AddProgram( "A/cr.uasset", "CR_Other" ) );
+        ASSERT_TRUE( 2 == graph.programs.size() );
+        ASSERT_TRUE( "@program:12" == CAssetAnimationGraph::ProgramToken( 12 ) );
+        UInt32 index = 0;
+        ASSERT_TRUE( CAssetAnimationGraph::ParseProgramToken( "@program:7", index ) && 7 == index );
+        ASSERT_TRUE( !CAssetAnimationGraph::ParseProgramToken( "@program:", index ) );
+        ASSERT_TRUE( !CAssetAnimationGraph::ParseProgramToken( "@clip:7", index ) );
+        ASSERT_TRUE( !CAssetAnimationGraph::ParseProgramToken( "@program:7x", index ) );
+        ASSERT_TRUE( !CAssetAnimationGraph::ParseClipToken( "@program:7", index ) );
+
+        CORE::CDataNode* clip = graph.AddNode( "c", "clip" );
+        ASSERT_TRUE( GUCEF_NULL != clip );
+        if ( GUCEF_NULL != clip )
+            clip->SetAttribute( "clip", CAssetAnimationGraph::ClipToken( graph.AddClip( "", "Idle" ) ) );
+        CORE::CDataNode* rig = graph.AddNode( "r", "rigProgram" );
+        ASSERT_TRUE( GUCEF_NULL != rig );
+        if ( GUCEF_NULL != rig )
+        {
+            rig->SetAttribute( "input", "c" );
+            rig->SetAttribute( "program", CAssetAnimationGraph::ProgramToken( 1 ) );
+        }
+        graph.root = "r";
+
+        CORE::CString::StringVector clipPaths;
+        clipPaths.push_back( "/i/a.clips/Idle.gucanim" );
+        CORE::CString::StringVector programPaths;
+        programPaths.push_back( "/i/cr.rigprogram.json" );
+        programPaths.push_back( "/i/cr_other.rigprogram.json" );
+        CORE::CDataNode document;
+        CORE::CString problem;
+        ASSERT_TRUE( graph.BuildDocument( clipPaths, programPaths, document, problem ) );
+        const CORE::CDataNode* nodes = document.FindChild( "nodes" );
+        ASSERT_TRUE( GUCEF_NULL != nodes && 2 == nodes->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != nodes && 2 == nodes->GetNrOfDirectChildNodes() )
+        {
+            ASSERT_TRUE( "/i/a.clips/Idle.gucanim" == (*nodes->ConstBegin())->GetAttributeValue( "clip" ).AsString() );
+            ASSERT_TRUE( "/i/cr_other.rigprogram.json" == nodes->GetLastChild()->GetAttributeValue( "program" ).AsString() );
+        }
+        ANIMATION::CAnimationGraphDefinition definition;
+        CORE::CString readProblem;
+        ASSERT_TRUE( definition.Read( document, readProblem ) );
+
+        // the old form without program paths refuses a graph that holds programs
+        CORE::CDataNode rejected;
+        ASSERT_TRUE( !graph.BuildDocument( clipPaths, rejected, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "@program:1" ) > -1 );
+
+        CORE::CDataNode sidecar;
+        graph.Serialize( sidecar );
+        const CORE::CDataNode* programs = sidecar.FindChild( "programs" );
+        ASSERT_TRUE( GUCEF_NULL != programs && 2 == programs->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != programs && 2 == programs->GetNrOfDirectChildNodes() )
+            ASSERT_TRUE( "CR_Other" == programs->GetLastChild()->GetAttributeValueOrChildValueByName( "program" ).AsString() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Animation graph exporter: the rig program path is predicted as the rig document exporter writes it, and the report references it" )
+    try
+    {
+        MakeWorkFolder( "animgraphprogram" );
+        CAssetScene scene;
+        CAssetAnimationGraph graph;
+        graph.name = "Rigged";
+        CORE::CDataNode* clip = graph.AddNode( "c", "clip" );
+        ASSERT_TRUE( GUCEF_NULL != clip );
+        if ( GUCEF_NULL != clip )
+            clip->SetAttribute( "clip", CAssetAnimationGraph::ClipToken( graph.AddClip( "Anim/a.uasset", "Idle" ) ) );
+        CORE::CDataNode* rig = graph.AddNode( "r", "rigProgram" );
+        ASSERT_TRUE( GUCEF_NULL != rig );
+        if ( GUCEF_NULL != rig )
+        {
+            rig->SetAttribute( "input", "c" );
+            rig->SetAttribute( "program", CAssetAnimationGraph::ProgramToken( graph.AddProgram( "Rigs/CR_Foot.uasset", "CR Foot" ) ) );
+        }
+        graph.root = "r";
+        scene.animationGraphs.push_back( graph );
+
+        CConversionReport report;
+        report.SelectAsset( "Anim/ABP_Foot.uasset" );
+        ASSERT_TRUE( CAssetAnimationGraphExporter::Export( scene, "work/animgraphprogram", "Anim/ABP_Foot.uasset", report ) );
+        const CORE::CString predicted = CAssetRigDocumentExporter::PredictDocumentPath( "work/animgraphprogram", "Rigs/CR_Foot.uasset", CAssetRigDocument::KindRigProgram, "CR Foot", CORE::CString::Empty );
+        ASSERT_TRUE( !predicted.IsNULLOrEmpty() && predicted.HasSubstr( ".rigprogram.json" ) > -1 );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( CCanonicalJson::Load( scene.animationGraphs[ 0 ].exportedPath, parsed ) );
+        const CORE::CDataNode* nodes = parsed.FindChild( "nodes" );
+        ASSERT_TRUE( GUCEF_NULL != nodes && 2 == nodes->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != nodes && 2 == nodes->GetNrOfDirectChildNodes() )
+            ASSERT_TRUE( predicted == nodes->GetLastChild()->GetAttributeValue( "program" ).AsString() );
+        const CConversionReportEntry* entry = report.FindEntry( "Anim/ABP_Foot.uasset" );
+        ASSERT_TRUE( GUCEF_NULL != entry && 1 == entry->files.size() );
+        if ( GUCEF_NULL != entry && 1 == entry->files.size() )
+        {
+            ASSERT_TRUE( 2 == entry->files[ 0 ].references.size() );
+            bool referencesProgram = false;
+            for ( size_t r=0; r<entry->files[ 0 ].references.size(); ++r )
+                referencesProgram = referencesProgram || predicted == entry->files[ 0 ].references[ r ];
+            ASSERT_TRUE( referencesProgram );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Animation graph exporter: a clip of the asset itself uses the file the clip exporter recorded; a graph the runtime rejects is an error and writes nothing" )
     try
     {
@@ -1184,6 +1380,140 @@ PerformAssetConverterAnimationTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Sockets: the sockets of a scene without joints are written as a socket set on the origin of the model, with the world transform of their node" )
+    try
+    {
+        MakeWorkFolder( "originsockets" );
+        CAssetScene scene;
+        const UInt32 gun = AddNode( scene, "SM_Gun", -1, 1.0f, 0.0f, 0.0f );
+        const UInt32 barrel = AddNode( scene, "barrel", (Int32) gun, 0.0f, 0.5f, 0.0f );
+        CAssetSocket muzzle;
+        muzzle.name = "Muzzle";
+        muzzle.node = gun;
+        muzzle.translation[ 2 ] = 0.06f;
+        scene.sockets.push_back( muzzle );
+        CAssetSocket tip;
+        tip.name = "Tip";
+        tip.node = barrel;
+        tip.translation[ 0 ] = 0.25f;
+        scene.sockets.push_back( tip );
+
+        ASSERT_TRUE( CAssetSocketExporter::AppliesTo( scene ) && 2 == CAssetSocketExporter::CountOriginSockets( scene ) );
+        ASSERT_TRUE( "work/originsockets/Props/gun.sockets.json" == CAssetSocketExporter::GetSocketsPath( "work/originsockets", "Props/gun.stub" ) );
+        CConversionReport report;
+        report.SelectAsset( "Props/gun.stub" );
+        ASSERT_TRUE( 2 == CAssetSocketExporter::Export( scene, "work/originsockets", "Props/gun.stub", report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( "work/originsockets/Props/gun.sockets.json", document ) );
+        ANIMATION::CSocketSet set;
+        ASSERT_TRUE( set.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( 2 == set.sockets.size() );
+        const ANIMATION::CSocketSet::SSocket* first = set.FindSocket( "Muzzle" );
+        ASSERT_TRUE( GUCEF_NULL != first && first->IsOnOrigin() );
+        if ( GUCEF_NULL != first )
+            ASSERT_TRUE( fabsf( first->offset.position.x - 1.0f ) < 1.0e-5f && fabsf( first->offset.position.y ) < 1.0e-5f && fabsf( first->offset.position.z - 0.06f ) < 1.0e-5f );
+        const ANIMATION::CSocketSet::SSocket* second = set.FindSocket( "Tip" );
+        ASSERT_TRUE( GUCEF_NULL != second && second->IsOnOrigin() );
+        if ( GUCEF_NULL != second )
+            ASSERT_TRUE( fabsf( second->offset.position.x - 1.25f ) < 1.0e-5f && fabsf( second->offset.position.y - 0.5f ) < 1.0e-5f );
+        const CConversionReportEntry* gunEntry = report.FindEntry( "Props/gun.stub" );
+        bool listed = false;
+        if ( GUCEF_NULL != gunEntry )
+            for ( size_t f=0; f<gunEntry->files.size(); ++f )
+                listed = listed || gunEntry->files[ f ].path == "work/originsockets/Props/gun.sockets.json";
+        ASSERT_TRUE( listed );
+
+        // no sockets, no file and no step
+        CAssetScene bare;
+        AddNode( bare, "plain", -1, 0.0f, 0.0f, 0.0f );
+        ASSERT_FALSE( CAssetSocketExporter::AppliesTo( bare ) );
+        CConversionReport bareReport;
+        bareReport.SelectAsset( "plain.stub" );
+        ASSERT_TRUE( 0 == CAssetSocketExporter::Export( bare, "work/originsockets", "plain.stub", bareReport ) );
+        ASSERT_FALSE( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( "work/originsockets/plain.sockets.json" ) );
+
+        // a socket on a node that is not in the scene is left out
+        CAssetScene broken;
+        AddNode( broken, "plain", -1, 0.0f, 0.0f, 0.0f );
+        CAssetSocket lost;
+        lost.name = "Lost";
+        lost.node = 42;
+        broken.sockets.push_back( lost );
+        CConversionReport brokenReport;
+        brokenReport.SelectAsset( "broken.stub" );
+        ASSERT_TRUE( 0 == CAssetSocketExporter::Export( broken, "work/originsockets", "broken.stub", brokenReport ) );
+        ASSERT_TRUE( 1 == brokenReport.GetItemCount( REPORTITEM_WARNING ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sockets: the sockets of a skinned asset that hang on no joint join the socket set of the skeleton, those below a joint stay with their bone" )
+    try
+    {
+        MakeWorkFolder( "originmixed" );
+        CAssetScene scene;
+        scene.provenance.packId = "sockets";
+        const UInt32 root = AddNode( scene, "root", -1, 0.0f, 1.0f, 0.0f );
+        const UInt32 hand = AddNode( scene, "hand_r", (Int32) root, 0.5f, 0.0f, 0.0f );
+        const UInt32 prop = AddNode( scene, "prop", -1, 2.0f, 0.0f, 0.0f );
+        GUCEF::vector< UInt32 > joints;
+        joints.push_back( root );
+        joints.push_back( hand );
+        AddSkin( scene, "body", joints );
+        CAssetSocket weapon;
+        weapon.name = "weapon_r";
+        weapon.node = hand;
+        weapon.translation[ 0 ] = 0.1f;
+        scene.sockets.push_back( weapon );
+        CAssetSocket mount;
+        mount.name = "Mount";
+        mount.node = prop;
+        mount.translation[ 1 ] = 0.3f;
+        scene.sockets.push_back( mount );
+
+        ASSERT_TRUE( 1 == CAssetSocketExporter::CountOriginSockets( scene ) );
+        CConversionReport report;
+        report.SelectAsset( "hero.stub" );
+        ASSERT_TRUE( CAssetAnimationExporter::Export( scene, "work/originmixed", "hero.stub", "rec", report ) );
+        ASSERT_TRUE( 1 == CAssetSocketExporter::Export( scene, "work/originmixed", "hero.stub", report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( "work/originmixed/hero.sockets.json", document ) );
+        ANIMATION::CSocketSet set;
+        ASSERT_TRUE( set.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( 2 == set.sockets.size() );
+        const ANIMATION::CSocketSet::SSocket* bound = set.FindSocket( "weapon_r" );
+        ASSERT_TRUE( GUCEF_NULL != bound && "hand_r" == bound->bone );
+        const ANIMATION::CSocketSet::SSocket* origin = set.FindSocket( "Mount" );
+        ASSERT_TRUE( GUCEF_NULL != origin && origin->IsOnOrigin() );
+        if ( GUCEF_NULL != origin )
+            ASSERT_TRUE( fabsf( origin->offset.position.x - 2.0f ) < 1.0e-5f && fabsf( origin->offset.position.y - 0.3f ) < 1.0e-5f );
+
+        // the file keeps its reference to the skeleton and is listed once
+        const CConversionReportEntry* entry = report.FindEntry( "hero.stub" );
+        UInt32 listed = 0;
+        bool referenced = false;
+        if ( GUCEF_NULL != entry )
+            for ( size_t f=0; f<entry->files.size(); ++f )
+                if ( entry->files[ f ].path == "work/originmixed/hero.sockets.json" )
+                {
+                    ++listed;
+                    referenced = 1 == entry->files[ f ].references.size() && entry->files[ f ].references[ 0 ] == "work/originmixed/hero.gucskel.json";
+                }
+        ASSERT_TRUE( 1 == listed && referenced );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Sockets: removing the node of a socket removes the socket, the others follow the node indices; the sidecar carries them" )
     try
     {
@@ -1222,6 +1552,127 @@ PerformAssetConverterAnimationTests( void )
         ASSERT_TRUE( 1 == scene.RemoveNodes( removed ) );
         ASSERT_TRUE( 1 == scene.sockets.size() && "kept" == scene.sockets[ 0 ].name && 1 == scene.sockets[ 0 ].node );
         ASSERT_TRUE( "hand_r" == scene.nodes[ scene.sockets[ 0 ].node ].name );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Events: events, state events, sync markers and extras of an animation reach the skeleton space clip and the role space clips; the sidecar counts them" )
+    try
+    {
+        // a skeleton space clip
+        MakeWorkFolder( "animevents" );
+        CAssetScene scene;
+        const UInt32 root = AddNode( scene, "Crate", -1, 0.0f, 0.0f, 0.0f );
+        GUCEF::vector< UInt32 > joints;
+        joints.push_back( root );
+        const UInt32 lid = AddNode( scene, "Lid", (Int32) root, 0.0f, 1.0f, 0.0f );
+        joints.push_back( lid );
+        AddSkin( scene, "Crate", joints );
+        const Float32 times[ 2 ] = { 0.0f, 1.0f };
+        GUCEF::vector< Float32 > values;
+        PushRotation( values, About( 0, 0.0f ) );
+        PushRotation( values, About( 0, 45.0f ) );
+        CAssetAnimation animation;
+        animation.name = "Open";
+        animation.frameRate = 30.0f;
+        animation.channels.push_back( Channel( lid, ANIMATIONPATH_ROTATION, ANIMATIONINTERPOLATION_LINEAR, times, 2, &values[ 0 ], (UInt32) values.size() ) );
+        CAssetAnimationEvent step( 0.25f, "footstep" );
+        step.intValue = 2;
+        step.floatValue = 0.5f;
+        step.stringValue = "left";
+        animation.events.push_back( step );
+        CAssetAnimationEvent state( 0.5f, "Window" );
+        state.duration = 0.25f;
+        animation.events.push_back( state );
+        CAssetAnimationEvent late( 3.0f, "late" );
+        animation.events.push_back( late );
+        animation.events.push_back( CAssetAnimationEvent( -1.0f, "early" ) );
+        animation.events.push_back( CAssetAnimationEvent( 0.5f, CORE::CString::Empty ) );
+        animation.syncMarkers.push_back( CAssetSyncMarker( "LeftDown", 0.1f ) );
+        animation.syncMarkers.push_back( CAssetSyncMarker( "RightDown", 0.6f ) );
+        animation.extras.SetAttribute( "rateScale", 0.5f );
+        animation.extras.AddChild( "origin", GUCEF_DATATYPE_OBJECT )->SetAttribute( "engine", CORE::CString( "test" ) );
+        scene.animations.push_back( animation );
+
+        CConversionReport report;
+        report.SelectAsset( "crate.stub" );
+        ASSERT_TRUE( CAssetAnimationExporter::Export( scene, "work/animevents", "crate.stub", "rec", report ) );
+        ANIMATION::CAnimationClip clip;
+        ASSERT_TRUE( LoadClip( "work/animevents/crate.clips/Open.gucanim", clip ) );
+        const ANIMATION::CAnimationEventTrack& events = clip.GetEvents();
+        // footstep, Window.begin, Window.end and the late event moved to the end; the two without time or name are gone
+        ASSERT_TRUE( 4 == events.GetEventCount() );
+        if ( 4 == events.GetEventCount() )
+        {
+            ASSERT_TRUE( "footstep" == events.GetEventName( 0 ) && Near( events.GetEvent( 0 ).time, 0.25f, 1e-5f ) && 2 == events.GetEvent( 0 ).intValue );
+            ASSERT_TRUE( Near( events.GetEvent( 0 ).floatValue, 0.5f, 1e-5f ) && "left" == events.GetEventString( 0 ) );
+            ASSERT_TRUE( "Window.begin" == events.GetEventName( 1 ) && Near( events.GetEvent( 1 ).time, 0.5f, 1e-5f ) );
+            ASSERT_TRUE( "Window.end" == events.GetEventName( 2 ) && Near( events.GetEvent( 2 ).time, 0.75f, 1e-5f ) );
+            ASSERT_TRUE( "late" == events.GetEventName( 3 ) && Near( events.GetEvent( 3 ).time, 1.0f, 1e-5f ) );
+        }
+        const ANIMATION::CSyncMarkerTrack& markers = clip.GetSyncMarkers();
+        ASSERT_TRUE( 2 == markers.GetMarkerCount() );
+        if ( 2 == markers.GetMarkerCount() )
+            ASSERT_TRUE( "LeftDown" == markers.GetMarkerName( 0 ) && Near( markers.GetMarker( 1 ).time, 0.6f, 1e-5f ) );
+        ASSERT_TRUE( Near( clip.GetExtras().GetAttributeValueOrChildValueByName( "rateScale" ).AsFloat32(), 0.5f, 1e-5f ) );
+        ASSERT_TRUE( GUCEF_NULL != clip.GetExtras().FindChild( "origin" ) && GUCEF_NULL != clip.GetExtras().FindChild( "provenance" ) );
+
+        // the facts of the clip and the summary of the sidecar count what the clip has
+        const CORE::CDataNode* facts = scene.rig.FindChild( CAssetAnimationExporter::FactsName );
+        ASSERT_TRUE( GUCEF_NULL != facts && GUCEF_NULL != facts->FindChild( "clips" ) && 1 == facts->FindChild( "clips" )->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != facts && GUCEF_NULL != facts->FindChild( "clips" ) && 1 == facts->FindChild( "clips" )->GetNrOfDirectChildNodes() )
+        {
+            const CORE::CDataNode& fact = *(*facts->FindChild( "clips" )->ConstBegin());
+            ASSERT_TRUE( 4 == fact.GetAttributeValueOrChildValueByName( "events" ).AsUInt32() && 2 == fact.GetAttributeValueOrChildValueByName( "syncMarkers" ).AsUInt32() );
+        }
+        CConversionReportEntry entry;
+        CAssetPackContext context;
+        CORE::CDataNode sidecar;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", sidecar );
+        const CORE::CDataNode* summary = sidecar.FindChild( "summary" );
+        const CORE::CDataNode* summaryClips = GUCEF_NULL == summary ? GUCEF_NULL : summary->FindChild( "clips" );
+        ASSERT_TRUE( GUCEF_NULL != summaryClips && 1 == summaryClips->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != summaryClips && 1 == summaryClips->GetNrOfDirectChildNodes() )
+            ASSERT_TRUE( 5 == summaryClips->GetFirstChild()->GetAttributeValueOrChildValueByName( "events" ).AsUInt32() && 2 == summaryClips->GetFirstChild()->GetAttributeValueOrChildValueByName( "syncMarkers" ).AsUInt32() );
+
+        // the events of a clip read back into an animation
+        CAssetAnimation read;
+        CAssetClipBuilder::ReadEvents( clip, read );
+        ASSERT_TRUE( 4 == read.events.size() && 2 == read.syncMarkers.size() );
+        ASSERT_TRUE( Near( read.extras.GetAttributeValueOrChildValueByName( "rateScale" ).AsFloat32(), 0.5f, 1e-5f ) );
+        ASSERT_TRUE( GUCEF_NULL == read.extras.FindChild( "provenance" ) && GUCEF_NULL != read.extras.FindChild( "origin" ) );
+
+        // role space clips: the events travel through the retargeting and the baking, the extras are put on the baked clip
+        MakeWorkFolder( "animeventsrole" );
+        CAssetScene tailed;
+        BuildTailedHumanoid( tailed );
+        CAssetAnimation turn;
+        turn.name = "Turn";
+        turn.frameRate = 30.0f;
+        Float32 turnTimes[ 5 ];
+        GUCEF::vector< Float32 > turnValues;
+        for ( UInt32 k=0; k<5; ++k )
+        {
+            turnTimes[ k ] = 0.25f * k;
+            PushRotation( turnValues, About( 1, 22.5f * k ) );
+        }
+        turn.channels.push_back( Channel( 0, ANIMATIONPATH_ROTATION, ANIMATIONINTERPOLATION_LINEAR, turnTimes, 5, &turnValues[ 0 ], (UInt32) turnValues.size() ) );
+        turn.events.push_back( CAssetAnimationEvent( 0.5f, "mid" ) );
+        turn.syncMarkers.push_back( CAssetSyncMarker( "Half", 0.5f ) );
+        turn.extras.SetAttribute( "rateScale", 2.0f );
+        tailed.animations.push_back( turn );
+        CConversionReport roleReport;
+        roleReport.SelectAsset( "tail.stub" );
+        ASSERT_TRUE( CAssetAnimationExporter::Export( tailed, "work/animeventsrole", "tail.stub", "rec", roleReport ) );
+        ANIMATION::CAnimationClip body;
+        ANIMATION::CAnimationClip tail;
+        ASSERT_TRUE( LoadClip( "work/animeventsrole/tail.clips/Turn.gucanim", body ) && LoadClip( "work/animeventsrole/tail.clips/Turn.serpent.gucanim", tail ) );
+        ASSERT_TRUE( ANIMATION::ANIMATIONCLIPSPACE_ROLE == body.GetInfo().space );
+        ASSERT_TRUE( 1 == body.GetEvents().GetEventCount() && 1 == tail.GetEvents().GetEventCount() && 1 == body.GetSyncMarkers().GetMarkerCount() && 1 == tail.GetSyncMarkers().GetMarkerCount() );
+        ASSERT_TRUE( Near( body.GetExtras().GetAttributeValueOrChildValueByName( "rateScale" ).AsFloat32(), 2.0f, 1e-5f ) && Near( tail.GetExtras().GetAttributeValueOrChildValueByName( "rateScale" ).AsFloat32(), 2.0f, 1e-5f ) );
     }
     catch ( ... )
     {

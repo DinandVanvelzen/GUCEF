@@ -36,6 +36,66 @@
 #define GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CExposureSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CHeightFogSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CSkyAmbientSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CSkyReflectionSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CCloudShadowSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINSURFACEFACTORY_H
+#include "pluginglueOGRE_CGupTerrainSurfaceFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINSURFACEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINSURFACEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CBakedLightingSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CTransformSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CMaterialGraphSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CPbrLightingSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CVIRTUALTEXTURESAMPLESUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CVirtualTextureSampleSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CVIRTUALTEXTURESAMPLESUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CVIRTUALTEXTURESAMPLESUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CImpostorSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATEFACTORY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -59,28 +119,59 @@ typedef GUCEF::vector< Ogre::RTShader::SubRenderStateFactory* > TFactoryVector;
 TFactoryVector g_factories;
 Ogre::RTShader::ShaderGenerator* g_generator = GUCEF_NULL;
 
+/** The factory of every sub render state of pluginglueOGRE */
+CExposureSubRenderStateFactory g_exposureFactory;
+CHeightFogSubRenderStateFactory g_heightFogFactory;
+CSkyAmbientSubRenderStateFactory g_skyAmbientFactory;
+CSkyReflectionSubRenderStateFactory g_skyReflectionFactory;
+CCloudShadowSubRenderStateFactory g_cloudShadowFactory;
+CGupTerrainSurfaceFactory g_terrainSurfaceFactory;
+CBakedLightingSubRenderStateFactory g_bakedLightingFactory;
+CTransformSubRenderStateFactory g_transformFactory;
+CMaterialGraphSubRenderStateFactory g_materialGraphFactory;
+CPbrLightingSubRenderStateFactory g_pbrLightingFactory;
+CVirtualTextureSampleSubRenderStateFactory g_virtualTextureSampleFactory;
+CImpostorSubRenderStateFactory g_impostorFactory;
+
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Makes the factory objects of every sub render state of pluginglueOGRE. A new sub render state adds one line here:
- *      factories.push_back( new CMySubRenderStateFactory() );
+ *  Lists the factories of every sub render state of pluginglueOGRE. A new sub render state adds a file static factory
+ *  above and one line here:
+ *      factories.push_back( &g_myFactory );
  */
 void
 CreateFactories( TFactoryVector& factories )
 {GUCEF_TRACE;
 
-    (void) factories;
+    factories.push_back( &g_exposureFactory );
+    factories.push_back( &g_heightFogFactory );
+    factories.push_back( &g_skyAmbientFactory );
+    factories.push_back( &g_skyReflectionFactory );
+    factories.push_back( &g_cloudShadowFactory );
+    factories.push_back( &g_terrainSurfaceFactory );
+    factories.push_back( &g_bakedLightingFactory );
+    factories.push_back( &g_transformFactory );
+    factories.push_back( &g_materialGraphFactory );
+    factories.push_back( &g_pbrLightingFactory );
+    factories.push_back( &g_virtualTextureSampleFactory );
+    factories.push_back( &g_impostorFactory );
 }
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Forgets the factories. Without a generator the sub render states it made are gone with it: what a factory still lists
+ *  is released, so the file static factories are empty when the module unloads.
+ */
 void
 DeleteFactories( TFactoryVector& factories )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<factories.size(); ++i )
+    if ( GUCEF_NULL == Ogre::RTShader::ShaderGenerator::getSingletonPtr() )
     {
-        delete factories[ i ];
+        for ( size_t i=0; i<factories.size(); ++i )
+            factories[ i ]->destroyAllInstances();
     }
     factories.clear();
 }

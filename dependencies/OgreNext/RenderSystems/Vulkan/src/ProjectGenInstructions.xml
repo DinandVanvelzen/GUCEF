@@ -1,0 +1,12 @@
+<PROJECTGENERATOR>
+    <!-- On Android the render system is a static library that the application installs with Root::installPlugin, so the file
+         with the entry points dllStartPlugin and dllStopPlugin is left out there. A file exclusion of one platform does not
+         remove a file that the platform-independent list holds, so the file is excluded for all platforms and added back
+         for the platforms that build a shared library. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="OgreVulkanEngineDll.cpp" TYPE="FILE" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="linux;mswin">
+        <ITEM NAME="OgreVulkanEngineDll.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

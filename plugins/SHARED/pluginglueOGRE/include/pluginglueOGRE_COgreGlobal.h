@@ -64,6 +64,10 @@ namespace OGRE {
 class COgreLogAdapter;
 class COgrePluginManager;
 class COgreRootSetup;
+class CMaterialParameterCollectionRegistry;
+class CWindSettings;
+class CMaterialGraphLibrary;
+class CLightProfileLibrary;
 
 /*-------------------------------------------------------------------------*/
 
@@ -91,6 +95,18 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
     /** Ogre's background resource preparation and loading with GUCEF futures */
     COgreFutureBridge& GetFutureBridge( void );
 
+    /** The run time values of the material parameter collections and the clock of the material graphs (a frame listener of the Root) */
+    CMaterialParameterCollectionRegistry& GetMaterialParameterCollectionRegistry( void );
+
+    /** The wind of the scene, written to the collection "gucef:wind" of the registry */
+    CWindSettings& GetWindSettings( void );
+
+    /** The material graphs of the resource groups */
+    CMaterialGraphLibrary& GetMaterialGraphLibrary( void );
+
+    /** The light profiles of the lighting state GucefPbrLighting */
+    CLightProfileLibrary& GetLightProfileLibrary( void );
+
     /** Destroys the singleton and with it the Root that the root setup made, called when the library is unloaded */
     static void Deinstance( void );
 
@@ -109,6 +125,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
     COgreRootSetup* m_rootSetup;
     COgrePluginManager* m_pluginManager;
     COgreFutureBridgePtr m_futureBridge;
+    CMaterialParameterCollectionRegistry* m_collectionRegistry;
+    CWindSettings* m_windSettings;
+    CMaterialGraphLibrary* m_materialGraphLibrary;
+    CLightProfileLibrary* m_lightProfileLibrary;
     CORE::CTaskManager::TTaskConsumerFactory* m_workQueueTaskConsumerFactory;
 
     static COgreGlobal* g_instance;

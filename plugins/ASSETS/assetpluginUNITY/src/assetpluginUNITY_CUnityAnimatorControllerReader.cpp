@@ -404,6 +404,7 @@ CUnityAnimatorControllerReader::ReadState( SLayerContext& context, const CORE::C
     state.speed = CUnityYamlReader::GetFloat( body, "m_Speed", 1.0f );
     state.speedParameterActive = CUnityYamlReader::GetBool( body, "m_SpeedParameterActive", false );
     state.speedParameter = CUnityYamlReader::GetString( body, "m_SpeedParameter" );
+    state.ikOnFeet = CUnityYamlReader::GetBool( body, "m_IKOnFeet", false );
     const CORE::CString about = "the state \"" + state.id + "\" of the layer \"" + context.layer->name + "\"";
     CUnityYamlReader::TNodeList behaviours;
     CUnityYamlReader::GetItems( body.FindChild( "m_StateMachineBehaviours" ), behaviours );
@@ -822,6 +823,17 @@ CUnityAnimatorControllerReader::BuildGraph( const CUnityAnimatorController& cont
                     if ( !IsFloatEqual( children[ c ].timeScale, 1.0f ) && children[ c ].timeScale > 0.0f )
                         sample->SetAttribute( "speed", children[ c ].timeScale );
                 }
+            }
+            if ( state.ikOnFeet )
+            {
+                // the feet are put on the foot goals of the clips that carry them (humanoid muscle clips); a clip without goals plays as it is
+                bool stateHumanoid = false;
+                for ( size_t c=0; c<children.size(); ++c )
+                    stateHumanoid = stateHumanoid || children[ c ].clip.humanoid;
+                if ( stateHumanoid )
+                    node->SetAttribute( "footIK", true );
+                else
+                    m_project.Warn( subject, "the state \"" + state.id + "\" has IK On Feet and a motion that is no humanoid clip: there are no foot goals to follow" );
             }
             if ( speedParameter )
                 node->SetAttribute( "speedParam", state.speedParameter );

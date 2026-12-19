@@ -73,6 +73,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureReader
         bool srgb;
         CORE::CString compressionSettings;      /**< for example TC_Default, TC_Normalmap, TC_Masks */
         CORE::CString lodGroup;
+        CORE::CString addressX;                 /**< TextureAddress of UTexture2D::AddressX: TA_Wrap (default), TA_Clamp or TA_Mirror */
+        CORE::CString addressY;                 /**< TextureAddress of UTexture2D::AddressY */
         bool flipGreenChannel;
         bool hasPayload;
         bool isLegacyPayload;                   /**< the payload is not a compressed buffer: the bytes are the source as they are */
@@ -88,6 +90,12 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureReader
     };
 
     CUnrealTextureReader( void );
+
+    /**
+     *  Whether exports of the class hold a 2D texture this reader reads: Texture2D and CurveLinearColorAtlas (a Texture2D
+     *  whose source is the RGBA16F image of its gradient curves, one row per curve)
+     */
+    static bool IsTextureClass( const CORE::CString& className );
 
     bool Read( CUnrealPackage& package, UInt32 exportIndex, STextureSource& out );
 

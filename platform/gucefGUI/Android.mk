@@ -23,6 +23,8 @@ LOCAL_MODULE_FILENAME := libgucefGUI
 
 LOCAL_SRC_FILES := \
   src/gucefGUI.cpp \
+  src/gucefGUI_CActionBindingRow.cpp \
+  src/gucefGUI_CActionProfileBindingModel.cpp \
   src/gucefGUI_CActivityIndicatorForm.cpp \
   src/gucefGUI_CActivityInfo.cpp \
   src/gucefGUI_CActivityScope.cpp \
@@ -96,8 +98,10 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CGridView.cpp \
   src/gucefGUI_CGridViewPainter.cpp \
   src/gucefGUI_CGroupBox.cpp \
+  src/gucefGUI_CGuiActionAdapter.cpp \
   src/gucefGUI_CGuiEffect.cpp \
   src/gucefGUI_CGuiGlobal.cpp \
+  src/gucefGUI_CGuiInputPreferences.cpp \
   src/gucefGUI_CHelpCatalogue.cpp \
   src/gucefGUI_CHelpDocument.cpp \
   src/gucefGUI_CHelpHistory.cpp \
@@ -115,6 +119,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CIGridHelpProvider.cpp \
   src/gucefGUI_CIGridPreferenceStore.cpp \
   src/gucefGUI_CIHelpSource.cpp \
+  src/gucefGUI_CIMenuInteractionHost.cpp \
   src/gucefGUI_CISearchModel.cpp \
   src/gucefGUI_CISkin.cpp \
   src/gucefGUI_CITableViewModel.cpp \
@@ -122,10 +127,13 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CITickerModel.cpp \
   src/gucefGUI_CITooltipTextProvider.cpp \
   src/gucefGUI_CITransferQueueModel.cpp \
+  src/gucefGUI_CIUiEventHandler.cpp \
   src/gucefGUI_CIViewportController.cpp \
+  src/gucefGUI_CImageFill.cpp \
   src/gucefGUI_CImageFrame.cpp \
   src/gucefGUI_CImageSkin.cpp \
   src/gucefGUI_CImageViewForm.cpp \
+  src/gucefGUI_CInputModalityTracker.cpp \
   src/gucefGUI_CInputSettingsForm.cpp \
   src/gucefGUI_CInstallSettings.cpp \
   src/gucefGUI_CInstallSettingsForm.cpp \
@@ -141,18 +149,28 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CLayoutLintOptions.cpp \
   src/gucefGUI_CLayoutLintSweep.cpp \
   src/gucefGUI_CLayoutManager.cpp \
+  src/gucefGUI_CLayoutSlot.cpp \
   src/gucefGUI_CLayoutState.cpp \
   src/gucefGUI_CLightRigForm.cpp \
+  src/gucefGUI_CListMenu.cpp \
+  src/gucefGUI_CListMenuPainter.cpp \
   src/gucefGUI_CListbox.cpp \
   src/gucefGUI_CLocalGridPreferenceStore.cpp \
   src/gucefGUI_CLocalizedStrings.cpp \
   src/gucefGUI_CMenuBar.cpp \
+  src/gucefGUI_CMenuEventData.cpp \
+  src/gucefGUI_CMenuHoldTracker.cpp \
+  src/gucefGUI_CMenuInteraction.cpp \
+  src/gucefGUI_CMenuItem.cpp \
+  src/gucefGUI_CMenuMetrics.cpp \
+  src/gucefGUI_CMenuModel.cpp \
   src/gucefGUI_CMessageBoxForm.cpp \
   src/gucefGUI_CModule.cpp \
   src/gucefGUI_CNativeGridExportTarget.cpp \
   src/gucefGUI_CNavigationHistory.cpp \
   src/gucefGUI_COnScreenKeyboardForm.cpp \
   src/gucefGUI_COpenActionStripForm.cpp \
+  src/gucefGUI_COverlayPanel.cpp \
   src/gucefGUI_CPanel.cpp \
   src/gucefGUI_CPathFieldForm.cpp \
   src/gucefGUI_CPopupMenu.cpp \
@@ -161,6 +179,9 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CPropertyRowDescriptor.cpp \
   src/gucefGUI_CPseudoLocalizer.cpp \
   src/gucefGUI_CPushButton.cpp \
+  src/gucefGUI_CRadialLayout.cpp \
+  src/gucefGUI_CRadialMenu.cpp \
+  src/gucefGUI_CRadialSelector.cpp \
   src/gucefGUI_CRecentLocations.cpp \
   src/gucefGUI_CRenderContext.cpp \
   src/gucefGUI_CReportViewForm.cpp \
@@ -168,8 +189,11 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CRichTextLayout.cpp \
   src/gucefGUI_CRichTextView.cpp \
   src/gucefGUI_CRichTextViewPainter.cpp \
+  src/gucefGUI_CRoundedBoxDrawing.cpp \
   src/gucefGUI_CRoutedEventData.cpp \
   src/gucefGUI_CSavedSearch.cpp \
+  src/gucefGUI_CScaleBox.cpp \
+  src/gucefGUI_CScaledCanvas.cpp \
   src/gucefGUI_CScrollPanel.cpp \
   src/gucefGUI_CSearchFilterDescription.cpp \
   src/gucefGUI_CSearchQuery.cpp \
@@ -178,6 +202,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CSecretInputSettings.cpp \
   src/gucefGUI_CSettingsForm.cpp \
   src/gucefGUI_CSettingsPageForm.cpp \
+  src/gucefGUI_CSizeBox.cpp \
   src/gucefGUI_CSlider.cpp \
   src/gucefGUI_CSoftwareRenderer.cpp \
   src/gucefGUI_CSphereEffect.cpp \
@@ -201,6 +226,8 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CTicker.cpp \
   src/gucefGUI_CTickerItem.cpp \
   src/gucefGUI_CTickerPainter.cpp \
+  src/gucefGUI_CTickerPlacedItem.cpp \
+  src/gucefGUI_CTickerStrip.cpp \
   src/gucefGUI_CTimelineForm.cpp \
   src/gucefGUI_CTooltipLayout.cpp \
   src/gucefGUI_CTooltipPainter.cpp \
@@ -210,6 +237,8 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CTreeview.cpp \
   src/gucefGUI_CUDim.cpp \
   src/gucefGUI_CUVector.cpp \
+  src/gucefGUI_CUiEventBindings.cpp \
+  src/gucefGUI_CUiEventCall.cpp \
   src/gucefGUI_CVectorSkin.cpp \
   src/gucefGUI_CVfsGridExportTarget.cpp \
   src/gucefGUI_CVideoOptions.cpp \

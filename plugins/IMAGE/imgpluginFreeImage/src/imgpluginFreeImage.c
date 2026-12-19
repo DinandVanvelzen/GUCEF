@@ -140,7 +140,6 @@ static char* supportedTypes[] = {
     "tiff"   ,
     "tif"    ,
     "exr"    ,
-    "dds"    ,
     "wbmp"   ,
     "psd"    ,
     "cut"    ,
@@ -1006,6 +1005,18 @@ PrepareLoadedBitmap( FIBITMAP* dib, FREE_IMAGE_COLOR_TYPE* colourType )
         {
             /* we do not support a format that has less that 8 bits per pixel */
             FIBITMAP* newDIB = FreeImage_ConvertTo8Bits( dib );
+            FreeImage_Unload( dib );
+            dib = newDIB;
+            if ( NULL == dib )
+                return NULL;
+            *colourType = FreeImage_GetColorType( dib );
+            bpp = FreeImage_GetBPP( dib );
+        }
+
+        if ( 16 == bpp )
+        {
+            /* a 16 bit picture (5:5:5 or 5:6:5, as TGA and BMP files have) is expanded to 24 bits: the pixels of a pixel map are 8 bit channels */
+            FIBITMAP* newDIB = FreeImage_ConvertTo24Bits( dib );
             FreeImage_Unload( dib );
             dib = newDIB;
             if ( NULL == dib )

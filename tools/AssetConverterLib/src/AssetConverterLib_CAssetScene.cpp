@@ -87,6 +87,8 @@ CAssetScene::CAssetScene( void )
     , materials()
     , textures()
     , lights()
+    , cameras()
+    , sequences()
     , lodGroups()
     , prefabs()
     , particleSystems()
@@ -102,6 +104,7 @@ CAssetScene::CAssetScene( void )
     , hiddenFaceSets()
     , dataObjects()
     , decals()
+    , physicalMaterials()
     , subsurfaceProfiles()
     , lightProfiles()
     , parameterCollections()
@@ -112,6 +115,7 @@ CAssetScene::CAssetScene( void )
     , cloths()
     , grooms()
     , rigLogics()
+    , bakedLighting()
     , dependencies()
     , references()
     , settings( "settings", GUCEF_DATATYPE_OBJECT )
@@ -332,6 +336,21 @@ CAssetScene::IsClothColliderNode( UInt32 node ) const
         for ( size_t n=0; n<cloths[ c ].colliderNodes.size(); ++n )
             if ( cloths[ c ].colliderNodes[ n ] == node )
                 return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetScene::IsBakedLightingNode( UInt32 node ) const
+{GUCEF_TRACE;
+
+    for ( size_t b=0; b<bakedLighting.bindings.size(); ++b )
+        if ( bakedLighting.bindings[ b ].node == (Int32) node )
+            return true;
+    for ( size_t r=0; r<bakedLighting.reflectionProbes.size(); ++r )
+        if ( bakedLighting.reflectionProbes[ r ].node == (Int32) node )
+            return true;
     return false;
 }
 
@@ -652,15 +671,50 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
 
     // an instance batch of a removed node goes with it; the others follow the node indices
     CAssetInstanceBatch::TInstanceBatchVector batchesKept;
+    TIndexMap batchMap( instanceBatches.size(), -1 );
     for ( size_t b=0; b<instanceBatches.size(); ++b )
     {
         const Int32 node = Remap( map, (Int32) instanceBatches[ b ].node );
         if ( node < 0 )
             continue;
+        batchMap[ b ] = (Int32) batchesKept.size();
         batchesKept.push_back( instanceBatches[ b ] );
         batchesKept.back().node = (UInt32) node;
     }
     instanceBatches = batchesKept;
+
+    // the baked lighting of a removed node or instance batch goes with it; the others follow the indices
+    {
+        CAssetLightmapBinding::TLightmapBindingVector bindingsKept;
+        for ( size_t b=0; b<bakedLighting.bindings.size(); ++b )
+        {
+            CAssetLightmapBinding binding = bakedLighting.bindings[ b ];
+            if ( binding.node >= 0 )
+            {
+                binding.node = Remap( map, binding.node );
+                if ( binding.node < 0 )
+                    continue;
+            }
+            if ( binding.instanceBatch >= 0 )
+            {
+                binding.instanceBatch = Remap( batchMap, binding.instanceBatch );
+                if ( binding.instanceBatch < 0 )
+                    continue;
+            }
+            bindingsKept.push_back( binding );
+        }
+        bakedLighting.bindings = bindingsKept;
+        CAssetReflectionProbe::TReflectionProbeVector probesKept;
+        for ( size_t r=0; r<bakedLighting.reflectionProbes.size(); ++r )
+        {
+            const Int32 node = Remap( map, bakedLighting.reflectionProbes[ r ].node );
+            if ( node < 0 )
+                continue;
+            probesKept.push_back( bakedLighting.reflectionProbes[ r ] );
+            probesKept.back().node = node;
+        }
+        bakedLighting.reflectionProbes = probesKept;
+    }
 
     // a look volume of a removed node goes with it; the others follow the node indices
     CAssetLookVolume::TLookVolumeVector volumesKept;
@@ -736,6 +790,10 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
         emittersKept.push_back( emitter );
     }
     soundEmitters = emittersKept;
+
+    // the tracks of a sequence follow the node indices; those of removed nodes go
+    for ( size_t q=0; q<sequences.size(); ++q )
+        sequences[ q ].RemapNodes( map );
 
     // the sun of the environment follows the node indices
     if ( environment.sunNode >= 0 )
@@ -906,6 +964,31 @@ CAssetScene::RemoveMaterials( const TUInt32Set& materialsToRemove )
             grooms[ g ].groups[ q ].material = Remap( map, grooms[ g ].groups[ q ].material );
     for ( size_t l=0; l<lights.size(); ++l )
         lights[ l ].lightFunctionMaterial = Remap( map, lights[ l ].lightFunctionMaterial );
+    return removedCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetScene::RemoveGrassTypes( const TUInt32Set& grassTypesToRemove )
+{GUCEF_TRACE;
+
+    TIndexMap map( grassTypes.size(), -1 );
+    CAssetGrassType::TGrassTypeVector kept;
+    for ( size_t i=0; i<grassTypes.size(); ++i )
+    {
+        if ( grassTypesToRemove.find( (UInt32) i ) != grassTypesToRemove.end() )
+            continue;
+        map[ i ] = (Int32) kept.size();
+        kept.push_back( grassTypes[ i ] );
+    }
+    const UInt32 removedCount = (UInt32) ( grassTypes.size() - kept.size() );
+    if ( 0 == removedCount )
+        return 0;
+    grassTypes = kept;
+    for ( size_t t=0; t<terrains.size(); ++t )
+        for ( size_t d=0; d<terrains[ t ].details.size(); ++d )
+            terrains[ t ].details[ d ].grassType = Remap( map, terrains[ t ].details[ d ].grassType );
     return removedCount;
 }
 
@@ -1113,6 +1196,7 @@ GetEnvironmentTextureSlots( CAssetEnvironment& environment, CAssetLookVolume::TL
 
     slots.push_back( &environment.skyTexture );
     slots.push_back( &environment.look.gradingLut );
+    slots.push_back( &environment.sky.skyLightCubemap );
     for ( size_t v=0; v<volumes.size(); ++v )
         slots.push_back( &volumes[ v ].settings.gradingLut );
 }
@@ -1136,6 +1220,11 @@ CAssetScene::RemoveUnusedTextures( void )
         for ( size_t r=0; r<references.size(); ++r )
             if ( references[ r ]->IsUsed() && (size_t) references[ r ]->textureIndex < textures.size() )
                 used[ references[ r ]->textureIndex ] = true;
+        GUCEF::vector< Int32 > graphTextures;
+        materials[ m ].GetGraphTextureIndices( graphTextures );
+        for ( size_t g=0; g<graphTextures.size(); ++g )
+            if ( graphTextures[ g ] >= 0 && (size_t) graphTextures[ g ] < textures.size() )
+                used[ graphTextures[ g ] ] = true;
     }
     TIndexMap map( textures.size(), -1 );
     TTextureVector kept;
@@ -1157,6 +1246,7 @@ CAssetScene::RemoveUnusedTextures( void )
         for ( size_t r=0; r<references.size(); ++r )
             if ( references[ r ]->IsUsed() )
                 references[ r ]->textureIndex = Remap( map, references[ r ]->textureIndex );
+        materials[ m ].RemapGraphTextureIndices( map );
     }
     for ( size_t e=0; e<environmentSlots.size(); ++e )
         *environmentSlots[ e ] = Remap( map, *environmentSlots[ e ] );

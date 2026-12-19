@@ -88,14 +88,16 @@ namespace OGRE {
 
 /**
  *  Cooks the sequences of one asset of the intermediate (times in seconds, distances in metres, as the normaliser leaves them) into
- *  one "<stem>.<sequence>.gupseq" per sequence (a data node file, format "gupseq", version 1): the playback settings, the names of
- *  the animation states of the transform channels (written by the DotScene writer as "<stem>/<clip>/<node>"), the camera cuts by the
- *  written node name of the camera, the property tracks (cubic keys sampled at the frame rate), the events, the audio sections with
- *  the cooked audio effect resource, the clips and the sub sequences by file. The scene userData "sequences" lists the files joined
- *  by ";" and the node of a sequence actor gets the userData "sequence". The sequences of a scene read back from glTF are in the
- *  sidecar (SetSidecar()).
+ *  one "<stem>.<sequence>.gupseq.<codec>" per sequence (CLevelSequenceDefinition, format "gupseq", version 1; the codec is the data
+ *  store codec of the cook setting "dataCodec", "json" by default, and a reader takes it from the last extension of the file name):
+ *  the playback settings, the names of the animation states of the transform channels (written by the DotScene writer as
+ *  "<stem>/<clip>/<node>"), the camera cuts by the written node name of the camera, the property tracks (the keys as they are,
+ *  cubic keys included: the runtime evaluates the Hermite curve), the events, the audio sections with the cooked audio effect
+ *  resource, the clips and the sub sequences by file. The scene userData "sequences" lists the files joined by ";" and the node of a
+ *  sequence actor gets the userData "sequence". The sequences of a scene read back from glTF are in the sidecar (SetSidecar()).
  *
- *  STUB: filled in by the sub work package WS22j. Until then Cook() writes nothing and succeeds for a scene without sequences.
+ *  The names of the nodes are those the DotScene writer gives (SetNodeNames()): a track, cut, event, audio section or clip of a node
+ *  that is not in the scene file is dropped and reported, except that an event keeps firing without its node.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSequenceCook
 {
@@ -111,6 +113,15 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSequenceCook
     /** The sequences of the sidecar when the scene has none */
     void SetSidecar( const CORE::CDataNode& sidecar );
 
+    /** The codec of the files: the name of a registered data store codec ("json" by default) */
+    void SetCodec( const CORE::CString& codec );
+
+    /** The names the DotScene writer gives the nodes of the scene (CDotSceneWriter::PreviewNodeNames()) */
+    void SetNodeNames( const CDotSceneWriter::TNameMap& nodeNames );
+
+    /** The resource names of the cooked ".gupafx" per audio effect of the scene (an empty entry: the effect was not cooked) */
+    void SetAudioEffectFiles( const CORE::CString::StringVector& effectFiles );
+
     /**
      *  Writes the files through 'addFile' and sets the node and scene properties on 'dotScene' (before it writes). 'sceneStem' is the
      *  stem of the cooked scene. False when a file cannot be made.
@@ -122,6 +133,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSequenceCook
 
     private:
 
+    /** The written name of a node of the scene; empty for none (-1), with 'dropped' set when the node is a real one that the scene file does not hold */
+    CORE::CString NameOf( Int32 node, bool& dropped ) const;
+
     CSequenceCook( const CSequenceCook& src );              /**< not implemented */
     CSequenceCook& operator=( const CSequenceCook& src );   /**< not implemented */
 
@@ -132,6 +146,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSequenceCook
     CORE::CString m_resourcePath;
     ASSETCONVERTER::CConversionReport& m_report;
     CORE::CString::StringVector m_files;
+    CORE::CString m_codec;
+    ASSETCONVERTER::CAssetSequence::TSequenceVector m_sidecarSequences;
+    CDotSceneWriter::TNameMap m_nodeNames;
+    CORE::CString::StringVector m_effectFiles;
 };
 
 /*-------------------------------------------------------------------------*/

@@ -54,6 +54,16 @@
 #define GUCEF_IMAGE_CTEXTURECONTAINERSOURCE_H
 #endif /* GUCEF_IMAGE_CTEXTURECONTAINERSOURCE_H ? */
 
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#include "gucefIMAGE_CBlockCompression.h"
+#define GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#endif /* GUCEF_IMAGE_CBLOCKCOMPRESSION_H ? */
+
 #include "gucefIMAGE_CDdsImageCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -147,6 +157,7 @@ struct SDdsInfo
     bool hasColourSpace;
     TColourSpace colourSpace;
     CString alphaMode;              /**< empty when the file does not say */
+    bool isOtherFormat;             /**< the file is not uncompressed 32 bit RGBA or BGRA: the container reader may know the format */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -173,6 +184,7 @@ bool
 ReadDdsHeaders( CORE::CIOAccess& input, SDdsInfo& info, CString& problem )
 {GUCEF_TRACE;
 
+    info.isOtherFormat = false;
     UInt8 bytes[ 4 + DdsHeaderSize ];
     if ( 1 != input.Read( bytes, sizeof( bytes ), 1 ) )
     {
@@ -224,6 +236,7 @@ ReadDdsHeaders( CORE::CIOAccess& input, SDdsInfo& info, CString& problem )
         return false;
     }
     info.levelCount = ( 0 != ( flags & DdsdMipMapCount ) && mipMapCount > 0 ) ? mipMapCount : 1;
+    info.isOtherFormat = false;
     info.alphaIsUnused = false;
     info.hasColourSpace = false;
     info.colourSpace = COLOURSPACE_SRGB;
@@ -233,7 +246,8 @@ ReadDdsHeaders( CORE::CIOAccess& input, SDdsInfo& info, CString& problem )
     {
         if ( FourCCDx10 != fourCC )
         {
-            problem = "the pixel format \"" + FourCCToString( fourCC ) + "\" is not read, only uncompressed 32 bit pixels are";
+            info.isOtherFormat = true;
+            problem = "the pixel format \"" + FourCCToString( fourCC ) + "\" is not read";
             return false;
         }
         UInt8 extension[ DdsDx10HeaderSize ];
@@ -258,7 +272,8 @@ ReadDdsHeaders( CORE::CIOAccess& input, SDdsInfo& info, CString& problem )
             case DxgiFormatB8G8R8A8UnormSrgb : info.format = PSF_BGRA; info.colourSpace = COLOURSPACE_SRGB; break;
             default :
             {
-                problem = "the DXGI format " + CORE::UInt32ToString( dxgiFormat ) + " is not read, only uncompressed 32 bit RGBA and BGRA are";
+                info.isOtherFormat = true;
+                problem = "the DXGI format " + CORE::UInt32ToString( dxgiFormat ) + " is not read";
                 return false;
             }
         }
@@ -290,7 +305,8 @@ ReadDdsHeaders( CORE::CIOAccess& input, SDdsInfo& info, CString& problem )
     {
         if ( 0 == ( formatFlags & DdpfRgb ) || 32 != bitCount || GreenMask != greenMask )
         {
-            problem = "the pixel format with " + CORE::UInt32ToString( bitCount ) + " bits is not read, only uncompressed 32 bit RGB with or without alpha is";
+            info.isOtherFormat = true;
+            problem = "the pixel format with " + CORE::UInt32ToString( bitCount ) + " bits is not read";
             return false;
         }
         if ( RedMaskRgba == redMask && BlueMaskRgba == blueMask )
@@ -330,6 +346,90 @@ SetDdsMetaData( const SDdsInfo& info, CORE::CValueList& metaData )
         metaData.Set( CTextureContainerSource::ColourSpaceKey, CORE::CVariant( ToString( info.colourSpace ) ) );
     if ( !info.alphaMode.IsNULLOrEmpty() )
         metaData.Set( CTextureContainerSource::AlphaModeKey, CORE::CVariant( info.alphaMode ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The block compression format of a format of CDdsFile, FORMAT_UNKNOWN for the others */
+CBlockCompression::TFormat
+GetBlockFormat( CDdsFile::TFormat format )
+{GUCEF_TRACE;
+
+    switch ( format )
+    {
+        case CDdsFile::FORMAT_BC1 : case CDdsFile::FORMAT_BC1_SRGB : return CBlockCompression::FORMAT_BC1;
+        case CDdsFile::FORMAT_BC2 : case CDdsFile::FORMAT_BC2_SRGB : return CBlockCompression::FORMAT_BC2;
+        case CDdsFile::FORMAT_BC3 : case CDdsFile::FORMAT_BC3_SRGB : return CBlockCompression::FORMAT_BC3;
+        case CDdsFile::FORMAT_BC4 : return CBlockCompression::FORMAT_BC4_UNORM;
+        case CDdsFile::FORMAT_BC5 : return CBlockCompression::FORMAT_BC5_UNORM;
+        case CDdsFile::FORMAT_BC6H : return CBlockCompression::FORMAT_BC6H_UFLOAT;
+        case CDdsFile::FORMAT_BC7 : case CDdsFile::FORMAT_BC7_SRGB : return CBlockCompression::FORMAT_BC7;
+        default : return CBlockCompression::FORMAT_UNKNOWN;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+IsSrgbFormat( CDdsFile::TFormat format )
+{GUCEF_TRACE;
+
+    return CDdsFile::FORMAT_BC1_SRGB == format || CDdsFile::FORMAT_BC2_SRGB == format || CDdsFile::FORMAT_BC3_SRGB == format || CDdsFile::FORMAT_BC7_SRGB == format;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Reads a file of a block compressed format with the container reader, from the position 'fileStart' of the input. False with
+ *  the reason in 'problem' for any other file: a cubemap, a volume, an array, or a format that is not block compressed
+ */
+bool
+ReadBlockCompressedFile( CORE::CIOAccess& input, UInt64 fileStart, CDdsFile& file, CBlockCompression::TFormat& format, CString& problem )
+{GUCEF_TRACE;
+
+    if ( 0 != input.Setpos( fileStart ) || !file.Load( input ) )
+    {
+        // the reason is in the log
+        return false;
+    }
+    format = GetBlockFormat( file.GetFormat() );
+    if ( CBlockCompression::FORMAT_UNKNOWN == format )
+    {
+        problem = "the pixel format of the file is not read";
+        return false;
+    }
+    if ( file.IsCube() )
+    {
+        problem = "cubemaps are not read";
+        return false;
+    }
+    if ( file.IsVolume() )
+    {
+        problem = "volume textures are not read";
+        return false;
+    }
+    if ( file.GetArraySize() > 1 )
+    {
+        problem = "texture arrays are not read, the file has an array size of " + CORE::UInt32ToString( file.GetArraySize() );
+        return false;
+    }
+    return CTextureContainerSource::CheckChain( file.GetWidth(), file.GetHeight(), file.GetMipCount(), problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+SetBlockCompressedMetaData( const CDdsFile& file, CORE::CValueList& metaData )
+{GUCEF_TRACE;
+
+    metaData.Set( CTextureContainerSource::ColourSpaceKey, CORE::CVariant( ToString( IsSrgbFormat( file.GetFormat() ) ? COLOURSPACE_SRGB : COLOURSPACE_LINEAR ) ) );
+    switch ( file.GetAlphaMode() )
+    {
+        case CDdsFile::ALPHAMODE_STRAIGHT : metaData.Set( CTextureContainerSource::AlphaModeKey, CORE::CVariant( CTextureContainerSource::AlphaModeStraight ) ); break;
+        case CDdsFile::ALPHAMODE_PREMULTIPLIED : metaData.Set( CTextureContainerSource::AlphaModeKey, CORE::CVariant( CTextureContainerSource::AlphaModePremultiplied ) ); break;
+        case CDdsFile::ALPHAMODE_OPAQUE : metaData.Set( CTextureContainerSource::AlphaModeKey, CORE::CVariant( CTextureContainerSource::AlphaModeOpaque ) ); break;
+        default : break;
+    }
 }
 
 } /* anonymous namespace */
@@ -498,10 +598,39 @@ CDdsImageCodec::Decode( CORE::CIOAccess& encodedInput ,
                         CImage& outputImage           )
 {GUCEF_TRACE;
 
+    const UInt64 fileStart = encodedInput.Tell();
     SDdsInfo info;
     CString problem;
     if ( !ReadDdsHeaders( encodedInput, info, problem ) )
     {
+        if ( info.isOtherFormat )
+        {
+            // the container reader knows the block compressed formats
+            CDdsFile file;
+            CBlockCompression::TFormat blockFormat = CBlockCompression::FORMAT_UNKNOWN;
+            CString blockProblem;
+            if ( ReadBlockCompressedFile( encodedInput, fileStart, file, blockFormat, blockProblem ) )
+            {
+                CImage::TMipMapList blockLevels;
+                for ( UInt32 level=0; level<file.GetMipCount(); ++level )
+                {
+                    TPixelMapPtr pixels;
+                    if ( !CBlockCompression::DecodeLevel( blockFormat, file.GetLevelData( 0, level ), file.GetLevelSize( level ), file.GetLevelWidth( level ),
+                                                          file.GetLevelHeight( level ), pixels, blockProblem ) )
+                    {
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DdsImageCodec: Level " << level << ": " << blockProblem );
+                        return false;
+                    }
+                    blockLevels.push_back( pixels );
+                }
+                outputImage.Clear();
+                outputImage.AddFrame( blockLevels );
+                SetBlockCompressedMetaData( file, outputImage.GetMetaData() );
+                return true;
+            }
+            if ( !blockProblem.IsNULLOrEmpty() )
+                problem = blockProblem;
+        }
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DdsImageCodec: " << problem );
         return false;
     }
@@ -553,10 +682,24 @@ CDdsImageCodec::DecodeMetaData( CORE::CIOAccess& encodedInput ,
 {GUCEF_TRACE;
 
     metaData.Clear();
+    const UInt64 fileStart = encodedInput.Tell();
     SDdsInfo info;
     CString problem;
     if ( !ReadDdsHeaders( encodedInput, info, problem ) )
     {
+        if ( info.isOtherFormat )
+        {
+            CDdsFile file;
+            CBlockCompression::TFormat blockFormat = CBlockCompression::FORMAT_UNKNOWN;
+            CString blockProblem;
+            if ( ReadBlockCompressedFile( encodedInput, fileStart, file, blockFormat, blockProblem ) )
+            {
+                SetBlockCompressedMetaData( file, metaData );
+                return true;
+            }
+            if ( !blockProblem.IsNULLOrEmpty() )
+                problem = blockProblem;
+        }
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DdsImageCodec: " << problem );
         return false;
     }

@@ -49,6 +49,7 @@ enum EUnrealUe4Version
     UE4_ASSET_REGISTRY_TAGS                             = 112,
     UE4_OLDEST_LOADABLE_PACKAGE                         = 214,
     UE4_WORLD_LEVEL_INFO                                = 224,
+    UE4_SPLINE_MESH_ORIENTATION                         = 232,
     UE4_ADDED_CHUNKID_TO_ASSETDATA_AND_UPACKAGE         = 278,
     UE4_ARRAY_PROPERTY_INNER_TAGS                       = 282,
     UE4_LOAD_FOR_EDITOR_GAME                            = 365,

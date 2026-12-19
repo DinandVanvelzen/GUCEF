@@ -60,16 +60,28 @@ namespace OGRE {
 /**
  *  The instances of one mesh in one spatial cell, drawn with Ogre hardware instancing: for every submesh and every mesh level
  *  of detail a renderable whose render operation shares the vertex and index buffers of the mesh and has one extra vertex
- *  buffer with a 3x4 world matrix per instance (three float4 texture coordinates, per instance data). The object is attached
- *  to a scene node at the centre of the cell. The materials must have the 'instanced' transform stage of the run time shader
- *  system on the texture coordinate that GetInstanceTexCoord() gives (CInstanceBatchBuilder makes them).
+ *  buffer with the instances of that level: a 3x4 world matrix per instance (three float4 texture coordinates, per
+ *  instance data) followed by the float4 instance attributes (SetInstanceAttribute()). The object is attached to a scene
+ *  node at the centre of the cell. The materials must have the sub render state GUCEF_Transform (CTransformSubRenderState)
+ *  with 'instanced' on the texture coordinate that GetInstanceTexCoord() gives (CInstanceBatchBuilder makes them).
  *
- *  The matrices in the buffer are world matrices, which is what the instanced transform stage expects; they are written when
- *  the object is first drawn and again when the world transform of its node has changed. Culling is per cell: the bounding
- *  box holds the instances of the cell with the size of the mesh, the cell is not drawn beyond 'visibleTo' from the camera
- *  nor when it ends before 'visibleFrom', and the level of detail is that of the mesh strategy at the centre of the cell.
+ *  The matrices in the buffers are world matrices; they are written when the object is first drawn, again when the world
+ *  transform of its node has changed and when the instances of a level change. Culling is per cell on the CPU (the bounding
+ *  box holds the instances of the cell with the size of the mesh, the cell is not drawn when no part of it is in the range
+ *  from 'visibleFrom' to 'visibleTo') and per instance on the GPU: every renderable has the custom parameter
+ *  CTransformSubRenderState::RangeParameterIndex with the range, so an instance beyond its range is not drawn.
+ *
+ *  Levels of detail: with a mesh of the screen ratio strategy of Ogre (ScreenRatioPixelCountLodStrategy, what the cooker
+ *  writes) seen by a perspective camera, the level is chosen per instance (CInstanceCellPartition::BinByLod()). A cell whose instances all have one level draws that level
+ *  with all its instances; otherwise the instances are sorted into the levels, again when the level of detail camera moved
+ *  more than a sixteenth of the radius of the cell or its projection changed, and every level draws its own instances. The
+ *  lists hold every instance a level may need while the camera stays within that distance; the custom parameter
+ *  CTransformSubRenderState::LodParameterIndex of every renderable has the region of its level, by which the GPU draws
+ *  each instance in exactly its level. With a dither band (SetLodDitherBand(), the materials need 'lod_dither') the
+ *  instances in the band above a level boundary are drawn in both levels with complementary dither patterns. Other
+ *  strategies and cameras get one level per cell: that of the mesh strategy at the centre of the cell.
+ *
  *  The mesh must stay loaded; skeletons and skeletal animation are not supported (the blend data is not drawn).
- *
  *  The object is not made by a scene manager: its owner (CInstanceBatchBuilder) detaches and deletes it.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::MovableObject
@@ -77,11 +89,19 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     public:
 
     typedef GUCEF::vector< Ogre::MaterialPtr > TMaterialVector;
+    typedef GUCEF::vector< Float32 > TFloatVector;
+    typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
     static const Ogre::String& GetTypeName( void );
 
     /** The most texture coordinate sets a mesh may have for the three of the instance matrix to fit (of the 8 there are) */
     static const UInt32 MaxMeshTexCoordSets = 5;
+
+    /** The highest texture coordinate index there is (8 sets) */
+    static const UInt32 MaxTexCoord = 7;
+
+    /** The dither band that CInstanceBatchBuilder gives a batch with a dithered level of detail crossfade: 10 percent of a level value */
+    static const Float32 DefaultLodDitherBand;
 
     /**
      *  The texture coordinate index at which the matrix of an instance is, for a mesh: the first one that is free in every
@@ -106,19 +126,63 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
 
     UInt32 GetInstanceCount( void ) const;
 
+    /** The texture coordinate of the first of the three rows of the instance matrix */
+    UInt32 GetInstanceTexCoord( void ) const;
+
+    /**
+     *  Gives every instance a float4 under a name: 'values' has 4 Float32 per instance, in the order of the instances of
+     *  Initialize(). A new name is placed after the attributes there are, on the next free texture coordinate, which
+     *  'texCoord' gets; a name that exists keeps its texture coordinate and gets the new values. False with a text in
+     *  'problem' for the wrong number of values or when there is no texture coordinate left.
+     */
+    bool SetInstanceAttribute( const CORE::CString& name, const TFloatVector& values, UInt32& texCoord, CORE::CString& problem );
+
+    /** Removes an attribute; the attributes after it move one texture coordinate down. False when there is no such attribute */
+    bool RemoveInstanceAttribute( const CORE::CString& name );
+
+    /** The texture coordinate of an attribute; false when there is no such attribute */
+    bool GetInstanceAttributeTexCoord( const CORE::CString& name, UInt32& texCoord ) const;
+
+    UInt32 GetInstanceAttributeCount( void ) const;
+
     /** The levels of detail of the mesh that can be drawn: the least over the submeshes */
     UInt32 GetLodCount( void ) const;
 
-    /** The level of detail chosen at the last camera */
+    /** The level of detail of the cell at the last camera; with levels per instance the most detailed level with instances */
     UInt32 GetCurrentLod( void ) const;
+
+    /** Whether the levels of detail were chosen per instance at the last camera */
+    bool IsLodPerInstance( void ) const;
+
+    /** The number of instances in the list of every level of detail at the last camera (an instance near a level boundary can be in two) */
+    void GetLodInstanceCounts( TUInt32Vector& counts ) const;
+
+    /** The number of times the instances of a level were sorted per instance */
+    UInt32 GetBinCount( void ) const;
+
+    /** The dither band of the level of detail crossfade as a fraction of a level value; 0 (the default): none */
+    void SetLodDitherBand( Float32 band );
+    Float32 GetLodDitherBand( void ) const;
 
     /** The renderables made: per submesh one for every level of detail */
     UInt32 GetRenderableCount( void ) const;
 
+    /** A renderable: those of level 0 for every submesh first, then those of level 1, ...; NULL for an index out of range */
+    Ogre::Renderable* GetRenderable( UInt32 index ) const;
+
+    /** The submesh and the level of detail of a renderable */
+    bool GetRenderableSource( UInt32 index, UInt32& subMesh, UInt32& lod ) const;
+
+    /** The material of a renderable; an empty pointer for an index out of range */
+    Ogre::MaterialPtr GetRenderableMaterial( UInt32 index ) const;
+
+    /** Draws a renderable with another material; false for an index out of range or no material */
+    bool SetRenderableMaterial( UInt32 index, const Ogre::MaterialPtr& material );
+
     /** Whether the cell was in its visible range at the last camera */
     bool IsInVisibleRange( void ) const;
 
-    /** The number of times the instance buffer was written */
+    /** The number of times an instance buffer was written */
     UInt32 GetBufferWriteCount( void ) const;
 
     /** Ogre::MovableObject */
@@ -135,27 +199,56 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     class CPart;
     typedef GUCEF::vector< CPart* > TPartVector;
     typedef GUCEF::vector< Ogre::VertexData* > TVertexDataVector;
+    typedef GUCEF::vector< Ogre::HardwareVertexBufferSharedPtr > TBufferVector;
+    typedef GUCEF::vector< TUInt32Vector > TUInt32VectorVector;
+    typedef GUCEF::vector< TFloatVector > TFloatVectorVector;
 
     CInstancedCellRenderable( const CInstancedCellRenderable& src );
     CInstancedCellRenderable& operator=( const CInstancedCellRenderable& src );
 
-    void WriteInstanceBuffer( void );
+    bool UpdateWorldRows( void );
+    void ChooseLods( const Ogre::Camera& camera );
+    void SetLodLists( const TUInt32VectorVector& lists );
+    void SetAllInLod( UInt32 lod );
+    void WriteInstanceBuffers( void );
+    void UpdateLayout( void );
+    void UpdatePartParameters( void );
+    UInt32 GetInstanceFloatCount( void ) const;
+    bool GetPerInstanceFactor( const Ogre::Camera& camera, Float32& factor, Float32& p00, Float32& p11 ) const;
 
     Ogre::MeshPtr m_mesh;
-    Ogre::HardwareVertexBufferSharedPtr m_instanceBuffer;
-    TVertexDataVector m_vertexData;                 /**< the vertex data made here, owned */
+    TVertexDataVector m_vertexData;                 /**< the vertex data made here, owned: per level, per distinct vertex data of the mesh */
+    TUInt32Vector m_vertexDataLod;                  /**< per vertex data: its level of detail */
+    TUInt32Vector m_instanceSource;                 /**< per vertex data: the buffer binding of the instances */
+    TBufferVector m_lodBuffers;                     /**< per level: the instances of the level */
+    TUInt32Vector m_lodCapacity;                    /**< per level: the instances its buffer holds */
+    TUInt32VectorVector m_lodInstances;             /**< per level: the instances it draws */
+    GUCEF::vector< bool > m_isLodWritten;           /**< per level: whether its buffer has its instances with the current matrices */
     TPartVector m_parts;                            /**< all parts, ordered by level of detail and then submesh */
-    GUCEF::vector< UInt32 > m_partsPerLod;
-    GUCEF::vector< Float32 > m_localRows;           /**< the matrices in the space of the node, with the mesh placement applied */
+    TUInt32Vector m_partsPerLod;
+    TFloatVector m_lodValues;                       /**< per level: the value of the mesh level of detail strategy, level 0 the largest Float32 */
+    TFloatVector m_localRows;                       /**< the matrices in the space of the node, with the mesh placement applied */
+    TFloatVector m_worldRows;                       /**< the matrices in the world */
+    CORE::CString::StringVector m_attributeNames;
+    TFloatVectorVector m_attributeValues;           /**< per attribute 4 per instance */
     Float32 m_lastWorld[ 12 ];
-    bool m_bufferWritten;
+    bool m_isWorldKnown;
+    UInt32 m_instanceTexCoord;
     UInt32 m_instanceCount;
     UInt32 m_lodCount;
     UInt32 m_lod;
+    bool m_isLodPerInstance;
+    Float32 m_lodDitherBand;
+    Float32 m_binCamera[ 3 ];
+    Float32 m_binFactor;
+    bool m_isBinned;
+    UInt32 m_binCount;
     UInt32 m_bufferWriteCount;
     bool m_inRange;
     Float32 m_visibleFrom;
     Float32 m_visibleTo;
+    Float32 m_meshRadius;
+    Float32 m_lodFactor;                            /**< 0.25 pi r r P00 P11 of the last camera with levels per instance, else 0 */
     Ogre::AxisAlignedBox m_bounds;
     Ogre::Real m_radius;
 };

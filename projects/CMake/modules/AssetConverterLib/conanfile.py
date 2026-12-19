@@ -55,7 +55,7 @@ class GucefModule( ConanFile ):
     gucef_module_dir = "tools/AssetConverterLib"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
     gucef_platforms = ( "all", "android32", "android64", "emscripten32", "emscripten64", "linux32", "linux64", "osx", "win32", "win64",  )
-    gucef_requires = ( "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefHeaders", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS",  )
+    gucef_requires = ( "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefHeaders", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS",  )
     gucef_platform_requires = {  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "gucefHeaders",  )

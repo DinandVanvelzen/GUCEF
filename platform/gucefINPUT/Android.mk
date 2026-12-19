@@ -30,21 +30,45 @@ LOCAL_SRC_FILES := \
   src/gucefINPUT.cpp \
   src/gucefINPUT_CAbstractInputDevice.cpp \
   src/gucefINPUT_CActionEventData.cpp \
+  src/gucefINPUT_CGamepad.cpp \
+  src/gucefINPUT_CGamepadAxisEventData.cpp \
+  src/gucefINPUT_CGamepadButtonEventData.cpp \
+  src/gucefINPUT_CGamepadConnectionEventData.cpp \
+  src/gucefINPUT_CGamepadDescriptor.cpp \
   src/gucefINPUT_CGamepadLayout.cpp \
+  src/gucefINPUT_CGamepadMapping.cpp \
+  src/gucefINPUT_CGamepadMappingDatabase.cpp \
+  src/gucefINPUT_CGamepadMappingElement.cpp \
+  src/gucefINPUT_CGamepadState.cpp \
+  src/gucefINPUT_CHapticEffect.cpp \
+  src/gucefINPUT_CIInputClock.cpp \
+  src/gucefINPUT_CIInputControlListener.cpp \
   src/gucefINPUT_CInputActionDefinition.cpp \
   src/gucefINPUT_CInputActionEvaluator.cpp \
   src/gucefINPUT_CInputActionEventData.cpp \
+  src/gucefINPUT_CInputActionMapImporter.cpp \
+  src/gucefINPUT_CInputAxisSample.cpp \
+  src/gucefINPUT_CInputAxisSampleBuilder.cpp \
+  src/gucefINPUT_CInputBindingConflict.cpp \
+  src/gucefINPUT_CInputBindingOverride.cpp \
   src/gucefINPUT_CInputBindingSet.cpp \
   src/gucefINPUT_CInputConfigSupport.cpp \
   src/gucefINPUT_CInputControlPath.cpp \
   src/gucefINPUT_CInputControllerBridge.cpp \
+  src/gucefINPUT_CInputDevice.cpp \
+  src/gucefINPUT_CInputDeviceBoolStateChangedEventData.cpp \
+  src/gucefINPUT_CInputDeviceVarStateChangedEventData.cpp \
   src/gucefINPUT_CInputDriver.cpp \
   src/gucefINPUT_CInputDriverPluginManager.cpp \
   src/gucefINPUT_CInputGlobal.cpp \
+  src/gucefINPUT_CInputManualClock.cpp \
   src/gucefINPUT_CInputMapping.cpp \
   src/gucefINPUT_CInputMappingContext.cpp \
   src/gucefINPUT_CInputModifierDefinition.cpp \
   src/gucefINPUT_CInputObserverSwitch.cpp \
+  src/gucefINPUT_CInputPlayerProfile.cpp \
+  src/gucefINPUT_CInputPlayerSettings.cpp \
+  src/gucefINPUT_CInputSystemClock.cpp \
   src/gucefINPUT_CInputTriggerDefinition.cpp \
   src/gucefINPUT_CInputValue.cpp \
   src/gucefINPUT_CKeyModStateChangedEventData.cpp \
@@ -55,7 +79,17 @@ LOCAL_SRC_FILES := \
   src/gucefINPUT_CMouseButtonEventData.cpp \
   src/gucefINPUT_CMouseMovedEventData.cpp \
   src/gucefINPUT_CMouseVariableChangedEventData.cpp \
+  src/gucefINPUT_CRawJoystickReporter.cpp \
+  src/gucefINPUT_CStickDirectionFilter.cpp \
+  src/gucefINPUT_CStickResponse.cpp \
+  src/gucefINPUT_CTouchFrame.cpp \
+  src/gucefINPUT_CTouchPoint.cpp \
+  src/gucefINPUT_CTouchPointEventData.cpp \
+  src/gucefINPUT_CTouchSurface.cpp \
+  src/gucefINPUT_CTriggerResponse.cpp \
   src/gucefINPUT_CVirtualInputDriver.cpp \
+  src/gucefINPUT_GamepadTypes.cpp \
+  src/gucefINPUT_TouchTypes.cpp \
   src/gucefINPUT_keyboard.cpp
 
 LOCAL_C_INCLUDES := \

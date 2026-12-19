@@ -1,0 +1,96 @@
+{
+ "format": "gupvgfx",
+ "version": 1,
+ "width": 240,
+ "height": 240,
+ "params": {
+  "state": "normal",
+  "accent": "none",
+  "holdMark": "off",
+  "checked": "off",
+  "badge": "off",
+  "body": "#2a2e35",
+  "rim": "#6b7380",
+  "rimWidth": "1.5",
+  "outline": "M0 0 Z",
+  "well": "M0 0 Z",
+  "edge": "M0 0 Z",
+  "width": "240",
+  "height": "240",
+  "edgeFill": "#3a4049"
+ },
+ "rules": [
+  {
+   "when": {
+    "state": "focus"
+   },
+   "set": {
+    "body": "#323a46",
+    "rim": "#5ac8f0",
+    "rimWidth": "2",
+    "edgeFill": "#5ac8f0"
+   }
+  },
+  {
+   "when": {
+    "state": "pressed"
+   },
+   "set": {
+    "body": "#9fdcf2",
+    "rim": "#e8f8ff",
+    "rimWidth": "2",
+    "edgeFill": "#e8f8ff"
+   }
+  },
+  {
+   "when": {
+    "state": "disabled"
+   },
+   "set": {
+    "body": "#202328",
+    "rim": "#3e434b",
+    "edgeFill": "#2a2d33"
+   }
+  },
+  {
+   "when": {
+    "state": "empty"
+   },
+   "set": {
+    "body": "#14161a",
+    "rim": "#24272d",
+    "edgeFill": "#1a1c20"
+   }
+  },
+  {
+   "when": {
+    "accent": "warn"
+   },
+   "set": {
+    "edgeFill": "#f09632"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "type": "shape",
+   "path": "$outline",
+   "fill": "$body",
+   "stroke": "$rim",
+   "stroke-width": "$rimWidth"
+  },
+  {
+   "type": "shape",
+   "path": "$well",
+   "fill": "#00000040",
+   "when": {
+    "state": "!empty"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "$edge",
+   "fill": "$edgeFill"
+  }
+ ]
+}

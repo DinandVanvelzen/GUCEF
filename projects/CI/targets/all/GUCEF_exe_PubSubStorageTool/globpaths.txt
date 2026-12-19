@@ -15,6 +15,7 @@ platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefKAITAI/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefPUBSUB/*
 platform/gucefVFS/*

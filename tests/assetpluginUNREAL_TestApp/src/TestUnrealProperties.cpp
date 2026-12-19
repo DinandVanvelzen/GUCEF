@@ -37,6 +37,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGVMLINKREADER_H
+#include "assetpluginUNREAL_CUnrealRigVMLinkReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGVMLINKREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGVMLINKREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H
+#include "assetpluginUNREAL_CUnrealCustomVersionIds.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
 #include "assetpluginUNREAL_CUnrealObjectProperties.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
@@ -554,6 +564,211 @@ WriteUnknownBinaryStruct( CTestPackageWriter& /* package */, CTestPropertyWriter
 
 /*-------------------------------------------------------------------------*/
 
+/** Layout choice of the instanced struct tests: whether the package lists the custom version and whether the data has the version byte */
+static bool g_instancedListsVersion = true;
+static bool g_instancedHasVersionByte = false;
+
+/** One element of an array of instanced structs (or a single value): the script struct, the size, tagged properties */
+static void
+WriteInstancedValue( CTestPackageWriter& package, CTestByteWriter& b, Int32 structImport, bool withTags, Float32 alpha, const char* label )
+{
+    if ( g_instancedHasVersionByte )
+        b.U8( 0 );
+    b.I32( structImport );
+    if ( 0 == structImport )
+        return;
+    const size_t sizeAt = b.Size();
+    b.I32( 0 );
+    const size_t start = b.Size();
+    if ( withTags )
+    {
+        CTestPropertyWriter inner( b, package.names, package.ue4, package.ue5 );
+        CTestPropertyWriter::SOpen o;
+        o = inner.Begin( "Alpha", T( "FloatProperty" ) ); b.F32( alpha ); inner.End( o );
+        o = inner.Begin( "Label", T( "NameProperty" ) ); package.names.WriteName( b, label ); inner.End( o );
+    }
+    CTestPropertyWriter none( b, package.names, package.ue4, package.ue5 );
+    none.None();
+    b.Patch32( sizeAt, (Int32) ( b.Size() - start ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+WriteInstancedStructs( CTestPackageWriter& package, CTestPropertyWriter& p, CTestByteWriter& b )
+{
+    if ( g_instancedListsVersion )
+        package.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::InstancedStructCustomVersion(), 1 ) );
+    const Int32 opA = package.AddImport( "/Script/CoreUObject", "ScriptStruct", -1, "OpAlpha" );
+    const Int32 opB = package.AddImport( "/Script/CoreUObject", "ScriptStruct", -1, "OpBeta" );
+    const bool flag = p.IsNewLayout();
+    CTestPropertyWriter::SOpen o;
+    CTestPropertyWriter::SOpen inner;
+
+    o = p.Begin( "Ops", T( "ArrayProperty", StructType( "InstancedStruct" ) ), false, 0, flag );
+    b.I32( 3 );
+    if ( !p.IsNewLayout() ) inner = p.BeginInnerStructTag( "Ops", "InstancedStruct" );
+    WriteInstancedValue( package, b, opA, true, 0.5f, "First" );
+    WriteInstancedValue( package, b, opB, true, 2.0f, "Second" );
+    WriteInstancedValue( package, b, opA, false, 0.0f, "" );
+    if ( !p.IsNewLayout() ) p.End( inner );
+    p.End( o );
+
+    o = p.Begin( "Single", StructType( "InstancedStruct" ), false, 0, flag );
+    WriteInstancedValue( package, b, opB, true, 4.0f, "Only" );
+    p.End( o );
+
+    o = p.Begin( "Null", StructType( "InstancedStruct" ), false, 0, flag );
+    WriteInstancedValue( package, b, 0, false, 0.0f, "" );
+    p.End( o );
+
+    o = p.Begin( "After", T( "IntProperty" ) ); b.I32( 31 ); p.End( o );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+VerifyInstancedStructs( const CORE::CDataNode& root )
+{
+    CUnrealObjectProperties v( root );
+    bool ok = true;
+    VCHECK( 3 == v.GetCount( "Ops" ) );
+    VCHECK( "OpAlpha" == v.Find( "Ops/0" )->GetAttributeValue( "struct" ).AsString() );
+    VCHECK( "OpBeta" == v.Find( "Ops/1" )->GetAttributeValue( "struct" ).AsString() );
+    VCHECK( 0.5 == v.GetDouble( "Ops/0/Alpha" ) );
+    VCHECK( "First" == v.GetString( "Ops/0/Label" ) );
+    VCHECK( 2.0 == v.GetDouble( "Ops/1/Alpha" ) );
+    VCHECK( "Second" == v.GetString( "Ops/1/Label" ) );
+    VCHECK( "OpAlpha" == v.Find( "Ops/2" )->GetAttributeValue( "struct" ).AsString() && 0 == v.Find( "Ops/2" )->GetNrOfDirectChildNodes() );
+    VCHECK( "OpBeta" == v.Find( "Single" )->GetAttributeValue( "struct" ).AsString() );
+    VCHECK( 4.0 == v.GetDouble( "Single/Alpha" ) );
+    VCHECK( "Only" == v.GetString( "Single/Label" ) );
+    VCHECK( v.Find( "Null" )->GetAttributeValue( "struct" ).AsString().IsNULLOrEmpty() && 0 == v.Find( "Null" )->GetNrOfDirectChildNodes() );
+    VCHECK( 31 == v.GetInt32( "After" ) );
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A Transform stored as tagged properties (the form of 5.1 and later for editor data) */
+static void
+WriteTaggedTransform( CTestPackageWriter& package, CTestPropertyWriter& p, CTestByteWriter& b )
+{
+    const bool wide = package.ue5 >= UE5_LARGE_WORLD_COORDINATES;
+    CTestPropertyWriter::SOpen o = p.Begin( "Xf", StructType( "Transform" ), false, 0, false );
+    {
+        CTestPropertyWriter::SOpen r = p.Begin( "Rotation", StructType( "Quat" ), false, 0, true );
+        if ( wide ) { b.F64( 0 ); b.F64( 0 ); b.F64( 0.5 ); b.F64( 1 ); } else { b.F32( 0 ); b.F32( 0 ); b.F32( 0.5f ); b.F32( 1 ); }
+        p.End( r );
+        CTestPropertyWriter::SOpen t = p.Begin( "Translation", StructType( "Vector" ), false, 0, true );
+        WriteVector( b, wide, 100, 200, 300 );
+        p.End( t );
+        CTestPropertyWriter::SOpen sc = p.Begin( "Scale3D", StructType( "Vector" ), false, 0, true );
+        WriteVector( b, wide, 1, 2, 3 );
+        p.End( sc );
+        p.None();
+    }
+    p.End( o );
+    o = p.Begin( "Xf2", StructType( "Transform" ), false, 0, true );
+    if ( wide ) { b.F64( 0 ); b.F64( 0 ); b.F64( 0 ); b.F64( 1 ); } else { b.F32( 0 ); b.F32( 0 ); b.F32( 0 ); b.F32( 1 ); }
+    WriteVector( b, wide, 7, 8, 9 ); WriteVector( b, wide, 1, 1, 1 );
+    p.End( o );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+VerifyTaggedTransform( const CORE::CDataNode& root )
+{
+    CUnrealObjectProperties v( root );
+    bool ok = true;
+    VCHECK( 100 == v.GetComponent( "Xf/Translation", "x" ) );
+    VCHECK( 300 == v.GetComponent( "Xf/Translation", "z" ) );
+    VCHECK( 0.5 == v.GetComponent( "Xf/Rotation", "z" ) );
+    VCHECK( 3 == v.GetComponent( "Xf/Scale3D", "z" ) );
+    VCHECK( !v.Find( "Xf" )->GetAttribute( "mismatch" ) && !v.Find( "Xf" )->GetAttribute( "unread" ) );
+    VCHECK( 7 == v.GetComponent( "Xf2/translation", "x" ) );
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A struct flagged as having a native serialiser whose data is tagged properties (AnimSyncMarker) */
+static void
+WriteTaggedNativeFlagged( CTestPackageWriter& /* package */, CTestPropertyWriter& p, CTestByteWriter& b )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( "Markers", T( "ArrayProperty", CTestType( "StructProperty", CTestType( "AnimSyncMarker", CTestType( "/Script/Engine" ) ) ) ), false, 0, true );
+    b.I32( 2 );
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        CTestPropertyWriter::SOpen a = p.Begin( "MarkerName", T( "NameProperty" ) ); p.Names().WriteName( b, 0 == i ? "Left" : "Right" ); p.End( a );
+        CTestPropertyWriter::SOpen t = p.Begin( "Time", T( "FloatProperty" ) ); b.F32( 0.25f + (Float32) i ); p.End( t );
+        p.None();
+    }
+    p.End( o );
+    o = p.Begin( "OneMarker", CTestType( "StructProperty", CTestType( "AnimSyncMarker", CTestType( "/Script/Engine" ) ) ), false, 0, true );
+    {
+        CTestPropertyWriter::SOpen a = p.Begin( "MarkerName", T( "NameProperty" ) ); p.Names().WriteName( b, "Solo" ); p.End( a );
+        p.None();
+    }
+    p.End( o );
+    o = p.Begin( "AfterMarkers", T( "IntProperty" ) ); b.I32( 5 ); p.End( o );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The link part of a material expression input in its binary form: expression, output index, input name, the five masks */
+static void
+WriteMaterialInputLink( CTestPropertyWriter& p, CTestByteWriter& b, Int32 expression, Int32 outputIndex, bool masked )
+{
+    b.I32( expression );
+    b.I32( outputIndex );
+    p.Names().WriteName( b, "None" );
+    b.I32( masked ? 1 : 0 ); b.I32( masked ? 1 : 0 ); b.I32( masked ? 1 : 0 ); b.I32( 0 ); b.I32( 0 );
+}
+
+/** Material expression inputs flagged as natively serialised: a typed input, an attributes input without a mask, an array of links */
+static void
+WriteBinaryMaterialInputs( CTestPackageWriter& /* package */, CTestPropertyWriter& p, CTestByteWriter& b )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( "BaseColor", CTestType( "StructProperty", CTestType( "ColorMaterialInput", CTestType( "/Script/Engine" ) ) ), false, 0, true );
+    WriteMaterialInputLink( p, b, 3, 1, true );
+    b.U32( 1 );
+    b.U8( 0 ); b.U8( 0 ); b.U8( 255 ); b.U8( 255 );     // FColor B G R A
+    p.End( o );
+    o = p.Begin( "MaterialAttributes", CTestType( "StructProperty", CTestType( "MaterialAttributesInput", CTestType( "/Script/Engine" ) ) ), false, 0, true );
+    WriteMaterialInputLink( p, b, 6, 0, false );
+    p.End( o );
+    o = p.Begin( "Inputs", T( "ArrayProperty", CTestType( "StructProperty", CTestType( "ExpressionInput", CTestType( "/Script/Engine" ) ) ) ), false, 0, true );
+    b.I32( 2 );
+    WriteMaterialInputLink( p, b, 7, 0, false );
+    WriteMaterialInputLink( p, b, 8, 2, false );
+    p.End( o );
+    o = p.Begin( "AfterInputs", T( "IntProperty" ) ); b.I32( 5 ); p.End( o );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A RigVMLink export: the two pin path strings from the first byte, or (withTags) behind an empty tag list */
+static void
+BuildLinkPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool withTags, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( legacy, ue4, ue5 );
+    CTestByteWriter body;
+    if ( withTags )
+    {
+        writer.BeginBody( body );
+        CTestPropertyWriter props( body, writer.names, writer.ue4, writer.ue5 );
+        props.None();
+    }
+    body.Str( "UnitNode_1.Result.X" );
+    body.Str( "OtherNode.Value" );
+    writer.AddExport( 0, 0, "RigVMLink_0", body );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 BuildRichPackage( Int32 legacy, Int32 ue4, Int32 ue5, GUCEF::vector< UInt8 >& bytes )
 {GUCEF_TRACE;
@@ -811,6 +1026,127 @@ PerformUnrealPropertyTests( void )
         const CUnrealPropertyTypeName value = type.GetParameter( 1 );
         ASSERT_TRUE( "StructProperty(Foo(/Script/Bar))" == value.ToString() && "Foo" == value.GetParameterName( 0 ) && value.GetParameter( 5 ).IsEmpty() );
         ASSERT_TRUE( type.GetParameterName( 9 ).IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    GUCEF_TESTFW_TESTCASE( "Properties: instanced structs, single and in arrays, with and without the version byte of older packages" )
+    try
+    {
+        class SLayout { public: Int32 legacy; Int32 ue4; Int32 ue5; bool listsVersion; bool versionByte; bool matches; };
+        const SLayout layouts[] =
+        {
+            { -9, 522, 1017, true, false, true },       // 5.6: custom version listed, no version byte
+            { -8, 522, 1008, false, true, true },       // 5.1: no custom version, version byte, classic tags
+            { -9, 522, 1017, false, false, false },     // custom version absent but no version byte: the other layout is found
+            { -8, 522, 1008, true, true, false }        // custom version listed but data with the version byte
+        };
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            g_instancedListsVersion = layouts[ i ].listsVersion;
+            g_instancedHasVersionByte = layouts[ i ].versionByte;
+            CPropertyFixture fixture( layouts[ i ].legacy, layouts[ i ].ue4, layouts[ i ].ue5 );
+            const bool ok = fixture.Run( WriteInstancedStructs );
+            if ( !ok || !fixture.mismatches.empty() || !VerifyInstancedStructs( fixture.root ) )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Instanced structs failed for layout " << i << ": " << ( fixture.mismatches.empty() ? CORE::CString( "values" ) : fixture.mismatches[ 0 ] ) );
+            ASSERT_TRUE( ok && fixture.mismatches.empty() && fixture.unknown.empty() );
+            ASSERT_TRUE( VerifyInstancedStructs( fixture.root ) );
+            ASSERT_TRUE( !fixture.root.FindChild( "Ops" )->GetAttribute( "unread" ) && !fixture.root.FindChild( "Single" )->GetAttribute( "unread" ) );
+        }
+        g_instancedListsVersion = true;
+        g_instancedHasVersionByte = false;
+    }
+    catch ( ... )
+    {
+        g_instancedListsVersion = true;
+        g_instancedHasVersionByte = false;
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Properties: a Transform stored as tagged properties is read as such where the binary form does not fit" )
+    try
+    {
+        for ( UInt32 i=0; i<8; ++i )
+        {
+            CPropertyFixture fixture( versions[ i ].legacy, versions[ i ].ue4, versions[ i ].ue5 );
+            const bool ok = fixture.Run( WriteTaggedTransform );
+            if ( !ok || !fixture.mismatches.empty() || !VerifyTaggedTransform( fixture.root ) )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Tagged transform failed for " << versions[ i ].name << ": " << ( fixture.mismatches.empty() ? CORE::CString( "values" ) : fixture.mismatches[ 0 ] ) );
+            ASSERT_TRUE( ok && fixture.mismatches.empty() );
+            ASSERT_TRUE( VerifyTaggedTransform( fixture.root ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Properties: structs flagged as natively serialised that store tags (sync markers) are read, arrays and single values" )
+    try
+    {
+        CPropertyFixture fixture( -9, 522, 1017 );
+        ASSERT_TRUE( fixture.Run( WriteTaggedNativeFlagged ) );
+        CUnrealObjectProperties v( fixture.root );
+        ASSERT_TRUE( fixture.mismatches.empty() && fixture.unknown.empty() );
+        ASSERT_TRUE( 2 == v.GetCount( "Markers" ) );
+        ASSERT_TRUE( "Right" == v.GetString( "Markers/1/MarkerName" ) );
+        ASSERT_TRUE( 1.25 == v.GetDouble( "Markers/1/Time" ) );
+        ASSERT_TRUE( "Solo" == v.GetString( "OneMarker/MarkerName" ) );
+        ASSERT_TRUE( 5 == v.GetInt32( "AfterMarkers" ) );
+        ASSERT_TRUE( !fixture.root.FindChild( "Markers" )->GetAttribute( "unread" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Properties: material expression inputs flagged as natively serialised are read as links, single, without the attribute mask and in arrays" )
+    try
+    {
+        CPropertyFixture fixture( -9, 522, 1017 );
+        ASSERT_TRUE( fixture.Run( WriteBinaryMaterialInputs ) );
+        ASSERT_TRUE( fixture.mismatches.empty() && fixture.unknown.empty() );
+        const CORE::CDataNode* colour = fixture.root.FindChild( "BaseColor" );
+        ASSERT_TRUE( GUCEF_NULL != colour && !colour->GetAttribute( "skipped" ) );
+        ASSERT_TRUE( 3 == colour->GetAttributeValue( "expression" ).AsInt32( 0 ) && 1 == colour->GetAttributeValue( "outputIndex" ).AsInt32( 0 ) );
+        ASSERT_TRUE( 1 == colour->GetAttributeValue( "maskR" ).AsInt32( 0 ) && colour->GetAttributeValue( "useConstant" ).AsBool( false ) );
+        ASSERT_TRUE( 1.0f == colour->GetAttributeValue( "r" ).AsFloat32( 0.0f ) );
+        const CORE::CDataNode* attributes = fixture.root.FindChild( "MaterialAttributes" );
+        ASSERT_TRUE( GUCEF_NULL != attributes && 6 == attributes->GetAttributeValue( "expression" ).AsInt32( 0 ) );
+        ASSERT_TRUE( !attributes->GetAttribute( "connectedMask" ) );
+        const CORE::CDataNode* inputs = fixture.root.FindChild( "Inputs" );
+        ASSERT_TRUE( GUCEF_NULL != inputs && 2 == inputs->GetNrOfDirectChildNodes() );
+        ASSERT_TRUE( 8 == inputs->GetChildAtIndex( 1 )->GetAttributeValue( "expression" ).AsInt32( 0 ) && 2 == inputs->GetChildAtIndex( 1 )->GetAttributeValue( "outputIndex" ).AsInt32( 0 ) );
+        CUnrealObjectProperties v( fixture.root );
+        ASSERT_TRUE( 5 == v.GetInt32( "AfterInputs" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Properties: RigVMLink strings from the first byte of the export, and behind an empty tag list" )
+    try
+    {
+        const Int32 ue5Versions[] = { 1008, 1013, 1017 };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildLinkPackage( -9, 522, ue5Versions[ i ], 2 == i, bytes );
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "link" ) );
+            CORE::CString source;
+            CORE::CString target;
+            ASSERT_TRUE( CUnrealRigVMLinkReader::Read( package, 0, source, target ) );
+            ASSERT_TRUE( "UnitNode_1.Result.X" == source && "OtherNode.Value" == target );
+            ASSERT_TRUE( !CUnrealRigVMLinkReader::Read( package, 5, source, target ) && source.IsNULLOrEmpty() );
+        }
     }
     catch ( ... )
     {

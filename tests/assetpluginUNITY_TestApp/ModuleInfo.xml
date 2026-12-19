@@ -8,6 +8,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefGUI" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetpluginUNITY" />
             <Dependency Name="cgltf" />
@@ -19,6 +20,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefGUI" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetpluginUNITY" />
             <Dependency Name="cgltf" />

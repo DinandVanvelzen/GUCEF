@@ -76,7 +76,7 @@ MakeLook( void )
 {
     CAssetLookSettings look;
     look.overrides = CAssetLookSettings::OVERRIDE_EXPOSURE | CAssetLookSettings::OVERRIDE_GRADING | CAssetLookSettings::OVERRIDE_TONEMAP |
-                     CAssetLookSettings::OVERRIDE_BLOOM | CAssetLookSettings::OVERRIDE_VIGNETTE;
+                     CAssetLookSettings::OVERRIDE_BLOOM | CAssetLookSettings::OVERRIDE_VIGNETTE | CAssetLookSettings::OVERRIDE_INDIRECT;
     look.exposureMode = CAssetLookSettings::EXPOSUREMODE_FIXED;
     look.exposureEv100 = 9.907f;
     look.exposureCompensation = 1.0f;
@@ -100,6 +100,7 @@ MakeLook( void )
     look.gradingLutIntensity = 0.75f;
     look.bloomIntensity = 0.675f; look.bloomThreshold = 1.5f; look.bloomScatter = 0.6f; look.bloomTint[ 2 ] = 0.8f; look.bloomKernel = 1;
     look.vignetteIntensity = 0.4f; look.vignetteSmoothness = 0.5f; look.vignetteColour[ 0 ] = 0.1f;
+    look.indirectDiffuseColour[ 1 ] = 0.8f; look.indirectDiffuseIntensity = 1.5f; look.reflectionIntensity = 0.25f;
     CORE::CDataNode* ao = look.notConverted.AddChild( "AmbientOcclusion", GUCEF_DATATYPE_OBJECT );
     ao->SetAttribute( "intensity", 0.5f );
     return look;
@@ -110,7 +111,7 @@ bool
 HasLookValues( const CAssetLookSettings& look )
 {
     return ( CAssetLookSettings::OVERRIDE_EXPOSURE | CAssetLookSettings::OVERRIDE_GRADING | CAssetLookSettings::OVERRIDE_TONEMAP |
-             CAssetLookSettings::OVERRIDE_BLOOM | CAssetLookSettings::OVERRIDE_VIGNETTE ) == look.overrides &&
+             CAssetLookSettings::OVERRIDE_BLOOM | CAssetLookSettings::OVERRIDE_VIGNETTE | CAssetLookSettings::OVERRIDE_INDIRECT ) == look.overrides &&
            CAssetLookSettings::EXPOSUREMODE_FIXED == look.exposureMode && Near( 9.907f, look.exposureEv100 ) && Near( 1.0f, look.exposureCompensation ) &&
            Near( -10.0f, look.exposureMinEv100 ) && Near( 20.0f, look.exposureMaxEv100 ) &&
            CAssetLookSettings::TONEMAPPER_UNREAL_FILMIC == look.tonemapper &&
@@ -125,6 +126,8 @@ HasLookValues( const CAssetLookSettings& look )
            2 == look.gradingLut && Near( 0.75f, look.gradingLutIntensity ) &&
            Near( 0.675f, look.bloomIntensity ) && Near( 1.5f, look.bloomThreshold ) && Near( 0.6f, look.bloomScatter ) && Near( 0.8f, look.bloomTint[ 2 ] ) && 1 == look.bloomKernel &&
            Near( 0.4f, look.vignetteIntensity ) && Near( 0.5f, look.vignetteSmoothness ) && Near( 0.1f, look.vignetteColour[ 0 ] ) &&
+           Near( 1.0f, look.indirectDiffuseColour[ 0 ] ) && Near( 0.8f, look.indirectDiffuseColour[ 1 ] ) && Near( 1.0f, look.indirectDiffuseColour[ 2 ] ) &&
+           Near( 1.5f, look.indirectDiffuseIntensity ) && Near( 0.25f, look.reflectionIntensity ) &&
            GUCEF_NULL != look.notConverted.FindChild( "AmbientOcclusion" ) &&
            Near( 0.5f, look.notConverted.FindChild( "AmbientOcclusion" )->GetAttributeValueOrChildValueByName( "intensity" ).AsFloat32() );
 }
@@ -221,6 +224,19 @@ PerformAssetLookTests( void )
         ASSERT_TRUE( 0 == node.GetAttCount() && !node.HasChildren() );
         ASSERT_TRUE( Near( 0.88f, fresh.filmSlope ) && Near( 0.55f, fresh.filmToe ) && Near( 0.26f, fresh.filmShoulder ) && Near( 0.04f, fresh.filmWhiteClip ) );
         ASSERT_TRUE( Near( 6500.0f, fresh.whiteTemperature ) && Near( 3.0f, fresh.adaptationSpeedUp ) && Near( 1.0f, fresh.adaptationSpeedDown ) );
+        ASSERT_TRUE( Near( 1.0f, fresh.indirectDiffuseColour[ 0 ] ) && Near( 1.0f, fresh.indirectDiffuseColour[ 1 ] ) && Near( 1.0f, fresh.indirectDiffuseColour[ 2 ] ) &&
+                     Near( 1.0f, fresh.indirectDiffuseIntensity ) && Near( 1.0f, fresh.reflectionIntensity ) );
+
+        CAssetLookSettings indirect;
+        indirect.overrides = CAssetLookSettings::OVERRIDE_INDIRECT;
+        indirect.reflectionIntensity = 0.5f;
+        ASSERT_FALSE( indirect.IsEmpty() );
+        CORE::CDataNode indirectNode( "look", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( indirect.Serialize( indirectNode ) );
+        ASSERT_TRUE( indirectNode.IsAttribute( "reflectionIntensity" ) && !indirectNode.IsAttribute( "indirectDiffuseIntensity" ) && !indirectNode.IsAttribute( "indirectDiffuseColour" ) );
+        CAssetLookSettings indirectBack;
+        ASSERT_TRUE( indirectBack.Deserialize( indirectNode ) );
+        ASSERT_TRUE( CAssetLookSettings::OVERRIDE_INDIRECT == indirectBack.overrides && Near( 0.5f, indirectBack.reflectionIntensity ) && Near( 1.0f, indirectBack.indirectDiffuseIntensity ) );
 
         CAssetLookSettings histogram;
         histogram.overrides = CAssetLookSettings::OVERRIDE_EXPOSURE;
@@ -494,6 +510,71 @@ PerformAssetLookTests( void )
         scene.lookVolumes.push_back( volume );
         ASSERT_TRUE( 1 == scene.RemoveUnusedTextures() );    // texture 0 is used by nothing
         ASSERT_TRUE( 3 == scene.textures.size() && 0 == scene.environment.look.gradingLut && 2 == scene.environment.skyTexture && 1 == scene.lookVolumes[ 0 ].settings.gradingLut );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Look: the white balance model, the custom curve values, the volume falloff and the sky light cubemap survive Serialize and Deserialize and the defaults write nothing" )
+    try
+    {
+        const CAssetLookSettings defaults;
+        ASSERT_TRUE( CAssetLookSettings::WHITEBALANCE_UNREAL == defaults.whiteBalanceModel && 1.0f == defaults.customCurveGamma && 0.6f == defaults.blueCorrection && 1.0f == defaults.expandGamut && 1.0f == defaults.highlightsMax );
+        ASSERT_TRUE( defaults.IsEmpty() );
+        CAssetLookSettings look;
+        look.whiteBalanceModel = CAssetLookSettings::WHITEBALANCE_UNITY;
+        look.whiteTemperature = 20.0f;
+        look.whiteTint = -10.0f;
+        look.customCurveGamma = 1.4f;
+        look.blueCorrection = 0.2f;
+        look.expandGamut = 0.5f;
+        look.highlightsMax = 0.9f;
+        CORE::CDataNode node( "look", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( look.Serialize( node ) );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( ThroughJson( node, parsed ) );
+        CAssetLookSettings back;
+        ASSERT_TRUE( back.Deserialize( parsed ) );
+        ASSERT_TRUE( CAssetLookSettings::WHITEBALANCE_UNITY == back.whiteBalanceModel && 20.0f == back.whiteTemperature && -10.0f == back.whiteTint );
+        ASSERT_TRUE( 1.4f == back.customCurveGamma && 0.2f == back.blueCorrection && 0.5f == back.expandGamut && 0.9f == back.highlightsMax );
+
+        CAssetLookVolume volume;
+        ASSERT_TRUE( CAssetLookVolume::FALLOFF_LINEAR == volume.falloff );
+        CORE::CDataNode volumeNode( "volume", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( volume.Serialize( volumeNode ) );
+        ASSERT_TRUE( GUCEF_NULL == volumeNode.GetAttribute( "falloff" ) );
+        volume.falloff = CAssetLookVolume::FALLOFF_QUADRATIC;
+        CAssetLookVolume volumeBack;
+        CORE::CDataNode quadraticNode( "volume", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( volume.Serialize( quadraticNode ) );
+        ASSERT_TRUE( volumeBack.Deserialize( quadraticNode ) && CAssetLookVolume::FALLOFF_QUADRATIC == volumeBack.falloff );
+        volume.falloff = CAssetLookVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE;
+        CORE::CDataNode halvedNode( "volume", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( volume.Serialize( halvedNode ) );
+        ASSERT_TRUE( volumeBack.Deserialize( halvedNode ) && CAssetLookVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE == volumeBack.falloff );
+
+        CAssetSky sky;
+        ASSERT_TRUE( sky.IsDefault() && -1 == sky.skyLightCubemap && 1.0f == sky.skyLightIntensity );
+        sky.skyLightCubemap = 2;
+        sky.skyLightCubemapAngle = 0.5f;
+        sky.skyLightIntensity = 0.75f;
+        sky.skyLightRecaptureAngle = 0.1f;
+        sky.skyLightRecaptureInterval = 30.0f;
+        CORE::CDataNode skyNode( "sky", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( sky.Serialize( skyNode ) );
+        CAssetSky skyBack;
+        ASSERT_TRUE( skyBack.Deserialize( skyNode ) );
+        ASSERT_TRUE( 2 == skyBack.skyLightCubemap && 0.5f == skyBack.skyLightCubemapAngle && 0.75f == skyBack.skyLightIntensity && 0.1f == skyBack.skyLightRecaptureAngle && 30.0f == skyBack.skyLightRecaptureInterval );
+
+        CAssetScene scene;
+        scene.AddNode( "Root" );
+        for ( UInt32 i=0; i<3; ++i )
+            scene.textures.push_back( CAssetTexture() );
+        scene.environment.sky.skyLightCubemap = 2;
+        ASSERT_TRUE( 2 == scene.RemoveUnusedTextures() );
+        ASSERT_TRUE( 1 == scene.textures.size() && 0 == scene.environment.sky.skyLightCubemap );
     }
     catch ( ... )
     {

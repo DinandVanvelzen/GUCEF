@@ -67,8 +67,9 @@ class CTextureContainerSource;
  *  Read: what is written here, legacy headers with 32 bit RGB or BGR masks with or without alpha, and DX10 headers
  *  with the R8G8B8A8 and B8G8R8A8 formats, UNORM and UNORM_SRGB. The result is one frame with all levels, PSF_RGBA or
  *  PSF_BGRA with 8 bit channels as stored, with the meta-data "colourSpace" and "alphaMode" where the file states
- *  them. Block compressed formats, cubemaps, volumes, arrays, other bit counts and truncated files are refused with
- *  a reason.
+ *  them. The block compressed formats BC1 to BC7 (legacy FourCC codes and DX10 headers, see CDdsFile) are decoded
+ *  with CBlockCompression: PSF_RGBA with 8 bit channels, with 32 bit float channels for BC6H; the sRGB variants give the
+ *  meta-data "colourSpace" "srgb". Cubemaps, volumes, arrays, other formats and truncated files are refused with a reason.
  *
  *  The module registers an instance in the codec registry of gucefCORE with CCodecRegistry::SoftwareCodecPriority,
  *  so a "dds" codec of an image plugin takes its place while that plugin is loaded. It is not registered in the

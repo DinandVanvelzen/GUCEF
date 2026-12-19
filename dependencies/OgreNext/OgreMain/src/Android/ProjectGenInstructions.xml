@@ -1,0 +1,7 @@
+<PROJECTGENERATOR>
+    <!-- The zip archive needs zip support, which is off. OgreAPKFileSystemArchive stays: nothing registers it unless the
+         application does. -->
+    <EXCLUDES PLATFORM="android">
+        <ITEM NAME="OgreAPKZipArchive.cpp" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

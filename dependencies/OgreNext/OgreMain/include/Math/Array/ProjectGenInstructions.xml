@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+    <!-- The headers of the portable fallback stay out of the include search path: they have the basenames of the headers of
+         the SSE2 and NEON directories. Where SIMD is off they are reached by the relative include "C/...", see
+         src/Math/Array/ProjectGenInstructions.xml -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="C" TYPE="DIR" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

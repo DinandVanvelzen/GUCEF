@@ -140,6 +140,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CIAnimationGraphNode
         CAnimationParameterBlock::SReference speedParameter; /**< "speedParam" */
         Float32 eventWeight;                                /**< "eventWeight", below 0 when not given */
         CORE::CString syncGroup;                            /**< "sync", empty for none */
+        bool footIk;                                        /**< "footIK": put the feet on the foot goals of a humanoid clip, see CHumanoidFootIk */
 
         SPlaybackSettings( void );
     };
@@ -235,7 +236,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CIAnimationGraphNode
                                      CAnimationParameterBlock::SReference& reference ,
                                      CORE::CString& problem                          );
 
-    /** Reads "loop", "speed", "speedParam", "eventWeight" and "sync" */
+    /** Reads "loop", "speed", "speedParam", "eventWeight", "sync" and "footIK" */
     static bool ReadPlaybackSettings( const CAnimationGraphNodeDefinition& definition ,
                                       const CAnimationParameterBlock& parameters      ,
                                       SPlaybackSettings& settings                     ,

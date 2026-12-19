@@ -83,7 +83,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLookSettings
         OVERRIDE_TONEMAP  = 4,
         OVERRIDE_BLOOM    = 8,
         OVERRIDE_VIGNETTE = 16,
-        OVERRIDE_FOG      = 32
+        OVERRIDE_FOG      = 32,
+        OVERRIDE_INDIRECT = 64        /**< the scale of the indirect light: baked diffuse light, sky light, reflections */
     };
 
     enum EExposureMode
@@ -172,6 +173,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLookSettings
     Float32 vignetteSmoothness;
     Float32 vignetteColour[ 3 ];
 
+    Float32 indirectDiffuseColour[ 3 ];     /**< tint of the indirect diffuse light (lightmaps, light probes, sky light); 1 1 1 */
+    Float32 indirectDiffuseIntensity;       /**< factor of the indirect diffuse light; 1 */
+    Float32 reflectionIntensity;            /**< factor of the reflections of the reflection probes and the sky; 1 */
+
     CORE::CDataNode notConverted;           /**< overridden settings of the source that nothing applies, by name */
 
     CLookSettings( void );
@@ -194,6 +199,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLookSettings
      *  weight of one half. The groups that 'other' does not set stay.
      */
     bool Blend( const CLookSettings& other, Float32 weight, CORE::CString& problem );
+
+    /**
+     *  Whether 'other' has the same values for everything that goes into the grading table of CColourGradingLut: the
+     *  tonemapper and its film values, the white balance, the grading per range, the colour filter, the hue shift and the
+     *  lookup table of the source. The exposure, bloom and vignette values do not count.
+     */
+    bool HasSameGrading( const CLookSettings& other ) const;
 };
 
 /*-------------------------------------------------------------------------//

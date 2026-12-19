@@ -22,17 +22,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <math.h>
+#ifndef GUCEF_MATH_CTNUMERICTRAITS_H
+#include "gucefMATH_CTNumericTraits.h"
+#define GUCEF_MATH_CTNUMERICTRAITS_H
+#endif /* GUCEF_MATH_CTNUMERICTRAITS_H ? */
 
 #ifndef ASSETCONVERTERLIB_CASSETCAMERA_H
 #include "AssetConverterLib_CAssetCamera.h"
 #define ASSETCONVERTERLIB_CASSETCAMERA_H
 #endif /* ASSETCONVERTERLIB_CASSETCAMERA_H ? */
-
-#ifndef GUCEF_CORE_LOGGING_H
-#include "gucefCORE_Logging.h"
-#define GUCEF_CORE_LOGGING_H
-#endif /* GUCEF_CORE_LOGGING_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -76,7 +74,27 @@ CAssetCamera::GetVerticalFov( Float32 viewportAspect ) const
 
     if ( viewportAspect <= 0.0f )
         return horizontalFov;
-    return (Float32) ( 2.0 * atan( tan( (Float64) horizontalFov * 0.5 ) / (Float64) viewportAspect ) );
+    return (Float32) ( 2.0 * MATH::CTNumericTraits< Float64 >::Atan( MATH::CTNumericTraits< Float64 >::Tan( (Float64) horizontalFov * 0.5 ) / (Float64) viewportAspect ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CAssetCamera::GetHorizontalFovFromVertical( Float32 verticalFov, Float32 aspect )
+{GUCEF_TRACE;
+
+    return (Float32) ( 2.0 * MATH::CTNumericTraits< Float64 >::Atan( MATH::CTNumericTraits< Float64 >::Tan( (Float64) verticalFov * 0.5 ) * (Float64) aspect ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CAssetCamera::GetFovFromFocalLength( Float32 focalLength, Float32 extent )
+{GUCEF_TRACE;
+
+    if ( focalLength <= 0.0f )
+        return 0.0f;
+    return (Float32) ( 2.0 * MATH::CTNumericTraits< Float64 >::Atan( (Float64) extent / ( 2.0 * (Float64) focalLength ) ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -97,9 +115,31 @@ bool
 CAssetCamera::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    (void) node;
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CAssetCamera::Serialize: not implemented yet (WS22g)" );
-    return false;
+    node.SetAttribute( "name", name );
+    node.SetAttribute( "projection", CORE::CString( PROJECTION_ORTHOGRAPHIC == projection ? "orthographic" : "perspective" ) );
+    node.SetAttribute( "horizontalFov", horizontalFov );
+    node.SetAttribute( "aspectRatio", aspectRatio );
+    node.SetAttribute( "constrainAspectRatio", constrainAspectRatio );
+    node.SetAttribute( "nearClip", nearClip );
+    node.SetAttribute( "farClip", farClip );
+    node.SetAttribute( "orthoWidth", orthoWidth );
+    if ( focalLength != 0.0f )
+        node.SetAttribute( "focalLength", focalLength );
+    if ( sensorWidth != 0.0f )
+        node.SetAttribute( "sensorWidth", sensorWidth );
+    if ( sensorHeight != 0.0f )
+        node.SetAttribute( "sensorHeight", sensorHeight );
+    if ( aperture != 0.0f )
+        node.SetAttribute( "aperture", aperture );
+    if ( focusDistance != 0.0f )
+        node.SetAttribute( "focusDistance", focusDistance );
+    if ( extras.GetAttCount() > 0 || extras.HasChildren() )
+    {
+        CORE::CDataNode* copy = node.AddChild( "extras", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL != copy )
+            *copy = extras;
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -108,9 +148,39 @@ bool
 CAssetCamera::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    (void) node;
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CAssetCamera::Deserialize: not implemented yet (WS22g)" );
-    return false;
+    const CAssetCamera defaults;
+    name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    const CORE::CString projectionName = node.GetAttributeValueOrChildValueByName( "projection" ).AsString( "perspective" );
+    if ( projectionName.Equals( "orthographic", false ) )
+        projection = PROJECTION_ORTHOGRAPHIC;
+    else
+    if ( projectionName.Equals( "perspective", false ) )
+        projection = PROJECTION_PERSPECTIVE;
+    else
+        return false;
+    horizontalFov = node.GetAttributeValueOrChildValueByName( "horizontalFov" ).AsFloat32( defaults.horizontalFov );
+    aspectRatio = node.GetAttributeValueOrChildValueByName( "aspectRatio" ).AsFloat32( defaults.aspectRatio );
+    constrainAspectRatio = node.GetAttributeValueOrChildValueByName( "constrainAspectRatio" ).AsBool( defaults.constrainAspectRatio );
+    nearClip = node.GetAttributeValueOrChildValueByName( "nearClip" ).AsFloat32( defaults.nearClip );
+    farClip = node.GetAttributeValueOrChildValueByName( "farClip" ).AsFloat32( defaults.farClip );
+    orthoWidth = node.GetAttributeValueOrChildValueByName( "orthoWidth" ).AsFloat32( defaults.orthoWidth );
+    focalLength = node.GetAttributeValueOrChildValueByName( "focalLength" ).AsFloat32( 0.0f );
+    sensorWidth = node.GetAttributeValueOrChildValueByName( "sensorWidth" ).AsFloat32( 0.0f );
+    sensorHeight = node.GetAttributeValueOrChildValueByName( "sensorHeight" ).AsFloat32( 0.0f );
+    aperture = node.GetAttributeValueOrChildValueByName( "aperture" ).AsFloat32( 0.0f );
+    focusDistance = node.GetAttributeValueOrChildValueByName( "focusDistance" ).AsFloat32( 0.0f );
+    const CORE::CDataNode* source = node.FindChild( "extras" );
+    if ( GUCEF_NULL != source )
+    {
+        extras = *source;
+        extras.SetName( "extras" );
+    }
+    else
+    {
+        extras.ClearAttributes();
+        extras.DelSubTree();
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

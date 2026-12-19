@@ -57,6 +57,11 @@
 #define GUCEF_IMAGE_CKTX2IMAGECODEC_H
 #endif /* GUCEF_IMAGE_CKTX2IMAGECODEC_H ? */
 
+#ifndef GUCEF_IMAGE_CKTX1IMAGECODEC_H
+#include "gucefIMAGE_CKtx1ImageCodec.h"
+#define GUCEF_IMAGE_CKTX1IMAGECODEC_H
+#endif /* GUCEF_IMAGE_CKTX1IMAGECODEC_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGECODECREGISTRY_H
 #include "gucefIMAGE_CImageCodecRegistry.h"
 #define GUCEF_IMAGE_CIMAGECODECREGISTRY_H
@@ -183,6 +188,8 @@ CImageGlobal::Initialize( void )
     codecRegistry.RegisterCodec( m_ddsCodec, CORE::CCodecRegistry::SoftwareCodecPriority );
     m_ktx2Codec = CORE::CCodecRegistry::TICodecTypedPtr( GUCEF_NEW CKtx2ImageCodec() );
     codecRegistry.RegisterCodec( m_ktx2Codec, CORE::CCodecRegistry::SoftwareCodecPriority );
+    m_ktx1Codec = CORE::CCodecRegistry::TICodecTypedPtr( GUCEF_NEW CKtx1ImageCodec() );
+    codecRegistry.RegisterCodec( m_ktx1Codec, CORE::CCodecRegistry::SoftwareCodecPriority );
 
     m_imageCodecRegistry = new CImageCodecRegistry();
 
@@ -210,7 +217,8 @@ CImageGlobal::CImageGlobal( void )
       m_mmpxUpscaler( GUCEF_NULL )            ,
       m_pngCodec()                            ,
       m_ddsCodec()                            ,
-      m_ktx2Codec()
+      m_ktx2Codec()                           ,
+      m_ktx1Codec()
 {GUCEF_TRACE;
 
 }
@@ -247,6 +255,11 @@ CImageGlobal::~CImageGlobal()
     {
         codecRegistry.UnregisterCodec( m_ktx2Codec );
         m_ktx2Codec.Unlink();
+    }
+    if ( !m_ktx1Codec.IsNULL() )
+    {
+        codecRegistry.UnregisterCodec( m_ktx1Codec );
+        m_ktx1Codec.Unlink();
     }
 
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CAsyncImageUpscale::TaskType );

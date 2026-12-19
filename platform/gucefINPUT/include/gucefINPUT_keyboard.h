@@ -220,13 +220,14 @@ enum KeyModifier
     KEYMOD_NUMLOCK    = 0x0100000 ,
     KEYMOD_SCROLLLOCK = 0x1000000 ,
 
-    KEYMOD_SHIFT_BIT      = 1     ,
-    KEYMOD_CTRL_BIT       = 2     ,
-    KEYMOD_ALT_BIT        = 3     ,
-    KEYMOD_META_BIT       = 4     ,
-    KEYMOD_CAPSLOCK_BIT   = 5     ,
-    KEYMOD_NUMLOCK_BIT    = 6     ,
-    KEYMOD_SCROLLLOCK_BIT = 7     ,
+    /* the bit index of each modifier above: 1 << KEYMOD_SHIFT_BIT == KEYMOD_SHIFT */
+    KEYMOD_SHIFT_BIT      = 0     ,
+    KEYMOD_CTRL_BIT       = 4     ,
+    KEYMOD_ALT_BIT        = 8     ,
+    KEYMOD_META_BIT       = 12    ,
+    KEYMOD_CAPSLOCK_BIT   = 16    ,
+    KEYMOD_NUMLOCK_BIT    = 20    ,
+    KEYMOD_SCROLLLOCK_BIT = 24    ,
 
 	KEYMOD_NONE  = 0x0000000
 };

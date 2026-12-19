@@ -26,6 +26,8 @@
 //-------------------------------------------------------------------------*/
 
 #include "OgreShaderSubRenderState.h"
+#include "OgreShaderParameter.h"
+#include "OgreGpuProgramParams.h"
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #include "pluginglueOGRE_macros.h"
@@ -53,11 +55,19 @@ namespace OGRE {
  *  float 'gucefExposure' of the shared parameter set "GucefSceneLook". Lighting is linear in every light and emissive term,
  *  so the multiply of the output equals the exposure of every term; it happens in 32 bit float before the 16 bit target
  *  so a sun of 100,000 lux does not overflow. The execution order is after the fog stage and after the height fog sub
- *  render state: FFP_PS_POST_PROCESS + 10. The state has no parameters and no per pass data. The shader library is
- *  "GucefExposure.glsl" in the data of the module.
+ *  render state: FFP_PS_POST_PROCESS + 10; the multiply is placed in the fragment stage FFP_PS_FOG + 50, after the fog
+ *  and before the colour transfer of the post process stage. The state has no parameters and no per pass data. The
+ *  shader library is "GucefExposure.glsl" in the data of the module.
  *
- *  STUB: filled in by the sub work package WS21c. Until then the state adds no shader code, so a pass that has it renders
- *  unexposed.
+ *  A program with the state draws into a linear high dynamic range target: the state defines USE_LINEAR_COLOURS and
+ *  TARGET_CONSUMES_LINEAR in its vertex and fragment program and marks both as using linear colours, which is what
+ *  ShaderGenerator::setTargetLinearColours( true ) does for every program, here only for the programs of the passes
+ *  that have the state. Material, light and vertex colours and textures are taken as sRGB and made linear, and the
+ *  output is not gamma encoded.
+ *
+ *  The exposure is a plain uniform of the fragment program, set for every renderable from the shared parameter set (so
+ *  every render system and shader language works, also those without uniform blocks). CSceneLook writes the value of
+ *  the set before its target is drawn; without a scene look it is 1.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CExposureSubRenderState : public Ogre::RTShader::SubRenderState
 {
@@ -69,6 +79,22 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CExposureSubRenderState : public Ogre::RT
     /** The name of the shared parameter set that holds 'gucefExposure': "GucefSceneLook" */
     static const Ogre::String& GetSharedParameterSetName( void );
 
+    /** The name of the exposure constant in the shared parameter set and of the uniform in the programs: "gucefExposure" */
+    static const Ogre::String& GetExposureParameterName( void );
+
+    /**
+     *  The shared parameter set "GucefSceneLook" of the GPU program manager, made with the constant 'gucefExposure' (value 1)
+     *  when it does not exist and given that constant when it lacks it. Other parts of the look add their constants to the
+     *  same set. NULL without a GPU program manager.
+     */
+    static Ogre::GpuSharedParametersPtr GetSharedParameters( void );
+
+    /** Writes 'gucefExposure' of the shared parameter set; false without a GPU program manager */
+    static bool SetSharedExposure( Ogre::Real exposure );
+
+    /** The value of 'gucefExposure' in the shared parameter set; 1 when there is no set */
+    static Ogre::Real GetSharedExposure( void );
+
     CExposureSubRenderState( void );
 
     virtual ~CExposureSubRenderState();
@@ -78,6 +104,19 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CExposureSubRenderState : public Ogre::RT
     virtual int getExecutionOrder( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void copyFrom( const Ogre::RTShader::SubRenderState& rhs ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool createCpuSubPrograms( Ogre::RTShader::ProgramSet* programSet ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void updateGpuProgramsParams( Ogre::Renderable* rend                   ,
+                                          const Ogre::Pass* pass                   ,
+                                          const Ogre::AutoParamDataSource* source  ,
+                                          const Ogre::LightList* lightList         ) GUCEF_VIRTUAL_OVERRIDE;
+
+    private:
+
+    Ogre::RTShader::UniformParameterPtr m_exposure;
+    Ogre::GpuSharedParametersPtr m_sharedParameters;
+    size_t m_exposureIndex;
 };
 
 /*-------------------------------------------------------------------------//

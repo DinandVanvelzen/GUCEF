@@ -161,11 +161,155 @@ CAssetSequence::CAssetSequence( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** A node reference after the removal of nodes: -1 for no node stays, a node that is gone gives -2 */
+static Int32
+RemapNode( const GUCEF::vector< Int32 >& oldToNew, Int32 node )
+{GUCEF_TRACE;
+
+    if ( node < 0 )
+        return -1;
+    if ( (size_t) node >= oldToNew.size() )
+        return -2;
+    return oldToNew[ node ] < 0 ? -2 : oldToNew[ node ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+ScaleKeys( CAssetSequence::TKeyVector& keys, Float32 scale )
+{GUCEF_TRACE;
+
+    for ( size_t k=0; k<keys.size(); ++k )
+    {
+        keys[ k ].value *= scale;
+        keys[ k ].inTangent *= scale;
+        keys[ k ].outTangent *= scale;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+WriteKeys( CORE::CDataNode& parent, const char* listName, const CAssetSequence::TKeyVector& keys )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* list = parent.AddChild( listName, GUCEF_DATATYPE_ARRAY );
+    if ( GUCEF_NULL == list )
+        return;
+    for ( size_t k=0; k<keys.size(); ++k )
+    {
+        CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        entry->SetAttribute( "time", keys[ k ].time );
+        entry->SetAttribute( "value", keys[ k ].value );
+        entry->SetAttribute( "inTangent", keys[ k ].inTangent );
+        entry->SetAttribute( "outTangent", keys[ k ].outTangent );
+        entry->SetAttribute( "interpolation", (Int32) keys[ k ].interpolation );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+ReadKeys( const CORE::CDataNode& parent, const char* listName, CAssetSequence::TKeyVector& keys )
+{GUCEF_TRACE;
+
+    keys.clear();
+    const CORE::CDataNode* list = parent.FindChild( listName );
+    if ( GUCEF_NULL == list )
+        return true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetSequence::SKey key;
+        key.time = entry->GetAttributeValueOrChildValueByName( "time" ).AsFloat32( 0.0f );
+        key.value = entry->GetAttributeValueOrChildValueByName( "value" ).AsFloat32( 0.0f );
+        key.inTangent = entry->GetAttributeValueOrChildValueByName( "inTangent" ).AsFloat32( 0.0f );
+        key.outTangent = entry->GetAttributeValueOrChildValueByName( "outTangent" ).AsFloat32( 0.0f );
+        const Int32 interpolation = entry->GetAttributeValueOrChildValueByName( "interpolation" ).AsInt32( (Int32) CAssetSequence::INTERPOLATION_LINEAR );
+        if ( interpolation < (Int32) CAssetSequence::INTERPOLATION_STEP || interpolation > (Int32) CAssetSequence::INTERPOLATION_CUBIC )
+            return false;
+        key.interpolation = (UInt8) interpolation;
+        keys.push_back( key );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+WriteExtras( CORE::CDataNode& parent, const char* name, const CORE::CDataNode& source )
+{GUCEF_TRACE;
+
+    if ( source.GetAttCount() == 0 && !source.HasChildren() && source.GetValue().IsNULLOrEmpty() )
+        return;
+    CORE::CDataNode* copy = parent.AddChild( name, GUCEF_DATATYPE_OBJECT );
+    if ( GUCEF_NULL != copy )
+    {
+        *copy = source;
+        copy->SetName( name );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CAssetSequence::RemapNodes( const GUCEF::vector< Int32 >& oldToNew )
 {GUCEF_TRACE;
 
-    (void) oldToNew;
+    const Int32 actor = RemapNode( oldToNew, node );
+    node = actor < 0 ? -1 : actor;
+
+    // a track of a removed node goes; a reference to no node stays as it is
+    TPropertyTrackVector tracks;
+    for ( size_t t=0; t<properties.size(); ++t )
+    {
+        const Int32 mapped = RemapNode( oldToNew, properties[ t ].node );
+        if ( -2 == mapped )
+            continue;
+        tracks.push_back( properties[ t ] );
+        tracks.back().node = mapped;
+    }
+    properties = tracks;
+
+    // a cut to a removed camera goes: the camera before it stays on
+    TCameraCutVector cuts;
+    for ( size_t c=0; c<cameraCuts.size(); ++c )
+    {
+        const Int32 mapped = RemapNode( oldToNew, cameraCuts[ c ].cameraNode );
+        if ( -2 == mapped )
+            continue;
+        cuts.push_back( cameraCuts[ c ] );
+        cuts.back().cameraNode = mapped;
+    }
+    cameraCuts = cuts;
+
+    // an event keeps firing without its node
+    for ( size_t e=0; e<events.size(); ++e )
+    {
+        const Int32 mapped = RemapNode( oldToNew, events[ e ].node );
+        events[ e ].node = mapped < 0 ? -1 : mapped;
+    }
+
+    TAudioVector sounds;
+    for ( size_t a=0; a<audio.size(); ++a )
+    {
+        const Int32 mapped = RemapNode( oldToNew, audio[ a ].node );
+        if ( -2 == mapped )
+            continue;
+        sounds.push_back( audio[ a ] );
+        sounds.back().node = mapped;
+    }
+    audio = sounds;
+
+    TClipVector kept;
+    for ( size_t c=0; c<clips.size(); ++c )
+    {
+        const Int32 mapped = RemapNode( oldToNew, clips[ c ].node );
+        if ( -2 == mapped )
+            continue;
+        kept.push_back( clips[ c ] );
+        kept.back().node = mapped;
+    }
+    clips = kept;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -174,7 +318,11 @@ void
 CAssetSequence::ScaleDistances( Float32 scale )
 {GUCEF_TRACE;
 
-    (void) scale;
+    for ( size_t t=0; t<properties.size(); ++t )
+    {
+        if ( properties[ t ].property.Equals( "focusDistance", false ) )
+            ScaleKeys( properties[ t ].keys, scale );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -183,9 +331,111 @@ bool
 CAssetSequence::Serialize( CORE::CDataNode& dataNode ) const
 {GUCEF_TRACE;
 
-    (void) dataNode;
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CAssetSequence::Serialize: not implemented yet (WS22g)" );
-    return false;
+    dataNode.SetAttribute( "name", name );
+    dataNode.SetAttribute( "node", node );
+    dataNode.SetAttribute( "animation", animation );
+    dataNode.SetAttribute( "start", start );
+    dataNode.SetAttribute( "end", end );
+    dataNode.SetAttribute( "frameRate", frameRate );
+    dataNode.SetAttribute( "autoPlay", autoPlay );
+    dataNode.SetAttribute( "loopCount", loopCount );
+    dataNode.SetAttribute( "playRate", playRate );
+    dataNode.SetAttribute( "startTime", startTime );
+    dataNode.SetAttribute( "randomStartTime", randomStartTime );
+    dataNode.SetAttribute( "restoreState", restoreState );
+    dataNode.SetAttribute( "disableCameraCuts", disableCameraCuts );
+    dataNode.SetAttribute( "pauseAtEnd", pauseAtEnd );
+
+    if ( !properties.empty() )
+    {
+        CORE::CDataNode* list = dataNode.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
+        for ( size_t t=0; t<properties.size(); ++t )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "node", properties[ t ].node );
+            entry->SetAttribute( "property", properties[ t ].property );
+            WriteKeys( *entry, "keys", properties[ t ].keys );
+        }
+    }
+
+    if ( !cameraCuts.empty() )
+    {
+        CORE::CDataNode* list = dataNode.AddChild( "cameraCuts", GUCEF_DATATYPE_ARRAY );
+        for ( size_t c=0; c<cameraCuts.size(); ++c )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "time", cameraCuts[ c ].time );
+            entry->SetAttribute( "cameraNode", cameraCuts[ c ].cameraNode );
+        }
+    }
+
+    if ( !events.empty() )
+    {
+        CORE::CDataNode* list = dataNode.AddChild( "events", GUCEF_DATATYPE_ARRAY );
+        for ( size_t e=0; e<events.size(); ++e )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "time", events[ e ].time );
+            entry->SetAttribute( "endTime", events[ e ].endTime );
+            entry->SetAttribute( "name", events[ e ].name );
+            entry->SetAttribute( "node", events[ e ].node );
+            entry->SetAttribute( "forwards", events[ e ].forwards );
+            entry->SetAttribute( "backwards", events[ e ].backwards );
+            WriteExtras( *entry, "payload", events[ e ].payload );
+        }
+    }
+
+    if ( !audio.empty() )
+    {
+        CORE::CDataNode* list = dataNode.AddChild( "audio", GUCEF_DATATYPE_ARRAY );
+        for ( size_t a=0; a<audio.size(); ++a )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "start", audio[ a ].start );
+            entry->SetAttribute( "end", audio[ a ].end );
+            entry->SetAttribute( "offset", audio[ a ].offset );
+            entry->SetAttribute( "node", audio[ a ].node );
+            entry->SetAttribute( "audioEffect", audio[ a ].audioEffect );
+            if ( !audio[ a ].volume.empty() )
+                WriteKeys( *entry, "volume", audio[ a ].volume );
+            if ( !audio[ a ].pitch.empty() )
+                WriteKeys( *entry, "pitch", audio[ a ].pitch );
+        }
+    }
+
+    if ( !clips.empty() )
+    {
+        CORE::CDataNode* list = dataNode.AddChild( "clips", GUCEF_DATATYPE_ARRAY );
+        for ( size_t c=0; c<clips.size(); ++c )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "start", clips[ c ].start );
+            entry->SetAttribute( "end", clips[ c ].end );
+            entry->SetAttribute( "offset", clips[ c ].offset );
+            entry->SetAttribute( "playRate", clips[ c ].playRate );
+            entry->SetAttribute( "reverse", clips[ c ].reverse );
+            entry->SetAttribute( "node", clips[ c ].node );
+            entry->SetAttribute( "clip", clips[ c ].clip );
+        }
+    }
+
+    if ( !subSequences.empty() )
+    {
+        CORE::CDataNode* list = dataNode.AddChild( "subSequences", GUCEF_DATATYPE_ARRAY );
+        for ( size_t s=0; s<subSequences.size(); ++s )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "start", subSequences[ s ].start );
+            entry->SetAttribute( "end", subSequences[ s ].end );
+            entry->SetAttribute( "offset", subSequences[ s ].offset );
+            entry->SetAttribute( "timeScale", subSequences[ s ].timeScale );
+            entry->SetAttribute( "sequence", subSequences[ s ].sequence );
+            entry->SetAttribute( "source", subSequences[ s ].source );
+        }
+    }
+
+    WriteExtras( dataNode, "extras", extras );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -194,9 +444,129 @@ bool
 CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
 {GUCEF_TRACE;
 
-    (void) dataNode;
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CAssetSequence::Deserialize: not implemented yet (WS22g)" );
-    return false;
+    const CAssetSequence defaults;
+    *this = defaults;
+    bool ok = true;
+
+    name = dataNode.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    node = dataNode.GetAttributeValueOrChildValueByName( "node" ).AsInt32( defaults.node );
+    animation = dataNode.GetAttributeValueOrChildValueByName( "animation" ).AsInt32( defaults.animation );
+    start = dataNode.GetAttributeValueOrChildValueByName( "start" ).AsFloat32( defaults.start );
+    end = dataNode.GetAttributeValueOrChildValueByName( "end" ).AsFloat32( defaults.end );
+    frameRate = dataNode.GetAttributeValueOrChildValueByName( "frameRate" ).AsFloat32( defaults.frameRate );
+    autoPlay = dataNode.GetAttributeValueOrChildValueByName( "autoPlay" ).AsBool( defaults.autoPlay );
+    loopCount = dataNode.GetAttributeValueOrChildValueByName( "loopCount" ).AsInt32( defaults.loopCount );
+    playRate = dataNode.GetAttributeValueOrChildValueByName( "playRate" ).AsFloat32( defaults.playRate );
+    startTime = dataNode.GetAttributeValueOrChildValueByName( "startTime" ).AsFloat32( defaults.startTime );
+    randomStartTime = dataNode.GetAttributeValueOrChildValueByName( "randomStartTime" ).AsBool( defaults.randomStartTime );
+    restoreState = dataNode.GetAttributeValueOrChildValueByName( "restoreState" ).AsBool( defaults.restoreState );
+    disableCameraCuts = dataNode.GetAttributeValueOrChildValueByName( "disableCameraCuts" ).AsBool( defaults.disableCameraCuts );
+    pauseAtEnd = dataNode.GetAttributeValueOrChildValueByName( "pauseAtEnd" ).AsBool( defaults.pauseAtEnd );
+
+    const CORE::CDataNode* list = dataNode.FindChild( "properties" );
+    if ( GUCEF_NULL != list )
+    {
+        for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            SPropertyTrack track;
+            track.node = entry->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 );
+            track.property = entry->GetAttributeValueOrChildValueByName( "property" ).AsString();
+            ok = ReadKeys( *entry, "keys", track.keys ) && ok;
+            properties.push_back( track );
+        }
+    }
+
+    list = dataNode.FindChild( "cameraCuts" );
+    if ( GUCEF_NULL != list )
+    {
+        for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            SCameraCut cut;
+            cut.time = entry->GetAttributeValueOrChildValueByName( "time" ).AsFloat32( 0.0f );
+            cut.cameraNode = entry->GetAttributeValueOrChildValueByName( "cameraNode" ).AsInt32( -1 );
+            cameraCuts.push_back( cut );
+        }
+    }
+
+    list = dataNode.FindChild( "events" );
+    if ( GUCEF_NULL != list )
+    {
+        for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            SEvent event;
+            event.time = entry->GetAttributeValueOrChildValueByName( "time" ).AsFloat32( 0.0f );
+            event.endTime = entry->GetAttributeValueOrChildValueByName( "endTime" ).AsFloat32( event.time );
+            event.name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString();
+            event.node = entry->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 );
+            event.forwards = entry->GetAttributeValueOrChildValueByName( "forwards" ).AsBool( true );
+            event.backwards = entry->GetAttributeValueOrChildValueByName( "backwards" ).AsBool( false );
+            const CORE::CDataNode* payload = entry->FindChild( "payload" );
+            if ( GUCEF_NULL != payload )
+            {
+                event.payload = *payload;
+                event.payload.SetName( "payload" );
+            }
+            events.push_back( event );
+        }
+    }
+
+    list = dataNode.FindChild( "audio" );
+    if ( GUCEF_NULL != list )
+    {
+        for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            SAudio sound;
+            sound.start = entry->GetAttributeValueOrChildValueByName( "start" ).AsFloat32( 0.0f );
+            sound.end = entry->GetAttributeValueOrChildValueByName( "end" ).AsFloat32( 0.0f );
+            sound.offset = entry->GetAttributeValueOrChildValueByName( "offset" ).AsFloat32( 0.0f );
+            sound.node = entry->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 );
+            sound.audioEffect = entry->GetAttributeValueOrChildValueByName( "audioEffect" ).AsInt32( -1 );
+            ok = ReadKeys( *entry, "volume", sound.volume ) && ok;
+            ok = ReadKeys( *entry, "pitch", sound.pitch ) && ok;
+            audio.push_back( sound );
+        }
+    }
+
+    list = dataNode.FindChild( "clips" );
+    if ( GUCEF_NULL != list )
+    {
+        for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            SClip clip;
+            clip.start = entry->GetAttributeValueOrChildValueByName( "start" ).AsFloat32( 0.0f );
+            clip.end = entry->GetAttributeValueOrChildValueByName( "end" ).AsFloat32( 0.0f );
+            clip.offset = entry->GetAttributeValueOrChildValueByName( "offset" ).AsFloat32( 0.0f );
+            clip.playRate = entry->GetAttributeValueOrChildValueByName( "playRate" ).AsFloat32( 1.0f );
+            clip.reverse = entry->GetAttributeValueOrChildValueByName( "reverse" ).AsBool( false );
+            clip.node = entry->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 );
+            clip.clip = entry->GetAttributeValueOrChildValueByName( "clip" ).AsString();
+            clips.push_back( clip );
+        }
+    }
+
+    list = dataNode.FindChild( "subSequences" );
+    if ( GUCEF_NULL != list )
+    {
+        for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            SSubSequence sub;
+            sub.start = entry->GetAttributeValueOrChildValueByName( "start" ).AsFloat32( 0.0f );
+            sub.end = entry->GetAttributeValueOrChildValueByName( "end" ).AsFloat32( 0.0f );
+            sub.offset = entry->GetAttributeValueOrChildValueByName( "offset" ).AsFloat32( 0.0f );
+            sub.timeScale = entry->GetAttributeValueOrChildValueByName( "timeScale" ).AsFloat32( 1.0f );
+            sub.sequence = entry->GetAttributeValueOrChildValueByName( "sequence" ).AsInt32( -1 );
+            sub.source = entry->GetAttributeValueOrChildValueByName( "source" ).AsString();
+            subSequences.push_back( sub );
+        }
+    }
+
+    const CORE::CDataNode* source = dataNode.FindChild( "extras" );
+    if ( GUCEF_NULL != source )
+    {
+        extras = *source;
+        extras.SetName( "extras" );
+    }
+    return ok;
 }
 
 /*-------------------------------------------------------------------------*/

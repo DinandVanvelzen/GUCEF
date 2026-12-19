@@ -1,0 +1,219 @@
+/*
+ *  GUCEF module providing artificial intelligence: blackboards, behavior trees and environment queries
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef GUCEFBEHAVETREE_H
+#define GUCEFBEHAVETREE_H
+
+#ifdef __cplusplus
+namespace GUCEF {
+
+/**
+ *      This is the main include header for the gucefBEHAVETREE library.
+ *      It is part of a framework called GUCEF.
+ *      All classes in this library have to do with the decision making of agents:
+ *      blackboards, behavior trees and environment queries.
+ */
+namespace BEHAVETREE {} }
+#endif /* __cplusplus ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_BEHAVETREE_ETYPES_H
+#include "gucefBEHAVETREE_ETypes.h"
+#define GUCEF_BEHAVETREE_ETYPES_H
+#endif /* GUCEF_BEHAVETREE_ETYPES_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CONFIG_H
+#include "gucefBEHAVETREE_config.h"
+#define GUCEF_BEHAVETREE_CONFIG_H
+#endif /* GUCEF_BEHAVETREE_CONFIG_H ? */
+
+/*
+ *      Library specific macros and generic macros
+ */
+#ifndef GUCEF_BEHAVETREE_MACROS_H
+#include "gucefBEHAVETREE_macros.h"
+#define GUCEF_BEHAVETREE_MACROS_H
+#endif /* GUCEF_BEHAVETREE_MACROS_H ? */
+
+#ifdef __cplusplus
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVECONFIGSUPPORT_H
+#include "gucefBEHAVETREE_CBehaveConfigSupport.h"
+#define GUCEF_BEHAVETREE_CBEHAVECONFIGSUPPORT_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVECONFIGSUPPORT_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEDOCUMENTFILE_H
+#include "gucefBEHAVETREE_CBehaveDocumentFile.h"
+#define GUCEF_BEHAVETREE_CBEHAVEDOCUMENTFILE_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEDOCUMENTFILE_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEENUMNAMES_H
+#include "gucefBEHAVETREE_CBehaveEnumNames.h"
+#define GUCEF_BEHAVETREE_CBEHAVEENUMNAMES_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEENUMNAMES_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEMOVEHANDLE_H
+#include "gucefBEHAVETREE_CBehaveMoveHandle.h"
+#define GUCEF_BEHAVETREE_CBEHAVEMOVEHANDLE_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEMOVEHANDLE_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEMOVEREQUEST_H
+#include "gucefBEHAVETREE_CBehaveMoveRequest.h"
+#define GUCEF_BEHAVETREE_CBEHAVEMOVEREQUEST_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEMOVEREQUEST_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVETASKREGISTRY_H
+#include "gucefBEHAVETREE_CBehaveTaskRegistry.h"
+#define GUCEF_BEHAVETREE_CBEHAVETASKREGISTRY_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVETASKREGISTRY_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVIORTREEDECORATORDEFINITION_H
+#include "gucefBEHAVETREE_CBehaviorTreeDecoratorDefinition.h"
+#define GUCEF_BEHAVETREE_CBEHAVIORTREEDECORATORDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVIORTREEDECORATORDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVIORTREEDECORATOROP_H
+#include "gucefBEHAVETREE_CBehaviorTreeDecoratorOp.h"
+#define GUCEF_BEHAVETREE_CBEHAVIORTREEDECORATOROP_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVIORTREEDECORATOROP_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVIORTREEDEFINITION_H
+#include "gucefBEHAVETREE_CBehaviorTreeDefinition.h"
+#define GUCEF_BEHAVETREE_CBEHAVIORTREEDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVIORTREEDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVIORTREEINSTANCE_H
+#include "gucefBEHAVETREE_CBehaviorTreeInstance.h"
+#define GUCEF_BEHAVETREE_CBEHAVIORTREEINSTANCE_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVIORTREEINSTANCE_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVIORTREENODEDEFINITION_H
+#include "gucefBEHAVETREE_CBehaviorTreeNodeDefinition.h"
+#define GUCEF_BEHAVETREE_CBEHAVIORTREENODEDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVIORTREENODEDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVIORTREEREGISTRY_H
+#include "gucefBEHAVETREE_CBehaviorTreeRegistry.h"
+#define GUCEF_BEHAVETREE_CBEHAVIORTREEREGISTRY_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVIORTREEREGISTRY_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVIORTREESERVICEDEFINITION_H
+#include "gucefBEHAVETREE_CBehaviorTreeServiceDefinition.h"
+#define GUCEF_BEHAVETREE_CBEHAVIORTREESERVICEDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVIORTREESERVICEDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBLACKBOARD_H
+#include "gucefBEHAVETREE_CBlackboard.h"
+#define GUCEF_BEHAVETREE_CBLACKBOARD_H
+#endif /* GUCEF_BEHAVETREE_CBLACKBOARD_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBLACKBOARDCONDITION_H
+#include "gucefBEHAVETREE_CBlackboardCondition.h"
+#define GUCEF_BEHAVETREE_CBLACKBOARDCONDITION_H
+#endif /* GUCEF_BEHAVETREE_CBLACKBOARDCONDITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBLACKBOARDDEFINITION_H
+#include "gucefBEHAVETREE_CBlackboardDefinition.h"
+#define GUCEF_BEHAVETREE_CBLACKBOARDDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CBLACKBOARDDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBLACKBOARDKEYCHANGEDEVENTDATA_H
+#include "gucefBEHAVETREE_CBlackboardKeyChangedEventData.h"
+#define GUCEF_BEHAVETREE_CBLACKBOARDKEYCHANGEDEVENTDATA_H
+#endif /* GUCEF_BEHAVETREE_CBLACKBOARDKEYCHANGEDEVENTDATA_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBLACKBOARDKEYDEFINITION_H
+#include "gucefBEHAVETREE_CBlackboardKeyDefinition.h"
+#define GUCEF_BEHAVETREE_CBLACKBOARDKEYDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CBLACKBOARDKEYDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBLACKBOARDVALUE_H
+#include "gucefBEHAVETREE_CBlackboardValue.h"
+#define GUCEF_BEHAVETREE_CBLACKBOARDVALUE_H
+#endif /* GUCEF_BEHAVETREE_CBLACKBOARDVALUE_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CENVQUERYDEFINITION_H
+#include "gucefBEHAVETREE_CEnvQueryDefinition.h"
+#define GUCEF_BEHAVETREE_CENVQUERYDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CENVQUERYDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CENVQUERYFLOATVALUE_H
+#include "gucefBEHAVETREE_CEnvQueryFloatValue.h"
+#define GUCEF_BEHAVETREE_CENVQUERYFLOATVALUE_H
+#endif /* GUCEF_BEHAVETREE_CENVQUERYFLOATVALUE_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CENVQUERYGENERATORDEFINITION_H
+#include "gucefBEHAVETREE_CEnvQueryGeneratorDefinition.h"
+#define GUCEF_BEHAVETREE_CENVQUERYGENERATORDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CENVQUERYGENERATORDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CENVQUERYINSTANCE_H
+#include "gucefBEHAVETREE_CEnvQueryInstance.h"
+#define GUCEF_BEHAVETREE_CENVQUERYINSTANCE_H
+#endif /* GUCEF_BEHAVETREE_CENVQUERYINSTANCE_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CENVQUERYITEM_H
+#include "gucefBEHAVETREE_CEnvQueryItem.h"
+#define GUCEF_BEHAVETREE_CENVQUERYITEM_H
+#endif /* GUCEF_BEHAVETREE_CENVQUERYITEM_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CENVQUERYOPTIONDEFINITION_H
+#include "gucefBEHAVETREE_CEnvQueryOptionDefinition.h"
+#define GUCEF_BEHAVETREE_CENVQUERYOPTIONDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CENVQUERYOPTIONDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CENVQUERYTESTDEFINITION_H
+#include "gucefBEHAVETREE_CEnvQueryTestDefinition.h"
+#define GUCEF_BEHAVETREE_CENVQUERYTESTDEFINITION_H
+#endif /* GUCEF_BEHAVETREE_CENVQUERYTESTDEFINITION_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CIBEHAVEAGENT_H
+#include "gucefBEHAVETREE_CIBehaveAgent.h"
+#define GUCEF_BEHAVETREE_CIBEHAVEAGENT_H
+#endif /* GUCEF_BEHAVETREE_CIBEHAVEAGENT_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CIENVQUERYWORLD_H
+#include "gucefBEHAVETREE_CIEnvQueryWorld.h"
+#define GUCEF_BEHAVETREE_CIENVQUERYWORLD_H
+#endif /* GUCEF_BEHAVETREE_CIENVQUERYWORLD_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CIEXTERNALDECORATORHANDLER_H
+#include "gucefBEHAVETREE_CIExternalDecoratorHandler.h"
+#define GUCEF_BEHAVETREE_CIEXTERNALDECORATORHANDLER_H
+#endif /* GUCEF_BEHAVETREE_CIEXTERNALDECORATORHANDLER_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CIEXTERNALSERVICEHANDLER_H
+#include "gucefBEHAVETREE_CIExternalServiceHandler.h"
+#define GUCEF_BEHAVETREE_CIEXTERNALSERVICEHANDLER_H
+#endif /* GUCEF_BEHAVETREE_CIEXTERNALSERVICEHANDLER_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CIEXTERNALTASKHANDLER_H
+#include "gucefBEHAVETREE_CIExternalTaskHandler.h"
+#define GUCEF_BEHAVETREE_CIEXTERNALTASKHANDLER_H
+#endif /* GUCEF_BEHAVETREE_CIEXTERNALTASKHANDLER_H ? */
+
+#endif /* __cplusplus ? */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEFBEHAVETREE_H ? */

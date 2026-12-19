@@ -66,7 +66,9 @@ class CUnrealObjectPathResolver;
  *  expression, and the components it takes (the mask), or the constant of a material output that uses one.
  *
  *  The material functions the graph calls that are in the pack are read too (once, by object path); engine functions
- *  stay unread and are named by their path. A value type.
+ *  stay unread and are named by their path. A call of a material function instance (MaterialFunctionInstance, ..Layer
+ *  Instance, ..LayerBlendInstance) gets the expressions of the function at the end of its Parent chain and the parameter
+ *  values of the chain in 'overrides'. A value type.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
 {
@@ -91,7 +93,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
 
     struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SNode
     {
-        CORE::CString className;    /**< without the MaterialExpression prefix: Multiply, TextureSample, ... */
+        CORE::CString className;    /**< without the MaterialExpression prefix: Multiply, TextureSample, ...; FunctionOutput for MaterialLayerOutput (a subclass of it) */
         CORE::CString name;         /**< the object name of the export */
         CORE::CDataNode properties;
         TLinkMap inputs;            /**< the inputs by property name; arrays as "Name[i]" (FunctionInputs[0], ...) */
@@ -101,6 +103,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
 
     typedef GUCEF::map< Int32, SNode > TNodeMap;
     typedef GUCEF::map< CORE::CString, CUnrealMaterialGraph > TFunctionMap;
+    typedef GUCEF::vector< Float32 > TFloatVector;
+    typedef GUCEF::map< CORE::CString, TFloatVector > TOverrideMap;
 
     CUnrealMaterialGraph( void );
 
@@ -108,6 +112,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
     TNodeMap nodes;                 /**< by export index */
     TLinkMap outputs;               /**< the outputs of the material by property name; empty for a function */
     TFunctionMap functions;         /**< the functions of the pack that the graph calls, by object path */
+    CORE::CString basePath;         /**< for a function instance: the object path of the function whose expressions it has, else empty */
+    TOverrideMap overrides;         /**< for a function instance: the scalar (1 value) and vector (4 values) parameters it sets, by parameter name; the instance overrides its parent instance */
+    CORE::CString::StringMap textureOverrides;  /**< for a function instance: the texture parameters it sets, name to object path */
     CORE::CString::StringVector problems;
 
     bool IsEmpty( void ) const;

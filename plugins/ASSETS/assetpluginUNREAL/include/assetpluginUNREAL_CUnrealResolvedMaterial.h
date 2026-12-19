@@ -94,16 +94,33 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     TColourMap collectionColours;               /**< the vector parameters of those collections, same keys */
     CORE::CString blendMode;                    /**< BLEND_Opaque, BLEND_Masked, ..., empty when not stated: opaque */
     CORE::CString shadingModel;                 /**< MSM_DefaultLit, ..., empty when not stated */
+    CORE::CString materialDomain;               /**< MD_Surface, MD_DeferredDecal, ..., empty when not stated: a surface; from the master material, an instance does not override it */
+    CORE::CString decalBlendMode;               /**< DBM_Translucent, DBM_DBuffer_ColorNormalRoughness, ..., empty when not stated: translucent */
     bool twoSided;
     Float64 opacityMaskClipValue;
     bool hasTwoSided;
     bool hasClipValue;
+    CORE::CString translucencyLightingMode;     /**< TLM_VolumetricNonDirectional, TLM_SurfacePerPixelLighting, ..., empty when not stated: TLM_VolumetricNonDirectional */
+    CORE::CString refractionMode;               /**< RM_IndexOfRefraction, RM_PixelNormalOffset, ... (RefractionMethod of UE 5), empty when not stated */
+    CORE::CString subsurfaceProfile;            /**< object path of the subsurface profile of the material or of the instance that overrides it, empty: none */
+    bool tangentSpaceNormal;                    /**< bTangentSpaceNormal of the master, true unless it says false */
+    bool ditherOpacityMask;                     /**< DitherOpacityMask of the master */
+    bool fullyRough;                            /**< bFullyRough of the master */
     CUnrealMaterialGraph graph;                 /**< the expressions of the master material, empty when the chain ends before it */
+    TTextureMap atlasPaths;                     /**< the parameter key of a curve atlas row parameter to the object path of the atlas texture its value selects a row of */
+    TScalarMap atlasRows;                       /**< the same keys to the texture coordinate v of the centre of the row: (row + 0.5) / TextureHeight */
 
     bool HasScalar( const CORE::CString& parameter ) const;
     bool HasColour( const CORE::CString& parameter ) const;
     bool HasTexture( const CORE::CString& parameter ) const;
     bool HasSwitch( const CORE::CString& parameter ) const;
+
+    /**
+     *  The key of a parameter in scalars, colours, textures and switches: the name for a global parameter (association
+     *  GlobalParameter or none), "name@L<index>" for a parameter of material layer 'index', "name@B<index>" for one of
+     *  the blend of that layer. 'association' is the EMaterialParameterAssociation value with or without the enum prefix.
+     */
+    static CORE::CString ParameterKey( const CORE::CString& name, const CORE::CString& association, Int32 index );
 
     /** The key of a parameter of a collection in collectionScalars and collectionColours */
     static CORE::CString CollectionKey( const CORE::CString& collectionPath, const CORE::CString& parameter );

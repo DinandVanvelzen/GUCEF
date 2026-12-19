@@ -87,6 +87,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealObjectProperties
     /** The number of elements of an array or set, or properties of a struct at the path */
     UInt32 GetCount( const CORE::CString& path ) const;
 
+    /**
+     *  The values of the array of integers at the path, as elements or as the packed block of the long arrays (4 or 8 bytes per
+     *  value; 1 and 2 bytes for the unsigned and signed small integer kinds). Empty and true for an absent path. False for a block
+     *  of a layout that is not known.
+     */
+    bool GetInt32List( const CORE::CString& path, GUCEF::vector< Int32 >& values ) const;
+
     /** The type text of the property at the path, empty when absent */
     CORE::CString GetType( const CORE::CString& path ) const;
 

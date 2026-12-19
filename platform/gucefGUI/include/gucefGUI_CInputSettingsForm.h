@@ -30,6 +30,11 @@
 #define GUCEF_GUI_CKEYBOARDSHORTCUTMAP_H
 #endif /* GUCEF_GUI_CKEYBOARDSHORTCUTMAP_H ? */
 
+#ifndef GUCEF_GUI_CACTIONPROFILEBINDINGMODEL_H
+#include "gucefGUI_CActionProfileBindingModel.h"
+#define GUCEF_GUI_CACTIONPROFILEBINDINGMODEL_H
+#endif /* GUCEF_GUI_CACTIONPROFILEBINDINGMODEL_H ? */
+
 #ifndef GUCEF_GUI_CSETTINGSPAGEFORM_H
 #include "gucefGUI_CSettingsPageForm.h"
 #define GUCEF_GUI_CSETTINGSPAGEFORM_H
@@ -68,6 +73,14 @@ namespace GUI {
  *  each group above its actions (the global ones first, under "Global"); Apply binds every group in its own map.
  *
  *  Widgets (by name): Actions (the list, a line per action: its text and its chord), Change, Reset, ResetAll, Status.
+ *
+ *  Action profile mode (SetActionProfile()): the page shows the actions of a binding set of gucefINPUT with their controls on
+ *  one device class (the buttons DeviceKeyboard, DeviceMouse, DeviceGamepad and DeviceTouch choose it), as a
+ *  CActionProfileBindingModel keeps them. Change and ChangeSecondary wait for the control of the person (keys through the
+ *  page, other controls through the bridge of SetCaptureSource()); Clear empties a slot; Reset, ResetContext, ResetDevice and
+ *  ResetAll go back to the shipped controls; a control that another action has is offered as Swap, Replace or CancelConflict.
+ *  SaveProfile, LoadProfile and ImportMap work on the files that SetProfilePath() and SetImportPath() name. The profile
+ *  gets the changes with Apply, like every page.
  */
 class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
 {
@@ -137,6 +150,37 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     /** What the Status line says */
     CString GetStatusText( void );
 
+    /*
+     *  Action profile mode
+     */
+
+    /** Shows the actions of the binding set with the changes of the profile (not owned, it gets them on Apply); before the page is built */
+    void SetActionProfile( const INPUT::CInputBindingSet& defaults, INPUT::CInputPlayerProfile* profile );
+
+    bool IsActionProfileMode( void ) const;
+
+    CActionProfileBindingModel& GetBindingModel( void );
+
+    /** The bridge that tells the controls used while a capture waits (the pad); not owned */
+    void SetCaptureSource( INPUT::CInputControllerBridge* bridge );
+
+    /** The file the SaveProfile and LoadProfile buttons use, and the file of ImportMap, with the context the imported actions go into */
+    void SetProfilePath( const CString& path );
+    void SetImportPath( const CString& path, const CString& contextName );
+
+    bool SaveProfile( void );
+    bool LoadProfile( void );
+    bool ImportMap( void );
+
+    /** The time of a frame, for the timeout of a capture */
+    void UpdateCapture( Float64 deltaSeconds );
+
+    /** Shows the device class of the rows */
+    bool SelectDeviceClass( const CString& deviceClass );
+
+    /** The line of the list for a row of the binding model */
+    CString GetRowLine( UInt32 row ) const;
+
     virtual CString GetTitle( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void ReadSettings( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -181,6 +225,22 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     void OnResetActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnResetAllActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnRootKeyDown( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnChangeSecondaryActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnClearActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnResetContextActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnResetDeviceActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnDeviceActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnSwapActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnReplaceActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnCancelConflictActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnSaveProfileActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnLoadProfileActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnImportMapActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnModelChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+
+    void BeginProfileCapture( UInt32 slot );
+    void RefreshProfilePage( void );
+    void SubscribeButton( const char* widgetName, void (CInputSettingsForm::*handler)( CORE::CNotifier*, const CORE::CEvent&, CORE::CICloneable* ) );
 
     TAction* FindAction( const CString& actionId );
     const TAction* FindAction( const CString& actionId ) const;
@@ -209,6 +269,11 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     TGroupVector m_groups;
     CString m_rebindingGroupId;
     GUCEF::vector< Int32 > m_lineActions;   /**< per line of the list: the index of its action, -1 for the title of a group */
+    CActionProfileBindingModel m_model;
+    bool m_profileMode;
+    CString m_profilePath;
+    CString m_importPath;
+    CString m_importContext;
 };
 
 /*-------------------------------------------------------------------------//

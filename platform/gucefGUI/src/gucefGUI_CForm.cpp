@@ -38,6 +38,11 @@
 #define GUCEF_GUI_CGUICONTEXT_H
 #endif /* GUCEF_GUI_CGUICONTEXT_H ? */
 
+#ifndef GUCEF_GUI_CUIEVENTBINDINGS_H
+#include "gucefGUI_CUiEventBindings.h"
+#define GUCEF_GUI_CUIEVENTBINDINGS_H
+#endif /* GUCEF_GUI_CUIEVENTBINDINGS_H ? */
+
 #include "gucefGUI_CForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -80,6 +85,7 @@ CForm::CForm( void )
     , m_parentWidget( GUCEF_NULL )
     , m_context( GUCEF_NULL )
     , m_root( GUCEF_NULL )
+    , m_eventBindings( GUCEF_NULL )
     , m_description()
     , m_sources()
 {GUCEF_TRACE;
@@ -95,6 +101,7 @@ CForm::CForm( CIGUIContext* context )
     , m_parentWidget( GUCEF_NULL )
     , m_context( context )
     , m_root( GUCEF_NULL )
+    , m_eventBindings( GUCEF_NULL )
     , m_description()
     , m_sources()
 {GUCEF_TRACE;
@@ -165,6 +172,24 @@ CForm::GetDescription( void ) const
 {GUCEF_TRACE;
 
     return m_description;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CForm::SetEventBindings( CUiEventBindings* bindings )
+{GUCEF_TRACE;
+
+    m_eventBindings = bindings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUiEventBindings*
+CForm::GetEventBindings( void ) const
+{GUCEF_TRACE;
+
+    return m_eventBindings;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -248,6 +273,9 @@ CForm::LoadLayout( const CORE::CDataNode& layout )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Form: The layout did not give a widget" );
         return false;
     }
+
+    if ( GUCEF_NULL != m_eventBindings )
+        m_eventBindings->BindTree( *m_root );
 
     OnPostLayoutLoad();
     NotifyObservers( LayoutLoadedEvent );

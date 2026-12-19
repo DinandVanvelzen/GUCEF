@@ -346,6 +346,7 @@ GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include
 GUCEF_dependency_include_directories( gucefDRN ../../platform/gucefDRN/include )
 GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefPATCHER ../../platform/gucefPATCHER/include )
 GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )

@@ -99,6 +99,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBodySetup
     Int32 collisionTraceFlag;                   /**< ECollisionTraceFlag: 0 default, 1 simple and complex, 2 use simple as complex, 3 use complex as simple */
     Int32 physicsType;                          /**< EPhysicsType of a skeletal body: 0 default, 1 kinematic, 2 simulated */
     CORE::CString collisionProfile;             /**< the name of the collision profile of the body */
+    CORE::CString physMaterial;                 /**< the object path of the physical material of the body (the override of the body instance, else the PhysMaterial of the setup); empty when the body names none */
 
     CUnrealBodySetup( void );
 

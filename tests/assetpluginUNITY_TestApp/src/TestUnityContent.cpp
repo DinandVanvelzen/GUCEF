@@ -635,7 +635,9 @@ BuildTestProject( CTestUnityProject& project )
                        "        outSlope: 0\n        tangentMode: 0\n    attribute: RootT.x\n    path: \n    classID: 95\n    script: {fileID: 0}\n"
                        "  m_PPtrCurves: []\n  m_SampleRate: 30\n  m_WrapMode: 0\n  m_Bounds:\n    m_Center: {x: 0, y: 0, z: 0}\n    m_Extent: {x: 0, y: 0, z: 0}\n"
                        "  m_AnimationClipSettings:\n    serializedVersion: 2\n    m_StartTime: 0\n    m_StopTime: 1\n    m_LoopTime: 1\n    m_KeepOriginalOrientation: 0\n"
-                       "  m_EditorCurves: []\n  m_EulerEditorCurves: []\n  m_HasGenericRootTransform: 0\n  m_Events: []\n";
+                       "  m_EditorCurves: []\n  m_EulerEditorCurves: []\n  m_HasGenericRootTransform: 0\n"
+                       "  m_Events:\n  - time: .25\n    functionName: Hit\n    data: left\n    objectReferenceParameter: {fileID: 0}\n    floatParameter: 1.5\n    intParameter: 3\n    messageOptions: 0\n"
+                       "  - time: .75\n    functionName: \n    data: \n    objectReferenceParameter: {fileID: 0}\n    floatParameter: 0\n    intParameter: 0\n    messageOptions: 0\n";
     // models of the later ID scheme (an empty internalIDToNameTable: the IDs are computed from the names), an instance of
     // such a model with the IDs of its root objects, and prefabs that name meshes by computed IDs
     const TText laterMeta = "ModelImporter:\n  serializedVersion: 22200\n  internalIDToNameTable: []\n  externalObjects: {}\n  materials:\n    materialImportMode: 0\n"

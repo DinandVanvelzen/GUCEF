@@ -27,6 +27,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCONTROLRIGCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCONTROLRIGCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGPROGRAMCOMPILER_H
+#include "assetpluginUNREAL_CUnrealRigProgramCompiler.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGPROGRAMCOMPILER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGPROGRAMCOMPILER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGCONVERTER_H
+#include "assetpluginUNREAL_CUnrealRigConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGCONVERTER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -43,15 +53,50 @@ namespace UNREAL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The number of children of a member of the document, 0 when it is absent */
+static UInt32
+CountMembers( const CORE::CDataNode& document, const char* name )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* member = document.FindChild( name );
+    return GUCEF_NULL == member ? 0 : member->GetNrOfDirectChildNodes();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealControlRigConverter::AddToScene( CUnrealPackage& package, const CUnrealRigVMModel& model, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
     (void) package;
-    (void) resolver;
-    (void) scene;
-    report.AddSkipped( "unreal", model.name, "Class ControlRigBlueprint: the conversion of this asset kind is not implemented yet" );
-    return false;
+    ASSETCONVERTER::CAssetRigDocument program;
+    CORE::CString::StringVector unsupported;
+    CORE::CString::StringVector notes;
+    CORE::CString error;
+    if ( !CUnrealRigProgramCompiler::Compile( model, program, unsupported, notes, error ) )
+    {
+        report.AddSkipped( "unreal", model.name, "Class ControlRigBlueprint: " + error );
+        return false;
+    }
+    for ( size_t n=0; n<notes.size(); ++n )
+        report.AddApproximation( "unreal", model.name, notes[ n ] );
+    if ( !unsupported.empty() )
+    {
+        CORE::CString list;
+        for ( size_t u=0; u<unsupported.size(); ++u )
+            list += ( 0 == u ? CORE::CString::Empty : CORE::CString( ", " ) ) + unsupported[ u ];
+        report.AddApproximation( "unreal", model.name, "the Control Rig uses " + CORE::UInt32ToString( (UInt32) unsupported.size() ) + " units that the runtime does not have: " + list + "; the nodes stay in the program and the rig does not run until they exist" );
+    }
+    if ( !CUnrealRigConverter::AddToScene( program, resolver, scene, report ) )
+        return false;
+    const CORE::CDataNode* events = program.document.FindChild( "events" );
+    CORE::CString runs;
+    if ( GUCEF_NULL != events )
+        for ( const CORE::CDataNode* event = events->GetFirstChild(); GUCEF_NULL != event; event = event->GetNext() )
+            runs += ( runs.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( ", " ) ) + event->GetName() + " " + CORE::UInt32ToString( event->GetNrOfDirectChildNodes() ) + " nodes";
+    report.AddInfo( "unreal", model.name, "Control Rig: " + CORE::UInt32ToString( CountMembers( program.document, "nodes" ) ) + " program nodes, " +
+                    CORE::UInt32ToString( CountMembers( program.document, "variables" ) ) + " variables, events " + ( runs.IsNULLOrEmpty() ? CORE::CString( "none" ) : runs ) );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

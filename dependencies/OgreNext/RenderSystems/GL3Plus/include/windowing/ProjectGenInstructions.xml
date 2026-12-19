@@ -1,0 +1,15 @@
+<PROJECTGENERATOR>
+    <!-- The headers of the windowing interfaces, with the same rules as the sources in src/windowing/ProjectGenInstructions.xml. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="OSX" TYPE="DIR" />
+        <ITEM NAME="SDL" TYPE="DIR" />
+        <ITEM NAME="gtk" TYPE="DIR" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="linux">
+        <ITEM NAME="GLX" TYPE="DIR" />
+        <ITEM NAME="EGL" TYPE="DIR" />
+    </INCLUDES>
+    <INCLUDES PLATFORM="win64">
+        <ITEM NAME="win32" TYPE="DIR" />
+    </INCLUDES>
+</PROJECTGENERATOR>

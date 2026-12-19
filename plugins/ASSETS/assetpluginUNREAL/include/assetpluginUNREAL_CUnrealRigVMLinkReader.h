@@ -52,10 +52,10 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Reads a RigVMLink export. A link has no tagged properties: its serialisation is two native strings, the pin path of the
- *  source and the pin path of the target ("Node.Pin.SubPin").
- *
- *  STUB: filled in by the sub work package WS17a. Until then Read() returns false and leaves the strings empty.
+ *  Reads a RigVMLink export. A link has no tagged properties: its serialisation is two native strings from the first byte
+ *  of the export, the pin path of the source and the pin path of the target ("Node.Pin.SubPin"). Read() returns false and
+ *  leaves the strings empty when the export does not have that form (an export that holds a tag list in front of the strings
+ *  is read as well).
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealRigVMLinkReader
 {

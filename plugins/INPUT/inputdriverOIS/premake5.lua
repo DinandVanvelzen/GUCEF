@@ -62,7 +62,7 @@ configuration( { "LINUX32" } )
 links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 configuration( { "LINUX32" } )
-links( { "OIS" } )
+links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 
 configuration( { "LINUX32" } )
@@ -72,7 +72,7 @@ configuration( { "LINUX64" } )
 links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 configuration( { "LINUX64" } )
-links( { "OIS" } )
+links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 
 configuration( { "LINUX64" } )
@@ -82,7 +82,7 @@ configuration( { "WIN32" } )
 links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 configuration( { "WIN32" } )
-links( { "OIS" } )
+links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 
 configuration( { "WIN32" } )
@@ -92,7 +92,7 @@ configuration( { "WIN64" } )
 links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 configuration( { "WIN64" } )
-links( { "OIS" } )
+links( { "OIS", "gucefCORE", "gucefINPUT", "gucefMT" } )
 
 
 configuration( { "WIN64" } )

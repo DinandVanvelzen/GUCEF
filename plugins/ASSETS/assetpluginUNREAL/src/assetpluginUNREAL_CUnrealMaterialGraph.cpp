@@ -37,10 +37,10 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H ? */
 
-#ifndef GUCEF_ASSETCONVERTER_CASSETREFERENCE_H
+#ifndef ASSETCONVERTERLIB_CASSETREFERENCE_H
 #include "AssetConverterLib_CAssetReference.h"
-#define GUCEF_ASSETCONVERTER_CASSETREFERENCE_H
-#endif /* GUCEF_ASSETCONVERTER_CASSETREFERENCE_H ? */
+#define ASSETCONVERTERLIB_CASSETREFERENCE_H
+#endif /* ASSETCONVERTERLIB_CASSETREFERENCE_H ? */
 
 #include "assetpluginUNREAL_CUnrealMaterialGraph.h"
 
@@ -61,7 +61,48 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 static const UInt32 MaxFunctionDepth = 8;          /**< functions calling functions, deeper is a loop or not worth it */
+static const UInt32 MaxInstanceDepth = 16;         /**< function instances of function instances, deeper is a loop */
 static const char* const ExpressionPrefix = "MaterialExpression";
+
+/*-------------------------------------------------------------------------*/
+
+/** The parameter values of a material function instance; a value already in the maps (of a child instance) stays */
+static void
+ReadOverrides( const CORE::CDataNode& root, CUnrealMaterialGraph::TOverrideMap& overrides, CORE::CString::StringMap& textures )
+{
+    static const char* const arrays[] = { "ScalarParameterValues", "VectorParameterValues", "TextureParameterValues" };
+    for ( UInt32 a=0; a<3; ++a )
+    {
+        const CORE::CDataNode* values = root.FindChild( arrays[ a ] );
+        for ( UInt32 i=0; GUCEF_NULL != values && i<values->GetNrOfDirectChildNodes(); ++i )
+        {
+            const CORE::CDataNode* entry = values->GetChildAtIndex( i );
+            const CORE::CDataNode* info = entry->FindChild( "ParameterInfo" );
+            const CORE::CDataNode* nameNode = GUCEF_NULL != info ? info->FindChild( "Name" ) : entry->FindChild( "ParameterName" );
+            const CORE::CDataNode* value = entry->FindChild( "ParameterValue" );
+            if ( GUCEF_NULL == nameNode || GUCEF_NULL == value )
+                continue;
+            const CORE::CString name = nameNode->GetValue().AsString();
+            if ( 2 == a )
+            {
+                if ( textures.find( name ) == textures.end() )
+                    textures[ name ] = value->GetAttributeValue( "path" ).AsString();
+                continue;
+            }
+            if ( overrides.find( name ) != overrides.end() )
+                continue;
+            CUnrealMaterialGraph::TFloatVector& out = overrides[ name ];
+            if ( 0 == a )
+                out.push_back( value->GetValue().AsFloat32( 0.0f ) );
+            else
+            {
+                static const char* const rgba[] = { "r", "g", "b", "a" };
+                for ( UInt32 c=0; c<4; ++c )
+                    out.push_back( value->GetAttributeValue( rgba[ c ] ).AsFloat32( 3 == c ? 1.0f : 0.0f ) );
+            }
+        }
+    }
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -142,6 +183,9 @@ CUnrealMaterialGraph::CUnrealMaterialGraph( void )
     , nodes()
     , outputs()
     , functions()
+    , basePath()
+    , overrides()
+    , textureOverrides()
     , problems()
 {GUCEF_TRACE;
 
@@ -259,6 +303,9 @@ CUnrealMaterialGraph::ReadAt( CUnrealPackage& package, UInt32 objectExport, cons
         SNode node;
         node.className = className.SubstrFromRange( prefix.Length(), className.Length() );
         node.name = exports[ e ].objectName;
+        // the output of a material layer or layer blend function: its class derives from the function output unchanged
+        if ( "MaterialLayerOutput" == node.className )
+            node.className = "FunctionOutput";
         if ( !package.OpenExportRange( (UInt32) e, reader ) || !properties.ReadExport( reader, node.properties, className ) )
         {
             problems.push_back( "The expression " + node.name + " of " + path + " cannot be read" );
@@ -292,33 +339,79 @@ CUnrealMaterialGraph::ReadFunctions( const CUnrealObjectPathResolver& resolver, 
         const CORE::CString functionPath = GUCEF_NULL != function ? function->GetAttributeValue( "path" ).AsString() : CORE::CString();
         if ( functionPath.IsNULLOrEmpty() || functions.find( functionPath ) != functions.end() || functionPath.HasSubstr( "/Engine/" ) == 0 )
             continue;
-        CORE::CString vfsPath;
-        if ( !resolver.ResolveReference( functionPath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
-            continue;
-        CUnrealPackage package;
-        if ( !package.Open( vfsPath ) )
-        {
-            problems.push_back( "The material function " + functionPath + " cannot be read: " + package.GetError() );
-            continue;
-        }
+        // a function instance names its parent; the expressions are those of the function at the end of the chain
+        CUnrealMaterialGraph::TOverrideMap overrides;
+        CORE::CString::StringMap textureOverrides;
+        CORE::CString instancePath = functionPath;
+        CUnrealMaterialGraph graph;
         Int32 functionExport = -1;
-        for ( size_t e=0; e<package.GetExports().size() && functionExport < 0; ++e )
+        bool inPack = false;
+        for ( UInt32 hop=0; functionExport < 0; ++hop )
         {
-            const CORE::CString className = package.GetClassName( package.GetExports()[ e ] );
-            if ( package.GetExports()[ e ].outerIndex.IsNull() && ( "MaterialFunction" == className || "MaterialFunctionMaterialLayer" == className || "MaterialFunctionMaterialLayerBlend" == className ) )
-                functionExport = (Int32) e;
+            CORE::CString vfsPath;
+            if ( hop >= MaxInstanceDepth || !resolver.ResolveReference( instancePath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
+                break;
+            inPack = true;
+            CUnrealPackage package;
+            if ( !package.Open( vfsPath ) )
+            {
+                problems.push_back( "The material function " + instancePath + " cannot be read: " + package.GetError() );
+                break;
+            }
+            Int32 instanceExport = -1;
+            for ( size_t e=0; e<package.GetExports().size() && functionExport < 0 && instanceExport < 0; ++e )
+            {
+                if ( !package.GetExports()[ e ].outerIndex.IsNull() )
+                    continue;
+                const CORE::CString className = package.GetClassName( package.GetExports()[ e ] );
+                if ( "MaterialFunction" == className || "MaterialFunctionMaterialLayer" == className || "MaterialFunctionMaterialLayerBlend" == className )
+                    functionExport = (Int32) e;
+                else
+                if ( "MaterialFunctionInstance" == className || "MaterialFunctionMaterialLayerInstance" == className || "MaterialFunctionMaterialLayerBlendInstance" == className )
+                    instanceExport = (Int32) e;
+            }
+            if ( functionExport >= 0 )
+            {
+                graph.ReadAt( package, (UInt32) functionExport, GUCEF_NULL, &resolver, depth + 1 );
+                break;
+            }
+            if ( instanceExport < 0 )
+                break;
+            CUnrealArchiveReader reader;
+            CORE::CDataNode root( "root" );
+            CUnrealPropertyReader properties( package );
+            const CORE::CString className = package.GetClassName( package.GetExports()[ (size_t) instanceExport ] );
+            if ( !package.OpenExportRange( (UInt32) instanceExport, reader ) || !properties.ReadExport( reader, root, className ) )
+            {
+                problems.push_back( "The material function instance " + instancePath + " cannot be read" );
+                break;
+            }
+            ReadOverrides( root, overrides, textureOverrides );
+            const CORE::CDataNode* parent = root.FindChild( "Parent" );
+            instancePath = GUCEF_NULL != parent ? parent->GetAttributeValue( "path" ).AsString() : CORE::CString();
+            if ( instancePath.IsNULLOrEmpty() || instancePath.HasSubstr( "/Engine/" ) == 0 )
+            {
+                problems.push_back( "The parent of the material function instance " + functionPath + " is not in the pack" );
+                break;
+            }
         }
         if ( functionExport < 0 )
         {
-            problems.push_back( "The package of " + functionPath + " holds no material function" );
+            if ( inPack )
+                problems.push_back( "The package of " + functionPath + " holds no material function" );
             continue;
         }
-        CUnrealMaterialGraph graph;
-        graph.ReadAt( package, (UInt32) functionExport, GUCEF_NULL, &resolver, depth + 1 );
         // the functions of the function are known by their path at this level too
         for ( TFunctionMap::const_iterator f = graph.functions.begin(); f != graph.functions.end(); ++f )
             functions[ (*f).first ] = (*f).second;
         problems.insert( problems.end(), graph.problems.begin(), graph.problems.end() );
+        if ( instancePath != functionPath )
+        {
+            graph.basePath = graph.path;
+            graph.path = functionPath;
+            graph.overrides = overrides;
+            graph.textureOverrides = textureOverrides;
+        }
         functions[ functionPath ] = graph;
     }
     return true;

@@ -88,6 +88,26 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CAtmosphereModel
      *  in radians.
      */
     static bool SolarPosition( Float32 localSolarHours, Float32 latitudeDegrees, UInt32 dayOfYear, Float32& elevation, Float32& azimuth, CORE::CString& problem );
+
+    /**
+     *  The luminance of all scattering orders above one at 'altitude' for the sun at 'cosSunZenith' (cosine of its zenith
+     *  angle), per unit of sun illuminance above the atmosphere: Hillaire 2020, the second order luminance L2 of an
+     *  isotropic medium and its transfer f averaged over 64 directions of equal solid angle, L2 / ( 1 - f ), with the sun
+     *  reflected by the ground with its albedo. Times 'multiScattering' of the sky. The value the multiple scattering table
+     *  of CAtmosphereLuts holds.
+     */
+    static bool MultipleScattering( const TSky& sky, Float32 altitude, Float32 cosSunZenith, Float32 rgb[ 3 ], CORE::CString& problem );
+
+    /**
+     *  The luminance of the sky (without the sun disc) seen from 'altitude' metres in the unit direction 'view' (up is +Y)
+     *  with the sun in the unit direction 'sun', per unit of sun illuminance above the atmosphere: single scattering with
+     *  the Rayleigh phase and the Henyey-Greenstein phase of the Mie anisotropy plus the multiple scattering
+     *  (MultipleScattering()), integrated to the top of the atmosphere or the ground in 'steps' steps. The reference for
+     *  the sky view table and the aerial perspective of CAtmosphereLuts; 'maxDistance' metres (0: none) ends the ray as
+     *  the aerial perspective does, 'transmittance' (may be NULL) gets the transmittance along the ray.
+     */
+    static bool SkyLuminance( const TSky& sky, Float32 altitude, const Float32 view[ 3 ], const Float32 sun[ 3 ], Float32 maxDistance,
+                              UInt32 steps, Float32 rgb[ 3 ], Float32* transmittance, CORE::CString& problem );
 };
 
 /*-------------------------------------------------------------------------//

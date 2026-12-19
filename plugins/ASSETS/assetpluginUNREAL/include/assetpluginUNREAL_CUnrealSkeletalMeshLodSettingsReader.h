@@ -57,12 +57,13 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Reads a SkeletalMeshLODSettings export into a data node: "minLod" (per platform), and per LOD group the screen size and
- *  hysteresis, the bone filter (the bones to remove or keep, with the exclude-self flag), the bones to prioritise and the
- *  reduction settings. A SkeletalMesh names the asset with its LODSettings reference; the settings are applied through the
- *  meshes that use them.
- *
- *  STUB: filled in by the sub work package WS17h. Until then Read() fails with an error that says "not implemented yet".
+ *  Reads a SkeletalMeshLODSettings export into a data node ("settings", an object): the attribute "name"; "minLod" (the
+ *  default and the per platform values: attribute "default" and the object "platforms"); the array "groups" with per LOD
+ *  group "screenSize" (as minLod, a float), the attribute "hysteresis", the bone filter ("boneFilterAction" remove or keep, the
+ *  array "bones" of objects with "bone" and "excludeSelf"), "bonesToPrioritize", "sectionsToPrioritize",
+ *  "weightOfPrioritization" and the object "reduction" with the settings of the mesh reduction the editor applies to generate
+ *  the level. A SkeletalMesh names the asset with its LODSettings reference; the settings are applied through the meshes that
+ *  use them (CUnrealLodSettingsConverter).
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMeshLodSettingsReader
 {

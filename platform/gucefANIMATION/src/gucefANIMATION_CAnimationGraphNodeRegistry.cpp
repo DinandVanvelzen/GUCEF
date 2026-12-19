@@ -82,6 +82,11 @@
 #define GUCEF_ANIMATION_CRETARGETNODE_H
 #endif /* GUCEF_ANIMATION_CRETARGETNODE_H ? */
 
+#ifndef GUCEF_ANIMATION_CRIGPROGRAMNODE_H
+#include "gucefANIMATION_CRigProgramNode.h"
+#define GUCEF_ANIMATION_CRIGPROGRAMNODE_H
+#endif /* GUCEF_ANIMATION_CRIGPROGRAMNODE_H ? */
+
 #include "gucefANIMATION_CAnimationGraphNodeRegistry.h"
 
 /*-------------------------------------------------------------------------//
@@ -116,6 +121,7 @@ class CAnimationGraphNodeRegistry::CBuiltInFactories
     CORE::CTFactory< CIAnimationGraphNode, CModifierNode, MT::CMutex > modifier;
     CORE::CTFactory< CIAnimationGraphNode, CProceduralNode, MT::CMutex > procedural;
     CORE::CTFactory< CIAnimationGraphNode, CRetargetNode, MT::CMutex > retarget;
+    CORE::CTFactory< CIAnimationGraphNode, CRigProgramNode, MT::CMutex > rigProgram;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -138,6 +144,7 @@ CAnimationGraphNodeRegistry::CAnimationGraphNodeRegistry( void )
     RegisterNodeKind( CModifierNode::KindName, m_builtIn->modifier );
     RegisterNodeKind( CProceduralNode::KindName, m_builtIn->procedural );
     RegisterNodeKind( CRetargetNode::KindName, m_builtIn->retarget );
+    RegisterNodeKind( CRigProgramNode::KindName, m_builtIn->rigProgram );
 }
 
 /*-------------------------------------------------------------------------*/

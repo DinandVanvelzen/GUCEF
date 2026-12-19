@@ -1,0 +1,52 @@
+{
+ "format": "gupvgfx",
+ "version": 1,
+ "width": 100,
+ "height": 30,
+ "params": {
+  "state": "normal",
+  "accent": "none",
+  "fill": "#00000000"
+ },
+ "rules": [
+  {
+   "when": {
+    "state": "focus"
+   },
+   "set": {
+    "fill": "#2c4a5c"
+   }
+  },
+  {
+   "when": {
+    "state": "pressed"
+   },
+   "set": {
+    "fill": "#5ac8f0"
+   }
+  },
+  {
+   "when": {
+    "state": "disabled"
+   },
+   "set": {
+    "fill": "#00000000"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "type": "shape",
+   "path": "M0 0 H100 V30 H0 Z",
+   "fill": "$fill"
+  },
+  {
+   "type": "shape",
+   "path": "M0 0 H3 V30 H0 Z",
+   "fill": "#f09632",
+   "when": {
+    "accent": "warn"
+   }
+  }
+ ]
+}

@@ -9,6 +9,7 @@ platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefPATCHER/*
 platform/gucefVFS/*

@@ -1,0 +1,106 @@
+{
+ "format": "gupvgfx",
+ "version": 1,
+ "width": 64,
+ "height": 64,
+ "params": {
+  "state": "normal",
+  "accent": "none",
+  "holdMark": "off",
+  "checked": "off",
+  "badge": "off",
+  "body": "#2a2e35",
+  "rim": "#6b7380",
+  "rimWidth": "1.5"
+ },
+ "rules": [
+  {
+   "when": {
+    "state": "focus"
+   },
+   "set": {
+    "body": "#323a46",
+    "rim": "#5ac8f0",
+    "rimWidth": "2.5"
+   }
+  },
+  {
+   "when": {
+    "state": "pressed"
+   },
+   "set": {
+    "body": "#9fdcf2",
+    "rim": "#e8f8ff",
+    "rimWidth": "2.5"
+   }
+  },
+  {
+   "when": {
+    "state": "disabled"
+   },
+   "set": {
+    "body": "#202328",
+    "rim": "#3e434b"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "type": "shape",
+   "path": "M1.5 32.0 A30.5 30.5 0 1 0 62.5 32.0 A30.5 30.5 0 1 0 1.5 32.0 Z",
+   "fill": "none",
+   "stroke": "#f09632",
+   "stroke-width": 1.6,
+   "when": {
+    "accent": "warn"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M6.0 32.0 A26.0 26.0 0 1 0 58.0 32.0 A26.0 26.0 0 1 0 6.0 32.0 Z",
+   "fill": "$body",
+   "stroke": "$rim",
+   "stroke-width": "$rimWidth"
+  },
+  {
+   "type": "shape",
+   "path": "M44.3 5.7 A29.0 29.0 0 0 1 58.3 19.7 M58.3 44.3 A29.0 29.0 0 0 1 44.3 58.3 M19.7 58.3 A29.0 29.0 0 0 1 5.7 44.3 M5.7 19.7 A29.0 29.0 0 0 1 19.7 5.7",
+   "fill": "none",
+   "stroke": "#5ac8f0",
+   "stroke-width": 3,
+   "cap": "round",
+   "join": "round",
+   "when": {
+    "state": "focus"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M16 46 L46 16 M22 50 L50 22",
+   "fill": "none",
+   "stroke": "#3e434b",
+   "stroke-width": 1.2,
+   "when": {
+    "state": "disabled"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M29 4 H35 V7 H29 Z",
+   "fill": "#5ac8f0",
+   "when": {
+    "checked": "on"
+   }
+  },
+  {
+   "type": "shape",
+   "path": "M46.5 50.0 A3.5 3.5 0 1 0 53.5 50.0 A3.5 3.5 0 1 0 46.5 50.0 Z",
+   "fill": "none",
+   "stroke": "#f09632",
+   "stroke-width": 1.4,
+   "when": {
+    "holdMark": "on"
+   }
+  }
+ ]
+}

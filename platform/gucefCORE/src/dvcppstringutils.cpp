@@ -1477,8 +1477,9 @@ CString
 FloatToString( const float value )
 {GUCEF_TRACE;
 
-    char floatChars[ 16 ];
-    snprintf( floatChars, 16, "%f", value );
+    // "%f" of the largest float has 39 digits before the point
+    char floatChars[ 64 ];
+    snprintf( floatChars, sizeof( floatChars ), "%f", value );
 
     return floatChars;
 }
@@ -1504,8 +1505,9 @@ CString
 DoubleToString( const double value )
 {GUCEF_TRACE;
 
-    char doubleChars[ 128 ];
-    snprintf( doubleChars, 128, "%lf", value );
+    // "%lf" of the largest double has 309 digits before the point
+    char doubleChars[ 400 ];
+    snprintf( doubleChars, sizeof( doubleChars ), "%lf", value );
 
     return doubleChars;
 }
@@ -1555,6 +1557,40 @@ Float64ToRoundTripString( const Float64 value )
                 if ( '.' == readBuffer[ i ] )
                     readBuffer[ i ] = conv->decimal_point[ 0 ];
         if ( strtod( readBuffer, GUCEF_NULL ) == value )
+            break;
+    }
+    return CString( buffer );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+Float32ToRoundTripString( const Float32 value )
+{GUCEF_TRACE;
+
+    if ( value != value || value - value != 0.0f )
+        return CString::Empty;
+
+    char buffer[ 64 ];
+    int length = 0;
+    for ( int precision = 6; precision <= 9; ++precision )
+    {
+        length = snprintf( buffer, sizeof( buffer ), "%.*g", precision, (double) value );
+        if ( length <= 0 || length >= (int) sizeof( buffer ) )
+            return CString::Empty;
+        ReplaceLocalePointByDot( buffer, (UInt32) length );
+        if ( 9 == precision )
+            break;
+
+        // read back with the same locale rules: put the locale point back for the C library
+        char readBuffer[ 64 ];
+        memcpy( readBuffer, buffer, (size_t) length + 1 );
+        const struct lconv* conv = localeconv();
+        if ( GUCEF_NULL != conv && GUCEF_NULL != conv->decimal_point && '\0' != conv->decimal_point[ 0 ] && '\0' == conv->decimal_point[ 1 ] )
+            for ( int i=0; i<length; ++i )
+                if ( '.' == readBuffer[ i ] )
+                    readBuffer[ i ] = conv->decimal_point[ 0 ];
+        if ( strtof( readBuffer, GUCEF_NULL ) == value )
             break;
     }
     return CString( buffer );

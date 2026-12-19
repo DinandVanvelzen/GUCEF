@@ -568,6 +568,19 @@ CUnrealLandscapeMaterialReader::SLayerSurface::SLayerSurface( void )
 
 /*-------------------------------------------------------------------------*/
 
+CUnrealLandscapeMaterialReader::SGrassOutput::SGrassOutput( void )
+    : grassType()
+    , input()
+    , node( -1 )
+    , entry( 0 )
+    , isConnected( false )
+    , layer()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealLandscapeMaterialReader::Read( const CUnrealObjectPathResolver& resolver ,
                                       const CORE::CString& materialPath         ,
@@ -615,6 +628,13 @@ CUnrealLandscapeMaterialReader::ReadGraph( const CUnrealResolvedMaterial& materi
                 SGrassOutput output;
                 output.input = GUCEF_NULL != name ? name->GetValue().AsString() : CORE::CString();
                 output.grassType = GUCEF_NULL != grass ? grass->GetAttributeValue( "path" ).AsString() : CORE::CString();
+                output.node = (*n).first;
+                output.entry = i;
+                CUnrealMaterialGraph::TLinkMap::const_iterator link = (*n).second.inputs.find( "GrassTypes[" + CORE::UInt32ToString( i ) + "].Input" );
+                output.isConnected = link != (*n).second.inputs.end() && (*link).second.IsConnected();
+                const CUnrealMaterialGraph::SNode* source = output.isConnected ? material.graph.FindNode( (*link).second.node ) : GUCEF_NULL;
+                if ( GUCEF_NULL != source && "LandscapeLayerSample" == source->className && GUCEF_NULL != source->properties.FindChild( "ParameterName" ) )
+                    output.layer = source->properties.FindChild( "ParameterName" )->GetValue().AsString();
                 if ( !output.grassType.IsNULLOrEmpty() )
                     grassOutputs->push_back( output );
             }

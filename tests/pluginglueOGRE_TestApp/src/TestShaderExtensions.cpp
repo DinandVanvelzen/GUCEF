@@ -32,6 +32,7 @@
 #include "OgreHighLevelGpuProgram.h"
 #include "OgreShaderGenerator.h"
 #include "OgreException.h"
+#include "OgreResourceGroupManager.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -57,6 +58,11 @@
 #include "pluginglueOGRE_COgreShaderExtensions.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CTransformSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATEFACTORY_H ? */
 
 #include "TestSupport.h"
 #include "TestShaderExtensions.h"
@@ -246,6 +252,47 @@ TestPostProcessProgram( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The shader libraries of the GUCEF sub render states come from the data folder of pluginglueOGRE */
+void
+TestShaderLibraries( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefCommon.glsl and GucefInstancing.glsl are Ogre internal resources, the GUCEF_Transform factory is registered with the generator" )
+        try
+        {
+            Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+            const Ogre::String names[ 2 ] = { "GucefCommon.glsl", "GucefInstancing.glsl" };
+            const char* const functions[ 2 ] = { "GUCEF_Bayer4", "GUCEF_InstanceCull" };
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                ASSERT_TRUE( groups.resourceExists( Ogre::RGN_INTERNAL, names[ i ] ) );
+                Ogre::DataStreamPtr stream = groups.openResource( names[ i ], Ogre::RGN_INTERNAL );
+                ASSERT_TRUE( stream && Ogre::String::npos != stream->getAsString().find( functions[ i ] ) );
+            }
+            Ogre::RTShader::ShaderGenerator& generator = Ogre::RTShader::ShaderGenerator::getSingleton();
+            Ogre::RTShader::SubRenderStateFactory* factory = GUCEF_NULL;
+            for ( size_t i=0; i<generator.getNumSubRenderStateFactories(); ++i )
+            {
+                if ( "GUCEF_Transform" == generator.getSubRenderStateFactory( i )->getType() )
+                    factory = generator.getSubRenderStateFactory( i );
+            }
+            ASSERT_TRUE( GUCEF_NULL != factory );
+            ASSERT_TRUE( "gucef_transform" == PLUGINGLUE::OGRE::CTransformSubRenderStateFactory::GetScriptKeyword() );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "ShaderExtensions tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -287,6 +334,7 @@ PerformShaderExtensionsTests( void )
     {
         TestExtensionsFollowTheGenerator();
         TestPostProcessProgram();
+        TestShaderLibraries();
     }
     TearDownOgre();
 }

@@ -25,11 +25,14 @@ LOCAL_SRC_FILES := \
   src/CGUCEFIMAGEModule.cpp \
   src/gucefIMAGE.cpp \
   src/gucefIMAGE_CAsyncImageUpscale.cpp \
+  src/gucefIMAGE_CBcBlockDecoder.cpp \
+  src/gucefIMAGE_CBlockCompression.cpp \
   src/gucefIMAGE_CCPluginImageCodecItem.cpp \
   src/gucefIMAGE_CChannelOperations.cpp \
   src/gucefIMAGE_CCubemapPrefilter.cpp \
   src/gucefIMAGE_CDdsFile.cpp \
   src/gucefIMAGE_CDdsImageCodec.cpp \
+  src/gucefIMAGE_CEtcBlockDecoder.cpp \
   src/gucefIMAGE_CGUIImageCodec.cpp \
   src/gucefIMAGE_CGupImgImageCodec.cpp \
   src/gucefIMAGE_CIImageCodec.cpp \
@@ -47,6 +50,7 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CImageGlobal.cpp \
   src/gucefIMAGE_CImageUpscaler.cpp \
   src/gucefIMAGE_CImageUpscalerRegistry.cpp \
+  src/gucefIMAGE_CKtx1ImageCodec.cpp \
   src/gucefIMAGE_CKtx2ImageCodec.cpp \
   src/gucefIMAGE_CMipChainGenerator.cpp \
   src/gucefIMAGE_CMipChainSettings.cpp \
@@ -67,6 +71,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/android \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../gucefMATH/include \
+  $(MY_MODULE_PATH)/../gucefMATH/src \
   $(MY_MODULE_PATH)/../gucefMT/include
 
 LOCAL_CFLAGS := -DGUCEFIMAGE_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefIMAGE -DMODULE_NAME=gucefIMAGE -DMODULE_SEMVER=0_1_0_0
@@ -74,6 +80,7 @@ LOCAL_CFLAGS := -DGUCEFIMAGE_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefIMAGE -DM
 
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
+  gucefMATH \
   gucefMT
 
 include $(BUILD_SHARED_LIBRARY)

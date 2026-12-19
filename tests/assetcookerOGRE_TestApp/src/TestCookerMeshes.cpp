@@ -49,6 +49,21 @@
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #endif /* ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
+#include "AssetConverterLib_CCanonicalJson.h"
+#define ASSETCONVERTERLIB_CCANONICALJSON_H
+#endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H
+#include "assetcookerOGRE_CLodSettingsFacts.h"
+#define GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CLODSETTINGSFACTS_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMESHLODDOCUMENT_H
+#include "assetcookerOGRE_CMeshLodDocument.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMESHLODDOCUMENT_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMESHLODDOCUMENT_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -66,6 +81,7 @@
 
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
+using namespace GUCEF::ASSETCOOKER::OGRE;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -203,6 +219,54 @@ CookLods( const CORE::CString& folder, const CORE::CString& policy, const CORE::
     settings.lodPolicy = policy;
     if ( GUCEF_NULL != lodSettings )
         settings.lodSettings = *lodSettings;
+    CCookSettings::SAsset asset;
+    if ( !MakeIntermediate( scene, folder, "Props/Crate.fbx", asset ) )
+        return false;
+    settings.assets.push_back( asset );
+    return CookIntermediate( folder, settings, report );
+}
+
+/** The LOD settings of an Unreal asset as the rig fact "lodSettings" holds them: MinLod with a value for the platform "Android", and groups for LOD 0 to 2 */
+CORE::CDataNode
+MakeLodSettingsFact( UInt32 minLodDefault, UInt32 minLodAndroid )
+{
+    CORE::CDataNode fact( "lodSettings", GUCEF_DATATYPE_OBJECT );
+    fact.SetAttribute( "name", "LODS_Test" );
+    CORE::CDataNode* minLod = fact.AddChild( "minLod", GUCEF_DATATYPE_OBJECT );
+    minLod->SetAttribute( "default", minLodDefault );
+    minLod->AddChild( "platforms", GUCEF_DATATYPE_OBJECT )->SetAttribute( "Android", minLodAndroid );
+    CORE::CDataNode* groups = fact.AddChild( "groups", GUCEF_DATATYPE_ARRAY );
+    const Float32 sizes[ 3 ] = { 1.0f, 0.5f, 0.2f };
+    const Float32 hysteresis[ 3 ] = { 0.0f, 0.0f, 0.02f };
+    const Float32 kept[ 3 ] = { 1.0f, 0.5f, 0.25f };
+    for ( UInt32 g=0; g<3; ++g )
+    {
+        CORE::CDataNode* group = groups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        group->AddChild( "screenSize", GUCEF_DATATYPE_OBJECT )->SetAttribute( "default", sizes[ g ] );
+        group->SetAttribute( "hysteresis", hysteresis[ g ] );
+        if ( g > 0 )
+        {
+            CORE::CDataNode* reduction = group->AddChild( "reduction", GUCEF_DATATYPE_OBJECT );
+            reduction->SetAttribute( "terminationCriterion", "SkeletalMeshTerminationCriterion::SMTC_NumOfTriangles" );
+            reduction->SetAttribute( "trianglesPercentage", kept[ g ] );
+        }
+    }
+    return fact;
+}
+
+/** Cooks the LOD scene as "Props/Crate.fbx" with LOD settings in its rig facts for the profile into "work/<folder>" */
+bool
+CookLodsWithSettings( const CORE::CString& folder, const CORE::CString& policy, const CORE::CDataNode& fact, const CCookProfile& profile, CConversionReport& report )
+{
+    MakeWorkFolder( folder );
+    CAssetScene scene;
+    BuildLodScene( scene );
+    CORE::CDataNode* rigFact = scene.rig.AddChild( "lodSettings", GUCEF_DATATYPE_OBJECT );
+    *rigFact = fact;
+    rigFact->SetName( "lodSettings" );
+    CCookSettings settings;
+    settings.lodPolicy = policy;
+    settings.profile = profile;
     CCookSettings::SAsset asset;
     if ( !MakeIntermediate( scene, folder, "Props/Crate.fbx", asset ) )
         return false;
@@ -1584,6 +1648,212 @@ PerformCookerMeshesTests( void )
         ASSERT_FALSE( VfsFileExists( GetProfileDir( "lodnone" ) + "/pack/Props/Crate/CrateMid.mesh" ) );
         ASSERT_TRUE( ReportHas( noneReport, REPORTITEM_SKIPPED, "LOD policy none" ) );
         DropOgreGroup( LodGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LOD settings: the MinLod of the platform of the profile leaves out the first levels of a LOD group, the cooked mesh holds the first level that is used and its LOD document" )
+    try
+    {
+        const CORE::CDataNode fact = MakeLodSettingsFact( 0, 1 );
+
+        // the profile of another platform keeps every level; its LOD document has the MinLod 0 and the hysteresis of the LOD 2
+        CCookProfile desktop( "desktop" );
+        CConversionReport desktopReport;
+        ASSERT_TRUE( CookLodsWithSettings( "lodminlod0", "source", fact, desktop, desktopReport ) );
+        ASSERT_FALSE( desktopReport.HasFailures() );
+        const CORE::CString desktopFolder = GetProfileDir( "lodminlod0" ) + "/pack/Props/Crate/";
+        ASSERT_TRUE( VfsFileExists( desktopFolder + "CrateHigh.mesh" ) && VfsFileExists( desktopFolder + "CrateLow.mesh" ) );
+        CORE::CDataNode desktopDocument;
+        ASSERT_TRUE( CCanonicalJson::Load( desktopFolder + "CrateHigh.meshlod.json", desktopDocument ) );
+        ASSERT_TRUE( 0 == desktopDocument.GetAttributeValueOrChildValueByName( "minLod" ).AsUInt32( 99 ) );
+        const CORE::CDataNode* desktopLevels = desktopDocument.FindChild( "levels" );
+        ASSERT_TRUE( GUCEF_NULL != desktopLevels && 2 == desktopLevels->GetNrOfDirectChildNodes() );
+
+        // the platform of a profile is named by the profile (without case) or its "platform" setting: "Android" has a MinLod of 1
+        CCookProfile android( "android" );
+        CConversionReport report;
+        ASSERT_TRUE( CookLodsWithSettings( "lodminlod1", "source", fact, android, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        const CORE::CString folder = GetProfileDir( "lodminlod1", "android" ) + "/pack/Props/Crate/";
+        ASSERT_FALSE( VfsFileExists( folder + "CrateHigh.mesh" ) );
+        ASSERT_TRUE( VfsFileExists( folder + "CrateMid.mesh" ) && VfsFileExists( folder + "CrateLow.mesh" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "MinLod 1 of the LOD settings: the first 1 level(s) of the group are left out" ) );
+        const CORE::CString scene = ReadVfsText( folder + "Crate.scene" );
+        ASSERT_TRUE( scene.HasSubstr( "Crate_LOD1" ) >= 0 && scene.HasSubstr( "Crate_LOD0" ) < 0 && scene.HasSubstr( "Crate_LOD2" ) < 0 );
+        ASSERT_TRUE( UseOgreGroup( LodGroup, GetProfileDir( "lodminlod1", "android" ) ) );
+        Ogre::MeshPtr mid = Ogre::MeshManager::getSingleton().load( "pack/Props/Crate/CrateMid.mesh", LodGroup );
+        ASSERT_TRUE( mid && 2 == mid->getNumLodLevels() );
+        if ( mid && 2 == mid->getNumLodLevels() )
+        {
+            ASSERT_TRUE( "pack/Props/Crate/CrateLow.mesh" == mid->getLodLevel( 1 ).manualName );
+            ASSERT_TRUE( Near( (float) mid->getLodLevel( 1 ).userValue, QuarterPi * 0.1f * 0.1f ) );
+        }
+        DropOgreGroup( LodGroup );
+
+        // the LOD document of the mesh: the first source LOD it shows and the level with the hysteresis of its LOD group
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "CrateMid.meshlod.json", document ) );
+        ASSERT_TRUE( document.GetAttributeValueOrChildValueByName( "format" ).AsString() == "meshlod" );
+        ASSERT_TRUE( 1 == document.GetAttributeValueOrChildValueByName( "minLod" ).AsUInt32( 99 ) );
+        const CORE::CDataNode* levels = document.FindChild( "levels" );
+        ASSERT_TRUE( GUCEF_NULL != levels && 1 == levels->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != levels && 1 == levels->GetNrOfDirectChildNodes() )
+        {
+            const CORE::CDataNode* level = levels->GetFirstChild();
+            ASSERT_TRUE( 1 == level->GetAttributeValueOrChildValueByName( "lod" ).AsUInt32( 0 ) );
+            ASSERT_TRUE( Near( level->GetAttributeValueOrChildValueByName( "screenSize" ).AsFloat32( 0.0f ), 0.1f ) );
+            // the LOD group at the position 2 of the settings has the hysteresis; the level at position 1 of the cooked mesh is the LOD 2 of the source
+            ASSERT_TRUE( Near( level->GetAttributeValueOrChildValueByName( "hysteresis" ).AsFloat32( -1.0f ), CMeshLodDocument::ToValueFraction( 0.1f, 0.02f ) ) );
+        }
+
+        // a MinLod beyond the levels of the group keeps the last level
+        const CORE::CDataNode beyond = MakeLodSettingsFact( 5, 5 );
+        CConversionReport beyondReport;
+        ASSERT_TRUE( CookLodsWithSettings( "lodminlod5", "source", beyond, desktop, beyondReport ) );
+        ASSERT_FALSE( beyondReport.HasFailures() );
+        const CORE::CString beyondFolder = GetProfileDir( "lodminlod5" ) + "/pack/Props/Crate/";
+        ASSERT_TRUE( VfsFileExists( beyondFolder + "CrateLow.mesh" ) && !VfsFileExists( beyondFolder + "CrateHigh.mesh" ) && !VfsFileExists( beyondFolder + "CrateMid.mesh" ) );
+
+        // the policy none keeps the first level that is used
+        CConversionReport noneReport;
+        ASSERT_TRUE( CookLodsWithSettings( "lodminlodnone", "none", fact, android, noneReport ) );
+        const CORE::CString noneFolder = GetProfileDir( "lodminlodnone", "android" ) + "/pack/Props/Crate/";
+        ASSERT_TRUE( VfsFileExists( noneFolder + "CrateMid.mesh" ) && !VfsFileExists( noneFolder + "CrateHigh.mesh" ) && !VfsFileExists( noneFolder + "CrateLow.mesh" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LOD settings: the reduction of the LOD groups generates the levels of a mesh without source levels, the platform setting of the profile selects its MinLod" )
+    try
+    {
+        const CORE::CDataNode fact = MakeLodSettingsFact( 0, 1 );
+        CCookProfile desktop( "desktop" );
+        CConversionReport report;
+        ASSERT_TRUE( CookLodsWithSettings( "lodreduce", "generate", fact, desktop, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "triangle count is applied as a reduction of the vertex count" ) );
+        const CORE::CString folder = GetProfileDir( "lodreduce" ) + "/pack/Props/Crate/";
+        ASSERT_TRUE( UseOgreGroup( LodGroup, GetProfileDir( "lodreduce" ) ) );
+        Ogre::MeshPtr grid = Ogre::MeshManager::getSingleton().load( "pack/Props/Crate/GridMesh.mesh", LodGroup );
+        ASSERT_TRUE( grid && 3 == grid->getNumLodLevels() );
+        if ( grid && 3 == grid->getNumLodLevels() )
+        {
+            ASSERT_FALSE( grid->hasManualLodLevel() );
+            ASSERT_TRUE( Near( (float) grid->getLodLevel( 1 ).userValue, QuarterPi * 0.5f * 0.5f ) );
+            ASSERT_TRUE( Near( (float) grid->getLodLevel( 2 ).userValue, QuarterPi * 0.2f * 0.2f ) );
+        }
+        DropOgreGroup( LodGroup );
+
+        // the hysteresis of the LOD group of a level is in the document of the mesh, as a part of the LOD value
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "GridMesh.meshlod.json", document ) );
+        ASSERT_TRUE( 0 == document.GetAttributeValueOrChildValueByName( "minLod" ).AsUInt32( 99 ) );
+        const CORE::CDataNode* levels = document.FindChild( "levels" );
+        ASSERT_TRUE( GUCEF_NULL != levels && 2 == levels->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != levels && 2 == levels->GetNrOfDirectChildNodes() )
+        {
+            const CORE::CDataNode* first = levels->GetFirstChild();
+            const CORE::CDataNode* second = first->GetNext();
+            ASSERT_TRUE( Near( first->GetAttributeValueOrChildValueByName( "hysteresis" ).AsFloat32( -1.0f ), 0.0f ) );
+            ASSERT_TRUE( Near( second->GetAttributeValueOrChildValueByName( "screenSize" ).AsFloat32( 0.0f ), 0.2f ) );
+            ASSERT_TRUE( Near( second->GetAttributeValueOrChildValueByName( "hysteresis" ).AsFloat32( -1.0f ), CMeshLodDocument::ToValueFraction( 0.2f, 0.02f ) ) );
+        }
+
+        // the profile with the platform "Android" has a MinLod of 1: the generated level of LOD 1 is not made and the mesh keeps its detail
+        CCookProfile mobile( "mobile" );
+        mobile.platform = "android";
+        CConversionReport mobileReport;
+        ASSERT_TRUE( CookLodsWithSettings( "lodreducemobile", "generate", fact, mobile, mobileReport ) );
+        ASSERT_FALSE( mobileReport.HasFailures() );
+        ASSERT_TRUE( ReportHas( mobileReport, REPORTITEM_APPROXIMATION, "MinLod 1 of the LOD settings: the mesh has no source levels" ) );
+        ASSERT_TRUE( UseOgreGroup( LodGroup, GetProfileDir( "lodreducemobile", "mobile" ) ) );
+        Ogre::MeshPtr mobileGrid = Ogre::MeshManager::getSingleton().load( "pack/Props/Crate/GridMesh.mesh", LodGroup );
+        ASSERT_TRUE( mobileGrid && 2 == mobileGrid->getNumLodLevels() );
+        if ( mobileGrid && 2 == mobileGrid->getNumLodLevels() )
+            ASSERT_TRUE( Near( (float) mobileGrid->getLodLevel( 1 ).userValue, QuarterPi * 0.2f * 0.2f ) );
+        DropOgreGroup( LodGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LOD settings: the reduction table of the termination criteria, the MinLod and the screen sizes by platform, the hysteresis as a part of the LOD value" )
+    try
+    {
+        CORE::CDataNode sidecar( "sidecar", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* fact = sidecar.AddChild( "rig", GUCEF_DATATYPE_OBJECT )->AddChild( "lodSettings", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* minLod = fact->AddChild( "minLod", GUCEF_DATATYPE_OBJECT );
+        minLod->SetAttribute( "default", (UInt32) 2 );
+        minLod->AddChild( "platforms", GUCEF_DATATYPE_OBJECT )->SetAttribute( "Mobile", (UInt32) 3 );
+        CORE::CDataNode* groups = fact->AddChild( "groups", GUCEF_DATATYPE_ARRAY );
+        const char* const criteria[ 5 ] = { "SkeletalMeshTerminationCriterion::SMTC_NumOfTriangles", "SkeletalMeshTerminationCriterion::SMTC_NumOfVerts", "SkeletalMeshTerminationCriterion::SMTC_TriangleOrVert",
+                                            "SkeletalMeshTerminationCriterion::SMTC_AbsNumOfVerts", "SkeletalMeshTerminationCriterion::SMTC_AbsNumOfTriangles" };
+        groups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT )->AddChild( "screenSize", GUCEF_DATATYPE_OBJECT )->SetAttribute( "default", 1.0f );
+        for ( UInt32 c=0; c<5; ++c )
+        {
+            CORE::CDataNode* group = groups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* size = group->AddChild( "screenSize", GUCEF_DATATYPE_OBJECT );
+            size->SetAttribute( "default", 0.9f - 0.1f * (Float32) c );
+            size->AddChild( "platforms", GUCEF_DATATYPE_OBJECT )->SetAttribute( "MOBILE", 0.5f - 0.05f * (Float32) c );
+            CORE::CDataNode* reduction = group->AddChild( "reduction", GUCEF_DATATYPE_OBJECT );
+            reduction->SetAttribute( "terminationCriterion", criteria[ c ] );
+            reduction->SetAttribute( "trianglesPercentage", 0.5f );
+            reduction->SetAttribute( "verticesPercentage", 0.25f );
+            reduction->SetAttribute( "maxVertices", (UInt32) 100 );
+            reduction->SetAttribute( "maxTriangles", (UInt32) 300 );
+        }
+
+        CLodSettingsFacts facts;
+        ASSERT_FALSE( facts.IsPresent() );
+        ASSERT_TRUE( facts.Read( sidecar ) && facts.IsPresent() );
+        ASSERT_TRUE( 6 == facts.GetGroupCount() );
+        CCookProfile desktop( "desktop" );
+        CCookProfile mobile( "Mobile" );
+        CCookProfile other( "other" );
+        other.platform = "mobile";
+        ASSERT_TRUE( 2 == facts.GetMinLod( desktop ) && 3 == facts.GetMinLod( mobile ) && 3 == facts.GetMinLod( other ) );
+        ASSERT_TRUE( Near( facts.GetScreenSize( 1, desktop ), 0.9f ) && Near( facts.GetScreenSize( 1, mobile ), 0.5f ) && Near( facts.GetScreenSize( 2, other ), 0.45f ) );
+        ASSERT_TRUE( Near( facts.GetScreenSize( 9, desktop ), 0.0f ) );
+
+        // the percentages that stay: triangles 0.5, vertices 0.25, the least reduction of both, and the maximums of a mesh of 1000 vertices and 1500 triangles
+        CLodCooker::TLevelVector levels;
+        CORE::CString::StringVector notes;
+        ASSERT_TRUE( 5 == facts.BuildReductionTable( desktop, 1, 1000, 1500, levels, notes ) );
+        if ( 5 == levels.size() )
+        {
+            ASSERT_TRUE( Near( levels[ 0 ].reduction, 0.5f ) );
+            ASSERT_TRUE( Near( levels[ 1 ].reduction, 0.75f ) );
+            ASSERT_TRUE( Near( levels[ 2 ].reduction, 0.5f ) );
+            ASSERT_TRUE( Near( levels[ 3 ].reduction, 0.9f ) );
+            ASSERT_TRUE( Near( levels[ 4 ].reduction, 0.8f ) );
+            ASSERT_TRUE( Near( levels[ 0 ].screenRelativeHeight, 0.9f ) && Near( levels[ 4 ].screenRelativeHeight, 0.5f ) );
+        }
+        ASSERT_FALSE( notes.empty() );
+
+        // the groups before 'firstLod' make no level, the screen sizes are those of the platform
+        levels.clear();
+        notes.clear();
+        ASSERT_TRUE( 2 == facts.BuildReductionTable( mobile, 4, 1000, 1500, levels, notes ) );
+        if ( 2 == levels.size() )
+            ASSERT_TRUE( Near( levels[ 0 ].screenRelativeHeight, 0.35f ) && Near( levels[ 1 ].screenRelativeHeight, 0.3f ) );
+
+        // the hysteresis in screen height as a part of the LOD value, which grows with the square of the height
+        ASSERT_TRUE( Near( CMeshLodDocument::ToValueFraction( 0.5f, 0.0f ), 0.0f ) );
+        ASSERT_TRUE( Near( CMeshLodDocument::ToValueFraction( 0.5f, 0.1f ), 0.5625f ) );
+        ASSERT_TRUE( CMeshLodDocument::ToValueFraction( 0.5f, 0.9f ) < 100.0f );
+        CORE::CDataNode document;
+        CLodCooker::TLevelVector none;
+        ASSERT_FALSE( CMeshLodDocument::Build( 0, none, document ) );
+        ASSERT_TRUE( CMeshLodDocument::Build( 2, none, document ) );
     }
     catch ( ... )
     {

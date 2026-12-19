@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "AssetConverterLib", "Ogre", "OgreMeshLodGenerator", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreMeshLodGenerator", "gucefANIMATION", "gucefAUDIO", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefINPUT", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( {} )
-links( { "AssetConverterLib", "Ogre", "OgreMeshLodGenerator", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreMeshLodGenerator", "gucefANIMATION", "gucefAUDIO", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefINPUT", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( {} )
@@ -63,6 +63,7 @@ files( {
   "include/assetcookerOGRE.h",
   "include/assetcookerOGRE_CAssetCook.h",
   "include/assetcookerOGRE_CAudioCook.h",
+  "include/assetcookerOGRE_CBehaveCook.h",
   "include/assetcookerOGRE_CBoneSubsetSplitter.h",
   "include/assetcookerOGRE_CBufferDataStream.h",
   "include/assetcookerOGRE_CCollisionWriter.h",
@@ -73,22 +74,30 @@ files( {
   "include/assetcookerOGRE_CDotSceneWriter.h",
   "include/assetcookerOGRE_CFoliageCook.h",
   "include/assetcookerOGRE_CIDataObjectCookStep.h",
+  "include/assetcookerOGRE_CInputCook.h",
   "include/assetcookerOGRE_CInstanceExpansionCook.h",
+  "include/assetcookerOGRE_CLightProfileCook.h",
   "include/assetcookerOGRE_CLodCooker.h",
+  "include/assetcookerOGRE_CLodSettingsFacts.h",
+  "include/assetcookerOGRE_CMaterialGraphCook.h",
   "include/assetcookerOGRE_CMaterialNameRegistry.h",
   "include/assetcookerOGRE_CMaterialScriptWriter.h",
   "include/assetcookerOGRE_CMeshCooker.h",
+  "include/assetcookerOGRE_CMeshLodDocument.h",
   "include/assetcookerOGRE_CNodeAnimationSampler.h",
   "include/assetcookerOGRE_COgreCookEnvironment.h",
   "include/assetcookerOGRE_COgreCooker.h",
   "include/assetcookerOGRE_COutputNames.h",
   "include/assetcookerOGRE_CParticleScriptWriter.h",
+  "include/assetcookerOGRE_CPhysicalMaterialCook.h",
+  "include/assetcookerOGRE_CSceneLookCook.h",
   "include/assetcookerOGRE_CSceneMath.h",
   "include/assetcookerOGRE_CSequenceCook.h",
   "include/assetcookerOGRE_CSkeletonCooker.h",
   "include/assetcookerOGRE_CTerrainCooker.h",
   "include/assetcookerOGRE_CTextureCooker.h",
   "include/assetcookerOGRE_CWeightChannelSampler.h",
+  "include/assetcookerOGRE_CWindSourceCook.h",
   "include/assetcookerOGRE_config.h",
   "include/assetcookerOGRE_macros.h"
  } )
@@ -101,6 +110,7 @@ files( {
   "src/assetcookerOGRE.cpp",
   "src/assetcookerOGRE_CAssetCook.cpp",
   "src/assetcookerOGRE_CAudioCook.cpp",
+  "src/assetcookerOGRE_CBehaveCook.cpp",
   "src/assetcookerOGRE_CBoneSubsetSplitter.cpp",
   "src/assetcookerOGRE_CBufferDataStream.cpp",
   "src/assetcookerOGRE_CCollisionWriter.cpp",
@@ -111,27 +121,35 @@ files( {
   "src/assetcookerOGRE_CDotSceneWriter.cpp",
   "src/assetcookerOGRE_CFoliageCook.cpp",
   "src/assetcookerOGRE_CIDataObjectCookStep.cpp",
+  "src/assetcookerOGRE_CInputCook.cpp",
   "src/assetcookerOGRE_CInstanceExpansionCook.cpp",
+  "src/assetcookerOGRE_CLightProfileCook.cpp",
   "src/assetcookerOGRE_CLodCooker.cpp",
+  "src/assetcookerOGRE_CLodSettingsFacts.cpp",
+  "src/assetcookerOGRE_CMaterialGraphCook.cpp",
   "src/assetcookerOGRE_CMaterialNameRegistry.cpp",
   "src/assetcookerOGRE_CMaterialScriptWriter.cpp",
   "src/assetcookerOGRE_CMeshCooker.cpp",
+  "src/assetcookerOGRE_CMeshLodDocument.cpp",
   "src/assetcookerOGRE_CNodeAnimationSampler.cpp",
   "src/assetcookerOGRE_COgreCookEnvironment.cpp",
   "src/assetcookerOGRE_COgreCooker.cpp",
   "src/assetcookerOGRE_COutputNames.cpp",
   "src/assetcookerOGRE_CParticleScriptWriter.cpp",
+  "src/assetcookerOGRE_CPhysicalMaterialCook.cpp",
+  "src/assetcookerOGRE_CSceneLookCook.cpp",
   "src/assetcookerOGRE_CSceneMath.cpp",
   "src/assetcookerOGRE_CSequenceCook.cpp",
   "src/assetcookerOGRE_CSkeletonCooker.cpp",
   "src/assetcookerOGRE_CTerrainCooker.cpp",
   "src/assetcookerOGRE_CTextureCooker.cpp",
-  "src/assetcookerOGRE_CWeightChannelSampler.cpp"
+  "src/assetcookerOGRE_CWeightChannelSampler.cpp",
+  "src/assetcookerOGRE_CWindSourceCook.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/MeshLodGenerator/include", "../../../dependencies/Ogre/Components/MeshLodGenerator/src", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "../../SHARED/pluginglueOGRE/include", "../../SHARED/pluginglueOGRECOMMON", "../../SHARED/pluginglueOGRECOMMON/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/MeshLodGenerator/include", "../../../dependencies/Ogre/Components/MeshLodGenerator/src", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefBEHAVETREE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "../../SHARED/pluginglueOGRE/include", "../../SHARED/pluginglueOGRECOMMON", "../../SHARED/pluginglueOGRECOMMON/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )

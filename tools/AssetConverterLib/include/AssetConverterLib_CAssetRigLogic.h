@@ -62,8 +62,8 @@ namespace ASSETCONVERTER {
  *  (NoJoint: not in the skin). Each joint has OutputsPerJoint outputs: translation xyz, rotation xyz (degrees), scale
  *  xyz; output o belongs to joint o / OutputsPerJoint. The joint matrix has 'jointRows' rows (outputs) and 'jointColumns'
  *  columns (inputs: the PSD values and raw controls) in groups: group g holds the rows named by 'outputs' and
- *  the columns named by 'inputs' as a dense row-major block (one row per output) in 'values', for the joints in 'joints',
- *  active from the levels in 'lods' on.
+ *  the columns named by 'inputs' as a dense row-major block (one row per output) in 'values', for the joints in 'joints'.
+ *  'lods' holds per level of detail the number of rows (the first ones) that are in use; an empty list uses all.
  *
  *  The neutral pose (the rig's joints at rest) is 3 translation floats per joint and the rotation of every joint:
  *  3 floats (Euler angles in degrees, applied about the fixed axes in the order of 'rotationOrder', "XYZ" applies X first)

@@ -35,6 +35,16 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H
+#include "AssetConverterLib_CAssetAnimationEvent.h"
+#define ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H
+#endif /* ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSYNCMARKER_H
+#include "AssetConverterLib_CAssetSyncMarker.h"
+#define ASSETCONVERTERLIB_CASSETSYNCMARKER_H
+#endif /* ASSETCONVERTERLIB_CASSETSYNCMARKER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -95,7 +105,14 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimSequence
     Int32 additiveType;                         /**< EAdditiveAnimationType: 0 none, 1 local space, 2 mesh space (rotation offset) */
     CORE::CString refPoseType;                  /**< EAdditiveBasePoseType of an additive animation */
     CORE::CString additiveBasePath;             /**< the object path of the base pose animation, empty when none */
-    UInt32 notifyCount;                         /**< the notifies of the sequence, counted and reported only */
+    UInt32 notifyCount;                         /**< the number of notifies of the sequence, as stored */
+    GUCEF::vector< ASSETCONVERTER::CAssetAnimationEvent > notifies;     /**< the notifies in seconds: the trigger time, the duration of a notify state */
+    GUCEF::vector< ASSETCONVERTER::CAssetSyncMarker > syncMarkers;      /**< AuthoredSyncMarkers */
+    Float64 rateScale;                          /**< RateScale: the play rate the sequence is authored with */
+    bool forceRootLock;                         /**< bForceRootLock: the root motion of the sequence is not used */
+    CORE::CString retargetSource;               /**< the name of the retarget source of the skeleton whose pose the animation was made on (RetargetSource), empty for none */
+    CORE::CString retargetSourceAsset;          /**< the object path of the mesh the animation was made on (RetargetSourceAsset), empty for none */
+    GUCEF::vector< Float64 > retargetSourcePose;    /**< RetargetSourceAssetReferencePose: ten numbers per bone of the skeleton (rotation x y z w, translation x y z, scale x y z), empty when the sequence holds none */
     TTrackVector tracks;
     TCurveVector curves;
     CORE::CString::StringVector notes;          /**< what the reader noticed on the way */

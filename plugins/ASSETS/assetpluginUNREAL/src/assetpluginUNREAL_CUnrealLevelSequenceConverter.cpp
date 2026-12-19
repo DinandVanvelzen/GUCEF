@@ -212,7 +212,7 @@ PlaceStaticMesh( const CORE::CString& meshObjectPath, UInt32 parentNode, const C
     UInt32 meshRoot = 0;
     if ( !CUnrealStaticMeshConverter::AddToScene( mesh, slotMaterials, scene, report, meshRoot ) )
         return false;
-    CUnrealCollisionConverter::AddStaticMeshColliders( meshPackage, (UInt32) meshExport, meshRoot, scene, report );
+    CUnrealCollisionConverter::AddStaticMeshColliders( meshPackage, (UInt32) meshExport, meshRoot, resolver, scene, report );
     Reparent( scene, meshRoot, parentNode );
     return true;
 }

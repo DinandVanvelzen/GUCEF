@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules assetpluginUNREAL depends on
-set( MODULE_DEPENDENCIES AssetConverterLib gucefAUDIO gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS )
+set( MODULE_DEPENDENCIES AssetConverterLib gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

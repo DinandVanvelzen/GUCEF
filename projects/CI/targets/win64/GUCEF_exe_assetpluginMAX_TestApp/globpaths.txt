@@ -1,0 +1,17 @@
+common/include/*
+common/test/include/*
+dependencies/zlib/*
+platform/gucefANIMATION/*
+platform/gucefAUDIO/*
+platform/gucefCORE/*
+platform/gucefGEOMETRY/*
+platform/gucefIMAGE/*
+platform/gucefMATERIAL/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/ASSETS/assetpluginMAX/*
+plugins/CORE/codecspluginZLIB/*
+plugins/VFS/vfspluginCFB/*
+tests/assetpluginMAX_TestApp/*
+tools/AssetConverterLib/*

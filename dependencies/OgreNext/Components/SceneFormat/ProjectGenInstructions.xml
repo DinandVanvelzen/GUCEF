@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+    <!-- Components/Hlms/Common is not a module: its headers (OgreHlmsPbs.h includes OgreHlmsBufferManager.h and OgreHlmsTextureBaseClass.h) go on the include path of this module as they do on that of OgreNextHlmsPbs. -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../Hlms/Common/include/OgreHlmsBufferManager.h" TYPE="FILE" />
+        <ITEM NAME="../Hlms/Common/include/OgreHlmsTextureBaseClass.h" TYPE="FILE" />
+        <ITEM NAME="../Hlms/Common/include/OgreHlmsTextureBaseClass.inl" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

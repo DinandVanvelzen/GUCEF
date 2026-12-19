@@ -117,6 +117,16 @@ class GUCEF_GUI_PUBLIC_CPP CChartAxis
 
     bool GetExtendToTicks( void ) const;
 
+    /** Whether the step of a linear numeric axis is a whole number, 1, 2 or 5 times a power of 10 (never 2.5 or a fraction); off by default */
+    void SetIntegerSteps( bool integerSteps );
+
+    bool GetIntegerSteps( void ) const;
+
+    /** Room around the data of an auto range of a linear numeric axis: the range is widened by this part of its span on each side (0 by default) */
+    void SetRangeMargin( Float64 fraction );
+
+    Float64 GetRangeMargin( void ) const;
+
     /** Text before value labels, for example "$" */
     void SetValuePrefix( const CString& prefix );
 
@@ -191,6 +201,9 @@ class GUCEF_GUI_PUBLIC_CPP CChartAxis
     private:
 
     void ComputeLinear( Float64 low, Float64 high, UInt32 maxTicks );
+
+    /** NiceStep(), or with integer steps the nearest step of 1, 2 or 5 times a power of 10 of at least 1 */
+    Float64 ChooseStep( Float64 roughStep ) const;
     void ComputeLog( Float64 low, Float64 high, UInt32 maxTicks );
     void ComputeTime( Float64 low, Float64 high, UInt32 maxTicks );
 
@@ -211,6 +224,8 @@ class GUCEF_GUI_PUBLIC_CPP CChartAxis
     Float64 m_fixedMax;
     bool m_includeZero;
     bool m_extendToTicks;
+    bool m_integerSteps;
+    Float64 m_rangeMargin;
     CString m_prefix;
     CString m_suffix;
     Int32 m_decimals;

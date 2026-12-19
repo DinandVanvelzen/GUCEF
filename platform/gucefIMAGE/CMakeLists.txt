@@ -16,10 +16,13 @@ set( HEADER_FILES
   include/gucefIMAGE.h
   include/gucefIMAGEDLLInit.h
   include/gucefIMAGE_CAsyncImageUpscale.h
+  include/gucefIMAGE_CBcBlockDecoder.h
+  include/gucefIMAGE_CBlockCompression.h
   include/gucefIMAGE_CChannelOperations.h
   include/gucefIMAGE_CCubemapPrefilter.h
   include/gucefIMAGE_CDdsFile.h
   include/gucefIMAGE_CDdsImageCodec.h
+  include/gucefIMAGE_CEtcBlockDecoder.h
   include/gucefIMAGE_CGUIImageCodec.h
   include/gucefIMAGE_CGupImgImageCodec.h
   include/gucefIMAGE_CIImageCodec.h
@@ -38,6 +41,7 @@ set( HEADER_FILES
   include/gucefIMAGE_CImageGlobal.h
   include/gucefIMAGE_CImageUpscaler.h
   include/gucefIMAGE_CImageUpscalerRegistry.h
+  include/gucefIMAGE_CKtx1ImageCodec.h
   include/gucefIMAGE_CKtx2ImageCodec.h
   include/gucefIMAGE_CMipChainGenerator.h
   include/gucefIMAGE_CMipChainSettings.h
@@ -63,11 +67,14 @@ set( SOURCE_FILES
   src/CGUCEFIMAGEModule.cpp
   src/gucefIMAGE.cpp
   src/gucefIMAGE_CAsyncImageUpscale.cpp
+  src/gucefIMAGE_CBcBlockDecoder.cpp
+  src/gucefIMAGE_CBlockCompression.cpp
   src/gucefIMAGE_CCPluginImageCodecItem.cpp
   src/gucefIMAGE_CChannelOperations.cpp
   src/gucefIMAGE_CCubemapPrefilter.cpp
   src/gucefIMAGE_CDdsFile.cpp
   src/gucefIMAGE_CDdsImageCodec.cpp
+  src/gucefIMAGE_CEtcBlockDecoder.cpp
   src/gucefIMAGE_CGUIImageCodec.cpp
   src/gucefIMAGE_CGupImgImageCodec.cpp
   src/gucefIMAGE_CIImageCodec.cpp
@@ -85,6 +92,7 @@ set( SOURCE_FILES
   src/gucefIMAGE_CImageGlobal.cpp
   src/gucefIMAGE_CImageUpscaler.cpp
   src/gucefIMAGE_CImageUpscalerRegistry.cpp
+  src/gucefIMAGE_CKtx1ImageCodec.cpp
   src/gucefIMAGE_CKtx2ImageCodec.cpp
   src/gucefIMAGE_CMipChainGenerator.cpp
   src/gucefIMAGE_CMipChainSettings.cpp
@@ -111,14 +119,15 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "gucefIMAGE" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefCORE gucefMT )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefMT )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefMATH gucefMT )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefMATH gucefMT )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEFIMAGE_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefIMAGE;MODULE_NAME=gucefIMAGE;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include ../gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefMATH ../gucefMATH/include ../gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../gucefMT/include )
 include_directories( include )
 

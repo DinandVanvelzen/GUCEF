@@ -1,0 +1,21 @@
+{
+ "format": "gupvgfx",
+ "version": 1,
+ "width": 100,
+ "height": 100,
+ "params": {
+  "arc": "M0 0",
+  "progress": "0"
+ },
+ "nodes": [
+  {
+   "type": "shape",
+   "path": "$arc",
+   "fill": "none",
+   "stroke": "#f09632",
+   "stroke-width": 4,
+   "cap": "round",
+   "join": "round"
+  }
+ ]
+}

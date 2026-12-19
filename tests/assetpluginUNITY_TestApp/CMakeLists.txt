@@ -15,14 +15,24 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnityBakedLighting.h
+    include/TestUnityCanvas.h
     include/TestUnityCli.h
+    include/TestUnityCloth.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
+    include/TestUnityIndirectLighting.h
+    include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
+    include/TestUnitySerializedFile.h
     include/TestUnitySupport.h
+    include/TestUnityTerrain.h
+    include/TestUnityTerrainScene.h
+    include/TestUnityVolume.h
     include/TestUnityYaml.h
   )
 
@@ -30,14 +40,24 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnityBakedLighting.cpp
+    src/TestUnityCanvas.cpp
     src/TestUnityCli.cpp
+    src/TestUnityCloth.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
+    src/TestUnityIndirectLighting.cpp
+    src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
+    src/TestUnitySerializedFile.cpp
     src/TestUnitySupport.cpp
+    src/TestUnityTerrain.cpp
+    src/TestUnityTerrainScene.cpp
+    src/TestUnityVolume.cpp
     src/TestUnityYaml.cpp
     src/assetpluginUNITY_TestApp.cpp
   )
@@ -47,14 +67,24 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnityBakedLighting.h
+    include/TestUnityCanvas.h
     include/TestUnityCli.h
+    include/TestUnityCloth.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
+    include/TestUnityIndirectLighting.h
+    include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
+    include/TestUnitySerializedFile.h
     include/TestUnitySupport.h
+    include/TestUnityTerrain.h
+    include/TestUnityTerrainScene.h
+    include/TestUnityVolume.h
     include/TestUnityYaml.h
   )
 
@@ -62,14 +92,24 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnityBakedLighting.cpp
+    src/TestUnityCanvas.cpp
     src/TestUnityCli.cpp
+    src/TestUnityCloth.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
+    src/TestUnityIndirectLighting.cpp
+    src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
+    src/TestUnitySerializedFile.cpp
     src/TestUnitySupport.cpp
+    src/TestUnityTerrain.cpp
+    src/TestUnityTerrainScene.cpp
+    src/TestUnityVolume.cpp
     src/TestUnityYaml.cpp
     src/assetpluginUNITY_TestApp.cpp
   )
@@ -79,14 +119,24 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnityBakedLighting.h
+    include/TestUnityCanvas.h
     include/TestUnityCli.h
+    include/TestUnityCloth.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
+    include/TestUnityIndirectLighting.h
+    include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
+    include/TestUnitySerializedFile.h
     include/TestUnitySupport.h
+    include/TestUnityTerrain.h
+    include/TestUnityTerrainScene.h
+    include/TestUnityVolume.h
     include/TestUnityYaml.h
   )
 
@@ -94,14 +144,24 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnityBakedLighting.cpp
+    src/TestUnityCanvas.cpp
     src/TestUnityCli.cpp
+    src/TestUnityCloth.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
+    src/TestUnityIndirectLighting.cpp
+    src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
+    src/TestUnitySerializedFile.cpp
     src/TestUnitySupport.cpp
+    src/TestUnityTerrain.cpp
+    src/TestUnityTerrainScene.cpp
+    src/TestUnityVolume.cpp
     src/TestUnityYaml.cpp
     src/assetpluginUNITY_TestApp.cpp
   )
@@ -111,14 +171,24 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnityBakedLighting.h
+    include/TestUnityCanvas.h
     include/TestUnityCli.h
+    include/TestUnityCloth.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
+    include/TestUnityIndirectLighting.h
+    include/TestUnityOcclusionCulling.h
     include/TestUnityParticles.h
+    include/TestUnityRenderSettings.h
     include/TestUnityScenes.h
+    include/TestUnitySerializedFile.h
     include/TestUnitySupport.h
+    include/TestUnityTerrain.h
+    include/TestUnityTerrainScene.h
+    include/TestUnityVolume.h
     include/TestUnityYaml.h
   )
 
@@ -126,14 +196,24 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnityBakedLighting.cpp
+    src/TestUnityCanvas.cpp
     src/TestUnityCli.cpp
+    src/TestUnityCloth.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
+    src/TestUnityIndirectLighting.cpp
+    src/TestUnityOcclusionCulling.cpp
     src/TestUnityParticles.cpp
+    src/TestUnityRenderSettings.cpp
     src/TestUnityScenes.cpp
+    src/TestUnitySerializedFile.cpp
     src/TestUnitySupport.cpp
+    src/TestUnityTerrain.cpp
+    src/TestUnityTerrainScene.cpp
+    src/TestUnityVolume.cpp
     src/TestUnityYaml.cpp
     src/assetpluginUNITY_TestApp.cpp
   )
@@ -167,26 +247,26 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNITY cgltf gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNITY_TestApp" )
 endif( WIN64 )
 
@@ -196,12 +276,20 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   include_directories( include )
@@ -213,12 +301,20 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   include_directories( include )
@@ -230,12 +326,20 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   include_directories( include )
@@ -247,12 +351,20 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( assetpluginUNITY ../../plugins/ASSETS/assetpluginUNITY/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   include_directories( include )

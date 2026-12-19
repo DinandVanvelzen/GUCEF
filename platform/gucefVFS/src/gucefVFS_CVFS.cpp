@@ -3543,8 +3543,20 @@ CVFS::MountFileSystemRoots( const CORE::CString& overrideMountRoot ,
             // These are the more human friendly path names that are normally used for accessing files
             // Path names returned represent root paths which are garantueed to be backed by the given volume
             // Note that this is optional and may not be supported on all platforms
+            // GetFileSystemStorageVolumeInformation() above already gathered them: asking the O/S again repeats the
+            // work for every volume (on Linux a parse of /proc/mounts, which can hold hundreds of mounts)
             CString::StringSet fsPathNames;
-            if ( CORE::GetAllFileSystemPathNamesForVolume( volumeId, fsPathNames ) && !fsPathNames.empty() )
+            bool haveFsPathNames = false;
+            if ( fsVolumeInfo.hasPaths )
+            {
+                fsPathNames = fsVolumeInfo.paths;
+                haveFsPathNames = true;
+            }
+            else
+            {
+                haveFsPathNames = CORE::GetAllFileSystemPathNamesForVolume( volumeId, fsPathNames );
+            }
+            if ( haveFsPathNames && !fsPathNames.empty() )
             {
                 CORE::CString volumePathMountRoot = mountRoot + GUCEF_VFS_RESERVED_STRING_VOLUMES_BY_PATH;
 

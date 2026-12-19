@@ -77,8 +77,11 @@ namespace UNREAL {
  *  is reported ("N chains, M goals, solver fullBodyIK", "F<n> form, K ops") and a reference that does not resolve is a
  *  relation of the scene that stays open.
  *
- *  STUB: filled in by the sub work package WS17f. Until then AddToScene() reports the document as skipped ("not implemented
- *  yet") and returns false.
+ *  The IK rig references of a retargeter are the object paths of the assets as CUnrealRetargeterReader wrote them. A reference
+ *  that resolves becomes the path of the asset in the pack, with the member "sourceIkRigObject" or "targetIkRigObject" naming the IK
+ *  rig document in that asset (CAssetRigDocumentExporter turns the pair into the path of the file the conversion of that asset
+ *  writes); one that does not resolve keeps the object path and loses the object member. A document whose name is taken by a document
+ *  of the same kind gets a numeral behind the name.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealRigConverter
 {

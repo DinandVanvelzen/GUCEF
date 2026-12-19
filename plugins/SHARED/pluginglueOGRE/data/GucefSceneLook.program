@@ -6,15 +6,21 @@ vertex_program GucefSceneLook/QuadVP glsl glsles hlsl glslang
     source GucefQuad_vs.glsl
 }
 
-// The tonemap pass: the high dynamic range scene colour (already multiplied by the exposure) to the display. The grading
-// lookup table and the vignette of the final pass are added to this program by the sub work package WS21c.
+// The tonemap pass: the high dynamic range scene colour (already multiplied by the exposure) through the vignette, the
+// shaper and the baked grading lookup table to the display.
 fragment_program GucefSceneLook/TonemapFP glsl glsles hlsl glslang
 {
     source GucefTonemap_ps.glsl
 }
 
-// The luminance chain: the log2 luminance of the scene colour, averaged by the downsample passes down to one pixel.
+// The luminance chain: the weighted log2 luminance of the scene colour into 64 x 64 texels ...
 fragment_program GucefSceneLook/LuminanceFP glsl glsles hlsl glslang
 {
     source GucefLuminance_ps.glsl
+}
+
+// ... averaged by 4 x 4 down to one texel.
+fragment_program GucefSceneLook/DownsampleFP glsl glsles hlsl glslang
+{
+    source GucefDownsample_ps.glsl
 }

@@ -440,8 +440,16 @@ class GUCEF_CORE_PUBLIC_CPP CTaskManager : public CTSGNotifier
     friend class CTaskDelegator;
 
     /**
-     *  Takes over the last reference to a pool that a thread of that pool lets go of: destroyed there, the pool would
-     *  join that very thread. threadPool is NULL afterwards. The pool is destroyed by ReleaseDeferredThreadPools()
+     *  Lets go of a reference to a pool from a place where the pool cannot be destroyed: the last reference goes to
+     *  DeferThreadPoolRelease(). Such places are a thread of the pool, which the destruction of the pool would join, and
+     *  a task of the pool, which lives in the free list of the pool. threadPool is NULL afterwards
+     */
+    void ReleaseThreadPoolReference( ThreadPoolPtr& threadPool );
+
+    /**
+     *  Takes over the last reference to a pool that a thread or a task of that pool lets go of: destroyed there, the pool
+     *  would join that very thread or destroy that very task. threadPool is NULL afterwards. The pool is destroyed by
+     *  ReleaseDeferredThreadPools()
      */
     void DeferThreadPoolRelease( ThreadPoolPtr& threadPool );
 

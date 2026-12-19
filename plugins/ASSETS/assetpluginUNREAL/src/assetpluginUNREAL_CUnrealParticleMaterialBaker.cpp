@@ -239,7 +239,7 @@ class CPackTextureSampler : public CUnrealMaterialGraphEvaluator::CITextureSampl
         }
         Int32 exportIndex = -1;
         for ( size_t i=0; i<package.GetExports().size(); ++i )
-            if ( package.GetExports()[ i ].outerIndex.IsNull() && "Texture2D" == package.GetClassName( package.GetExports()[ i ] ) )
+            if ( package.GetExports()[ i ].outerIndex.IsNull() && CUnrealTextureReader::IsTextureClass( package.GetClassName( package.GetExports()[ i ] ) ) )
             {
                 exportIndex = (Int32) i;
                 break;

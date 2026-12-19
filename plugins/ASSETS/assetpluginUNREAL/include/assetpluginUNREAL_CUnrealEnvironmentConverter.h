@@ -65,8 +65,31 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealEnvironmentConverter
 {
     public:
 
-    /** True when the component was taken into the environment; 'note' names what was approximated */
-    static bool Add( const CUnrealObjectProperties& component, const CORE::CString& className, const Float64 worldTranslation[ 3 ], Int32 node, ASSETCONVERTER::CAssetScene& scene, CORE::CString& note );
+    /**
+     *  True when the component was taken into the environment; 'note' names what was approximated.
+     *
+     *  @param ue5 true for a UE5 package: the units of the exposure limits, the defaults of the fog and of the post process
+     *  @param volumeSize the full size in cm of the brush of a PostProcessVolume with bounds (scaled by the actor), NULL for none: the
+     *         volume then stays with its node as data only, else it also becomes a look volume of the scene
+     *  @param notConverted receives the names of the overridden post process settings that nothing applies
+     */
+    static bool Add( const CUnrealObjectProperties& component, const CORE::CString& className, const Float64 worldTranslation[ 3 ], Int32 node, ASSETCONVERTER::CAssetScene& scene, CORE::CString& note,
+                     bool ue5 = true, const Float64* volumeSize = GUCEF_NULL, CORE::CString::StringVector* notConverted = GUCEF_NULL );
+
+    /**
+     *  The sky of a BP_Sky_Sphere actor of the engine content (its instance values) as the sky of the environment, kind "sphere".
+     *  'sunReference' receives the object path of the directional light actor the sphere names, empty for none.
+     */
+    static void AddSkySphere( const CUnrealObjectProperties& actor, ASSETCONVERTER::CAssetScene& scene, CORE::CString& sunReference, CORE::CString& note );
+
+    /** Whether a class is a post process volume or component */
+    static bool IsPostProcessClass( const CORE::CString& className );
+
+    /**
+     *  Completes the environment when the scene is built: the sun of the atmosphere or sky sphere when it was not known yet (the
+     *  directional light with the atmosphere flag, else the brightest one) and the disc of the sun from the light of the sun
+     */
+    static void Finish( ASSETCONVERTER::CAssetScene& scene );
 
     private:
     CUnrealEnvironmentConverter( void );    /**< only static members */

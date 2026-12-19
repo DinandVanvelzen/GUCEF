@@ -71,7 +71,11 @@ CDrawSurface::SCommand::SCommand( void )
 CDrawSurface::CDrawSurface( void )
     : CWidget( "DrawSurface" )
     , m_building()
+    , m_overlay()
     , m_committed()
+    , m_overlayStart( 0 )
+    , m_drawingOverlay( false )
+    , m_overlayBegun( false )
     , m_revision( 0 )
 {GUCEF_TRACE;
 
@@ -83,7 +87,11 @@ CDrawSurface::CDrawSurface( void )
 CDrawSurface::CDrawSurface( const CString& widgetTypeName )
     : CWidget( widgetTypeName )
     , m_building()
+    , m_overlay()
     , m_committed()
+    , m_overlayStart( 0 )
+    , m_drawingOverlay( false )
+    , m_overlayBegun( false )
     , m_revision( 0 )
 {GUCEF_TRACE;
 
@@ -114,6 +122,21 @@ CDrawSurface::Clear( void )
 {GUCEF_TRACE;
 
     m_building.clear();
+    m_overlay.clear();
+    m_drawingOverlay = false;
+    m_overlayBegun = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrawSurface::AddCommand( const TCommand& command )
+{GUCEF_TRACE;
+
+    if ( m_drawingOverlay )
+        m_overlay.push_back( command );
+    else
+        m_building.push_back( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -126,7 +149,7 @@ CDrawSurface::FillRect( const CRect& rect, const CColour& colour )
     command.type = COMMAND_FILLRECT;
     command.rect = rect;
     command.colour = colour;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -140,7 +163,7 @@ CDrawSurface::StrokeRect( const CRect& rect, const CColour& colour, Int32 thickn
     command.rect = rect;
     command.colour = colour;
     command.thickness = thickness;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -157,7 +180,7 @@ CDrawSurface::DrawLine( Int32 x0, Int32 y0, Int32 x1, Int32 y1, const CColour& c
     command.y1 = y1;
     command.colour = colour;
     command.thickness = thickness;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -172,7 +195,7 @@ CDrawSurface::DrawImage( const CString& image, const CRect& target, const CRect&
     command.rect = target;
     command.source = source;
     command.colour = tint;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -189,7 +212,7 @@ CDrawSurface::DrawVector( const CString& drawing, const CRect& target, const CSt
     command.x0 = (Int32) fit;
     command.y0 = 0;
     command.colour = tint;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -204,7 +227,7 @@ CDrawSurface::DrawEffect( const CString& effect, const CRect& target, const CEff
     command.rect = target;
     command.effect = parameters;
     command.colour = tint;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -220,7 +243,7 @@ CDrawSurface::DrawString( const CString& font, const CString& text, Int32 x, Int
     command.x0 = x;
     command.y0 = y;
     command.colour = colour;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -235,7 +258,7 @@ CDrawSurface::DrawPoints( const TPointVector& points, const CColour& colour )
     command.type = COMMAND_POINTS;
     command.points = points;
     command.colour = colour;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -247,7 +270,7 @@ CDrawSurface::PushClip( const CRect& rect )
     TCommand command;
     command.type = COMMAND_PUSHCLIP;
     command.rect = rect;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -258,7 +281,7 @@ CDrawSurface::PopClip( void )
 
     TCommand command;
     command.type = COMMAND_POPCLIP;
-    m_building.push_back( command );
+    AddCommand( command );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -269,6 +292,67 @@ CDrawSurface::Commit( void )
 
     m_committed.swap( m_building );
     m_building.clear();
+    m_overlayStart = (UInt32) m_committed.size();
+    if ( m_overlayBegun )
+        m_committed.insert( m_committed.end(), m_overlay.begin(), m_overlay.end() );
+    m_overlay.clear();
+    m_drawingOverlay = false;
+    m_overlayBegun = false;
+    CommitRevision();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrawSurface::BeginOverlay( void )
+{GUCEF_TRACE;
+
+    m_overlay.clear();
+    m_drawingOverlay = true;
+    m_overlayBegun = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrawSurface::CommitOverlay( void )
+{GUCEF_TRACE;
+
+    // the commands of the old overlay are assigned over, so the vector keeps its capacity
+    const size_t count = m_overlay.size();
+    m_committed.resize( (size_t) m_overlayStart + count );
+    for ( size_t i=0; i<count; ++i )
+        m_committed[ (size_t) m_overlayStart + i ] = m_overlay[ i ];
+    m_overlay.clear();
+    m_drawingOverlay = false;
+    m_overlayBegun = false;
+    CommitRevision();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDrawSurface::IsDrawingOverlay( void ) const
+{GUCEF_TRACE;
+
+    return m_drawingOverlay;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDrawSurface::GetOverlayStart( void ) const
+{GUCEF_TRACE;
+
+    return m_overlayStart;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrawSurface::CommitRevision( void )
+{GUCEF_TRACE;
+
     ++m_revision;
     // a runtime property, so the handler sees the new drawing with the next batch of changes
     SetProperty( EWidgetProperty_Revision, CORE::UInt32ToString( m_revision ) );

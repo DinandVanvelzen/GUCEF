@@ -1,0 +1,30 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext mesh tool (OgreNextMeshTool)</DescriptionHeadline>
+        <DescriptionDetails>The command line mesh tool of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd): it converts meshes and skeletons between the binary formats of OgreNext (v1 and v2) and XML, upgrades v1 meshes to v2, optimises vertex buffers, and generates levels of detail. It runs without configuration, plugin and log files: the NULL render system is linked into it. The embedded tinyxml (zlib licence) is part of the tool and is built with TIXML_USE_STL, as upstream. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextMeshTool" Type="Executable" Platform="linux;mswin" Tags="tools">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextMeshLodGenerator" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextMeshLodGenerator" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="TIXML_USE_STL" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

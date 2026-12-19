@@ -357,6 +357,31 @@
 #define GUCEF_GUI_CINPUTSETTINGSFORM_H
 #endif /* GUCEF_GUI_CINPUTSETTINGSFORM_H ? */
 
+#ifndef GUCEF_GUI_CINPUTMODALITYTRACKER_H
+#include "gucefGUI_CInputModalityTracker.h"
+#define GUCEF_GUI_CINPUTMODALITYTRACKER_H
+#endif /* GUCEF_GUI_CINPUTMODALITYTRACKER_H ? */
+
+#ifndef GUCEF_GUI_CGUIINPUTPREFERENCES_H
+#include "gucefGUI_CGuiInputPreferences.h"
+#define GUCEF_GUI_CGUIINPUTPREFERENCES_H
+#endif /* GUCEF_GUI_CGUIINPUTPREFERENCES_H ? */
+
+#ifndef GUCEF_GUI_CGUIACTIONADAPTER_H
+#include "gucefGUI_CGuiActionAdapter.h"
+#define GUCEF_GUI_CGUIACTIONADAPTER_H
+#endif /* GUCEF_GUI_CGUIACTIONADAPTER_H ? */
+
+#ifndef GUCEF_GUI_CACTIONBINDINGROW_H
+#include "gucefGUI_CActionBindingRow.h"
+#define GUCEF_GUI_CACTIONBINDINGROW_H
+#endif /* GUCEF_GUI_CACTIONBINDINGROW_H ? */
+
+#ifndef GUCEF_GUI_CACTIONPROFILEBINDINGMODEL_H
+#include "gucefGUI_CActionProfileBindingModel.h"
+#define GUCEF_GUI_CACTIONPROFILEBINDINGMODEL_H
+#endif /* GUCEF_GUI_CACTIONPROFILEBINDINGMODEL_H ? */
+
 #ifndef GUCEF_GUI_CAUDIOSETTINGSFORM_H
 #include "gucefGUI_CAudioSettingsForm.h"
 #define GUCEF_GUI_CAUDIOSETTINGSFORM_H
@@ -842,6 +867,56 @@
 #define GUCEF_GUI_CFOLDABLEPANEL_H
 #endif /* GUCEF_GUI_CFOLDABLEPANEL_H ? */
 
+#ifndef GUCEF_GUI_CLAYOUTSLOT_H
+#include "gucefGUI_CLayoutSlot.h"
+#define GUCEF_GUI_CLAYOUTSLOT_H
+#endif /* GUCEF_GUI_CLAYOUTSLOT_H ? */
+
+#ifndef GUCEF_GUI_CSCALEDCANVAS_H
+#include "gucefGUI_CScaledCanvas.h"
+#define GUCEF_GUI_CSCALEDCANVAS_H
+#endif /* GUCEF_GUI_CSCALEDCANVAS_H ? */
+
+#ifndef GUCEF_GUI_COVERLAYPANEL_H
+#include "gucefGUI_COverlayPanel.h"
+#define GUCEF_GUI_COVERLAYPANEL_H
+#endif /* GUCEF_GUI_COVERLAYPANEL_H ? */
+
+#ifndef GUCEF_GUI_CSIZEBOX_H
+#include "gucefGUI_CSizeBox.h"
+#define GUCEF_GUI_CSIZEBOX_H
+#endif /* GUCEF_GUI_CSIZEBOX_H ? */
+
+#ifndef GUCEF_GUI_CSCALEBOX_H
+#include "gucefGUI_CScaleBox.h"
+#define GUCEF_GUI_CSCALEBOX_H
+#endif /* GUCEF_GUI_CSCALEBOX_H ? */
+
+#ifndef GUCEF_GUI_CROUNDEDBOXDRAWING_H
+#include "gucefGUI_CRoundedBoxDrawing.h"
+#define GUCEF_GUI_CROUNDEDBOXDRAWING_H
+#endif /* GUCEF_GUI_CROUNDEDBOXDRAWING_H ? */
+
+#ifndef GUCEF_GUI_CIMAGEFILL_H
+#include "gucefGUI_CImageFill.h"
+#define GUCEF_GUI_CIMAGEFILL_H
+#endif /* GUCEF_GUI_CIMAGEFILL_H ? */
+
+#ifndef GUCEF_GUI_CUIEVENTCALL_H
+#include "gucefGUI_CUiEventCall.h"
+#define GUCEF_GUI_CUIEVENTCALL_H
+#endif /* GUCEF_GUI_CUIEVENTCALL_H ? */
+
+#ifndef GUCEF_GUI_CIUIEVENTHANDLER_H
+#include "gucefGUI_CIUiEventHandler.h"
+#define GUCEF_GUI_CIUIEVENTHANDLER_H
+#endif /* GUCEF_GUI_CIUIEVENTHANDLER_H ? */
+
+#ifndef GUCEF_GUI_CUIEVENTBINDINGS_H
+#include "gucefGUI_CUiEventBindings.h"
+#define GUCEF_GUI_CUIEVENTBINDINGS_H
+#endif /* GUCEF_GUI_CUIEVENTBINDINGS_H ? */
+
 #ifndef GUCEF_GUI_CLAYOUTSTATE_H
 #include "gucefGUI_CLayoutState.h"
 #define GUCEF_GUI_CLAYOUTSTATE_H
@@ -1036,6 +1111,16 @@
 #include "gucefGUI_CITickerModel.h"
 #define GUCEF_GUI_CITICKERMODEL_H
 #endif /* GUCEF_GUI_CITICKERMODEL_H ? */
+
+#ifndef GUCEF_GUI_CTICKERPLACEDITEM_H
+#include "gucefGUI_CTickerPlacedItem.h"
+#define GUCEF_GUI_CTICKERPLACEDITEM_H
+#endif /* GUCEF_GUI_CTICKERPLACEDITEM_H ? */
+
+#ifndef GUCEF_GUI_CTICKERSTRIP_H
+#include "gucefGUI_CTickerStrip.h"
+#define GUCEF_GUI_CTICKERSTRIP_H
+#endif /* GUCEF_GUI_CTICKERSTRIP_H ? */
 
 #ifndef GUCEF_GUI_CTICKER_H
 #include "gucefGUI_CTicker.h"

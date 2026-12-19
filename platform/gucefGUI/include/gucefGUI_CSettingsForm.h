@@ -52,7 +52,7 @@ namespace GUI {
  *
  *  Pages are CSettingsPageForm objects. The page factory knows them by name: gucefGUI registers "Video"
  *  (CVideoSettingsForm), "General" (CGeneralSettingsForm), "Audio" (CAudioSettingsForm) and "Install"
- *  (CInstallSettingsForm, "Downloads & installs"), an application registers its own and picks the pages with AddPage().
+ *  (CInstallSettingsForm, "Downloads & installs") and "Input" (CInputSettingsForm), an application registers its own and picks the pages with AddPage().
  *  AddPage() with an object adds a page the application made itself.
  *
  *  The layout is built in code and made for BuildDarkTheme(); it fills most of the context, which is
@@ -80,7 +80,7 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsForm : public CFormEx
     /** The page types by name, for AddPage() */
     static CSettingsPageFactory& GetPageFactory( void );
 
-    /** Registers the pages gucefGUI comes with: "Video", "General", "Audio" and "Install"; done by CGuiGlobal at start */
+    /** Registers the pages gucefGUI comes with: "Video", "General", "Audio", "Install" and "Input"; done by CGuiGlobal at start */
     static void RegisterStandardPages( void );
 
     static void UnregisterStandardPages( void );

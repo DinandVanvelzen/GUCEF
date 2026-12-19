@@ -556,6 +556,49 @@ PerformPackageDefinitionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Package definitions: a process that finds the packages dir in use by another waits for it and gives up after the wait" )
+    try
+    {
+        ASSERT_TRUE( EnsureXmlCodecIsAvailable() );
+
+        CORE::CString packagesDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_PackageDefinitionLock" );
+        CORE::DeleteDir( packagesDir, true );
+        ASSERT_TRUE( WriteDefinitions( packagesDir, "1.0", "fakefeed" ) );
+
+        CFakeProvider provider;
+        PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider( &provider );
+
+        PROJECTGEN::CPackageManager manager( packagesDir );
+        manager.SetTargetPlatforms( "android" );
+        manager.SetLockWaitSeconds( 1 );
+        CORE::CStringSet wanted;
+        wanted.insert( "FakeAlias" );
+
+        // another process holds the lock of the dir: nothing is resolved, locked or fetched
+        {
+            ASSERT_TRUE( CORE::CreateDirs( manager.GetLockFolder() ) );
+            CORE::CSingleInstance other( PROJECTGEN::CPackageManager::LockName, manager.GetLockFolder() );
+            ASSERT_TRUE( other.TryBecomePrimary() );
+            ASSERT_FALSE( manager.EnsureDefinitions( wanted, true ) );
+            ASSERT_TRUE( 0 == provider.resolves );
+            ASSERT_TRUE( 0 == provider.fetches );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( packagesDir, PROJECTGEN::CPackageManager::LockFileName ) ) );
+        }
+
+        // the other one is done: the same call works, and the dir is free again afterwards
+        ASSERT_TRUE( manager.EnsureDefinitions( wanted, true ) );
+        ASSERT_TRUE( 1 == provider.resolves );
+        CORE::CSingleInstance after( PROJECTGEN::CPackageManager::LockName, manager.GetLockFolder() );
+        ASSERT_TRUE( after.TryBecomePrimary() );
+
+        PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().UnregisterPackageProvider( &provider );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Package definitions: a definition that names an unknown feed, or a feed whose provider does not serve definitions, is refused" )
     try
     {

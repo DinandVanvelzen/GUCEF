@@ -61,8 +61,6 @@ namespace UNREAL {
  *  offset), the mesh axis that runs along the spline, the up direction, the interpolation of roll and scale and the optional
  *  boundary of the mesh range. The defaults are those of the engine. Values are Float64: the deformation is computed in double
  *  precision.
- *
- *  STUB: Read() and GetKey() are filled in by the sub work package WS22c; the members and their defaults are complete.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSplineMeshParams
 {
@@ -95,13 +93,14 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSplineMeshParams
 
     /**
      *  Reads the parameters from the properties of the component: the SplineParams struct, ForwardAxis, SplineUpDir,
-     *  bSmoothInterpRollScale, SplineBoundaryMin and SplineBoundaryMax; what is absent keeps the default. 'ue4Version' is the
-     *  file version of the package: before SPLINE_MESH_ORIENTATION the forward axis is Z, the rolls are turned by minus a quarter
-     *  circle and the offsets are rotated.
+     *  bSmoothInterpRollScale, SplineBoundaryMin and SplineBoundaryMax; what is absent keeps the value the member holds (the
+     *  default of a new object). 'ue4Version' is the file version of the package: before UE4_SPLINE_MESH_ORIENTATION the forward
+     *  axis is Z, the rolls are turned by minus a quarter circle and the offsets are rotated (a second Read of the same object
+     *  applies that again). False when a value is not a finite number or the axis is not X, Y or Z; the values read so far stay.
      */
     bool Read( const CUnrealObjectProperties& properties, UInt32 ue4Version );
 
-    /** A canonical text of the values, rounded to 1e-4, that is equal for parameter sets that bake to the same mesh */
+    /** A canonical text of all values, each rounded to 1e-4, that is equal for parameter sets that bake to the same mesh */
     CORE::CString GetKey( void ) const;
 };
 

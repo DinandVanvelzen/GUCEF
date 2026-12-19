@@ -16,6 +16,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CIUnrealOodleProvider.h
   include/assetpluginUNREAL_CIUnrealSequenceBinder.h
   include/assetpluginUNREAL_COodleToolProvider.h
+  include/assetpluginUNREAL_CUnrealAiAssetReader.h
   include/assetpluginUNREAL_CUnrealAnimBlueprint.h
   include/assetpluginUNREAL_CUnrealAnimBlueprintConverter.h
   include/assetpluginUNREAL_CUnrealAnimBlueprintReader.h
@@ -24,11 +25,15 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealAnimSequenceReader.h
   include/assetpluginUNREAL_CUnrealAnimSequencerModelReader.h
   include/assetpluginUNREAL_CUnrealArchiveReader.h
+  include/assetpluginUNREAL_CUnrealBehaviorConverter.h
+  include/assetpluginUNREAL_CUnrealBehaviorTreeReader.h
+  include/assetpluginUNREAL_CUnrealBlackboardReader.h
   include/assetpluginUNREAL_CUnrealBlendSpace.h
   include/assetpluginUNREAL_CUnrealBlendSpaceConverter.h
   include/assetpluginUNREAL_CUnrealBlendSpaceReader.h
   include/assetpluginUNREAL_CUnrealBlueprint.h
   include/assetpluginUNREAL_CUnrealBlueprintConverter.h
+  include/assetpluginUNREAL_CUnrealBlueprintDataConverter.h
   include/assetpluginUNREAL_CUnrealBlueprintReader.h
   include/assetpluginUNREAL_CUnrealBodySetup.h
   include/assetpluginUNREAL_CUnrealBodySetupReader.h
@@ -36,27 +41,41 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealCascade.h
   include/assetpluginUNREAL_CUnrealCascadeConverter.h
   include/assetpluginUNREAL_CUnrealCascadeReader.h
+  include/assetpluginUNREAL_CUnrealChaosClothReader.h
   include/assetpluginUNREAL_CUnrealCharacterAssembler.h
   include/assetpluginUNREAL_CUnrealCollisionConverter.h
   include/assetpluginUNREAL_CUnrealCompressedBuffer.h
   include/assetpluginUNREAL_CUnrealCompressedBufferHeader.h
   include/assetpluginUNREAL_CUnrealControlRigConverter.h
+  include/assetpluginUNREAL_CUnrealCurveConverter.h
   include/assetpluginUNREAL_CUnrealCustomVersion.h
   include/assetpluginUNREAL_CUnrealCustomVersionIds.h
+  include/assetpluginUNREAL_CUnrealDataExporter.h
+  include/assetpluginUNREAL_CUnrealDecalConverter.h
   include/assetpluginUNREAL_CUnrealDeltaTextureDecoder.h
   include/assetpluginUNREAL_CUnrealDistribution.h
   include/assetpluginUNREAL_CUnrealEdGraphPins.h
   include/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.h
   include/assetpluginUNREAL_CUnrealEditorBulkData.h
+  include/assetpluginUNREAL_CUnrealEngineFunctionLibrary.h
+  include/assetpluginUNREAL_CUnrealEnvQueryReader.h
   include/assetpluginUNREAL_CUnrealEnvironmentConverter.h
   include/assetpluginUNREAL_CUnrealExportPropertyCache.h
+  include/assetpluginUNREAL_CUnrealExportText.h
   include/assetpluginUNREAL_CUnrealFoliageActorReader.h
   include/assetpluginUNREAL_CUnrealFoliageConverter.h
   include/assetpluginUNREAL_CUnrealFoliageTypeReader.h
+  include/assetpluginUNREAL_CUnrealGraphReporter.h
+  include/assetpluginUNREAL_CUnrealGroomBinding.h
+  include/assetpluginUNREAL_CUnrealGroomConverter.h
+  include/assetpluginUNREAL_CUnrealGroomReader.h
   include/assetpluginUNREAL_CUnrealGuid.h
   include/assetpluginUNREAL_CUnrealHiddenFaceMap.h
   include/assetpluginUNREAL_CUnrealIkRigReader.h
   include/assetpluginUNREAL_CUnrealImporter.h
+  include/assetpluginUNREAL_CUnrealInputConverter.h
+  include/assetpluginUNREAL_CUnrealInputKeyTable.h
+  include/assetpluginUNREAL_CUnrealInputReader.h
   include/assetpluginUNREAL_CUnrealInstancedMeshReader.h
   include/assetpluginUNREAL_CUnrealLandscapeAssembler.h
   include/assetpluginUNREAL_CUnrealLandscapeConverter.h
@@ -72,10 +91,14 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealLevelSequenceBinder.h
   include/assetpluginUNREAL_CUnrealLevelSequenceConverter.h
   include/assetpluginUNREAL_CUnrealLightConverter.h
+  include/assetpluginUNREAL_CUnrealLodSettingsConverter.h
+  include/assetpluginUNREAL_CUnrealManagedArrayCollection.h
+  include/assetpluginUNREAL_CUnrealMaterialAttributes.h
   include/assetpluginUNREAL_CUnrealMaterialGraph.h
   include/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.h
   include/assetpluginUNREAL_CUnrealMaterialImporter.h
   include/assetpluginUNREAL_CUnrealMaterialInstanceReader.h
+  include/assetpluginUNREAL_CUnrealMaterialLowering.h
   include/assetpluginUNREAL_CUnrealMaterialMapper.h
   include/assetpluginUNREAL_CUnrealMeshDescription.h
   include/assetpluginUNREAL_CUnrealMetaHumanCharacter.h
@@ -98,6 +121,8 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealObjectImport.h
   include/assetpluginUNREAL_CUnrealObjectPathResolver.h
   include/assetpluginUNREAL_CUnrealObjectProperties.h
+  include/assetpluginUNREAL_CUnrealOutfitConverter.h
+  include/assetpluginUNREAL_CUnrealOutfitSelection.h
   include/assetpluginUNREAL_CUnrealPackRecogniser.h
   include/assetpluginUNREAL_CUnrealPackTextureSampler.h
   include/assetpluginUNREAL_CUnrealPackage.h
@@ -105,13 +130,17 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealPackageSource.h
   include/assetpluginUNREAL_CUnrealPackageSummary.h
   include/assetpluginUNREAL_CUnrealPackageTrailer.h
+  include/assetpluginUNREAL_CUnrealParameterCollectionConverter.h
   include/assetpluginUNREAL_CUnrealParticleMaterialBaker.h
   include/assetpluginUNREAL_CUnrealPayloadReference.h
   include/assetpluginUNREAL_CUnrealPayloadTocEntry.h
+  include/assetpluginUNREAL_CUnrealPhysicalMaterialConverter.h
+  include/assetpluginUNREAL_CUnrealPhysicalMaterialReader.h
   include/assetpluginUNREAL_CUnrealPngWriter.h
   include/assetpluginUNREAL_CUnrealPoseAsset.h
   include/assetpluginUNREAL_CUnrealPoseAssetConverter.h
   include/assetpluginUNREAL_CUnrealPoseAssetReader.h
+  include/assetpluginUNREAL_CUnrealPostProcessConverter.h
   include/assetpluginUNREAL_CUnrealPresentationHints.h
   include/assetpluginUNREAL_CUnrealPropertyReader.h
   include/assetpluginUNREAL_CUnrealPropertyTag.h
@@ -121,6 +150,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealResolvedMaterial.h
   include/assetpluginUNREAL_CUnrealRetargeterReader.h
   include/assetpluginUNREAL_CUnrealRigConverter.h
+  include/assetpluginUNREAL_CUnrealRigHierarchyReader.h
   include/assetpluginUNREAL_CUnrealRigProgramCompiler.h
   include/assetpluginUNREAL_CUnrealRigVMLinkReader.h
   include/assetpluginUNREAL_CUnrealRigVMModel.h
@@ -131,8 +161,11 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealSkeletalMeshLodSettingsReader.h
   include/assetpluginUNREAL_CUnrealSkeletalMeshReader.h
   include/assetpluginUNREAL_CUnrealSkeletonReader.h
+  include/assetpluginUNREAL_CUnrealSkeletonRigFacts.h
+  include/assetpluginUNREAL_CUnrealSkyConverter.h
   include/assetpluginUNREAL_CUnrealSocketReader.h
   include/assetpluginUNREAL_CUnrealSoftObjectPath.h
+  include/assetpluginUNREAL_CUnrealSoundConcurrencyConverter.h
   include/assetpluginUNREAL_CUnrealSoundCueConverter.h
   include/assetpluginUNREAL_CUnrealSoundWaveReader.h
   include/assetpluginUNREAL_CUnrealSplineMeshDeformer.h
@@ -146,6 +179,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealTextureReader.h
   include/assetpluginUNREAL_CUnrealTransformMath.h
   include/assetpluginUNREAL_CUnrealTransitionRule.h
+  include/assetpluginUNREAL_CUnrealUserTypeReader.h
   include/assetpluginUNREAL_CUnrealVersionContext.h
   include/assetpluginUNREAL_CUnrealWardrobeItem.h
   include/assetpluginUNREAL_CUnrealWindDescriptor.h
@@ -157,6 +191,7 @@ set( HEADER_FILES
 set( SOURCE_FILES 
   src/assetpluginUNREAL.cpp
   src/assetpluginUNREAL_COodleToolProvider.cpp
+  src/assetpluginUNREAL_CUnrealAiAssetReader.cpp
   src/assetpluginUNREAL_CUnrealAnimBlueprint.cpp
   src/assetpluginUNREAL_CUnrealAnimBlueprintConverter.cpp
   src/assetpluginUNREAL_CUnrealAnimBlueprintReader.cpp
@@ -165,11 +200,15 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealAnimSequenceReader.cpp
   src/assetpluginUNREAL_CUnrealAnimSequencerModelReader.cpp
   src/assetpluginUNREAL_CUnrealArchiveReader.cpp
+  src/assetpluginUNREAL_CUnrealBehaviorConverter.cpp
+  src/assetpluginUNREAL_CUnrealBehaviorTreeReader.cpp
+  src/assetpluginUNREAL_CUnrealBlackboardReader.cpp
   src/assetpluginUNREAL_CUnrealBlendSpace.cpp
   src/assetpluginUNREAL_CUnrealBlendSpaceConverter.cpp
   src/assetpluginUNREAL_CUnrealBlendSpaceReader.cpp
   src/assetpluginUNREAL_CUnrealBlueprint.cpp
   src/assetpluginUNREAL_CUnrealBlueprintConverter.cpp
+  src/assetpluginUNREAL_CUnrealBlueprintDataConverter.cpp
   src/assetpluginUNREAL_CUnrealBlueprintReader.cpp
   src/assetpluginUNREAL_CUnrealBodySetup.cpp
   src/assetpluginUNREAL_CUnrealBodySetupReader.cpp
@@ -177,27 +216,41 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealCascade.cpp
   src/assetpluginUNREAL_CUnrealCascadeConverter.cpp
   src/assetpluginUNREAL_CUnrealCascadeReader.cpp
+  src/assetpluginUNREAL_CUnrealChaosClothReader.cpp
   src/assetpluginUNREAL_CUnrealCharacterAssembler.cpp
   src/assetpluginUNREAL_CUnrealCollisionConverter.cpp
   src/assetpluginUNREAL_CUnrealCompressedBuffer.cpp
   src/assetpluginUNREAL_CUnrealCompressedBufferHeader.cpp
   src/assetpluginUNREAL_CUnrealControlRigConverter.cpp
+  src/assetpluginUNREAL_CUnrealCurveConverter.cpp
   src/assetpluginUNREAL_CUnrealCustomVersion.cpp
   src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp
+  src/assetpluginUNREAL_CUnrealDataExporter.cpp
+  src/assetpluginUNREAL_CUnrealDecalConverter.cpp
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp
   src/assetpluginUNREAL_CUnrealDistribution.cpp
   src/assetpluginUNREAL_CUnrealEdGraphPins.cpp
   src/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.cpp
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp
+  src/assetpluginUNREAL_CUnrealEngineFunctionLibrary.cpp
+  src/assetpluginUNREAL_CUnrealEnvQueryReader.cpp
   src/assetpluginUNREAL_CUnrealEnvironmentConverter.cpp
   src/assetpluginUNREAL_CUnrealExportPropertyCache.cpp
+  src/assetpluginUNREAL_CUnrealExportText.cpp
   src/assetpluginUNREAL_CUnrealFoliageActorReader.cpp
   src/assetpluginUNREAL_CUnrealFoliageConverter.cpp
   src/assetpluginUNREAL_CUnrealFoliageTypeReader.cpp
+  src/assetpluginUNREAL_CUnrealGraphReporter.cpp
+  src/assetpluginUNREAL_CUnrealGroomBinding.cpp
+  src/assetpluginUNREAL_CUnrealGroomConverter.cpp
+  src/assetpluginUNREAL_CUnrealGroomReader.cpp
   src/assetpluginUNREAL_CUnrealGuid.cpp
   src/assetpluginUNREAL_CUnrealHiddenFaceMap.cpp
   src/assetpluginUNREAL_CUnrealIkRigReader.cpp
   src/assetpluginUNREAL_CUnrealImporter.cpp
+  src/assetpluginUNREAL_CUnrealInputConverter.cpp
+  src/assetpluginUNREAL_CUnrealInputKeyTable.cpp
+  src/assetpluginUNREAL_CUnrealInputReader.cpp
   src/assetpluginUNREAL_CUnrealInstancedMeshReader.cpp
   src/assetpluginUNREAL_CUnrealLandscapeAssembler.cpp
   src/assetpluginUNREAL_CUnrealLandscapeConverter.cpp
@@ -213,10 +266,14 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealLevelSequenceBinder.cpp
   src/assetpluginUNREAL_CUnrealLevelSequenceConverter.cpp
   src/assetpluginUNREAL_CUnrealLightConverter.cpp
+  src/assetpluginUNREAL_CUnrealLodSettingsConverter.cpp
+  src/assetpluginUNREAL_CUnrealManagedArrayCollection.cpp
+  src/assetpluginUNREAL_CUnrealMaterialAttributes.cpp
   src/assetpluginUNREAL_CUnrealMaterialGraph.cpp
   src/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.cpp
   src/assetpluginUNREAL_CUnrealMaterialImporter.cpp
   src/assetpluginUNREAL_CUnrealMaterialInstanceReader.cpp
+  src/assetpluginUNREAL_CUnrealMaterialLowering.cpp
   src/assetpluginUNREAL_CUnrealMaterialMapper.cpp
   src/assetpluginUNREAL_CUnrealMeshDescription.cpp
   src/assetpluginUNREAL_CUnrealMetaHumanCharacter.cpp
@@ -239,19 +296,25 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealObjectImport.cpp
   src/assetpluginUNREAL_CUnrealObjectPathResolver.cpp
   src/assetpluginUNREAL_CUnrealObjectProperties.cpp
+  src/assetpluginUNREAL_CUnrealOutfitConverter.cpp
+  src/assetpluginUNREAL_CUnrealOutfitSelection.cpp
   src/assetpluginUNREAL_CUnrealPackRecogniser.cpp
   src/assetpluginUNREAL_CUnrealPackage.cpp
   src/assetpluginUNREAL_CUnrealPackageIndex.cpp
   src/assetpluginUNREAL_CUnrealPackageSource.cpp
   src/assetpluginUNREAL_CUnrealPackageSummary.cpp
   src/assetpluginUNREAL_CUnrealPackageTrailer.cpp
+  src/assetpluginUNREAL_CUnrealParameterCollectionConverter.cpp
   src/assetpluginUNREAL_CUnrealParticleMaterialBaker.cpp
   src/assetpluginUNREAL_CUnrealPayloadReference.cpp
   src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp
+  src/assetpluginUNREAL_CUnrealPhysicalMaterialConverter.cpp
+  src/assetpluginUNREAL_CUnrealPhysicalMaterialReader.cpp
   src/assetpluginUNREAL_CUnrealPngWriter.cpp
   src/assetpluginUNREAL_CUnrealPoseAsset.cpp
   src/assetpluginUNREAL_CUnrealPoseAssetConverter.cpp
   src/assetpluginUNREAL_CUnrealPoseAssetReader.cpp
+  src/assetpluginUNREAL_CUnrealPostProcessConverter.cpp
   src/assetpluginUNREAL_CUnrealPresentationHints.cpp
   src/assetpluginUNREAL_CUnrealPropertyReader.cpp
   src/assetpluginUNREAL_CUnrealPropertyTag.cpp
@@ -261,6 +324,7 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealResolvedMaterial.cpp
   src/assetpluginUNREAL_CUnrealRetargeterReader.cpp
   src/assetpluginUNREAL_CUnrealRigConverter.cpp
+  src/assetpluginUNREAL_CUnrealRigHierarchyReader.cpp
   src/assetpluginUNREAL_CUnrealRigProgramCompiler.cpp
   src/assetpluginUNREAL_CUnrealRigVMLinkReader.cpp
   src/assetpluginUNREAL_CUnrealRigVMModel.cpp
@@ -271,8 +335,11 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealSkeletalMeshLodSettingsReader.cpp
   src/assetpluginUNREAL_CUnrealSkeletalMeshReader.cpp
   src/assetpluginUNREAL_CUnrealSkeletonReader.cpp
+  src/assetpluginUNREAL_CUnrealSkeletonRigFacts.cpp
+  src/assetpluginUNREAL_CUnrealSkyConverter.cpp
   src/assetpluginUNREAL_CUnrealSocketReader.cpp
   src/assetpluginUNREAL_CUnrealSoftObjectPath.cpp
+  src/assetpluginUNREAL_CUnrealSoundConcurrencyConverter.cpp
   src/assetpluginUNREAL_CUnrealSoundCueConverter.cpp
   src/assetpluginUNREAL_CUnrealSoundWaveReader.cpp
   src/assetpluginUNREAL_CUnrealSplineMeshDeformer.cpp
@@ -286,6 +353,7 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealTextureReader.cpp
   src/assetpluginUNREAL_CUnrealTransformMath.cpp
   src/assetpluginUNREAL_CUnrealTransitionRule.cpp
+  src/assetpluginUNREAL_CUnrealUserTypeReader.cpp
   src/assetpluginUNREAL_CUnrealVersionContext.cpp
   src/assetpluginUNREAL_CUnrealWardrobeItem.cpp
   src/assetpluginUNREAL_CUnrealWindDescriptor.cpp
@@ -308,8 +376,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} AssetConverterLib gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_BUILD_MODULE;MODULE_CONSENSUS_NAME=assetpluginUNREAL;MODULE_IS_PLUGIN=1;MODULE_NAME=assetpluginUNREAL;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -325,9 +393,12 @@ endif( EMSCRIPTEN64 )
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )

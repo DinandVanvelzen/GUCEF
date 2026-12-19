@@ -56,6 +56,9 @@ COgrePoseApplier::COgrePoseApplier( void )
     : m_definition()
     , m_skeleton( GUCEF_NULL )
     , m_bones()
+    , m_held()
+    , m_nextHeld()
+    , m_heldCount( 0 )
     , m_boundCount( 0 )
 {GUCEF_TRACE;
 
@@ -130,6 +133,9 @@ COgrePoseApplier::Bind( const ANIMATION::TSkeletonDefinitionPtr& definition, Ogr
             bones[ i ]->setManuallyControlled( true );
     }
     m_bones.swap( bones );
+    m_held.assign( boneCount, 0 );
+    m_nextHeld.assign( boneCount, 0 );
+    m_heldCount = 0;
     m_definition = definition;
     m_skeleton = skeleton;
     m_boundCount = boundCount;
@@ -152,6 +158,9 @@ COgrePoseApplier::Unbind( bool resetBones )
         }
     }
     m_bones.clear();
+    m_held.clear();
+    m_nextHeld.clear();
+    m_heldCount = 0;
     m_definition.Unlink();
     m_skeleton = GUCEF_NULL;
     m_boundCount = 0;
@@ -204,6 +213,39 @@ COgrePoseApplier::GetOgreBone( UInt32 definitionBone ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+COgrePoseApplier::SetHeldBones( const ANIMATION::CSkeletonDefinition::TUInt32Vector& bones )
+{GUCEF_TRACE;
+
+    const UInt32 boneCount = (UInt32) m_held.size();
+    for ( UInt32 i=0; i<boneCount; ++i )
+        m_nextHeld[ i ] = 0;
+    for ( size_t b=0; b<bones.size(); ++b )
+        if ( bones[ b ] < boneCount )
+            m_nextHeld[ bones[ b ] ] = 1;
+
+    m_heldCount = 0;
+    for ( UInt32 i=0; i<boneCount; ++i )
+    {
+        if ( 0 != m_nextHeld[ i ] && 0 == m_held[ i ] && GUCEF_NULL != m_bones[ i ] )
+            m_bones[ i ]->reset();
+        m_held[ i ] = m_nextHeld[ i ];
+        m_heldCount += m_held[ i ];
+    }
+    return m_heldCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgrePoseApplier::GetHeldBoneCount( void ) const
+{GUCEF_TRACE;
+
+    return m_heldCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgrePoseApplier::Apply( const ANIMATION::CPose& pose ) GUCEF_ANIMATION_REALTIME_CONTEXT
 {GUCEF_TRACE;
@@ -218,7 +260,7 @@ COgrePoseApplier::Apply( const ANIMATION::CPose& pose ) GUCEF_ANIMATION_REALTIME
     for ( UInt32 i=0; i<boneCount; ++i )
     {
         Ogre::Bone* bone = m_bones[ i ];
-        if ( GUCEF_NULL == bone )
+        if ( GUCEF_NULL == bone || 0 != m_held[ i ] )
             continue;
         bone->setPosition( ToOgreVector( translations[ i ] ) );
         bone->setOrientation( ToOgreQuaternion( rotations[ i ] ) );

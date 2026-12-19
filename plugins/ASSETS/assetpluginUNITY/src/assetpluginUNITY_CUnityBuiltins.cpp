@@ -352,6 +352,23 @@ CUnityBuiltins::IsPipelineDefaultMaterial( const CORE::CString& guid, CORE::CStr
 
 /*-------------------------------------------------------------------------*/
 
+const CUnityBuiltins::SDefaultTerrainMaterial*
+CUnityBuiltins::FindDefaultTerrainMaterial( const CORE::CString& guid )
+{GUCEF_TRACE;
+
+    static const SDefaultTerrainMaterial table[] =
+    {
+        { "594ea882c5a793440b60ff72d896021e", "the TerrainLit material of URP", false, 0.1f },
+        { "22ff8771d87ef27429e670136399094b", "the default terrain material of HDRP", false, 0.1f }
+    };
+    for ( size_t i=0; i<sizeof( table ) / sizeof( table[ 0 ] ); ++i )
+        if ( guid == table[ i ].guid )
+            return &table[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CUnityBuiltins::MakeDefaultParticleMaterial( ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;

@@ -1,0 +1,10 @@
+<PROJECTGENERATOR>
+    <!-- Components/Hlms/Common is not a module: upstream compiles its one source file and puts its headers on the include path of both HLMS
+         libraries. _OgreHlmsCommonExport is defined in OgreHlmsBufferManager.h and exports when OgreHlmsPbs_EXPORTS or OgreHlmsUnlit_EXPORTS is defined. -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../Common/src/OgreHlmsBufferManager.cpp" TYPE="FILE" />
+        <ITEM NAME="../Common/include/OgreHlmsBufferManager.h" TYPE="FILE" />
+        <ITEM NAME="../Common/include/OgreHlmsTextureBaseClass.h" TYPE="FILE" />
+        <ITEM NAME="../Common/include/OgreHlmsTextureBaseClass.inl" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

@@ -190,6 +190,18 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationPlayer
      */
     bool Evaluate( CPose& out ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
+    /**
+     *  Evaluate() that also gives the values of the scalar tracks of the clip and the root motion it applied.
+     *
+     *  @param scalarValues receives one value per track entry of the clip (CAnimationClip::GetTrackCount(), the
+     *                      entries of the scalar tracks are written); NULL for none
+     *  @param applied      receives the root motion applied to the root bones, zero when none is; may be NULL
+     */
+    bool Evaluate( CPose& out, Float32* scalarValues, SRootMotionSample* applied ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+
+    /** Moves a point of the model space of the skeleton like Evaluate() moves the root bones for a root motion sample */
+    MATH::TFloat32Vector3D ApplyRootMotion( const SRootMotionSample& motion, const MATH::TFloat32Vector3D& point ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+
     /** The pose at play time 't' after the start of the range; see the class description. Changes no play state */
     bool EvaluateAt( Float64 t, CPose& out ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
@@ -218,7 +230,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationPlayer
     /** The motion from the start of the range to 'position' after 'loops' whole loops */
     SRootMotionSample RootMotionFromStart( Float64 position, Float64 loops ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
-    bool Sample( Float64 position, const SRootMotionSample* root, CPose& out ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+    bool Sample( Float64 position, const SRootMotionSample* root, CPose& out, Float32* scalarValues = GUCEF_NULL ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
     void AddEvents( UInt32 found, CAnimationEventBuffer& events, UInt32 capacity, Float32 weight ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 

@@ -51,6 +51,8 @@
 #include "TestSockets.h"
 #include "TestIkRig.h"
 #include "TestFullBodyIk.h"
+#include "TestRigProgram.h"
+#include "TestHumanoidFootIk.h"
 #include "TestChainResample.h"
 #include "TestChainRetarget.h"
 #include "TestTranslationRetarget.h"
@@ -76,6 +78,8 @@
 #include "TestSkeletonSimilarity.h"
 #include "TestRigTemplateCatalogue.h"
 #include "TestMuscleDecoder.h"
+#include "TestRigLogic.h"
+#include "TestClothSolver.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -128,6 +132,8 @@ GUCEF_OSMAIN_BEGIN
         PerformSocketSetTests();
         PerformIkRigTests();
         PerformFullBodyIkTests();
+        PerformRigProgramTests();
+        PerformHumanoidFootIkTests();
         PerformProceduralTests();
         PerformParallelBatchTests();
         PerformAllocationFreeTests();
@@ -140,6 +146,8 @@ GUCEF_OSMAIN_BEGIN
         PerformSkeletonSimilarityTests();
         PerformRigTemplateCatalogueTests();
         PerformMuscleDecoderTests();
+        PerformRigLogicTests();
+        PerformClothSolverTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

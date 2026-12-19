@@ -46,6 +46,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINMATERIALGENERATOR_H
+#include "pluginglueOGRE_CGupTerrainMaterialGenerator.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINMATERIALGENERATOR_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINMATERIALGENERATOR_H ? */
+
 #include "pluginglueOGRE_CTerrainBuilder.h"
 
 /*-------------------------------------------------------------------------//
@@ -70,17 +75,23 @@ namespace {
 Ogre::TerrainGlobalOptions* g_options = GUCEF_NULL;
 UInt32 g_groupCount = 0;                    /**< the terrain groups that are built and not yet destroyed */
 
-/** The global options of the Ogre terrain, made on first use */
+/**
+ *  The global options of the Ogre terrain, made on first use, with the material generator of the terrain definitions
+ *  (CGupTerrainMaterialGenerator) and the level of detail and shadow casting of 'definition'
+ */
 void
-EnsureGlobalOptions( UInt32 pageQuads )
+EnsureGlobalOptions( const CTerrainDefinition& definition )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == Ogre::TerrainGlobalOptions::getSingletonPtr() )
         g_options = OGRE_NEW Ogre::TerrainGlobalOptions();
     Ogre::TerrainGlobalOptions* options = Ogre::TerrainGlobalOptions::getSingletonPtr();
-    options->setMaxPixelError( 8.0f );
-    options->setCompositeMapDistance( 3000.0f );
-    options->setLayerBlendMapSize( (Ogre::uint16) pageQuads );
+    if ( GUCEF_NULL == CGupTerrainMaterialGenerator::GetDefault() )
+        options->setDefaultMaterialGenerator( Ogre::TerrainMaterialGeneratorPtr( OGRE_NEW CGupTerrainMaterialGenerator() ) );
+    options->setMaxPixelError( definition.maxPixelError > 0.0f ? (Ogre::Real) definition.maxPixelError : 8.0f );
+    options->setCompositeMapDistance( definition.compositeMapDistance > 0.0f ? (Ogre::Real) definition.compositeMapDistance : 3000.0f );
+    options->setCastsDynamicShadows( definition.castShadows );
+    options->setLayerBlendMapSize( (Ogre::uint16) definition.pageQuads );
     Ogre::TerrainMaterialGeneratorA::SM2Profile* profile =
         dynamic_cast< Ogre::TerrainMaterialGeneratorA::SM2Profile* >( options->getDefaultMaterialGenerator()->getActiveProfile() );
     if ( GUCEF_NULL != profile )
@@ -332,7 +343,7 @@ CTerrainBuilder::Build( const CTerrainDefinition& definition   ,
     Ogre::TerrainGroup* made = GUCEF_NULL;
     try
     {
-        EnsureGlobalOptions( q );
+        EnsureGlobalOptions( definition );
         made = OGRE_NEW Ogre::TerrainGroup( &sceneManager, Ogre::Terrain::ALIGN_X_Z, (Ogre::uint16) ( q + 1 ), (Ogre::Real) q * definition.spacing );
         ++g_groupCount;
         made->setResourceGroup( resourceGroup.STL_String() );
@@ -354,6 +365,7 @@ CTerrainBuilder::Build( const CTerrainDefinition& definition   ,
                 instance.worldSize = layer.repeat;
                 instance.textureNames.push_back( layer.albedoSpecular.STL_String() );
                 instance.textureNames.push_back( layer.normalHeight.STL_String() );
+                instance.textureNames.push_back( layer.surface.STL_String() );
                 layers.push_back( instance );
             }
             long slotX = 0, slotY = 0;
@@ -361,6 +373,18 @@ CTerrainBuilder::Build( const CTerrainDefinition& definition   ,
             made->defineTerrain( slotX, slotY, &heights[ 0 ], &layers );
         }
         made->loadAllTerrains( true );
+
+        // the pages for the material generator: layer placement, blend modes and holes
+        CGupTerrainMaterialGenerator* generator = CGupTerrainMaterialGenerator::GetDefault();
+        CGupTerrainMaterialGenerator::TDefinitionPtr shared( new CTerrainDefinition( definition ) );
+        for ( size_t p=0; p<definition.pages.size() && GUCEF_NULL != generator; ++p )
+        {
+            long slotX = 0, slotY = 0;
+            GetPageSlot( definition.pages[ p ].x, definition.pages[ p ].z, slotX, slotY );
+            Ogre::Terrain* terrain = made->getTerrain( slotX, slotY );
+            if ( GUCEF_NULL != terrain )
+                generator->SetPage( terrain, shared, (UInt32) p );
+        }
 
         // the blend maps of the layers after the base of every page
         for ( size_t p=0; p<definition.pages.size(); ++p )
@@ -394,6 +418,10 @@ CTerrainBuilder::Build( const CTerrainDefinition& definition   ,
                 map->dirty();
                 map->update();
             }
+            // the composite map that the load drew without the page and its blend maps is drawn again with them, now
+            // instead of after the update delay of the blend maps
+            terrain->_dirtyCompositeMapRect( Ogre::Rect( 0, 0, terrain->getSize(), terrain->getSize() ) );
+            terrain->updateCompositeMap();
         }
         made->freeTemporaryResources();
     }
@@ -423,6 +451,14 @@ CTerrainBuilder::Destroy( Ogre::TerrainGroup* group )
     #ifdef OGRE_BUILD_COMPONENT_TERRAIN
     if ( GUCEF_NULL != group )
     {
+        CGupTerrainMaterialGenerator* generator = CGupTerrainMaterialGenerator::GetDefault();
+        if ( GUCEF_NULL != generator )
+        {
+            const Ogre::TerrainGroup::TerrainSlotMap& slots = group->getTerrainSlots();
+            for ( Ogre::TerrainGroup::TerrainSlotMap::const_iterator i=slots.begin(); i!=slots.end(); ++i )
+                if ( GUCEF_NULL != (*i).second )
+                    generator->RemovePage( (*i).second->instance );
+        }
         OGRE_DELETE group;
         // the composite map texture of the material generator lives in the resource group of the first terrain:
         // the generator goes with the last terrain, while that group is still there

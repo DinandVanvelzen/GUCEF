@@ -106,11 +106,11 @@ CPruneEmptyNodesPostProcessor::Process( CAssetScene& scene, const CORE::CDataNod
         for ( size_t n=0; n<scene.nodes.size(); ++n )
         {
             const CAssetNode& node = scene.nodes[ n ];
-            if ( !node.children.empty() || node.mesh >= 0 || node.skin >= 0 || node.light >= 0 || node.particleSystem >= 0 || node.lodGroup >= 0 ||
+            if ( !node.children.empty() || node.mesh >= 0 || node.skin >= 0 || node.light >= 0 || node.camera >= 0 || node.particleSystem >= 0 || node.lodGroup >= 0 ||
                  !node.colliders.empty() || !node.prefabInstance.IsNULLOrEmpty() || 0 != node.extras.GetAttCount() || node.extras.HasChildren() )
                 continue;
             const UInt32 index = (UInt32) n;
-            if ( scene.IsJoint( index ) || scene.IsAnimationTarget( index ) || scene.IsLodLevel( index ) || scene.IsPrefabNode( index ) || scene.IsInstanceBatchNode( index ) || scene.IsGroomNode( index ) || scene.IsClothColliderNode( index ) )
+            if ( scene.IsJoint( index ) || scene.IsAnimationTarget( index ) || scene.IsLodLevel( index ) || scene.IsPrefabNode( index ) || scene.IsInstanceBatchNode( index ) || scene.IsGroomNode( index ) || scene.IsClothColliderNode( index ) || scene.IsBakedLightingNode( index ) )
                 continue;
             empty.insert( index );
         }

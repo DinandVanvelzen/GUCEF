@@ -8,6 +8,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetcookerOGRE" />
@@ -18,6 +19,8 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -25,6 +28,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetcookerOGRE" />
@@ -33,6 +37,8 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefBEHAVETREE" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE" />

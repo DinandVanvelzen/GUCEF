@@ -63,9 +63,6 @@ namespace ASSETCONVERTER {
  *  Property tracks name a property of a node: "horizontalFov" (radians), "focalLength", "aperture", "focusDistance" (scene units),
  *  "lightIntensity", "lightColour.r|g|b", "visible" and "spawned" (step, 0 or 1), "fade", "fadeColour.r|g|b", or
  *  "<component>.<source property>" for a property that is kept as data.
- *
- *  STUB: RemapNodes(), ScaleDistances(), Serialize() and Deserialize() are filled in by the sub work package WS22g; the members and
- *  their defaults are complete.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
 {
@@ -78,8 +75,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
         INTERPOLATION_CUBIC
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SKey
+    class ASSETCONVERTERLIB_PUBLIC_CPP SKey
     {
+        public:
+
         Float32 time;
         Float32 value;
         Float32 inTangent;
@@ -90,8 +89,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
     };
     typedef GUCEF::vector< SKey > TKeyVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SPropertyTrack
+    class ASSETCONVERTERLIB_PUBLIC_CPP SPropertyTrack
     {
+        public:
+
         Int32 node;                     /**< index in CAssetScene::nodes */
         CORE::CString property;
         TKeyVector keys;
@@ -99,16 +100,20 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
         SPropertyTrack( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SCameraCut
+    class ASSETCONVERTERLIB_PUBLIC_CPP SCameraCut
     {
+        public:
+
         Float32 time;
         Int32 cameraNode;               /**< the node that holds the camera, -1 when the cut names none */
 
         SCameraCut( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SEvent
+    class ASSETCONVERTERLIB_PUBLIC_CPP SEvent
     {
+        public:
+
         Float32 time;
         Float32 endTime;                /**< a repeater fires on each frame until endTime, else equal to time */
         CORE::CString name;
@@ -120,8 +125,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
         SEvent( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SAudio
+    class ASSETCONVERTERLIB_PUBLIC_CPP SAudio
     {
+        public:
+
         Float32 start;
         Float32 end;
         Float32 offset;
@@ -133,8 +140,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
         SAudio( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SClip
+    class ASSETCONVERTERLIB_PUBLIC_CPP SClip
     {
+        public:
+
         Float32 start;
         Float32 end;
         Float32 offset;
@@ -146,8 +155,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
         SClip( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSubSequence
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSubSequence
     {
+        public:
+
         Float32 start;
         Float32 end;
         Float32 offset;
@@ -158,6 +169,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
         SSubSequence( void );
     };
 
+    typedef GUCEF::vector< SPropertyTrack > TPropertyTrackVector;
+    typedef GUCEF::vector< SCameraCut > TCameraCutVector;
+    typedef GUCEF::vector< SEvent > TEventVector;
+    typedef GUCEF::vector< SAudio > TAudioVector;
+    typedef GUCEF::vector< SClip > TClipVector;
+    typedef GUCEF::vector< SSubSequence > TSubSequenceVector;
     typedef GUCEF::vector< CAssetSequence > TSequenceVector;
 
     CORE::CString name;
@@ -174,20 +191,24 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
     bool restoreState;
     bool disableCameraCuts;
     bool pauseAtEnd;
-    GUCEF::vector< SPropertyTrack > properties;
-    GUCEF::vector< SCameraCut > cameraCuts;
-    GUCEF::vector< SEvent > events;
-    GUCEF::vector< SAudio > audio;
-    GUCEF::vector< SClip > clips;
-    GUCEF::vector< SSubSequence > subSequences;
+    TPropertyTrackVector properties;
+    TCameraCutVector cameraCuts;
+    TEventVector events;
+    TAudioVector audio;
+    TClipVector clips;
+    TSubSequenceVector subSequences;
     CORE::CDataNode extras;             /**< unconverted data: camera shakes, actor references, source paths */
 
     CAssetSequence( void );
 
-    /** Renumbers the nodes the tracks name; an entry of -1 drops the tracks of a removed node */
+    /**
+     *  Renumbers the nodes the tracks name; an entry of -1 (or an index beyond the list) is a removed node: its property tracks,
+     *  camera cuts, audio and clips go, an event keeps firing without its node, the node of the sequence actor becomes -1. A reference
+     *  to no node (-1) stays.
+     */
     void RemapNodes( const GUCEF::vector< Int32 >& oldToNew );
 
-    /** Multiplies the distance valued property tracks ("focusDistance") */
+    /** Multiplies the values and tangents of the distance valued property tracks ("focusDistance") */
     void ScaleDistances( Float32 scale );
 
     bool Serialize( CORE::CDataNode& dataNode ) const;

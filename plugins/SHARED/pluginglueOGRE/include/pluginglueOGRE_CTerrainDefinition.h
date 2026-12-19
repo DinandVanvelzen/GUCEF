@@ -64,30 +64,50 @@ namespace OGRE {
 /**
  *  A terrain as the runtime builds it: a grid of 16 bit heights (a raw ".r16" file, little endian, row major, row 0 first),
  *  cut in square pages of pageQuads quads (a power of two; pages of pageQuads + 1 vertices), with per page the layers it uses
- *  and one blend image per layer except the first (the base). Stored as ".gupterrain" (JSON, "format": "gupterrain").
+ *  and one blend image per layer except the first (the base). Stored as "<name>.gupterrain.<codec>" ("format": "gupterrain"):
+ *  the data store codec is the last extension of the file name, a name that ends in ".gupterrain" is read as JSON.
  *
  *  The grid: column c lies at x = c * spacing and row r at z = r * spacing in the local space of the node of the terrain, the
  *  height of a sample is bias + scale * sample along +Y. Page (i, j) covers the columns i * pageQuads .. (i + 1) * pageQuads
  *  and the rows j * pageQuads .. (j + 1) * pageQuads. The heights file holds the padded grid of
  *  pagesX * pageQuads + 1 columns by pagesZ * pageQuads + 1 rows, so 'columns' and 'rows' are at least that many.
  *  This class holds data only and has no dependency on the Ogre terrain component.
+ *
+ *  The layer textures repeat in the local space of the node: a point (x, z) of the grid samples a layer at
+ *  rotate( (x + offset[0], z + offset[1]), rotation ) / (repeat, repeatZ), continuous over the page borders.
+ *  Version 1 documents have none of the members of version 2 and read with their defaults.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataNodeSerializable
 {
     public:
 
     static const char* const FormatName;        /**< "gupterrain" */
-    static const UInt32 FormatVersion = 1;
-    static const char* const FileExtension;     /**< "gupterrain" */
+    static const UInt32 FormatVersion = 2;
+    static const char* const FileExtension;     /**< "gupterrain": the first of the two extensions, the codec is the second */
+    static const char* const DefaultCodec;      /**< "json": the codec of a file name that ends in the format extension */
 
-    /** A layer of the terrain: its two textures in the layout of the Ogre terrain material and the length of one repeat */
+    static const char* const BlendWeight;           /**< "weight": the blend images are the weights */
+    static const char* const BlendHeight;           /**< "height": the weights are modified by the layer heights by the rule of Unreal */
+    static const char* const BlendHeightTransition; /**< "heightTransition": the weights are modified by the layer heights by the rule of Unity */
+    static const char* const BlendAlpha;            /**< "alpha": the blend image is the opacity of the layer, lerped over the blend of the layers that are not alpha layers, in layer order; the base layer of a page blends by weight */
+    static const char* const DensityInstanceCount;  /**< "instanceCount": a texel of a detail density picture is a number of instances in its cell */
+    static const char* const DensityCoverage;       /**< "coverage": a texel / 255 is the share of the density of the grass type */
+
+    /** A layer of the terrain (a record of the file): its textures, the length of one repeat and how it blends with the layers below */
     struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SLayer
     {
         CORE::CString name;
         CORE::CString albedoSpecular;           /**< resource name: albedo in RGB, specular in A */
         CORE::CString normalHeight;             /**< resource name: normal in RGB, height in A */
-        Float32 repeat;                         /**< world length of one repeat of the textures, metres */
+        Float32 repeat;                         /**< world length of one repeat of the textures along x, metres */
         CORE::CString::StringVector grassTypes; /**< names of the grass types (of the foliage file of the terrain) that grow on the layer */
+        Float32 repeatZ;                        /**< metres per repeat along z; 0: the same as repeat */
+        Float32 offset[ 2 ];                    /**< metres added to the terrain-local x, z before dividing by the repeat */
+        Float32 rotation;                       /**< radians, rotation of the layer UVs about the terrain-local origin */
+        CORE::CString surface;                  /**< resource name: R metallic, G roughness, B occlusion; empty: none */
+        CORE::CString blend;                    /**< BlendWeight (default), BlendHeight, BlendHeightTransition or BlendAlpha */
+        Float32 heightTransition;               /**< the transition of BlendHeightTransition in the 0..1 height space; 0.1 */
+        CORE::CString materialGraph;            /**< resource name of a "<name>.gupmatgraph.<codec>" whose pixel stage gives the surface of the layer (CGupTerrainSurface); empty: the pictures */
 
         SLayer( void );
     };
@@ -100,10 +120,29 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
         UInt32 z;
         GUCEF::vector< UInt32 > layers;
         CORE::CString::StringVector blend;      /**< resource names of 8 bit grey images of pageQuads + 1 square: one per layer after the first */
+        CORE::CString holes;                    /**< resource name of an 8 bit picture, 255 hole; empty: no holes on the page */
 
         SPage( void );
     };
     typedef GUCEF::vector< SPage > TPageVector;
+
+    /** A painted density map (a record of the file) that feeds the grass at run time */
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SDetail
+    {
+        public:
+
+        CORE::CString name;
+        CORE::CString grassType;                /**< name of a grass type of the foliage file */
+        CORE::CString density;                  /**< resource name of the 8 bit density picture, resolution x resolution, row 0 at z = 0 */
+        UInt32 resolution;
+        CORE::CString mode;                     /**< DensityInstanceCount (default) or DensityCoverage */
+        Float32 densityScale;                   /**< multiplies the instances; 1 */
+        Float32 extent[ 2 ];                    /**< metres along x and z from the origin of the cooked grid that the picture covers */
+        Float32 visibleTo;                      /**< metres, 0: no limit */
+
+        SDetail( void );
+    };
+    typedef GUCEF::vector< SDetail > TDetailVector;
 
     CORE::CString name;
     CORE::CString heightFile;                   /**< resource name of the raw heights */
@@ -119,6 +158,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
     TLayerVector layers;
     TPageVector pages;
     CORE::CString::StringVector approximations; /**< what the cooker left out or approximated, as text */
+    bool holesPerQuad;                          /**< page hole pictures are pageQuads square (one texel per quad, nearest) instead of pageQuads + 1 (per vertex, linear) */
+    bool castShadows;                           /**< true */
+    Float32 maxPixelError;                      /**< the level of detail: screen pixels of height error; 0: the builder default */
+    Float32 compositeMapDistance;               /**< metres beyond which the composite map is drawn; 0: the builder default */
+    UInt32 textureArraySize;                    /**< texels along both sides of a slice of the layer texture arrays, every layer picture is resampled to it; 0: the largest side of the layer pictures rounded up to a power of two */
+    TDetailVector details;
 
     CTerrainDefinition( void );
     CTerrainDefinition( const CTerrainDefinition& src );
@@ -128,7 +173,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
     /**
      *  A height file and a grid of at least pagesX * pageQuads + 1 by pagesZ * pageQuads + 1 samples, a positive spacing, a
      *  pageQuads that is a power of two of at least 2, layers with their textures, pagesX * pagesZ pages with distinct places
-     *  inside the page grid, each with at least one layer, layer indices inside the layers and one blend image per layer but the first
+     *  inside the page grid, each with at least one layer, layer indices inside the layers and one blend image per layer but the first;
+     *  known blend names with a finite heightTransition >= 0, finite offsets and rotations, a repeatZ >= 0, lod values >= 0, and details
+     *  with a name of a grass type, a density picture of a resolution > 0, a known mode, a positive extent, with a foliage file
      */
     bool Validate( CORE::CString& problem ) const;
 
@@ -142,11 +189,20 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Reads a ".gupterrain" file at a VFS path through the JSON codec and validates it; 'problem' says why not */
+    /** The data store codec of a file name: its last extension; DefaultCodec for a name that ends in ".gupterrain" or has no extension */
+    static CORE::CString GetCodecOfFileName( const CORE::CString& fileName );
+
+    /** Reads a ".gupterrain.<codec>" (or ".gupterrain") file at a VFS path with the codec of its name and validates it; 'problem' says why not */
     static bool Load( const CORE::CString& vfsPath, CTerrainDefinition& out, CORE::CString& problem );
 
-    /** The same for a definition that is read from an access (the content of a resource of a resource group, for example) */
+    /** The same for a definition that is read from an access, with the codec of 'fileName' (the resource name, for example) */
+    static bool Load( CORE::CIOAccess& access, const CORE::CString& fileName, CTerrainDefinition& out, CORE::CString& problem );
+
+    /** The same for a definition in the DefaultCodec */
     static bool Load( CORE::CIOAccess& access, CTerrainDefinition& out, CORE::CString& problem );
+
+    /** Writes the definition to a VFS path with the codec of its name; false for an invalid definition */
+    static bool Save( const CORE::CString& vfsPath, const CTerrainDefinition& definition, CORE::CString& problem );
 };
 
 /*-------------------------------------------------------------------------//

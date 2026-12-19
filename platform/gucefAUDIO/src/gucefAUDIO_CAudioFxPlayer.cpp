@@ -379,6 +379,63 @@ struct CAudioFxPlayer::SInstance
 
 /*-------------------------------------------------------------------------*/
 
+/** A concurrency group as one play is in it: the key counts the plays together (group id, plus the owner for a group that is per owner) */
+struct SAudioFxPlayGroup
+{
+    CString key;
+    UInt32 maxInstances;
+    TAudioFxResolution resolution;
+    Float32 volumeScale;
+    Float32 retriggerTime;
+
+    SAudioFxPlayGroup( void ) : key(), maxInstances( 0 ), resolution( AUDIOFXRESOLUTION_STOP_OLDEST ), volumeScale( 1.0f ), retriggerTime( 0.0f ) {}
+};
+
+typedef GUCEF::vector< SAudioFxPlayGroup > TAudioFxPlayGroupVector;
+
+/*-------------------------------------------------------------------------*/
+
+/** The groups of an effect for a play of 'owner'; a key that occurs twice counts once */
+static void
+BuildPlayGroups( const CAudioFxDefinition& definition, UInt64 owner, TAudioFxPlayGroupVector& groups )
+{GUCEF_TRACE;
+
+    groups.clear();
+    CAudioFxDefinition::TConcurrencyGroupVector defined;
+    definition.GetConcurrencyGroups( defined );
+    for ( size_t g=0; g<defined.size(); ++g )
+    {
+        SAudioFxPlayGroup group;
+        group.key = defined[ g ].id.IsNULLOrEmpty() ? CString( "#" ) + definition.id : defined[ g ].id;
+        if ( defined[ g ].perOwner )
+            group.key += CString( "@" ) + CORE::UInt64ToString( owner );
+        bool known = false;
+        for ( size_t k=0; k<groups.size() && !known; ++k )
+            known = groups[ k ].key == group.key;
+        if ( known )
+            continue;
+        group.maxInstances = defined[ g ].maxInstances;
+        group.resolution = defined[ g ].resolution;
+        group.volumeScale = defined[ g ].volumeScale;
+        group.retriggerTime = defined[ g ].retriggerTime;
+        groups.push_back( group );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+IsInPlayGroup( const TAudioFxPlayGroupVector& groups, const CString& key )
+{GUCEF_TRACE;
+
+    for ( size_t g=0; g<groups.size(); ++g )
+        if ( groups[ g ].key == key )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 struct CAudioFxPlayer::SPlay
 {
     TAudioFxDefinitionPtr definition;
@@ -386,7 +443,7 @@ struct CAudioFxPlayer::SPlay
     SPlayParams params;
     Float32 age;
     UInt64 order;
-    CString group;
+    TAudioFxPlayGroupVector groups;             /**< the concurrency groups the play is in */
     bool simulating;                            /**< running ahead without sound (a seek, or GetLength()) */
     CIAudioFxClipLoader* lengthsFrom;           /**< GetLength(): the clips are only lengths, from this loader */
     bool ended;
@@ -405,7 +462,7 @@ struct CAudioFxPlayer::SPlay
     Float32 distanceNow;
 
     SPlay( void )
-        : definition(), graph(), params(), age( 0.0f ), order( 0 ), group(), simulating( false ), lengthsFrom( GUCEF_NULL ), ended( false ), root( -1 ), instances()
+        : definition(), graph(), params(), age( 0.0f ), order( 0 ), groups(), simulating( false ), lengthsFrom( GUCEF_NULL ), ended( false ), root( -1 ), instances()
         , freeInstances(), contexts(), picks(), used(), firstRandomNode( -1 ), firstRandomPick( -1 ), occlusion( 0.0f ), concurrencyGain( 1.0f )
         , volumeNow( 0.0f ), priorityNow( 0.0f ), distanceNow( 0.0f )
     {
@@ -429,6 +486,7 @@ CAudioFxPlayer::SPlayParams::SPlayParams( void )
     , forward( 0.0f, 0.0f, -1.0f )
     , up( 0.0f, 1.0f, 0.0f )
     , parameters()
+    , owner( 0 )
 {GUCEF_TRACE;
 
 }
@@ -1668,83 +1726,105 @@ bool
 CAudioFxPlayer::ResolveConcurrency( const CAudioFxDefinition& definition, const SPlayParams& params )
 {GUCEF_TRACE;
 
-    const CString group = definition.concurrencyGroup.IsNULLOrEmpty() ? CString( "#" ) + definition.id : definition.concurrencyGroup;
-    if ( definition.retriggerTime > 0.0f )
+    TAudioFxPlayGroupVector groups;
+    BuildPlayGroups( definition, params.owner, groups );
+
+    // the new play must be admitted by every group; nothing is stopped before all of them have admitted it
+    for ( size_t g=0; g<groups.size(); ++g )
     {
-        GUCEF::map< CString, Float64 >::const_iterator last = m_lastStarts.find( group );
-        if ( last != m_lastStarts.end() && m_time - (*last).second < (Float64) definition.retriggerTime )
+        if ( groups[ g ].retriggerTime <= 0.0f )
+            continue;
+        GUCEF::map< CString, Float64 >::const_iterator last = m_lastStarts.find( groups[ g ].key );
+        if ( last != m_lastStarts.end() && m_time - (*last).second < (Float64) groups[ g ].retriggerTime )
         {
             ++m_stats.refused;
             return false;
         }
     }
-    if ( 0 == definition.maxInstances )
-        return true;
-
-    GUCEF::vector< THandle > members;
-    for ( TPlayMap::const_iterator i = m_plays.begin(); i != m_plays.end(); ++i )
-        if ( (*i).second->group == group )
-            members.push_back( (*i).first );
-    if ( members.size() < definition.maxInstances )
-        return true;
 
     Float32 newDistance = 0.0f;
-    if ( params.hasPosition && GUCEF_NULL != m_engine )
+    bool haveDistance = false;
+    GUCEF::set< THandle > victims;
+    for ( size_t g=0; g<groups.size(); ++g )
     {
-        SListenerState listener;
-        m_engine->GetListener().GetState( listener );
-        newDistance = ( ToV3( params.position ) - ToV3( listener.position ) ).GetLength();
-    }
+        const SAudioFxPlayGroup& group = groups[ g ];
+        if ( 0 == group.maxInstances )
+            continue;
 
-    THandle victim = 0;
-    const SPlay* chosen = GUCEF_NULL;
-    for ( size_t m=0; m<members.size(); ++m )
-    {
-        const SPlay* candidate = m_plays[ members[ m ] ];
-        bool better = GUCEF_NULL == chosen;
-        if ( !better )
+        // a play stopped for another group frees its place here too
+        GUCEF::vector< THandle > members;
+        for ( TPlayMap::const_iterator i = m_plays.begin(); i != m_plays.end(); ++i )
+            if ( victims.find( (*i).first ) == victims.end() && IsInPlayGroup( (*i).second->groups, group.key ) )
+                members.push_back( (*i).first );
+        if ( members.size() < group.maxInstances )
+            continue;
+
+        if ( !haveDistance )
         {
-            switch ( definition.resolution )
+            haveDistance = true;
+            if ( params.hasPosition && GUCEF_NULL != m_engine )
             {
-                case AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_PREVENT_NEW:
-                case AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_OLDEST:
-                    better = candidate->distanceNow > chosen->distanceNow || ( candidate->distanceNow == chosen->distanceNow && candidate->order < chosen->order );
-                    break;
-                case AUDIOFXRESOLUTION_STOP_LOWEST_PRIORITY:
-                case AUDIOFXRESOLUTION_STOP_LOWEST_PRIORITY_THEN_PREVENT_NEW:
-                    better = candidate->priorityNow < chosen->priorityNow || ( candidate->priorityNow == chosen->priorityNow && candidate->order < chosen->order );
-                    break;
-                case AUDIOFXRESOLUTION_STOP_QUIETEST:
-                    better = candidate->volumeNow < chosen->volumeNow || ( candidate->volumeNow == chosen->volumeNow && candidate->order < chosen->order );
-                    break;
-                default:
-                    better = candidate->order < chosen->order;
-                    break;
+                SListenerState listener;
+                m_engine->GetListener().GetState( listener );
+                newDistance = ( ToV3( params.position ) - ToV3( listener.position ) ).GetLength();
             }
         }
-        if ( better )
+
+        THandle victim = 0;
+        const SPlay* chosen = GUCEF_NULL;
+        for ( size_t m=0; m<members.size(); ++m )
         {
-            chosen = candidate;
-            victim = members[ m ];
+            const SPlay* candidate = m_plays[ members[ m ] ];
+            bool better = GUCEF_NULL == chosen;
+            if ( !better )
+            {
+                switch ( group.resolution )
+                {
+                    case AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_PREVENT_NEW:
+                    case AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_OLDEST:
+                        better = candidate->distanceNow > chosen->distanceNow || ( candidate->distanceNow == chosen->distanceNow && candidate->order < chosen->order );
+                        break;
+                    case AUDIOFXRESOLUTION_STOP_LOWEST_PRIORITY:
+                    case AUDIOFXRESOLUTION_STOP_LOWEST_PRIORITY_THEN_PREVENT_NEW:
+                        better = candidate->priorityNow < chosen->priorityNow || ( candidate->priorityNow == chosen->priorityNow && candidate->order < chosen->order );
+                        break;
+                    case AUDIOFXRESOLUTION_STOP_QUIETEST:
+                        better = candidate->volumeNow < chosen->volumeNow || ( candidate->volumeNow == chosen->volumeNow && candidate->order < chosen->order );
+                        break;
+                    default:
+                        better = candidate->order < chosen->order;
+                        break;
+                }
+            }
+            if ( better )
+            {
+                chosen = candidate;
+                victim = members[ m ];
+            }
         }
+
+        bool refuse = AUDIOFXRESOLUTION_PREVENT_NEW == group.resolution || GUCEF_NULL == chosen;
+        if ( !refuse && AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_PREVENT_NEW == group.resolution )
+            refuse = !( chosen->distanceNow > newDistance );
+        if ( !refuse && AUDIOFXRESOLUTION_STOP_LOWEST_PRIORITY_THEN_PREVENT_NEW == group.resolution )
+            refuse = (Float32) definition.priority < chosen->priorityNow;
+        if ( refuse )
+        {
+            ++m_stats.refused;
+            return false;
+        }
+        victims.insert( victim );
     }
 
-    bool refuse = AUDIOFXRESOLUTION_PREVENT_NEW == definition.resolution || GUCEF_NULL == chosen;
-    if ( !refuse && AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_PREVENT_NEW == definition.resolution )
-        refuse = !( chosen->distanceNow > newDistance );
-    if ( !refuse && AUDIOFXRESOLUTION_STOP_LOWEST_PRIORITY_THEN_PREVENT_NEW == definition.resolution )
-        refuse = (Float32) definition.priority < chosen->priorityNow;
-    if ( refuse )
+    for ( GUCEF::set< THandle >::const_iterator v = victims.begin(); v != victims.end(); ++v )
     {
-        ++m_stats.refused;
-        return false;
-    }
-    TPlayMap::iterator doomed = m_plays.find( victim );
-    if ( doomed != m_plays.end() )
-    {
-        DeletePlay( (*doomed).second );
-        m_plays.erase( doomed );
-        ++m_stats.stolen;
+        TPlayMap::iterator doomed = m_plays.find( *v );
+        if ( doomed != m_plays.end() )
+        {
+            DeletePlay( (*doomed).second );
+            m_plays.erase( doomed );
+            ++m_stats.stolen;
+        }
     }
     return true;
 }
@@ -1760,12 +1840,15 @@ CAudioFxPlayer::ApplyConcurrencyVolumes( void )
     {
         SPlay& play = *(*i).second;
         play.concurrencyGain = 1.0f;
-        const Float32 scale = play.definition->concurrencyVolumeScale;
-        if ( 1.0f == scale )
-            continue;
-        for ( TPlayMap::const_iterator j = m_plays.begin(); j != m_plays.end(); ++j )
-            if ( (*j).second->group == play.group && (*j).second->order > play.order )
-                play.concurrencyGain *= scale;
+        for ( size_t g=0; g<play.groups.size(); ++g )
+        {
+            const Float32 scale = play.groups[ g ].volumeScale;
+            if ( 1.0f == scale )
+                continue;
+            for ( TPlayMap::const_iterator j = m_plays.begin(); j != m_plays.end(); ++j )
+                if ( (*j).second->order > play.order && IsInPlayGroup( (*j).second->groups, play.groups[ g ].key ) )
+                    play.concurrencyGain *= scale;
+        }
     }
 }
 
@@ -1817,7 +1900,7 @@ CAudioFxPlayer::Play( const TAudioFxDefinitionPtr& definition, const SPlayParams
     definition->ToGraph( play->graph );
     play->params = params;
     play->order = m_nextOrder++;
-    play->group = definition->concurrencyGroup.IsNULLOrEmpty() ? CString( "#" ) + definition->id : definition->concurrencyGroup;
+    BuildPlayGroups( *definition, params.owner, play->groups );
     play->picks.assign( play->graph.size(), 0 );
     SContext root;
     root.spatial = definition->spatial && params.hasPosition;
@@ -1856,7 +1939,8 @@ CAudioFxPlayer::Play( const TAudioFxDefinitionPtr& definition, const SPlayParams
 
     const THandle handle = m_nextHandle++;
     m_plays[ handle ] = play;
-    m_lastStarts[ play->group ] = m_time;
+    for ( size_t g=0; g<play->groups.size(); ++g )
+        m_lastStarts[ play->groups[ g ].key ] = m_time;
     ApplyConcurrencyVolumes();
     Place( *play, 0.0f );
     ApplyVoices( *play );

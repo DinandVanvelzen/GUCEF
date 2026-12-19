@@ -76,7 +76,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureOperation
     TTextureOperationType type;
     UInt32 channel;                     /**< EXTRACTCHANNEL: the channel, in the logical order R, G, B, A */
     UInt32 channelMask;                 /**< INVERT, SCALEBIAS: bit i selects storage channel i */
-    Float32 scale;                      /**< SCALEBIAS */
+    Float32 scale;                      /**< SCALEBIAS, NORMALSCALE */
     Float32 bias;                       /**< SCALEBIAS */
     CORE::CString mapping;              /**< SWIZZLE: one, three or four of R, G, B, A, 0 and 1 */
     Int32 packSources[ 4 ];             /**< PACK: per channel of the result the index of a source of the texture, -1 for a constant */
@@ -94,6 +94,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureOperation
     static CTextureOperation PremultiplyAlpha( IMAGE::TColourSpace colourSpace );
     static CTextureOperation UnpremultiplyAlpha( IMAGE::TColourSpace colourSpace );
     static CTextureOperation ColourSpaceTag( IMAGE::TColourSpace colourSpace );
+
+    /** Scales the x and y of a tangent space normal map by 'scale' (negative values flip them) and rebuilds z from them */
+    static CTextureOperation NormalScale( Float32 scale );
 
     /** False for a tag: the step names something but changes no texel */
     bool ChangesTexels( void ) const;

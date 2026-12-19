@@ -99,6 +99,34 @@ Same( ufbx_coordinate_axis axis )
     }
 }
 
+/**
+ *  The rotation that carries the frame of forward and up vectors 'from' onto the frame 'to'; false when the frames are the same.
+ *  Both frames are completed to a basis with the cross product of forward and up, so the result is a proper rotation.
+ */
+bool
+BuildTurn( const MATH::CTVector3D< Float32 >& fromForward, const MATH::CTVector3D< Float32 >& fromUp ,
+           const MATH::CTVector3D< Float32 >& toForward, const MATH::CTVector3D< Float32 >& toUp     ,
+           MATH::TFloat32Transform3D& turn                                                           )
+{
+    const MATH::CTVector3D< Float32 > fromSide = fromForward.Cross( fromUp );
+    const MATH::CTVector3D< Float32 > toSide = toForward.Cross( toUp );
+    // R = T F^T with the basis vectors as the columns of F and T
+    const Float32 fromBasis[ 3 ][ 3 ] = { { fromForward.x, fromForward.y, fromForward.z }, { fromUp.x, fromUp.y, fromUp.z }, { fromSide.x, fromSide.y, fromSide.z } };
+    const Float32 toBasis[ 3 ][ 3 ] = { { toForward.x, toForward.y, toForward.z }, { toUp.x, toUp.y, toUp.z }, { toSide.x, toSide.y, toSide.z } };
+    Float32 columns[ 16 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+    for ( UInt32 c=0; c<3; ++c )
+        for ( UInt32 r=0; r<3; ++r )
+            columns[ c * 4 + r ] = toBasis[ 0 ][ r ] * fromBasis[ 0 ][ c ] + toBasis[ 1 ][ r ] * fromBasis[ 1 ][ c ] + toBasis[ 2 ][ r ] * fromBasis[ 2 ][ c ];
+    bool isIdentity = true;
+    for ( UInt32 c=0; c<3; ++c )
+        for ( UInt32 r=0; r<3; ++r )
+            if ( fabsf( columns[ c * 4 + r ] - ( c == r ? 1.0f : 0.0f ) ) > 1e-5f )
+                isIdentity = false;
+    if ( isIdentity )
+        return false;
+    return MATH::TFloat32Transform3D::FromMatrix( MATH::TFloat32Matrix4D::FromColumnMajor( columns ), turn );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -153,12 +181,11 @@ CFbxSceneReader::Read( void )
     materials.ReadMaterials();
     ReadMeshes( fbx );
     ReadLights( fbx );
+    ReadCameras( fbx );
     ReadLodGroups( fbx );
     CFbxAnimationReader animations( fbx, m_nodeMap, m_scene, m_report );
     animations.ReadAnimations();
 
-    if ( fbx.cameras.count > 0 )
-        m_report.AddSkipped( SourceName, m_vfsPath, CORE::UInt32ToString( (UInt32) fbx.cameras.count ) + " camera(s) are not part of the model" );
     m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.meshes.size() ) + " meshes, " +
                       CORE::UInt32ToString( (UInt32) m_scene.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.animations.size() ) + " animations" );
     return true;
@@ -329,6 +356,63 @@ CFbxSceneReader::ReadLights( const ufbx_scene& fbx )
             }
         }
         m_scene.nodes[ holder ].light = lightIndex;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CFbxSceneReader::ReadCameras( const ufbx_scene& fbx )
+{GUCEF_TRACE;
+
+    static const Float32 millimetresPerInch = 25.4f;
+    const MATH::CTVector3D< Float32 > sceneForward = m_scene.coordinateSystem.GetForward< Float32 >();
+    const MATH::CTVector3D< Float32 > sceneUp = m_scene.coordinateSystem.GetUp< Float32 >();
+    for ( size_t n=0; n<fbx.nodes.count; ++n )
+    {
+        const ufbx_node& node = *fbx.nodes.data[ n ];
+        if ( GUCEF_NULL == node.camera || m_nodeMap[ n ] < 0 )
+            continue;
+        const ufbx_camera& source = *node.camera;
+
+        ASSETCONVERTER::CAssetCamera camera;
+        camera.name = ToString( source.name );
+        camera.nearClip = (Float32) source.near_plane;
+        camera.farClip = (Float32) source.far_plane;
+        if ( source.aspect_ratio > 0.0 )
+            camera.aspectRatio = (Float32) source.aspect_ratio;
+        if ( UFBX_PROJECTION_MODE_ORTHOGRAPHIC == source.projection_mode )
+        {
+            camera.projection = ASSETCONVERTER::CAssetCamera::PROJECTION_ORTHOGRAPHIC;
+            camera.orthoWidth = (Float32) source.orthographic_size.x;
+        }
+        else
+        {
+            camera.horizontalFov = MATH::CTAngleUnitConversion< Float32 >::DegreesToRadians( (Float32) source.field_of_view_deg.x );
+        }
+        if ( source.focal_length_mm > 0.0 )
+            camera.focalLength = (Float32) source.focal_length_mm;
+        if ( source.film_size_inch.x > 0.0 && source.film_size_inch.y > 0.0 )
+        {
+            camera.sensorWidth = (Float32) source.film_size_inch.x * millimetresPerInch;
+            camera.sensorHeight = (Float32) source.film_size_inch.y * millimetresPerInch;
+        }
+        m_scene.cameras.push_back( camera );
+        const Int32 cameraIndex = (Int32) m_scene.cameras.size() - 1;
+
+        // the camera looks along the forward axis of the scene with the up axis up; the file has it look along +X, so a child node turns it
+        // (FBX saves cameras with +X forward and +Y up, in the axes of the node; no target camera axes are given to the loader)
+        const MATH::CTVector3D< Float32 > fileForward( 1.0f, 0.0f, 0.0f );
+        const MATH::CTVector3D< Float32 > fileUp( 0.0f, 1.0f, 0.0f );
+        Int32 holder = m_nodeMap[ n ];
+        MATH::TFloat32Transform3D turn;
+        if ( BuildTurn( sceneForward, sceneUp, fileForward, fileUp, turn ) )
+        {
+            const UInt32 child = m_scene.AddNode( ToString( node.name ) + "_camera", holder );
+            m_scene.nodes[ child ].transform.rotation = turn.rotation;
+            holder = (Int32) child;
+        }
+        m_scene.nodes[ holder ].camera = cameraIndex;
     }
 }
 

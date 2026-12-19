@@ -70,7 +70,12 @@
 #define GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
-namespace Ogre { class SceneManager; }
+#ifndef GUCEF_MATH_CPCG32_H
+#include "gucefMATH_CPcg32.h"
+#define GUCEF_MATH_CPCG32_H
+#endif /* GUCEF_MATH_CPCG32_H ? */
+
+namespace Ogre { class SceneManager; class SceneNode; class AnimationState; class Camera; class Light; class MovableObject; }
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -103,10 +108,28 @@ namespace OGRE {
  *    - FadeEvent (CLevelSequenceFadeEventData) every update for a sequence with a fade track
  *
  *  The player never owns a viewport: the application switches cameras on CameraCutEvent. With restoreState the nodes go back to their
- *  initial transform and visibility on Stop(). The player holds a copy of the definition. Use it on the thread that renders; Unbind(), or
- *  destroy it, before the scene manager is destroyed.
+ *  initial transform and visibility on Stop(), the cameras and lights to their values, and the animation states are disabled. The
+ *  player holds a copy of the definition. Use it on the thread that renders; Unbind(), or destroy it, before the scene manager is
+ *  destroyed.
  *
- *  STUB: filled in by the sub work package WS22k1. Until then Bind() fails with a problem text and Update() does nothing.
+ *  Time: the sequence time runs from the definition's start to its end. Play() from the stopped state starts at start + startTime
+ *  (end - startTime for a negative play rate, a random time with randomStartTime) and handles that time as passed over: cuts and events
+ *  at exactly that time fire. Update() passes over the time (t0, t1]; when it reaches the end it loops while loops are left (loopCount
+ *  extra passes, -1 forever; the time past the end continues from the start, which counts as passed over) and else pauses at the end
+ *  (pauseAtEnd) or stops. A repeater event (endTime after time) fires on every Update() whose passed time touches its range. The
+ *  animation states get the time since the start. A property track is evaluated per key segment: step, linear, or cubic Hermite with
+ *  the tangents in value per second.
+ *
+ *  Sub sequences: the player of a sub sequence section maps the time T of the parent to the time subStart + offset + ( T - start ) *
+ *  timeScale of the sub sequence (subStart: the start of the sub sequence's definition); its cuts, events, audio and clips notify
+ *  through the top player with the time mapped back. The definitions of the sub sequence files come from SetSubSequenceDefinition()
+ *  before Bind(); nesting goes 16 deep, a file that contains itself is reported and not bound again.
+ *
+ *  Properties of a node: "horizontalFov" sets the vertical field of view of the camera of the node from the viewport aspect;
+ *  "lightIntensity" the power scale and "lightColour.r|g|b" the diffuse colour of its light; "visible" and "spawned" (both must be
+ *  0.5 or more) its visibility with its children; "fade" and "fadeColour.r|g|b" go to FadeEvent; every other property is set as a
+ *  user Any of type Ogre::Real under its name on the camera of the node ("focalLength", "aperture", "focusDistance") or else on the
+ *  node, for the application to use.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObservingNotifier
 {
@@ -157,6 +180,26 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     /** The aspect ratio (width / height) of the viewport that cameras are shown in; the vertical field of view follows from it */
     void SetViewportAspect( Float32 aspect );
 
+    Float32 GetViewportAspect( void ) const;
+
+    /** Gives the definition of a sub sequence file the definition (or one of its sub sequences) names; Bind() uses it */
+    void SetSubSequenceDefinition( const CORE::CString& file, const CLevelSequenceDefinition& definition );
+
+    /** The seed of the random start time (randomStartTime) */
+    void SetRandomSeed( UInt64 seed );
+
+    /** The names of the definition (and its sub sequences) that the last Bind() did not find in the scene */
+    const CORE::CString::StringVector& GetUnresolvedNames( void ) const;
+
+    /** The number of animation states, nodes and cameras the last Bind() found */
+    UInt32 GetResolvedCount( void ) const;
+
+    /** The number of sub sequence sections that have a bound player */
+    UInt32 GetSubSequencePlayerCount( void ) const;
+
+    /** The loops completed since Play() started from the stopped state */
+    UInt32 GetCompletedLoops( void ) const;
+
     Float32 GetTime( void ) const;
 
     EState GetState( void ) const;
@@ -173,6 +216,44 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     CLevelSequencePlayer( const CLevelSequencePlayer& src );            /**< not implemented */
     CLevelSequencePlayer& operator=( const CLevelSequencePlayer& src ); /**< not implemented */
 
+    typedef GUCEF::vector< UInt32 > TIndexVector;
+    typedef GUCEF::vector< CLevelSequencePlayer* > TPlayerVector;
+    typedef GUCEF::map< CORE::CString, CLevelSequenceDefinition > TDefinitionMap;
+
+    bool BindDefinition( Ogre::SceneManager& sceneManager, const CLevelSequenceDefinition& definition, const CORE::CString& namePrefix,
+                         UInt32 depth, const CORE::CString::StringVector& fileChain, CORE::CString::StringVector& unresolved, UInt32& resolved );
+
+    Ogre::SceneNode* FindNode( const CORE::CString& name ) const;
+
+    Ogre::Camera* FindCamera( const CORE::CString& nodeName ) const;
+
+    const CLevelSequencePlayer* GetTop( void ) const;
+
+    /** The time of the top player at the time 'time' of this one */
+    Float32 ToTopTime( Float32 time ) const;
+
+    /** The time of this player's sub sequence player 'section' at the time 'time' of this one */
+    Float32 ToSubTime( UInt32 section, Float32 time ) const;
+
+    bool Notify( const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+
+    /** Passes over the time from 'from' to 'to' (either direction): notifications, then the state at 'to'; false when an observer destroyed the player */
+    bool Advance( Float32 from, Float32 to, bool includeFrom );
+
+    /** Sets the animation states and the property values of the time, of the sub sequences too, without notifications */
+    void ApplyState( Float32 time );
+
+    /** Notifies the end of every sounding audio section, of the sub sequences too */
+    bool StopAudio( void );
+
+    void RecordInitialState( void );
+
+    void RestoreInitialState( void );
+
+    bool HasLoopsLeft( void ) const;
+
+    bool Finish( void );
+
     private:
 
     Ogre::SceneManager* m_sceneManager;
@@ -182,6 +263,38 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     Float32 m_time;
     Float32 m_viewportAspect;
     EState m_state;
+    UInt32 m_completedLoops;
+    MATH::CPcg32 m_random;
+
+    CLevelSequencePlayer* m_parent;                         /**< the player of the sequence this one is a sub sequence of, NULL for the top */
+    UInt32 m_parentSection;                                 /**< the index of this sub sequence in the parent's definition */
+    TDefinitionMap m_subDefinitions;
+    TPlayerVector m_subPlayers;                             /**< per sub sequence section of the definition, NULL when not bound */
+    CORE::CString::StringVector m_unresolved;
+    UInt32 m_resolvedCount;
+
+    GUCEF::vector< Ogre::AnimationState* > m_animationStates;
+    TIndexVector m_cutOrder;                                /**< the camera cuts by time */
+    GUCEF::vector< Ogre::Camera* > m_cutCameras;            /**< per camera cut */
+    CORE::CString::StringVector m_cutNames;                 /**< per camera cut: the name of the camera node in the scene */
+    TIndexVector m_eventOrder;                              /**< the events by time */
+    CORE::CString::StringVector m_eventNodes;               /**< per event: the name of its node in the scene */
+    GUCEF::vector< Ogre::SceneNode* > m_trackNodes;         /**< per property track */
+    GUCEF::vector< Ogre::Camera* > m_trackCameras;          /**< per property track: the camera of its node */
+    GUCEF::vector< Ogre::Light* > m_trackLights;            /**< per property track: the light of its node */
+    CORE::CString::StringVector m_audioNodes;               /**< per audio section: the name of its node in the scene */
+    GUCEF::vector< UInt8 > m_audioSounding;                 /**< per audio section */
+    CORE::CString::StringVector m_clipNodes;                /**< per clip section: the name of its node in the scene */
+    bool m_hasFade;
+
+    GUCEF::vector< Ogre::SceneNode* > m_restoreNodes;
+    GUCEF::vector< Float32 > m_restoreTransforms;           /**< per restore node: position 3, orientation w x y z, scale 3 */
+    GUCEF::vector< Ogre::MovableObject* > m_restoreObjects;
+    GUCEF::vector< UInt8 > m_restoreVisible;                /**< per restore object */
+    GUCEF::vector< Ogre::Camera* > m_restoreCameras;
+    GUCEF::vector< Float32 > m_restoreFovs;                 /**< per restore camera, radians */
+    GUCEF::vector< Ogre::Light* > m_restoreLights;
+    GUCEF::vector< Float32 > m_restoreLightValues;          /**< per restore light: power scale, diffuse r g b a */
 };
 
 /*-------------------------------------------------------------------------*/

@@ -422,10 +422,30 @@ BuildFullScene( CAssetScene& scene, const CORE::CString& name )
         scene.nodes[ crate ].lodGroup = 0;
     }
 
+    // physical materials: two, one named by a box and one by a sphere (the other colliders have none)
+    {
+        CAssetPhysicalMaterial metal;
+        metal.name = "Metal";
+        metal.source = "unreal";
+        metal.staticFriction = 0.6f;
+        metal.dynamicFriction = 0.4f;
+        metal.restitution = 0.1f;
+        metal.density = 7800.0f;
+        metal.frictionCombine = "multiply";
+        metal.surfaceType = "SurfaceType2";
+        scene.physicalMaterials.push_back( metal );
+        CAssetPhysicalMaterial rubber;
+        rubber.name = "Rubber";
+        rubber.restitution = 0.85f;
+        rubber.restitutionCombine = "maximum";
+        scene.physicalMaterials.push_back( rubber );
+    }
+
     // colliders of every shape
     {
         CAssetCollider box;
         box.name = "PropBox";
+        box.physicalMaterial = 0;
         box.shape = COLLIDERSHAPE_BOX;
         box.halfExtents[ 0 ] = 0.5f; box.halfExtents[ 1 ] = 1.0f; box.halfExtents[ 2 ] = 1.5f;
         box.transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
@@ -434,6 +454,7 @@ BuildFullScene( CAssetScene& scene, const CORE::CString& name )
         sphere.name = "PropZone";
         sphere.shape = COLLIDERSHAPE_SPHERE;
         sphere.radius = 0.75f;
+        sphere.physicalMaterial = 1;
         sphere.trigger = true;
         scene.nodes[ prop ].colliders.push_back( sphere );
         CAssetCollider convex;
@@ -510,6 +531,12 @@ bool
 CompareScenes( const CAssetScene& a, const CAssetScene& b, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    // physical materials
+    CHECK( a.physicalMaterials.size() == b.physicalMaterials.size(), "physical material count" );
+    for ( size_t m=0; m<a.physicalMaterials.size(); ++m )
+        CHECK( a.physicalMaterials[ m ].name == b.physicalMaterials[ m ].name && a.physicalMaterials[ m ].source == b.physicalMaterials[ m ].source &&
+               a.physicalMaterials[ m ].HasSameValues( b.physicalMaterials[ m ] ), "physical material " + a.physicalMaterials[ m ].name );
+
     // nodes
     CHECK( a.nodes.size() == b.nodes.size(), "node count" );
     CHECK( a.rootNodes == b.rootNodes, "root nodes" );
@@ -532,6 +559,7 @@ CompareScenes( const CAssetScene& a, const CAssetScene& b, CORE::CString& proble
             const CAssetCollider& p = x.colliders[ c ];
             const CAssetCollider& q = y.colliders[ c ];
             CHECK( p.name == q.name && p.shape == q.shape && p.trigger == q.trigger && p.meshIndex == q.meshIndex, "collider kind" + at );
+            CHECK( p.physicalMaterial == q.physicalMaterial, "collider physical material" + at );
             CHECK( SameTransform( p.transform, q.transform ), "collider transform" + at );
             switch ( p.shape )
             {

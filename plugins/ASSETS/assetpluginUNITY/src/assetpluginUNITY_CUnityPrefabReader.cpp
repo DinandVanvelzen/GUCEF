@@ -54,6 +54,26 @@
 #define ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H
 #endif /* ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYTERRAINCONVERTER_H
+#include "assetpluginUNITY_CUnityTerrainConverter.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYTERRAINCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYTERRAINCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYCLOTHREADER_H
+#include "assetpluginUNITY_CUnityClothReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYCLOTHREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYCLOTHREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYRECTTRANSFORM_H
+#include "assetpluginUNITY_CUnityRectTransform.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYRECTTRANSFORM_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYRECTTRANSFORM_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTCONVERTER_H
+#include "assetpluginUNITY_CUnityLightConverter.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTCONVERTER_H ? */
+
 #include "assetpluginUNITY_CUnityPrefabReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -89,6 +109,8 @@ const Int32 ClassSkinnedMeshRenderer = 137;
 const Int32 ClassParticleSystem = 198;
 const Int32 ClassParticleSystemRenderer = 199;
 const Int32 ClassLodGroup = 205;
+const Int32 ClassTerrain = 218;
+const Int32 ClassTerrainCollider = 154;
 const Int32 ClassOcclusionCullingSettings = 29;
 const Int32 ClassRenderSettings = 104;
 const Int32 ClassLightmapSettings = 157;
@@ -130,11 +152,17 @@ ComponentReference( const CORE::CDataNode& item )
 //-------------------------------------------------------------------------*/
 
 CUnityPrefabReader::CUnityPrefabReader( CUnityProject& project, CUnityMaterialReader& materials )
-    : m_project( project )
+    : m_objectNodes()
+    , m_project( project )
     , m_materials( materials )
     , m_particles( project, materials )
     , m_stack()
     , m_inactive()
+    , m_decals()
+    , m_hdrpEvidence( false )
+    , m_urpEvidence( false )
+    , m_hdrpVolumes( false )
+    , m_volumes()
     , m_sourceMeshCount( 0 )
     , m_renderMeshes()
     , m_instanceCount( 0 )
@@ -1218,6 +1246,7 @@ CUnityPrefabReader::RecordComponent( const CUnityYamlDocument& document, const C
     CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
     entry->SetAttribute( "type", typeName );
     entry->SetAttribute( "classId", document.classId );
+    entry->SetAttribute( "fileId", document.fileId );
     CORE::CDataNode* properties = entry->AddChild( "properties", GUCEF_DATATYPE_OBJECT );
     *properties = body;
     properties->SetName( "properties" );
@@ -1321,31 +1350,51 @@ CUnityPrefabReader::RecordSceneSettings( const CUnityYamlDocument& document, con
 /*-------------------------------------------------------------------------*/
 
 void
-CUnityPrefabReader::ReadLight( const CORE::CDataNode& body, UInt32 node )
+CUnityPrefabReader::ReadCloth( const CORE::CDataNode& body, UInt32 node, const TObjectNodeMap& objectNodes )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    const Int32 type = CUnityYamlReader::GetInt32( body, "m_Type", 2 );
-    if ( 3 == type || 4 == type )
+    const CORE::CString subject = scene.nodes[ node ].name;
+    CORE::CString::StringVector notes;
+    CORE::CString problem;
+    if ( CUnityClothReader::AddCloth( body, node, objectNodes, scene, notes, problem ) < 0 )
     {
-        m_project.Skip( scene.nodes[ node ].name, "area lights are not punctual lights: the light is left out" );
+        m_project.Warn( subject, "the Cloth is not converted: " + problem );
         return;
     }
+    for ( size_t n=0; n<notes.size(); ++n )
+        m_project.Approximate( subject, notes[ n ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityPrefabReader::ReadLight( const CORE::CDataNode& body, UInt32 node, const CORE::CDataNode* additionalData )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
+    const CORE::CString name = scene.nodes[ node ].name;
     ASSETCONVERTER::CAssetLight light;
-    light.name = scene.nodes[ node ].name;
-    light.type = 1 == type ? ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL : ( 0 == type ? ASSETCONVERTER::LIGHTTYPE_SPOT : ASSETCONVERTER::LIGHTTYPE_POINT );
-    Float32 colour[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    CUnityYamlReader::GetComponents( body, "m_Color", "rgba", colour );
-    for ( UInt32 c=0; c<3; ++c )
-        light.colour[ c ] = CUnityMaterialReader::SrgbToLinear( colour[ c ] );
-    light.intensity = CUnityYamlReader::GetFloat( body, "m_Intensity", 1.0f );
-    light.range = ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL == light.type ? 0.0f : CUnityYamlReader::GetFloat( body, "m_Range", 10.0f );
-    const Float32 degreesToRadians = 0.0174532925f;
-    light.outerConeAngle = 0.5f * CUnityYamlReader::GetFloat( body, "m_SpotAngle", 30.0f ) * degreesToRadians;
-    light.innerConeAngle = CUnityYamlReader::HasScalar( body, "m_InnerSpotAngle" ) ? 0.5f * CUnityYamlReader::GetFloat( body, "m_InnerSpotAngle", 0.0f ) * degreesToRadians : 0.0f;
+    CORE::CString::StringVector notes;
+    CORE::CString problem;
+    if ( !CUnityLightConverter::Convert( body, additionalData, GetRenderPipeline(), light, notes, problem ) )
+    {
+        m_project.Skip( name, problem );
+        return;
+    }
+    light.name = name;
+    for ( size_t n=0; n<notes.size(); ++n )
+        m_project.Approximate( name, notes[ n ] );
     scene.lights.push_back( light );
     scene.nodes[ node ].light = (Int32) scene.lights.size() - 1;
-    m_project.Approximate( light.name, "Unity's light intensity has no physical unit: it is written as the intensity of KHR_lights_punctual" );
+    if ( GUCEF_NULL != additionalData && CUnityPostProcessConverter::PIPELINE_HDRP == CUnityLightConverter::GetLightDataPipeline( *additionalData ) )
+    {
+        // the authored values of the light, which the intensity of the intermediate is derived from
+        CORE::CDataNode* hdrp = scene.nodes[ node ].extras.FindOrAddChild( "hdrpLight", GUCEF_DATATYPE_OBJECT );
+        hdrp->SetAttribute( "lightUnit", CUnityYamlReader::GetInt32( *additionalData, "m_LightUnit", 0 ) );
+        hdrp->SetAttribute( "intensity", CUnityYamlReader::GetFloat( *additionalData, "m_Intensity", 1.0f ) );
+        hdrp->SetAttribute( "lightDimmer", CUnityYamlReader::GetFloat( *additionalData, "m_LightDimmer", 1.0f ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1508,6 +1557,7 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
         }
         result.nodes[ document.fileId ] = (*node).second;
         ReadTransform( body, scene.nodes[ (*node).second ] );
+        CUnityRectTransform::Record( document.fileId, body, scene.nodes[ (*node).second ].extras );
         transforms.push_back( &document );
     }
 
@@ -1583,7 +1633,11 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
     TMeshMap meshFilters;
     GUCEF::vector< std::pair< UInt32, const CUnityYamlDocument* > > renderers;
     GUCEF::vector< std::pair< UInt32, const CUnityYamlDocument* > > lodGroups;
+    GUCEF::vector< std::pair< UInt32, const CUnityYamlDocument* > > terrains;
     GUCEF::vector< std::pair< UInt32, const CUnityYamlDocument* > > particleSystems;
+    GUCEF::vector< std::pair< UInt32, const CUnityYamlDocument* > > cloths;
+    GUCEF::vector< std::pair< UInt32, const CUnityYamlDocument* > > lights;
+    GUCEF::map< UInt32, const CUnityYamlDocument* > lightData;          /**< the additional light data (HDRP, URP) of a node */
     GUCEF::map< UInt32, const CUnityYamlDocument* > particleRenderers;
     CORE::CString::StringSet skippedKinds;
     for ( UInt32 d=0; d<count; ++d )
@@ -1630,10 +1684,29 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
                 ReadCollider( document, body, node, vfsPath );
                 break;
             case ClassLight:
-                ReadLight( body, node );
+                lights.push_back( std::pair< UInt32, const CUnityYamlDocument* >( node, &document ) );
                 break;
             case ClassLodGroup:
                 lodGroups.push_back( std::pair< UInt32, const CUnityYamlDocument* >( node, &document ) );
+                break;
+            case ClassTerrain:
+                terrains.push_back( std::pair< UInt32, const CUnityYamlDocument* >( node, &document ) );
+                break;
+            case ClassTerrainCollider:
+            {
+                // kept with the node: the terrain takes it over, a collider without a terrain stays a fact of the node
+                CORE::CDataNode* collider = scene.nodes[ node ].extras.AddChild( "terrainCollider", GUCEF_DATATYPE_OBJECT );
+                collider->SetAttribute( "enableTreeColliders", CUnityYamlReader::GetBool( body, "m_EnableTreeColliders", true ) );
+                const CUnityReference physicsMaterial = CUnityReference::Get( body, "m_Material" );
+                if ( !physicsMaterial.IsNull() )
+                {
+                    CORE::CString materialPath;
+                    collider->SetAttribute( "physicsMaterial", !physicsMaterial.IsLocal() && m_project.ResolveGuid( physicsMaterial.guid, materialPath ) ? materialPath : physicsMaterial.ToString() );
+                }
+                break;
+            }
+            case CUnityClothReader::ClothClassId:
+                cloths.push_back( std::pair< UInt32, const CUnityYamlDocument* >( node, &document ) );
                 break;
             case ClassParticleSystem:
                 particleSystems.push_back( std::pair< UInt32, const CUnityYamlDocument* >( node, &document ) );
@@ -1651,6 +1724,32 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
                 break;
             }
             default:
+                if ( CUnityVolumeReader::MonoBehaviourClassId == document.classId )
+                {
+                    const CUnityPostProcessConverter::EPipeline dataPipeline = CUnityLightConverter::GetLightDataPipeline( body );
+                    if ( CUnityPostProcessConverter::PIPELINE_UNKNOWN != dataPipeline )
+                    {
+                        // the additional light data: read with its light; kept in the extras of the node like any component
+                        lightData[ node ] = &document;
+                        ( CUnityPostProcessConverter::PIPELINE_HDRP == dataPipeline ? m_hdrpEvidence : m_urpEvidence ) = true;
+                        RecordComponent( document, body, node );
+                        break;
+                    }
+                    const CUnityPostProcessConverter::EPipeline decalPipeline = CUnityDecalReader::GetProjectorPipeline( body );
+                    if ( CUnityPostProcessConverter::PIPELINE_UNKNOWN != decalPipeline )
+                    {
+                        // a DecalProjector: converted after the hierarchy is complete
+                        m_decals.push_back( CUnityDecalReader::CDecalSource( node, body, vfsPath ) );
+                        ( CUnityPostProcessConverter::PIPELINE_HDRP == decalPipeline ? m_hdrpEvidence : m_urpEvidence ) = true;
+                        break;
+                    }
+                }
+                if ( CUnityVolumeReader::MonoBehaviourClassId == document.classId && CUnityVolumeReader::IsVolume( body ) )
+                {
+                    // a Volume (post process, sky and fog settings): converted after the hierarchy is complete
+                    m_volumes.push_back( CUnityVolumeReader::CVolumeSource( node, body, vfsPath ) );
+                    break;
+                }
                 skippedKinds.insert( document.typeName.IsNULLOrEmpty() ? "class " + CORE::Int32ToString( document.classId ) : document.typeName );
                 RecordComponent( document, body, node );
                 break;
@@ -1681,8 +1780,27 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
         }
         ReadRenderer( body, meshReference, node, vfsPath, skinned, result );
     }
+    for ( size_t c=0; c<cloths.size(); ++c )
+        ReadCloth( BodyOf( *cloths[ c ].second, overrides ), cloths[ c ].first, result.nodes );
+    for ( size_t l=0; l<lights.size(); ++l )
+    {
+        GUCEF::map< UInt32, const CUnityYamlDocument* >::const_iterator data = lightData.find( lights[ l ].first );
+        ReadLight( BodyOf( *lights[ l ].second, overrides ), lights[ l ].first, data == lightData.end() ? GUCEF_NULL : &BodyOf( *(*data).second, overrides ) );
+    }
     for ( size_t l=0; l<lodGroups.size(); ++l )
         ReadLodGroup( BodyOf( *lodGroups[ l ].second, overrides ), lodGroups[ l ].first, result );
+
+    // the terrains: the files of a terrain go below the intermediate folder of the asset
+    if ( !terrains.empty() )
+    {
+        const CORE::CString terrainFolder = CUnityTerrainConverter::GetFolder( m_project.GetContext(), m_project.GetAssetPath() );
+        for ( size_t t=0; t<terrains.size(); ++t )
+        {
+            if ( m_project.IsCancelled() )
+                return false;
+            CUnityTerrainConverter::AddTerrain( m_project, m_materials, BodyOf( *terrains[ t ].second, overrides ), *file, vfsPath, terrains[ t ].first, terrainFolder );
+        }
+    }
 
     // the particle systems with the renderers of their GameObjects; then the sub-emitters, by the file IDs of systems
     GUCEF::map< Int64, Int32 > systemsById;
@@ -1784,6 +1902,28 @@ CUnityPrefabReader::GetSourceMeshCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CUnityPostProcessConverter::EPipeline
+CUnityPrefabReader::GetRenderPipeline( void ) const
+{GUCEF_TRACE;
+
+    if ( m_hdrpEvidence || m_hdrpVolumes )
+        return CUnityPostProcessConverter::PIPELINE_HDRP;
+    if ( m_urpEvidence )
+        return CUnityPostProcessConverter::PIPELINE_URP;
+    return CUnityPostProcessConverter::PIPELINE_UNKNOWN;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnityPrefabReader::TObjectNodeMap&
+CUnityPrefabReader::GetObjectNodes( void ) const
+{GUCEF_TRACE;
+
+    return m_objectNodes;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
@@ -1797,6 +1937,7 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
     m_stack.pop_back();
     if ( !ok || m_project.IsCancelled() )
         return false;
+    m_objectNodes = result.nodes;
     if ( result.roots.empty() )
     {
         m_project.Warn( m_project.Describe( vfsPath ), "the file holds no GameObject" );
@@ -1818,6 +1959,29 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
     }
     prefab.rootNode = root;
     scene.prefabs.push_back( prefab );
+
+    // the Volume components, now that every node is linked and its scale known; a scene of HDRP without a volume has the default profile of HDRP
+    CUnityVolumeReader volumeReader( m_project );
+    if ( !m_volumes.empty() || m_hdrpEvidence )
+    {
+        volumeReader.ReadVolumes( m_volumes, m_inactive, m_hdrpEvidence );
+        m_volumes.clear();
+    }
+    m_hdrpVolumes = volumeReader.IsHdrp();
+    if ( !m_decals.empty() )
+    {
+        CUnityDecalReader decalReader( m_project, m_materials );
+        decalReader.ReadDecals( m_decals, m_inactive );
+        m_decals.clear();
+    }
+
+    // the units of the lights: HDRP lights are physical (candela, lux, nits, an exposure applies), the others are relative
+    const CUnityPostProcessConverter::EPipeline pipeline = GetRenderPipeline();
+    if ( CUnityPostProcessConverter::PIPELINE_HDRP == pipeline )
+        scene.environment.lightingUnits = "physical";
+    else
+    if ( CUnityPostProcessConverter::PIPELINE_URP == pipeline )
+        scene.environment.lightingUnits = "relative";
     if ( m_instanceCount > 0 )
         m_project.Info( m_project.Describe( vfsPath ), CORE::UInt32ToString( m_instanceCount ) + " prefab instance(s) met, " + CORE::UInt32ToString( m_instanceCount - m_unresolvedCount ) +
                         " expanded, " + CORE::UInt32ToString( m_unresolvedCount ) + " unresolved (an empty node stands in for each)" );

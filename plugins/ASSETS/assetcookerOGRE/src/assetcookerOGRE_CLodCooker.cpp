@@ -79,6 +79,7 @@ CLodCooker::SLevel::SLevel( void )
     : screenRelativeHeight( 0.0f )
     , manualMeshName()
     , reduction( 0.0f )
+    , hysteresis( 0.0f )
 {GUCEF_TRACE;
 
 }
@@ -166,6 +167,19 @@ CLodCooker::GenerateLevels( Ogre::MeshPtr& mesh, const CORE::CDataNode& lodSetti
     TLevelVector levels;
     CORE::CString method;
     ReadReductionTable( lodSettings, levels, method );
+    return GenerateLevels( mesh, levels, method, lodBias, report );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CLodCooker::GenerateLevels( Ogre::MeshPtr& mesh, const TLevelVector& sourceLevels, const CORE::CString& method, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    if ( !mesh )
+        return 0;
+    TLevelVector levels( sourceLevels );
+    std::stable_sort( levels.begin(), levels.end(), IsNearer );
     Ogre::LodLevel::VertexReductionMethod reduction = Ogre::LodLevel::VRM_PROPORTIONAL;
     if ( method.Equals( "constant", false ) )
         reduction = Ogre::LodLevel::VRM_CONSTANT;
@@ -193,6 +207,71 @@ CLodCooker::GenerateLevels( Ogre::MeshPtr& mesh, const CORE::CDataNode& lodSetti
         report.AddError( SourceName, CORE::CString( mesh->getName() ), "the levels of detail cannot be generated: " + CORE::CString( e.getDescription() ) );
     }
     return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLodCooker::SelectAppliedLevels( const Ogre::MeshPtr& mesh, const TLevelVector& sourceLevels, Float32 lodBias, TLevelVector& applied )
+{GUCEF_TRACE;
+
+    applied.clear();
+    if ( !mesh )
+        return;
+    TLevelVector levels( sourceLevels );
+    std::stable_sort( levels.begin(), levels.end(), IsNearer );
+    // manual levels are all applied; reading their usage would load the manual meshes into the mesh manager
+    if ( mesh->hasManualLodLevel() )
+    {
+        applied = levels;
+        return;
+    }
+    GUCEF::vector< UInt8 > used( levels.size(), 0 );
+    for ( Ogre::ushort i=1; i<mesh->getNumLodLevels(); ++i )
+    {
+        const Float64 value = (Float64) mesh->getLodLevel( i ).userValue;
+        size_t best = levels.size();
+        Float64 bestDistance = 0.0;
+        for ( size_t l=0; l<levels.size(); ++l )
+        {
+            if ( used[ l ] )
+                continue;
+            const Float64 expected = (Float64) ToStrategyValue( levels[ l ].screenRelativeHeight, lodBias );
+            const Float64 distance = fabs( expected - value ) / ( expected > 1.0e-12 ? expected : 1.0e-12 );
+            if ( best == levels.size() || distance < bestDistance )
+            {
+                best = l;
+                bestDistance = distance;
+            }
+        }
+        if ( best < levels.size() )
+        {
+            used[ best ] = 1;
+            applied.push_back( levels[ best ] );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLodCooker::CountGeometry( const Ogre::MeshPtr& mesh, UInt32& vertices, UInt32& triangles )
+{GUCEF_TRACE;
+
+    vertices = 0;
+    triangles = 0;
+    if ( !mesh )
+        return;
+    if ( GUCEF_NULL != mesh->sharedVertexData )
+        vertices += (UInt32) mesh->sharedVertexData->vertexCount;
+    for ( Ogre::ushort s=0; s<mesh->getNumSubMeshes(); ++s )
+    {
+        const Ogre::SubMesh* subMesh = mesh->getSubMesh( s );
+        if ( !subMesh->useSharedVertices && GUCEF_NULL != subMesh->vertexData )
+            vertices += (UInt32) subMesh->vertexData->vertexCount;
+        if ( GUCEF_NULL != subMesh->indexData )
+            triangles += (UInt32) ( subMesh->indexData->indexCount / 3 );
+    }
 }
 
 /*-------------------------------------------------------------------------//

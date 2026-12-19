@@ -57,9 +57,45 @@ VectorComponentCount( const CORE::CString& type )
 
 /*-------------------------------------------------------------------------*/
 
-/** Replaces the clip tokens of the attributes and the values of 'node' and of everything below it */
+/** The path a token stands for: the clip or program path of its index; false, with the reason, for a token out of range */
 bool
-ReplaceClipTokens( CORE::CDataNode& node, const CORE::CString::StringVector& clipPaths, CORE::CString& problem )
+ReplaceToken( const CORE::CVariant& value, const CORE::CString::StringVector& clipPaths, const CORE::CString::StringVector& programPaths, CORE::CString& replacement, bool& isToken, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    isToken = false;
+    if ( !value.IsString() )
+        return true;
+    UInt32 index = 0;
+    if ( CAssetAnimationGraph::ParseClipToken( value.AsString(), index ) )
+    {
+        isToken = true;
+        if ( index >= clipPaths.size() )
+        {
+            problem = "the clip token \"" + value.AsString() + "\" is outside the " + CORE::UInt32ToString( (UInt32) clipPaths.size() ) + " clip path(s)";
+            return false;
+        }
+        replacement = clipPaths[ index ];
+        return true;
+    }
+    if ( CAssetAnimationGraph::ParseProgramToken( value.AsString(), index ) )
+    {
+        isToken = true;
+        if ( index >= programPaths.size() )
+        {
+            problem = "the program token \"" + value.AsString() + "\" is outside the " + CORE::UInt32ToString( (UInt32) programPaths.size() ) + " program path(s)";
+            return false;
+        }
+        replacement = programPaths[ index ];
+        return true;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Replaces the clip and program tokens of the attributes and the values of 'node' and of everything below it */
+bool
+ReplaceClipTokens( CORE::CDataNode& node, const CORE::CString::StringVector& clipPaths, const CORE::CString::StringVector& programPaths, CORE::CString& problem )
 {GUCEF_TRACE;
 
     // attributes: collect the names first, the map changes when a value is set
@@ -68,36 +104,26 @@ ReplaceClipTokens( CORE::CDataNode& node, const CORE::CString::StringVector& cli
         names.push_back( (*a).first );
     for ( size_t n=0; n<names.size(); ++n )
     {
-        const CORE::CVariant& value = node.GetAttributeValue( names[ n ] );
-        UInt32 index = 0;
-        if ( value.IsString() && CAssetAnimationGraph::ParseClipToken( value.AsString(), index ) )
-        {
-            if ( index >= clipPaths.size() )
-            {
-                problem = "the clip token \"" + value.AsString() + "\" is outside the " + CORE::UInt32ToString( (UInt32) clipPaths.size() ) + " clip path(s)";
-                return false;
-            }
-            node.SetAttribute( names[ n ], clipPaths[ index ] );
-        }
+        CORE::CString replacement;
+        bool isToken = false;
+        if ( !ReplaceToken( node.GetAttributeValue( names[ n ] ), clipPaths, programPaths, replacement, isToken, problem ) )
+            return false;
+        if ( isToken )
+            node.SetAttribute( names[ n ], replacement );
     }
 
     if ( node.HasValue() )
     {
-        const CORE::CVariant& value = node.GetValue();
-        UInt32 index = 0;
-        if ( value.IsString() && CAssetAnimationGraph::ParseClipToken( value.AsString(), index ) )
-        {
-            if ( index >= clipPaths.size() )
-            {
-                problem = "the clip token \"" + value.AsString() + "\" is outside the " + CORE::UInt32ToString( (UInt32) clipPaths.size() ) + " clip path(s)";
-                return false;
-            }
-            node.SetValue( CORE::CVariant( clipPaths[ index ] ) );
-        }
+        CORE::CString replacement;
+        bool isToken = false;
+        if ( !ReplaceToken( node.GetValue(), clipPaths, programPaths, replacement, isToken, problem ) )
+            return false;
+        if ( isToken )
+            node.SetValue( CORE::CVariant( replacement ) );
     }
 
     for ( CORE::CDataNode::iterator c = node.Begin(); c != node.End(); ++c )
-        if ( !ReplaceClipTokens( *(*c), clipPaths, problem ) )
+        if ( !ReplaceClipTokens( *(*c), clipPaths, programPaths, problem ) )
             return false;
     return true;
 }
@@ -111,6 +137,7 @@ ReplaceClipTokens( CORE::CDataNode& node, const CORE::CString::StringVector& cli
 //-------------------------------------------------------------------------*/
 
 const char* const CAssetAnimationGraph::ClipTokenPrefix = "@clip:";
+const char* const CAssetAnimationGraph::ProgramTokenPrefix = "@program:";
 
 /*-------------------------------------------------------------------------*/
 
@@ -136,6 +163,14 @@ CAssetAnimationGraph::SClipReference::SClipReference( void )
 
 /*-------------------------------------------------------------------------*/
 
+CAssetAnimationGraph::SProgramReference::SProgramReference( void )
+    : assetPath()
+    , programName()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CAssetAnimationGraph::CAssetAnimationGraph( void )
     : name()
     , profile()
@@ -143,6 +178,7 @@ CAssetAnimationGraph::CAssetAnimationGraph( void )
     , parameters()
     , nodes()
     , clips()
+    , programs()
     , drivenByGameLogic()
     , units()
     , exportedPath()
@@ -225,6 +261,55 @@ CAssetAnimationGraph::ParseClipToken( const CORE::CString& value, UInt32& clipIn
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CAssetAnimationGraph::AddProgram( const CORE::CString& assetPath, const CORE::CString& programName )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<programs.size(); ++i )
+        if ( programs[ i ].assetPath == assetPath && programs[ i ].programName == programName )
+            return (UInt32) i;
+    SProgramReference reference;
+    reference.assetPath = assetPath;
+    reference.programName = programName;
+    programs.push_back( reference );
+    return (UInt32) programs.size() - 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetAnimationGraph::ProgramToken( UInt32 programIndex )
+{GUCEF_TRACE;
+
+    return CORE::CString( ProgramTokenPrefix ) + CORE::UInt32ToString( programIndex );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetAnimationGraph::ParseProgramToken( const CORE::CString& value, UInt32& programIndex )
+{GUCEF_TRACE;
+
+    const size_t prefixLength = strlen( ProgramTokenPrefix );
+    const char* text = value.C_String();
+    if ( GUCEF_NULL == text || value.Length() <= prefixLength || 0 != strncmp( text, ProgramTokenPrefix, prefixLength ) )
+        return false;
+
+    UInt64 index = 0;
+    for ( const char* digit = text + prefixLength; '\0' != *digit; ++digit )
+    {
+        if ( *digit < '0' || *digit > '9' )
+            return false;
+        index = index * 10 + (UInt64) ( *digit - '0' );
+        if ( index > 0xFFFFFFFFULL )
+            return false;
+    }
+    programIndex = (UInt32) index;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CDataNode*
 CAssetAnimationGraph::AddNode( const CORE::CString& id, const CORE::CString& kind )
 {GUCEF_TRACE;
@@ -287,6 +372,18 @@ CAssetAnimationGraph::BuildDocument( const CORE::CString::StringVector& clipPath
                                      CORE::CString& problem                       ) const
 {GUCEF_TRACE;
 
+    return BuildDocument( clipPaths, CORE::CString::StringVector(), document, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetAnimationGraph::BuildDocument( const CORE::CString::StringVector& clipPaths    ,
+                                     const CORE::CString::StringVector& programPaths ,
+                                     CORE::CDataNode& document                       ,
+                                     CORE::CString& problem                          ) const
+{GUCEF_TRACE;
+
     CORE::CDataNode built( GUCEF_DATATYPE_OBJECT );
     built.SetAttribute( "format", "animgraph" );
     built.SetAttribute( "version", (Int32) 1 );
@@ -332,7 +429,7 @@ CAssetAnimationGraph::BuildDocument( const CORE::CString::StringVector& clipPath
             return false;
         }
         copy->SetName( "node" );
-        if ( !ReplaceClipTokens( *copy, clipPaths, problem ) )
+        if ( !ReplaceClipTokens( *copy, clipPaths, programPaths, problem ) )
             return false;
     }
 
@@ -385,6 +482,17 @@ CAssetAnimationGraph::Serialize( CORE::CDataNode& node ) const
         CORE::CDataNode* entry = clipArray->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         entry->SetAttribute( "asset", clips[ c ].assetPath );
         entry->SetAttribute( "animation", clips[ c ].animationName );
+    }
+
+    if ( !programs.empty() )
+    {
+        CORE::CDataNode* programArray = node.AddChild( "programs", GUCEF_DATATYPE_ARRAY );
+        for ( size_t p=0; p<programs.size(); ++p )
+        {
+            CORE::CDataNode* entry = programArray->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "asset", programs[ p ].assetPath );
+            entry->SetAttribute( "program", programs[ p ].programName );
+        }
     }
 
     if ( !drivenByGameLogic.empty() )

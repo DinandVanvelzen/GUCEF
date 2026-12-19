@@ -24,6 +24,11 @@
 
 #include "gucef_platform.h"
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -91,6 +96,7 @@ const char* CPackageManager::LockFileName = "Packages.lock.xml";
 const char* CPackageManager::CMakeFileName = "Packages.cmake";
 const char* CPackageManager::FeedMarkerFileName = "ProjectGenPackageFeed.xml";
 const char* CPackageManager::DefinitionsFileName = "ModuleInfo.xml";
+const char* CPackageManager::LockName = "gucef-packages";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -323,6 +329,9 @@ CollectDefinitions( const CORE::CDataNode& node, std::vector< SFoundDefinition >
 CPackageManager::CPackageManager( const CORE::CString& packagesDir )
     : m_packagesDir( packagesDir )
     , m_targetPlatforms( GetHostPlatforms() )
+    , m_lockWaitSeconds( 600 )
+    , m_lock( GUCEF_NULL )
+    , m_lockDepth( 0 )
 {GUCEF_TRACE;
 
 }
@@ -332,6 +341,108 @@ CPackageManager::CPackageManager( const CORE::CString& packagesDir )
 CPackageManager::~CPackageManager()
 {GUCEF_TRACE;
 
+    delete m_lock;
+    m_lock = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackageManager::SetLockWaitSeconds( CORE::UInt32 seconds )
+{GUCEF_TRACE;
+
+    m_lockWaitSeconds = seconds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackageManager::GetLockFolder( void ) const
+{GUCEF_TRACE;
+
+    return CORE::CombinePath( m_packagesDir, ".lock" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackageManager::AcquireLock( void ) const
+{GUCEF_TRACE;
+
+    if ( m_lockDepth > 0 )
+    {
+        ++m_lockDepth;
+        return true;
+    }
+
+    // no folder to lock in (a read only tree): nothing to keep apart from other processes that could not write either
+    CORE::CString folder = GetLockFolder();
+    if ( !CORE::CreateDirs( folder ) )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PackageManager: Unable to make " + folder + ", the packages dir is not locked" );
+        ++m_lockDepth;
+        return true;
+    }
+
+    if ( GUCEF_NULL == m_lock )
+        m_lock = new CORE::CSingleInstance( LockName, folder );
+
+    const CORE::UInt64 start = MT::PrecisionTickCount();
+    bool announced = false;
+    while ( !m_lock->TryBecomePrimary() )
+    {
+        if ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) >= (CORE::Float64) m_lockWaitSeconds * 1000.0 )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Another process works in " + m_packagesDir + " and did not finish in " +
+                CORE::ToString( m_lockWaitSeconds ) + " seconds" );
+            return false;
+        }
+        if ( !announced )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PackageManager: Waiting for another process that works in " + m_packagesDir );
+            announced = true;
+        }
+        MT::ThreadDelay( 200 );
+    }
+    m_lockDepth = 1;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackageManager::ReleaseLock( void ) const
+{GUCEF_TRACE;
+
+    if ( m_lockDepth > 0 && 0 == --m_lockDepth && GUCEF_NULL != m_lock )
+        m_lock->Release();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CPackageManager::CLockScope::CLockScope( const CPackageManager& manager )
+    : m_manager( manager )
+    , m_held( manager.AcquireLock() )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CPackageManager::CLockScope::~CLockScope()
+{GUCEF_TRACE;
+
+    if ( m_held )
+        m_manager.ReleaseLock();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackageManager::CLockScope::IsHeld( void ) const
+{GUCEF_TRACE;
+
+    return m_held;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -753,6 +864,10 @@ bool
 CPackageManager::Update( const CORE::CString& feedName, const CORE::CString& snapshotId )
 {GUCEF_TRACE;
 
+    CLockScope dirLock( *this );
+    if ( !dirLock.IsHeld() )
+        return false;
+
     TPackageFeedVector feeds;
     if ( !LoadFeeds( feeds ) )
         return false;
@@ -1116,6 +1231,10 @@ bool
 CPackageManager::Fetch( void )
 {GUCEF_TRACE;
 
+    CLockScope dirLock( *this );
+    if ( !dirLock.IsHeld() )
+        return false;
+
     TPackageFeedVector feeds;
     TStringToPackageSnapshotMap lock;
     if ( !LoadFeeds( feeds ) )
@@ -1296,6 +1415,10 @@ CPackageManager::WriteStoredDescriptions( const TPackageFeedVector& feeds, const
 bool
 CPackageManager::EnsureDefinitions( const CORE::CStringSet& moduleAliases, bool mayLock )
 {GUCEF_TRACE;
+
+    CLockScope dirLock( *this );
+    if ( !dirLock.IsHeld() )
+        return false;
 
     TDefinitionVector definitions;
     if ( !LoadDefinitions( definitions ) )

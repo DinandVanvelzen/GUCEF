@@ -118,6 +118,58 @@ MakeConversion( const MATH::CCoordinateSystem& source, const MATH::CCoordinateSy
     return conversion;
 }
 
+/** The numbers of the array member 'name' of 'node'; false when it does not hold exactly 'count' */
+bool
+ReadNumberList( const CORE::CDataNode& node, const char* name, Float32* values, UInt32 count )
+{
+    const CORE::CDataNode* list = node.FindChild( name );
+    if ( GUCEF_NULL == list || count != list->GetNrOfDirectChildNodes() )
+        return false;
+    UInt32 n = 0;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        values[ n++ ] = entry->GetValue().AsFloat32( 0.0f );
+    return true;
+}
+
+void
+WriteNumberList( CORE::CDataNode& node, const char* name, const Float32* values, UInt32 count )
+{
+    CORE::CDataNode* list = node.FindChild( name );
+    if ( GUCEF_NULL == list )
+        return;
+    UInt32 n = 0;
+    for ( CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry && n < count; entry = entry->GetNext() )
+        entry->SetValue( CORE::CVariant( values[ n++ ] ) );
+}
+
+/**
+ *  The retarget sources of the rig facts hold the local transform of bones in the pose of a source: converted like the local
+ *  transform of a node, so that the pose and the nodes stay in the same frame and unit.
+ */
+void
+ConvertRetargetSources( CORE::CDataNode& rig, const MATH::CCoordinateSystem& source, const MATH::CCoordinateSystem& target )
+{
+    CORE::CDataNode* sources = rig.FindChild( "retargetSources" );
+    if ( GUCEF_NULL == sources )
+        return;
+    for ( CORE::CDataNode* list = sources->GetFirstChild(); GUCEF_NULL != list; list = list->GetNext() )
+    {
+        for ( CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            Float32 t[ 3 ];
+            Float32 q[ 4 ];
+            if ( !ReadNumberList( *entry, "translation", t, 3 ) || !ReadNumberList( *entry, "rotation", q, 4 ) )
+                continue;
+            const MATH::TFloat32Transform3D local( MATH::TFloat32Vector3D( t[ 0 ], t[ 1 ], t[ 2 ] ), MATH::TFloat32Quaternion::FromXYZW( q[ 0 ], q[ 1 ], q[ 2 ], q[ 3 ] ), MATH::TFloat32Vector3D::One() );
+            const MATH::TFloat32Transform3D converted = source.ConvertTransform( target, local );
+            const Float32 t2[ 3 ] = { converted.position.x, converted.position.y, converted.position.z };
+            const Float32 q2[ 4 ] = { converted.rotation.x, converted.rotation.y, converted.rotation.z, converted.rotation.w };
+            WriteNumberList( *entry, "translation", t2, 3 );
+            WriteNumberList( *entry, "rotation", q2, 4 );
+        }
+    }
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -167,6 +219,18 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     // the sockets: relative to their node, converted like the local transform of a child node
     for ( size_t k=0; k<scene.sockets.size(); ++k )
         scene.sockets[ k ].SetTransform( source.ConvertTransform( target, scene.sockets[ k ].GetTransform() ) );
+
+    // the poses of the retarget sources
+    ConvertRetargetSources( scene.rig, source, target );
+
+    // the rig documents: the reference transforms and offsets of IK rigs and retargeters; a document that cannot be read is marked
+    // and reported by Normalise()
+    for ( size_t r=0; r<scene.rigDocuments.size(); ++r )
+    {
+        CORE::CString problem;
+        if ( !scene.rigDocuments[ r ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant, problem ) )
+            scene.rigDocuments[ r ].document.SetAttribute( "spaceConversionIncomplete", CORE::CVariant( problem ) );
+    }
 
     // the geometry
     for ( size_t m=0; m<scene.meshes.size(); ++m )
@@ -228,6 +292,14 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     for ( size_t l=0; l<scene.lights.size(); ++l )
         scene.lights[ l ].ScaleDistances( conversion.scale );
 
+    // the clip distances, orthographic width and focus distance of cameras are distances
+    for ( size_t c=0; c<scene.cameras.size(); ++c )
+        scene.cameras[ c ].ScaleDistances( conversion.scale );
+
+    // the focus distance tracks of sequences are distances
+    for ( size_t q=0; q<scene.sequences.size(); ++q )
+        scene.sequences[ q ].ScaleDistances( conversion.scale );
+
     // particle systems: their vectors, shape and distances
     for ( size_t p=0; p<scene.particleSystems.size(); ++p )
         scene.particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
@@ -260,6 +332,10 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
         scene.grooms[ g ].ConvertSpace( conversion.p, conversion.scale );
     for ( size_t r=0; r<scene.rigLogics.size(); ++r )
         scene.rigLogics[ r ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+
+    // baked lighting: the volumes, positions and distances of reflection probes and probe fields; the coefficients of the
+    // probes stay in the axes that their field names, the uv scale and bias of the lightmap bindings are not lengths
+    scene.bakedLighting.ConvertSpace( conversion.p, conversion.scale );
 
     // audio effects: every distance of the graph (attenuation nodes, distance crossfades), and the attenuation of the
     // definition when it plays in the world. A 2D effect has the attenuation of the defaults, which is in meters
@@ -342,6 +418,16 @@ CAssetNormaliser::Normalise( CAssetScene& scene, CConversionReport& report )
     for ( size_t r=0; r<scene.rigLogics.size(); ++r )
         if ( scene.rigLogics[ r ].extras.GetAttributeValueOrChildValueByName( "spaceConversionIncomplete" ).AsBool( false ) )
             report.AddWarning( source, "rigLogics", "rig logic \"" + scene.rigLogics[ r ].name + "\": joint outputs split over groups were not converted to the axes of " + target.ToString() );
+
+    for ( size_t d=0; d<scene.rigDocuments.size(); ++d )
+    {
+        const CORE::CString incomplete = scene.rigDocuments[ d ].document.GetAttributeValue( "spaceConversionIncomplete" ).AsString( CORE::CString::Empty, true );
+        if ( !incomplete.IsNULLOrEmpty() )
+        {
+            report.AddWarning( source, "rigDocuments", "rig document " + scene.rigDocuments[ d ].kind + " \"" + scene.rigDocuments[ d ].name + "\" was not converted to the axes and unit of " + target.ToString() + ": " + incomplete );
+            scene.rigDocuments[ d ].document.DelAttribute( "spaceConversionIncomplete" );
+        }
+    }
 
     UInt32 flipped = 0;
     if ( NORMALMAPCONVENTION_DIRECTX == scene.normalMapConvention )

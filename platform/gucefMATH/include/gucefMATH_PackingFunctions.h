@@ -165,6 +165,51 @@ UnpackSnorm16( Int16 code ) GUCEF_MATH_REALTIME_CONTEXT
     return (T) ( x < -1.0 ? -1.0 : x );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The value of an unsigned small float of the packed formats of Direct3D, Vulkan and OpenGL (B10G11R11_UFLOAT,
+ *  R11F_G11F_B10F): 5 exponent bits (bias 15) above 'mantissaBits' mantissa bits (6 for 11 bit, 5 for 10 bit floats),
+ *  in the low bits of 'code'. Exponent 0 is denormal, exponent 31 infinity (mantissa 0) or NaN.
+ */
+template< typename T >
+GUCEF_MATH_FORCE_INLINE T
+UnpackUnsignedSmallFloat( UInt32 code, UInt32 mantissaBits ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    const UInt32 mantissaMask = ( (UInt32) 1 << mantissaBits ) - 1;
+    const UInt32 mantissa = code & mantissaMask;
+    const UInt32 exponent = ( code >> mantissaBits ) & 31;
+    const Float64 fraction = (Float64) mantissa / (Float64) ( (UInt32) 1 << mantissaBits );
+    if ( 0 == exponent )
+        return (T) ( fraction / 16384.0 );                                        /* 2^-14 * fraction */
+    if ( 31 == exponent )
+    {
+        const Float64 zero = 0.0;
+        return (T) ( 0 == mantissa ? 1.0 / zero : zero / zero );
+    }
+    Float64 scale = 1.0;
+    for ( Int32 e = (Int32) exponent - 15; e > 0; --e )
+        scale *= 2.0;
+    for ( Int32 e = (Int32) exponent - 15; e < 0; ++e )
+        scale *= 0.5;
+    return (T) ( ( 1.0 + fraction ) * scale );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The red, green and blue of a packed 32 bit R11G11B10 float word (DXGI_FORMAT_R11G11B10_FLOAT,
+ *  VK_FORMAT_B10G11R11_UFLOAT_PACK32, GL_R11F_G11F_B10F): red in bits 0-10, green in bits 11-21, blue in bits 22-31
+ */
+template< typename T >
+GUCEF_MATH_FORCE_INLINE void
+UnpackR11G11B10Float( UInt32 word, T rgb[ 3 ] ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    rgb[ 0 ] = UnpackUnsignedSmallFloat< T >( word & 0x7FF, 6 );
+    rgb[ 1 ] = UnpackUnsignedSmallFloat< T >( ( word >> 11 ) & 0x7FF, 6 );
+    rgb[ 2 ] = UnpackUnsignedSmallFloat< T >( ( word >> 22 ) & 0x3FF, 5 );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

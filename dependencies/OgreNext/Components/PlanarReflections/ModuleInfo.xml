@@ -1,0 +1,26 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext planar reflections component (OgreNextPlanarReflections)</DescriptionHeadline>
+        <DescriptionDetails>The planar reflections component of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd): reflection actors, their render targets and the updates of the reflection textures. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::. OgreNextHlmsPbs links it, because the class layout of HlmsPbs holds the planar reflections of the build (OGRE_BUILD_COMPONENT_PLANAR_REFLECTIONS in OgreNext.CommonInclude).</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextPlanarReflections" Type="SharedLibrary" Platform="linux;mswin;android">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="OgrePlanarReflections_EXPORTS" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

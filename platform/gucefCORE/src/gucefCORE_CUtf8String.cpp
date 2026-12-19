@@ -604,6 +604,15 @@ CUtf8String::CodepointPtrAtIndex( const char* str        ,
     if ( index > length )
         return GUCEF_NULL;
 
+    // A buffer that holds as many bytes as code points (with or without the terminator) has nothing but single byte
+    // code points: the offset is the index, no need to walk the content. Walking it makes copying and slicing
+    // large ASCII text (config files, /proc/mounts, ...) a cost per code point instead of per byte
+    if ( byteSize == length || byteSize == length+1 )
+    {
+        bytesFromStart = index;
+        return str + index;
+    }
+
     const char* cpPos = str;
     UInt32 cp = 0; UInt32 i=0;
     while ( i<index && bytesFromStart < byteSize )
@@ -1440,7 +1449,16 @@ CUtf8String::Append( const char* appendstr    ,
     {
         // Add the null-terminator since input didnt have one
         m_string[ m_byteSize-1 ] = '\0';
-        m_length = (UInt32) utf8len_s( m_string, m_byteSize );
+        if ( mustRecount )
+        {
+            m_length = (UInt32) utf8len_s( m_string, m_byteSize );
+        }
+        else
+        {
+            // The code points of what was added are known: counting the whole string again would make appending
+            // piece by piece (reading a file in blocks) quadratic in the size of the string
+            m_length = lengthSoFar + (UInt32) foundLengthInCodePoints;
+        }
     }
 }
 

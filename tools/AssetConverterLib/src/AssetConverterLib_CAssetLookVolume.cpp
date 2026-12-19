@@ -47,6 +47,7 @@ CAssetLookVolume::CAssetLookVolume( void )
     : node( -1 )
     , shape( SHAPE_BOX )
     , blendDistance( 0.0f )
+    , falloff( FALLOFF_LINEAR )
     , priority( 0.0f )
     , weight( 1.0f )
     , settings()
@@ -68,6 +69,8 @@ CAssetLookVolume::Serialize( CORE::CDataNode& data ) const
     data.SetAttribute( "shape", SHAPE_SPHERE == shape ? "sphere" : "box" );
     C::WriteFloats( data, "extents", extents, d.extents, 3 );
     C::WriteFloat( data, "blendDistance", blendDistance, d.blendDistance );
+    if ( falloff != d.falloff )
+        data.SetAttribute( "falloff", FALLOFF_QUADRATIC == falloff ? "quadratic" : "quadraticHalvedDistance" );
     C::WriteFloat( data, "priority", priority, d.priority );
     C::WriteFloat( data, "weight", weight, d.weight );
     if ( !settings.IsEmpty() )
@@ -93,6 +96,10 @@ CAssetLookVolume::Deserialize( const CORE::CDataNode& data )
     shape = C::ReadString( data, "shape", "box" ) == "sphere" ? SHAPE_SPHERE : SHAPE_BOX;
     C::ReadFloats( data, "extents", extents, d.extents, 3 );
     blendDistance = C::ReadFloat( data, "blendDistance", d.blendDistance );
+    {
+        const CORE::CString falloffName = C::ReadString( data, "falloff", "linear" );
+        falloff = "quadratic" == falloffName ? FALLOFF_QUADRATIC : ( "quadraticHalvedDistance" == falloffName ? FALLOFF_QUADRATIC_HALVED_DISTANCE : FALLOFF_LINEAR );
+    }
     priority = C::ReadFloat( data, "priority", d.priority );
     weight = C::ReadFloat( data, "weight", d.weight );
     const CORE::CDataNode* child = data.FindChild( "settings" );

@@ -58,7 +58,11 @@ namespace UNITY {
  *    as sequences, arrays of bytes and TypelessData as hexadecimal texts, a pair whose first member is a text as a
  *    mapping with that text as its key, GUIDs as their 32 hexadecimal digits, and "serializedVersion" for the types of
  *    a version above 1;
- *  - a PPtr as {fileID, guid, type}: the GUID and type of its external file, only fileID for an object of the file.
+ *  - a PPtr as {fileID, guid, type}: the GUID and type of its external file, only fileID for an object of the file;
+ *  - an array of numbers of more than one byte with at least BlobArrayMinCount elements as one node of type
+ *    GUCEF_DATATYPE_BINARY_BLOB holding the elements little endian, with the attributes "elementType" (the type name of
+ *    the type tree) and "count" (CUnityYamlReader::GetInt16Array() and its siblings read this form, a sequence and a
+ *    hexadecimal text alike).
  *
  *  An object whose bytes do not fit its type tree keeps what was read; the reading goes on with the next object and
  *  the first such object is the problem. A file without type trees (a player build) cannot be read.
@@ -66,6 +70,9 @@ namespace UNITY {
 class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnitySerializedFileReader
 {
     public:
+
+    /** Arrays of numbers wider than a byte with at least this many elements are kept as one binary node */
+    static const UInt32 BlobArrayMinCount = 65536;
 
     /** Whether the bytes start with the header of a SerializedFile of a known format version */
     static bool IsSerializedFile( const char* data, UInt32 byteSize );

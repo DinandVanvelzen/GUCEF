@@ -1,6 +1,8 @@
 common/include/*
 common/test/include/*
+dependencies/Ogre/Components/Paging/*
 dependencies/Ogre/Components/RTShaderSystem/*
+dependencies/Ogre/Components/Terrain/*
 dependencies/Ogre/OgreMain/*
 dependencies/Ogre/PlugIns/GLSLang/*
 dependencies/Ogre/RenderSystems/GL3Plus/*
@@ -20,6 +22,7 @@ platform/gucefGEOMETRY/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVECTORGFX/*

@@ -40,6 +40,21 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CIUNREALOODLEPROVIDER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CIUNREALOODLEPROVIDER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H
+#include "assetpluginUNREAL_CUnrealLandscapeMaterialReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H
+#include "assetpluginUNREAL_CUnrealMaterialGraphEvaluator.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEASSEMBLER_H
+#include "assetpluginUNREAL_CUnrealLandscapeAssembler.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEASSEMBLER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEASSEMBLER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETSCENE_H
 #include "AssetConverterLib_CAssetScene.h"
 #define ASSETCONVERTERLIB_CASSETSCENE_H
@@ -91,6 +106,26 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeConverter
 
     /** True when the package holds an actor of a landscape class */
     static bool HoldsLandscapeActor( const CUnrealPackage& package );
+
+    /**
+     *  Adds to the terrain a grass map (CAssetTerrain::grassMaps) per grass output entry of the landscape material that has a
+     *  grass type and a connected input. An input that is a LandscapeLayerSample of a layer of the terrain names that layer;
+     *  any other input is evaluated at every vertex with the weights of all layers (CUnrealMaterialGraphEvaluator::SetLandscapeWeights(),
+     *  the texture coordinate is the vertex position in quads) and written as "<folder>/<terrain>_<input>_grass.png" (8 bit grey,
+     *  weight clamped to 0..1, 255: 1). The grass type asset is resolved as a dependency: its VFS path is kept in the map.
+     *  Entries that cannot be evaluated are reported by name and left out.
+     *
+     *  @param layerWeights the weights of the terrain layers as CUnrealLandscapeAssembler::Assemble() gives them
+     *  @return the number of grass maps added
+     */
+    static UInt32 AddGrassMaps( const CUnrealResolvedMaterial& material                                   ,
+                                const CUnrealLandscapeMaterialReader::TGrassOutputVector& grassOutputs    ,
+                                const CUnrealLandscapeAssembler::TLayerWeightVector& layerWeights         ,
+                                CUnrealMaterialGraphEvaluator::CITextureSampler& sampler                  ,
+                                const CUnrealObjectPathResolver& resolver                                 ,
+                                const CORE::CString& folder                                               ,
+                                ASSETCONVERTER::CAssetTerrain& terrain                                    ,
+                                ASSETCONVERTER::CConversionReport& report                                 );
 
     private:
 

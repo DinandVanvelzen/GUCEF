@@ -62,6 +62,8 @@ CGodotSceneMerger::Append( ASSETCONVERTER::CAssetScene& target, const ASSETCONVE
         bases.materialBase = (UInt32) target.materials.size();
         bases.textureBase = (UInt32) target.textures.size();
         bases.lightBase = (UInt32) target.lights.size();
+        bases.physicalMaterialBase = (UInt32) target.physicalMaterials.size();
+        target.physicalMaterials.insert( target.physicalMaterials.end(), source.physicalMaterials.begin(), source.physicalMaterials.end() );
 
         for ( size_t t=0; t<source.textures.size(); ++t )
             target.textures.push_back( source.textures[ t ] );
@@ -73,6 +75,10 @@ CGodotSceneMerger::Append( ASSETCONVERTER::CAssetScene& target, const ASSETCONVE
             for ( size_t r=0; r<references.size(); ++r )
                 if ( references[ r ]->IsUsed() )
                     references[ r ]->textureIndex += (Int32) bases.textureBase;
+            GUCEF::vector< Int32 > graphTextures( source.textures.size() );
+            for ( size_t t=0; t<graphTextures.size(); ++t )
+                graphTextures[ t ] = (Int32) ( t + bases.textureBase );
+            target.materials.back().RemapGraphTextureIndices( graphTextures );
         }
         for ( size_t m=0; m<source.meshes.size(); ++m )
         {
@@ -101,7 +107,10 @@ CGodotSceneMerger::Append( ASSETCONVERTER::CAssetScene& target, const ASSETCONVE
         node.light = Move( node.light, bases.lightBase );
         node.particleSystem = -1;     // a model file has no particle systems: an index of its extras names nothing here
         for ( size_t c=0; c<node.colliders.size(); ++c )
+        {
             node.colliders[ c ].meshIndex = Move( node.colliders[ c ].meshIndex, bases.meshBase );
+            node.colliders[ c ].physicalMaterial = Move( node.colliders[ c ].physicalMaterial, bases.physicalMaterialBase );
+        }
         target.nodes.push_back( node );
     }
     for ( size_t r=0; r<source.rootNodes.size(); ++r )

@@ -21,6 +21,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -31,6 +32,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETCONVERTERLIB_BUILD_MODULE" />

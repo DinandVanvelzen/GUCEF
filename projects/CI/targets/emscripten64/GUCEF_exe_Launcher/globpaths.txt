@@ -2,5 +2,7 @@ common/include/*
 dependencies/zlib/*
 platform/gucefCORE/include/*
 platform/gucefIMAGE/include/*
+platform/gucefMATH/include/*
+platform/gucefMATH/src/*
 platform/gucefMT/include/*
 plugins/IMAGE/imgpluginFreeImage/*

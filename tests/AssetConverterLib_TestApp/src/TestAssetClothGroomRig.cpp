@@ -42,6 +42,26 @@
 #define ASSETCONVERTERLIB_CASSETRIGLOGIC_H
 #endif /* ASSETCONVERTERLIB_CASSETRIGLOGIC_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#include "AssetConverterLib_CConversionSidecar.h"
+#define ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#endif /* ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CCONVERSIONREPORT_H
+#include "AssetConverterLib_CConversionReport.h"
+#define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
+#endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
+#include "AssetConverterLib_CAssetPackContext.h"
+#define ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
+#endif /* ASSETCONVERTERLIB_CASSETPACKCONTEXT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
+#include "AssetConverterLib_CCanonicalJson.h"
+#define ASSETCONVERTERLIB_CCANONICALJSON_H
+#endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
+
 #include "TestAssetConverterSupport.h"
 #include "TestAssetClothGroomRig.h"
 
@@ -1097,6 +1117,131 @@ PerformAssetClothGroomRigTests( void )
         // the rig: the joint of the removed skin joint has none, the last follows
         const CAssetRigLogic& keptRig = scene.rigLogics[ 0 ];
         ASSERT_TRUE( 0 == keptRig.jointOfOutput[ 0 ] && CAssetRigLogic::NoJoint == keptRig.jointOfOutput[ 1 ] && 1 == keptRig.jointOfOutput[ 2 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ClothGroomRig: the sidecar lists cloths, grooms and rig logics only when the scene has them and stays as it was otherwise" )
+    try
+    {
+        CConversionReportEntry entry;
+        CAssetPackContext context;
+
+        CAssetScene scene;
+        scene.AddNode( "Root" );
+        CORE::CDataNode plain;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", plain );
+        ASSERT_TRUE( GUCEF_NULL == plain.FindChild( "cloths" ) && GUCEF_NULL == plain.FindChild( "grooms" ) && GUCEF_NULL == plain.FindChild( "rigLogics" ) );
+        const CORE::CString plainJson = CCanonicalJson::ToJson( plain );
+
+        // a scene with only a cloth lists only the cloth, and the rest of the sidecar is what it was
+        scene.cloths.push_back( MakeDirectCloth() );
+        CORE::CDataNode withCloth;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", withCloth );
+        ASSERT_TRUE( GUCEF_NULL != withCloth.FindChild( "cloths" ) && GUCEF_NULL == withCloth.FindChild( "grooms" ) && GUCEF_NULL == withCloth.FindChild( "rigLogics" ) );
+        ASSERT_TRUE( GUCEF_NULL != withCloth.FindChild( "cloths" )->GetFirstChild() );
+
+        scene.cloths.clear();
+        CORE::CDataNode cleared;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", cleared );
+        ASSERT_TRUE( plainJson == CCanonicalJson::ToJson( cleared ) );
+
+        scene.cloths.push_back( MakeDirectCloth() );
+        scene.grooms.push_back( MakeGroom() );
+        scene.rigLogics.push_back( MakeRigLogic() );
+        CORE::CDataNode all;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", all );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( all ), parsed ) );
+        const CORE::CDataNode* cloths = parsed.FindChild( "cloths" );
+        const CORE::CDataNode* grooms = parsed.FindChild( "grooms" );
+        const CORE::CDataNode* rigLogics = parsed.FindChild( "rigLogics" );
+        ASSERT_TRUE( GUCEF_NULL != cloths && GUCEF_NULL != grooms && GUCEF_NULL != rigLogics );
+
+        // the entries read back into the classes with the facts they were written with
+        CAssetCloth cloth;
+        ASSERT_TRUE( GUCEF_NULL != cloths->GetFirstChild() && cloth.Deserialize( *cloths->GetFirstChild() ) && cloth.name == scene.cloths[ 0 ].name );
+        CAssetGroom groom;
+        ASSERT_TRUE( GUCEF_NULL != grooms->GetFirstChild() && groom.Deserialize( *grooms->GetFirstChild() ) && groom.name == scene.grooms[ 0 ].name );
+        CAssetRigLogic rig;
+        ASSERT_TRUE( GUCEF_NULL != rigLogics->GetFirstChild() && rig.Deserialize( *rigLogics->GetFirstChild() ) && rig.name == scene.rigLogics[ 0 ].name );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ClothGroomRig: the sidecar Read functions give the facts of cloths, grooms and rig logics with empty arrays, groups and joint groups one per entry, and refuse damaged entries" )
+    try
+    {
+        CConversionReportEntry entry;
+        CAssetPackContext context;
+        CAssetScene scene;
+        scene.cloths.push_back( MakeDirectCloth() );
+        scene.cloths.push_back( MakeProxyCloth() );
+        scene.grooms.push_back( MakeGroom() );
+        scene.rigLogics.push_back( MakeRigLogic() );
+        CORE::CDataNode sidecar;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", sidecar );
+        const CORE::CString text = CCanonicalJson::ToJson( sidecar );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( CCanonicalJson::Parse( text, parsed ) );
+
+        CAssetCloth::TClothVector cloths;
+        ASSERT_TRUE( CConversionSidecar::ReadCloths( parsed, cloths ) && 2 == cloths.size() );
+        ASSERT_TRUE( HasClothMetadata( cloths[ 0 ] ) && CLOTHMAPPING_PROXY == cloths[ 1 ].mapping && 2 == cloths[ 1 ].proxyInfluences );
+        ASSERT_TRUE( cloths[ 0 ].simPositions.empty() && cloths[ 0 ].simTriangles.empty() && cloths[ 0 ].renderToSim.empty() && cloths[ 1 ].proxyData.empty() );
+        ASSERT_TRUE( 2 == cloths[ 0 ].weightMaps.size() && cloths[ 0 ].weightMaps[ 0 ].values.empty() && cloths[ 0 ].weightMaps[ 1 ].values.empty() );
+
+        CAssetGroom::TGroomVector grooms;
+        ASSERT_TRUE( CConversionSidecar::ReadGrooms( parsed, grooms ) && 1 == grooms.size() );
+        ASSERT_TRUE( HasGroomMetadata( grooms[ 0 ] ) && grooms[ 0 ].groups[ 0 ].points.empty() && grooms[ 0 ].groups[ 1 ].strandFirstPoint.empty() );
+
+        CAssetRigLogic::TRigLogicVector rigLogics;
+        ASSERT_TRUE( CConversionSidecar::ReadRigLogics( parsed, rigLogics ) && 1 == rigLogics.size() );
+        ASSERT_TRUE( HasRigMetadata( rigLogics[ 0 ] ) && rigLogics[ 0 ].neutralTranslations.empty() && rigLogics[ 0 ].psdValues.empty() &&
+                     rigLogics[ 0 ].jointGroups[ 0 ].values.empty() && rigLogics[ 0 ].jointGroups[ 1 ].joints.empty() );
+
+        // a sidecar without the lists gives empty results
+        CORE::CDataNode plain;
+        CAssetScene plainScene;
+        CConversionSidecar::Build( plainScene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", plain );
+        CORE::CDataNode plainParsed;
+        ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( plain ), plainParsed ) );
+        cloths.push_back( CAssetCloth() ); grooms.push_back( CAssetGroom() ); rigLogics.push_back( CAssetRigLogic() );
+        ASSERT_TRUE( CConversionSidecar::ReadCloths( plainParsed, cloths ) && cloths.empty() );
+        ASSERT_TRUE( CConversionSidecar::ReadGrooms( plainParsed, grooms ) && grooms.empty() );
+        ASSERT_TRUE( CConversionSidecar::ReadRigLogics( plainParsed, rigLogics ) && rigLogics.empty() );
+
+        // a truncated text is no sidecar
+        CORE::CDataNode truncated;
+        ASSERT_FALSE( CCanonicalJson::Parse( text.SubstrFromRange( 0, text.Length() / 2 ), truncated ) );
+
+        // an entry without a member that Serialize always writes is damaged: refused, the other entries are still returned
+        CORE::CDataNode damaged;
+        ASSERT_TRUE( CCanonicalJson::Parse( text, damaged ) );
+        CORE::CDataNode* damagedCloths = damaged.FindChild( "cloths" );
+        ASSERT_TRUE( GUCEF_NULL != damagedCloths && GUCEF_NULL != damagedCloths->GetFirstChild() );
+        damagedCloths->GetFirstChild()->DelAttribute( "simVertexCount" );
+        ASSERT_FALSE( CConversionSidecar::ReadCloths( damaged, cloths ) );
+        ASSERT_TRUE( 2 == cloths.size() && CLOTHMAPPING_PROXY == cloths[ 1 ].mapping );
+        CORE::CDataNode* damagedGrooms = damaged.FindChild( "grooms" );
+        ASSERT_TRUE( GUCEF_NULL != damagedGrooms && GUCEF_NULL != damagedGrooms->GetFirstChild() && damagedGrooms->GetFirstChild()->DelChild( "groups" ) );
+        ASSERT_FALSE( CConversionSidecar::ReadGrooms( damaged, grooms ) );
+        CORE::CDataNode* damagedRigs = damaged.FindChild( "rigLogics" );
+        ASSERT_TRUE( GUCEF_NULL != damagedRigs && GUCEF_NULL != damagedRigs->GetFirstChild() );
+        damagedRigs->GetFirstChild()->DelAttribute( "jointGroupCount" );
+        ASSERT_FALSE( CConversionSidecar::ReadRigLogics( damaged, rigLogics ) );
+
+        // an empty entry is damaged too
+        CORE::CDataNode empty;
+        CORE::CDataNode* list = empty.AddChild( "grooms", GUCEF_DATATYPE_ARRAY );
+        list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        ASSERT_FALSE( CConversionSidecar::ReadGrooms( empty, grooms ) );
     }
     catch ( ... )
     {

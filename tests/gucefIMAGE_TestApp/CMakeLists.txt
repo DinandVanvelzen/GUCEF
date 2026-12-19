@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestBlockCompression.h
     include/TestChannelOperations.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
@@ -25,6 +26,7 @@ if (LINUX32)
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx1ImageCodec.h
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
@@ -32,12 +34,14 @@ if (LINUX32)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestTextureFormats.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
@@ -48,6 +52,7 @@ if (LINUX32)
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx1ImageCodec.cpp
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
@@ -55,6 +60,7 @@ if (LINUX32)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )
 
@@ -63,6 +69,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestBlockCompression.h
     include/TestChannelOperations.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
@@ -73,6 +80,7 @@ elseif (LINUX64)
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx1ImageCodec.h
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
@@ -80,12 +88,14 @@ elseif (LINUX64)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestTextureFormats.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
@@ -96,6 +106,7 @@ elseif (LINUX64)
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx1ImageCodec.cpp
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
@@ -103,6 +114,7 @@ elseif (LINUX64)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )
 
@@ -111,6 +123,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestBlockCompression.h
     include/TestChannelOperations.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
@@ -121,6 +134,7 @@ elseif (WIN32)
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx1ImageCodec.h
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
@@ -128,12 +142,14 @@ elseif (WIN32)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestTextureFormats.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
@@ -144,6 +160,7 @@ elseif (WIN32)
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx1ImageCodec.cpp
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
@@ -151,6 +168,7 @@ elseif (WIN32)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )
 
@@ -159,6 +177,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestBlockCompression.h
     include/TestChannelOperations.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
@@ -169,6 +188,7 @@ elseif (WIN64)
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx1ImageCodec.h
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
@@ -176,12 +196,14 @@ elseif (WIN64)
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
+    include/TestTextureFormats.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
@@ -192,6 +214,7 @@ elseif (WIN64)
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx1ImageCodec.cpp
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
@@ -199,6 +222,7 @@ elseif (WIN64)
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
+    src/TestTextureFormats.cpp
     src/gucefIMAGE_TestApp.cpp
   )
 
@@ -259,6 +283,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   include_directories( include )
 endif( LINUX32 )
@@ -268,6 +293,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   include_directories( include )
 endif( LINUX64 )
@@ -277,6 +303,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   include_directories( include )
 endif( WIN32 )
@@ -286,6 +313,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   include_directories( include )
 endif( WIN64 )

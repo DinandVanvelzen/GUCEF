@@ -54,6 +54,16 @@
 #define GUCEF_GUI_CGRIDVIEW_H
 #endif /* GUCEF_GUI_CGRIDVIEW_H ? */
 
+#ifndef GUCEF_GUI_CRADIALMENU_H
+#include "gucefGUI_CRadialMenu.h"
+#define GUCEF_GUI_CRADIALMENU_H
+#endif /* GUCEF_GUI_CRADIALMENU_H ? */
+
+#ifndef GUCEF_GUI_CLISTMENU_H
+#include "gucefGUI_CListMenu.h"
+#define GUCEF_GUI_CLISTMENU_H
+#endif /* GUCEF_GUI_CLISTMENU_H ? */
+
 #ifndef GUIDRIVERIMGUI_CIMGUIGLOBAL_H
 #include "guidriverImGui_CImGuiGlobal.h"
 #define GUIDRIVERIMGUI_CIMGUIGLOBAL_H
@@ -323,6 +333,8 @@ CImGuiDriver::GetCapabilities( void )
     capabilities.insert( "ImmediateMode" );
     // the grid features the own painter of gucefGUI draws
     GUI::CGridView::GetCapabilities( capabilities );
+    GUI::CRadialMenu::GetCapabilities( capabilities );
+    GUI::CListMenu::GetCapabilities( capabilities );
     return capabilities;
 }
 

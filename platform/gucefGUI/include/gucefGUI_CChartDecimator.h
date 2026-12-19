@@ -71,6 +71,32 @@ class GUCEF_GUI_PUBLIC_CPP CChartDecimator
 
     /** The pixel column of x: 0 at xMin, pixelColumns - 1 at xMax, rounded to the nearest column */
     static Int32 ColumnOf( Int64 x, Float64 xMin, Float64 xMax, Int32 pixelColumns );
+
+    /** The narrowest a candle is drawn, in pixels: where the slot of a point is narrower, adjacent points merge into one candle */
+    static const Int32 MinCandlePixels;
+
+    /**
+     *  Splits points [first, last) into groups of adjacent points whose x fall into the same span of 'groupSpan' x units,
+     *  counted from 'origin': group g holds the x in [origin + g * groupSpan, origin + ( g + 1 ) * groupSpan) (GroupOf()).
+     *  'groupStarts' gets the index of the first point of every group, ascending; a group ends where the next one starts,
+     *  the last one at 'last'. A groupSpan that is not above 0 makes every point a group of its own. 'groupStarts' is
+     *  cleared first and keeps its capacity.
+     */
+    static void GroupBySpan( const Int64* x, UInt32 first, UInt32 last, Float64 origin, Float64 groupSpan, TIndexVector& groupStarts );
+
+    /** The group of an x for GroupBySpan(): floor( ( x - origin ) / groupSpan ), 0 when groupSpan is not above 0 */
+    static Int64 GroupOf( Int64 x, Float64 origin, Float64 groupSpan );
+
+    /**
+     *  Merges points [first, last) into one: the open of the first point with a close, the highest high, the lowest low and
+     *  the close of the last point with a close. Points whose close is NaN are skipped; an open, high or low that is NaN,
+     *  and all of them when 'open', 'high' and 'low' are NULL, count as the close. False when no point has a close.
+     */
+    static bool MergeOhlc( const Float64* open, const Float64* high, const Float64* low, const Float64* close, UInt32 first, UInt32 last,
+                           Float64& mergedOpen, Float64& mergedHigh, Float64& mergedLow, Float64& mergedClose );
+
+    /** The sum of the finite values of points [first, last), as the merge of bar values; NaN when none is finite */
+    static Float64 SumValues( const Float64* values, UInt32 first, UInt32 last );
 };
 
 /*-------------------------------------------------------------------------//

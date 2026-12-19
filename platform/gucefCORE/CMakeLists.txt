@@ -270,6 +270,7 @@ set( HEADER_FILES
   include/gucefCORE_CITableFileMetaData.h
   include/gucefCORE_CITableReader.h
   include/gucefCORE_CITableWriter.h
+  include/gucefCORE_CIThreadCurrentContextOwner.h
   include/gucefCORE_CITime.h
   include/gucefCORE_CIUtcClock.h
   include/gucefCORE_CIValueMapParserCallbacks.h
@@ -400,6 +401,7 @@ set( HEADER_FILES
   include/gucefCORE_CTaskInfo.h
   include/gucefCORE_CTaskManager.h
   include/gucefCORE_CTaskManagerInfo.h
+  include/gucefCORE_CThreadCurrentContextArbiter.h
   include/gucefCORE_CThreadLogBuffers.h
   include/gucefCORE_CThreadPool.h
   include/gucefCORE_CThreadPoolCounters.h
@@ -746,6 +748,7 @@ set( SOURCE_FILES
   src/gucefCORE_CITableFileMetaData.cpp
   src/gucefCORE_CITableReader.cpp
   src/gucefCORE_CITableWriter.cpp
+  src/gucefCORE_CIThreadCurrentContextOwner.cpp
   src/gucefCORE_CITime.cpp
   src/gucefCORE_CIUtcClock.cpp
   src/gucefCORE_CIValueMapParserCallbacks.cpp
@@ -858,6 +861,7 @@ set( SOURCE_FILES
   src/gucefCORE_CTaskInfo.cpp
   src/gucefCORE_CTaskManager.cpp
   src/gucefCORE_CTaskManagerInfo.cpp
+  src/gucefCORE_CThreadCurrentContextArbiter.cpp
   src/gucefCORE_CThreadLogBuffers.cpp
   src/gucefCORE_CThreadPool.cpp
   src/gucefCORE_CThreadPoolCounters.cpp

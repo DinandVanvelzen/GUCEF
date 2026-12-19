@@ -69,6 +69,12 @@ namespace OGRE {
  *  (the textures in the layout of the Ogre terrain material) and its blend maps. The heights file and the images are read from
  *  a resource group. The pure helpers need neither a render system nor the Ogre terrain component.
  *
+ *  Build() installs CGupTerrainMaterialGenerator as the default material generator of the terrain options and registers
+ *  the pages with it: the layers are drawn with their offsets, rotations, repeat lengths, blend modes and surface
+ *  textures (the third texture of a layer) and the holes of a page are left out. The level of detail (maxPixelError,
+ *  compositeMapDistance) and the shadow casting of the definition go into the global terrain options: the terrain built
+ *  last sets them for every terrain.
+ *
  *  The Ogre terrain component is not built for every platform (OGRE_BUILD_COMPONENT_TERRAIN): there Build() fails with
  *  a problem text and nothing is made.
  */

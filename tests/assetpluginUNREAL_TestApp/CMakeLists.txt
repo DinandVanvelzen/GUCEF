@@ -19,19 +19,25 @@ if (LINUX32)
     include/TestUnrealAnimBlueprint.h
     include/TestUnrealAnimSequence.h
     include/TestUnrealAnimSequencer.h
+    include/TestUnrealBehave.h
     include/TestUnrealBlendSpace.h
     include/TestUnrealBlueprint.h
     include/TestUnrealBlueprintConverter.h
     include/TestUnrealCascade.h
     include/TestUnrealCascadeConverter.h
+    include/TestUnrealChaosCloth.h
     include/TestUnrealCharacter.h
     include/TestUnrealCollision.h
     include/TestUnrealControlRig.h
+    include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
+    include/TestUnrealGraphReport.h
+    include/TestUnrealGroom.h
     include/TestUnrealImporter.h
+    include/TestUnrealInput.h
     include/TestUnrealInstancedMesh.h
     include/TestUnrealKinds.h
     include/TestUnrealLandscape.h
@@ -43,6 +49,10 @@ if (LINUX32)
     include/TestUnrealLevelSequence.h
     include/TestUnrealLights.h
     include/TestUnrealLodSettings.h
+    include/TestUnrealLook.h
+    include/TestUnrealMaterialAssets.h
+    include/TestUnrealMaterialData.h
+    include/TestUnrealMaterialLowering.h
     include/TestUnrealMesh.h
     include/TestUnrealModel.h
     include/TestUnrealMovieScene.h
@@ -53,6 +63,7 @@ if (LINUX32)
     include/TestUnrealPackage.h
     include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigHierarchy.h
     include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
     include/TestUnrealSequenceBinding.h
@@ -75,19 +86,25 @@ if (LINUX32)
     src/TestUnrealAnimBlueprint.cpp
     src/TestUnrealAnimSequence.cpp
     src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBehave.cpp
     src/TestUnrealBlendSpace.cpp
     src/TestUnrealBlueprint.cpp
     src/TestUnrealBlueprintConverter.cpp
     src/TestUnrealCascade.cpp
     src/TestUnrealCascadeConverter.cpp
+    src/TestUnrealChaosCloth.cpp
     src/TestUnrealCharacter.cpp
     src/TestUnrealCollision.cpp
     src/TestUnrealControlRig.cpp
+    src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp
+    src/TestUnrealGraphReport.cpp
+    src/TestUnrealGroom.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInput.cpp
     src/TestUnrealInstancedMesh.cpp
     src/TestUnrealKinds.cpp
     src/TestUnrealLandscape.cpp
@@ -99,6 +116,10 @@ if (LINUX32)
     src/TestUnrealLevelSequence.cpp
     src/TestUnrealLights.cpp
     src/TestUnrealLodSettings.cpp
+    src/TestUnrealLook.cpp
+    src/TestUnrealMaterialAssets.cpp
+    src/TestUnrealMaterialData.cpp
+    src/TestUnrealMaterialLowering.cpp
     src/TestUnrealMesh.cpp
     src/TestUnrealModel.cpp
     src/TestUnrealMovieScene.cpp
@@ -109,6 +130,7 @@ if (LINUX32)
     src/TestUnrealPackage.cpp
     src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigHierarchy.cpp
     src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
     src/TestUnrealSequenceBinding.cpp
@@ -133,19 +155,25 @@ elseif (LINUX64)
     include/TestUnrealAnimBlueprint.h
     include/TestUnrealAnimSequence.h
     include/TestUnrealAnimSequencer.h
+    include/TestUnrealBehave.h
     include/TestUnrealBlendSpace.h
     include/TestUnrealBlueprint.h
     include/TestUnrealBlueprintConverter.h
     include/TestUnrealCascade.h
     include/TestUnrealCascadeConverter.h
+    include/TestUnrealChaosCloth.h
     include/TestUnrealCharacter.h
     include/TestUnrealCollision.h
     include/TestUnrealControlRig.h
+    include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
+    include/TestUnrealGraphReport.h
+    include/TestUnrealGroom.h
     include/TestUnrealImporter.h
+    include/TestUnrealInput.h
     include/TestUnrealInstancedMesh.h
     include/TestUnrealKinds.h
     include/TestUnrealLandscape.h
@@ -157,6 +185,10 @@ elseif (LINUX64)
     include/TestUnrealLevelSequence.h
     include/TestUnrealLights.h
     include/TestUnrealLodSettings.h
+    include/TestUnrealLook.h
+    include/TestUnrealMaterialAssets.h
+    include/TestUnrealMaterialData.h
+    include/TestUnrealMaterialLowering.h
     include/TestUnrealMesh.h
     include/TestUnrealModel.h
     include/TestUnrealMovieScene.h
@@ -167,6 +199,7 @@ elseif (LINUX64)
     include/TestUnrealPackage.h
     include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigHierarchy.h
     include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
     include/TestUnrealSequenceBinding.h
@@ -189,19 +222,25 @@ elseif (LINUX64)
     src/TestUnrealAnimBlueprint.cpp
     src/TestUnrealAnimSequence.cpp
     src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBehave.cpp
     src/TestUnrealBlendSpace.cpp
     src/TestUnrealBlueprint.cpp
     src/TestUnrealBlueprintConverter.cpp
     src/TestUnrealCascade.cpp
     src/TestUnrealCascadeConverter.cpp
+    src/TestUnrealChaosCloth.cpp
     src/TestUnrealCharacter.cpp
     src/TestUnrealCollision.cpp
     src/TestUnrealControlRig.cpp
+    src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp
+    src/TestUnrealGraphReport.cpp
+    src/TestUnrealGroom.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInput.cpp
     src/TestUnrealInstancedMesh.cpp
     src/TestUnrealKinds.cpp
     src/TestUnrealLandscape.cpp
@@ -213,6 +252,10 @@ elseif (LINUX64)
     src/TestUnrealLevelSequence.cpp
     src/TestUnrealLights.cpp
     src/TestUnrealLodSettings.cpp
+    src/TestUnrealLook.cpp
+    src/TestUnrealMaterialAssets.cpp
+    src/TestUnrealMaterialData.cpp
+    src/TestUnrealMaterialLowering.cpp
     src/TestUnrealMesh.cpp
     src/TestUnrealModel.cpp
     src/TestUnrealMovieScene.cpp
@@ -223,6 +266,7 @@ elseif (LINUX64)
     src/TestUnrealPackage.cpp
     src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigHierarchy.cpp
     src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
     src/TestUnrealSequenceBinding.cpp
@@ -247,19 +291,25 @@ elseif (WIN32)
     include/TestUnrealAnimBlueprint.h
     include/TestUnrealAnimSequence.h
     include/TestUnrealAnimSequencer.h
+    include/TestUnrealBehave.h
     include/TestUnrealBlendSpace.h
     include/TestUnrealBlueprint.h
     include/TestUnrealBlueprintConverter.h
     include/TestUnrealCascade.h
     include/TestUnrealCascadeConverter.h
+    include/TestUnrealChaosCloth.h
     include/TestUnrealCharacter.h
     include/TestUnrealCollision.h
     include/TestUnrealControlRig.h
+    include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
+    include/TestUnrealGraphReport.h
+    include/TestUnrealGroom.h
     include/TestUnrealImporter.h
+    include/TestUnrealInput.h
     include/TestUnrealInstancedMesh.h
     include/TestUnrealKinds.h
     include/TestUnrealLandscape.h
@@ -271,6 +321,10 @@ elseif (WIN32)
     include/TestUnrealLevelSequence.h
     include/TestUnrealLights.h
     include/TestUnrealLodSettings.h
+    include/TestUnrealLook.h
+    include/TestUnrealMaterialAssets.h
+    include/TestUnrealMaterialData.h
+    include/TestUnrealMaterialLowering.h
     include/TestUnrealMesh.h
     include/TestUnrealModel.h
     include/TestUnrealMovieScene.h
@@ -281,6 +335,7 @@ elseif (WIN32)
     include/TestUnrealPackage.h
     include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigHierarchy.h
     include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
     include/TestUnrealSequenceBinding.h
@@ -303,19 +358,25 @@ elseif (WIN32)
     src/TestUnrealAnimBlueprint.cpp
     src/TestUnrealAnimSequence.cpp
     src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBehave.cpp
     src/TestUnrealBlendSpace.cpp
     src/TestUnrealBlueprint.cpp
     src/TestUnrealBlueprintConverter.cpp
     src/TestUnrealCascade.cpp
     src/TestUnrealCascadeConverter.cpp
+    src/TestUnrealChaosCloth.cpp
     src/TestUnrealCharacter.cpp
     src/TestUnrealCollision.cpp
     src/TestUnrealControlRig.cpp
+    src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp
+    src/TestUnrealGraphReport.cpp
+    src/TestUnrealGroom.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInput.cpp
     src/TestUnrealInstancedMesh.cpp
     src/TestUnrealKinds.cpp
     src/TestUnrealLandscape.cpp
@@ -327,6 +388,10 @@ elseif (WIN32)
     src/TestUnrealLevelSequence.cpp
     src/TestUnrealLights.cpp
     src/TestUnrealLodSettings.cpp
+    src/TestUnrealLook.cpp
+    src/TestUnrealMaterialAssets.cpp
+    src/TestUnrealMaterialData.cpp
+    src/TestUnrealMaterialLowering.cpp
     src/TestUnrealMesh.cpp
     src/TestUnrealModel.cpp
     src/TestUnrealMovieScene.cpp
@@ -337,6 +402,7 @@ elseif (WIN32)
     src/TestUnrealPackage.cpp
     src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigHierarchy.cpp
     src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
     src/TestUnrealSequenceBinding.cpp
@@ -361,19 +427,25 @@ elseif (WIN64)
     include/TestUnrealAnimBlueprint.h
     include/TestUnrealAnimSequence.h
     include/TestUnrealAnimSequencer.h
+    include/TestUnrealBehave.h
     include/TestUnrealBlendSpace.h
     include/TestUnrealBlueprint.h
     include/TestUnrealBlueprintConverter.h
     include/TestUnrealCascade.h
     include/TestUnrealCascadeConverter.h
+    include/TestUnrealChaosCloth.h
     include/TestUnrealCharacter.h
     include/TestUnrealCollision.h
     include/TestUnrealControlRig.h
+    include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
+    include/TestUnrealGraphReport.h
+    include/TestUnrealGroom.h
     include/TestUnrealImporter.h
+    include/TestUnrealInput.h
     include/TestUnrealInstancedMesh.h
     include/TestUnrealKinds.h
     include/TestUnrealLandscape.h
@@ -385,6 +457,10 @@ elseif (WIN64)
     include/TestUnrealLevelSequence.h
     include/TestUnrealLights.h
     include/TestUnrealLodSettings.h
+    include/TestUnrealLook.h
+    include/TestUnrealMaterialAssets.h
+    include/TestUnrealMaterialData.h
+    include/TestUnrealMaterialLowering.h
     include/TestUnrealMesh.h
     include/TestUnrealModel.h
     include/TestUnrealMovieScene.h
@@ -395,6 +471,7 @@ elseif (WIN64)
     include/TestUnrealPackage.h
     include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigHierarchy.h
     include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
     include/TestUnrealSequenceBinding.h
@@ -417,19 +494,25 @@ elseif (WIN64)
     src/TestUnrealAnimBlueprint.cpp
     src/TestUnrealAnimSequence.cpp
     src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBehave.cpp
     src/TestUnrealBlendSpace.cpp
     src/TestUnrealBlueprint.cpp
     src/TestUnrealBlueprintConverter.cpp
     src/TestUnrealCascade.cpp
     src/TestUnrealCascadeConverter.cpp
+    src/TestUnrealChaosCloth.cpp
     src/TestUnrealCharacter.cpp
     src/TestUnrealCollision.cpp
     src/TestUnrealControlRig.cpp
+    src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp
+    src/TestUnrealGraphReport.cpp
+    src/TestUnrealGroom.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInput.cpp
     src/TestUnrealInstancedMesh.cpp
     src/TestUnrealKinds.cpp
     src/TestUnrealLandscape.cpp
@@ -441,6 +524,10 @@ elseif (WIN64)
     src/TestUnrealLevelSequence.cpp
     src/TestUnrealLights.cpp
     src/TestUnrealLodSettings.cpp
+    src/TestUnrealLook.cpp
+    src/TestUnrealMaterialAssets.cpp
+    src/TestUnrealMaterialData.cpp
+    src/TestUnrealMaterialLowering.cpp
     src/TestUnrealMesh.cpp
     src/TestUnrealModel.cpp
     src/TestUnrealMovieScene.cpp
@@ -451,6 +538,7 @@ elseif (WIN64)
     src/TestUnrealPackage.cpp
     src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigHierarchy.cpp
     src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
     src/TestUnrealSequenceBinding.cpp
@@ -495,26 +583,26 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( WIN64 )
 
@@ -523,9 +611,12 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -539,9 +630,12 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -555,9 +649,12 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -571,9 +668,12 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )

@@ -29,6 +29,11 @@
 #define GUCEF_ANIMATION_CTIMEWINDOWEVENTCOLLECTOR_H
 #endif /* GUCEF_ANIMATION_CTIMEWINDOWEVENTCOLLECTOR_H ? */
 
+#ifndef GUCEF_ANIMATION_CPROCEDURALSETUP_H
+#include "gucefANIMATION_CProceduralSetup.h"
+#define GUCEF_ANIMATION_CPROCEDURALSETUP_H
+#endif /* GUCEF_ANIMATION_CPROCEDURALSETUP_H ? */
+
 #include "gucefANIMATION_CAnimationPlayer.h"
 
 /*-------------------------------------------------------------------------//
@@ -485,11 +490,11 @@ CAnimationPlayer::HasEnded( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 /*-------------------------------------------------------------------------*/
 
 bool
-CAnimationPlayer::Sample( Float64 position, const SRootMotionSample* root, CPose& out ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+CAnimationPlayer::Sample( Float64 position, const SRootMotionSample* root, CPose& out, Float32* scalarValues ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {
     if ( m_binding.IsNULL() )
         return false;
-    if ( !m_binding->Sample( static_cast< Float32 >( position ), m_state, out, GUCEF_NULL, m_blendMode ) )
+    if ( !m_binding->Sample( static_cast< Float32 >( position ), m_state, out, scalarValues, m_blendMode ) )
         return false;
     if ( GUCEF_NULL == root )
         return true;
@@ -497,9 +502,7 @@ CAnimationPlayer::Sample( Float64 position, const SRootMotionSample* root, CPose
     // the root motion as a rigid motion of the model space of the skeleton, applied to its root bones
     const TVector up = m_rootFrame.Rotate( TVector( 0.0f, 1.0f, 0.0f ) );
     const TVector offset = m_rootFrame.Rotate( TVector( root->x, root->y, root->z ) );
-    const Float32 half = 0.5f * root->yaw;
-    const Float32 s = sinf( half );
-    const TQuaternion turn = TQuaternion::FromXYZW( up.x * s, up.y * s, up.z * s, cosf( half ) );
+    const TQuaternion turn = CProceduralSetup::AxisAngle( up, root->yaw );
     for ( size_t i=0; i<m_rootBones.size(); ++i )
     {
         const UInt32 bone = m_rootBones[ i ];
@@ -521,6 +524,37 @@ CAnimationPlayer::Evaluate( CPose& out ) const GUCEF_ANIMATION_REALTIME_CONTEXT
         return Sample( m_position, &total, out );
     }
     return Sample( m_position, GUCEF_NULL, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationPlayer::Evaluate( CPose& out, Float32* scalarValues, SRootMotionSample* applied ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    CheckOwner();
+    if ( GUCEF_NULL != applied )
+        *applied = SRootMotionSample();
+    if ( ROOTMOTIONMODE_APPLY_TO_ROOT == m_rootMotionMode && m_hasRootMotion )
+    {
+        const SRootMotionSample total = m_rootTotal.GetTotal();
+        if ( !Sample( m_position, &total, out, scalarValues ) )
+            return false;
+        if ( GUCEF_NULL != applied )
+            *applied = total;
+        return true;
+    }
+    return Sample( m_position, GUCEF_NULL, out, scalarValues );
+}
+
+/*-------------------------------------------------------------------------*/
+
+MATH::TFloat32Vector3D
+CAnimationPlayer::ApplyRootMotion( const SRootMotionSample& motion, const MATH::TFloat32Vector3D& point ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    const TVector up = m_rootFrame.Rotate( TVector( 0.0f, 1.0f, 0.0f ) );
+    const TVector offset = m_rootFrame.Rotate( TVector( motion.x, motion.y, motion.z ) );
+    const TQuaternion turn = CProceduralSetup::AxisAngle( up, motion.yaw );
+    return offset + turn.Rotate( point );
 }
 
 /*-------------------------------------------------------------------------*/

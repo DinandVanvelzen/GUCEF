@@ -95,6 +95,11 @@
 #define ASSETCONVERTERLIB_CASSETSKELETONBUILDER_H
 #endif /* ASSETCONVERTERLIB_CASSETSKELETONBUILDER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETCLIPBUILDER_H
+#include "AssetConverterLib_CAssetClipBuilder.h"
+#define ASSETCONVERTERLIB_CASSETCLIPBUILDER_H
+#endif /* ASSETCONVERTERLIB_CASSETCLIPBUILDER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #include "AssetConverterLib_CRigMappingLookup.h"
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
@@ -566,6 +571,7 @@ CAuthoredClips::AddToScene( CAssetScene& scene                    ,
         animation.name = name;
         animation.loop = info.loop;
         animation.sampled = true;
+        CAssetClipBuilder::ReadEvents( source, animation );
         GUCEF::set< UInt32 > joints;       // of the skeletons the clip moves
         for ( size_t s=0; s<skeletons.size(); ++s )
         {

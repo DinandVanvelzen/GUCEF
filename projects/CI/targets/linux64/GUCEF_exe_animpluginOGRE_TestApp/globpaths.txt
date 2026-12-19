@@ -18,9 +18,12 @@ dependencies/pugixml/*
 dependencies/zlib/*
 platform/gucefANIMATION/*
 platform/gucefAUDIO/*
+platform/gucefBEHAVETREE/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
+platform/gucefINPUT/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*

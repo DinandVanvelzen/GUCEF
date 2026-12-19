@@ -1,0 +1,7 @@
+common/include/*
+common/test/include/*
+dependencies/lz4/lz4/*
+platform/gucefCORE/*
+platform/gucefMT/*
+plugins/CORE/codecspluginLZ4/*
+tests/codecspluginLZ4_TestApp/*

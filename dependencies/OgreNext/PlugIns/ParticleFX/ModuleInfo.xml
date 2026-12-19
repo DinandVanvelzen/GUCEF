@@ -1,0 +1,26 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext ParticleFX plugin (OgreNextPlugin_ParticleFX)</DescriptionHeadline>
+        <DescriptionDetails>The particle emitters, affectors and billboard renderer of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd), a plugin of the OgreNext core library. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::. Its plugin entry points dllStartPlugin and dllStopPlugin are exported on purpose and are resolved on the handle of this library.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextPlugin_ParticleFX" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="OGRE_PARTICLEFXPLUGIN_EXPORTS" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

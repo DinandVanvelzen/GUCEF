@@ -56,6 +56,10 @@
 #include "TestUnrealNiagara.h"
 #include "TestUnrealSound.h"
 #include "TestUnrealKinds.h"
+#include "TestUnrealDataObjects.h"
+#include "TestUnrealInput.h"
+#include "TestUnrealBehave.h"
+#include "TestUnrealGraphReport.h"
 #include "TestUnrealMovieScene.h"
 #include "TestUnrealCollision.h"
 #include "TestUnrealAnimSequence.h"
@@ -78,13 +82,20 @@
 #include "TestUnrealFoliage.h"
 #include "TestUnrealFoliageActor.h"
 #include "TestUnrealWind.h"
+#include "TestUnrealChaosCloth.h"
+#include "TestUnrealGroom.h"
+#include "TestUnrealMaterialLowering.h"
+#include "TestUnrealMaterialData.h"
+#include "TestUnrealMaterialAssets.h"
 #include "TestUnrealInstancedMesh.h"
 #include "TestUnrealLevelReader.h"
 #include "TestUnrealLevelConverter.h"
 #include "TestUnrealLights.h"
+#include "TestUnrealLook.h"
 #include "TestUnrealLevelBlueprints.h"
 #include "TestUnrealRigs.h"
 #include "TestUnrealControlRig.h"
+#include "TestUnrealRigHierarchy.h"
 #include "TestUnrealLodSettings.h"
 #include "TestUnrealModel.h"
 #include "TestUnrealSplineMesh.h"
@@ -183,17 +194,28 @@ GUCEF_OSMAIN_BEGIN
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "foliage" ) >= 0 ) PerformUnrealFoliageTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "foliageactor" ) >= 0 ) PerformUnrealFoliageActorTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "wind" ) >= 0 ) PerformUnrealWindTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "materiallowering" ) >= 0 ) PerformUnrealMaterialLoweringTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "materialdata" ) >= 0 ) PerformUnrealMaterialDataTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "materialassets" ) >= 0 ) PerformUnrealMaterialAssetsTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "instancedmesh" ) >= 0 ) PerformUnrealInstancedMeshTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "levelreader" ) >= 0 ) PerformUnrealLevelReaderTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "levelconverter" ) >= 0 ) PerformUnrealLevelConverterTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "lights" ) >= 0 ) PerformUnrealLightsTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "look" ) >= 0 ) PerformUnrealLookTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "levelblueprints" ) >= 0 ) PerformUnrealLevelBlueprintsTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "rigs" ) >= 0 ) PerformUnrealRigTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "controlrig" ) >= 0 ) PerformUnrealControlRigTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "righierarchy" ) >= 0 || selection.HasSubstr( "controlrig" ) >= 0 ) PerformUnrealRigHierarchyTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "lodsettings" ) >= 0 ) PerformUnrealLodSettingsTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "bspmodel" ) >= 0 ) PerformUnrealModelTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "splinemesh" ) >= 0 ) PerformUnrealSplineMeshTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "sequencebinding" ) >= 0 ) PerformUnrealSequenceBindingTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "dataobjects" ) >= 0 ) PerformUnrealDataObjectTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "input" ) >= 0 ) PerformUnrealInputTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "behave" ) >= 0 ) PerformUnrealBehaveTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "graph" ) >= 0 ) PerformUnrealGraphReportTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "chaoscloth" ) >= 0 ) PerformUnrealChaosClothTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "groom" ) >= 0 ) PerformUnrealGroomTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "triage" ) >= 0 ) PerformUnrealPackTriage();
         }
         TearDownUnrealTests();

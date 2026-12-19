@@ -64,12 +64,15 @@ class CTextureContainerSource;
  *    "alphaMode"    "straight" (default) or "premultiplied"; the format has no word for "opaque", it is written as straight
  *  Without them the image meta-data with these keys is used when there.
  *
- *  Read: the R8G8B8A8 and B8G8R8A8 formats, UNORM and SRGB, two dimensional, one layer, one face, without
- *  supercompression. The result is one frame with all levels, PSF_RGBA or PSF_BGRA with 8 bit channels, rows top to
+ *  Read: the R8G8B8A8 and B8G8R8A8 formats, UNORM and SRGB, and the block compressed formats BC1 to BC7, ETC2 and EAC
+ *  (decoded with CBlockCompression into PSF_RGBA with 8 bit channels, with 32 bit float channels for BC6H), two
+ *  dimensional, one layer, one face, without supercompression or with Zstandard or zlib supercompression, which is undone
+ *  with the codec "zstd" or "zlib" of the compression codec family (the plugins codecspluginZSTD and codecspluginZLIB).
+ *  The result is one frame with all levels, rows top to
  *  bottom (a file with "KTXorientation" "ru" is turned over), with the meta-data "colourSpace" and "alphaMode" from the
  *  data format descriptor and "ktx2.<key>" for every other key of the file whose value is text. Other formats,
- *  supercompression, cubemaps, arrays, three dimensional textures and sizes or offsets that do not add up are
- *  refused with a reason.
+ *  the BasisLZ supercompression and the Basis Universal formats (they need a transcoder), cubemaps, arrays, three
+ *  dimensional textures and sizes or offsets that do not add up are refused with a reason.
  *
  *  The module registers an instance in the codec registry of gucefCORE with CCodecRegistry::SoftwareCodecPriority,
  *  so a "ktx2" codec of an image plugin takes its place while that plugin is loaded. It is not registered in the

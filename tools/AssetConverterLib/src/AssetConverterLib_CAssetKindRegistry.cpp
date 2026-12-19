@@ -90,7 +90,7 @@ void
 CAssetKindRegistry::RegisterBuiltIns( void )
 {GUCEF_TRACE;
 
-    static const char* const model[] = { "mesh", "fbx", "obj", "gltf", "glb", "dae", "3ds", "stl", "ply", "x", "blend", "ms3d", "md2", "md3", "md5mesh", "lwo", "off", "ase", "dxf", "3mf", GUCEF_NULL };
+    static const char* const model[] = { "mesh", "fbx", "obj", "gltf", "glb", "dae", "3ds", "stl", "ply", "x", "blend", "ms3d", "md2", "md3", "md5mesh", "lwo", "off", "ase", "dxf", "3mf", "usd", "usda", "usdc", "usdz", "max", "abc", "ma", "mb", GUCEF_NULL };
     static const char* const image[] = { "png", "jpg", "jpeg", "tga", "bmp", "gif", "tif", "tiff", "psd", "webp", "hdr", "exr", "pcx", GUCEF_NULL };
     static const char* const texture[] = { "dds", "ktx", "ktx2", "astc", "pvr", "pkm", "basis", GUCEF_NULL };
     static const char* const material[] = { "material", "mtl", GUCEF_NULL };
@@ -105,6 +105,10 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     static const char* const inputBindings[] = { "gupinput", GUCEF_NULL };
     static const char* const behaviorTree[] = { "gupbt", "gupbb", "gupeqs", GUCEF_NULL };
     static const char* const uiLayout[] = { "guilayout", GUCEF_NULL };
+    static const char* const ikRig[] = { "ikrig", GUCEF_NULL };
+    static const char* const retargeter[] = { "retargeter", GUCEF_NULL };
+    static const char* const rigProgram[] = { "rigprogram", GUCEF_NULL };
+    static const char* const physicalMaterial[] = { "gupphysmat", GUCEF_NULL };
     static const char* const animation[] = { "bvh", "anim", GUCEF_NULL };
     static const char* const shader[] = { "shader", "glsl", "hlsl", "vert", "frag", "wgsl", "spv", "cginc", "gdshader", GUCEF_NULL };
     static const char* const prefab[] = { "prefab", "tscn", GUCEF_NULL };
@@ -131,6 +135,10 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     AddList( kinds, ASSETKIND_INPUT_BINDINGS, inputBindings, true );
     AddList( kinds, ASSETKIND_BEHAVIOR_TREE, behaviorTree, true );
     AddList( kinds, ASSETKIND_UI_LAYOUT, uiLayout, true );
+    AddList( kinds, ASSETKIND_IK_RIG, ikRig, true );
+    AddList( kinds, ASSETKIND_RETARGETER, retargeter, true );
+    AddList( kinds, ASSETKIND_RIG_PROGRAM, rigProgram, true );
+    AddList( kinds, ASSETKIND_PHYSICAL_MATERIAL, physicalMaterial, true );
     AddList( kinds, ASSETKIND_ANIMATION, animation );
     AddList( kinds, ASSETKIND_SHADER, shader );
     AddList( kinds, ASSETKIND_PREFAB, prefab );
@@ -392,7 +400,9 @@ const SKindNames KindNames[ ASSETKIND_COUNT ] =
     { "data", "Data" }, { "package", "Package" }, { "metadata", "Metadata" },
     { "effect", "Effect" }, { "sockets", "Sockets" },
     { "audioeffect", "Audio effect" }, { "specialeffect", "Special effect" },
-    { "dataobject", "Data object" }, { "inputbindings", "Input bindings" }, { "behaviortree", "Behaviour tree" }, { "uilayout", "UI layout" }
+    { "dataobject", "Data object" }, { "inputbindings", "Input bindings" }, { "behaviortree", "Behaviour tree" }, { "uilayout", "UI layout" },
+    { "ik-rig", "IK rig" }, { "retargeter", "Retargeter" }, { "rig-program", "Rig program" },
+    { "physicalmaterial", "Physical material" }
 };
 
 }

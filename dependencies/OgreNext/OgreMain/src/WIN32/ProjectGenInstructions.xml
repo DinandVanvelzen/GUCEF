@@ -1,0 +1,9 @@
+<PROJECTGENERATOR>
+    <!-- Windows Runtime sources are not built. OgreMinGWSupport.cpp defines _chkstk, __security_cookie and
+         __security_check_cookie as dummies for MinGW links and has no guard: built with MSVC it would collide with the C runtime. -->
+    <EXCLUDES PLATFORM="mswin">
+        <ITEM NAME="OgreConfigDialogWinRT.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreErrorDialogWinRT.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreMinGWSupport.cpp" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

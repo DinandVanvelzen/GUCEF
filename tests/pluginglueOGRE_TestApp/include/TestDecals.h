@@ -30,6 +30,12 @@
  */
 void PerformDecalTests( void );
 
+/**
+ *  The drawing of decals, with the Ogre systems of PerformSceneLookRenderTests: the projected pixels against the
+ *  texture coordinates of CDecalClipper, the sort order, the fades and the receivers
+ */
+void PerformDecalRenderTests( void );
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTDECALS_H ? */

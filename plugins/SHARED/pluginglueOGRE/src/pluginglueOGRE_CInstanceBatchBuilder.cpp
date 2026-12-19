@@ -72,6 +72,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
+#include "pluginglueOGRE_CTransformSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H ? */
+
 #include "pluginglueOGRE_CInstanceBatchBuilder.h"
 
 /*-------------------------------------------------------------------------//
@@ -91,6 +96,7 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 const Float32 CInstanceBatchBuilder::DefaultCellSize = 64.0f;
+const UInt32 CInstanceBatchBuilder::NoBatch;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -236,25 +242,130 @@ CollectEntities( Ogre::SceneManager& scene, const CORE::CString& resourceGroup, 
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-InstancedMaterialName( const Ogre::String& name, UInt32 texCoord )
+InstancedMaterialName( const Ogre::String& name, UInt32 texCoord, bool isDithered )
 {GUCEF_TRACE;
 
-    return CORE::CString( name.c_str() ) + "/instanced" + CORE::UInt32ToString( texCoord );
+    return CORE::CString( name.c_str() ) + "/instanced" + CORE::UInt32ToString( texCoord ) + ( isDithered ? "/dither" : "" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The GUCEF_Transform state of the first pass of a material in the default scheme of the shader generator; NULL when it has none */
+const CTransformSubRenderState*
+FindTransformState( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Material& material, unsigned short pass )
+{GUCEF_TRACE;
+
+    try
+    {
+        const Ogre::RTShader::RenderState* state = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, material, pass );
+        if ( GUCEF_NULL == state )
+            return GUCEF_NULL;
+        return static_cast< const CTransformSubRenderState* >( state->getSubRenderState( CTransformSubRenderState::GetTypeName() ) );
+    }
+    catch ( const Ogre::Exception& )
+    {
+        // the material has no render state for the scheme
+        return GUCEF_NULL;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Adds the instanced transform to the render state of every pass of the default scheme technique of a material */
+bool
+AddInstancedTransform( Ogre::RTShader::ShaderGenerator& generator, Ogre::Material& material, const Ogre::Material* source, UInt32 texCoord, bool isDithered )
+{GUCEF_TRACE;
+
+    if ( !generator.createShaderBasedTechnique( material, Ogre::MaterialManager::DEFAULT_SCHEME_NAME, Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME ) )
+        return false;
+    Ogre::Technique* technique = material.getTechnique( (unsigned short) 0 );
+    for ( unsigned short pass=0; pass<technique->getNumPasses(); ++pass )
+    {
+        Ogre::RTShader::RenderState* state = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, material, pass );
+        if ( GUCEF_NULL == state )
+            continue;
+        CTransformSubRenderState* transform = static_cast< CTransformSubRenderState* >( generator.createSubRenderState( CTransformSubRenderState::GetTypeName() ) );
+        const CTransformSubRenderState* own = GUCEF_NULL != source ? FindTransformState( generator, *source, pass ) : GUCEF_NULL;
+        if ( GUCEF_NULL != own )
+            (*transform) = (*own);
+        transform->SetInstanceTexCoord( texCoord );
+        if ( isDithered )
+            transform->SetLodDither( true );
+        state->addTemplateSubRenderState( transform );
+
+        // the other states of the script of the source pass (a material graph, its lighting, ...) apply to the clone too
+        const Ogre::RTShader::RenderState* sourceState = GUCEF_NULL;
+        if ( GUCEF_NULL != own )
+        {
+            // a source with a GUCEF_Transform state has a render state for the scheme
+            sourceState = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, *source, pass );
+        }
+        if ( GUCEF_NULL != sourceState )
+        {
+            const Ogre::RTShader::SubRenderStateList& states = sourceState->getSubRenderStates();
+            for ( size_t i=0; i<states.size(); ++i )
+            {
+                if ( states[ i ]->getType() == CTransformSubRenderState::GetTypeName() )
+                    continue;
+                Ogre::RTShader::SubRenderState* copy = generator.createSubRenderState( states[ i ]->getType() );
+                (*copy) = (*states[ i ]);
+                state->addTemplateSubRenderState( copy );
+            }
+        }
+    }
+    generator.invalidateMaterial( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, material );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The clone of a material that has the instanced transform stage of the run time shader system on a texture coordinate:
- *  made once, found again by its name. 'created' is set when this call made it.
+ *  The shadow caster material of an instanced material: one pass with the instanced transform, no lighting, and the alpha
+ *  rejection, culling and first texture of the first pass of 'source' (so alpha tested leaves cast their shape)
  */
 Ogre::MaterialPtr
-GetInstancedMaterial( const Ogre::String& name, const Ogre::String& group, UInt32 texCoord, bool& created, CORE::CString& problem )
+MakeShadowCaster( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Material& source, const Ogre::String& name, const Ogre::String& group,
+                  UInt32 texCoord, bool isDithered )
+{GUCEF_TRACE;
+
+    Ogre::MaterialManager& materials = Ogre::MaterialManager::getSingleton();
+    Ogre::MaterialPtr caster = materials.getByName( name, group );
+    if ( caster )
+        return caster;
+    caster = materials.create( name, group );
+    Ogre::Pass* pass = caster->getTechnique( 0 )->getPass( 0 );
+    pass->setLightingEnabled( false );
+    const Ogre::Technique* sourceTechnique = source.getNumTechniques() > 0 ? source.getTechnique( 0 ) : GUCEF_NULL;
+    const Ogre::Pass* sourcePass = GUCEF_NULL != sourceTechnique && sourceTechnique->getNumPasses() > 0 ? sourceTechnique->getPass( 0 ) : GUCEF_NULL;
+    if ( GUCEF_NULL != sourcePass )
+    {
+        pass->setAlphaRejectSettings( sourcePass->getAlphaRejectFunction(), sourcePass->getAlphaRejectValue() );
+        pass->setCullingMode( sourcePass->getCullingMode() );
+        if ( Ogre::CMPF_ALWAYS_PASS != sourcePass->getAlphaRejectFunction() && sourcePass->getNumTextureUnitStates() > 0 )
+            (*pass->createTextureUnitState()) = (*sourcePass->getTextureUnitState( 0 ));
+    }
+    caster->load();
+    AddInstancedTransform( generator, *caster, &source, texCoord, isDithered );
+    return caster;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The clone of a material that has the instanced transform (GUCEF_Transform) on a texture coordinate: made once, found again
+ *  by its name. The state takes the settings of a GUCEF_Transform of the source (shader graph, wind, dither); 'isDithered'
+ *  adds the level of detail dither. The techniques get a shadow caster material with the same transform. 'created' is set
+ *  when this call made it, 'casterName' gets the name of the caster.
+ */
+Ogre::MaterialPtr
+GetInstancedMaterial( const Ogre::String& name, const Ogre::String& group, UInt32 texCoord, bool isDithered, bool& created,
+                      Ogre::String& casterName, CORE::CString& problem )
 {GUCEF_TRACE;
 
     created = false;
     Ogre::MaterialManager& materials = Ogre::MaterialManager::getSingleton();
-    const Ogre::String instancedName = InstancedMaterialName( name, texCoord ).STL_String();
+    const Ogre::String instancedName = InstancedMaterialName( name, texCoord, isDithered ).STL_String();
+    casterName = instancedName + "/caster";
     Ogre::MaterialPtr existing = materials.getByName( instancedName, group );
     if ( existing )
         return existing;
@@ -281,22 +392,16 @@ GetInstancedMaterial( const Ogre::String& name, const Ogre::String& group, UInt3
             clone->removeTechnique( (unsigned short) ( t - 1 ) );
     }
     generator->cloneShaderBasedTechniques( *source, *clone );
-    if ( !generator->createShaderBasedTechnique( *clone, Ogre::MaterialManager::DEFAULT_SCHEME_NAME, Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME ) )
+    if ( !AddInstancedTransform( *generator, *clone, source.get(), texCoord, isDithered ) )
     {
         problem = "the material " + CORE::CString( name.c_str() ) + " has no technique that the run time shader system can use";
         return clone;
     }
-    Ogre::Technique* technique = clone->getTechnique( (unsigned short) 0 );
-    for ( unsigned short pass=0; pass<technique->getNumPasses(); ++pass )
-    {
-        Ogre::RTShader::RenderState* state = generator->getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, *clone, pass );
-        if ( GUCEF_NULL == state )
-            continue;
-        Ogre::RTShader::SubRenderState* transform = generator->createSubRenderState( "FFP_Transform" );
-        transform->setParameter( "instanced", Ogre::StringConverter::toString( texCoord ) );
-        state->addTemplateSubRenderState( transform );
-    }
-    generator->invalidateMaterial( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, *clone );
+
+    // instances cast shadows where they are drawn: the default caster of the scene manager has no instancing
+    Ogre::MaterialPtr caster = MakeShadowCaster( *generator, *source, casterName, group, texCoord, isDithered );
+    for ( unsigned short t=0; t<clone->getNumTechniques(); ++t )
+        clone->getTechnique( t )->setShadowCasterMaterial( caster );
     return clone;
 }
 
@@ -312,7 +417,9 @@ CInstanceBatchBuilder::CInstanceBatchBuilder( void )
     : m_cellSize( DefaultCellSize )
     , m_scene( GUCEF_NULL )
     , m_cells()
+    , m_builtBatches()
     , m_materialNames()
+    , m_lodDitherBand( 0.0f )
     , m_batchCount( 0 )
     , m_instanceCount( 0 )
     , m_objectCount( 0 )
@@ -365,6 +472,7 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
     }
     m_scene = &scene;
 
+    const size_t firstCell = m_cells.size();
     try
     {
         TEntityVector entities;
@@ -392,9 +500,13 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
                     group = resourceGroup.STL_String();
                 }
                 bool created = false;
-                Ogre::MaterialPtr material = GetInstancedMaterial( name, group, texCoord, created, problem );
+                Ogre::String casterName;
+                Ogre::MaterialPtr material = GetInstancedMaterial( name, group, texCoord, m_lodDitherBand > 0.0f, created, casterName, problem );
                 if ( created )
-                    m_materialNames.push_back( InstancedMaterialName( name, texCoord ) + "|" + CORE::CString( group.c_str() ) );
+                {
+                    m_materialNames.push_back( InstancedMaterialName( name, texCoord, m_lodDitherBand > 0.0f ) + "|" + CORE::CString( group.c_str() ) );
+                    m_materialNames.push_back( CORE::CString( casterName.c_str() ) + "|" + CORE::CString( group.c_str() ) );
+                }
                 if ( !material )
                     return false;
                 if ( !problem.IsNULLOrEmpty() )
@@ -403,6 +515,20 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             }
         }
 
+        // the dither band of the objects: that of the builder, else the default band when a source material asks for the dither
+        Ogre::RTShader::ShaderGenerator& generator = Ogre::RTShader::ShaderGenerator::getSingleton();
+        GUCEF::vector< Float32 > bandOfEntity( entities.size(), m_lodDitherBand );
+        for ( size_t e=0; e<entities.size(); ++e )
+        {
+            for ( size_t m=0; m<materialsOfEntity[ e ].size() && 0.0f == bandOfEntity[ e ]; ++m )
+            {
+                const CTransformSubRenderState* own = FindTransformState( generator, *materialsOfEntity[ e ][ m ], 0 );
+                if ( GUCEF_NULL != own && own->IsLodDithered() )
+                    bandOfEntity[ e ] = CInstancedCellRenderable::DefaultLodDitherBand;
+            }
+        }
+
+        const UInt32 batchIndex = (UInt32) m_builtBatches.size();
         CInstanceCellPartition::TCellMap cells;
         CInstanceCellPartition::SortIntoCells( batch, m_cellSize, cells );
         GUCEF::vector< Float32 > rows;
@@ -422,6 +548,8 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             }
 
             SCell made;
+            made.batch = batchIndex;
+            made.instances = indices;
             made.node = parent.createChildSceneNode( Ogre::Vector3( (Ogre::Real) ( batch.origin[ 0 ] + centre[ 0 ] ),
                                                                     (Ogre::Real) ( batch.origin[ 1 ] + centre[ 1 ] ),
                                                                     (Ogre::Real) ( batch.origin[ 2 ] + centre[ 2 ] ) ) );
@@ -435,10 +563,12 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
                 {
                     delete object;
                     m_cells.push_back( made );
+                    ForgetCells( firstCell );
                     return false;
                 }
                 object->_notifyManager( &scene );
                 object->setCastShadows( batch.castShadows );
+                object->SetLodDitherBand( bandOfEntity[ e ] );
                 made.node->attachObject( object );
                 made.objects.push_back( object );
                 ++m_objectCount;
@@ -446,6 +576,17 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             m_cells.push_back( made );
             ++cell;
         }
+        SBuiltBatch built;
+        built.parent = &parent;
+        built.batch = batch;
+        built.materials = materialsOfEntity;
+        for ( size_t e=0; e<entities.size(); ++e )
+        {
+            built.meshes.push_back( entities[ e ].mesh );
+            for ( UInt32 i=0; i<12; ++i )
+                built.rows.push_back( entities[ e ].rows[ i ] );
+        }
+        m_builtBatches.push_back( built );
         ++m_batchCount;
         m_instanceCount += instanceCount;
         return true;
@@ -453,6 +594,7 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
     catch ( const Ogre::Exception& e )
     {
         problem = "the batch " + batch.name + " cannot be built: " + CORE::CString( e.getDescription().c_str() );
+        ForgetCells( firstCell );
         return false;
     }
 }
@@ -607,6 +749,7 @@ CInstanceBatchBuilder::Clear( void )
         }
     }
     m_cells.clear();
+    m_builtBatches.clear();
     m_materialNames.clear();
     m_scene = GUCEF_NULL;
     m_batchCount = 0;
@@ -648,6 +791,135 @@ CInstanceBatchBuilder::GetObjectCount( void ) const
 {GUCEF_TRACE;
 
     return m_objectCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInstanceBatchBuilder::GetBuiltBatchCount( void ) const
+{GUCEF_TRACE;
+
+    return (UInt32) m_builtBatches.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstanceBatchBuilder::GetBuiltBatch( UInt32 batchIndex, Ogre::SceneNode*& parent, const CInstanceBatchFile::SBatch*& batch ) const
+{GUCEF_TRACE;
+
+    if ( batchIndex >= m_builtBatches.size() )
+        return false;
+    parent = m_builtBatches[ batchIndex ].parent;
+    batch = &m_builtBatches[ batchIndex ].batch;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInstanceBatchBuilder::GetBuiltEntityCount( UInt32 batchIndex ) const
+{GUCEF_TRACE;
+
+    return batchIndex < m_builtBatches.size() ? (UInt32) m_builtBatches[ batchIndex ].meshes.size() : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstanceBatchBuilder::GetBuiltEntity( UInt32 batchIndex, UInt32 entityIndex, Ogre::MeshPtr& mesh, Float32 rows[ 12 ],
+                                       GUCEF::vector< Ogre::MaterialPtr >& materials ) const
+{GUCEF_TRACE;
+
+    if ( batchIndex >= m_builtBatches.size() || entityIndex >= m_builtBatches[ batchIndex ].meshes.size() )
+        return false;
+    const SBuiltBatch& built = m_builtBatches[ batchIndex ];
+    mesh = built.meshes[ entityIndex ];
+    for ( UInt32 i=0; i<12; ++i )
+        rows[ i ] = built.rows[ entityIndex * 12 + i ];
+    materials = built.materials[ entityIndex ];
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstanceBatchBuilder::ForgetCells( size_t firstCell )
+{GUCEF_TRACE;
+
+    // the cells of a batch that failed stay in the scene until Clear() but belong to no built batch
+    for ( size_t c=firstCell; c<m_cells.size(); ++c )
+        m_cells[ c ].batch = NoBatch;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstanceBatchBuilder::SetLodDitherBand( Float32 band )
+{GUCEF_TRACE;
+
+    m_lodDitherBand = band > 0.0f ? band : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CInstanceBatchBuilder::GetLodDitherBand( void ) const
+{GUCEF_TRACE;
+
+    return m_lodDitherBand;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CInstanceBatchBuilder::FindBuiltBatch( const CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    for ( size_t b=0; b<m_builtBatches.size(); ++b )
+    {
+        if ( m_builtBatches[ b ].batch.name == name )
+            return (Int32) b;
+    }
+    return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInstanceBatchBuilder::GetBuiltObjectCount( UInt32 batchIndex ) const
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( size_t c=0; c<m_cells.size(); ++c )
+    {
+        if ( m_cells[ c ].batch == batchIndex )
+            count += (UInt32) m_cells[ c ].objects.size();
+    }
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CInstancedCellRenderable*
+CInstanceBatchBuilder::GetBuiltObject( UInt32 batchIndex, UInt32 objectIndex, const CInstanceCellPartition::TIndexVector*& instances ) const
+{GUCEF_TRACE;
+
+    UInt32 index = objectIndex;
+    for ( size_t c=0; c<m_cells.size(); ++c )
+    {
+        const SCell& cell = m_cells[ c ];
+        if ( cell.batch != batchIndex )
+            continue;
+        if ( index < cell.objects.size() )
+        {
+            instances = &cell.instances;
+            return cell.objects[ index ];
+        }
+        index -= (UInt32) cell.objects.size();
+    }
+    instances = GUCEF_NULL;
+    return GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------//

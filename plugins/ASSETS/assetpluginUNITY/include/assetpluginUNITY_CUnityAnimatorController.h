@@ -129,6 +129,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityAnimatorController
         Float32 speed;
         bool speedParameterActive;
         CORE::CString speedParameter;
+        bool ikOnFeet;                      /**< m_IKOnFeet: the state puts the feet of a humanoid motion on the foot goals of its clips */
         bool hasTree;                       /**< the motion is a blend tree: 'blendType' and 'children', else 'clip' */
         SClip clip;
         Int32 blendType;

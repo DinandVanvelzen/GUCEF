@@ -83,9 +83,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealWindDescriptor
     /** Fills 'wind' (cleared first) when the WorldPositionOffset output of the graph is connected; false when it is not */
     static bool Describe( const CUnrealMaterialGraph& graph, const CUnrealResolvedMaterial& resolved, CORE::CDataNode& wind );
 
-    /** Describe(), stores the result as the extension of 'out' and reports one approximation for the material */
+    /**
+     *  Describe() and stores the result as the extension of 'out'. Without an offset graph (the material extension
+     *  GUCEF_material_graph with the output worldPositionOffset) one approximation is reported for the material: the
+     *  description is then the only form of the wind
+     */
     static bool Apply( const CUnrealMaterialGraph& graph, const CUnrealResolvedMaterial& resolved, ASSETCONVERTER::CAssetMaterial& out,
-                       ASSETCONVERTER::CConversionReport& report );
+                       ASSETCONVERTER::CConversionReport& report, bool hasOffsetGraph = false );
 
     private:
     CUnrealWindDescriptor( void );          /**< only static members */

@@ -1337,6 +1337,58 @@ PerformSceneLookTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Scene look definition: a .guplook.json text with the keys of the Unity and Unreal converters loads by name" )
+        try
+        {
+            ASSERT_TRUE( LoadJsonCodec() );
+            CORE::CString problem;
+
+            // written by hand with the key names and enum names the cooker writes from CAssetLookSettings, CAssetLookVolume and CAssetSky,
+            // independent of the runtime writer
+            const char* const text =
+                "{\"format\":\"guplook\",\"version\":1,"
+                "\"look\":{\"overrides\":70,\"tonemapper\":\"custom\",\"whiteBalanceModel\":\"unity\",\"customCurveGamma\":1.25,"
+                         "\"blueCorrection\":0.5,\"expandGamut\":0.75,\"highlightsMax\":0.875,"
+                         "\"indirectDiffuseColour\":[1.0,0.5,0.25],\"indirectDiffuseIntensity\":0.5,\"reflectionIntensity\":0.25},"
+                "\"sky\":{\"kind\":\"\",\"skyLightCubemap\":\"level_skylight\",\"skyLightCubemapAngle\":0.5,\"skyLightIntensity\":2.0,"
+                        "\"skyLightRecaptureAngle\":0.125,\"skyLightRecaptureInterval\":4.0},"
+                "\"volumes\":[{\"node\":\"Room.volume\",\"shape\":\"box\",\"extents\":[2.0,3.0,4.0],\"blend\":1.5,"
+                             "\"falloff\":\"quadraticHalvedDistance\",\"priority\":2.0,\"weight\":1.0,"
+                             "\"look\":{\"overrides\":64,\"reflectionIntensity\":0.5}}]}";
+
+            const CORE::CString dir = MakeCleanTestDir( "scene_look_cooked" );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            ASSERT_TRUE( vfs.AddRoot( dir, "ogre_test_scene_look_cooked", true, false, "/cooked" ) );
+            ASSERT_TRUE( WriteTestFile( dir + "/level.guplook.json", text ) );
+            TDefinition loaded;
+            const bool isLoaded = TDefinition::Load( "/cooked/level.guplook.json", loaded, problem );
+            vfs.UnmountArchiveByName( "ogre_test_scene_look_cooked" );
+            ASSERT_TRUE( isLoaded );
+
+            const TSettings& look = loaded.look;
+            ASSERT_TRUE( ( TSettings::OVERRIDE_GRADING | TSettings::OVERRIDE_TONEMAP | TSettings::OVERRIDE_INDIRECT ) == look.overrides );
+            ASSERT_TRUE( TSettings::TONEMAPPER_CUSTOM == look.tonemapper && TSettings::WHITEBALANCE_UNITY == look.whiteBalanceModel );
+            ASSERT_TRUE( 1.25f == look.customCurveGamma && 0.5f == look.blueCorrection && 0.75f == look.expandGamut && 0.875f == look.highlightsMax );
+            ASSERT_TRUE( 1.0f == look.indirectDiffuseColour[ 0 ] && 0.5f == look.indirectDiffuseColour[ 1 ] && 0.25f == look.indirectDiffuseColour[ 2 ] );
+            ASSERT_TRUE( 0.5f == look.indirectDiffuseIntensity && 0.25f == look.reflectionIntensity );
+
+            ASSERT_TRUE( loaded.sky.kind.IsNULLOrEmpty() && loaded.sky.skyLightCubemap == "level_skylight" );
+            ASSERT_TRUE( 0.5f == loaded.sky.skyLightCubemapAngle && 2.0f == loaded.sky.skyLightIntensity );
+            ASSERT_TRUE( 0.125f == loaded.sky.skyLightRecaptureAngle && 4.0f == loaded.sky.skyLightRecaptureInterval );
+
+            ASSERT_TRUE( 1 == loaded.volumes.size() );
+            const TDefinition::SVolume& volume = loaded.volumes[ 0 ];
+            ASSERT_TRUE( volume.node == "Room.volume" && TDefinition::SVolume::SHAPE_BOX == volume.shape && 4.0f == volume.extents[ 2 ] );
+            ASSERT_TRUE( TDefinition::SVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE == volume.falloff && 1.5f == volume.blendDistance && 2.0f == volume.priority );
+            ASSERT_TRUE( TSettings::OVERRIDE_INDIRECT == volume.look.overrides && 0.5f == volume.look.reflectionIntensity );
+            ASSERT_TRUE( loaded.Validate( problem ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

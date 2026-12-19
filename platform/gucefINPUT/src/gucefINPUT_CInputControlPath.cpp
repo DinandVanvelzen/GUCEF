@@ -444,6 +444,15 @@ CInputControlPath::IsComponent( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+const CString&
+CInputControlPath::GetBasePathText( void ) const
+{GUCEF_TRACE;
+
+    return m_basePath;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CInputControlPath
 CInputControlPath::GetBasePath( void ) const
 {GUCEF_TRACE;

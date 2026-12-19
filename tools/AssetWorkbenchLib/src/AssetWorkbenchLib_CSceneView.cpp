@@ -544,7 +544,7 @@ CSceneView::BuildTerrains( Ogre::SceneNode* node, const CORE::CString& groupName
             else
             {
                 CORE::CDynamicBufferAccess access( buffer );
-                PLUGINGLUE::OGRE::CTerrainDefinition::Load( access, definition, problem );
+                PLUGINGLUE::OGRE::CTerrainDefinition::Load( access, resourceName, definition, problem );
             }
         }
         catch ( const Ogre::Exception& e )

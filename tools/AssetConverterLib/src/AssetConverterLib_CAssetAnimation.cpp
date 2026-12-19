@@ -48,6 +48,9 @@ CAssetAnimation::CAssetAnimation( void )
     , frameRate( 30.0f )
     , loop( false )
     , sourceTake()
+    , events()
+    , syncMarkers()
+    , extras( "extras", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
 }

@@ -233,6 +233,12 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
                 if ( material >= 0 && (size_t) material < scene.materials.size() )
                     terrain.layers[ l ].materialName = scene.materials[ material ].name;
             }
+            for ( size_t d=0; d<terrain.details.size(); ++d )
+            {
+                const Int32 grassType = terrain.details[ d ].grassType;
+                if ( grassType >= 0 && (size_t) grassType < scene.grassTypes.size() )
+                    terrain.details[ d ].grassTypeName = scene.grassTypes[ grassType ].name;
+            }
             terrain.Serialize( *entry );
         }
     }
@@ -262,6 +268,39 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         }
     }
 
+    if ( !scene.cameras.empty() )
+    {
+        // the glTF camera list and this list have the same order; "node" names the first node that carries the camera
+        GUCEF::vector< Int32 > carriedBy( scene.cameras.size(), -1 );
+        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        {
+            const Int32 camera = scene.nodes[ n ].camera;
+            if ( camera >= 0 && (size_t) camera < carriedBy.size() && carriedBy[ camera ] < 0 )
+                carriedBy[ camera ] = (Int32) n;
+        }
+        CORE::CDataNode* cameras = sidecar.AddChild( "cameras", GUCEF_DATATYPE_ARRAY );
+        for ( size_t c=0; c<scene.cameras.size(); ++c )
+        {
+            CORE::CDataNode* entry = cameras->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            scene.cameras[ c ].Serialize( *entry );
+            entry->SetAttribute( "node", NodeName( scene, carriedBy[ c ] ) );
+            entry->SetAttribute( "nodeIndex", carriedBy[ c ] );
+        }
+    }
+
+    if ( !scene.sequences.empty() )
+    {
+        // glTF has no sequences: the transform channels of a sequence are the glTF animation it names, the rest is here; nodes are
+        // indices into the nodes of the scene, "nodeName" names the node of the sequence actor
+        CORE::CDataNode* sequences = sidecar.AddChild( "sequences", GUCEF_DATATYPE_ARRAY );
+        for ( size_t q=0; q<scene.sequences.size(); ++q )
+        {
+            CORE::CDataNode* entry = sequences->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            scene.sequences[ q ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.sequences[ q ].node ) );
+        }
+    }
+
     if ( !scene.decals.empty() )
     {
         // the glTF node extension GUCEF_decal holds the index into this list; the material is named so that it is found again
@@ -285,6 +324,7 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         for ( size_t i=0; i<scene.member.size(); ++i ) \
             scene.member[ i ].Serialize( *list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) ); \
     }
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( physicalMaterials, "physicalMaterials" )
     GUCEF_ASSETCONVERTER_SIDECAR_LIST( subsurfaceProfiles, "subsurfaceProfiles" )
     GUCEF_ASSETCONVERTER_SIDECAR_LIST( lightProfiles, "lightProfiles" )
     GUCEF_ASSETCONVERTER_SIDECAR_LIST( parameterCollections, "parameterCollections" )
@@ -335,6 +375,42 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         CORE::CDataNode* graphs = sidecar.AddChild( "animationGraphs", GUCEF_DATATYPE_ARRAY );
         for ( size_t g=0; g<scene.animationGraphs.size(); ++g )
             scene.animationGraphs[ g ].Serialize( *graphs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    if ( !scene.rigDocuments.empty() )
+    {
+        // IK rigs, retargeters and rig programs: the facts, the documents are the files they were exported to
+        CORE::CDataNode* documents = sidecar.AddChild( "rigDocuments", GUCEF_DATATYPE_ARRAY );
+        for ( size_t r=0; r<scene.rigDocuments.size(); ++r )
+            scene.rigDocuments[ r ].SerializeFacts( *documents->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    if ( !scene.cloths.empty() )
+    {
+        // the facts of every cloth; the arrays travel as glTF buffers
+        CORE::CDataNode* cloths = sidecar.AddChild( "cloths", GUCEF_DATATYPE_ARRAY );
+        for ( size_t c=0; c<scene.cloths.size(); ++c )
+            scene.cloths[ c ].Serialize( *cloths->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    if ( !scene.grooms.empty() )
+    {
+        CORE::CDataNode* grooms = sidecar.AddChild( "grooms", GUCEF_DATATYPE_ARRAY );
+        for ( size_t g=0; g<scene.grooms.size(); ++g )
+            scene.grooms[ g ].Serialize( *grooms->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    if ( !scene.rigLogics.empty() )
+    {
+        CORE::CDataNode* rigLogics = sidecar.AddChild( "rigLogics", GUCEF_DATATYPE_ARRAY );
+        for ( size_t r=0; r<scene.rigLogics.size(); ++r )
+            scene.rigLogics[ r ].Serialize( *rigLogics->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    if ( !scene.bakedLighting.IsEmpty() )
+    {
+        CORE::CDataNode* baked = sidecar.AddChild( "bakedLighting", GUCEF_DATATYPE_OBJECT );
+        scene.bakedLighting.Serialize( *baked );
     }
 
     if ( !scene.audioEffects.empty() )
@@ -604,6 +680,85 @@ ReadSidecarList( const CORE::CDataNode& sidecar, const char* listName, GUCEF::ve
 
 /*-------------------------------------------------------------------------*/
 
+/** Reads a list whose entries hold the members that Serialize always writes ('required'); an entry without one of them is damaged */
+template< typename T >
+static bool
+ReadSidecarFactList( const CORE::CDataNode& sidecar, const char* listName, const char* const* required, size_t requiredCount, GUCEF::vector< T >& items )
+{GUCEF_TRACE;
+
+    items.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( listName );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        T item;
+        bool isComplete = true;
+        for ( size_t r=0; r<requiredCount; ++r )
+            if ( !entry->IsAttribute( required[ r ] ) && GUCEF_NULL == entry->FindChild( required[ r ] ) )
+                isComplete = false;
+        if ( !isComplete || !item.Deserialize( *entry ) )
+            ok = false;
+        items.push_back( item );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadCloths( const CORE::CDataNode& sidecar, CAssetCloth::TClothVector& cloths )
+{GUCEF_TRACE;
+
+    static const char* const required[] = { "name", "mapping", "simVertexCount", "renderVertexCount" };
+    return ReadSidecarFactList( sidecar, "cloths", required, sizeof( required ) / sizeof( required[ 0 ] ), cloths );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadGrooms( const CORE::CDataNode& sidecar, CAssetGroom::TGroomVector& grooms )
+{GUCEF_TRACE;
+
+    static const char* const required[] = { "name", "groups", "lods", "strandCount", "pointCount" };
+    return ReadSidecarFactList( sidecar, "grooms", required, sizeof( required ) / sizeof( required[ 0 ] ), grooms );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadRigLogics( const CORE::CDataNode& sidecar, CAssetRigLogic::TRigLogicVector& rigLogics )
+{GUCEF_TRACE;
+
+    static const char* const required[] = { "name", "jointGroupCount", "psdEntryCount", "guiToRawCount", "rawToAnimatedMapCount", "blendShapeEntryCount" };
+    return ReadSidecarFactList( sidecar, "rigLogics", required, sizeof( required ) / sizeof( required[ 0 ] ), rigLogics );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadBakedLighting( const CORE::CDataNode& sidecar, CAssetBakedLighting& bakedLighting )
+{GUCEF_TRACE;
+
+    bakedLighting = CAssetBakedLighting();
+    const CORE::CDataNode* entry = sidecar.FindChild( "bakedLighting" );
+    if ( GUCEF_NULL == entry )
+        return true;
+    return bakedLighting.Deserialize( *entry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadPhysicalMaterials( const CORE::CDataNode& sidecar, CAssetPhysicalMaterial::TPhysicalMaterialVector& materials )
+{GUCEF_TRACE;
+
+    return ReadSidecarList( sidecar, "physicalMaterials", materials );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CConversionSidecar::ReadSubsurfaceProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetSubsurfaceProfile >& profiles )
 {GUCEF_TRACE;
@@ -678,6 +833,24 @@ CConversionSidecar::ReadLights( const CORE::CDataNode& sidecar, GUCEF::vector< C
         lights.push_back( light );
     }
     return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadCameras( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetCamera >& cameras )
+{GUCEF_TRACE;
+
+    return ReadSidecarList( sidecar, "cameras", cameras );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadSequences( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetSequence >& sequences )
+{GUCEF_TRACE;
+
+    return ReadSidecarList( sidecar, "sequences", sequences );
 }
 
 /*-------------------------------------------------------------------------*/

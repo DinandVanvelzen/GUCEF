@@ -74,10 +74,22 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLookVolume
         SHAPE_SPHERE
     };
 
+    /**
+     *  How the weight of the volume falls off between its bounds and 'blendDistance' away from them: Unreal 1 - d / blend;
+     *  Unity Volume of the render pipelines (URP, HDRP) 1 - d^2 / blend^2; Unity Post Processing v2 1 - (d / 2)^2 / blend^2
+     */
+    enum EFalloff
+    {
+        FALLOFF_LINEAR = 0,
+        FALLOFF_QUADRATIC,
+        FALLOFF_QUADRATIC_HALVED_DISTANCE
+    };
+
     Int32 node;                     /**< the node the volume sits on */
     EShape shape;
     Float32 extents[ 3 ];           /**< full size, scene units; a sphere uses the first value as its diameter */
     Float32 blendDistance;          /**< scene units; 0: no blend */
+    EFalloff falloff;
     Float32 priority;
     Float32 weight;                 /**< 0..1 */
     CAssetLookSettings settings;

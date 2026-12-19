@@ -26,10 +26,12 @@ set( HEADER_FILES
   include/TestClipEditor.h
   include/TestClipLibrary.h
   include/TestClipQuality.h
+  include/TestClothSolver.h
   include/TestDeterminism.h
   include/TestFullBodyIk.h
   include/TestGraph.h
   include/TestHarvestSupport.h
+  include/TestHumanoidFootIk.h
   include/TestIkRig.h
   include/TestMuscleDecoder.h
   include/TestParallelBatch.h
@@ -40,7 +42,9 @@ set( HEADER_FILES
   include/TestReferencePose.h
   include/TestResourceLoader.h
   include/TestRetarget.h
+  include/TestRigLogic.h
   include/TestRigProfiles.h
+  include/TestRigProgram.h
   include/TestRigSupport.h
   include/TestRigTemplateCatalogue.h
   include/TestSkeletonDefinition.h
@@ -66,10 +70,12 @@ set( SOURCE_FILES
   src/TestClipEditor.cpp
   src/TestClipLibrary.cpp
   src/TestClipQuality.cpp
+  src/TestClothSolver.cpp
   src/TestDeterminism.cpp
   src/TestFullBodyIk.cpp
   src/TestGraph.cpp
   src/TestHarvestSupport.cpp
+  src/TestHumanoidFootIk.cpp
   src/TestIkRig.cpp
   src/TestMuscleDecoder.cpp
   src/TestParallelBatch.cpp
@@ -80,7 +86,9 @@ set( SOURCE_FILES
   src/TestReferencePose.cpp
   src/TestResourceLoader.cpp
   src/TestRetarget.cpp
+  src/TestRigLogic.cpp
   src/TestRigProfiles.cpp
+  src/TestRigProgram.cpp
   src/TestRigSupport.cpp
   src/TestRigTemplateCatalogue.cpp
   src/TestSkeletonDefinition.cpp

@@ -16,7 +16,10 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
+    include/TestGltfBakedLighting.h
+    include/TestGltfCameras.h
     include/TestGltfCli.h
+    include/TestGltfClothGroomRig.h
     include/TestGltfEnvironment.h
     include/TestGltfImport.h
     include/TestGltfInstanceBatch.h
@@ -30,7 +33,10 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
+    src/TestGltfBakedLighting.cpp
+    src/TestGltfCameras.cpp
     src/TestGltfCli.cpp
+    src/TestGltfClothGroomRig.cpp
     src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
     src/TestGltfInstanceBatch.cpp
@@ -46,7 +52,10 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
+    include/TestGltfBakedLighting.h
+    include/TestGltfCameras.h
     include/TestGltfCli.h
+    include/TestGltfClothGroomRig.h
     include/TestGltfEnvironment.h
     include/TestGltfImport.h
     include/TestGltfInstanceBatch.h
@@ -60,7 +69,10 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
+    src/TestGltfBakedLighting.cpp
+    src/TestGltfCameras.cpp
     src/TestGltfCli.cpp
+    src/TestGltfClothGroomRig.cpp
     src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
     src/TestGltfInstanceBatch.cpp
@@ -76,7 +88,10 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
+    include/TestGltfBakedLighting.h
+    include/TestGltfCameras.h
     include/TestGltfCli.h
+    include/TestGltfClothGroomRig.h
     include/TestGltfEnvironment.h
     include/TestGltfImport.h
     include/TestGltfInstanceBatch.h
@@ -90,7 +105,10 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
+    src/TestGltfBakedLighting.cpp
+    src/TestGltfCameras.cpp
     src/TestGltfCli.cpp
+    src/TestGltfClothGroomRig.cpp
     src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
     src/TestGltfInstanceBatch.cpp
@@ -106,7 +124,10 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
+    include/TestGltfBakedLighting.h
+    include/TestGltfCameras.h
     include/TestGltfCli.h
+    include/TestGltfClothGroomRig.h
     include/TestGltfEnvironment.h
     include/TestGltfImport.h
     include/TestGltfInstanceBatch.h
@@ -120,7 +141,10 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
+    src/TestGltfBakedLighting.cpp
+    src/TestGltfCameras.cpp
     src/TestGltfCli.cpp
+    src/TestGltfClothGroomRig.cpp
     src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
     src/TestGltfInstanceBatch.cpp
@@ -191,6 +215,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -207,6 +232,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -223,6 +249,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -239,6 +266,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )

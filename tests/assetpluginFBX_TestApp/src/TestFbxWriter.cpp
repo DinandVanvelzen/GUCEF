@@ -471,4 +471,29 @@ MakeInBetweenFbx( const SFbxAxes& axes, bool animated )
     return MakeBlendShapePlaneFbx( axes, animated, true );
 }
 
+CORE::CString
+MakeCameraFbx( const SFbxAxes& axes, bool orthographic )
+{GUCEF_TRACE;
+
+    CFbxText file( axes );
+    const double translation[ 3 ] = { 1.0, 2.0, 3.0 };
+    file.AddObject( "    NodeAttribute: 2001, \"NodeAttribute::Lens\", \"Camera\" {\n        TypeFlags: \"Camera\"\n        Properties70:  {\n"
+                    "            P: \"CameraProjectionType\", \"enum\", \"\", \"\"," + CORE::CString( orthographic ? "1" : "0" ) + "\n"
+                    "            P: \"ApertureMode\", \"enum\", \"\", \"\",1\n"
+                    "            P: \"FieldOfView\", \"FieldOfView\", \"\", \"A\",60\n"
+                    "            P: \"FieldOfViewX\", \"FieldOfView\", \"\", \"A\",60\n"
+                    "            P: \"FocalLength\", \"Number\", \"\", \"A\",35\n"
+                    "            P: \"NearPlane\", \"double\", \"Number\", \"\",0.5\n"
+                    "            P: \"FarPlane\", \"double\", \"Number\", \"\",400\n"
+                    "            P: \"AspectWidth\", \"double\", \"Number\", \"\",1920\n"
+                    "            P: \"AspectHeight\", \"double\", \"Number\", \"\",1080\n"
+                    "            P: \"AspectRatioMode\", \"enum\", \"\", \"\",2\n"
+                    "            P: \"OrthoZoom\", \"double\", \"Number\", \"\",100\n"
+                    "        }\n    }\n" );
+    file.AddObject( Model( 2000, "Cam", "Camera", translation ) );
+    file.Connect( 2001, 2000 );
+    file.Connect( 2000, 0 );
+    return file.ToText();
+}
+
 /*-------------------------------------------------------------------------*/

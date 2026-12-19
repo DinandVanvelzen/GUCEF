@@ -90,6 +90,16 @@
 #define ASSETCONVERTERLIB_CASSETLIGHT_H
 #endif /* ASSETCONVERTERLIB_CASSETLIGHT_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETCAMERA_H
+#include "AssetConverterLib_CAssetCamera.h"
+#define ASSETCONVERTERLIB_CASSETCAMERA_H
+#endif /* ASSETCONVERTERLIB_CASSETCAMERA_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSEQUENCE_H
+#include "AssetConverterLib_CAssetSequence.h"
+#define ASSETCONVERTERLIB_CASSETSEQUENCE_H
+#endif /* ASSETCONVERTERLIB_CASSETSEQUENCE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETLODGROUP_H
 #include "AssetConverterLib_CAssetLodGroup.h"
 #define ASSETCONVERTERLIB_CASSETLODGROUP_H
@@ -155,6 +165,11 @@
 #define ASSETCONVERTERLIB_CASSETDECAL_H
 #endif /* ASSETCONVERTERLIB_CASSETDECAL_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETPHYSICALMATERIAL_H
+#include "AssetConverterLib_CAssetPhysicalMaterial.h"
+#define ASSETCONVERTERLIB_CASSETPHYSICALMATERIAL_H
+#endif /* ASSETCONVERTERLIB_CASSETPHYSICALMATERIAL_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETSUBSURFACEPROFILE_H
 #include "AssetConverterLib_CAssetSubsurfaceProfile.h"
 #define ASSETCONVERTERLIB_CASSETSUBSURFACEPROFILE_H
@@ -200,6 +215,11 @@
 #define ASSETCONVERTERLIB_CASSETRIGLOGIC_H
 #endif /* ASSETCONVERTERLIB_CASSETRIGLOGIC_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETBAKEDLIGHTING_H
+#include "AssetConverterLib_CAssetBakedLighting.h"
+#define ASSETCONVERTERLIB_CASSETBAKEDLIGHTING_H
+#endif /* ASSETCONVERTERLIB_CASSETBAKEDLIGHTING_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -241,6 +261,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     typedef GUCEF::vector< CAssetMaterial > TMaterialVector;
     typedef GUCEF::vector< CAssetTexture > TTextureVector;
     typedef GUCEF::vector< CAssetLight > TLightVector;
+    typedef GUCEF::vector< CAssetCamera > TCameraVector;
     typedef GUCEF::vector< CAssetLodGroup > TLodGroupVector;
     typedef GUCEF::vector< CAssetPrefab > TPrefabVector;
     typedef GUCEF::vector< CAssetParticleSystem > TParticleSystemVector;
@@ -257,6 +278,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     TMaterialVector materials;
     TTextureVector textures;
     TLightVector lights;
+    TCameraVector cameras;                          /**< attached to nodes by CAssetNode::camera */
+    CAssetSequence::TSequenceVector sequences;      /**< timelines of property tracks, camera cuts, events, audio and clips; their transform channels are in the animation they name; the sidecar carries them ("sequences") */
     TLodGroupVector lodGroups;
     TPrefabVector prefabs;
     TParticleSystemVector particleSystems;     /**< attached to nodes by CAssetNode::particleSystem */
@@ -272,6 +295,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     CAssetHiddenFaceSet::THiddenFaceSetVector hiddenFaceSets;  /**< the outfits whose faces of a body CAssetSubMesh::hiddenBy names, at most 32 */
     CAssetDataObject::TDataObjectVector dataObjects;            /**< data a game reads (enumerations, structure types, data assets, controls, behaviour trees, ...); the sidecar carries them ("dataObjects") */
     CAssetDecal::TDecalVector decals;                           /**< projected decals; CAssetNode::decal indexes them, their materials are materials of this scene */
+    CAssetPhysicalMaterial::TPhysicalMaterialVector physicalMaterials;  /**< contact properties; CAssetCollider::physicalMaterial indexes them; the glTF root extension KHR_physics_rigid_bodies and the sidecar ("physicalMaterials") carry them */
     GUCEF::vector< CAssetSubsurfaceProfile > subsurfaceProfiles;    /**< referenced by the "subsurfaceProfile" of the material extension GUCEF_materials_shading; the sidecar carries them */
     GUCEF::vector< CAssetLightProfile > lightProfiles;              /**< IES candela distributions; CAssetLight::lightProfile indexes them */
     GUCEF::vector< CAssetParameterCollection > parameterCollections;    /**< named scalar and vector values that the graphs of materials read as collections */
@@ -282,6 +306,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     CAssetCloth::TClothVector cloths;                           /**< cloth simulations of garment meshes; CAssetCloth::mesh and ::skin index meshes and skins of this scene, ::colliderNodes nodes */
     CAssetGroom::TGroomVector grooms;                           /**< hair: strands, levels of detail (cards and helmet meshes are meshes of this scene) and the binding to a skin */
     CAssetRigLogic::TRigLogicVector rigLogics;                  /**< facial rig behaviour (controls, pose space deformers, joint and blend shape outputs) of a skin */
+    CAssetBakedLighting bakedLighting;                          /**< lightmap pages, the bindings of nodes and instance batches to them, light probe fields and reflection probes; the sidecar carries it when it is not empty */
     CORE::CString::StringVector dependencies;
     CAssetReference::TReferenceVector references;    /**< the relations the import resolved, targets as VFS paths */
     CORE::CDataNode settings;
@@ -323,6 +348,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     bool IsInstanceBatchNode( UInt32 node ) const;     /**< whether an instance batch is attached to the node */
     bool IsGroomNode( UInt32 node ) const;             /**< whether a groom sits on the node */
     bool IsClothColliderNode( UInt32 node ) const;     /**< whether a cloth collides with the colliders of the node */
+    bool IsBakedLightingNode( UInt32 node ) const;     /**< whether a lightmap binding or a reflection probe names the node */
 
     /** Whether 'node' is 'ancestor' or below it */
     bool IsInSubtree( UInt32 node, UInt32 ancestor ) const;
@@ -331,7 +357,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
      *  Copies the node 'root' and everything below it under 'newParent' (-1 for a root node); 'newRoot' receives the
      *  index of the copy of 'root'. The copies have the names, transforms, meshes, light, particle system, terrain and decal
      *  indices (shared, not copied), colliders, prefab instances (with their overrides), extras and morph weights of
-     *  the originals. A LOD group with a level in the subtree is copied as a new group whose levels in the subtree are
+     *  the originals. The baked lighting is not copied: a lightmap binding belongs to one placement. A LOD group with a level in the subtree is copied as a new group whose levels in the subtree are
      *  the copied nodes. Animation channels, sockets and instance batches are not copied. A subtree that holds a skin
      *  is refused, as is a root or a parent that is not a node: false, and the scene is unchanged.
      */
@@ -351,7 +377,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
      *  way is normalised again), animation channels (the channels of a removed node go), LOD levels and prefabs (those
      *  of a removed node go), look volumes (the volume of a removed node goes), cloths (the collider nodes go; the joints
      *  of the simulation skinning follow the skin like those of a mesh), grooms (the groom of a removed node goes; the
-     *  binding joints follow the skin) and rig logics (a joint of the rig that left the skin has no joint). The number of nodes removed.
+     *  binding joints follow the skin), rig logics (a joint of the rig that left the skin has no joint) and baked lighting
+     *  (the lightmap bindings and reflection probes of a removed node and the bindings of a removed instance batch go) and
+     *  sequences (CAssetSequence::RemapNodes).
+     *  The number of nodes removed.
      */
     UInt32 RemoveNodes( const TUInt32Set& nodesToRemove );
 
@@ -369,6 +398,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
 
     /** Removes materials that no submesh and no particle system uses; the number removed */
     UInt32 RemoveUnusedMaterials( void );
+
+    /**
+     *  Removes the grass types. The detail layers of the terrains that used a removed grass type use none (-1), the
+     *  others are renumbered. The number removed
+     */
+    UInt32 RemoveGrassTypes( const TUInt32Set& grassTypesToRemove );
 
     /** Whether a node, a collider, a particle system, an instance batch, a cloth or a groom (as cards, helmet or binding target) uses the mesh */
     bool IsMeshUsed( UInt32 mesh ) const;

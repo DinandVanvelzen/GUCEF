@@ -104,8 +104,7 @@ void
 CTaskDelegator::ReleaseThreadPoolReference( ThreadPoolPtr& threadPool )
 {GUCEF_TRACE;
 
-    if ( !threadPool.UnlinkUnlessLast() )
-        CCoreGlobal::Instance()->GetTaskManager().DeferThreadPoolRelease( threadPool );
+    CCoreGlobal::Instance()->GetTaskManager().ReleaseThreadPoolReference( threadPool );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -1,0 +1,7 @@
+common/include/*
+common/test/include/*
+dependencies/facebook/zstd/*
+platform/gucefCORE/*
+platform/gucefMT/*
+plugins/CORE/codecspluginZSTD/*
+tests/codecspluginZSTD_TestApp/*
