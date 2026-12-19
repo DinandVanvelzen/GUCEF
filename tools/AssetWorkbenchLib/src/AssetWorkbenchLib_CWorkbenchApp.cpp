@@ -226,6 +226,8 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_settingsStartCookTarget( CWorkbenchStartTargetResolver::DefaultTarget )
     , m_startTargetNotes()
     , m_openPath()
+    , m_bloomEnabled( false )
+    , m_bloomExposureEv( 0.0f )
     , m_screenshotDelayInMs( 0 )
     , m_screenshotDelayStart( 0 )
     , m_openWaitPulses( 0 )
@@ -365,6 +367,8 @@ CWorkbenchApp::LogUsage( void )
         "                                     or summary, instead of the default of the pack (not kept)\n"
         "  --view <name>                      the view preset of the 3D view: Frame, Front, Side, Top, Three quarter or Four views (with --capture:\n"
         "                                     Four views writes the sheet of the four view layout instead of the contact sheet)\n"
+        "  --bloom <on|off>                   bloom on the 3D views: HDR values above the threshold glow (off by default)\n"
+        "  --exposure <ev>                    exposure of the bloom compositor in stops, 0 by default\n"
         "  --layout <name>                    the Catalog at the start in the fold state of a layout name: Browse, Review or Preview\n"
         "  --renderer <name>                  draw with this renderer (OpenGL, Vulkan) instead of the one of the video settings\n"
         "  --cook-target <target>             the cook target the window shows, ogre or ogrenext, and so the stage backend that draws it (the setting\n"
@@ -500,6 +504,13 @@ CWorkbenchApp::ParseCommandLine( void )
             m_openPath = m_argv[ ++i ];
         else if ( "--view" == arg && hasValue )
             m_viewName = m_argv[ ++i ];
+        else if ( "--bloom" == arg && hasValue )
+        {
+            const CORE::CString value = CORE::CString( m_argv[ ++i ] ).Lowercase();
+            m_bloomEnabled = "on" == value || "true" == value || "1" == value;
+        }
+        else if ( "--exposure" == arg && hasValue )
+            m_bloomExposureEv = CORE::StringToFloat( m_argv[ ++i ] );
         else if ( "--presentation-kind" == arg && hasValue )
             m_presentationKind = m_argv[ ++i ];
         else if ( "--no-presentation" == arg )
@@ -1108,6 +1119,7 @@ CWorkbenchApp::ChooseStartTarget( void )
         return false;
     }
     m_backend = resolver.GetBackend();
+    m_backend->SetBloomDefaults( m_bloomEnabled, m_bloomExposureEv );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The window shows the cook target " << resolver.GetTarget() << " (" << m_backend->GetDisplayName() << ")" );
     return true;
 }

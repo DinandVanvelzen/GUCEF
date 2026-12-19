@@ -250,12 +250,17 @@ COgreStageCaptureTarget::Ensure( UInt32 width, UInt32 height, Ogre::RenderTarget
         m_textureHeight = height;
 
         m_viewport = m_renderTarget->addViewport( m_camera );
+        m_bloom.Release();
         m_viewport->setClearEveryFrame( true );
         m_viewport->setOverlaysEnabled( false );
         m_viewport->setVisibilityMask( m_visibilityMask );
         Ogre::Viewport* stageViewport = m_stage.GetRenderTexture() ? m_stage.GetRenderTexture()->getBuffer()->getRenderTarget()->getViewport( 0 ) : GUCEF_NULL;
         if ( GUCEF_NULL != stageViewport )
             m_viewport->setMaterialScheme( stageViewport->getMaterialScheme() );
+        m_bloom.SetEnabled( m_stage.GetBloom().IsEnabled() );
+        m_bloom.SetExposureEv( m_stage.GetBloom().GetExposureEv() );
+        m_bloom.SetSettings( m_stage.GetBloom().GetSettings() );
+        m_bloom.Attach( m_viewport );
         m_listener = listener;
         if ( GUCEF_NULL != m_listener )
             m_renderTarget->addListener( m_listener );
@@ -281,6 +286,7 @@ COgreStageCaptureTarget::ReleaseTexture( void )
         if ( GUCEF_NULL != m_listener )
             m_renderTarget->removeListener( m_listener );
         m_renderTarget->removeAllViewports();
+        m_bloom.Release();
     }
     if ( m_texture && GUCEF_NULL != Ogre::TextureManager::getSingletonPtr() )
         Ogre::TextureManager::getSingleton().remove( m_texture );

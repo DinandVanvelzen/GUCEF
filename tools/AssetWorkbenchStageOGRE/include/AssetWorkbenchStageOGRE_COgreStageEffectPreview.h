@@ -325,6 +325,15 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
 
     PLUGINGLUE::OGRE::CSpecialEffectPlayer& GetSpecialPlayer( void );
 
+    /**
+     *  One line per PARTICLE layer of the selected visual effect whose particles are meshes (SEffectLayer::meshes):
+     *  "mesh particles: <layer>: <mesh>, <mesh>". Empty when no layer draws meshes.
+     */
+    void GetMeshParticleLines( CORE::CString::StringVector& lines ) const;
+
+    /** The meshes of the selected visual effect that could not be loaded when it was last played, by name */
+    const CORE::CString::StringVector& GetMissingMeshes( void ) const;
+
     private:
 
     COgreStageEffectPreview( const COgreStageEffectPreview& src );
@@ -352,6 +361,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageEffectPreview : public ASSETW
     ASSETWORKBENCH::CAudioPreview* m_audio;
     EEffectKind m_kind;
     SFX::TEffectDefinitionPtr m_effect;
+    CORE::CString::StringVector m_missingMeshes;
     SFX::TSpecialEffectDefinitionPtr m_special;
     AUDIO::TAudioFxDefinitionPtr m_audioEffect;
     PLUGINGLUE::OGRE::TEffectHandle m_handle;

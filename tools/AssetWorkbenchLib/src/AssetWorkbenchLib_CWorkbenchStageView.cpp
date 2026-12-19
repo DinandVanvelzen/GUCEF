@@ -60,6 +60,7 @@ const CORE::CString CWorkbenchStageView::ToggleView = "view";
 const CORE::CString CWorkbenchStageView::ToggleGrid = "grid";
 const CORE::CString CWorkbenchStageView::ToggleAxes = "axes";
 const CORE::CString CWorkbenchStageView::ToggleBounds = "bounds";
+const CORE::CString CWorkbenchStageView::ToggleBloom = "bloom";
 const CORE::CString CWorkbenchStageView::ToggleBones = "bones";
 const CORE::CString CWorkbenchStageView::ToggleUv = "uv";
 const CORE::CString CWorkbenchStageView::ToggleShape = "shape";

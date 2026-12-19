@@ -460,6 +460,7 @@ COgreWorkbenchStage::ReleaseRenderTexture( void )
         m_slots[ i ].viewport = GUCEF_NULL;
     m_backdrop = GUCEF_NULL;
     ReleaseRenderTexture( m_texture, m_renderTarget );
+    m_bloom.Release();
     m_viewport = GUCEF_NULL;
     m_renderTarget = GUCEF_NULL;
     m_texture.reset();
@@ -1874,6 +1875,37 @@ COgreWorkbenchStage::EnsureViewCameras( UInt32 count )
 
 /*-------------------------------------------------------------------------*/
 
+COgreStageBloom&
+COgreWorkbenchStage::GetBloom( void )
+{GUCEF_TRACE;
+
+    return m_bloom;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreWorkbenchStage::IsBloomEnabled( void ) const
+{GUCEF_TRACE;
+
+    return m_bloom.IsEnabled();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreWorkbenchStage::SetBloomEnabled( bool enabled )
+{GUCEF_TRACE;
+
+    if ( m_bloom.IsEnabled() == enabled )
+        return;
+    m_bloom.SetEnabled( enabled );
+    RebuildViewports();
+    MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 COgreWorkbenchStage::RebuildViewports( void )
 {GUCEF_TRACE;
@@ -1886,6 +1918,7 @@ COgreWorkbenchStage::RebuildViewports( void )
     // the photo frame: the single view is the largest rectangle of the aspect of the photo, in the middle
     const bool framed = !several && m_frameAspect > 0.0f;
     m_renderTarget->removeAllViewports();
+    m_bloom.Release();
     m_backdrop = GUCEF_NULL;
     m_viewport = GUCEF_NULL;
     if ( GUCEF_NULL == m_listener )
@@ -1963,6 +1996,8 @@ COgreWorkbenchStage::RebuildViewports( void )
             slot.camera->setAspectRatio( (Float32) slot.width / (Float32) ( slot.height > 0 ? slot.height : 1 ) );
         }
     }
+    for ( UInt32 i=0; i<cells; ++i )
+        m_bloom.Attach( m_slots[ i ].viewport );
     m_viewport = m_slots[ 0 ].viewport;
     if ( GUCEF_NULL != m_backdrop )
         m_backdrop->setShadowsEnabled( false );

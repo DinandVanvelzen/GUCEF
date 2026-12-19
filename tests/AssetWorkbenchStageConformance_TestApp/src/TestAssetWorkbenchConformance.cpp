@@ -562,6 +562,40 @@ TestImageDecoder( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+static void
+TestBloomSwitch( void )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CaseName( "the bloom of a stage is off by default, a stage with a bloom compositor switches it on and off, and a stage without one keeps it off" );
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CStageConformanceExpectations expectations( GetTestTarget() );
+        CAssetCapture capture( GetMainTestWindow(), GetTestBackend() );
+        ASSERT_TRUE( PrepareEmptyStage( capture ) );
+        CIWorkbenchStage& stage = capture.GetStage();
+
+        ASSERT_FALSE( stage.IsBloomEnabled() );
+        stage.SetBloomEnabled( true );
+        ASSERT_TRUE( expectations.HasBloom() == stage.IsBloomEnabled() );
+        stage.SetBloomEnabled( false );
+        ASSERT_FALSE( stage.IsBloomEnabled() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -581,6 +615,7 @@ PerformAssetWorkbenchConformanceTests( void )
     TestBackgroundPicture();
     TestResourceLocations();
     TestImageDecoder();
+    TestBloomSwitch();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -239,6 +239,23 @@ class CLoadingFixture
     }
 };
 
+/** How many entries of a severity the report holds, without the warnings about the speed of the interface thread: those depend on the load of the machine, not on what was opened */
+static UInt32
+CountProblems( const GUI::CReportViewForm& report, GUI::CReportViewForm::ESeverity severity )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( UInt32 i=0; i<report.GetEntryCount(); ++i )
+    {
+        const GUI::CReportViewForm::TEntry& entry = report.GetEntry( i );
+        if ( entry.severity == severity && entry.message.HasSubstr( CORE::CString( "interface thread stalled" ) ) < 0 )
+            ++count;
+    }
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
 struct SNotOpening
 {
     CWorkbenchShell* shell;
@@ -603,21 +620,21 @@ PerformAssetWorkbenchLoadingTests( void )
         fixture.Frame();
         SNotOpening idle = { &shell };
         GUI::CReportViewForm* report = shell.GetReport();
-        const UInt32 errorsBefore = report->GetEntryCount( GUI::CReportViewForm::SEVERITY_FAILURE );
-        const UInt32 warningsBefore = report->GetEntryCount( GUI::CReportViewForm::SEVERITY_WARNING );
+        const UInt32 errorsBefore = CountProblems( *report, GUI::CReportViewForm::SEVERITY_FAILURE );
+        const UInt32 warningsBefore = CountProblems( *report, GUI::CReportViewForm::SEVERITY_WARNING );
 
         // the texture is in the folder of the model: nothing to say
         ASSERT_TRUE( shell.OpenAsset( "/avload/model.gltf" ) );
         for ( UInt32 i=0; i<4; ++i )
             fixture.Frame();
-        ASSERT_TRUE( errorsBefore == report->GetEntryCount( GUI::CReportViewForm::SEVERITY_FAILURE ) && warningsBefore == report->GetEntryCount( GUI::CReportViewForm::SEVERITY_WARNING ) );
+        ASSERT_TRUE( errorsBefore == CountProblems( *report, GUI::CReportViewForm::SEVERITY_FAILURE ) && warningsBefore == CountProblems( *report, GUI::CReportViewForm::SEVERITY_WARNING ) );
         shell.CloseAsset();
         ASSERT_TRUE( shell.OpenAssetAsync( "/avload/model.gltf" ).HasAFuture() );
         fixture.FramesUntil( idle, 10000 );
         for ( UInt32 i=0; i<4; ++i )
             fixture.Frame();
         ASSERT_TRUE( CAssetLoader::OUTCOME_SUCCEEDED == shell.GetLoader().GetLastOutcome() && ASSETKIND_MODEL == shell.GetShownKind() );
-        ASSERT_TRUE( errorsBefore == report->GetEntryCount( GUI::CReportViewForm::SEVERITY_FAILURE ) && warningsBefore == report->GetEntryCount( GUI::CReportViewForm::SEVERITY_WARNING ) );
+        ASSERT_TRUE( errorsBefore == CountProblems( *report, GUI::CReportViewForm::SEVERITY_FAILURE ) && warningsBefore == CountProblems( *report, GUI::CReportViewForm::SEVERITY_WARNING ) );
 
         // the texture is not there: that is said, in both ways of opening
         ASSERT_TRUE( WriteTestFile( fixture.dir + "/nomap/model.gltf", BuildTestGltf() ) && fixture.mounter.Mount( "avnomap", fixture.dir + "/nomap" ) );
@@ -625,7 +642,7 @@ PerformAssetWorkbenchLoadingTests( void )
         ASSERT_TRUE( shell.OpenAsset( "/avnomap/model.gltf" ) );
         for ( UInt32 i=0; i<4; ++i )
             fixture.Frame();
-        const UInt32 problemsSync = report->GetEntryCount( GUI::CReportViewForm::SEVERITY_FAILURE ) + report->GetEntryCount( GUI::CReportViewForm::SEVERITY_WARNING );
+        const UInt32 problemsSync = CountProblems( *report, GUI::CReportViewForm::SEVERITY_FAILURE ) + CountProblems( *report, GUI::CReportViewForm::SEVERITY_WARNING );
         ASSERT_TRUE( problemsSync > errorsBefore + warningsBefore );
         shell.CloseAsset();
         // another folder: what Ogre has loaded already is not reported again
@@ -634,7 +651,7 @@ PerformAssetWorkbenchLoadingTests( void )
         fixture.FramesUntil( idle, 10000 );
         for ( UInt32 i=0; i<4; ++i )
             fixture.Frame();
-        ASSERT_TRUE( report->GetEntryCount( GUI::CReportViewForm::SEVERITY_FAILURE ) + report->GetEntryCount( GUI::CReportViewForm::SEVERITY_WARNING ) > problemsSync );
+        ASSERT_TRUE( CountProblems( *report, GUI::CReportViewForm::SEVERITY_FAILURE ) + CountProblems( *report, GUI::CReportViewForm::SEVERITY_WARNING ) > problemsSync );
     }
     catch ( ... )
     {

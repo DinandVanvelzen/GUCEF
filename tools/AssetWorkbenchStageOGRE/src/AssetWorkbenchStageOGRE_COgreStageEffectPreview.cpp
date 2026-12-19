@@ -514,6 +514,7 @@ COgreStageEffectPreview::Forget( void )
 
     // an audio effect leaves the audio preview as it found it
     SetMuted( false );
+    m_missingMeshes.clear();
     m_effect = SFX::TEffectDefinitionPtr();
     m_special = SFX::TSpecialEffectDefinitionPtr();
     m_audioEffect = AUDIO::TAudioFxDefinitionPtr();
@@ -645,6 +646,35 @@ COgreStageEffectPreview::GetVisualLength( const SFX::CEffectDefinition& definiti
         }
     }
     return length;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreStageEffectPreview::GetMeshParticleLines( CORE::CString::StringVector& lines ) const
+{GUCEF_TRACE;
+
+    if ( EFFECTKIND_VISUAL != m_kind || m_effect.IsNULL() )
+        return;
+    for ( size_t l=0; l<m_effect->layers.size(); ++l )
+    {
+        const TLayer& layer = m_effect->layers[ l ];
+        if ( SFX::EFFECTLAYERKIND_PARTICLE != layer.kind || layer.meshes.empty() )
+            continue;
+        CORE::CString line = CORE::CString( "mesh particles: " ) + layer.name + ": ";
+        for ( size_t m=0; m<layer.meshes.size(); ++m )
+            line += ( 0 == m ? "" : ", " ) + layer.meshes[ m ];
+        lines.push_back( line );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringVector&
+COgreStageEffectPreview::GetMissingMeshes( void ) const
+{GUCEF_TRACE;
+
+    return m_missingMeshes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -889,6 +919,9 @@ COgreStageEffectPreview::PlayAt( Float32 startAge )
     else
     if ( EFFECTKIND_VISUAL == m_kind )
     {
+        // the meshes of the mesh particles are named when they are not there: the layer would draw nothing
+        m_missingMeshes.clear();
+        m_player.PreloadMeshes( m_effect->id, &m_missingMeshes );
         if ( 0 != target )
             m_handle = m_player.Play( m_effect, target, params );
         else
@@ -1348,6 +1381,12 @@ COgreStageEffectPreview::WriteInspectorData( CORE::CDataNode& root ) const
     node->SetAttribute( "Pooled", CORE::UInt32ToString( stats.ogreObjectsPooled ) );
     node->SetAttribute( "TintMaterials", CORE::UInt32ToString( stats.tintMaterials ) );
     node->SetAttribute( "Lights", CORE::UInt32ToString( stats.lights ) );
+    CORE::CString::StringVector meshLines;
+    GetMeshParticleLines( meshLines );
+    for ( size_t i=0; i<meshLines.size(); ++i )
+        node->SetAttribute( CORE::CString( "MeshParticles" ) + CORE::UInt32ToString( (UInt32) i ), meshLines[ i ] );
+    for ( size_t i=0; i<m_missingMeshes.size(); ++i )
+        node->SetAttribute( CORE::CString( "MissingMesh" ) + CORE::UInt32ToString( (UInt32) i ), m_missingMeshes[ i ] );
 }
 
 /*-------------------------------------------------------------------------//

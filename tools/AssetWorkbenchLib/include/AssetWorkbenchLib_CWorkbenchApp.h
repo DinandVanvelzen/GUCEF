@@ -394,6 +394,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     CORE::CString m_settingsStartCookTarget;    /**< startCookTarget of the settings: the cook target the main window opens on without --cook-target */
     CORE::CString::StringVector m_startTargetNotes;     /**< what the choice of the start target had to say, for the report of the window */
     CORE::CString m_openPath;
+    bool m_bloomEnabled;                       /**< --bloom: the 3D views start with the bloom of the backend */
+    Float32 m_bloomExposureEv;                 /**< --exposure: the exposure of that bloom in stops */
     UInt32 m_screenshotDelayInMs;
     UInt64 m_screenshotDelayStart;
     UInt32 m_openWaitPulses;

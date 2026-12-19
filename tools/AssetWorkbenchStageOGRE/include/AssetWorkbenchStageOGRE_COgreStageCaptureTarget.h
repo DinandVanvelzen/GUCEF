@@ -52,6 +52,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHVIEWLAYOUT_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHVIEWLAYOUT_H ? */
 
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEBLOOM_H
+#include "AssetWorkbenchStageOGRE_COgreStageBloom.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEBLOOM_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEBLOOM_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRE_MACROS_H
 #include "AssetWorkbenchStageOGRE_macros.h"
 #define ASSETWORKBENCHSTAGEOGRE_MACROS_H
@@ -179,6 +184,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageCaptureTarget : public ASSETW
     Ogre::TexturePtr m_texture;
     Ogre::RenderTarget* m_renderTarget;
     Ogre::Viewport* m_viewport;
+    COgreStageBloom m_bloom;                   /**< the bloom of the stage, for the viewport of the capture */
     Ogre::RenderTargetListener* m_listener;
     Ogre::RenderTargetListener* m_lastListener;     /**< the listener of the last Ensure() that had one, kept over Release() */
     UInt32 m_textureWidth;

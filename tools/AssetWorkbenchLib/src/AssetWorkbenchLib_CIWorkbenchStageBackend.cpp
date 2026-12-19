@@ -80,6 +80,14 @@ CIWorkbenchStageBackend::DestroyCaptureEffects( CIStageCaptureEffects* effects )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CIWorkbenchStageBackend::SetBloomDefaults( bool /*enabled*/, Float32 /*exposureEv*/ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CIWorkbenchStageBackend::DescribeSkeleton( const CORE::CString& group, const CORE::CString& relativePath, const CORE::CString& title, CORE::CDataNode& data, CORE::CString& problem )
 {GUCEF_TRACE;

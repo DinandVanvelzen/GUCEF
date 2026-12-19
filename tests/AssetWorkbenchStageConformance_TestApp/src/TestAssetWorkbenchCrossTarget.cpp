@@ -488,6 +488,8 @@ TestTargetWindowToggle( void )
         CORE::CString problem;
         CWorkbenchTargetWindow* window = windows.Show( first, "xtw/model.gltf", problem );
         ASSERT_TRUE( GUCEF_NULL != window && window->IsOpen() && first == window->GetCookTarget() );
+        if ( GUCEF_NULL == window )
+            return;
         ASSERT_TRUE( "xtw/model.gltf" == window->GetShownPath() && 1 == window->GetBuildCount() && 1 == windows.GetCount() );
         const bool loadedOnFirst = window->IsAssetLoaded();
 
@@ -647,7 +649,7 @@ TestTargetWindowsEnd( void )
             // the backend of the second target goes: its windows go with it, the first stays and draws
             ASSERT_TRUE( fixture.registry.Unregister( *secondBackend ) );
             ASSERT_TRUE( 1 == windows.GetCount() && 0 == windows.GetCountForTarget( second ) && 1 == windows.GetCountForTarget( first ) );
-            ASSERT_TRUE( DrawTargetFrames( *windows.GetWindow( 0 ), 2 ) );
+            ASSERT_TRUE( GUCEF_NULL != windows.GetWindow( 0 ) && DrawTargetFrames( *windows.GetWindow( 0 ), 2 ) );
             ASSERT_TRUE( fixture.registry.Register( *secondBackend ) );
             ASSERT_TRUE( GUCEF_NULL != windows.Show( second, CORE::CString::Empty, problem ) && 2 == windows.GetCount() );
         }
@@ -775,7 +777,12 @@ TestCapturesAlternate( void )
         for ( UInt32 i=0; i<order.size(); ++i )
         {
             CORE::CString problem;
-            ASSERT_TRUE( pass.Open( order[ i ], problem ) );
+            {
+                const bool opened = pass.Open( order[ i ], problem );
+                ASSERT_TRUE( opened );
+                if ( !opened )
+                    return;
+            }
             ASSERT_TRUE( pass.IsHiddenWindowOpen() && GUCEF_NULL != pass.GetCapture() && order[ i ] == pass.GetCookTarget() );
             if ( GUCEF_NULL == pass.GetCapture() )
                 break;
@@ -834,7 +841,12 @@ TestThumbnailsOfBothTargets( void )
             CWorkbenchCapturePass pass( fixture.registry, GUCEF_NULL, 128 );
             fixture.Settings( pass );
             CORE::CString problem;
-            ASSERT_TRUE( pass.Open( fixture.targets[ i ], problem ) );
+            {
+                const bool opened = pass.Open( fixture.targets[ i ], problem );
+                ASSERT_TRUE( opened );
+                if ( !opened )
+                    return;
+            }
             {
                 CThumbnailProvider provider( fixture.mounter, *pass.GetCapture() );
                 provider.SetCacheFolder( cache );
@@ -859,7 +871,12 @@ TestThumbnailsOfBothTargets( void )
             CWorkbenchCapturePass pass( fixture.registry, GUCEF_NULL, 128 );
             fixture.Settings( pass );
             CORE::CString problem;
-            ASSERT_TRUE( pass.Open( fixture.targets[ i ], problem ) );
+            {
+                const bool opened = pass.Open( fixture.targets[ i ], problem );
+                ASSERT_TRUE( opened );
+                if ( !opened )
+                    return;
+            }
             CThumbnailProvider provider( fixture.mounter, *pass.GetCapture() );
             provider.SetCacheFolder( cache );
             provider.RequestThumbnail( "xcp/picture.png", 64 );
@@ -912,7 +929,12 @@ TestPhotoOfOtherTarget( void )
                 CWorkbenchCapturePass mainPass( fixture.registry, GUCEF_NULL, 128 );
                 fixture.Settings( mainPass );
                 CORE::CString problem;
-                ASSERT_TRUE( mainPass.Open( main, problem ) );
+                {
+                    const bool opened = mainPass.Open( main, problem );
+                    ASSERT_TRUE( opened );
+                    if ( !opened )
+                        return;
+                }
                 CWorkbenchCapturePass pass( fixture.registry, mainPass.GetCapture(), 128 );
                 fixture.Settings( pass );
 
@@ -959,7 +981,12 @@ TestPhotoOfOtherTarget( void )
         CWorkbenchCapturePass mainPass( fixture.registry, GUCEF_NULL, 128 );
         fixture.Settings( mainPass );
         CORE::CString problem;
-        ASSERT_TRUE( mainPass.Open( fixture.targets[ 0 ], problem ) );
+        {
+            const bool opened = mainPass.Open( fixture.targets[ 0 ], problem );
+            ASSERT_TRUE( opened );
+            if ( !opened )
+                return;
+        }
         CPhotoboothSettings settings;
         settings.width = 96;
         settings.height = 64;

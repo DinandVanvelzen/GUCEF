@@ -361,6 +361,86 @@ TestStageAndCapture( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Stage bloom: --bloom on puts the bloom compositor on the views of the stage, a scene below the threshold is drawn as without it, and the default is off" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        if ( !Ogre::ResourceGroupManager::getSingleton().resourceGroupExists( TestGroup ) )
+            Ogre::ResourceGroupManager::getSingleton().createResourceGroup( TestGroup );
+
+        ASSERT_FALSE( COgreStageBloom::IsDefaultEnabled() );
+        ASSERT_TRUE( 0.0f == COgreStageBloom::GetDefaultExposureEv() );
+        COgreStageBloom bloom;
+        ASSERT_FALSE( bloom.IsEnabled() );
+        ASSERT_TRUE( 0 == bloom.GetAttachedCount() );
+        ASSERT_TRUE( 0.675f == bloom.GetSettings().bloomIntensity && 1.0f == bloom.GetSettings().bloomThreshold && 0.7f == bloom.GetSettings().bloomScatter );
+        ASSERT_FALSE( bloom.Attach( GUCEF_NULL ) );
+
+        Ogre::MeshPtr quad;
+        IMAGE::TPixelMapPtr plain, bloomed;
+        {
+            CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
+            ASSERT_TRUE( capture.Initialize( TileSize ) );
+            ASSERT_FALSE( capture.GetStage().IsBloomEnabled() );
+            ASSERT_FALSE( OgreStageOf( capture ).GetBloom().IsEnabled() );
+            ASSERT_TRUE( 0 == OgreStageOf( capture ).GetBloom().GetAttachedCount() );
+            quad = MakeColouredQuad( OgreStageOf( capture ), "TestQuadBloom", 1.0f, 0.0f, 0.0f );
+            ASSERT_TRUE( (bool) quad && capture.CaptureMeshSheet( TestGroup, "TestQuadBloom", plain ) );
+        }
+        // the defaults reach the Ogre stage through the neutral backend interface (--bloom, --exposure)
+        GetOgreTestBackend().SetBloomDefaults( true, 1.5f );
+        try
+        {
+            ASSERT_TRUE( COgreStageBloom::IsDefaultEnabled() && 1.5f == COgreStageBloom::GetDefaultExposureEv() );
+            CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
+            ASSERT_TRUE( capture.Initialize( TileSize ) );
+            ASSERT_TRUE( capture.GetStage().IsBloomEnabled() );
+            ASSERT_TRUE( OgreStageOf( capture ).GetBloom().IsEnabled() );
+            ASSERT_TRUE( 1.5f == OgreStageOf( capture ).GetBloom().GetExposureEv() );
+            ASSERT_TRUE( OgreStageOf( capture ).GetBloom().GetAttachedCount() >= 1 );
+            // the neutral switch of the stage
+            capture.GetStage().SetBloomEnabled( false );
+            ASSERT_FALSE( capture.GetStage().IsBloomEnabled() );
+            capture.GetStage().SetBloomEnabled( true );
+            ASSERT_TRUE( capture.GetStage().IsBloomEnabled() );
+        }
+        catch ( ... )
+        {
+            GetOgreTestBackend().SetBloomDefaults( false, 0.0f );
+            throw;
+        }
+        GetOgreTestBackend().SetBloomDefaults( true, 0.0f );
+        try
+        {
+            CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
+            ASSERT_TRUE( capture.Initialize( TileSize ) );
+            ASSERT_TRUE( capture.GetStage().IsBloomEnabled() );
+            ASSERT_TRUE( capture.CaptureMeshSheet( TestGroup, "TestQuadBloom", bloomed ) );
+        }
+        catch ( ... )
+        {
+            GetOgreTestBackend().SetBloomDefaults( false, 0.0f );
+            throw;
+        }
+        GetOgreTestBackend().SetBloomDefaults( false, 0.0f );
+        ASSERT_TRUE( !plain.IsNULL() && !bloomed.IsNULL() );
+        Int32 px = 0, py = 0;
+        TileSpot( TileSize, 0, TileSize / 8, -(Int32) TileSize / 8, px, py );
+        ASSERT_TRUE( PixelIs( plain, px, py, 255, 0, 0, 12 ) && PixelIs( bloomed, px, py, 255, 0, 0, 12 ) );
+        TileSpot( TileSize, 0, -(Int32) TileSize / 2 + 2, -(Int32) TileSize / 2 + 2, px, py );
+        ASSERT_TRUE( PixelIs( plain, px, py, 43, 46, 54, 8 ) && PixelIs( bloomed, px, py, 43, 46, 54, 8 ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Materials: the colours of the vertices tint a material only when asked for, and a white material without a picture is made a light grey so that the lights shade it" )
     try
     {

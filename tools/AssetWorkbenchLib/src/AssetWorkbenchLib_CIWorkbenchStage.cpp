@@ -53,6 +53,23 @@ CIWorkbenchStage::~CIWorkbenchStage()
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CIWorkbenchStage::IsBloomEnabled( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIWorkbenchStage::SetBloomEnabled( bool /*enabled*/ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

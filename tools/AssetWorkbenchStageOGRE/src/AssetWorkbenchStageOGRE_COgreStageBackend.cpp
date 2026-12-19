@@ -524,6 +524,16 @@ COgreStageBackend::DestroyCaptureEffects( CIStageCaptureEffects* effects )
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreStageBackend::SetBloomDefaults( bool enabled, Float32 exposureEv )
+{GUCEF_TRACE;
+
+    COgreStageBloom::SetDefaultEnabled( enabled );
+    COgreStageBloom::SetDefaultExposureEv( exposureEv );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreStageBackend::DescribeSkeleton( const CORE::CString& group, const CORE::CString& relativePath, const CORE::CString& title, CORE::CDataNode& data, CORE::CString& problem )
 {GUCEF_TRACE;

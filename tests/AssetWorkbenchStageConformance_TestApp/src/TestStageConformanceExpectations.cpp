@@ -45,6 +45,7 @@ CStageConformanceExpectations::CStageConformanceExpectations( const CORE::CStrin
     , m_lineTolerance( 90 )
     , m_known( false )
     , m_hasLineSets( false )
+    , m_hasBloom( false )
 {GUCEF_TRACE;
 
     // Ogre 1.x writes the clear colour as it is given
@@ -54,6 +55,7 @@ CStageConformanceExpectations::CStageConformanceExpectations( const CORE::CStrin
         m_lineTolerance = 90;
         m_known = true;
         m_hasLineSets = true;
+        m_hasBloom = true;
     }
 
     // OgreNext writes the clear colour into a target of 8 bits per channel without gamma, as it is given
@@ -99,6 +101,15 @@ CStageConformanceExpectations::HasLineSets( void ) const
 {GUCEF_TRACE;
 
     return m_hasLineSets;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStageConformanceExpectations::HasBloom( void ) const
+{GUCEF_TRACE;
+
+    return m_hasBloom;
 }
 
 /*-------------------------------------------------------------------------*/

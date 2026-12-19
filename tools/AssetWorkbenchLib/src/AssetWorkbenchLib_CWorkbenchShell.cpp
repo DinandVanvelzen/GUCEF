@@ -1936,6 +1936,7 @@ CWorkbenchShell::SetModelToggles( bool forMaterial )
     toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleGrid, "Grid", "The grid on the ground", m_stage.IsGridVisible() ) );
     toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleAxes, "Axes", "The axes of the world", m_stage.IsAxesVisible() ) );
     toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleBounds, "Bounds", "The bounding box", false ) );
+    toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleBloom, "Bloom", "Bloom: values above the threshold glow (HDR emissive, particles with an HDR colour)", m_stage.IsBloomEnabled() ) );
     if ( !forMaterial )
     {
         const CSkeletonOverlay& overlay = m_model.GetSkeletonOverlay();
@@ -2466,6 +2467,9 @@ CWorkbenchShell::OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent&
     else
     if ( CWorkbenchStageView::ToggleAxes == toggle.id )
         m_stage.SetAxesVisible( toggle.checked );
+    else
+    if ( CWorkbenchStageView::ToggleBloom == toggle.id )
+        m_stage.SetBloomEnabled( toggle.checked );
     else
     if ( CWorkbenchStageView::ToggleBounds == toggle.id )
         ( ASSETKIND_MATERIAL == m_assetContext.GetShownKind() ? m_presenter->m_material.GetPreview() : m_model ).SetBoundsVisible( toggle.checked );

@@ -368,6 +368,59 @@ SumParticlePositions( Ogre::SceneManager* sceneManager )
 //-------------------------------------------------------------------------*/
 
 static void
+TestEffectMeshParticles( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Effects: the preview lists a line per particle layer that draws meshes and names a mesh that cannot be loaded when the effect plays" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CEffectsFixture fixture( "fx_meshes" );
+        ASSERT_TRUE( fixture.ready );
+        if ( !fixture.ready )
+            return;
+        COgreStageEffectPreview& preview = OgreEffectsOf( *fixture.shell );
+        ASSERT_TRUE( fixture.OpenBurn() && preview.HasEffect() );
+        CORE::CString::StringVector lines;
+        preview.GetMeshParticleLines( lines );
+        ASSERT_TRUE( lines.empty() );
+
+        TDefinition definition( *preview.GetEffect() );
+        definition.id = "test.debris";
+        TLayer layer;
+        layer.name = "debris";
+        layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+        layer.particleTemplate = FountainTemplate;
+        layer.meshes.push_back( "debris_a.mesh" );
+        layer.meshes.push_back( "debris_b.mesh" );
+        definition.layers.push_back( layer );
+        TLayer plain;
+        plain.name = "dust";
+        plain.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+        plain.particleTemplate = FountainTemplate;
+        definition.layers.push_back( plain );
+        ASSERT_TRUE( preview.ApplyDefinition( definition ) && preview.SetEffect( definition.id, COgreStageEffectPreview::EFFECTKIND_VISUAL ) );
+        fixture.Frames( 2 );
+        preview.GetMeshParticleLines( lines );
+        ASSERT_TRUE( 1 == lines.size() && "mesh particles: debris: debris_a.mesh, debris_b.mesh" == lines[ 0 ] );
+        // neither file is in a resource group: both are named
+        ASSERT_TRUE( 2 == preview.GetMissingMeshes().size() && "debris_a.mesh" == preview.GetMissingMeshes()[ 0 ] && "debris_b.mesh" == preview.GetMissingMeshes()[ 1 ] );
+        CORE::CDataNode inspector;
+        preview.WriteInspectorData( inspector );
+        const CORE::CDataNode* effect = inspector.FindChild( "Effect" );
+        ASSERT_TRUE( GUCEF_NULL != effect && "mesh particles: debris: debris_a.mesh, debris_b.mesh" == effect->GetAttributeValueOrChildValueByName( "MeshParticles0" ).AsString() && "debris_a.mesh" == effect->GetAttributeValueOrChildValueByName( "MissingMesh0" ).AsString() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestEffectsOpenAndHosts( void )
 {GUCEF_TRACE;
 
@@ -935,6 +988,7 @@ PerformAssetWorkbenchEffectsTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.Effects" );
 
     TestEffectsOpenAndHosts();
+    TestEffectMeshParticles();
     TestEffectsScrub();
     TestEffectLayerEdits();
     TestEffectSaveAndReload();

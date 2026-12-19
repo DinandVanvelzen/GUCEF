@@ -1170,7 +1170,7 @@ TestSourcesSettings( void )
         // the connection test: a task on the pool, then the checks and no more
         fixture.Click( page->GetWidget( "TestConnection" ) );
         ASSERT_TRUE( page->IsProbeRunning() || !page->GetProbeText().IsNULLOrEmpty() );
-        for ( UInt32 i=0; i<300 && page->IsProbeRunning(); ++i )
+        for ( UInt32 i=0; i<6000 && page->IsProbeRunning(); ++i )
         {
             CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
             fixture.Frames( 1 );

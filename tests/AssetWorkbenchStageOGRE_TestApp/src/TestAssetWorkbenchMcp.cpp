@@ -2919,7 +2919,8 @@ TestMcpRemoteStore( void )
                 world.Turn();
         }
         ASSERT_TRUE( listed );
-        ASSERT_TRUE( 0 == FindItem( response, "items", "storeAssetId", world.assetId )->GetAttributeValueOrChildValueByName( "baseRevision" ).AsInt64( -1, true ) );
+        const CORE::CDataNode* listedItem = FindItem( response, "items", "storeAssetId", world.assetId );
+        ASSERT_TRUE( GUCEF_NULL != listedItem && 0 == listedItem->GetAttributeValueOrChildValueByName( "baseRevision" ).AsInt64( -1, true ) );
         ASSERT_TRUE( 0 == world.ServerRevision( world.assetId ) );
 
         ASSERT_TRUE( world.Publish( "a weighted top", response ) );
@@ -2955,7 +2956,8 @@ TestMcpRemoteStore( void )
                 world.Turn();
         }
         ASSERT_TRUE( listed );
-        ASSERT_TRUE( 1 == FindItem( response, "items", "storeAssetId", world.assetId )->GetAttributeValueOrChildValueByName( "baseRevision" ).AsInt64( -1, true ) );
+        const CORE::CDataNode* publishedItem = FindItem( response, "items", "storeAssetId", world.assetId );
+        ASSERT_TRUE( GUCEF_NULL != publishedItem && 1 == publishedItem->GetAttributeValueOrChildValueByName( "baseRevision" ).AsInt64( -1, true ) );
         ASSERT_FALSE( world.Publish( "a renamed bone", response ) );
         ASSERT_TRUE( 2 == world.ServerRevision( world.assetId ) );
         // the conflict names the way out of it

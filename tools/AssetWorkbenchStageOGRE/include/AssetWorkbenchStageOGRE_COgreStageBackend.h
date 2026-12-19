@@ -170,6 +170,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageBackend : public ASSETWORKBEN
 
     virtual void DestroyCaptureEffects( ASSETWORKBENCH::CIStageCaptureEffects* effects ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual void SetBloomDefaults( bool enabled, Float32 exposureEv ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool DescribeSkeleton( const CORE::CString& group, const CORE::CString& relativePath, const CORE::CString& title, CORE::CDataNode& data, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:

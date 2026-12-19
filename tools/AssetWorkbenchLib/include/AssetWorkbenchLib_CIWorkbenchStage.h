@@ -319,6 +319,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIWorkbenchStage
     virtual void DestroyDebugOverlay( CIStageDebugOverlay* overlay ) = 0;
 
     /*
+     *  Bloom
+     */
+
+    /** True when the views of the stage show the bloom (HDR values above the threshold glow); false, the default, for a stage without it */
+    virtual bool IsBloomEnabled( void ) const;
+
+    /** Switches the bloom of the views, rebuilding them; a stage without bloom ignores it */
+    virtual void SetBloomEnabled( bool enabled );
+
+    /*
      *  Photos
      */
 

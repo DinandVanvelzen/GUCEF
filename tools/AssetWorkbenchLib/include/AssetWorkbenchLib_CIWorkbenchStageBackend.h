@@ -220,6 +220,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIWorkbenchStageBackend
 
     virtual void DestroyCaptureEffects( CIStageCaptureEffects* effects );
 
+    /** The bloom of the stages made from now on (--bloom, --exposure in stops); a backend without bloom ignores it, the default */
+    virtual void SetBloomDefaults( bool enabled, Float32 exposureEv );
+
     /**
      *  The facts of a skeleton file of a resource group (the number of bones and clips, the bones with their parents, the clips with
      *  their lengths) for the inspector: the root node 'data' is named and given its children. False with the reason in 'problem' when

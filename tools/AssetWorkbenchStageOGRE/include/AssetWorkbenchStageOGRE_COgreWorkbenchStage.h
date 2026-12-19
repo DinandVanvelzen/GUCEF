@@ -87,6 +87,11 @@
 #define ASSETWORKBENCHLIB_CPHOTOBACKGROUNDCOMPOSITOR_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBACKGROUNDCOMPOSITOR_H ? */
 
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGEBLOOM_H
+#include "AssetWorkbenchStageOGRE_COgreStageBloom.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEBLOOM_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEBLOOM_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRE_MACROS_H
 #include "AssetWorkbenchStageOGRE_macros.h"
 #define ASSETWORKBENCHSTAGEOGRE_MACROS_H
@@ -372,6 +377,13 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreWorkbenchStage : public ASSETWORKB
     virtual void SetGridUnit( Float32 unit ) GUCEF_VIRTUAL_OVERRIDE;
     virtual Float32 GetGridUnit( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The bloom of the views: enabled by --bloom on; the views get it when they are (re)built */
+    COgreStageBloom& GetBloom( void );
+
+    /** Switches the bloom of all views and rebuilds the views */
+    virtual void SetBloomEnabled( bool enabled ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsBloomEnabled( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     /** Draws the polygons as lines (the polygon mode of the camera) */
     virtual void SetWireframe( bool wireframe ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsWireframe( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -643,6 +655,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreWorkbenchStage : public ASSETWORKB
     ASSETWORKBENCH::CWorkbenchViewLayout m_layout;
     Ogre::Viewport* m_backdrop;
     CStageViewportListener* m_listener;
+    COgreStageBloom m_bloom;
     Ogre::ColourValue m_background;
     ASSETWORKBENCH::CStageLightRig m_rig;
     TLightSlotVector m_lightSlots;

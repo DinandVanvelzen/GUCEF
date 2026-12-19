@@ -111,6 +111,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStageView : public CORE::CObserving
     static const CORE::CString ToggleGrid;
     static const CORE::CString ToggleAxes;
     static const CORE::CString ToggleBounds;
+    static const CORE::CString ToggleBloom;
     static const CORE::CString ToggleBones;
     static const CORE::CString ToggleUv;
     static const CORE::CString ToggleShape;

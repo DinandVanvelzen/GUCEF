@@ -60,6 +60,9 @@ class CStageConformanceExpectations
     /** Whether the stage of the target makes line sets; the cases of the line sets are skipped for a target that has none */
     bool HasLineSets( void ) const;
 
+    /** Whether the stage of the target has a bloom compositor behind CIWorkbenchStage::SetBloomEnabled(); a target without one keeps it off */
+    bool HasBloom( void ) const;
+
     private:
 
     GUCEF::CORE::CString m_target;
@@ -67,6 +70,7 @@ class CStageConformanceExpectations
     GUCEF::Int32 m_lineTolerance;
     bool m_known;
     bool m_hasLineSets;
+    bool m_hasBloom;
 };
 
 /*-------------------------------------------------------------------------*/
