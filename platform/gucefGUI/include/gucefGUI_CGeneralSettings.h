@@ -119,6 +119,11 @@ class GUCEF_GUI_PUBLIC_CPP CGeneralSettings : public CORE::CIConfigurable
 
     const CString& GetUserActionLogFile( void ) const;
 
+    /** Whether the settings show every setting (the advanced view) or the common ones (the basic view, the default) */
+    void SetAdvancedSettingsShown( bool shown );
+
+    bool GetAdvancedSettingsShown( void ) const;
+
     /** The window system for the window of the application, X11 by default; ignored where the platform has one window system */
     void SetWindowSystem( EWindowSystem windowSystem );
 
@@ -141,6 +146,7 @@ class GUCEF_GUI_PUBLIC_CPP CGeneralSettings : public CORE::CIConfigurable
     bool m_userActionLog;
     CString m_userActionLogFile;
     EWindowSystem m_windowSystem;
+    bool m_advancedSettingsShown;
 };
 
 /*-------------------------------------------------------------------------//

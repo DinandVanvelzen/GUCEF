@@ -57,6 +57,10 @@ namespace GUI {
  *
  *  The layout is built in code and made for BuildDarkTheme(); it fills most of the context, which is
  *  meant to be a layer of its own at the resolution of the window.
+ *
+ *  Basic and advanced view: the pages show their common settings, and with the check box AdvancedSettings ("Show advanced
+ *  settings", left of the buttons, there when a page has advanced settings) every setting (CSettingsPageForm::MarkAdvanced()).
+ *  The basic view is the default; the application keeps the choice of the user (AdvancedShownChangedEvent, SetAdvancedShown()).
  */
 class GUCEF_GUI_PUBLIC_CPP CSettingsForm : public CFormEx
 {
@@ -64,6 +68,7 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsForm : public CFormEx
 
     static const CORE::CEvent SettingsAppliedEvent; /**< Apply or OK applied the pages with changes */
     static const CORE::CEvent ClosedEvent;          /**< OK or Cancel closed the form */
+    static const CORE::CEvent AdvancedShownChangedEvent; /**< the user switched between the basic and the advanced view */
 
     static void RegisterEvents( void );
 
@@ -122,6 +127,11 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsForm : public CFormEx
 
     bool HasChanges( void ) const;
 
+    /** Every page in the advanced view (true) or in the basic view (false, the default) */
+    void SetAdvancedShown( bool advancedShown );
+
+    bool IsAdvancedShown( void ) const;
+
     void SetTitle( const CString& title );
 
     const CString& GetTitle( void ) const;
@@ -153,6 +163,12 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsForm : public CFormEx
                             const CORE::CEvent& eventId  ,
                             CORE::CICloneable* eventData );
 
+    void OnAdvancedToggled( CORE::CNotifier* notifier    ,
+                            const CORE::CEvent& eventId  ,
+                            CORE::CICloneable* eventData );
+
+    void ShowAdvancedOnPages( void );
+
     /** Escape cancels */
     void OnNavigation( CORE::CNotifier* notifier    ,
                        const CORE::CEvent& eventId  ,
@@ -172,6 +188,7 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsForm : public CFormEx
     typedef GUCEF::vector< TSettingsPageFormPtr > TOwnedPageVector;
 
     CString m_title;
+    bool m_advancedShown;
     TPageVector m_pages;
     TOwnedPageVector m_ownedPages;
 };

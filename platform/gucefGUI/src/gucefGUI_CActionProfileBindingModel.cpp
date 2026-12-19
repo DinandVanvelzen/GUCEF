@@ -99,6 +99,72 @@ IsOverlapOfOneStick( const INPUT::CInputBindingConflict& conflict )
 
 /*-------------------------------------------------------------------------*/
 
+/** The text with its first letter as a capital */
+static CString
+WithCapital( const CString& text )
+{GUCEF_TRACE;
+
+    if ( text.IsNULLOrEmpty() )
+        return text;
+    return text.SubstrToIndex( 1, true ).Uppercase() + text.CutChars( 1, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The word of a modifier key, either of the pair ("Shift" for both shift keys), empty for another key */
+static CString
+ModifierKeyWord( INPUT::KeyCode key )
+{GUCEF_TRACE;
+
+    switch ( key )
+    {
+        case INPUT::KEYCODE_LSHIFT:
+        case INPUT::KEYCODE_RSHIFT: return "Shift";
+        case INPUT::KEYCODE_LCONTROL:
+        case INPUT::KEYCODE_RCONTROL: return "Ctrl";
+        case INPUT::KEYCODE_LMENU:
+        case INPUT::KEYCODE_RMENU: return "Alt";
+        case INPUT::KEYCODE_LWIN:
+        case INPUT::KEYCODE_RWIN: return "Meta";
+        default: return CString::Empty;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The control that has to be held for a mapping with a chord trigger, as the person reads it ("Shift"): the first control of the
+ *  chord action on the device class, a modifier key by its word for either key. Empty when the mapping has no chord.
+ */
+static CString
+ChordTextOf( const INPUT::CInputBindingSet& defaults, const INPUT::CInputMapping& mapping, const CString& deviceClass )
+{GUCEF_TRACE;
+
+    for ( size_t t=0; t<mapping.triggers.size(); ++t )
+    {
+        const INPUT::CInputTriggerDefinition& trigger = mapping.triggers[ t ];
+        if ( INPUT::INPUTTRIGGER_CHORD_ACTION != trigger.type || trigger.chordAction.IsNULLOrEmpty() )
+            continue;
+        const INPUT::CInputBindingSet::TContextVector& contexts = defaults.GetContexts();
+        for ( size_t c=0; c<contexts.size(); ++c )
+        {
+            for ( size_t m=0; m<contexts[ c ].mappings.size(); ++m )
+            {
+                const INPUT::CInputMapping& chord = contexts[ c ].mappings[ m ];
+                if ( chord.actionName != trigger.chordAction || chord.control.GetDevice() != deviceClass )
+                    continue;
+                INPUT::KeyCode key = INPUT::KEYCODE_UNASSIGNED;
+                if ( chord.control.ToKeyCode( key ) && !ModifierKeyWord( key ).IsNULLOrEmpty() )
+                    return ModifierKeyWord( key );
+                return CActionProfileBindingModel::DescribeControlForPlayer( chord.control );
+            }
+        }
+    }
+    return CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -283,6 +349,103 @@ CActionProfileBindingModel::DescribeControl( const INPUT::CInputControlPath& con
 /*-------------------------------------------------------------------------*/
 
 CString
+CActionProfileBindingModel::DescribeControlForPlayer( const INPUT::CInputControlPath& control )
+{GUCEF_TRACE;
+
+    if ( !control.IsValid() )
+        return CString::Empty;
+    INPUT::KeyCode key = INPUT::KEYCODE_UNASSIGNED;
+    if ( control.ToKeyCode( key ) )
+    {
+        const CString modifier = ModifierKeyWord( key );
+        if ( modifier.IsNULLOrEmpty() )
+            return CKeyboardShortcutMap::DescribeKey( key );
+        const bool left = INPUT::KEYCODE_LSHIFT == key || INPUT::KEYCODE_LCONTROL == key || INPUT::KEYCODE_LMENU == key || INPUT::KEYCODE_LWIN == key;
+        return ( left ? "Left " : "Right " ) + modifier;
+    }
+
+    // the face buttons by where they are, with the letters most pads print on them
+    static const char* const named[][ 2 ] = { { "buttonSouth", "Bottom button (A)" }, { "buttonEast", "Right button (B)" },
+                                               { "buttonWest", "Left button (X)" }, { "buttonNorth", "Top button (Y)" },
+                                               { "leftShoulder", "Left bumper" }, { "rightShoulder", "Right bumper" },
+                                               { "leftStickPress", "Left stick press" }, { "rightStickPress", "Right stick press" },
+                                               { "dpad", "D-pad" }, { "select", "View" }, { "start", "Menu" }, { "back", "View" } };
+    CString text;
+    const CString path = control.GetControl();
+    CString::StringVector parts = path.ParseElements( '/', false );
+    for ( UInt32 p=0; p<(UInt32) parts.size(); ++p )
+    {
+        CString word;
+        for ( UInt32 n=0; n<(UInt32)( sizeof( named ) / sizeof( named[ 0 ] ) ) && word.IsNULLOrEmpty(); ++n )
+            if ( parts[ p ] == named[ n ][ 0 ] )
+                word = named[ n ][ 1 ];
+        if ( word.IsNULLOrEmpty() )
+        {
+            // camel case as words: leftStick is "left stick"
+            const char* c = parts[ p ].C_String();
+            for ( ; GUCEF_NULL != c && '\0' != *c; ++c )
+            {
+                if ( *c >= 'A' && *c <= 'Z' )
+                {
+                    word += ' ';
+                    word += (char) ( *c - 'A' + 'a' );
+                }
+                else
+                    word += *c;
+            }
+        }
+        if ( !text.IsNULLOrEmpty() )
+            text += ' ';
+        text += word;
+    }
+    return WithCapital( text );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CActionProfileBindingModel::SetContextTitle( const CString& contextName, const CString& title )
+{GUCEF_TRACE;
+
+    if ( title.IsNULLOrEmpty() )
+        m_contextTitles.erase( contextName );
+    else
+        m_contextTitles[ contextName ] = title;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CActionProfileBindingModel::GetContextTitle( const CString& contextName ) const
+{GUCEF_TRACE;
+
+    GUCEF::map< CString, CString >::const_iterator i = m_contextTitles.find( contextName );
+    if ( i != m_contextTitles.end() )
+        return (*i).second;
+    return WithCapital( contextName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CActionProfileBindingModel::GetCaptureRow( void ) const
+{GUCEF_TRACE;
+
+    return m_captureRow;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CActionProfileBindingModel::GetCaptureSlot( void ) const
+{GUCEF_TRACE;
+
+    return m_captureSlot;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
 CActionProfileBindingModel::GetRowText( UInt32 index ) const
 {GUCEF_TRACE;
 
@@ -350,11 +513,17 @@ CActionProfileBindingModel::RebuildRows( void )
             if ( GUCEF_NULL != action && action->isHidden )
                 continue;
 
-            // the default controls of the mappable on this device class, in slot order
+            // the default controls of the mappable on this device class, in slot order, with the keys held with them
             GUCEF::vector< INPUT::CInputControlPath > defaultControls;
+            GUCEF::vector< CString > chordTexts;
             for ( size_t d=0; d<context.mappings.size(); ++d )
+            {
                 if ( context.mappings[ d ].mappableName == mapping.mappableName && context.mappings[ d ].control.GetDevice() == m_deviceClass )
+                {
                     defaultControls.push_back( context.mappings[ d ].control );
+                    chordTexts.push_back( ChordTextOf( defaults, context.mappings[ d ], m_deviceClass ) );
+                }
+            }
 
             // a one dimensional action can be given a control of any class that has controls to press
             const bool pressable = ( GUCEF_NULL == action || INPUT::INPUTVALUETYPE_BOOL == action->valueType ) && m_deviceClass != "touch";
@@ -375,7 +544,10 @@ CActionProfileBindingModel::RebuildRows( void )
             {
                 INPUT::CInputControlPath control;
                 if ( s < (UInt32) defaultControls.size() )
+                {
                     control = defaultControls[ s ];
+                    row.SetChordText( s, chordTexts[ s ] );
+                }
                 const INPUT::CInputBindingOverride* bindingOverride = m_pending.FindBinding( context.name, mapping.mappableName, m_deviceClass, s );
                 if ( GUCEF_NULL != bindingOverride )
                 {
@@ -614,7 +786,7 @@ CActionProfileBindingModel::Rebind( UInt32 rowIndex, UInt32 slot, const INPUT::C
         m_conflictOtherSlot = otherSlot;
         m_conflictControl = target;
         m_conflictText = DescribeControl( target ) + " is used by " + TitleOf( normalized.GetOtherContextName(), normalized.GetOtherActionName() ) +
-                         " in " + normalized.GetOtherContextName() + ". Swap, replace or cancel.";
+                         " in " + GetContextTitle( normalized.GetOtherContextName() ) + ". Swap the two, use it here only, or cancel.";
         SetStatus( m_conflictText );
         Changed();
         return BINDINGRESULT_CONFLICT;

@@ -40,6 +40,7 @@
 #include "gucefGUI_CScrollPanel.h"
 #include "gucefGUI_CListBox.h"
 #include "gucefGUI_CInputSettingsForm.h"
+#include "gucefGUI_CGuiActionAdapter.h"
 #include "gucefGUI_CITooltipTextProvider.h"
 #include "gucefGUI_TestCommon.h"
 #include "gucefGUI_TestAssetFormSupport.h"
@@ -609,6 +610,11 @@ PerformGuiSettingsTests( void )
             ASSERT_FALSE( IsEnabled( video, "MovieUpscaling" ) );
             ASSERT_FALSE( video->HasChanges() );
 
+            // the filter is a row of the advanced view: the user shows it first
+            ASSERT_FALSE( video->GetWidget( "PresentFilterRow" )->IsVisible() );
+            form.SetAdvancedShown( true );
+            ASSERT_TRUE( video->GetWidget( "PresentFilterRow" )->IsVisible() );
+
             // the user picks a filter: the page has changes, Apply can be pressed, the sharpness can be set
             ASSERT_TRUE( PickItem( context, video->GetWidget( "PresentFilter" ), 1 ) );
             ASSERT_TRUE( "fsr1" == ComboboxText( video, "PresentFilter" ) );
@@ -740,6 +746,7 @@ PerformGuiSettingsTests( void )
             settings.SetMovieUpscaling( GUI::CVideoSettings::MovieUpscalingConverted );
             video->SetVideoSettings( settings );
             video->SetAvailableMovieUpscaling( true, false );
+            form.SetAdvancedShown( true );          // the Movies row is in the advanced view
             ASSERT_TRUE( form.Open() );
             ASSERT_TRUE( IsEnabled( video, "MovieUpscaling" ) );
             ASSERT_TRUE( GUI::CVideoSettingsForm::MoviesAsTheyAreChoice == ComboboxText( video, "MovieUpscaling" ) );
@@ -753,6 +760,7 @@ PerformGuiSettingsTests( void )
             GUI::CVideoSettingsForm* bothVideo = static_cast< GUI::CVideoSettingsForm* >( both.AddPage( "Video" ) );
             bothVideo->SetVideoSettings( settings );
             bothVideo->SetAvailableMovieUpscaling( true, true );
+            both.SetAdvancedShown( true );
             ASSERT_TRUE( both.Open() );
             ASSERT_TRUE( GUI::CVideoSettingsForm::MoviesCopiesChoice == ComboboxText( bothVideo, "MovieUpscaling" ) );
             ASSERT_TRUE( PickItem( context, bothVideo->GetWidget( "MovieUpscaling" ), 0 ) );
@@ -801,8 +809,9 @@ PerformGuiSettingsTests( void )
             renderers.push_back( "OpenGL" );
             renderers.push_back( "Vulkan" );
             video->SetAvailableRenderers( renderers, "OpenGL" );
+            form.SetAdvancedShown( true );          // the Renderer row and its note are in the advanced view
             ASSERT_TRUE( form.Open() );
-            ASSERT_TRUE( IsEnabled( video, "Renderer" ) );
+            ASSERT_TRUE( IsEnabled( video, "Renderer" ) && video->GetWidget( "RendererNoteRow" )->IsVisible() );
             ASSERT_TRUE( ComboboxHas( video, "Renderer", GUI::CVideoSettingsForm::AutomaticChoice ) && ComboboxHas( video, "Renderer", "OpenGL" ) );
             ASSERT_TRUE( "Vulkan" == ComboboxText( video, "Renderer" ) );
             ASSERT_TRUE( video->GetWidget( "RendererNote" )->IsVisible() );
@@ -972,6 +981,11 @@ PerformGuiSettingsTests( void )
             video->SetVideoSettings( settings );
             ASSERT_TRUE( form.Open() );
 
+            // the basic view has the slider; the list per option is in the advanced view
+            ASSERT_TRUE( video->GetWidget( "GraphicsQualityPresetRow" )->IsVisible() && !video->GetWidget( "GraphicsQuality_detailRow" )->IsVisible() );
+            form.SetAdvancedShown( true );
+            ASSERT_TRUE( video->GetWidget( "GraphicsQuality_detailRow" )->IsVisible() );
+
             // settings without a preset show the default preset
             ASSERT_TRUE( "Medium" == video->GetWidget( "GraphicsQualityPresetValue" )->GetProperty( "Text" ) );
             ASSERT_TRUE( "256" == ComboboxText( video, "GraphicsQuality_detail" ) && "On" == ComboboxText( video, "GraphicsQuality_clouds" ) );
@@ -983,7 +997,10 @@ PerformGuiSettingsTests( void )
             ASSERT_TRUE( "128" == ComboboxText( video, "GraphicsQuality_detail" ) && "Off" == ComboboxText( video, "GraphicsQuality_clouds" ) );
             ASSERT_TRUE( video->HasChanges() );
 
-            // a list picked: the values of Low no more, Custom; clouds back to Off and detail to 128 is Low again
+            // a list picked: the values of Low no more, Custom; clouds back to Off and detail to 128 is Low again (the page scrolls to the lists)
+            context->FlushChanges();
+            GUI::CScrollPanel* body = GUI::CWidget::ToScrollPanel( video->GetWidget( "Body" ) );
+            ASSERT_TRUE( GUCEF_NULL != body && body->ScrollIntoView( video->GetWidget( "GraphicsQuality_detail" ) ) );
             ASSERT_TRUE( PickItem( context, video->GetWidget( "GraphicsQuality_detail" ), 2 ) );
             ASSERT_TRUE( "Custom" == video->GetWidget( "GraphicsQualityPresetValue" )->GetProperty( "Text" ) );
             GUI::CVideoSettings custom = video->GetSettingsFromWidgets();
@@ -1290,6 +1307,133 @@ PerformGuiSettingsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Settings: The input page of a profile shows a group per context and a row per action with a chip per slot; a click on a chip waits for the key, Escape cancels it without closing the form; the basic view leaves out the actions without a control" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateSettingsContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL != context )
+        {
+            // the standard actions, with a context of two actions that have only a pad button: one of them the application handles with a key itself
+            INPUT::CInputBindingSet defaults;
+            GUI::CGuiActionAdapter::BuildStandardBindings( defaults );
+            defaults.AddAction( INPUT::CInputActionDefinition( "test.padOnly" ) );
+            defaults.AddAction( INPUT::CInputActionDefinition( "test.fixed" ) );
+            INPUT::CInputMappingContext tools( "tools" );
+            INPUT::CInputMapping padOnly( "test.padOnly", INPUT::CInputControlPath( "gamepad/buttonWest" ) );
+            padOnly.mappableName = "test.padOnly";
+            padOnly.displayName = "Pad only";
+            tools.AddMapping( padOnly );
+            INPUT::CInputMapping fixed( "test.fixed", INPUT::CInputControlPath( "gamepad/buttonNorth" ) );
+            fixed.mappableName = "test.fixed";
+            fixed.displayName = "Fixed key";
+            tools.AddMapping( fixed );
+            defaults.AddContext( tools );
+            INPUT::CInputPlayerProfile profile;
+            profile.SetDefaults( defaults );
+
+            GUI::CInputSettingsForm page;
+            GUI::CSettingsForm form( context );
+            page.SetActionProfile( defaults, &profile );
+            page.SetContextTitle( "tools", "Tool windows" );
+            page.SetFixedControlText( "test.fixed", "keyboard", "Home" );
+            ASSERT_TRUE( form.AddPage( &page ) && form.Build() && form.Open() );
+            context->FlushChanges();
+            GUI::CActionProfileBindingModel& model = page.GetBindingModel();
+
+            // a group per context with its title; the rows of the actions with their names and chips
+            ASSERT_TRUE( GUCEF_NULL != page.GetWidget( "Group_ui" ) && GUCEF_NULL != page.GetWidget( "Group_tools" ) );
+            ASSERT_TRUE( "Tool windows" == page.GetWidget( "Group_tools" )->GetProperty( "Caption" ) );
+            UInt32 menu = 0, padRow = 0, fixedRow = 0;
+            ASSERT_TRUE( model.FindRow( "ui", "ui.contextMenu", menu ) && model.FindRow( "tools", "test.padOnly", padRow ) && model.FindRow( "tools", "test.fixed", fixedRow ) );
+            const CORE::CString menuIndex = CORE::UInt32ToString( menu );
+            ASSERT_TRUE( "Shift+F10" == page.GetSlotText( menu, 1 ) );
+            ASSERT_TRUE( page.GetSlotText( menu, 1 ) == page.GetWidget( "RowSlot" + menuIndex + "_1" )->GetProperty( "Text" ) );
+
+            // the basic view: an action without a control on the keyboard is left out, unless the application handles a key for it
+            ASSERT_FALSE( page.IsAdvancedShown() );
+            ASSERT_TRUE( page.IsRowAdvanced( padRow ) && !page.IsRowShown( padRow ) );
+            ASSERT_FALSE( page.GetWidget( "Row" + CORE::UInt32ToString( padRow ) )->IsVisible() );
+            // the key the application handles itself is a locked chip; the one slot next to it adds a key, the other is not shown
+            const CORE::CString fixedIndex = CORE::UInt32ToString( fixedRow );
+            ASSERT_TRUE( page.IsRowShown( fixedRow ) && "+ Add another key" == page.GetSlotText( fixedRow, 0 ) );
+            GUI::CWidget* fixedChip = page.GetWidget( "RowFixed" + fixedIndex );
+            ASSERT_TRUE( GUCEF_NULL != fixedChip && "Home" == fixedChip->GetProperty( "Text" ) && "ChipFixed" == fixedChip->GetProperty( "StyleClass" ) );
+            ASSERT_TRUE( fixedChip->IsVisible() && !fixedChip->IsEnabled() && "Always works; cannot be changed" == fixedChip->GetProperty( "Tooltip" ) );
+            ASSERT_TRUE( page.GetWidget( "RowSlot" + fixedIndex + "_0" )->IsVisible() && !page.GetWidget( "RowSlot" + fixedIndex + "_1" )->IsVisible() );
+            ASSERT_TRUE( "ChipEmpty" == page.GetWidget( "RowSlot" + fixedIndex + "_0" )->GetProperty( "StyleClass" ) );
+            ASSERT_FALSE( page.GetWidget( "RowFixed" + menuIndex )->IsVisible() );
+            ASSERT_FALSE( page.GetWidget( "SaveProfile" )->IsVisible() || page.GetWidget( "ResetDevice" )->IsVisible() );
+            form.SetAdvancedShown( true );
+            ASSERT_TRUE( page.IsRowShown( padRow ) && page.GetWidget( "Row" + CORE::UInt32ToString( padRow ) )->IsVisible() );
+            ASSERT_TRUE( "+ Add" == page.GetSlotText( padRow, 0 ) && "+ Add" == page.GetWidget( "RowSlot" + CORE::UInt32ToString( padRow ) + "_1" )->GetProperty( "Text" ) );
+            ASSERT_TRUE( page.GetWidget( "SaveProfile" )->IsVisible() && page.GetWidget( "ImportMap" )->IsVisible() );
+            form.SetAdvancedShown( false );
+
+            // the filter: the rows whose name has the text; none: a note says so
+            page.SetFilterText( "fixed" );
+            ASSERT_TRUE( page.IsRowShown( fixedRow ) && !page.IsRowShown( menu ) && !page.GetWidget( "Group_ui" )->IsVisible() );
+            page.SetFilterText( "no such action" );
+            ASSERT_TRUE( page.GetWidget( "EmptyNote" )->IsVisible() && page.GetWidget( "EmptyNote" )->GetProperty( "Text" ).HasSubstr( "no such action" ) >= 0 );
+            page.SetFilterText( "" );
+            ASSERT_FALSE( page.GetWidget( "EmptyNote" )->IsVisible() );
+            ASSERT_FALSE( page.HasChanges() );
+
+            // a click on a chip: it waits for a key, Escape cancels the wait and the form stays open
+            GUI::CScrollPanel* bindings = GUI::CWidget::ToScrollPanel( page.GetWidget( "Bindings" ) );
+            ASSERT_TRUE( GUCEF_NULL != bindings );
+            if ( GUCEF_NULL != bindings )
+                bindings->ScrollIntoView( page.GetWidget( "Row" + menuIndex ) );
+            context->FlushChanges();
+            ClickWidget( context, page.GetWidget( "RowSlot" + menuIndex + "_0" ) );
+            ASSERT_TRUE( model.IsCapturing() && "Press a key..." == page.GetWidget( "RowSlot" + menuIndex + "_0" )->GetProperty( "Text" ) );
+            context->InjectKey( INPUT::KEYCODE_ESCAPE, true, 0 );
+            context->InjectKey( INPUT::KEYCODE_ESCAPE, false, 0 );
+            ASSERT_FALSE( model.IsCapturing() );
+            ASSERT_TRUE( form.IsVisible() && !page.HasChanges() );
+
+            // again, with a key: the chip shows it, the row has a Reset that puts the shipped control back
+            ClickWidget( context, page.GetWidget( "RowSlot" + menuIndex + "_0" ) );
+            context->InjectKey( INPUT::KEYCODE_F7, true, 0 );
+            context->InjectKey( INPUT::KEYCODE_F7, false, 0 );
+            ASSERT_TRUE( "F7" == page.GetWidget( "RowSlot" + menuIndex + "_0" )->GetProperty( "Text" ) && page.HasChanges() );
+            GUI::CWidget* reset = page.GetWidget( "RowReset" + menuIndex );
+            ASSERT_TRUE( GUCEF_NULL != reset && reset->IsVisible() );
+            context->FlushChanges();
+            ClickWidget( context, reset );
+            ASSERT_FALSE( reset->IsVisible() );
+            ASSERT_TRUE( "F7" != page.GetWidget( "RowSlot" + menuIndex + "_0" )->GetProperty( "Text" ) );
+
+            // a key added to the fixed one: the chip next to the locked one shows it, the locked one stays
+            ASSERT_TRUE( page.BeginRowCapture( fixedRow, 0 ) );
+            context->InjectKey( INPUT::KEYCODE_F8, true, 0 );
+            context->InjectKey( INPUT::KEYCODE_F8, false, 0 );
+            ASSERT_TRUE( "F8" == page.GetWidget( "RowSlot" + fixedIndex + "_0" )->GetProperty( "Text" ) && fixedChip->IsVisible() );
+            ASSERT_TRUE( "Chip" == page.GetWidget( "RowSlot" + fixedIndex + "_0" )->GetProperty( "StyleClass" ) && !page.GetWidget( "RowSlot" + fixedIndex + "_1" )->IsVisible() );
+            if ( GUCEF_NULL != bindings )
+                bindings->ScrollIntoView( page.GetWidget( "Row" + fixedIndex ) );
+            context->FlushChanges();
+            ClickWidget( context, page.GetWidget( "RowReset" + fixedIndex ) );
+            ASSERT_TRUE( "+ Add another key" == page.GetWidget( "RowSlot" + fixedIndex + "_0" )->GetProperty( "Text" ) );
+
+            // the gamepad: its button is the selected one; Escape cancels a wait for the pad too
+            ClickWidget( context, page.GetWidget( "DeviceGamepad" ) );
+            ASSERT_TRUE( "gamepad" == model.GetDeviceClass() && "Primary" == page.GetWidget( "DeviceGamepad" )->GetProperty( "StyleClass" ) );
+            ASSERT_TRUE( model.FindRow( "ui", "ui.contextMenu", menu ) && page.BeginRowCapture( menu, 0 ) );
+            ASSERT_TRUE( "Press a button..." == page.GetSlotText( menu, 0 ) );
+            context->InjectKey( INPUT::KEYCODE_ESCAPE, true, 0 );
+            context->InjectKey( INPUT::KEYCODE_ESCAPE, false, 0 );
+            ASSERT_TRUE( !model.IsCapturing() && form.IsVisible() );
+            form.Cancel();
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Tooltips: a text provider gives the tooltip of a widget that has none of its own, and the tooltip of the widget goes first" )
     try
     {
@@ -1528,6 +1672,82 @@ PerformGuiSettingsTests( void )
         ASSERT_TRUE( loaded.LoadConfig( config ) );
         ASSERT_TRUE( INPUT::KEYCODE_F12 == loaded.GetDeveloperConsoleKey() );
         ASSERT_TRUE( "~" == GUI::CGeneralSettingsForm::GetKeyDisplayName( INPUT::KEYCODE_GRAVE ) );
+
+        // the advanced settings are hidden unless the person showed them
+        ASSERT_FALSE( settings.GetAdvancedSettingsShown() );
+        settings.SetAdvancedSettingsShown( true );
+        ASSERT_TRUE( settings.SaveConfig( config ) && loaded.LoadConfig( config ) && loaded.GetAdvancedSettingsShown() );
+        GUI::CGeneralSettings copied( loaded );
+        ASSERT_TRUE( copied.GetAdvancedSettingsShown() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Settings: The pages show the settings they mark advanced only in the advanced view, which the check box of the form turns on and off without changing a setting" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateSettingsContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL != context )
+        {
+            CORE::CString consoleLoggerEnv = CORE::GetEnv( "GUCEF_CONSOLE_LOGGER" );
+            CORE::SetEnv( "GUCEF_CONSOLE_LOGGER", "none" );
+
+            // a page without advanced settings: the form has no check box for them
+            {
+                GUI::CSettingsForm plain( context );
+                GUI::CGeneralSettingsForm* general = static_cast< GUI::CGeneralSettingsForm* >( plain.AddPage( "General" ) );
+                ASSERT_TRUE( GUCEF_NULL != general && plain.Open() );
+                ASSERT_FALSE( general->HasAdvancedSettings() );
+                ASSERT_TRUE( GUCEF_NULL != plain.GetWidget( "AdvancedSettings" ) && !plain.GetWidget( "AdvancedSettings" )->IsVisible() );
+                plain.Cancel();
+            }
+
+            GUI::CSettingsForm form( context );
+            GUI::CVideoSettingsForm* video = static_cast< GUI::CVideoSettingsForm* >( form.AddPage( "Video" ) );
+            ASSERT_TRUE( GUCEF_NULL != video );
+            GUI::CVideoSettingsForm::TStringVector filters;
+            filters.push_back( "fsr1" );
+            video->SetAvailablePresentFilters( filters );
+            CEventCount shownChanged( &form, GUI::CSettingsForm::AdvancedShownChangedEvent );
+            ASSERT_TRUE( form.Open() );
+
+            // the basic view: the display and the resolution, the picture group hidden; the check box is there, not ticked
+            GUI::CWidget* toggle = form.GetWidget( "AdvancedSettings" );
+            ASSERT_TRUE( GUCEF_NULL != toggle && toggle->IsVisible() && !toggle->GetBoolProperty( "Checked" ) );
+            ASSERT_TRUE( video->HasAdvancedSettings() && video->IsMarkedAdvanced( "PictureGroup" ) && !video->IsMarkedAdvanced( "DisplayGroup" ) );
+            ASSERT_FALSE( form.IsAdvancedShown() || video->IsAdvancedShown() );
+            ASSERT_TRUE( video->GetWidget( "DisplayModeRow" )->IsVisible() && video->GetWidget( "ResolutionRow" )->IsVisible() );
+            ASSERT_FALSE( video->GetWidget( "PictureGroup" )->IsVisible() );
+
+            // the check box: the advanced view, told once, no change of the settings
+            ClickWidget( context, toggle );
+            ASSERT_TRUE( toggle->GetBoolProperty( "Checked" ) && form.IsAdvancedShown() && video->IsAdvancedShown() );
+            ASSERT_TRUE( 1 == shownChanged.count );
+            ASSERT_TRUE( video->GetWidget( "PictureGroup" )->IsVisible() && video->GetWidget( "PresentFilterRow" )->IsVisible() );
+            ASSERT_FALSE( video->HasChanges() || IsEnabled( &form, "Apply" ) );
+
+            // a setting of the advanced view changes as any other, and stays when the view goes back to basic
+            ASSERT_TRUE( PickItem( context, video->GetWidget( "PresentFilter" ), 1 ) );
+            ASSERT_TRUE( "fsr1" == ComboboxText( video, "PresentFilter" ) && video->HasChanges() );
+            form.SetAdvancedShown( false );
+            ASSERT_FALSE( toggle->GetBoolProperty( "Checked" ) || video->GetWidget( "PictureGroup" )->IsVisible() );
+            ASSERT_TRUE( 1 == shownChanged.count && video->HasChanges() );       // told for the check box of the person only
+            ASSERT_TRUE( video->ApplySettings() && "fsr1" == video->GetVideoSettings().GetPresentFilter() );
+
+            // set before the form opens: the pages open in that view
+            form.Cancel();
+            form.SetAdvancedShown( true );
+            ASSERT_TRUE( form.Open() );
+            ASSERT_TRUE( toggle->GetBoolProperty( "Checked" ) && video->GetWidget( "PictureGroup" )->IsVisible() );
+            form.Cancel();
+
+            CORE::SetEnv( "GUCEF_CONSOLE_LOGGER", consoleLoggerEnv );
+        }
     }
     catch ( ... )
     {

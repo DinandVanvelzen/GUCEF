@@ -143,6 +143,18 @@ class GUCEF_GUI_PUBLIC_CPP CActionProfileBindingModel : public CORE::CNotifier ,
     /** The text of a control: a key as the shortcut texts show it, a pad control by its name, "none" for no control */
     static CString DescribeControl( const INPUT::CInputControlPath& control );
 
+    /**
+     *  The text of a control for a person: a key as the shortcut texts show it, a pad control in words ("Bottom button (A)",
+     *  "Left stick up", "D-pad left"), empty for no control
+     */
+    static CString DescribeControlForPlayer( const INPUT::CInputControlPath& control );
+
+    /** The name of a context for a person ("Menus and navigation"); the texts of the model use it. Empty: the name of the context */
+    void SetContextTitle( const CString& contextName, const CString& title );
+
+    /** The title of SetContextTitle(), else the name of the context with a capital */
+    CString GetContextTitle( const CString& contextName ) const;
+
     TBindingResult Rebind( UInt32 rowIndex, UInt32 slot, const INPUT::CInputControlPath& control );
     TBindingResult Clear( UInt32 rowIndex, UInt32 slot );
 
@@ -169,6 +181,11 @@ class GUCEF_GUI_PUBLIC_CPP CActionProfileBindingModel : public CORE::CNotifier ,
     bool BeginCapture( UInt32 rowIndex, UInt32 slot );
     void CancelCapture( void );
     bool IsCapturing( void ) const;
+
+    /** The row and the slot a capture waits for; meaningful while IsCapturing() */
+    UInt32 GetCaptureRow( void ) const;
+    UInt32 GetCaptureSlot( void ) const;
+
     void Update( Float64 deltaSeconds );
 
     /** A control was used; the capture takes it when it fits the class, whatever tells it */
@@ -250,6 +267,7 @@ class GUCEF_GUI_PUBLIC_CPP CActionProfileBindingModel : public CORE::CNotifier ,
     UInt32 m_conflictOtherSlot;
     INPUT::CInputControlPath m_conflictControl;
     CString m_conflictText;
+    GUCEF::map< CString, CString > m_contextTitles;
 };
 
 /*-------------------------------------------------------------------------//

@@ -37,6 +37,11 @@
 #define GUCEF_INPUT_CINPUTCONTROLPATH_H
 #endif /* GUCEF_INPUT_CINPUTCONTROLPATH_H ? */
 
+#ifndef GUCEF_GUI_CGUICONTEXT_H
+#include "gucefGUI_CGUIContext.h"
+#define GUCEF_GUI_CGUICONTEXT_H
+#endif /* GUCEF_GUI_CGUICONTEXT_H ? */
+
 #include "gucefGUI_CInputSettingsForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -56,6 +61,44 @@ namespace GUI {
 
 const CString CInputSettingsForm::PageTitle = "Input";
 
+namespace {
+
+/** The device classes of the selector at the top of the page in action profile mode */
+const char* const DeviceButtons[ 4 ] = { "DeviceKeyboard", "DeviceMouse", "DeviceGamepad", "DeviceTouch" };
+const char* const DeviceTexts[ 4 ] = { "Keyboard", "Mouse", "Gamepad", "Touch" };
+
+/** What the line under the list says when there is nothing else to say */
+const char* const ProfileHintText = "Click a binding to change it, then press the key or button you want. Escape cancels, Backspace clears.";
+
+/** The columns of a row as parts of its width: the name of the action, a chip per slot, the reset */
+const Float32 NameColumnWidth = 0.46f;
+const Float32 ChipColumnWidth = 0.22f;
+const Int32 RowHeight = 40;
+
+/** The status line under the list, alone and with the answers to a conflict on its right */
+const char* const StatusSizeAlone = "1,-48 0,48";
+const char* const StatusSizeWithAnswers = "1,-460 0,48";
+
+/** The tooltip of the chip of a control the application handles itself */
+const char* const FixedControlTooltip = "Always works; cannot be changed";
+
+CString
+ColumnPosition( Float32 left, Int32 top )
+{GUCEF_TRACE;
+
+    return CORE::FloatToString( left ) + ",0 0," + CORE::Int32ToString( top );
+}
+
+CString
+ColumnSize( Float32 width, Int32 height )
+{GUCEF_TRACE;
+
+    return CORE::FloatToString( width ) + ",-8 0," + CORE::Int32ToString( height );
+}
+
+}
+
+
 /*-------------------------------------------------------------------------*/
 
 CInputSettingsForm::CInputSettingsForm( void )
@@ -72,6 +115,17 @@ CInputSettingsForm::CInputSettingsForm( void )
     , m_profilePath()
     , m_importPath()
     , m_importContext( "imported" )
+    , m_filterText()
+    , m_advancedContexts()
+    , m_rowKeys()
+    , m_rowPanels()
+    , m_rowChips()
+    , m_rowResets()
+    , m_rowFixed()
+    , m_groupBoxes()
+    , m_groupResets()
+    , m_groupContexts()
+    , m_selectedRow( -1 )
 {GUCEF_TRACE;
 
 }
@@ -327,6 +381,9 @@ Int32
 CInputSettingsForm::GetSelectedActionIndex( void )
 {GUCEF_TRACE;
 
+    // the rows of the binding model have chips: the row of the chip that was clicked last
+    if ( m_profileMode )
+        return m_selectedRow >= 0 && m_selectedRow < (Int32) m_model.GetRowCount() ? m_selectedRow : -1;
     CListbox* list = GetWidgetAs< CListbox >( "Actions" );
     const Int32 selected = GUCEF_NULL != list ? list->GetSelectedIndex() : -1;
     return selected >= 0 && selected < (Int32) m_lineActions.size() ? m_lineActions[ (UInt32) selected ] : -1;
@@ -394,7 +451,7 @@ CInputSettingsForm::BuildLines( CString::StringVector& lines, GUCEF::vector< Int
             const CActionBindingRow& row = m_model.GetRow( r );
             if ( contextCount > 1 && ( 0 == r || row.GetContextName() != lastContext ) )
             {
-                lines.push_back( "[" + row.GetContextName() + "]" );
+                lines.push_back( "[" + m_model.GetContextTitle( row.GetContextName() ) + "]" );
                 lineActions.push_back( -1 );
             }
             lastContext = row.GetContextName();
@@ -587,12 +644,14 @@ CInputSettingsForm::RefreshProfilePage( void )
 
     if ( GUCEF_NULL == GetRootWidget() )
         return;
-    ShowActions();
-    ShowStatus( m_model.GetStatusText() );
+    ShowRows();
+    ShowDeviceSelection();
+    ShowStatus( m_model.GetStatusText().IsNULLOrEmpty() ? CString( ProfileHintText ) : m_model.GetStatusText() );
     const bool conflict = m_model.IsConflictPending();
     SetWidgetProperty( "Swap", EWidgetProperty_Visible, conflict ? "true" : "false" );
     SetWidgetProperty( "Replace", EWidgetProperty_Visible, conflict ? "true" : "false" );
     SetWidgetProperty( "CancelConflict", EWidgetProperty_Visible, conflict ? "true" : "false" );
+    SetWidgetProperty( "Status", EWidgetProperty_Size, conflict ? StatusSizeWithAnswers : StatusSizeAlone );
     if ( m_model.HasChanges() && !HasChanges() )
     {
         SetHasChanges( true );
@@ -755,38 +814,81 @@ CInputSettingsForm::BuildLayout( CORE::CDataNode& layout )
 
     if ( m_profileMode )
     {
-        CORE::CDataNode* profileHint = CFormLayout::AddWidgetNode( *page, "Label", "Hint", "0,24 0,10", "1,-48 0,48" );
-        CFormLayout::SetWidgetNodeProperty( *profileHint, EWidgetProperty_Text, "Choose a device, select an action, press Change and then the control it gets" );
-        static const char* const deviceButtons[ 4 ] = { "DeviceKeyboard", "DeviceMouse", "DeviceGamepad", "DeviceTouch" };
-        static const char* const deviceTexts[ 4 ] = { "Keyboard", "Mouse", "Gamepad", "Touch" };
-        static const char* const columns[ 4 ] = { "0,24", "0.25,24", "0.5,24", "0.75,24" };
+        // the device whose controls the list shows, as one control of four parts; the one shown has the Primary style
         for ( UInt32 d=0; d<4; ++d )
         {
-            CString position = columns[ d ];
-            position += " 0,64";
-            CORE::CDataNode* device = CFormLayout::AddWidgetNode( *page, "Button", deviceButtons[ d ], position, "0.25,-12 0,48" );
-            CFormLayout::SetWidgetNodeProperty( *device, EWidgetProperty_Text, deviceTexts[ d ] );
+            CORE::CDataNode* device = CFormLayout::AddWidgetNode( *page, "Button", DeviceButtons[ d ], "0," + CORE::Int32ToString( 24 + (Int32) d * 146 ) + " 0,12", "0,142 0,40" );
+            CFormLayout::SetWidgetNodeProperty( *device, EWidgetProperty_Text, DeviceTexts[ d ] );
+            CFormLayout::SetWidgetNodeProperty( *device, EWidgetProperty_Tooltip, CString( "The controls of the " ) + CString( DeviceTexts[ d ] ).Lowercase() );
         }
-        CFormLayout::AddWidgetNode( *page, "Listbox", "Actions", "0,24 0,120", "1,-48 1,-428" );
 
-        // the rows of buttons from the bottom: the conflict answers, the resets, the changes, the files
-        static const char* const buttonNames[ 13 ] = { "SaveProfile", "LoadProfile", "ImportMap", "Change", "ChangeSecondary", "Clear", "Reset",
-                                                       "ResetContext", "ResetDevice", "ResetAll", "Swap", "Replace", "CancelConflict" };
-        static const char* const buttonTexts[ 13 ] = { "Save profile", "Load profile", "Import", "Change", "Change 2nd", "Clear", "Reset",
-                                                       "Reset group", "Reset device", "Reset all", "Swap", "Replace", "Cancel" };
-        static const char* const buttonPositions[ 13 ] = { "0,24 1,-288", "0.25,24 1,-288", "0.5,24 1,-288",
-                                                           "0,24 1,-232", "0.25,24 1,-232", "0.5,24 1,-232", "0.75,24 1,-232",
-                                                           "0,24 1,-176", "0.25,24 1,-176", "0.5,24 1,-176",
-                                                           "0,24 1,-120", "0.25,24 1,-120", "0.5,24 1,-120" };
-        for ( UInt32 b=0; b<13; ++b )
+        // a field that keeps the rows whose action has what is typed in it
+        CORE::CDataNode* filterLabel = CFormLayout::AddWidgetNode( *page, "Label", "FilterLabel", "1,-404 0,18", "0,64 0,28" );
+        CFormLayout::SetWidgetNodeProperty( *filterLabel, EWidgetProperty_Text, "Find" );
+        CORE::CDataNode* filter = CFormLayout::AddWidgetNode( *page, "Editbox", "Filter", "1,-336 0,12", "0,312 0,40" );
+        CFormLayout::SetWidgetNodeProperty( *filter, EWidgetProperty_Tooltip, "Shows the actions whose name has what you type" );
+        MarkNotASetting( "Filter" );
+
+        // the headers of the columns, over the rows in the group boxes (their frame and padding: 10 pixels, the scroll bar: 16)
+        CORE::CDataNode* header = CFormLayout::AddWidgetNode( *page, "Panel", "ColumnHeaders", "0,34 0,62", "1,-84 0,28" );
+        static const char* const headerNames[ 3 ] = { "HeaderAction", "HeaderMain", "HeaderAlternate" };
+        static const char* const headerTexts[ 3 ] = { "Action", "Main", "Alternate" };
+        const Float32 headerLeft[ 3 ] = { 0.0f, NameColumnWidth, NameColumnWidth + ChipColumnWidth };
+        for ( UInt32 h=0; h<3; ++h )
         {
-            CORE::CDataNode* button = CFormLayout::AddWidgetNode( *page, "Button", buttonNames[ b ], buttonPositions[ b ], "0.25,-12 0,48" );
-            CFormLayout::SetWidgetNodeProperty( *button, EWidgetProperty_Text, buttonTexts[ b ] );
-            if ( b >= 10 )
-                CFormLayout::SetWidgetNodeProperty( *button, EWidgetProperty_Visible, "false" );
+            CORE::CDataNode* column = CFormLayout::AddWidgetNode( *header, "Label", headerNames[ h ], 0 == h ? CString( "0,8 0,0" ) : ColumnPosition( headerLeft[ h ], 0 ), "0.2,0 0,28" );
+            CFormLayout::SetWidgetNodeProperty( *column, EWidgetProperty_Text, headerTexts[ h ] );
+            CFormLayout::SetWidgetNodeProperty( *column, EWidgetProperty_StyleClass, "Dim" );
         }
-        CORE::CDataNode* profileStatus = CFormLayout::AddWidgetNode( *page, "Label", "Status", "0,24 1,-60", "1,-48 0,52" );
+
+        // the rows, a group box per context; they are made from the binding model (BuildRowWidgets())
+        CORE::CDataNode* bindings = CFormLayout::AddWidgetNode( *page, "ScrollPanel", "Bindings", "0,24 0,94", "1,-48 1,-206" );
+        CFormLayout::SetWidgetNodeProperty( *bindings, EWidgetProperty_ScrollBarWidth, "16" );
+        CFormLayout::SetWidgetNodeProperty( *bindings, EWidgetProperty_BottomPadding, "8" );
+        CORE::CDataNode* groups = CFormLayout::AddWidgetNode( *bindings, "VBox", "BindingGroups", "0,0 0,0", "1,0 0,0" );
+        CFormLayout::SetWidgetNodeProperty( *groups, EWidgetProperty_AutoHeight, "true" );
+        CFormLayout::SetWidgetNodeProperty( *groups, EWidgetProperty_Spacing, "12" );
+        CORE::CDataNode* emptyNote = CFormLayout::AddWidgetNode( *page, "Label", "EmptyNote", "0,32 0,110", "1,-64 0,64" );
+        CFormLayout::SetWidgetNodeProperty( *emptyNote, EWidgetProperty_WordWrap, "true" );
+        CFormLayout::SetWidgetNodeProperty( *emptyNote, EWidgetProperty_Visible, "false" );
+
+        // under the list: what happens, as wide as the page; narrower while the answers to a conflict are on its right
+        CORE::CDataNode* profileStatus = CFormLayout::AddWidgetNode( *page, "Label", "Status", "0,24 1,-104", StatusSizeAlone );
         CFormLayout::SetWidgetNodeProperty( *profileStatus, EWidgetProperty_WordWrap, "true" );
+        static const char* const conflictNames[ 3 ] = { "Swap", "Replace", "CancelConflict" };
+        static const char* const conflictTexts[ 3 ] = { "Swap", "Use it here", "Cancel" };
+        static const char* const conflictTips[ 3 ] = { "The other action gets the control this one had",
+                                                       "This action gets the control, the other action is left without it",
+                                                       "Nothing changes" };
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            CORE::CDataNode* answer = CFormLayout::AddWidgetNode( *page, "Button", conflictNames[ c ], "1," + CORE::Int32ToString( -428 + (Int32) c * 136 ) + " 1,-100", "0,128 0,40" );
+            CFormLayout::SetWidgetNodeProperty( *answer, EWidgetProperty_Text, conflictTexts[ c ] );
+            CFormLayout::SetWidgetNodeProperty( *answer, EWidgetProperty_Tooltip, conflictTips[ c ] );
+            CFormLayout::SetWidgetNodeProperty( *answer, EWidgetProperty_Visible, "false" );
+            if ( 0 == c )
+                CFormLayout::SetWidgetNodeProperty( *answer, EWidgetProperty_StyleClass, "Primary" );
+        }
+
+        // the resets on the left; in the advanced view the device and the files of the profile
+        CORE::CDataNode* resetAll = CFormLayout::AddWidgetNode( *page, "Button", "ResetAll", "0,24 1,-52", "0,230 0,44" );
+        CFormLayout::SetWidgetNodeProperty( *resetAll, EWidgetProperty_Text, "Reset all to defaults" );
+        CFormLayout::SetWidgetNodeProperty( *resetAll, EWidgetProperty_Tooltip, "Every action of every device gets the controls it came with" );
+        CORE::CDataNode* resetDevice = CFormLayout::AddWidgetNode( *page, "Button", "ResetDevice", "0,262 1,-52", "0,190 0,44" );
+        CFormLayout::SetWidgetNodeProperty( *resetDevice, EWidgetProperty_Text, "Reset this device" );
+        CFormLayout::SetWidgetNodeProperty( *resetDevice, EWidgetProperty_Tooltip, "The actions get the controls they came with on the device that is shown" );
+        MarkAdvanced( "ResetDevice" );
+        static const char* const fileNames[ 3 ] = { "SaveProfile", "LoadProfile", "ImportMap" };
+        static const char* const fileTexts[ 3 ] = { "Save profile", "Load profile", "Import key map" };
+        static const char* const fileTips[ 3 ] = { "Writes the controls to the file of the profile", "Reads the controls from the file of the profile again",
+                                                   "Adds the actions of a key map file of an earlier version" };
+        for ( UInt32 f=0; f<3; ++f )
+        {
+            CORE::CDataNode* file = CFormLayout::AddWidgetNode( *page, "Button", fileNames[ f ], "1," + CORE::Int32ToString( -516 + (Int32) f * 164 ) + " 1,-52", "0,156 0,44" );
+            CFormLayout::SetWidgetNodeProperty( *file, EWidgetProperty_Text, fileTexts[ f ] );
+            CFormLayout::SetWidgetNodeProperty( *file, EWidgetProperty_Tooltip, fileTips[ f ] );
+            MarkAdvanced( fileNames[ f ] );
+        }
         return;
     }
 
@@ -995,13 +1097,520 @@ CInputSettingsForm::BeginProfileCapture( UInt32 slot )
 {GUCEF_TRACE;
 
     const Int32 row = GetSelectedActionIndex();
-    if ( row < 0 )
+    if ( row >= 0 )
+        BeginRowCapture( (UInt32) row, slot );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::BeginRowCapture( UInt32 row, UInt32 slot )
+{GUCEF_TRACE;
+
+    if ( !m_profileMode || row >= m_model.GetRowCount() )
+        return false;
+    m_selectedRow = (Int32) row;
+    if ( !m_model.BeginCapture( row, slot ) )
+        return false;
+
+    // the keys that follow come through this page: the chip holds the focus
+    CWidget* chip = GUCEF_NULL;
+    for ( UInt32 r=0; r<(UInt32) m_rowKeys.size() && GUCEF_NULL == chip; ++r )
+        if ( m_rowKeys[ r ] == m_model.GetRow( row ).GetContextName() + "/" + m_model.GetRow( row ).GetMappableName() )
+            chip = m_rowChips[ r * CActionBindingRow::SlotCount + ( slot < CActionBindingRow::SlotCount ? slot : 0 ) ];
+    if ( GUCEF_NULL == chip )
+        chip = GetWidget( 0 == slot ? "Change" : "ChangeSecondary" );
+    if ( GUCEF_NULL != chip && !chip->HasFocus() )
+        chip->SetFocus();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SetContextTitle( const CString& contextName, const CString& title )
+{GUCEF_TRACE;
+
+    m_model.SetContextTitle( contextName, title );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SetContextAdvanced( const CString& contextName, bool advanced )
+{GUCEF_TRACE;
+
+    if ( advanced )
+        m_advancedContexts.insert( contextName );
+    else
+        m_advancedContexts.erase( contextName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::IsContextAdvanced( const CString& contextName ) const
+{GUCEF_TRACE;
+
+    return m_advancedContexts.find( contextName ) != m_advancedContexts.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SetFilterText( const CString& text )
+{GUCEF_TRACE;
+
+    const CString filter = text.Trim( true ).Trim( false );
+    if ( filter == m_filterText )
         return;
-    m_model.BeginCapture( (UInt32) row, slot );
-    // the keys that follow come through this page: its root holds the focus
-    CWidget* change = GetWidget( 0 == slot ? "Change" : "ChangeSecondary" );
-    if ( GUCEF_NULL != change && !change->HasFocus() )
-        change->SetFocus();
+    m_filterText = filter;
+    if ( GetWidgetProperty( "Filter", EWidgetProperty_Text ) != text )
+    {
+        CReadingSettingsScope readingSettings( *this );
+        SetWidgetProperty( "Filter", EWidgetProperty_Text, text );
+    }
+    ShowRowVisibility();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CInputSettingsForm::GetFilterText( void ) const
+{GUCEF_TRACE;
+
+    return m_filterText;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::IsRowAdvanced( UInt32 row ) const
+{GUCEF_TRACE;
+
+    if ( row >= m_model.GetRowCount() )
+        return false;
+    const CActionBindingRow& bindingRow = m_model.GetRow( row );
+    if ( IsContextAdvanced( bindingRow.GetContextName() ) )
+        return true;
+    const INPUT::CInputActionDefinition* action = m_model.GetPendingProfile().GetDefaults().FindAction( bindingRow.GetActionName() );
+    if ( GUCEF_NULL != action && INPUT::INPUTVALUETYPE_BOOL != action->valueType )
+        return true;
+
+    // an action without any control on the device class is one to add a control to, not one to look up
+    for ( UInt32 slot=0; slot<CActionBindingRow::SlotCount; ++slot )
+        if ( bindingRow.GetControl( slot ).IsValid() )
+            return false;
+    return !bindingRow.IsChanged() && GetFixedControlText( row ).IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::SetFixedControlText( const CString& actionName, const CString& deviceClass, const CString& text )
+{GUCEF_TRACE;
+
+    const CString key = deviceClass + "/" + actionName;
+    if ( text.IsNULLOrEmpty() )
+        m_fixedControlTexts.erase( key );
+    else
+        m_fixedControlTexts[ key ] = text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CInputSettingsForm::GetFixedControlText( UInt32 row ) const
+{GUCEF_TRACE;
+
+    if ( row >= m_model.GetRowCount() )
+        return CString::Empty;
+    GUCEF::map< CString, CString >::const_iterator i = m_fixedControlTexts.find( m_model.GetDeviceClass() + "/" + m_model.GetRow( row ).GetActionName() );
+    return i == m_fixedControlTexts.end() ? CString::Empty : (*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::IsRowShown( UInt32 row ) const
+{GUCEF_TRACE;
+
+    if ( row >= m_model.GetRowCount() )
+        return false;
+    if ( !IsAdvancedShown() && IsRowAdvanced( row ) )
+        return false;
+    if ( m_filterText.IsNULLOrEmpty() )
+        return true;
+    const CActionBindingRow& bindingRow = m_model.GetRow( row );
+    const CString name = bindingRow.GetDisplayName().IsNULLOrEmpty() ? bindingRow.GetMappableName() : bindingRow.GetDisplayName();
+    return name.Lowercase().HasSubstr( m_filterText.Lowercase() ) >= 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CInputSettingsForm::GetSlotText( UInt32 row, UInt32 slot ) const
+{GUCEF_TRACE;
+
+    if ( row >= m_model.GetRowCount() || slot >= CActionBindingRow::SlotCount )
+        return CString::Empty;
+    if ( m_model.IsCapturing() && m_model.GetCaptureRow() == row && m_model.GetCaptureSlot() == slot )
+    {
+        const CString& deviceClass = m_model.GetDeviceClass();
+        if ( deviceClass == "keyboard" )
+            return "Press a key...";
+        if ( deviceClass == "gamepad" )
+            return "Press a button...";
+        if ( deviceClass == "mouse" )
+            return "Click a button...";
+        return "Touch...";
+    }
+    const CActionBindingRow& bindingRow = m_model.GetRow( row );
+    const CString text = CActionProfileBindingModel::DescribeControlForPlayer( bindingRow.GetControl( slot ) );
+    if ( text.IsNULLOrEmpty() )
+    {
+        // next to a control the application handles itself an empty slot adds a control to that one
+        if ( GetFixedControlText( row ).IsNULLOrEmpty() )
+            return "+ Add";
+        return m_model.GetDeviceClass() == "keyboard" ? "+ Add another key" : "+ Add another button";
+    }
+    return bindingRow.GetChordText( slot ).IsNULLOrEmpty() ? text : bindingRow.GetChordText( slot ) + "+" + text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWidget*
+CInputSettingsForm::AddRowWidget( const CString& type, const CString& name, CWidget* parent, const CString& position, const CString& size )
+{GUCEF_TRACE;
+
+    CGUIContext* context = GUCEF_NULL != parent ? parent->GetContext() : GUCEF_NULL;
+    if ( GUCEF_NULL == context )
+        return GUCEF_NULL;
+    CWidget* widget = context->CreateWidget( type, name, parent );
+    if ( GUCEF_NULL == widget )
+        return GUCEF_NULL;
+    widget->SetProperty( EWidgetProperty_Position, position );
+    widget->SetProperty( EWidgetProperty_Size, size );
+    return widget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::DestroyRowWidgets( void )
+{GUCEF_TRACE;
+
+    CWidget* groups = GetWidget( "BindingGroups" );
+    CGUIContext* context = GUCEF_NULL != groups ? groups->GetContext() : GUCEF_NULL;
+    for ( UInt32 i=0; i<(UInt32) m_groupBoxes.size(); ++i )
+    {
+        UnsubscribeFrom( m_groupResets[ i ] );
+        if ( GUCEF_NULL != context )
+            context->DestroyWidget( m_groupBoxes[ i ] );
+    }
+    m_rowKeys.clear();
+    m_rowPanels.clear();
+    m_rowChips.clear();
+    m_rowResets.clear();
+    m_rowFixed.clear();
+    m_groupBoxes.clear();
+    m_groupResets.clear();
+    m_groupContexts.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::BuildRowWidgets( void )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<(UInt32) m_rowPanels.size(); ++i )
+    {
+        for ( UInt32 c=0; c<CActionBindingRow::SlotCount; ++c )
+            UnsubscribeFrom( m_rowChips[ i * CActionBindingRow::SlotCount + c ] );
+        UnsubscribeFrom( m_rowResets[ i ] );
+    }
+    DestroyRowWidgets();
+    CWidget* groups = GetWidget( "BindingGroups" );
+    if ( GUCEF_NULL == groups )
+        return;
+
+    // the widgets are made while the page reads them: their values are no changes of the person
+    CReadingSettingsScope readingSettings( *this );
+    CWidget* group = GUCEF_NULL;
+    CString lastContext;
+    for ( UInt32 r=0; r<m_model.GetRowCount(); ++r )
+    {
+        const CActionBindingRow& bindingRow = m_model.GetRow( r );
+        const CString index = CORE::UInt32ToString( r );
+        if ( GUCEF_NULL == group || bindingRow.GetContextName() != lastContext )
+        {
+            // a group box per context with its title, in the advanced view with a reset of its actions under them
+            AddGroupTools( group, lastContext );
+            lastContext = bindingRow.GetContextName();
+            group = AddRowWidget( "GroupBox", "Group_" + lastContext, groups, "0,0 0,0", "1,0 0,0" );
+            if ( GUCEF_NULL == group )
+                return;
+            group->SetProperty( EWidgetProperty_Caption, m_model.GetContextTitle( lastContext ) );
+            group->SetProperty( EWidgetProperty_Spacing, "2" );
+            m_groupBoxes.push_back( group );
+            m_groupContexts.push_back( lastContext );
+        }
+
+        CWidget* row = AddRowWidget( "Panel", "Row" + index, group, "0,0 0,0", "1,0 0," + CORE::Int32ToString( RowHeight ) );
+        CWidget* name = AddRowWidget( "Label", "RowName" + index, row, "0,8 0,6", ColumnSize( NameColumnWidth, 28 ) );
+        if ( GUCEF_NULL != name )
+            name->SetProperty( EWidgetProperty_Text, bindingRow.GetDisplayName().IsNULLOrEmpty() ? bindingRow.GetMappableName() : bindingRow.GetDisplayName() );
+        // the control the application handles itself: a locked chip in the first column, which nothing changes
+        CWidget* fixed = AddRowWidget( "Button", "RowFixed" + index, row, ColumnPosition( NameColumnWidth, 2 ), ColumnSize( ChipColumnWidth, 36 ) );
+        if ( GUCEF_NULL != fixed )
+        {
+            fixed->SetProperty( EWidgetProperty_StyleClass, "ChipFixed" );
+            fixed->SetProperty( EWidgetProperty_Tooltip, FixedControlTooltip );
+            fixed->SetProperty( EWidgetProperty_Focusable, "false" );
+            fixed->SetEnabled( false );
+            fixed->SetVisibility( false );
+        }
+        m_rowFixed.push_back( fixed );
+        m_rowKeys.push_back( bindingRow.GetContextName() + "/" + bindingRow.GetMappableName() );
+        m_rowPanels.push_back( row );
+        for ( UInt32 slot=0; slot<CActionBindingRow::SlotCount; ++slot )
+        {
+            CWidget* chip = AddRowWidget( "Button", "RowSlot" + index + "_" + CORE::UInt32ToString( slot ), row,
+                                          ColumnPosition( NameColumnWidth + (Float32) slot * ChipColumnWidth, 2 ), ColumnSize( ChipColumnWidth, 36 ) );
+            if ( GUCEF_NULL != chip )
+            {
+                TEventCallback callback( this, &CInputSettingsForm::OnChipActivated );
+                SubscribeTo( chip, CWidget::ActivatedEvent, callback );
+            }
+            m_rowChips.push_back( chip );
+        }
+        CWidget* reset = AddRowWidget( "Button", "RowReset" + index, row,
+                                       ColumnPosition( NameColumnWidth + 2.0f * ChipColumnWidth, 2 ), ColumnSize( 1.0f - NameColumnWidth - 2.0f * ChipColumnWidth, 36 ) );
+        if ( GUCEF_NULL != reset )
+        {
+            reset->SetProperty( EWidgetProperty_Text, "Reset" );
+            reset->SetProperty( EWidgetProperty_Tooltip, "The controls this action came with" );
+            TEventCallback callback( this, &CInputSettingsForm::OnRowResetActivated );
+            SubscribeTo( reset, CWidget::ActivatedEvent, callback );
+        }
+        m_rowResets.push_back( reset );
+    }
+    AddGroupTools( group, lastContext );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::AddGroupTools( CWidget* group, const CString& contextName )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == group )
+        return;
+    CWidget* tools = AddRowWidget( "Panel", "GroupTools_" + contextName, group, "0,0 0,0", "1,0 0,44" );
+    CWidget* groupReset = AddRowWidget( "Button", "GroupReset_" + contextName, tools,
+                                        ColumnPosition( NameColumnWidth + ChipColumnWidth, 6 ), ColumnSize( 1.0f - NameColumnWidth - ChipColumnWidth, 36 ) );
+    if ( GUCEF_NULL != groupReset )
+    {
+        groupReset->SetProperty( EWidgetProperty_Text, "Reset this group" );
+        groupReset->SetProperty( EWidgetProperty_Tooltip, "The actions of " + m_model.GetContextTitle( contextName ) + " get the controls they came with" );
+        TEventCallback callback( this, &CInputSettingsForm::OnGroupResetActivated );
+        SubscribeTo( groupReset, CWidget::ActivatedEvent, callback );
+    }
+    m_groupResets.push_back( groupReset );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::ShowRows( void )
+{GUCEF_TRACE;
+
+    // the widgets are made again when the rows are other rows (another device, an imported map), else their texts change
+    bool sameRows = m_rowKeys.size() == (size_t) m_model.GetRowCount();
+    for ( UInt32 r=0; r<m_model.GetRowCount() && sameRows; ++r )
+        sameRows = m_rowKeys[ r ] == m_model.GetRow( r ).GetContextName() + "/" + m_model.GetRow( r ).GetMappableName();
+    if ( !sameRows )
+        BuildRowWidgets();
+
+    CReadingSettingsScope readingSettings( *this );
+    for ( UInt32 r=0; r<(UInt32) m_rowPanels.size(); ++r )
+    {
+        const CActionBindingRow& bindingRow = m_model.GetRow( r );
+
+        // a row with a control the application handles itself shows that control locked in the first column and one slot
+        // in the second: the slot that holds a control, else the first, which adds a control to the fixed one
+        const CString fixedText = GetFixedControlText( r );
+        const bool hasFixed = !fixedText.IsNULLOrEmpty();
+        const UInt32 extraSlot = ( !bindingRow.GetControl( 0 ).IsValid() && bindingRow.GetControl( 1 ).IsValid() ) ? 1 : 0;
+        CWidget* fixed = m_rowFixed[ r ];
+        if ( GUCEF_NULL != fixed )
+        {
+            fixed->SetProperty( EWidgetProperty_Text, fixedText );
+            fixed->SetVisibility( hasFixed );
+        }
+        for ( UInt32 slot=0; slot<CActionBindingRow::SlotCount; ++slot )
+        {
+            CWidget* chip = m_rowChips[ r * CActionBindingRow::SlotCount + slot ];
+            if ( GUCEF_NULL == chip )
+                continue;
+            const bool capturingHere = m_model.IsCapturing() && m_model.GetCaptureRow() == r && m_model.GetCaptureSlot() == slot;
+            const bool capturingRow = m_model.IsCapturing() && m_model.GetCaptureRow() == r;
+            const bool shownSlot = !hasFixed || ( capturingRow ? capturingHere : slot == extraSlot );
+            chip->SetVisibility( shownSlot );
+            const UInt32 column = hasFixed ? 1 : slot;
+            chip->SetProperty( EWidgetProperty_Position, ColumnPosition( NameColumnWidth + (Float32) column * ChipColumnWidth, 2 ) );
+            const bool capturing = m_model.IsCapturing() && m_model.GetCaptureRow() == r && m_model.GetCaptureSlot() == slot;
+            const bool bound = bindingRow.GetControl( slot ).IsValid();
+            CString text = GetSlotText( r, slot );
+            if ( !bindingRow.GetConflictText( slot ).IsNULLOrEmpty() && !capturing )
+                text = "! " + text;
+            chip->SetProperty( EWidgetProperty_Text, text );
+            chip->SetProperty( EWidgetProperty_StyleClass, capturing ? "Primary" : ( bound ? "Chip" : "ChipEmpty" ) );
+            chip->SetProperty( EWidgetProperty_Tooltip, !bindingRow.GetConflictText( slot ).IsNULLOrEmpty() ? bindingRow.GetConflictText( slot ) :
+                                                        ( bindingRow.IsRemappable() ? CString( "Click to change, then press the new control" ) : CString( "This control cannot be changed" ) ) );
+            chip->SetEnabled( bindingRow.IsRemappable() );
+        }
+        CWidget* reset = m_rowResets[ r ];
+        if ( GUCEF_NULL != reset )
+            reset->SetVisibility( bindingRow.IsChanged() );
+    }
+    ShowRowVisibility();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::ShowRowVisibility( void )
+{GUCEF_TRACE;
+
+    CReadingSettingsScope readingSettings( *this );
+    bool anyRowShown = false;
+    for ( UInt32 g=0; g<(UInt32) m_groupBoxes.size(); ++g )
+    {
+        bool anyShown = false;
+        for ( UInt32 r=0; r<(UInt32) m_rowPanels.size(); ++r )
+        {
+            if ( m_model.GetRow( r ).GetContextName() != m_groupContexts[ g ] )
+                continue;
+            const bool shown = IsRowShown( r );
+            if ( GUCEF_NULL != m_rowPanels[ r ] )
+                m_rowPanels[ r ]->SetVisibility( shown );
+            anyShown = anyShown || shown;
+        }
+        anyRowShown = anyRowShown || anyShown;
+        if ( GUCEF_NULL != m_groupBoxes[ g ] )
+            m_groupBoxes[ g ]->SetVisibility( anyShown );
+        CWidget* tools = GUCEF_NULL != m_groupResets[ g ] ? m_groupResets[ g ]->GetParentWidget() : GUCEF_NULL;
+        if ( GUCEF_NULL != tools )
+            tools->SetVisibility( IsAdvancedShown() );
+    }
+
+    // a list without rows says why: the filter, or a device class without controls in the basic view
+    CString note;
+    if ( !anyRowShown )
+    {
+        const CString device = m_model.GetDeviceClass() == "touch" ? CString( "touch screen" ) : m_model.GetDeviceClass();
+        if ( !m_filterText.IsNULLOrEmpty() )
+            note = "No action has \"" + m_filterText + "\" in its name.";
+        else
+        if ( !IsAdvancedShown() )
+            note = "Nothing is set for the " + device + ". Tick \"Show advanced settings\" to give actions a control of the " + device + ".";
+        else
+            note = "The " + device + " has no actions to set.";
+    }
+    SetWidgetProperty( "EmptyNote", EWidgetProperty_Text, note );
+    SetWidgetProperty( "EmptyNote", EWidgetProperty_Visible, anyRowShown ? "false" : "true" );
+    SetWidgetProperty( "ColumnHeaders", EWidgetProperty_Visible, anyRowShown ? "true" : "false" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::ShowDeviceSelection( void )
+{GUCEF_TRACE;
+
+    CReadingSettingsScope readingSettings( *this );
+    for ( UInt32 d=0; d<4; ++d )
+        SetWidgetProperty( DeviceButtons[ d ], EWidgetProperty_StyleClass, CActionProfileBindingModel::GetDeviceClassName( d ) == m_model.GetDeviceClass() ? "Primary" : "" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnAdvancedShownChanged( void )
+{GUCEF_TRACE;
+
+    CSettingsPageForm::OnAdvancedShownChanged();
+    if ( m_profileMode )
+        ShowRowVisibility();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnValueChanged( CWidget& widget )
+{GUCEF_TRACE;
+
+    if ( m_profileMode && widget.GetName() == "Filter" && !IsReadingSettings() )
+        SetFilterText( widget.GetProperty( EWidgetProperty_Text ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnChipActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<(UInt32) m_rowChips.size(); ++i )
+    {
+        if ( GUCEF_NULL == m_rowChips[ i ] || notifier != static_cast< CORE::CNotifier* >( m_rowChips[ i ] ) )
+            continue;
+        const UInt32 row = i / CActionBindingRow::SlotCount;
+        const UInt32 slot = i % CActionBindingRow::SlotCount;
+
+        // a second click on the chip that waits stops the wait
+        if ( m_model.IsCapturing() && m_model.GetCaptureRow() == row && m_model.GetCaptureSlot() == slot )
+        {
+            m_model.CancelCapture();
+            return;
+        }
+        BeginRowCapture( row, slot );
+        return;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnRowResetActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    for ( UInt32 r=0; r<(UInt32) m_rowResets.size(); ++r )
+    {
+        if ( GUCEF_NULL != m_rowResets[ r ] && notifier == static_cast< CORE::CNotifier* >( m_rowResets[ r ] ) )
+        {
+            m_selectedRow = (Int32) r;
+            m_model.ResetRow( r );
+            return;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::OnGroupResetActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    for ( UInt32 g=0; g<(UInt32) m_groupResets.size(); ++g )
+    {
+        if ( GUCEF_NULL != m_groupResets[ g ] && notifier == static_cast< CORE::CNotifier* >( m_groupResets[ g ] ) )
+        {
+            m_model.ResetContext( m_groupContexts[ g ] );
+            return;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1050,9 +1659,8 @@ void
 CInputSettingsForm::OnDeviceActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    static const char* const deviceButtons[ 4 ] = { "DeviceKeyboard", "DeviceMouse", "DeviceGamepad", "DeviceTouch" };
     for ( UInt32 d=0; d<4; ++d )
-        if ( notifier == GetWidget( deviceButtons[ d ] ) )
+        if ( notifier == GetWidget( DeviceButtons[ d ] ) )
             m_model.SetDeviceClass( CActionProfileBindingModel::GetDeviceClassName( d ) );
 }
 
@@ -1121,8 +1729,16 @@ CInputSettingsForm::OnRootKeyDown( CORE::CNotifier* notifier, const CORE::CEvent
     {
         // the keyboard tab takes a key of its own as the control; the other tabs wait for their devices
         INPUT::CInputControlPath control;
-        if ( GUCEF_NULL == key || key->handled || EVENTPHASE_BUBBLE == key->phase || !m_model.IsCapturing() ||
-             m_model.GetDeviceClass() != "keyboard" || !INPUT::CInputControlPath::FromKeyCode( key->keyCode, control ) )
+        if ( GUCEF_NULL == key || key->handled || EVENTPHASE_BUBBLE == key->phase || !m_model.IsCapturing() )
+            return;
+        if ( m_model.GetDeviceClass() != "keyboard" && INPUT::KEYCODE_ESCAPE == key->keyCode )
+        {
+            // Escape cancels a wait for another device too, it does not close the form
+            key->handled = true;
+            m_model.CancelCapture();
+            return;
+        }
+        if ( m_model.GetDeviceClass() != "keyboard" || !INPUT::CInputControlPath::FromKeyCode( key->keyCode, control ) )
             return;
         key->handled = true;
         m_model.CaptureControl( control );

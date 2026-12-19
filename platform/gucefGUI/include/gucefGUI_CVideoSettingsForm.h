@@ -189,6 +189,9 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettingsForm : public CSettingsPageForm
 
     virtual void OnPostLayoutLoad( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The rows of the view, and the note of the renderer with the row of the renderer */
+    virtual void OnAdvancedShownChanged( void ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     typedef CORE::CTEventHandlerFunctor< CVideoSettingsForm > TEventCallback;

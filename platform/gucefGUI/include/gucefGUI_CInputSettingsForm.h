@@ -75,12 +75,21 @@ namespace GUI {
  *  Widgets (by name): Actions (the list, a line per action: its text and its chord), Change, Reset, ResetAll, Status.
  *
  *  Action profile mode (SetActionProfile()): the page shows the actions of a binding set of gucefINPUT with their controls on
- *  one device class (the buttons DeviceKeyboard, DeviceMouse, DeviceGamepad and DeviceTouch choose it), as a
- *  CActionProfileBindingModel keeps them. Change and ChangeSecondary wait for the control of the person (keys through the
- *  page, other controls through the bridge of SetCaptureSource()); Clear empties a slot; Reset, ResetContext, ResetDevice and
- *  ResetAll go back to the shipped controls; a control that another action has is offered as Swap, Replace or CancelConflict.
- *  SaveProfile, LoadProfile and ImportMap work on the files that SetProfilePath() and SetImportPath() name. The profile
- *  gets the changes with Apply, like every page.
+ *  one device class, as a CActionProfileBindingModel keeps them. At the top a selector of the device class (the buttons
+ *  DeviceKeyboard, DeviceMouse, DeviceGamepad and DeviceTouch, the one shown in the Primary style) and a field to find actions
+ *  (Filter), then the headers of the columns and a list that scrolls (Bindings): a group box per context with its title
+ *  (SetContextTitle()), a row per action with its name and a button per slot that shows the control ("chip", style class
+ *  Chip; an empty slot "+ Add" in style class ChipEmpty). A click on a chip waits for the control of the person (keys through the page, other controls through the bridge of
+ *  SetCaptureSource()); Escape cancels, Backspace clears. A row that differs from the shipped one has a Reset button. A control
+ *  that another action has is offered as Swap, Replace or CancelConflict next to the Status line. ResetAll puts every control
+ *  back. A control the application handles itself for an action (SetFixedControlText()) is a locked chip (style class
+ *  ChipFixed, disabled) in the first column; the second column then holds one slot that adds a control to it.
+ *  The basic view shows the actions that have a control on the device class (set, shipped or fixed); the advanced view adds the
+ *  actions without one, the actions of axes (sticks), the contexts of SetContextAdvanced(), a Reset per group, ResetDevice and
+ *  the files: SaveProfile, LoadProfile and ImportMap work on the files that SetProfilePath() and SetImportPath() name. When the
+ *  view shows no row, EmptyNote says why. The profile gets the changes with Apply, like every page.
+ *  Widgets of a row (by row index of the binding model at the time the rows were made): Row<i>, RowName<i>, RowFixed<i>,
+ *  RowSlot<i>_<slot>, RowReset<i>; of a group: Group_<context>, GroupReset_<context>.
  */
 class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
 {
@@ -181,6 +190,41 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     /** The line of the list for a row of the binding model */
     CString GetRowLine( UInt32 row ) const;
 
+    /** The title of a context in the list and in the texts of the page; before the page is built */
+    void SetContextTitle( const CString& contextName, const CString& title );
+
+    /** A context whose actions the advanced view shows only; before the page is built */
+    void SetContextAdvanced( const CString& contextName, bool advanced );
+
+    bool IsContextAdvanced( const CString& contextName ) const;
+
+    /**
+     *  The controls the application handles itself for the action on the device class, as the person reads them ("Up arrow"):
+     *  they work whatever the profile binds. Empty text removes them
+     */
+    void SetFixedControlText( const CString& actionName, const CString& deviceClass, const CString& text );
+
+    /** The fixed controls of the action of the row on the device class shown, empty for none */
+    CString GetFixedControlText( UInt32 row ) const;
+
+    /** Shows the rows whose action name has the text (any case); empty shows every row */
+    void SetFilterText( const CString& text );
+
+    const CString& GetFilterText( void ) const;
+
+    /** Whether the row of the binding model is in the list as the view and the filter have it */
+    bool IsRowShown( UInt32 row ) const;
+
+    /** Whether only the advanced view shows the row: an action of axes, of an advanced context, or without a control on the device class */
+    bool IsRowAdvanced( UInt32 row ) const;
+
+    /** What the chip of a slot of a row says: the control, what to press while it waits for one, else "+ Add" ("+ Add another
+     *  key" or "+ Add another button" next to a fixed control) */
+    CString GetSlotText( UInt32 row, UInt32 slot ) const;
+
+    /** As a click on the chip: waits for the control of the slot of the row; false for a row that cannot be changed */
+    bool BeginRowCapture( UInt32 row, UInt32 slot );
+
     virtual CString GetTitle( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void ReadSettings( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -194,6 +238,10 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     virtual void BuildLayout( CORE::CDataNode& layout ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void OnPostLayoutLoad( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void OnAdvancedShownChanged( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void OnValueChanged( CWidget& widget ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
@@ -237,9 +285,19 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     void OnLoadProfileActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnImportMapActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnModelChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnChipActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnRowResetActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnGroupResetActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     void BeginProfileCapture( UInt32 slot );
     void RefreshProfilePage( void );
+    void BuildRowWidgets( void );
+    void AddGroupTools( CWidget* group, const CString& contextName );
+    void DestroyRowWidgets( void );
+    void ShowRows( void );
+    void ShowRowVisibility( void );
+    void ShowDeviceSelection( void );
+    CWidget* AddRowWidget( const CString& type, const CString& name, CWidget* parent, const CString& position, const CString& size );
     void SubscribeButton( const char* widgetName, void (CInputSettingsForm::*handler)( CORE::CNotifier*, const CORE::CEvent&, CORE::CICloneable* ) );
 
     TAction* FindAction( const CString& actionId );
@@ -274,6 +332,18 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     CString m_profilePath;
     CString m_importPath;
     CString m_importContext;
+    CString m_filterText;
+    CString::StringSet m_advancedContexts;
+    GUCEF::map< CString, CString > m_fixedControlTexts;
+    CString::StringVector m_rowKeys;          /**< per row of the widgets: context and mappable name of the binding model row */
+    GUCEF::vector< CWidget* > m_rowPanels;    /**< per row of the widgets */
+    GUCEF::vector< CWidget* > m_rowChips;     /**< per row of the widgets the chip of every slot */
+    GUCEF::vector< CWidget* > m_rowResets;    /**< per row of the widgets */
+    GUCEF::vector< CWidget* > m_rowFixed;     /**< per row of the widgets */
+    GUCEF::vector< CWidget* > m_groupBoxes;   /**< per context that has rows */
+    GUCEF::vector< CWidget* > m_groupResets;  /**< per context that has rows */
+    CString::StringVector m_groupContexts;    /**< per group box: the context */
+    Int32 m_selectedRow;
 };
 
 /*-------------------------------------------------------------------------//

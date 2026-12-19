@@ -168,6 +168,25 @@ CActionBindingRow::GetConflictText( UInt32 slot ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CActionBindingRow::SetChordText( UInt32 slot, const CString& text )
+{GUCEF_TRACE;
+
+    if ( slot < SlotCount )
+        m_chordTexts[ slot ] = text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CActionBindingRow::GetChordText( UInt32 slot ) const
+{GUCEF_TRACE;
+
+    return m_chordTexts[ slot < SlotCount ? slot : 0 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CActionBindingRow::HasConflict( void ) const
 {GUCEF_TRACE;

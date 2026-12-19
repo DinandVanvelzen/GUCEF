@@ -91,6 +91,7 @@ namespace GUI {
 
 const CORE::CEvent CSettingsForm::SettingsAppliedEvent = "GUCEF::GUI::CSettingsForm::SettingsAppliedEvent";
 const CORE::CEvent CSettingsForm::ClosedEvent = "GUCEF::GUI::CSettingsForm::ClosedEvent";
+const CORE::CEvent CSettingsForm::AdvancedShownChangedEvent = "GUCEF::GUI::CSettingsForm::AdvancedShownChangedEvent";
 
 namespace {
 
@@ -114,6 +115,7 @@ CSettingsForm::RegisterEvents( void )
 
     SettingsAppliedEvent.Initialize();
     ClosedEvent.Initialize();
+    AdvancedShownChangedEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -121,6 +123,7 @@ CSettingsForm::RegisterEvents( void )
 CSettingsForm::CSettingsForm( void )
     : CFormEx()
     , m_title( "Settings" )
+    , m_advancedShown( false )
     , m_pages()
     , m_ownedPages()
 {GUCEF_TRACE;
@@ -133,6 +136,7 @@ CSettingsForm::CSettingsForm( void )
 CSettingsForm::CSettingsForm( CIGUIContext* context )
     : CFormEx( context )
     , m_title( "Settings" )
+    , m_advancedShown( false )
     , m_pages()
     , m_ownedPages()
 {GUCEF_TRACE;
@@ -292,6 +296,11 @@ CSettingsForm::BuildLayout( CORE::CDataNode& layout )
     CFormLayout::SetWidgetNodeProperty( *apply, EWidgetProperty_Text, "Apply" );
     CORE::CDataNode* cancel = CFormLayout::AddWidgetNode( *window, "Button", "Cancel", "1,-128 1,-56", "0,112 0,38" );
     CFormLayout::SetWidgetNodeProperty( *cancel, EWidgetProperty_Text, "Cancel" );
+
+    // the view of every page, left of the buttons
+    CORE::CDataNode* advanced = CFormLayout::AddWidgetNode( *window, "Checkbox", "AdvancedSettings", "0,24 1,-53", "1,-424 0,32" );
+    CFormLayout::SetWidgetNodeProperty( *advanced, EWidgetProperty_Text, "Show advanced settings" );
+    CFormLayout::SetWidgetNodeProperty( *advanced, EWidgetProperty_Tooltip, "Shows every setting; without it the pages show the settings most players use" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -355,7 +364,72 @@ CSettingsForm::OnPostLayoutLoad( void )
         TEventCallback navigationCallback( this, &CSettingsForm::OnNavigation );
         SubscribeTo( root, CWidget::NavigationEvent, navigationCallback );
     }
+
+    // the check box of the view, there when a page has settings that only the advanced view shows
+    CWidget* advanced = GetWidget( "AdvancedSettings" );
+    if ( GUCEF_NULL != advanced )
+    {
+        bool anyAdvanced = false;
+        for ( UInt32 i=0; i<(UInt32)m_pages.size(); ++i )
+            anyAdvanced = anyAdvanced || m_pages[ i ]->HasAdvancedSettings();
+        advanced->SetProperty( EWidgetProperty_Visible, CORE::BoolToString( anyAdvanced ) );
+        advanced->SetProperty( EWidgetProperty_Checked, CORE::BoolToString( m_advancedShown ) );
+        TEventCallback advancedCallback( this, &CSettingsForm::OnAdvancedToggled );
+        SubscribeTo( advanced, CWidget::ValueChangedEvent, advancedCallback );
+    }
+    ShowAdvancedOnPages();
     UpdateButtons();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSettingsForm::ShowAdvancedOnPages( void )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<(UInt32)m_pages.size(); ++i )
+        m_pages[ i ]->SetAdvancedShown( m_advancedShown );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSettingsForm::SetAdvancedShown( bool advancedShown )
+{GUCEF_TRACE;
+
+    m_advancedShown = advancedShown;
+    CWidget* advanced = GetWidget( "AdvancedSettings" );
+    if ( GUCEF_NULL != advanced && CORE::StringToBool( advanced->GetProperty( EWidgetProperty_Checked ), false ) != advancedShown )
+        advanced->SetProperty( EWidgetProperty_Checked, CORE::BoolToString( advancedShown ) );
+    ShowAdvancedOnPages();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSettingsForm::IsAdvancedShown( void ) const
+{GUCEF_TRACE;
+
+    return m_advancedShown;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSettingsForm::OnAdvancedToggled( CORE::CNotifier* notifier    ,
+                                  const CORE::CEvent& eventId  ,
+                                  CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    CWidget* advanced = GetWidget( "AdvancedSettings" );
+    if ( GUCEF_NULL == advanced )
+        return;
+    const bool shown = CORE::StringToBool( advanced->GetProperty( EWidgetProperty_Checked ), false );
+    if ( shown == m_advancedShown )
+        return;
+    m_advancedShown = shown;
+    ShowAdvancedOnPages();
+    NotifyObservers( AdvancedShownChangedEvent );
 }
 
 /*-------------------------------------------------------------------------*/

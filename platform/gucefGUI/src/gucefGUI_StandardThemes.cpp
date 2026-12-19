@@ -134,6 +134,30 @@ BuildDarkTheme( CORE::CDataNode& theme, const CString& fontName )
     style = AddStyle( theme, "Button", "hover", "Primary" );
     SetStyleProperty( *style, "BackgroundColour", "62,112,192,255" );
 
+    // a value that can be clicked to change it, like the control of a binding: a field rather than a button; ChipEmpty has no
+    // value and stays in the background (the colour of the window, dim text) until the pointer is on it; ChipFixed is a value
+    // that cannot be changed: darker than a field, its text dim
+    style = AddStyle( theme, "Button", "", "Chip" );
+    SetStyleProperty( *style, "BackgroundColour", SurfaceColour );
+    SetStyleProperty( *style, "BorderColour", BorderColour );
+    style = AddStyle( theme, "Button", "hover", "Chip" );
+    SetStyleProperty( *style, "BorderColour", AccentColour );
+    style = AddStyle( theme, "Button", "", "ChipEmpty" );
+    SetStyleProperty( *style, "BackgroundColour", "28,30,37,255" );
+    SetStyleProperty( *style, "BorderColour", SurfaceColour );
+    SetStyleProperty( *style, "TextColour", DisabledTextColour );
+    style = AddStyle( theme, "Button", "hover", "ChipEmpty" );
+    SetStyleProperty( *style, "BackgroundColour", SurfaceColour );
+    SetStyleProperty( *style, "BorderColour", AccentColour );
+    SetStyleProperty( *style, "TextColour", TextColour );
+    style = AddStyle( theme, "Button", "", "ChipFixed" );
+    SetStyleProperty( *style, "BackgroundColour", "20,22,27,255" );
+    SetStyleProperty( *style, "BorderColour", SurfaceColour );
+    SetStyleProperty( *style, "TextColour", DimTextColour );
+    style = AddStyle( theme, "Button", "disabled", "ChipFixed" );
+    SetStyleProperty( *style, "BackgroundColour", "20,22,27,255" );
+    SetStyleProperty( *style, "TextColour", DimTextColour );
+
     style = AddStyle( theme, "Checkbox" );
     SetStyleProperty( *style, "BackgroundColour", "0,0,0,0" );
     SetStyleProperty( *style, "BorderColour", "0,0,0,0" );

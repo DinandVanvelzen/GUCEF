@@ -88,33 +88,32 @@ const char* const GraphicsQualityWidgetPrefix = "GraphicsQuality_";
 
 CString
 GraphicsQualityWidgetName( const CString& option )
-{
+{GUCEF_TRACE;
+
     return CString( GraphicsQualityWidgetPrefix ) + option;
 }
 const Float32 DefaultSharpness = 0.5f;
 
-/** The rows of the page: a label on the left, the control on the right */
+/** The rows of the group boxes of the page: a label on the left, the control on the right; the positions are within a row */
 const Int32 RowTop = 24;
 const Int32 RowStep = 48;
-const Int32 RowHeight = 36;
 
-CString
-LabelPosition( Int32 row )
-{
-    return "0,24 0," + CORE::Int32ToString( RowTop + row * RowStep + 6 );
-}
-
-CString
-ControlPosition( Int32 row )
-{
-    return "0,260 0," + CORE::Int32ToString( RowTop + row * RowStep );
-}
+const char* const LabelPosition = "0,8 0,10";
+const char* const ControlPosition = "0,260 0,6";
 
 /** The room under the rows for the progress of the work after Apply */
 const Int32 BottomHeight = 92;
 
 const char* const LabelSize = "0,224 0,28";
 const char* const ControlSize = "0,380 0,36";
+
+/** A row of the stack of rows: a panel as wide as the stack, of that height, for a label and a control */
+CORE::CDataNode*
+AddRow( CORE::CDataNode& stack, const CString& name, Int32 height )
+{GUCEF_TRACE;
+
+    return CFormLayout::AddWidgetNode( stack, "Panel", name, "0,0 0,0", "1,0 0," + CORE::Int32ToString( height ) );
+}
 
 }
 
@@ -317,77 +316,94 @@ CVideoSettingsForm::BuildLayout( CORE::CDataNode& layout )
     CFormLayout::SetWidgetNodeProperty( *body, EWidgetProperty_BottomPadding, "16" );
     CFormLayout::SetWidgetNodeProperty( *body, EWidgetProperty_ScrollBarWidth, "16" );
 
-    struct SRow { const char* label; const char* type; const char* name; };
-    static const SRow rows[] = { { "Display", "Combobox", "DisplayMode" },
-                                 { "Resolution", "Combobox", "Resolution" },
-                                 { "", "Checkbox", "VSync" },
-                                 { "Scaling", "Combobox", "PresentMode" },
-                                 { "Screen filter", "Combobox", "PresentFilter" },
-                                 { "Sharpness", "Slider", "Sharpness" },
-                                 { "Art upscaler", "Combobox", "ImageUpscaler" },
-                                 { "Movies", "Combobox", "MovieUpscaling" },
-                                 { "Renderer", "Combobox", "Renderer" } };
+    // group boxes below each other, a row per setting in them: a row or a group that the view hides takes no room
+    CORE::CDataNode* groupStack = CFormLayout::AddWidgetNode( *body, "VBox", "Groups", "0,24 0," + CORE::Int32ToString( RowTop ), "1,-48 0,0" );
+    CFormLayout::SetWidgetNodeProperty( *groupStack, EWidgetProperty_AutoHeight, "true" );
+    CFormLayout::SetWidgetNodeProperty( *groupStack, EWidgetProperty_Spacing, "16" );
+    static const char* const groupNames[ 2 ] = { "DisplayGroup", "PictureGroup" };
+    static const char* const groupCaptions[ 2 ] = { "Display", "Picture" };
+    CORE::CDataNode* groupBoxes[ 2 ] = { GUCEF_NULL, GUCEF_NULL };
+    for ( UInt32 g=0; g<2; ++g )
+    {
+        groupBoxes[ g ] = CFormLayout::AddWidgetNode( *groupStack, "GroupBox", groupNames[ g ], "0,0 0,0", "1,0 0,0" );
+        CFormLayout::SetWidgetNodeProperty( *groupBoxes[ g ], EWidgetProperty_Caption, groupCaptions[ g ] );
+    }
+    MarkAdvanced( "PictureGroup" );
+
+    // the display and the resolution are what most players change; the picture is in the advanced view
+    // (a struct for a table set up with aggregate initialisation)
+    struct SRow { const char* label; const char* type; const char* name; UInt32 group; bool advanced; };
+    static const SRow rows[] = { { "Display", "Combobox", "DisplayMode", 0, false },
+                                 { "Resolution", "Combobox", "Resolution", 0, false },
+                                 { "", "Checkbox", "VSync", 0, false },
+                                 { "Scaling", "Combobox", "PresentMode", 1, true },
+                                 { "Screen filter", "Combobox", "PresentFilter", 1, true },
+                                 { "Sharpness", "Slider", "Sharpness", 1, true },
+                                 { "Art upscaler", "Combobox", "ImageUpscaler", 1, true },
+                                 { "Movies", "Combobox", "MovieUpscaling", 1, true },
+                                 { "Renderer", "Combobox", "Renderer", 1, true } };
     for ( Int32 r=0; r<(Int32)( sizeof( rows ) / sizeof( rows[ 0 ] ) ); ++r )
     {
+        CORE::CDataNode* row = AddRow( *groupBoxes[ rows[ r ].group ], CString( rows[ r ].name ) + "Row", RowStep );
+        if ( rows[ r ].advanced )
+            MarkAdvanced( CString( rows[ r ].name ) + "Row" );
         if ( '\0' != rows[ r ].label[ 0 ] )
         {
-            CORE::CDataNode* label = CFormLayout::AddWidgetNode( *body, "Label", CString( rows[ r ].name ) + "Label", LabelPosition( r ), LabelSize );
+            CORE::CDataNode* label = CFormLayout::AddWidgetNode( *row, "Label", CString( rows[ r ].name ) + "Label", LabelPosition, LabelSize );
             CFormLayout::SetWidgetNodeProperty( *label, EWidgetProperty_Text, rows[ r ].label );
         }
-        CORE::CDataNode* control = CFormLayout::AddWidgetNode( *body, rows[ r ].type, rows[ r ].name, ControlPosition( r ), ControlSize );
+        CORE::CDataNode* control = CFormLayout::AddWidgetNode( *row, rows[ r ].type, rows[ r ].name, ControlPosition, ControlSize );
+        const CString name = rows[ r ].name;
         if ( CString( "Combobox" ) == rows[ r ].type )
             CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_DropDownRows, "10" );
-    }
-
-    CORE::CDataNode::iterator i = body->Begin();
-    while ( i != body->End() )
-    {
-        CORE::CDataNode* node = (*i);
-        ++i;
-        CString name = node->GetAttributeValue( "name" ).AsString();
         if ( name == "DisplayMode" )
-            CFormLayout::SetWidgetNodeProperty( *node, EWidgetProperty_Items, "Window\nFull screen" );
+            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Items, "Window\nFull screen" );
         else
         if ( name == "VSync" )
-            CFormLayout::SetWidgetNodeProperty( *node, EWidgetProperty_Text, "Wait for the vertical blank (vsync)" );
+            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Text, "Wait for the vertical blank (vsync)" );
         else
         if ( name == "PresentMode" )
-            CFormLayout::SetWidgetNodeProperty( *node, EWidgetProperty_Items, "Sharp pixels\nSmooth\nWhole multiples\nStretched" );
+            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Items, "Sharp pixels\nSmooth\nWhole multiples\nStretched" );
         else
         if ( name == "Sharpness" )
         {
-            CFormLayout::SetWidgetNodeProperty( *node, EWidgetProperty_Min, "0" );
-            CFormLayout::SetWidgetNodeProperty( *node, EWidgetProperty_Max, "100" );
-            CFormLayout::SetWidgetNodeProperty( *node, EWidgetProperty_Step, "5" );
+            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Min, "0" );
+            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Max, "100" );
+            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Step, "5" );
         }
     }
 
-    // under the renderer: the renderer picked is used from the next start
-    const Int32 noteRow = (Int32)( sizeof( rows ) / sizeof( rows[ 0 ] ) );
-    CORE::CDataNode* rendererNote = CFormLayout::AddWidgetNode( *body, "Label", "RendererNote", "0,260 0," + CORE::Int32ToString( RowTop + noteRow * RowStep ), "0,380 0,28" );
+    // under the renderer: the renderer picked is used from the next start; the row is there while the note is (UpdateRendererNote())
+    CORE::CDataNode* noteRow = AddRow( *groupBoxes[ 1 ], "RendererNoteRow", RowStep );
+    CFormLayout::SetWidgetNodeProperty( *noteRow, EWidgetProperty_Visible, "false" );
+    CORE::CDataNode* rendererNote = CFormLayout::AddWidgetNode( *noteRow, "Label", "RendererNote", "0,260 0,6", "0,380 0,28" );
     CFormLayout::SetWidgetNodeProperty( *rendererNote, EWidgetProperty_Text, RendererNoteText );
     CFormLayout::SetWidgetNodeProperty( *rendererNote, EWidgetProperty_Visible, "false" );
 
-    // the graphics quality: a slider over the presets, and under it every option of the application
+    // the graphics quality: a slider over the presets, and under it every option of the application in the advanced view
     if ( m_graphicsQualityOptions.GetCount() > 0 )
     {
-        Int32 graphicsQualityRow = noteRow + 1;
-        CORE::CDataNode* presetLabel = CFormLayout::AddWidgetNode( *body, "Label", CString( GraphicsQualityPresetSlider ) + "Label", LabelPosition( graphicsQualityRow ), LabelSize );
-        CFormLayout::SetWidgetNodeProperty( *presetLabel, EWidgetProperty_Text, "Graphics quality" );
-        CORE::CDataNode* slider = CFormLayout::AddWidgetNode( *body, "Slider", GraphicsQualityPresetSlider, ControlPosition( graphicsQualityRow ), ControlSize );
+        CORE::CDataNode* qualityGroup = CFormLayout::AddWidgetNode( *groupStack, "GroupBox", "GraphicsQualityGroup", "0,0 0,0", "1,0 0,0" );
+        CFormLayout::SetWidgetNodeProperty( *qualityGroup, EWidgetProperty_Caption, "Graphics quality" );
+        CORE::CDataNode* presetRow = AddRow( *qualityGroup, CString( GraphicsQualityPresetSlider ) + "Row", RowStep );
+        CORE::CDataNode* presetLabel = CFormLayout::AddWidgetNode( *presetRow, "Label", CString( GraphicsQualityPresetSlider ) + "Label", LabelPosition, LabelSize );
+        CFormLayout::SetWidgetNodeProperty( *presetLabel, EWidgetProperty_Text, "Overall" );
+        CORE::CDataNode* slider = CFormLayout::AddWidgetNode( *presetRow, "Slider", GraphicsQualityPresetSlider, ControlPosition, ControlSize );
         CFormLayout::SetWidgetNodeProperty( *slider, EWidgetProperty_Min, "0" );
         CFormLayout::SetWidgetNodeProperty( *slider, EWidgetProperty_Max, CORE::Int32ToString( GUCEF_GUI_GRAPHICSQUALITYPRESET_COUNT - 1 ) );
         CFormLayout::SetWidgetNodeProperty( *slider, EWidgetProperty_Step, "1" );
-        CORE::CDataNode* presetValue = CFormLayout::AddWidgetNode( *body, "Label", GraphicsQualityPresetValueLabel, "0,660 0," + CORE::Int32ToString( RowTop + graphicsQualityRow * RowStep + 6 ), "0,140 0,28" );
+        CORE::CDataNode* presetValue = CFormLayout::AddWidgetNode( *presetRow, "Label", GraphicsQualityPresetValueLabel, "0,660 0,10", "0,140 0,28" );
         CFormLayout::SetWidgetNodeProperty( *presetValue, EWidgetProperty_Text, CGraphicsQualityOptions::GetPresetLabel( GRAPHICSQUALITYPRESET_CUSTOM ) );
-        ++graphicsQualityRow;
 
-        for ( UInt32 o=0; o<m_graphicsQualityOptions.GetCount(); ++o, ++graphicsQualityRow )
+        for ( UInt32 o=0; o<m_graphicsQualityOptions.GetCount(); ++o )
         {
             const CGraphicsQualityOption& option = m_graphicsQualityOptions.Get( o );
-            CORE::CDataNode* label = CFormLayout::AddWidgetNode( *body, "Label", GraphicsQualityWidgetName( option.GetName() ) + "Label", LabelPosition( graphicsQualityRow ), LabelSize );
+            const CString rowName = GraphicsQualityWidgetName( option.GetName() ) + "Row";
+            CORE::CDataNode* optionRow = AddRow( *qualityGroup, rowName, RowStep );
+            MarkAdvanced( rowName );
+            CORE::CDataNode* label = CFormLayout::AddWidgetNode( *optionRow, "Label", GraphicsQualityWidgetName( option.GetName() ) + "Label", LabelPosition, LabelSize );
             CFormLayout::SetWidgetNodeProperty( *label, EWidgetProperty_Text, option.GetLabel() );
-            CORE::CDataNode* list = CFormLayout::AddWidgetNode( *body, "Combobox", GraphicsQualityWidgetName( option.GetName() ), ControlPosition( graphicsQualityRow ), ControlSize );
+            CORE::CDataNode* list = CFormLayout::AddWidgetNode( *optionRow, "Combobox", GraphicsQualityWidgetName( option.GetName() ), ControlPosition, ControlSize );
             CFormLayout::SetWidgetNodeProperty( *list, EWidgetProperty_DropDownRows, "10" );
             CString items;
             for ( size_t c=0; c<option.GetChoices().size(); ++c )
@@ -572,6 +588,19 @@ CVideoSettingsForm::UpdateRendererNote( void )
         show = !picked.IsNULLOrEmpty() && picked != CVideoSettings::RendererCpu && picked != m_rendererInUse;
     }
     note->SetVisibility( show );
+    CWidget* noteRow = GetWidget( "RendererNoteRow" );
+    if ( GUCEF_NULL != noteRow )
+        noteRow->SetVisibility( show && IsAdvancedShown() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVideoSettingsForm::OnAdvancedShownChanged( void )
+{GUCEF_TRACE;
+
+    CSettingsPageForm::OnAdvancedShownChanged();
+    UpdateRendererNote();
 }
 
 /*-------------------------------------------------------------------------*/

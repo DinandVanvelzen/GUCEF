@@ -106,6 +106,7 @@ CGeneralSettings::CGeneralSettings( void )
     , m_userActionLog( false )
     , m_userActionLogFile( "$CACHEDIR$/GUCEF/UserActions.log" )
     , m_windowSystem( WINDOWSYSTEM_X11 )
+    , m_advancedSettingsShown( false )
 {GUCEF_TRACE;
 
 }
@@ -121,6 +122,7 @@ CGeneralSettings::CGeneralSettings( const CGeneralSettings& src )
     , m_userActionLog( src.m_userActionLog )
     , m_userActionLogFile( src.m_userActionLogFile )
     , m_windowSystem( src.m_windowSystem )
+    , m_advancedSettingsShown( src.m_advancedSettingsShown )
 {GUCEF_TRACE;
 
 }
@@ -147,6 +149,7 @@ CGeneralSettings::operator=( const CGeneralSettings& src )
         m_userActionLog = src.m_userActionLog;
         m_userActionLogFile = src.m_userActionLogFile;
         m_windowSystem = src.m_windowSystem;
+        m_advancedSettingsShown = src.m_advancedSettingsShown;
     }
     return *this;
 }
@@ -279,6 +282,24 @@ CGeneralSettings::GetWindowSystem( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CGeneralSettings::SetAdvancedSettingsShown( bool shown )
+{GUCEF_TRACE;
+
+    m_advancedSettingsShown = shown;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGeneralSettings::GetAdvancedSettingsShown( void ) const
+{GUCEF_TRACE;
+
+    return m_advancedSettingsShown;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CGeneralSettings::SaveConfig( CORE::CDataNode& tree ) const
 {GUCEF_TRACE;
@@ -293,6 +314,7 @@ CGeneralSettings::SaveConfig( CORE::CDataNode& tree ) const
     section->SetAttribute( "userActionLog", m_userActionLog );
     section->SetAttribute( "userActionLogFile", m_userActionLogFile );
     section->SetAttribute( "windowSystem", CString( WindowSystemToString( m_windowSystem ) ) );
+    section->SetAttribute( "advancedSettings", m_advancedSettingsShown );
     return true;
 }
 
@@ -314,6 +336,7 @@ CGeneralSettings::LoadConfig( const CORE::CDataNode& treeroot )
     m_userActionLog = section->GetAttributeValueOrChildValueByName( "userActionLog" ).AsBool( m_userActionLog, true );
     // the path as it is written, so its variables ($CACHEDIR$, ...) stay when it is saved again
     m_userActionLogFile = section->GetAttributeValueOrChildValueByName( "userActionLogFile" ).AsString( m_userActionLogFile, false );
+    m_advancedSettingsShown = section->GetAttributeValueOrChildValueByName( "advancedSettings" ).AsBool( m_advancedSettingsShown, true );
     const CString windowSystem = section->GetAttributeValueOrChildValueByName( "windowSystem" ).AsString( CString::Empty, true );
     if ( !windowSystem.IsNULLOrEmpty() && !ParseWindowSystem( windowSystem, m_windowSystem ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CGeneralSettings: The window system \"" << windowSystem << "\" of the settings is not auto, wayland or x11: it stays " << WindowSystemToString( m_windowSystem ) );

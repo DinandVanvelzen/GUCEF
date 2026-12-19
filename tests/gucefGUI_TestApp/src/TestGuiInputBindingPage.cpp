@@ -360,6 +360,54 @@ PerformGuiInputBindingPageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Player texts: controls are named in words, modifier keys and pad buttons included, a chord shows the key held with it and contexts have titles" )
+    try
+    {
+        ASSERT_TRUE( GUI::CActionProfileBindingModel::DescribeControlForPlayer( INPUT::CInputControlPath() ).IsNULLOrEmpty() );
+        ASSERT_TRUE( "F10" == GUI::CActionProfileBindingModel::DescribeControlForPlayer( INPUT::CInputControlPath( "keyboard/f10" ) ) );
+        ASSERT_TRUE( "Left Shift" == GUI::CActionProfileBindingModel::DescribeControlForPlayer( INPUT::CInputControlPath( "keyboard/leftShift" ) ) );
+        ASSERT_TRUE( "Bottom button (A)" == GUI::CActionProfileBindingModel::DescribeControlForPlayer( INPUT::CInputControlPath( "gamepad/buttonSouth" ) ) );
+        ASSERT_TRUE( "D-pad up" == GUI::CActionProfileBindingModel::DescribeControlForPlayer( INPUT::CInputControlPath( "gamepad/dpad/up" ) ) );
+        ASSERT_TRUE( "Left stick" == GUI::CActionProfileBindingModel::DescribeControlForPlayer( INPUT::CInputControlPath( "gamepad/leftStick" ) ) );
+
+        // an action that triggers while another is held: its slot says which key is held with it, also after a rebind
+        CBindingRig rig;
+        INPUT::CInputActionDefinition held( "test.held" );
+        held.isHidden = true;
+        rig.defaults.AddAction( held );
+        rig.defaults.AddAction( INPUT::CInputActionDefinition( "test.open" ) );
+        INPUT::CInputMappingContext tools( "tools" );
+        INPUT::CInputMapping open( "test.open", INPUT::CInputControlPath( "keyboard/f10" ) );
+        open.mappableName = "test.open";
+        open.displayName = "Open the tools";
+        INPUT::CInputTriggerDefinition chord( INPUT::INPUTTRIGGER_CHORD_ACTION );
+        chord.chordAction = "test.held";
+        open.triggers.push_back( chord );
+        tools.AddMapping( open );
+        tools.AddMapping( "test.held", INPUT::CInputControlPath( "keyboard/leftShift" ) );
+        rig.defaults.AddContext( tools );
+        rig.profile.SetDefaults( rig.defaults );
+        rig.model.SetActionProfile( rig.defaults, &rig.profile );
+
+        UInt32 row = 0;
+        ASSERT_TRUE( rig.model.FindRow( "tools", "test.open", row ) );
+        ASSERT_TRUE( "Shift" == rig.model.GetRow( row ).GetChordText( 0 ) && rig.model.GetRow( row ).GetChordText( 1 ).IsNULLOrEmpty() );
+        ASSERT_TRUE( GUI::BINDINGRESULT_APPLIED == rig.model.Rebind( row, 0, INPUT::CInputControlPath( "keyboard/f9" ) ) );
+        ASSERT_TRUE( rig.model.FindRow( "tools", "test.open", row ) && "Shift" == rig.model.GetRow( row ).GetChordText( 0 ) );
+        UInt32 accept = rig.Row( "ui.accept" );
+        ASSERT_TRUE( accept < rig.model.GetRowCount() && rig.model.GetRow( accept ).GetChordText( 0 ).IsNULLOrEmpty() );
+
+        // the title of a context: given, else its name with a capital
+        ASSERT_TRUE( "Tools" == rig.model.GetContextTitle( "tools" ) );
+        rig.model.SetContextTitle( "tools", "Tool windows" );
+        ASSERT_TRUE( "Tool windows" == rig.model.GetContextTitle( "tools" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Form: the Input page lists the rows, shows the conflict answers only for a conflict and notifies on Apply" )
     try
     {

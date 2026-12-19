@@ -83,6 +83,10 @@ class GUCEF_GUI_PUBLIC_CPP CActionBindingRow
     void SetConflictText( UInt32 slot, const CString& text );
     const CString& GetConflictText( UInt32 slot ) const;
 
+    /** The keys held with the control of a slot, as the person reads them ("Shift"), empty for none */
+    void SetChordText( UInt32 slot, const CString& text );
+    const CString& GetChordText( UInt32 slot ) const;
+
     /** Whether any slot conflicts with another action */
     bool HasConflict( void ) const;
 
@@ -109,6 +113,7 @@ class GUCEF_GUI_PUBLIC_CPP CActionBindingRow
     CString m_displayName;
     INPUT::CInputControlPath m_controls[ SlotCount ];
     CString m_conflictTexts[ SlotCount ];
+    CString m_chordTexts[ SlotCount ];
     bool m_remappable;
     bool m_consequential;
     bool m_required;

@@ -93,6 +93,24 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsPageForm : public CFormEx
     /** Whether the user changed a value since the settings were read or applied */
     bool HasChanges( void ) const;
 
+    /*
+     *  Basic and advanced view: the page shows its common settings in the basic view and every setting in the advanced
+     *  view. BuildLayout() marks the widgets that are advanced with MarkAdvanced(); in the basic view they are hidden.
+     *  Mark the containers of the settings (a row, a group box) so a stack closes the gap, and not a widget whose
+     *  visibility the page sets itself.
+     */
+
+    /** Shows or hides the widgets marked advanced; the basic view (false) until changed */
+    void SetAdvancedShown( bool advancedShown );
+
+    bool IsAdvancedShown( void ) const;
+
+    /** Whether BuildLayout() marked any widget advanced */
+    bool HasAdvancedSettings( void ) const;
+
+    /** Whether the widget of that name was marked advanced */
+    bool IsMarkedAdvanced( const CString& widgetName ) const;
+
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     protected:
@@ -102,6 +120,18 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsPageForm : public CFormEx
 
     /** Called when the user changed the value of the widget */
     virtual void OnValueChanged( CWidget& widget );
+
+    /** Marks a widget of the layout as advanced: hidden in the basic view. Called from BuildLayout() */
+    void MarkAdvanced( const CString& widgetName );
+
+    /**
+     *  Marks a widget whose value is not a setting (a search field, a filter): its changes do not count as changes of the
+     *  page. Called from BuildLayout()
+     */
+    void MarkNotASetting( const CString& widgetName );
+
+    /** Shows or hides the advanced widgets for the view; a page that arranges more than visibility does that here too */
+    virtual void OnAdvancedShownChanged( void );
 
     /** Subscribes to the value changes of the widgets */
     virtual void OnPostLayoutLoad( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -172,6 +202,9 @@ class GUCEF_GUI_PUBLIC_CPP CSettingsPageForm : public CFormEx
 
     bool m_hasChanges;
     bool m_readingSettings;
+    bool m_advancedShown;
+    CString::StringSet m_advancedWidgets;
+    CString::StringSet m_notSettingWidgets;
 };
 
 /*-------------------------------------------------------------------------*/
