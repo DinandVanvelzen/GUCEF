@@ -88,6 +88,7 @@ GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/in
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )

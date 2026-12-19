@@ -94,7 +94,9 @@ CGltfImporter::GetVersion( void ) const
     // 2: reads the masks of the vertices (_MASK_0)
     // 3: reads the hidden face sets (gucefHiddenFaceSets, gucefHiddenBy)
     // 4: records the normalized relations: external buffers (usesFile) and images (usesTexture), unresolved uris kept
-    return 4;
+    // 5: reads the arrays of cloths, grooms, rig logics and baked lighting (GUCEF_cloth, GUCEF_groom, GUCEF_rig_logic, GUCEF_baked_lighting)
+    //    and the lightmap facts of meshes and nodes
+    return 5;
 }
 
 /*-------------------------------------------------------------------------*/

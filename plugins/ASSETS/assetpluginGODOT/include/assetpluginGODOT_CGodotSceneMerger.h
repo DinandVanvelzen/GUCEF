@@ -72,7 +72,8 @@ class GUCEF_ASSETPLUGIN_GODOT_EXPORT_CPP CGodotSceneMerger
         UInt32 materialBase;
         UInt32 textureBase;
         UInt32 lightBase;
-        SBases( void ) : added( false ), meshBase( 0 ), materialBase( 0 ), textureBase( 0 ), lightBase( 0 ) {}
+        UInt32 physicalMaterialBase;
+        SBases( void ) : added( false ), meshBase( 0 ), materialBase( 0 ), textureBase( 0 ), lightBase( 0 ), physicalMaterialBase( 0 ) {}
     };
 
     /**

@@ -624,6 +624,49 @@ PerformFbxImportTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Camera: a perspective and an orthographic camera node become cameras of the scene with their planes, field of view and focal length" )
+    try
+    {
+        MakeWorkFolder( "camera" );
+        ASSERT_TRUE( WriteWorkText( "camera/persp.fbx", MakeCameraFbx( FbxYUpMetres(), false ) ) );
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportFile( "work/camera", "persp.fbx", scene, report ) );
+        REQUIRE( 1 == scene.cameras.size() );
+        const CAssetCamera& camera = scene.cameras[ 0 ];
+        ASSERT_TRUE( "Lens" == camera.name && CAssetCamera::PROJECTION_PERSPECTIVE == camera.projection );
+        ASSERT_TRUE( Near( 0.5f, camera.nearClip ) && Near( 400.0f, camera.farClip, 1e-3f ) );
+        ASSERT_TRUE( Near( 1.04719755f, camera.horizontalFov, 1e-3f ) && Near( 35.0f, camera.focalLength, 1e-3f ) );
+        // the camera is carried by a node of the scene, and that node (or the child that turns it) sits below the node "Cam"
+        Int32 carrier = -1;
+        for ( size_t n=0; n<scene.nodes.size(); ++n )
+            if ( scene.nodes[ n ].camera >= 0 )
+                carrier = (Int32) n;
+        REQUIRE( carrier >= 0 );
+        const CAssetNode& cam = scene.nodes[ scene.FindNode( "Cam" ) ];
+        ASSERT_TRUE( Near( 1.0f, cam.transform.position.x ) && Near( 2.0f, cam.transform.position.y ) && Near( 3.0f, cam.transform.position.z ) );
+        ASSERT_TRUE( (Int32) scene.FindNode( "Cam" ) == carrier || scene.nodes[ carrier ].parent == (Int32) scene.FindNode( "Cam" ) );
+        // the camera of the file looks along +X with +Y up (the way FBX saves cameras): the node that carries it has that as its forward and up
+        const MATH::TFloat32Matrix4D world = scene.GetWorldMatrix( (UInt32) carrier );
+        const MATH::CTVector3D< Float32 > looksAt = world * scene.coordinateSystem.GetForward< Float32 >();
+        const MATH::CTVector3D< Float32 > isUp = world * scene.coordinateSystem.GetUp< Float32 >();
+        ASSERT_TRUE( Near( 1.0f, looksAt.x, 1e-4f ) && Near( 0.0f, looksAt.y, 1e-4f ) && Near( 0.0f, looksAt.z, 1e-4f ) );
+        ASSERT_TRUE( Near( 0.0f, isUp.x, 1e-4f ) && Near( 1.0f, isUp.y, 1e-4f ) && Near( 0.0f, isUp.z, 1e-4f ) );
+
+        ASSERT_TRUE( WriteWorkText( "camera/ortho.fbx", MakeCameraFbx( FbxYUpMetres(), true ) ) );
+        CAssetScene orthoScene;
+        CConversionReport orthoReport;
+        REQUIRE( ImportFile( "work/camera", "ortho.fbx", orthoScene, orthoReport ) );
+        REQUIRE( 1 == orthoScene.cameras.size() );
+        ASSERT_TRUE( CAssetCamera::PROJECTION_ORTHOGRAPHIC == orthoScene.cameras[ 0 ].projection && orthoScene.cameras[ 0 ].orthoWidth > 0.0f );
+        ASSERT_TRUE( 0 == orthoReport.GetItemCount( REPORTITEM_SKIPPED ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

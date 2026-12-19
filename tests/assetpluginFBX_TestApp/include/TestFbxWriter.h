@@ -81,6 +81,12 @@ GUCEF::CORE::CString MakeBlendShapeFbx( const SFbxAxes& axes, bool animated );
     the channel at 25 percent; with 'animated' one take moves the weight linearly from 0 to 100 percent in one second */
 GUCEF::CORE::CString MakeInBetweenFbx( const SFbxAxes& axes, bool animated );
 
+/**
+ *  A node "Cam" at (1, 2, 3) with a camera attribute "Lens": a perspective one with a horizontal field of view of 60
+ *  degrees, a 35 mm focal length and planes at 0.5 and 400, or an orthographic one with a zoom of 100 percent
+ */
+GUCEF::CORE::CString MakeCameraFbx( const SFbxAxes& axes, bool orthographic );
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_ASSETPLUGIN_FBX_TESTAPP_TESTFBXWRITER_H ? */

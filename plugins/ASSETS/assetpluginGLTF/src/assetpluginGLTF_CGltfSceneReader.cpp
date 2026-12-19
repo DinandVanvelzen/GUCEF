@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <math.h>
 
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
@@ -121,6 +122,66 @@ GetNumbers( const CORE::CDataNode* parent, const char* name, GUCEF::vector< Floa
     }
 }
 
+/** Whether the member 'name' is there as an attribute or as a child */
+bool
+HasMember( const CORE::CDataNode* parent, const char* name )
+{
+    return GUCEF_NULL != parent && ( parent->IsAttribute( name ) || GUCEF_NULL != parent->FindChild( name ) );
+}
+
+/** Copies the values of a stream into a vector of a narrower type; false when a value does not fit */
+template< typename T >
+bool
+Narrow( const GUCEF::vector< UInt32 >& source, GUCEF::vector< T >& target )
+{
+    const UInt32 highest = ( 1 == sizeof( T ) ) ? 0xFFu : 0xFFFFu;
+    target.resize( source.size() );
+    for ( size_t i=0; i<source.size(); ++i )
+    {
+        if ( source[ i ] > highest )
+        {
+            target.clear();
+            return false;
+        }
+        target[ i ] = (T) source[ i ];
+    }
+    return true;
+}
+
+/** Puts the members of the extras of an animation that are no facts of this converter, and the extras the writer kept, in the extras of the animation */
+void
+ReadAnimationExtras( const CORE::CDataNode* extras, CORE::CDataNode& animationExtras )
+{
+    if ( GUCEF_NULL == extras )
+        return;
+
+    // the members that are not the facts of this converter belong to the source of the file; those of this converter's own writer are in "clipExtras"
+    static const char* const owned[] = { "frameRate", "firstFrame", "lastFrame", "loop", "sampled", "sourceTake", "namedWeights", "events", "syncMarkers", "clipExtras" };
+    CORE::CDataNode foreign( *extras );
+    for ( size_t o=0; o<sizeof( owned ) / sizeof( owned[ 0 ] ); ++o )
+    {
+        foreign.DelAttribute( owned[ o ] );
+        foreign.DelChild( owned[ o ] );
+    }
+
+    const CORE::CDataNode* nested = GetMember( extras, "clipExtras" );
+    if ( GUCEF_NULL != nested )
+    {
+        CORE::CDataNode::TAttributeMap::const_iterator a = nested->AttributeBegin();
+        for ( ; a != nested->AttributeEnd(); ++a )
+            animationExtras.SetAttribute( (*a).first, (*a).second );
+        for ( CORE::CDataNode::const_iterator c = nested->ConstBegin(); c != nested->ConstEnd(); ++c )
+            animationExtras.AddChild( *(*c) );
+    }
+    CORE::CDataNode::TAttributeMap::const_iterator f = foreign.AttributeBegin();
+    for ( ; f != foreign.AttributeEnd(); ++f )
+        if ( GUCEF_NULL == animationExtras.GetAttribute( (*f).first ) )
+            animationExtras.SetAttribute( (*f).first, (*f).second );
+    for ( CORE::CDataNode::const_iterator c = foreign.ConstBegin(); c != foreign.ConstEnd(); ++c )
+        if ( GUCEF_NULL == animationExtras.FindChild( (*c)->GetName() ) )
+            animationExtras.AddChild( *(*c) );
+}
+
 CORE::CString
 GetExtensionOfMime( const CORE::CString& mime, const UInt8* bytes, size_t size )
 {
@@ -153,7 +214,7 @@ IsSupportedRequiredExtension( const char* name )
     {
         "KHR_texture_transform", "KHR_materials_emissive_strength", "KHR_materials_unlit", "KHR_lights_punctual", "KHR_mesh_quantization",
         "KHR_materials_clearcoat", "KHR_materials_specular", "KHR_materials_ior", "KHR_materials_sheen", "KHR_materials_transmission",
-        "KHR_materials_volume", "KHR_materials_pbrSpecularGlossiness", "MSFT_lod", "OMI_physics_shape", "OMI_physics_body"
+        "KHR_materials_volume", "KHR_materials_pbrSpecularGlossiness", "MSFT_lod", "OMI_physics_shape", "OMI_physics_body", "KHR_physics_rigid_bodies"
     };
     for ( size_t i=0; i<sizeof( supported ) / sizeof( supported[ 0 ] ); ++i )
         if ( 0 == strcmp( supported[ i ], name ) )
@@ -265,10 +326,13 @@ CGltfSceneReader::Read( void )
     ReadMaterials();
     ReadMeshes();
     ReadLights();
+    ReadCameras();
     ReadNodes();
     ReadSkins();
     ReadAnimations();
+    ReadCarriage();
     ReadLodGroups();
+    ReadPhysicalMaterials();
     ReadColliders();
     ReadDependencies();
 
@@ -917,6 +981,14 @@ CGltfSceneReader::ReadMeshes( void )
                 }
             mesh.subMeshes.push_back( subMesh );
         }
+        // the facts of the lightmap uv set of the mesh
+        const CORE::CDataNode* meshExtras = GetMember( GetElement( &m_json, "meshes", m ), "extras" );
+        if ( GUCEF_NULL != meshExtras )
+        {
+            mesh.lightmapUvSet = GetValue( meshExtras, "gucefLightmapUvSet" ).AsInt32( -1 );
+            mesh.lightmapResolution = GetValue( meshExtras, "gucefLightmapResolution" ).AsUInt32( 0 );
+            mesh.lightmapUvGenerated = GetValue( meshExtras, "gucefLightmapUvGenerated" ).AsBool( false );
+        }
         m_scene.meshes.push_back( mesh );
     }
 }
@@ -946,6 +1018,409 @@ CGltfSceneReader::ReadLights( void )
         light.innerConeAngle = source.spot_inner_cone_angle;
         light.outerConeAngle = source.spot_outer_cone_angle;
         m_scene.lights.push_back( light );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGltfSceneReader::ReadCameras( void )
+{GUCEF_TRACE;
+
+    // the aspect ratio that glTF leaves open for a perspective camera without one
+    static const Float32 defaultAspectRatio = 1.777778f;
+
+    const cgltf_data* data = m_document.GetData();
+    for ( cgltf_size c=0; c<data->cameras_count; ++c )
+    {
+        const cgltf_camera& source = data->cameras[ c ];
+        ASSETCONVERTER::CAssetCamera camera;
+        camera.name = GUCEF_NULL != source.name ? CORE::CString( source.name ) : CORE::CString::Empty;
+        if ( cgltf_camera_type_orthographic == source.type )
+        {
+            const cgltf_camera_orthographic& ortho = source.data.orthographic;
+            camera.projection = ASSETCONVERTER::CAssetCamera::PROJECTION_ORTHOGRAPHIC;
+            camera.orthoWidth = ortho.xmag * 2.0f;
+            camera.aspectRatio = ortho.ymag > 0.0f ? ortho.xmag / ortho.ymag : defaultAspectRatio;
+            camera.nearClip = ortho.znear;
+            camera.farClip = ortho.zfar;
+        }
+        else
+        {
+            const cgltf_camera_perspective& perspective = source.data.perspective;
+            camera.projection = ASSETCONVERTER::CAssetCamera::PROJECTION_PERSPECTIVE;
+            camera.constrainAspectRatio = 0 != perspective.has_aspect_ratio;
+            camera.aspectRatio = camera.constrainAspectRatio ? perspective.aspect_ratio : defaultAspectRatio;
+            camera.horizontalFov = ASSETCONVERTER::CAssetCamera::GetHorizontalFovFromVertical( perspective.yfov, camera.aspectRatio );
+            camera.nearClip = perspective.znear;
+            camera.farClip = 0 != perspective.has_zfar ? perspective.zfar : 0.0f;
+        }
+
+        // the facts that this converter keeps next to the glTF camera, and the extras of the source
+        const CORE::CDataNode* extras = GetMember( GetElement( &m_json, "cameras", c ), "extras" );
+        if ( GUCEF_NULL != extras )
+        {
+            CORE::CDataNode copy( *extras );
+            const Float32 exact = GetValue( &copy, "horizontalFov" ).AsFloat32( 0.0f );
+            if ( ASSETCONVERTER::CAssetCamera::PROJECTION_PERSPECTIVE == camera.projection )
+            {
+                // the exact value is only taken while it still gives the vertical field of view of the glTF camera
+                if ( exact > 0.0f && fabsf( exact - camera.horizontalFov ) <= 0.0001f * camera.horizontalFov )
+                    camera.horizontalFov = exact;
+            }
+            else
+            {
+                if ( exact > 0.0f )
+                    camera.horizontalFov = exact;
+                camera.constrainAspectRatio = GetValue( &copy, "constrainAspectRatio" ).AsBool( false );
+                if ( GetValue( &copy, "infiniteFar" ).AsBool( false ) )
+                    camera.farClip = 0.0f;
+            }
+            camera.focalLength = GetValue( &copy, "focalLength" ).AsFloat32( 0.0f );
+            camera.sensorWidth = GetValue( &copy, "sensorWidth" ).AsFloat32( 0.0f );
+            camera.sensorHeight = GetValue( &copy, "sensorHeight" ).AsFloat32( 0.0f );
+            camera.aperture = GetValue( &copy, "aperture" ).AsFloat32( 0.0f );
+            camera.focusDistance = GetValue( &copy, "focusDistance" ).AsFloat32( 0.0f );
+            copy.DelAttribute( "horizontalFov" );
+            copy.DelAttribute( "infiniteFar" );
+            copy.DelAttribute( "focalLength" );
+            copy.DelAttribute( "sensorWidth" );
+            copy.DelAttribute( "sensorHeight" );
+            copy.DelAttribute( "aperture" );
+            copy.DelAttribute( "focusDistance" );
+            copy.DelAttribute( "constrainAspectRatio" );
+            camera.extras = copy;
+            camera.extras.SetName( "extras" );
+        }
+        m_scene.cameras.push_back( camera );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const cgltf_accessor*
+CGltfSceneReader::FindStream( const CORE::CDataNode& owner, const char* name, bool& isValid ) const
+{GUCEF_TRACE;
+
+    if ( !HasMember( &owner, name ) )
+        return GUCEF_NULL;
+    const cgltf_data* data = m_document.GetData();
+    const Int32 index = GetValue( &owner, name ).AsInt32( -1 );
+    if ( index < 0 || (cgltf_size) index >= data->accessors_count || 0 != data->accessors[ index ].normalized )
+    {
+        isValid = false;
+        return GUCEF_NULL;
+    }
+    return &data->accessors[ index ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadFloatStream( const CORE::CDataNode& owner, const char* name, TFloatVector& values ) const
+{GUCEF_TRACE;
+
+    values.clear();
+    bool isValid = true;
+    const cgltf_accessor* accessor = FindStream( owner, name, isValid );
+    if ( GUCEF_NULL == accessor )
+        return isValid;
+    if ( cgltf_component_type_r_32f != accessor->component_type )
+        return false;
+    return ReadFloats( accessor, (UInt32) cgltf_num_components( accessor->type ), values );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadIntegerStream( const CORE::CDataNode& owner, const char* name, TUInt32Vector& values ) const
+{GUCEF_TRACE;
+
+    values.clear();
+    bool isValid = true;
+    const cgltf_accessor* accessor = FindStream( owner, name, isValid );
+    if ( GUCEF_NULL == accessor )
+        return isValid;
+    if ( cgltf_component_type_r_8u != accessor->component_type && cgltf_component_type_r_16u != accessor->component_type && cgltf_component_type_r_32u != accessor->component_type )
+        return false;
+    const cgltf_size components = cgltf_num_components( accessor->type );
+    cgltf_uint element[ 16 ];
+    if ( components > 16 )
+        return false;
+    values.resize( accessor->count * components );
+    for ( cgltf_size i=0; i<accessor->count; ++i )
+    {
+        if ( 0 == cgltf_accessor_read_uint( accessor, i, element, components ) )
+        {
+            values.clear();
+            return false;
+        }
+        for ( cgltf_size c=0; c<components; ++c )
+            values[ i * components + c ] = (UInt32) element[ c ];
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadIntegerStream( const CORE::CDataNode& owner, const char* name, TUInt16Vector& values ) const
+{GUCEF_TRACE;
+
+    TUInt32Vector wide;
+    if ( !ReadIntegerStream( owner, name, wide ) || !Narrow( wide, values ) )
+    {
+        values.clear();
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadIntegerStream( const CORE::CDataNode& owner, const char* name, TUInt8Vector& values ) const
+{GUCEF_TRACE;
+
+    TUInt32Vector wide;
+    if ( !ReadIntegerStream( owner, name, wide ) || !Narrow( wide, values ) )
+    {
+        values.clear();
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadLightProbeField( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetLightProbeField& field ) const
+{GUCEF_TRACE;
+
+    bool ok = ReadFloatStream( entry, "positions", field.positions );
+    ok = ReadFloatStream( entry, "sh", field.sh ) && ok;
+    TUInt32Vector cells;
+    ok = ReadIntegerStream( entry, "tetrahedra", cells ) && ok;
+    field.tetrahedra.clear();
+    field.tetrahedra.reserve( cells.size() );
+    for ( size_t c=0; c<cells.size(); ++c )
+        field.tetrahedra.push_back( (Int32) cells[ c ] );
+    ok = ReadFloatStream( entry, "tetraMatrices", field.tetraMatrices ) && ok;
+    ok = ReadFloatStream( entry, "hullRays", field.hullRays ) && ok;
+    ok = ReadFloatStream( entry, "sampleRadii", field.sampleRadii ) && ok;
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadCloth( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetCloth& cloth ) const
+{GUCEF_TRACE;
+
+    bool ok = ReadFloatStream( entry, "simPositions", cloth.simPositions );
+    ok = ReadFloatStream( entry, "simNormals", cloth.simNormals ) && ok;
+    ok = ReadFloatStream( entry, "simPatternPositions", cloth.simPatternPositions ) && ok;
+    ok = ReadIntegerStream( entry, "simTriangles", cloth.simTriangles ) && ok;
+    ok = ReadIntegerStream( entry, "simPatternTriangles", cloth.simPatternTriangles ) && ok;
+    ok = ReadIntegerStream( entry, "simPatternToSim", cloth.simPatternToSim ) && ok;
+    ok = ReadIntegerStream( entry, "simJoints", cloth.simJoints ) && ok;
+    ok = ReadFloatStream( entry, "simWeights", cloth.simWeights ) && ok;
+    ok = ReadIntegerStream( entry, "tetherStarts", cloth.tetherStarts ) && ok;
+    ok = ReadIntegerStream( entry, "tetherAnchors", cloth.tetherAnchors ) && ok;
+    ok = ReadFloatStream( entry, "tetherLengths", cloth.tetherLengths ) && ok;
+    ok = ReadIntegerStream( entry, "renderToSim", cloth.renderToSim ) && ok;
+    ok = ReadIntegerStream( entry, "proxyTriangles", cloth.proxyTriangles ) && ok;
+    ok = ReadFloatStream( entry, "proxyData", cloth.proxyData ) && ok;
+    const CORE::CDataNode* maps = GetMember( &entry, "weightMaps" );
+    if ( GUCEF_NULL != maps )
+        for ( const CORE::CDataNode* map = maps->GetFirstChild(); GUCEF_NULL != map; map = map->GetNext() )
+        {
+            ASSETCONVERTER::CAssetClothWeightMap weightMap;
+            ok = ReadFloatStream( *map, "values", weightMap.values ) && ok;
+            cloth.weightMaps.push_back( weightMap );
+        }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadGroom( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetGroom& groom ) const
+{GUCEF_TRACE;
+
+    bool ok = true;
+    const CORE::CDataNode* groups = GetMember( &entry, "groups" );
+    if ( GUCEF_NULL != groups )
+        for ( const CORE::CDataNode* source = groups->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
+        {
+            ASSETCONVERTER::CAssetGroomGroup group;
+            ok = ReadIntegerStream( *source, "strandFirstPoint", group.strandFirstPoint ) && ok;
+            ok = ReadIntegerStream( *source, "strandPointCount", group.strandPointCount ) && ok;
+            ok = ReadFloatStream( *source, "rootUVs", group.rootUVs ) && ok;
+            ok = ReadIntegerStream( *source, "guide", group.guide ) && ok;
+            ok = ReadFloatStream( *source, "points", group.points ) && ok;
+            ok = ReadFloatStream( *source, "widths", group.widths ) && ok;
+            ok = ReadFloatStream( *source, "colours", group.colours ) && ok;
+            ok = ReadIntegerStream( *source, "bindTriangles", group.bindTriangles ) && ok;
+            ok = ReadFloatStream( *source, "bindBarycentrics", group.bindBarycentrics ) && ok;
+            ok = ReadIntegerStream( *source, "bindJoints", group.bindJoints ) && ok;
+            ok = ReadFloatStream( *source, "bindWeights", group.bindWeights ) && ok;
+            groom.groups.push_back( group );
+        }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadConditionalTable( const CORE::CDataNode& owner, const char* name, ASSETCONVERTER::CAssetRigLogic::SConditionalTable& table ) const
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* node = GetMember( &owner, name );
+    if ( GUCEF_NULL == node )
+        return true;
+    bool ok = ReadIntegerStream( *node, "inputs", table.inputs );
+    ok = ReadIntegerStream( *node, "outputs", table.outputs ) && ok;
+    ok = ReadFloatStream( *node, "from", table.from ) && ok;
+    ok = ReadFloatStream( *node, "to", table.to ) && ok;
+    ok = ReadFloatStream( *node, "slope", table.slope ) && ok;
+    ok = ReadFloatStream( *node, "cut", table.cut ) && ok;
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGltfSceneReader::ReadRigLogic( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetRigLogic& rig ) const
+{GUCEF_TRACE;
+
+    bool ok = ReadFloatStream( entry, "neutralTranslations", rig.neutralTranslations );
+    ok = ReadFloatStream( entry, "neutralRotations", rig.neutralRotations ) && ok;
+    ok = ReadConditionalTable( entry, "guiToRaw", rig.guiToRaw ) && ok;
+    ok = ReadConditionalTable( entry, "rawToAnimatedMaps", rig.rawToAnimatedMaps ) && ok;
+    ok = ReadIntegerStream( entry, "psdRows", rig.psdRows ) && ok;
+    ok = ReadIntegerStream( entry, "psdColumns", rig.psdColumns ) && ok;
+    ok = ReadFloatStream( entry, "psdValues", rig.psdValues ) && ok;
+    ok = ReadIntegerStream( entry, "blendShapeLods", rig.blendShapeLods ) && ok;
+    ok = ReadIntegerStream( entry, "blendShapeInputs", rig.blendShapeInputs ) && ok;
+    ok = ReadIntegerStream( entry, "blendShapeOutputs", rig.blendShapeOutputs ) && ok;
+    ok = ReadIntegerStream( entry, "animatedMapLods", rig.animatedMapLods ) && ok;
+    const CORE::CDataNode* groups = GetMember( &entry, "jointGroups" );
+    if ( GUCEF_NULL != groups )
+        for ( const CORE::CDataNode* source = groups->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
+        {
+            ASSETCONVERTER::CAssetRigLogic::SJointGroup group;
+            ok = ReadIntegerStream( *source, "lods", group.lods ) && ok;
+            ok = ReadIntegerStream( *source, "inputs", group.inputs ) && ok;
+            ok = ReadIntegerStream( *source, "outputs", group.outputs ) && ok;
+            ok = ReadFloatStream( *source, "values", group.values ) && ok;
+            ok = ReadIntegerStream( *source, "joints", group.joints ) && ok;
+            rig.jointGroups.push_back( group );
+        }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGltfSceneReader::ReadCarriage( void )
+{GUCEF_TRACE;
+
+    if ( !m_hasJson )
+        return;
+    const CORE::CDataNode* extensions = GetMember( &m_json, "extensions" );
+
+    // the entries are the elements of the scene by position; an entry that cannot be read as a whole is left empty
+    const CORE::CDataNode* cloths = GetMember( GetMember( extensions, "GUCEF_cloth" ), "cloths" );
+    if ( GUCEF_NULL != cloths )
+    {
+        size_t index = 0;
+        for ( const CORE::CDataNode* entry = cloths->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
+        {
+            if ( m_scene.cloths.size() <= index )
+                m_scene.cloths.resize( index + 1 );
+            ASSETCONVERTER::CAssetCloth cloth;
+            if ( ReadCloth( *entry, cloth ) )
+                m_scene.cloths[ index ] = cloth;
+            else
+                m_report.AddSkipped( SourceName, "GUCEF_cloth " + CORE::UInt32ToString( (UInt32) index ), "an array of the cloth cannot be read: the arrays of the cloth are skipped" );
+        }
+    }
+
+    const CORE::CDataNode* grooms = GetMember( GetMember( extensions, "GUCEF_groom" ), "grooms" );
+    if ( GUCEF_NULL != grooms )
+    {
+        size_t index = 0;
+        for ( const CORE::CDataNode* entry = grooms->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
+        {
+            if ( m_scene.grooms.size() <= index )
+                m_scene.grooms.resize( index + 1 );
+            ASSETCONVERTER::CAssetGroom groom;
+            if ( ReadGroom( *entry, groom ) )
+                m_scene.grooms[ index ].groups = groom.groups;
+            else
+                m_report.AddSkipped( SourceName, "GUCEF_groom " + CORE::UInt32ToString( (UInt32) index ), "an array of the groom cannot be read: the arrays of the groom are skipped" );
+        }
+    }
+
+    const CORE::CDataNode* rigLogics = GetMember( GetMember( extensions, "GUCEF_rig_logic" ), "rigLogics" );
+    if ( GUCEF_NULL != rigLogics )
+    {
+        size_t index = 0;
+        for ( const CORE::CDataNode* entry = rigLogics->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
+        {
+            if ( m_scene.rigLogics.size() <= index )
+                m_scene.rigLogics.resize( index + 1 );
+            ASSETCONVERTER::CAssetRigLogic rig;
+            if ( ReadRigLogic( *entry, rig ) )
+                m_scene.rigLogics[ index ] = rig;
+            else
+                m_report.AddSkipped( SourceName, "GUCEF_rig_logic " + CORE::UInt32ToString( (UInt32) index ), "an array of the rig logic cannot be read: the arrays of the rig logic are skipped" );
+        }
+    }
+
+    // the bindings and probe fields of baked lighting: the facts come from the sidecar, by position
+    const CORE::CDataNode* baked = GetMember( extensions, "GUCEF_baked_lighting" );
+    const CORE::CDataNode* bindings = GetMember( baked, "bindings" );
+    if ( GUCEF_NULL != bindings )
+    {
+        size_t index = 0;
+        for ( const CORE::CDataNode* entry = bindings->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
+        {
+            if ( m_scene.bakedLighting.bindings.size() <= index )
+                m_scene.bakedLighting.bindings.resize( index + 1 );
+            ASSETCONVERTER::CAssetLightmapBinding& binding = m_scene.bakedLighting.bindings[ index ];
+            binding.node = GetValue( entry, "node" ).AsInt32( -1 );
+            binding.instanceBatch = GetValue( entry, "instanceBatch" ).AsInt32( -1 );
+            TFloatVector biases;
+            if ( ReadFloatStream( *entry, "instanceBiases", biases ) )
+                binding.instanceBiases = biases;
+            else
+                m_report.AddSkipped( SourceName, "GUCEF_baked_lighting binding " + CORE::UInt32ToString( (UInt32) index ), "the instance biases of the binding cannot be read: they are skipped" );
+        }
+    }
+    const CORE::CDataNode* probeFields = GetMember( baked, "probeFields" );
+    if ( GUCEF_NULL != probeFields )
+    {
+        size_t index = 0;
+        for ( const CORE::CDataNode* entry = probeFields->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
+        {
+            if ( m_scene.bakedLighting.probeFields.size() <= index )
+                m_scene.bakedLighting.probeFields.resize( index + 1 );
+            ASSETCONVERTER::CAssetLightProbeField field;
+            if ( ReadLightProbeField( *entry, field ) )
+            {
+                ASSETCONVERTER::CAssetLightProbeField& target = m_scene.bakedLighting.probeFields[ index ];
+                target.positions = field.positions;
+                target.sh = field.sh;
+                target.tetrahedra = field.tetrahedra;
+                target.tetraMatrices = field.tetraMatrices;
+                target.hullRays = field.hullRays;
+                target.sampleRadii = field.sampleRadii;
+            }
+            else
+                m_report.AddSkipped( SourceName, "GUCEF_baked_lighting probe field " + CORE::UInt32ToString( (UInt32) index ), "an array of the light probe field cannot be read: the arrays of the field are skipped" );
+        }
     }
 }
 
@@ -1016,6 +1491,7 @@ CGltfSceneReader::ReadNodes( void )
         node.mesh = GUCEF_NULL != source.mesh ? (Int32) cgltf_mesh_index( data, source.mesh ) : -1;
         node.skin = GUCEF_NULL != source.skin ? (Int32) cgltf_skin_index( data, source.skin ) : -1;
         node.light = GUCEF_NULL != source.light ? (Int32) cgltf_light_index( data, source.light ) : -1;
+        node.camera = GUCEF_NULL != source.camera ? (Int32) cgltf_camera_index( data, source.camera ) : -1;
 
         if ( source.has_matrix )
         {
@@ -1060,6 +1536,7 @@ CGltfSceneReader::ReadNodes( void )
             copy.DelAttribute( "gucefTerrain" );
             copy.DelAttribute( "gucefParent" );
             copy.DelAttribute( "gucefCollider" );
+            copy.DelAttribute( "gucefLightmapBinding" );
             copy.DelChild( "gucefLodGroup" );
             copy.DelChild( "MSFT_screencoverage" );
             node.extras = copy;
@@ -1192,6 +1669,26 @@ CGltfSceneReader::ReadAnimations( void )
         animation.firstFrame = GetValue( extras, "firstFrame" ).AsFloat32( 0.0f );
         animation.lastFrame = GUCEF_NULL != extras && !GetValue( extras, "lastFrame" ).IsNULLOrEmpty() ? GetValue( extras, "lastFrame" ).AsFloat32() : animation.GetDuration() * animation.frameRate;
 
+        // the events and sync markers of the clip, and the extras of the source
+        const CORE::CDataNode* events = GetMember( extras, "events" );
+        if ( GUCEF_NULL != events )
+        {
+            for ( CORE::CDataNode::const_iterator i = events->ConstBegin(); i != events->ConstEnd(); ++i )
+            {
+                ASSETCONVERTER::CAssetAnimationEvent event( GetValue( *i, "time" ).AsFloat32(), GetValue( *i, "name" ).AsString() );
+                event.intValue = GetValue( *i, "int" ).AsInt32( 0 );
+                event.floatValue = GetValue( *i, "float" ).AsFloat32( 0.0f );
+                event.stringValue = GetValue( *i, "string" ).AsString();
+                event.duration = GetValue( *i, "duration" ).AsFloat32( 0.0f );
+                animation.events.push_back( event );
+            }
+        }
+        const CORE::CDataNode* markers = GetMember( extras, "syncMarkers" );
+        if ( GUCEF_NULL != markers )
+            for ( CORE::CDataNode::const_iterator i = markers->ConstBegin(); i != markers->ConstEnd(); ++i )
+                animation.syncMarkers.push_back( ASSETCONVERTER::CAssetSyncMarker( GetValue( *i, "name" ).AsString(), GetValue( *i, "time" ).AsFloat32() ) );
+        ReadAnimationExtras( extras, animation.extras );
+
         // the weights by name the writer kept in the extras: channels with target names
         const CORE::CDataNode* named = GetMember( extras, "namedWeights" );
         if ( GUCEF_NULL != named )
@@ -1322,6 +1819,45 @@ CGltfSceneReader::ReadLodGroups( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CGltfSceneReader::ReadPhysicalMaterials( void )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* materials = GetMember( GetMember( GetMember( &m_json, "extensions" ), "KHR_physics_rigid_bodies" ), "physicsMaterials" );
+    if ( !m_hasJson || GUCEF_NULL == materials )
+        return;
+
+    // the members that a file leaves out have the values that the extension defines
+    for ( size_t p=0; ; ++p )
+    {
+        const CORE::CDataNode* json = GetElementAt( materials, p );
+        if ( GUCEF_NULL == json )
+            break;
+        ASSETCONVERTER::CAssetPhysicalMaterial material;
+        material.name = GetValue( json, "name" ).AsString();
+        material.staticFriction = GetValue( json, "staticFriction" ).AsFloat32( 0.6f );
+        material.dynamicFriction = GetValue( json, "dynamicFriction" ).AsFloat32( 0.6f );
+        material.restitution = GetValue( json, "restitution" ).AsFloat32( 0.0f );
+        material.frictionCombine = GetValue( json, "frictionCombine" ).AsString( "average" );
+        material.restitutionCombine = GetValue( json, "restitutionCombine" ).AsString( "average" );
+        const CORE::CDataNode* extras = GetMember( json, "extras" );
+        material.density = GetValue( extras, "density" ).AsFloat32( material.density );
+        material.surfaceType = GetValue( extras, "surfaceType" ).AsString();
+        material.source = GetValue( extras, "source" ).AsString();
+        CORE::CString problem;
+        if ( !material.IsValid( problem ) )
+        {
+            m_report.AddWarning( SourceName, material.name, "the physics material is not valid (" + problem + "): the default values are used for it" );
+            const CORE::CString keepName = material.name;
+            material = ASSETCONVERTER::CAssetPhysicalMaterial();
+            material.name = keepName;
+        }
+        m_scene.physicalMaterials.push_back( material );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CGltfSceneReader::ReadColliders( void )
 {GUCEF_TRACE;
 
@@ -1351,6 +1887,9 @@ CGltfSceneReader::ReadColliders( void )
             ASSETCONVERTER::CAssetCollider collider;
             collider.trigger = 1 == kind;
             collider.name = m_scene.nodes[ n ].name;
+            const Int32 materialIndex = GetValue( reference, "physicsMaterial" ).AsInt32( -1 );
+            if ( materialIndex >= 0 && (size_t) materialIndex < m_scene.physicalMaterials.size() )
+                collider.physicalMaterial = materialIndex;
             const CORE::CString type = GetValue( shape, "type" ).AsString();
             const CORE::CDataNode* parameters = GetMember( shape, type.C_String() );
             if ( !ASSETCONVERTER::FromString( type, collider.shape ) )

@@ -41,7 +41,10 @@
 #include "TestGltfSupport.h"
 #include "TestGltfRoundTrip.h"
 #include "TestGltfInstanceBatch.h"
+#include "TestGltfClothGroomRig.h"
+#include "TestGltfBakedLighting.h"
 #include "TestGltfEnvironment.h"
+#include "TestGltfCameras.h"
 #include "TestGltfImport.h"
 #include "TestGltfCli.h"
 #include "TestGltfAnimation.h"
@@ -102,7 +105,10 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformGltfRoundTripTests();
             PerformGltfInstanceBatchTests();
+            PerformGltfClothGroomRigTests();
+            PerformGltfBakedLightingTests();
             PerformGltfEnvironmentTests();
+            PerformGltfCameraTests();
             PerformGltfImportTests();
             PerformGltfAnimationTests();
             PerformGltfCliTests();

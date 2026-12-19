@@ -75,7 +75,9 @@ namespace GLTF {
  *    level in its extras. The lower levels are not children of their parent, so readers that ignore the extension
  *    show the highest level only; the parent of such a level is in its extras.
  *  - A collider is a node of its own below the node it belongs to, with OMI_physics_body and a shape of
- *    OMI_physics_shape, so every reader of those sees compound shapes.
+ *    OMI_physics_shape, so every reader of those sees compound shapes. The physical materials of the scene are the
+ *    physicsMaterials of the root extension KHR_physics_rigid_bodies (density and surface type in their extras) and a
+ *    collider names its material by "physicsMaterial".
  *  - Lights use KHR_lights_punctual, texture tiling KHR_texture_transform, HDR emission KHR_materials_emissive_strength.
  *    The extension data of a material goes through unchanged.
  *  - The output is deterministic: no times, ordered sets, numbers in their shortest exact form.
@@ -133,8 +135,10 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneWriter
     void WriteSkins( void );
     void WriteAnimations( void );
     void WriteMaterials( void );
+    void WriteCameras( void );                       /**< the "cameras" array: one entry per camera of the scene */
     void WriteTextureInfo( const char* key, const ASSETCONVERTER::CAssetTextureReference& reference, bool isNormal, bool isOcclusion );
     void WriteTextures( void );
+    void AddCarriageBuffers( void );                 /**< the arrays of cloths, grooms and rig logics as accessors, the extension objects GUCEF_cloth, GUCEF_groom and GUCEF_rig_logic that refer to them in 'm_carriage' */
     void WriteExtensions( void );
     UInt32 GetSamplerIndex( const ASSETCONVERTER::CAssetTexture& texture );
     bool IsLowerLodLevel( UInt32 node ) const;
@@ -154,6 +158,7 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneWriter
     GUCEF::map< UInt32, UInt32 > m_firstColliderNode;
     TColliderVector m_colliders;
     GUCEF::vector< UInt32 > m_samplerWraps;
+    CORE::CDataNode m_carriage;         /**< the extension objects of the root, one child per extension that is in use */
 };
 
 /*-------------------------------------------------------------------------//

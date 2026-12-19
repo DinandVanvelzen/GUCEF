@@ -76,7 +76,7 @@ namespace GLTF {
  *  - Images in files become the sources of textures. Images inside the file (GLB buffer views, data URIs) are
  *    written next to the intermediate ("embedded/<asset>/") and used as sources from there.
  *  - The extensions of the intermediate come back as they were written (CGltfSceneWriter): MSFT_lod as LOD groups,
- *    OMI_physics_shape and OMI_physics_body as colliders, KHR_lights_punctual as lights, KHR_texture_transform,
+ *    OMI_physics_shape and OMI_physics_body as colliders (with the physicsMaterials of KHR_physics_rigid_bodies), KHR_lights_punctual as lights, KHR_texture_transform,
  *    KHR_materials_emissive_strength and KHR_materials_unlit in the materials. Other extension data of a material
  *    is kept in its extensions node. KHR_materials_pbrSpecularGlossiness is approximated as metal-roughness.
  *  - The scene is in the coordinate system of glTF, which is that of the intermediate.
@@ -101,6 +101,8 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneReader
 
     typedef GUCEF::vector< Float32 > TFloatVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+    typedef GUCEF::vector< UInt16 > TUInt16Vector;
+    typedef GUCEF::vector< UInt8 > TUInt8Vector;
 
     void ReadAsset( void );
     void ReadTextures( void );
@@ -111,14 +113,37 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneReader
     bool ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt32 primitiveIndex, ASSETCONVERTER::CAssetSubMesh& subMesh );
     void ReadMorphTargets( const cgltf_mesh& mesh, const cgltf_primitive& primitive, ASSETCONVERTER::CAssetSubMesh& subMesh );
     void ReadLights( void );
+    void ReadCameras( void );
     void ReadNodes( void );
     void ReadInstanceBatch( const CORE::CDataNode& extension, UInt32 node );    /**< the transforms of the batch in the extension GUCEF_instance_batch of a node */
     void ReadSkins( void );
     void ReadAnimations( void );
     void ReadLodGroups( void );
+    void ReadPhysicalMaterials( void );
     void ReadColliders( void );
     void ReadDependencies( void );
     bool ReadFloats( const cgltf_accessor* accessor, UInt32 components, TFloatVector& values ) const;
+
+    /**
+     *  The arrays of cloths, grooms and rig logics from the extensions GUCEF_cloth, GUCEF_groom and GUCEF_rig_logic of the root:
+     *  entry i of an extension holds the arrays of element i of the scene, the facts are in the sidecar. An entry with an
+     *  array that cannot be read is skipped as a whole.
+     */
+    void ReadCarriage( void );
+    bool ReadCloth( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetCloth& cloth ) const;
+    bool ReadGroom( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetGroom& groom ) const;
+    bool ReadRigLogic( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetRigLogic& rig ) const;
+    bool ReadLightProbeField( const CORE::CDataNode& entry, ASSETCONVERTER::CAssetLightProbeField& field ) const;
+    bool ReadConditionalTable( const CORE::CDataNode& owner, const char* name, ASSETCONVERTER::CAssetRigLogic::SConditionalTable& table ) const;
+
+    /** The accessor that the member 'name' of 'owner' refers to; NULL when the member is not there, or, with 'isValid' set to false, when it refers to no usable accessor */
+    const cgltf_accessor* FindStream( const CORE::CDataNode& owner, const char* name, bool& isValid ) const;
+
+    /** Reads the stream of the member 'name' of 'owner' as it was written: floats bit for bit, unsigned integers of any width; empty when the member is not there. False when it cannot be read */
+    bool ReadFloatStream( const CORE::CDataNode& owner, const char* name, TFloatVector& values ) const;
+    bool ReadIntegerStream( const CORE::CDataNode& owner, const char* name, TUInt32Vector& values ) const;
+    bool ReadIntegerStream( const CORE::CDataNode& owner, const char* name, TUInt16Vector& values ) const;
+    bool ReadIntegerStream( const CORE::CDataNode& owner, const char* name, TUInt8Vector& values ) const;
 
     /**
      *  The element 'index' of the array member 'name' of a node of the JSON tree, and the element of an array node; NULL
