@@ -179,10 +179,23 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
         Ogre::Vector3 position;                 /**< world space: where it is (GetLiveParticles()), where it was born (TakeParticleBirths()) */
         Float32 age;                            /**< seconds since it was born */
         Float32 lifetime;                       /**< seconds it lives in all */
+        Ogre::Vector3 velocity;                 /**< world space, metres per second: where it moves now (births: at its birth) */
 
         SParticle( void );
     };
     typedef GUCEF::vector< SParticle > TParticleVector;
+
+    /** The state of a GAS layer of a playing effect (GetGasInfo()) */
+    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGasInfo
+    {
+        UInt32 cells[ 3 ];                      /**< the grid of the simulation, in cells per axis */
+        Float64 totalDensity;                   /**< the sum of the density over the cells */
+        Float32 maxTemperature;                 /**< the highest temperature of a cell */
+        UInt32 stepsTaken;                      /**< simulation steps since the layer started */
+        bool drawn;                             /**< the volume is in the frame: not culled, not beyond the LOD distance, not faded away */
+
+        SGasInfo( void );
+    };
 
     struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SBudget
     {
@@ -321,6 +334,17 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
     /** The particles alive in a followed layer now; false as for TakeParticleBirths() */
     bool GetLiveParticles( TEffectHandle handle, const CORE::CString& layer, TParticleVector& particles ) const;
 
+    /** The simulation of a GAS layer of a playing effect; false when the layer is not a started GAS layer */
+    bool GetGasInfo( TEffectHandle handle, const CORE::CString& layer, SGasInfo& info ) const;
+
+    /**
+     *  The most cells along the longest axis that the grids of the GAS layers get, whatever their definitions ask for
+     *  (64 by default): the CPU solver costs the cells and the budget of the frame is the player's. Takes effect for the
+     *  layers that start afterwards.
+     */
+    void SetGasMaxCellsPerAxis( UInt32 cells );
+    UInt32 GetGasMaxCellsPerAxis( void ) const;
+
     /** Where a layer of a playing effect is: its attach point at the last step; false before its first step */
     bool GetLayerPosition( TEffectHandle handle, const CORE::CString& layer, Ogre::Vector3& position ) const;
 
@@ -352,6 +376,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
 
     /** Creates the pooled objects of an effect's layers ahead of play, so the first plays create nothing */
     bool Prewarm( const CORE::CString& effectId, UInt32 instances );
+
+    /**
+     *  Loads the meshes that the mesh particle renderers of the PARTICLE layers of an effect draw (SEffectLayer::meshes), in the
+     *  resource group that holds each file. Prewarm() does this too. False when the effect is unknown or a mesh cannot be
+     *  loaded; the names of the meshes that could not be loaded are added to 'missing' when given, and each is logged.
+     */
+    bool PreloadMeshes( const CORE::CString& effectId, CORE::CString::StringVector* missing = GUCEF_NULL );
 
     const SStats& GetStats( void ) const;
 

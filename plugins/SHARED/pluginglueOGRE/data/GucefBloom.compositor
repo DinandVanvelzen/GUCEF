@@ -1,0 +1,173 @@
+// The bloom compositor of the scene look (CSceneLookBloom, CSceneLook::BloomCompositorName). CSceneLook puts it in the chain before
+// GucefSceneLook/Hdr: the scene is drawn into the float target 'sceneColour', the prefilter takes its bright part at half size, six
+// levels of the pyramid go down and up again, and the output (the scene plus the bloom) is the scene that the high dynamic range
+// compositor takes as its input. The pass identifiers (1 prefilter, 2 up, 3 composite) let CSceneLookBloom set the parameters.
+
+compositor GucefSceneLook/Bloom
+{
+    technique
+    {
+        texture sceneColour target_width target_height PF_FLOAT16_RGBA
+        texture down0 target_width_scaled 0.5 target_height_scaled 0.5 PF_FLOAT16_RGBA
+        texture down1 target_width_scaled 0.25 target_height_scaled 0.25 PF_FLOAT16_RGBA
+        texture down2 target_width_scaled 0.125 target_height_scaled 0.125 PF_FLOAT16_RGBA
+        texture down3 target_width_scaled 0.0625 target_height_scaled 0.0625 PF_FLOAT16_RGBA
+        texture down4 target_width_scaled 0.03125 target_height_scaled 0.03125 PF_FLOAT16_RGBA
+        texture down5 target_width_scaled 0.015625 target_height_scaled 0.015625 PF_FLOAT16_RGBA
+        texture up0 target_width_scaled 0.5 target_height_scaled 0.5 PF_FLOAT16_RGBA
+        texture up1 target_width_scaled 0.25 target_height_scaled 0.25 PF_FLOAT16_RGBA
+        texture up2 target_width_scaled 0.125 target_height_scaled 0.125 PF_FLOAT16_RGBA
+        texture up3 target_width_scaled 0.0625 target_height_scaled 0.0625 PF_FLOAT16_RGBA
+        texture up4 target_width_scaled 0.03125 target_height_scaled 0.03125 PF_FLOAT16_RGBA
+
+        target sceneColour
+        {
+            input previous
+        }
+
+        target down0
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomPrefilter
+                input 0 sceneColour
+                identifier 1
+            }
+        }
+
+        target down1
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomDown
+                input 0 down0
+            }
+        }
+
+        target down2
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomDown
+                input 0 down1
+            }
+        }
+
+        target down3
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomDown
+                input 0 down2
+            }
+        }
+
+        target down4
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomDown
+                input 0 down3
+            }
+        }
+
+        target down5
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomDown
+                input 0 down4
+            }
+        }
+
+        target up4
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomUp
+                input 0 down4
+                input 1 down5
+                identifier 2
+            }
+        }
+
+        target up3
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomUp
+                input 0 down3
+                input 1 up4
+                identifier 2
+            }
+        }
+
+        target up2
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomUp
+                input 0 down2
+                input 1 up3
+                identifier 2
+            }
+        }
+
+        target up1
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomUp
+                input 0 down1
+                input 1 up2
+                identifier 2
+            }
+        }
+
+        target up0
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomUp
+                input 0 down0
+                input 1 up1
+                identifier 2
+            }
+        }
+
+        target_output
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/BloomComposite
+                input 0 sceneColour
+                input 1 up0
+                identifier 3
+            }
+        }
+    }
+}

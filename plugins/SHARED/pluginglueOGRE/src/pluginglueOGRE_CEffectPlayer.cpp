@@ -27,6 +27,8 @@
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
 #include "OgreCamera.h"
+#include "OgreMeshManager.h"
+#include "OgreException.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -259,6 +261,7 @@ SEffectLayerServices::SEffectLayerServices( void )
     , pools( GUCEF_NULL )
     , tints( GUCEF_NULL )
     , icons( GUCEF_NULL )
+    , gasMaxCellsPerAxis( SFX::CGasDefinition::DefaultMaxCellsPerAxis )
 {GUCEF_TRACE;
 
 }
@@ -350,6 +353,23 @@ CIEffectLayerInstance::GetLiveParticles( CEffectPlayer::TParticleVector& /*parti
 
 /*-------------------------------------------------------------------------*/
 
+void
+CIEffectLayerInstance::BindSourceLayers( const GUCEF::vector< CIEffectLayerInstance* >& /*sources*/ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIEffectLayerInstance::GetGasInfo( CEffectPlayer::SGasInfo& /*info*/ ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const SFX::SEffectLayer&
 CIEffectLayerInstance::GetLayer( void ) const
 {GUCEF_TRACE;
@@ -373,6 +393,7 @@ CreateLayerInstance( const SFX::SEffectLayer& layer )
         case SFX::EFFECTLAYERKIND_TINT:          return CreateTintLayer( layer );
         case SFX::EFFECTLAYERKIND_MESHSHELL:     return CreateMeshShellLayer( layer );
         case SFX::EFFECTLAYERKIND_LIGHT:         return CreateLightLayer( layer );
+        case SFX::EFFECTLAYERKIND_GAS:           return CreateGasLayer( layer );
         default:                            return GUCEF_NULL;
     }
 }
@@ -411,11 +432,24 @@ CEffectPlayer::SPlayParams::SPlayParams( void )
 
 /*-------------------------------------------------------------------------*/
 
+CEffectPlayer::SGasInfo::SGasInfo( void )
+    : totalDensity( 0.0 )
+    , maxTemperature( 0.0f )
+    , stepsTaken( 0 )
+    , drawn( false )
+{GUCEF_TRACE;
+
+    cells[ 0 ] = cells[ 1 ] = cells[ 2 ] = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CEffectPlayer::SParticle::SParticle( void )
     : id( 0 )
     , position( Ogre::Vector3::ZERO )
     , age( 0.0f )
     , lifetime( 0.0f )
+    , velocity( Ogre::Vector3::ZERO )
 {GUCEF_TRACE;
 
 }
@@ -587,9 +621,12 @@ class CEffectPlayerImpl
     void SetQualityScale( Float32 scale ) { m_qualityScale = scale > 0.0f ? scale : 1.0f; }
     void SetGroundHeight( Float32 height ) { m_groundHeight = height; }
     void SetGroundProbe( const SFX::CIEffectGroundProbe* probe ) { m_groundProbe = probe; }
+    void SetGasMaxCellsPerAxis( UInt32 cells ) { m_gasMaxCells = cells < 4 ? 4 : cells; m_services.gasMaxCellsPerAxis = m_gasMaxCells; }
+    UInt32 GetGasMaxCellsPerAxis( void ) const { return m_gasMaxCells; }
     void SetBudget( const CORE::CString& category, const CEffectPlayer::SBudget& budget ) { m_budgets[ category ] = budget; }
     void ClearBudgets( void ) { m_budgets.clear(); }
     bool Prewarm( const CORE::CString& effectId, UInt32 instances );
+    bool PreloadMeshes( const CORE::CString& effectId, GUCEF::vector< CORE::CString >* missing );
     const CEffectPlayer::SStats& GetStats( void );
     SFX::TEffectDefinitionPtr Find( const CORE::CString& effectId ) const { return GUCEF_NULL != m_library ? m_library->Find( effectId ) : SFX::TEffectDefinitionPtr(); }
 
@@ -632,6 +669,7 @@ class CEffectPlayerImpl
     SEffectTargetState* FindTarget( TEffectTargetId target ) const;
     SEffectInstance* AcquireInstanceSlot( void );
     void ResolveSockets( SEffectInstance& instance );
+    void BindGasSources( SEffectInstance& instance, const SFX::CEffectDefinition& definition );
     void GetBase( const SEffectInstance& instance, Ogre::Vector3& position, Ogre::Quaternion& orientation ) const;
     Float32 GroundHeightAt( const Ogre::Vector3& point ) const;
     void ComputeAttach( SEffectInstance& instance, const SFX::SEffectLayer& layer, const SEffectLayerRuntime& runtime, SEffectLayerFrame& frame ) const;
@@ -657,6 +695,7 @@ class CEffectPlayerImpl
     CEffectTintManager m_tints;
     CEffectIconManager m_icons;
     SEffectLayerServices m_services;
+    UInt32 m_gasMaxCells;
     CSceneListener m_listener;
 
     GUCEF::vector< SEffectTargetState* > m_targets;
@@ -693,6 +732,7 @@ CEffectPlayerImpl::CEffectPlayerImpl( CEffectPlayer* player )
     , m_tints()
     , m_icons()
     , m_services()
+    , m_gasMaxCells( SFX::CGasDefinition::DefaultMaxCellsPerAxis )
     , m_listener( this )
     , m_targets()
     , m_freeTargets()
@@ -747,6 +787,7 @@ CEffectPlayerImpl::Initialize( Ogre::SceneManager* sceneManager, const SFX::CEff
     m_services.pools = &m_pools;
     m_services.tints = &m_tints;
     m_services.icons = &m_icons;
+    m_services.gasMaxCellsPerAxis = m_gasMaxCells;
     m_sceneManager = sceneManager;
     m_library = library;
     m_sceneManager->addListener( &m_listener );
@@ -1073,6 +1114,42 @@ CEffectPlayerImpl::AcquireInstanceSlot( void )
     SEffectInstance* instance = m_instances[ index ];
     instance->handle = MakeId( index, instance->generation );
     return instance;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CEffectPlayerImpl::BindGasSources( SEffectInstance& instance, const SFX::CEffectDefinition& definition )
+{GUCEF_TRACE;
+
+    for ( size_t g=0; g<instance.layers.size() && g<definition.layers.size(); ++g )
+    {
+        const SFX::SEffectLayer& gasLayer = definition.layers[ g ];
+        if ( SFX::EFFECTLAYERKIND_GAS != gasLayer.kind || GUCEF_NULL == instance.layers[ g ].instance )
+            continue;
+
+        GUCEF::vector< CIEffectLayerInstance* > sources;
+        for ( size_t s=0; s<gasLayer.gas.sources.size(); ++s )
+        {
+            CIEffectLayerInstance* source = GUCEF_NULL;
+            const CORE::CString& name = gasLayer.gas.sources[ s ].particleLayer;
+            if ( !name.IsNULLOrEmpty() )
+            {
+                for ( size_t i=0; i<definition.layers.size() && i<instance.layers.size(); ++i )
+                {
+                    if ( SFX::EFFECTLAYERKIND_PARTICLE == definition.layers[ i ].kind && definition.layers[ i ].name == name )
+                    {
+                        source = instance.layers[ i ].instance;
+                        if ( GUCEF_NULL != source )
+                            source->SetParticleTracking( true );
+                        break;
+                    }
+                }
+            }
+            sources.push_back( source );
+        }
+        instance.layers[ g ].instance->BindSourceLayers( sources );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1669,6 +1746,7 @@ CEffectPlayerImpl::Play( const SFX::TEffectDefinitionPtr& definition, TEffectTar
         }
         instance->layers.push_back( runtime );
     }
+    BindGasSources( *instance, *definition );
     ResolveSockets( *instance );
 
     // the camera distance of the new effect counts when the budget picks what to stop
@@ -2014,6 +2092,52 @@ CEffectPlayerImpl::Update( Float32 deltaSeconds )
 /*-------------------------------------------------------------------------*/
 
 bool
+CEffectPlayerImpl::PreloadMeshes( const CORE::CString& effectId, GUCEF::vector< CORE::CString >* missing )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_library || GUCEF_NULL == Ogre::MeshManager::getSingletonPtr() )
+        return false;
+    SFX::TEffectDefinitionPtr definition = m_library->Find( effectId );
+    if ( definition.IsNULL() )
+        return false;
+
+    bool allLoaded = true;
+    for ( size_t i=0; i<definition->layers.size(); ++i )
+    {
+        const SFX::SEffectLayer& layer = definition->layers[ i ];
+        if ( SFX::EFFECTLAYERKIND_PARTICLE != layer.kind )
+            continue;
+        for ( size_t m=0; m<layer.meshes.size(); ++m )
+        {
+            // the group is the one that holds the file: the renderer of the particle system looks the mesh up by name in any group
+            CORE::CString problem;
+            try
+            {
+                const Ogre::String group = Ogre::ResourceGroupManager::getSingleton().findGroupContainingResource( layer.meshes[ m ].STL_String() );
+                Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( layer.meshes[ m ].STL_String(), group );
+                if ( !mesh )
+                    problem = "the mesh manager returned no mesh";
+            }
+            catch ( const Ogre::Exception& e )
+            {
+                problem = e.getDescription();
+            }
+            if ( !problem.IsNULLOrEmpty() )
+            {
+                allLoaded = false;
+                if ( GUCEF_NULL != missing )
+                    missing->push_back( layer.meshes[ m ] );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CEffectPlayer: The mesh " << layer.meshes[ m ] << " of the particle layer " << layer.name
+                    << " of the effect " << effectId << " cannot be loaded: " << problem );
+            }
+        }
+    }
+    return allLoaded;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CEffectPlayerImpl::Prewarm( const CORE::CString& effectId, UInt32 instances )
 {GUCEF_TRACE;
 
@@ -2022,6 +2146,9 @@ CEffectPlayerImpl::Prewarm( const CORE::CString& effectId, UInt32 instances )
     SFX::TEffectDefinitionPtr definition = m_library->Find( effectId );
     if ( definition.IsNULL() )
         return false;
+
+    // the meshes of the mesh particle renderers load before the first particle is drawn
+    const bool meshesLoaded = PreloadMeshes( effectId, GUCEF_NULL );
 
     // what the layers acquire, per pooled kind and resource
     typedef std::pair< Int32, CORE::CString > TKey;
@@ -2043,6 +2170,7 @@ CEffectPlayerImpl::Prewarm( const CORE::CString& effectId, UInt32 instances )
             }
             case SFX::EFFECTLAYERKIND_MESHSHELL:     wanted[ TKey( (Int32) EFFECTPOOLEDKIND_ENTITY, layer.mesh ) ] += instances; break;
             case SFX::EFFECTLAYERKIND_LIGHT:         wanted[ TKey( (Int32) EFFECTPOOLEDKIND_LIGHT, CORE::CString::Empty ) ] += instances; break;
+            case SFX::EFFECTLAYERKIND_GAS:           break;      // the volume and its textures are made by the layer, they are not pooled
             default:                            break;
         }
     }
@@ -2054,7 +2182,7 @@ CEffectPlayerImpl::Prewarm( const CORE::CString& effectId, UInt32 instances )
         allMade = m_pools.Prewarm( (TEffectPooledKind) (*i).first.first, (*i).first.second, (*i).second ) && allMade;
         ++i;
     }
-    return allMade;
+    return allMade && meshesLoaded;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2386,6 +2514,34 @@ CEffectPlayer::TakeParticleBirths( TEffectHandle handle, const CORE::CString& la
 /*-------------------------------------------------------------------------*/
 
 bool
+CEffectPlayer::GetGasInfo( TEffectHandle handle, const CORE::CString& layer, SGasInfo& info ) const
+{GUCEF_TRACE;
+
+    const SEffectLayerRuntime* runtime = m_impl->FindLayer( handle, layer );
+    return GUCEF_NULL != runtime && GUCEF_NULL != runtime->instance && runtime->started && runtime->instance->GetGasInfo( info );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CEffectPlayer::SetGasMaxCellsPerAxis( UInt32 cells )
+{GUCEF_TRACE;
+
+    m_impl->SetGasMaxCellsPerAxis( cells );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CEffectPlayer::GetGasMaxCellsPerAxis( void ) const
+{GUCEF_TRACE;
+
+    return m_impl->GetGasMaxCellsPerAxis();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CEffectPlayer::GetLiveParticles( TEffectHandle handle, const CORE::CString& layer, TParticleVector& particles ) const
 {GUCEF_TRACE;
 
@@ -2513,6 +2669,15 @@ CEffectPlayer::Prewarm( const CORE::CString& effectId, UInt32 instances )
 {GUCEF_TRACE;
 
     return m_impl->Prewarm( effectId, instances );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEffectPlayer::PreloadMeshes( const CORE::CString& effectId, CORE::CString::StringVector* missing )
+{GUCEF_TRACE;
+
+    return m_impl->PreloadMeshes( effectId, missing );
 }
 
 /*-------------------------------------------------------------------------*/

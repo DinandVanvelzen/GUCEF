@@ -1,0 +1,136 @@
+// The materials of the bloom of the scene look (CSceneLookBloom). CSceneLookBloom sets bloomParams (the threshold of the prefilter,
+// the scatter of the upsamples) and bloomTint (the tint times the intensity) per instance of the compositor.
+
+material GucefSceneLook/BloomPrefilter
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GUCEF/FullscreenQuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneLook/BloomPrefilterFP
+            {
+                param_named_auto texelSize inverse_texture_size 0
+                param_named bloomParams float4 1 1 0 0
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}
+
+material GucefSceneLook/BloomDown
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GUCEF/FullscreenQuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneLook/BloomDownFP
+            {
+                param_named_auto texelSize inverse_texture_size 0
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}
+
+material GucefSceneLook/BloomUp
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GUCEF/FullscreenQuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneLook/BloomUpFP
+            {
+                param_named_auto texelSize inverse_texture_size 1
+                param_named fineTex int 0
+                param_named coarseTex int 1
+                param_named bloomParams float4 0.7 0 0 0
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}
+
+material GucefSceneLook/BloomComposite
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GUCEF/FullscreenQuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneLook/BloomCompositeFP
+            {
+                param_named sceneTex int 0
+                param_named bloomTex int 1
+                param_named bloomTint float4 0 0 0 1
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}

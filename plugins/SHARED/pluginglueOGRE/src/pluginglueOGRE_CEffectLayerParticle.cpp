@@ -104,6 +104,7 @@ class CParticleTracker : public CIParticleStepObserver
                 SBirth birth;
                 birth.id = tracked.id;
                 birth.position = ToWorld( system, particle->mPosition );
+                birth.velocity = DirectionToWorld( system, particle->mDirection );
                 birth.bornAt = m_clock - (Float64) age;
                 birth.lifetime = particle->mTotalTimeToLive;
                 if ( m_births.size() >= MaxBirths )
@@ -136,6 +137,7 @@ class CParticleTracker : public CIParticleStepObserver
             CEffectPlayer::SParticle particle;
             particle.id = m_births[ b ].id;
             particle.position = m_births[ b ].position;
+            particle.velocity = m_births[ b ].velocity;
             particle.age = (Float32) ( m_clock - m_births[ b ].bornAt );
             particle.lifetime = m_births[ b ].lifetime;
             births.push_back( particle );
@@ -157,6 +159,7 @@ class CParticleTracker : public CIParticleStepObserver
             CEffectPlayer::SParticle particle;
             particle.id = (*found).second.id;
             particle.position = ToWorld( system, source->mPosition );
+            particle.velocity = DirectionToWorld( system, source->mDirection );
             particle.age = source->mTotalTimeToLive - source->mTimeToLive;
             particle.lifetime = source->mTotalTimeToLive;
             particles.push_back( particle );
@@ -177,6 +180,7 @@ class CParticleTracker : public CIParticleStepObserver
     {
         UInt64 id;
         Ogre::Vector3 position;
+        Ogre::Vector3 velocity;
         Float64 bornAt;                 /**< on the clock of the tracker */
         Float32 lifetime;
     };
@@ -187,6 +191,15 @@ class CParticleTracker : public CIParticleStepObserver
         if ( !system.getKeepParticlesInLocalSpace() || GUCEF_NULL == m_node )
             return position;
         return m_node->_getFullTransform() * position;
+    }
+
+    /** The direction of a particle (metres per second, in the frame of its system) in world space */
+    Ogre::Vector3 DirectionToWorld( const Ogre::ParticleSystem& system, const Ogre::Vector3& direction ) const
+    {GUCEF_TRACE;
+
+        if ( !system.getKeepParticlesInLocalSpace() || GUCEF_NULL == m_node )
+            return direction;
+        return m_node->_getDerivedOrientation() * ( direction * m_node->_getDerivedScale() );
     }
 
     const Ogre::SceneNode* m_node;

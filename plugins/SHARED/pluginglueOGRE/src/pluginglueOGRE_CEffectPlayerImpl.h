@@ -119,6 +119,7 @@ struct SEffectLayerServices
     CEffectObjectPools* pools;
     CEffectTintManager* tints;
     CEffectIconManager* icons;
+    UInt32 gasMaxCellsPerAxis;      /**< the most cells along the longest axis of a gas grid */
 
     SEffectLayerServices( void );
 };
@@ -161,6 +162,16 @@ class CIEffectLayerInstance
     /** The particles alive now; false for a layer that does not follow its particles */
     virtual bool GetLiveParticles( CEffectPlayer::TParticleVector& particles ) const;
 
+    /**
+     *  GAS layers: the layers that feed the gas, one per source of the gas definition in its order (NULL for a source that
+     *  is not a particle layer or whose layer was not found); called after all layers of the effect are made, before Start().
+     *  The player has switched particle tracking on for them.
+     */
+    virtual void BindSourceLayers( const GUCEF::vector< CIEffectLayerInstance* >& sources );
+
+    /** GAS layers: the state of the simulation; false for the other kinds and before Start() */
+    virtual bool GetGasInfo( CEffectPlayer::SGasInfo& info ) const;
+
     const SFX::SEffectLayer& GetLayer( void ) const;
 
     protected:
@@ -179,6 +190,7 @@ CIEffectLayerInstance* CreateIconLayer( const SFX::SEffectLayer& layer );
 CIEffectLayerInstance* CreateTintLayer( const SFX::SEffectLayer& layer );
 CIEffectLayerInstance* CreateMeshShellLayer( const SFX::SEffectLayer& layer );
 CIEffectLayerInstance* CreateLightLayer( const SFX::SEffectLayer& layer );
+CIEffectLayerInstance* CreateGasLayer( const SFX::SEffectLayer& layer );
 
 /**
  *  The name of a material the layers can use: 'name' when that material exists, otherwise the fallback material

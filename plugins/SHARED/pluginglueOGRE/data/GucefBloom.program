@@ -1,0 +1,22 @@
+// The programs of the bloom of the scene look (CSceneLookBloom). Every source includes OgreUnifiedShader.h, so one source serves
+// GLSL, GLSL ES, HLSL and the Vulkan GLSL dialect. The vertex program is the full screen quad of GucefPostProcess.program.
+
+fragment_program GucefSceneLook/BloomPrefilterFP glsl glsles hlsl glslang
+{
+    source GucefBloomPrefilter_ps.glsl
+}
+
+fragment_program GucefSceneLook/BloomDownFP glsl glsles hlsl glslang
+{
+    source GucefBloomDown_ps.glsl
+}
+
+fragment_program GucefSceneLook/BloomUpFP glsl glsles hlsl glslang
+{
+    source GucefBloomUp_ps.glsl
+}
+
+fragment_program GucefSceneLook/BloomCompositeFP glsl glsles hlsl glslang
+{
+    source GucefBloomComposite_ps.glsl
+}
