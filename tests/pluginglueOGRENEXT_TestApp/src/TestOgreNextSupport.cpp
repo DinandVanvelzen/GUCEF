@@ -83,7 +83,7 @@ WriteTestFile( const CORE::CString& path, const CORE::CString& content )
         return false;
     if ( content.IsNULLOrEmpty() )
         return true;
-    return 1 == file.Write( content.C_String(), content.Length(), 1 );
+    return 1 == file.Write( content.C_String(), content.ByteSize() - 1, 1 );
 }
 
 /*-------------------------------------------------------------------------*/

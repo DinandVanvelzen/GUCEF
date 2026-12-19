@@ -465,7 +465,7 @@ COgreNextMeshInspector::GetGeometryBounds( const Ogre::MeshPtr& mesh, GEOMETRY::
         return false;
 
     GUCEF::vector< CORE::CString > subMeshNames( mesh->getNumSubMeshes() );
-    for ( auto n = mesh->getSubMeshNameMap().begin(); n != mesh->getSubMeshNameMap().end(); ++n )
+    for ( Ogre::unordered_map< Ogre::String, Ogre::ushort >::type::const_iterator n = mesh->getSubMeshNameMap().begin(); n != mesh->getSubMeshNameMap().end(); ++n )
         if ( n->second < subMeshNames.size() )
             subMeshNames[ n->second ] = CORE::CString( n->first.c_str() );
 

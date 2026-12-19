@@ -98,6 +98,7 @@
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
 #endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #include "AssetWorkbenchLib_CIStageScene.h"
 #include "AssetWorkbenchLib_CIStageMaterialPreview.h"
 #include "AssetWorkbenchLib_CModelView.h"
@@ -3876,16 +3877,16 @@ MakeShadowTestRig( bool shadows )
     rig.ambient[ 0 ] = rig.ambient[ 1 ] = rig.ambient[ 2 ] = 0.15f;
     rig.shadows = shadows;
     rig.shadowMapSize = 2048;
-    SStageLight sun;
-    sun.name = "Sun";
-    sun.type = SStageLight::LIGHTTYPE_DIRECTIONAL;
-    sun.space = SStageLight::LIGHTSPACE_WORLD;
-    sun.azimuthDegrees = 90.0f;
-    sun.elevationDegrees = 45.0f;
-    sun.intensity = 0.85f;
-    sun.specularFactor = 0.0f;
-    sun.castShadows = true;
-    rig.AddLight( sun );
+    SStageLight keyLight;
+    keyLight.name = "KeyLight";
+    keyLight.type = SStageLight::LIGHTTYPE_DIRECTIONAL;
+    keyLight.space = SStageLight::LIGHTSPACE_WORLD;
+    keyLight.azimuthDegrees = 90.0f;
+    keyLight.elevationDegrees = 45.0f;
+    keyLight.intensity = 0.85f;
+    keyLight.specularFactor = 0.0f;
+    keyLight.castShadows = true;
+    rig.AddLight( keyLight );
     return rig;
 }
 
@@ -3919,11 +3920,11 @@ GroundPixelOf( const Ogre::Camera* camera, Float32 x, Float32 z, Float32 left, F
 const Float32 ShadowedPoints[ 5 ][ 2 ] = { { -3.5f, 0.0f }, { -4.2f, -0.7f }, { -4.2f, 0.7f }, { -2.8f, -0.7f }, { -2.8f, 0.7f } };
 /** The points of the shadow that a view of half the width of the surface shows: its horizontal reach at the ground is 3.6 */
 const Float32 ShadowedPointsNarrow[ 4 ][ 2 ] = { { -3.3f, 0.0f }, { -3.0f, 0.0f }, { -2.8f, -0.7f }, { -2.8f, 0.7f } };
-/** Points of the ground that the sun reaches */
+/** Points of the ground that the keyLight reaches */
 const Float32 LitPoints[ 3 ][ 2 ] = { { 3.0f, 0.0f }, { 0.0f, 3.5f }, { 1.5f, -3.5f } };
 
 /**
- *  A sun that casts a shadow of a caster over a ground: the picture with shadows is as bright as the one without where the sun reaches
+ *  A keyLight that casts a shadow of a caster over a ground: the picture with shadows is as bright as the one without where the keyLight reaches
  *  the ground, and darker in the whole shadow of the caster, also where the shadow is at the edge of the content. The same in two views
  *  and in the picture of the capture target, and without the capability the shadows are not drawn.
  */
@@ -3962,7 +3963,7 @@ TestShadowsOnRealWindow( const char* rendererName, const char* renderSystemPlugi
                 ASSERT_TRUE( caster->Load( ShadowTestGroup, "caster.mesh", GUCEF_NULL, problem ) );
                 PlaceCameraAbove( stage.GetCamera() );
 
-                // no shadows: the ground has the one brightness everywhere the sun reaches it
+                // no shadows: the ground has the one brightness everywhere the keyLight reaches it
                 stage.SetLightRig( MakeShadowTestRig( false ) );
                 ASSERT_TRUE( !stage.AreShadowsActive() && 0 == stage.GetShadowCasterCount() );
                 IMAGE::TPixelMapPtr off, on;
@@ -3995,7 +3996,7 @@ TestShadowsOnRealWindow( const char* rendererName, const char* renderSystemPlugi
                     ASSERT_TRUE( abs( BrightnessOf( on, px, py ) - BrightnessOf( off, px, py ) ) <= 6 );
                 }
 
-                // the shadow is as dark as the ambient light leaves it: the sun does not reach it at all
+                // the shadow is as dark as the ambient light leaves it: the keyLight does not reach it at all
                 GroundPixelOf( stage.GetCamera(), ShadowedPoints[ 0 ][ 0 ], ShadowedPoints[ 0 ][ 1 ], 0.0f, 192.0f, 144.0f, px, py );
                 ASSERT_TRUE( BrightnessOf( on, px, py ) < litBrightness / 2 );
 

@@ -427,7 +427,7 @@ TestLibraryFiles( void )
 
             CORE::CString json;
             ASSERT_TRUE( TLibrary::WriteDefinitionToJson( MakeBurst( "burst/file" ), json ) );
-            ASSERT_TRUE( WriteTestFile( dir + "/spell.gupsfx", json ) );
+            ASSERT_TRUE( WriteTestFile( dir + "/effect.gupsfx", json ) );
             ASSERT_TRUE( TVisualLibrary::WriteDefinitionToJson( MakeFlash( "fx/file" ), json ) );
             ASSERT_TRUE( WriteTestFile( dir + "/sub/flash.gupvfx", json ) );
             ASSERT_TRUE( AUDIO::CAudioFxLibrary::WriteDefinitionToJson( MakeHum( "sfx/file", "hum.wav" ), json ) );
@@ -438,8 +438,8 @@ TestLibraryFiles( void )
             // one file
             TLibrary single;
             bool replaced = true;
-            ASSERT_TRUE( single.LoadFile( "/sfx/spell.gupsfx", &replaced ) && !replaced );
-            ASSERT_TRUE( single.LoadFile( "/sfx/spell.gupsfx", &replaced ) && replaced );
+            ASSERT_TRUE( single.LoadFile( "/sfx/effect.gupsfx", &replaced ) && !replaced );
+            ASSERT_TRUE( single.LoadFile( "/sfx/effect.gupsfx", &replaced ) && replaced );
             ASSERT_FALSE( single.LoadFile( "/sfx/broken.gupsfx" ) );
             ASSERT_FALSE( single.LoadFile( "/sfx/missing.gupsfx" ) );
             AUDIO::CAudioFxLibrary singleAudio;

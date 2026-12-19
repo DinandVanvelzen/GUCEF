@@ -279,13 +279,7 @@ bool
 COgreStageSocketAttachment::GetSocketWorldTransform( UInt32 socketIndex, MATH::CTVector3D< Float32 >& position, MATH::CTQuaternion< Float32 >& orientation ) const
 {GUCEF_TRACE;
 
-    Ogre::Vector3 ogrePosition;
-    Ogre::Quaternion ogreOrientation;
-    if ( !m_sockets.GetSocketWorldTransform( socketIndex, ogrePosition, ogreOrientation ) )
-        return false;
-    position = MATH::CTVector3D< Float32 >( ogrePosition.x, ogrePosition.y, ogrePosition.z );
-    orientation = MATH::CTQuaternion< Float32 >::FromWXYZ( ogreOrientation.w, ogreOrientation.x, ogreOrientation.y, ogreOrientation.z );
-    return true;
+    return m_sockets.GetSocketWorldTransform( socketIndex, position, orientation );
 }
 
 /*-------------------------------------------------------------------------*/

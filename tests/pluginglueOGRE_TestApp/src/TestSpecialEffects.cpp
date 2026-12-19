@@ -459,7 +459,7 @@ TestParts( void )
         {
             SRig rig;
             ASSERT_TRUE( rig.ok );
-            ASSERT_TRUE( rig.library.Add( MakeSpell( "spell/cast" ) ) );
+            ASSERT_TRUE( rig.library.Add( MakeSpell( "effect/cast" ) ) );
             ASSERT_FALSE( rig.player.IsInitialized() );
             ASSERT_TRUE( rig.Start() && rig.player.IsInitialized() );
             ASSERT_FALSE( rig.player.Initialize( &rig.library, &rig.visualPlayer, &rig.audioLibrary, &rig.audioPlayer ) );
@@ -468,12 +468,12 @@ TestParts( void )
             const PLUGINGLUE::OGRE::TEffectTargetId target = rig.visualPlayer.RegisterTarget( TTarget( base ) );
 
             // unknown ids and targets
-            ASSERT_TRUE( 0 == rig.player.Play( "spell/unknown", target ) );
-            ASSERT_TRUE( 0 == rig.player.Play( "spell/cast", 0 ) );
-            ASSERT_TRUE( 0 == rig.player.PlayAt( "spell/unknown", Ogre::Vector3::ZERO ) );
+            ASSERT_TRUE( 0 == rig.player.Play( "effect/unknown", target ) );
+            ASSERT_TRUE( 0 == rig.player.Play( "effect/cast", 0 ) );
+            ASSERT_TRUE( 0 == rig.player.PlayAt( "effect/unknown", Ogre::Vector3::ZERO ) );
 
             // at the start only the visual part plays
-            const TPlayer::THandle handle = rig.player.Play( "spell/cast", target );
+            const TPlayer::THandle handle = rig.player.Play( "effect/cast", target );
             ASSERT_TRUE( 0 != handle && rig.player.IsPlaying( handle ) );
             GUCEF::vector< UInt32 > parts;
             ASSERT_TRUE( rig.player.GetPartHandles( handle, parts ) && 2 == parts.size() );
@@ -497,7 +497,7 @@ TestParts( void )
             // a start age of 1.0 starts both at once, the audio part 0.5 into it
             TPlayer::SPlayParams seek;
             seek.visual.startAge = 1.0f;
-            const TPlayer::THandle seeked = rig.player.Play( "spell/cast", target, seek );
+            const TPlayer::THandle seeked = rig.player.Play( "effect/cast", target, seek );
             ASSERT_TRUE( 0 != seeked );
             ASSERT_TRUE( rig.player.GetPartHandles( seeked, parts ) && 0 != parts[ 0 ] && 0 != parts[ 1 ] );
             ASSERT_TRUE( NearFloat( 0.5f, rig.audioPlayer.GetAge( parts[ 1 ] ) ) && NearFloat( 1.0f, rig.visualPlayer.GetAge( parts[ 0 ] ) ) );
@@ -506,13 +506,13 @@ TestParts( void )
             // the volume and pitch of the play and the part reach the sound
             rig.player.StopAll();
             ASSERT_FALSE( rig.player.IsPlaying( seeked ) );
-            TDefinition loud = MakeSpell( "spell/loud" );
+            TDefinition loud = MakeSpell( "effect/loud" );
             loud.parts[ 1 ].startTime = 0.0f;
             loud.parts[ 1 ].volume = 0.5f;
             ASSERT_TRUE( rig.library.Add( loud ) );
             TPlayer::SPlayParams quiet;
             quiet.volume = 0.5f;
-            const TPlayer::THandle loudHandle = rig.player.Play( "spell/loud", target, quiet );
+            const TPlayer::THandle loudHandle = rig.player.Play( "effect/loud", target, quiet );
             ASSERT_TRUE( 0 != loudHandle && rig.player.GetPartHandles( loudHandle, parts ) && 0 != parts[ 1 ] );
             GUCEF::vector< AUDIO::TAudioVoicePtr > voices;
             ASSERT_TRUE( 1 == rig.audioPlayer.GetVoices( parts[ 1 ], voices ) );
@@ -540,7 +540,7 @@ TestFollow( void )
             ASSERT_TRUE( rig.ok );
 
             TDefinition def;
-            def.id = "spell/follow";
+            def.id = "effect/follow";
             TPart follows = MakePart( "follows", SFX::SPECIALEFFECTPART_AFX, "sfx/hum", 0.0f );
             follows.offset = MATH::TFloat32Vector3D( 0.0f, 2.0f, 0.0f );
             TPart stays = MakePart( "stays", SFX::SPECIALEFFECTPART_AFX, "sfx/bang", 0.0f );
@@ -557,7 +557,7 @@ TestFollow( void )
             CFixedSocket socket( Ogre::Vector3( 1, 1, 0 ), Ogre::Quaternion::IDENTITY );
             const PLUGINGLUE::OGRE::TEffectTargetId target = rig.visualPlayer.RegisterTarget( TTarget( base, 1.0f, &socket ) );
 
-            const TPlayer::THandle handle = rig.player.Play( "spell/follow", target );
+            const TPlayer::THandle handle = rig.player.Play( "effect/follow", target );
             GUCEF::vector< UInt32 > parts;
             ASSERT_TRUE( 0 != handle && rig.player.GetPartHandles( handle, parts ) && 3 == parts.size() && 0 != parts[ 0 ] && 0 != parts[ 1 ] && 0 != parts[ 2 ] );
 
@@ -581,7 +581,7 @@ TestFollow( void )
             rig.player.StopAll();
 
             // at a world point
-            const TPlayer::THandle world = rig.player.PlayAt( "spell/follow", Ogre::Vector3( 10, 0, 10 ) );
+            const TPlayer::THandle world = rig.player.PlayAt( "effect/follow", Ogre::Vector3( 10, 0, 10 ) );
             ASSERT_TRUE( 0 != world && rig.player.GetPartHandles( world, parts ) && 3 == parts.size() );
             ASSERT_TRUE( rig.VoicePosition( parts[ 0 ], p ) && Near( p, Ogre::Vector3( 10, 2, 10 ) ) );
             rig.Update( Step );
@@ -610,8 +610,8 @@ TestLifetime( void )
             const PLUGINGLUE::OGRE::TEffectTargetId target = rig.visualPlayer.RegisterTarget( TTarget( base ) );
 
             // no duration: until the last part ended; the audio part (a 4 second clip) is waited for from 0.5
-            ASSERT_TRUE( rig.library.Add( MakeSpell( "spell/open" ) ) && rig.Start() );
-            TPlayer::THandle handle = rig.player.Play( "spell/open", target );
+            ASSERT_TRUE( rig.library.Add( MakeSpell( "effect/open" ) ) && rig.Start() );
+            TPlayer::THandle handle = rig.player.Play( "effect/open", target );
             ASSERT_TRUE( 0 != handle );
             GUCEF::vector< UInt32 > parts;
             rig.Update( 0.6f );
@@ -625,10 +625,10 @@ TestLifetime( void )
             ASSERT_TRUE( rig.player.GetPartHandles( handle, parts ) == false );
 
             // a duration ends the play and what still plays
-            TDefinition timed = MakeSpell( "spell/timed" );
+            TDefinition timed = MakeSpell( "effect/timed" );
             timed.duration = 1.0f;
             ASSERT_TRUE( rig.library.Add( timed ) );
-            handle = rig.player.Play( "spell/timed", target );
+            handle = rig.player.Play( "effect/timed", target );
             rig.Update( 0.7f );
             ASSERT_TRUE( rig.player.GetPartHandles( handle, parts ) && rig.player.IsPlaying( handle ) && rig.audioPlayer.IsPlaying( parts[ 1 ] ) );
             const UInt32 visualPart = parts[ 0 ];
@@ -638,11 +638,11 @@ TestLifetime( void )
             ASSERT_FALSE( rig.visualPlayer.IsPlaying( visualPart ) || rig.audioPlayer.IsPlaying( audioPart ) );
 
             // looping: every part starts again with the age wrapped; the audio part waits for 0.5 again
-            TDefinition loop = MakeSpell( "spell/loop" );
+            TDefinition loop = MakeSpell( "effect/loop" );
             loop.duration = 1.0f;
             loop.looping = true;
             ASSERT_TRUE( rig.library.Add( loop ) );
-            handle = rig.player.Play( "spell/loop", target );
+            handle = rig.player.Play( "effect/loop", target );
             rig.Update( 0.7f );
             ASSERT_TRUE( rig.player.GetPartHandles( handle, parts ) && 0 != parts[ 1 ] );
             const UInt32 firstAudio = parts[ 1 ];
@@ -659,7 +659,7 @@ TestLifetime( void )
             rig.player.Shutdown();
             ASSERT_FALSE( rig.player.IsInitialized() );
             ASSERT_TRUE( rig.Start( false ) );
-            handle = rig.player.Play( "spell/open", target );
+            handle = rig.player.Play( "effect/open", target );
             ASSERT_TRUE( 0 != handle );
             rig.Update( 0.6f );
             ASSERT_TRUE( rig.player.GetPartHandles( handle, parts ) && 0 != parts[ 0 ] && 0 == parts[ 1 ] && rig.player.IsPlaying( handle ) );
@@ -669,12 +669,12 @@ TestLifetime( void )
 
             // an audio effect that is not in the library does not play either
             TDefinition missing;
-            missing.id = "spell/missing";
+            missing.id = "effect/missing";
             missing.parts.push_back( MakePart( "gone", SFX::SPECIALEFFECTPART_AFX, "sfx/gone", 0.0f ) );
             ASSERT_TRUE( rig.library.Add( missing ) );
             rig.player.Shutdown();
             ASSERT_TRUE( rig.Start() );
-            handle = rig.player.Play( "spell/missing", target );
+            handle = rig.player.Play( "effect/missing", target );
             ASSERT_TRUE( 0 != handle && rig.player.GetPartHandles( handle, parts ) && 0 == parts[ 0 ] );
             rig.Update( Step );
             ASSERT_FALSE( rig.player.IsPlaying( handle ) );
@@ -823,9 +823,9 @@ TestParticleSounds( void )
             rig.visualPlayer.StopAll( true );
 
             // per particle: a sound for every birth, where it was born
-            ASSERT_TRUE( rig.library.Add( MakeCrackle( "spell/perparticle", SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE ) ) );
+            ASSERT_TRUE( rig.library.Add( MakeCrackle( "effect/perparticle", SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE ) ) );
             ASSERT_TRUE( rig.Start() );
-            TPlayer::THandle handle = rig.player.Play( "spell/perparticle", target );
+            TPlayer::THandle handle = rig.player.Play( "effect/perparticle", target );
             ASSERT_TRUE( 0 != handle );
             for ( UInt32 u=0; u<10; ++u )
                 rig.Update( 0.1f );
@@ -841,10 +841,10 @@ TestParticleSounds( void )
             ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
 
             // at most so many plays per update
-            TDefinition capped = MakeCrackle( "spell/capped", SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE );
+            TDefinition capped = MakeCrackle( "effect/capped", SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE );
             capped.parts[ 1 ].maxPlaysPerUpdate = 1;
             ASSERT_TRUE( rig.library.Add( capped ) );
-            handle = rig.player.Play( "spell/capped", target );
+            handle = rig.player.Play( "effect/capped", target );
             for ( UInt32 u=0; u<10; ++u )
                 rig.Update( 0.1f );
             rig.player.Update( 0.0f );
@@ -852,12 +852,12 @@ TestParticleSounds( void )
             rig.player.StopAll();
 
             // the concurrency of the part over all its plays
-            TDefinition limited = MakeCrackle( "spell/limited", SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE );
+            TDefinition limited = MakeCrackle( "effect/limited", SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE );
             limited.parts[ 1 ].overrideConcurrency = true;
             limited.parts[ 1 ].maxInstances = 3;
             limited.parts[ 1 ].resolution = AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW;
             ASSERT_TRUE( rig.library.Add( limited ) );
-            handle = rig.player.Play( "spell/limited", target );
+            handle = rig.player.Play( "effect/limited", target );
             for ( UInt32 u=0; u<10; ++u )
                 rig.Update( 0.1f );
             ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) && 3 == sounds.size() );
@@ -865,11 +865,11 @@ TestParticleSounds( void )
             rig.Update( Step );
 
             // persistent: a sound per live particle, quieter as it ages, gone with it
-            TDefinition persistent = MakeCrackle( "spell/persistent", SFX::SPECIALEFFECTTRIGGER_PERSISTENT );
+            TDefinition persistent = MakeCrackle( "effect/persistent", SFX::SPECIALEFFECTTRIGGER_PERSISTENT );
             persistent.parts[ 1 ].volumeOverAge.AddKey( 0.0f, 1.0f );
             persistent.parts[ 1 ].volumeOverAge.AddKey( 1.0f, 0.0f );
             ASSERT_TRUE( rig.library.Add( persistent ) );
-            handle = rig.player.Play( "spell/persistent", target );
+            handle = rig.player.Play( "effect/persistent", target );
             GUCEF::vector< UInt32 > visualParts;
             for ( UInt32 u=0; u<10; ++u )
                 rig.Update( 0.1f );
@@ -894,10 +894,10 @@ TestParticleSounds( void )
             ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
 
             // a START sound of a layer is where the layer is, and follows it
-            TDefinition atLayer = MakeCrackle( "spell/atlayer", SFX::SPECIALEFFECTTRIGGER_START );
+            TDefinition atLayer = MakeCrackle( "effect/atlayer", SFX::SPECIALEFFECTTRIGGER_START );
             atLayer.parts[ 1 ].startTime = 0.1f;
             ASSERT_TRUE( rig.library.Add( atLayer ) );
-            handle = rig.player.Play( "spell/atlayer", target );
+            handle = rig.player.Play( "effect/atlayer", target );
             rig.Update( 0.05f );
             rig.Update( 0.1f );
             ASSERT_TRUE( rig.player.GetPartHandles( handle, visualParts ) && 0 != visualParts[ 1 ] );
@@ -909,12 +909,12 @@ TestParticleSounds( void )
             rig.player.StopAll();
 
             // a loop count: two passes of a second, then the play ends
-            TDefinition twice = MakeSpell( "spell/twice" );
+            TDefinition twice = MakeSpell( "effect/twice" );
             twice.duration = 1.0f;
             twice.looping = true;
             twice.loopCount = 2;
             ASSERT_TRUE( rig.library.Add( twice ) );
-            handle = rig.player.Play( "spell/twice", target );
+            handle = rig.player.Play( "effect/twice", target );
             rig.Update( 0.6f );
             rig.Update( 0.6f );
             ASSERT_TRUE( rig.player.IsPlaying( handle ) && NearFloat( 0.2f, rig.player.GetAge( handle ) ) );
@@ -949,13 +949,13 @@ TestTimeCurves( void )
             const PLUGINGLUE::OGRE::TEffectTargetId target = rig.visualPlayer.RegisterTarget( TTarget( base ) );
 
             // persistent: the volume follows the curve over the seconds of the play
-            TDefinition persistent = MakeCrackle( "spell/overtime", SFX::SPECIALEFFECTTRIGGER_PERSISTENT );
+            TDefinition persistent = MakeCrackle( "effect/overtime", SFX::SPECIALEFFECTTRIGGER_PERSISTENT );
             persistent.parts[ 1 ].volumeOverTime.SetTangentMode( persistent.parts[ 1 ].volumeOverTime.AddKey( 0.0f, 1.0f ), MATH::CURVETANGENT_LINEAR );
             persistent.parts[ 1 ].volumeOverTime.SetTangentMode( persistent.parts[ 1 ].volumeOverTime.AddKey( 1.0f, 1.0f ), MATH::CURVETANGENT_LINEAR );
             persistent.parts[ 1 ].volumeOverTime.SetTangentMode( persistent.parts[ 1 ].volumeOverTime.AddKey( 2.0f, 0.0f ), MATH::CURVETANGENT_LINEAR );
             ASSERT_TRUE( rig.library.Add( persistent ) );
             ASSERT_TRUE( rig.Start() );
-            TPlayer::THandle handle = rig.player.Play( "spell/overtime", target );
+            TPlayer::THandle handle = rig.player.Play( "effect/overtime", target );
             ASSERT_TRUE( 0 != handle );
             for ( UInt32 u=0; u<15; ++u )
                 rig.Update( 0.1f );
@@ -975,12 +975,12 @@ TestTimeCurves( void )
             rig.Update( Step );
 
             // a stop fades the sounds of the part that has the curve over the seconds after the stop
-            TDefinition fading = MakeSpell( "spell/fading" );
+            TDefinition fading = MakeSpell( "effect/fading" );
             fading.parts[ 1 ].startTime = 0.0f;
             fading.parts[ 1 ].volumeAfterStop.SetTangentMode( fading.parts[ 1 ].volumeAfterStop.AddKey( 0.0f, 1.0f ), MATH::CURVETANGENT_LINEAR );
             fading.parts[ 1 ].volumeAfterStop.SetTangentMode( fading.parts[ 1 ].volumeAfterStop.AddKey( 0.4f, 0.0f ), MATH::CURVETANGENT_LINEAR );
             ASSERT_TRUE( rig.library.Add( fading ) );
-            handle = rig.player.Play( "spell/fading", target );
+            handle = rig.player.Play( "effect/fading", target );
             ASSERT_TRUE( 0 != handle );
             rig.Update( 0.5f );
             ASSERT_TRUE( rig.player.IsPlaying( handle ) );
@@ -996,11 +996,11 @@ TestTimeCurves( void )
             ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
 
             // an immediate stop does not fade, and ends a fade that is running
-            handle = rig.player.Play( "spell/fading", target );
+            handle = rig.player.Play( "effect/fading", target );
             rig.Update( 0.5f );
             ASSERT_TRUE( rig.player.Stop( handle, true ) );
             ASSERT_FALSE( rig.player.IsPlaying( handle ) );
-            handle = rig.player.Play( "spell/fading", target );
+            handle = rig.player.Play( "effect/fading", target );
             rig.Update( 0.5f );
             ASSERT_TRUE( rig.player.Stop( handle ) && rig.player.IsPlaying( handle ) );
             ASSERT_TRUE( rig.player.Stop( handle, true ) );
@@ -1009,18 +1009,18 @@ TestTimeCurves( void )
             ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
 
             // a part without the curve stops with the play
-            ASSERT_TRUE( rig.library.Add( MakeSpell( "spell/plain" ) ) );
-            handle = rig.player.Play( "spell/plain", target );
+            ASSERT_TRUE( rig.library.Add( MakeSpell( "effect/plain" ) ) );
+            handle = rig.player.Play( "effect/plain", target );
             rig.Update( 0.6f );
             ASSERT_TRUE( rig.player.Stop( handle ) );
             ASSERT_FALSE( rig.player.IsPlaying( handle ) );
 
             // the natural end of a play with a duration fades too
             TDefinition timed = fading;
-            timed.id = "spell/timedfade";
+            timed.id = "effect/timedfade";
             timed.duration = 1.0f;
             ASSERT_TRUE( rig.library.Add( timed ) );
-            handle = rig.player.Play( "spell/timedfade", target );
+            handle = rig.player.Play( "effect/timedfade", target );
             rig.Update( 0.55f );
             rig.Update( 0.55f );
             ASSERT_TRUE( rig.player.IsPlaying( handle ) );
