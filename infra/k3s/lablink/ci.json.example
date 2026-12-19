@@ -17,8 +17,6 @@
       "remotes": [
         "https://github.com/DinandVanvelzen/GUCEF.git",
         "git@github.com:DinandVanvelzen/GUCEF.git",
-        "https://github.com/LiberatorUSA/GUCEF.git",
-        "git@github.com:LiberatorUSA/GUCEF.git",
         "http://192.0.2.10:32001/DinandVanvelzen/GUCEF.git",
         "ssh://git@192.0.2.10:32002/DinandVanvelzen/GUCEF.git"
       ],

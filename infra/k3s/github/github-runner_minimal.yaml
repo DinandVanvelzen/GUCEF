@@ -5,7 +5,7 @@ metadata:
 spec:
   template:
     spec:
-      repository: LiberatorUSA/GUCEF
+      repository: DinandVanvelzen/GUCEF
 ---
 apiVersion: actions.summerwind.dev/v1alpha1
 kind: HorizontalRunnerAutoscaler
@@ -19,4 +19,4 @@ spec:
   metrics:
   - type: TotalNumberOfQueuedAndInProgressWorkflowRuns
     repositoryNames:
-    - LiberatorUSA/GUCEF
+    - DinandVanvelzen/GUCEF

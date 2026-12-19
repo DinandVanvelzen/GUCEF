@@ -21,7 +21,7 @@ spec:
         key: node-role.kubernetes.io/test
         operator: Exists
 
-      repository: LiberatorUSA/GUCEF
+      repository: DinandVanvelzen/GUCEF
       
       # specify the container image to use
       # almost always this needs to be a derivative of the basic runner image or you wont have any build tools
@@ -78,7 +78,7 @@ spec:
   metrics:
   - type: TotalNumberOfQueuedAndInProgressWorkflowRuns
     repositoryNames:
-    - LiberatorUSA/GUCEF
+    - DinandVanvelzen/GUCEF
   - type: PercentageRunnersBusy
     scaleUpThreshold: '0.75'    # The percentage of busy runners at which the number of desired runners are re-evaluated to scale up
     scaleDownThreshold: '0.3'   # The percentage of busy runners at which the number of desired runners are re-evaluated to scale down

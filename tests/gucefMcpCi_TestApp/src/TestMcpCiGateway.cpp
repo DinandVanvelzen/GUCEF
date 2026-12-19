@@ -130,8 +130,6 @@ const char* LablinkExample =
     "      \"remotes\": [\n"
     "        \"https://github.com/DinandVanvelzen/GUCEF.git\",\n"
     "        \"git@github.com:DinandVanvelzen/GUCEF.git\",\n"
-    "        \"https://github.com/LiberatorUSA/GUCEF.git\",\n"
-    "        \"git@github.com:LiberatorUSA/GUCEF.git\",\n"
     "        \"http://192.0.2.10:32001/forgejo-admin/GUCEF.git\",\n"
     "        \"ssh://git@192.0.2.10:32002/forgejo-admin/GUCEF.git\"\n"
     "      ],\n"
