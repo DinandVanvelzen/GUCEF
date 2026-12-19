@@ -82,7 +82,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageDebugOverlayHolder
     /** The x-ray alpha of one layer */
     void SetLayerXRayAlpha( UInt8 layer, Float32 alpha );
 
-    /** What the views and the pictures of the stage leave out of the drawing */
+    /** What the views and the pictures of the stage leave out of the drawing: STAGEVISIBILITY_OVERLAY unless it is set */
     void SetVisibilityKind( EStageVisibilityKind kind );
 
     /** Shows the list (and the overlay, which is made when needed); false when the stage cannot draw it */
@@ -114,7 +114,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageDebugOverlayHolder
     bool m_inContentSpace;
     CIStageDebugOverlay* m_overlay;
     Float32 m_layerAlpha[ GEOMETRY::CDebugDrawList::LayerCount ];   /**< negative: not set */
-    bool m_hasKind;
     EStageVisibilityKind m_kind;
 };
 

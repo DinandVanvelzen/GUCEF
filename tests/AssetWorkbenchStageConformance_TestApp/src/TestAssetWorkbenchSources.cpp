@@ -138,6 +138,8 @@ class CSourcesFixture
         settings.primaryStore.locations[ 0 ].fileSystemPath = storeDir;
         settings.primaryStore.database.database = root + "/catalogue";
         settings.primaryStore.analysisConcurrency = 2;
+        settings.storageScan.atStart = false;       // no job but those of the test: a scan of its own would add a row of the transfers when its time comes
+        settings.storageScan.schedule = CORE::CString::Empty;
 
         ASSETSTORE::TAssetStoreProviderPtr provider = factory.Create();
         fake = static_cast< SOURCESTEST::CFakeSourceProvider* >( provider.GetPointerAlways() );
@@ -1053,7 +1055,7 @@ static const char* const ShellLintBudget =
     "WorkbenchShell.Sources L01 66\n"
     "WorkbenchShell.Sources L02 28\n"
     "WorkbenchShell.Sources L03 6\n"
-    "WorkbenchShell.Sources L04 170\n"
+    "WorkbenchShell.Sources L04 168\n"
     "WorkbenchShell.Sources L05 12\n"
     "WorkbenchShell.Sources L07 9\n"
     "WorkbenchShell.Sources L08 8\n"

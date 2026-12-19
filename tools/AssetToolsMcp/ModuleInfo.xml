@@ -60,6 +60,10 @@
             <RuntimeDependency Name="vfspluginUNITYPACKAGE" />
             <RuntimeDependency Name="vfspluginCFB" />
             <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" />
             <RuntimeDependency Name="fontpluginFREETYPE" />
             <RuntimeDependency Name="assetpluginGLTF" />
             <RuntimeDependency Name="assetpluginFBX" />
@@ -73,6 +77,7 @@
             <RuntimeDependency Name="assetpluginGODOT" />
             <RuntimeDependency Name="assetpluginUNREAL" />
             <RuntimeDependency Name="assetcookerOGRE" />
+            <RuntimeDependency Name="assetcookerOGRENEXT" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">

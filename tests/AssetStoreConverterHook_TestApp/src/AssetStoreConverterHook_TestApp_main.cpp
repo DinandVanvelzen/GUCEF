@@ -134,6 +134,7 @@ GUCEF_OSMAIN_BEGIN
             PerformHookArchiveMemberTests();
             PerformHookRegenerationCacheTests();
             PerformHookRevisionTests();
+            PerformHookOgreNextRevisionTests();
             PerformHookCookTargetTests();
         }
 

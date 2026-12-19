@@ -22,6 +22,33 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
+#ifndef GUCEF_IMAGE_CIMAGEGLOBAL_H
+#include "gucefIMAGE_CImageGlobal.h"
+#define GUCEF_IMAGE_CIMAGEGLOBAL_H
+#endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
+
+#ifndef GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H
+#include "gucefIMAGE_CImageCompressorRegistry.h"
+#define GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H
+#endif /* GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H ? */
+
+#ifndef GUCEF_IMAGE_CIMAGECOMPRESSOR_H
+#include "gucefIMAGE_CImageCompressor.h"
+#define GUCEF_IMAGE_CIMAGECOMPRESSOR_H
+#endif /* GUCEF_IMAGE_CIMAGECOMPRESSOR_H ? */
+
+#ifndef GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#include "gucefIMAGE_CBlockCompression.h"
+#define GUCEF_IMAGE_CBLOCKCOMPRESSION_H
+#endif /* GUCEF_IMAGE_CBLOCKCOMPRESSION_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "AssetWorkbenchLib_CBlockDecoder.h"
 
 /*-------------------------------------------------------------------------//
@@ -41,9 +68,57 @@ namespace ASSETWORKBENCH {
 
 namespace {
 
+/** The width and height of the blocks of the ASTC formats, in the order of the enumeration */
+const UInt32 AstcBlockSizes[][ 2 ] = { { 4, 4 }, { 5, 4 }, { 5, 5 }, { 6, 5 }, { 6, 6 }, { 8, 5 }, { 8, 6 },
+                                       { 8, 8 }, { 10, 5 }, { 10, 6 }, { 10, 8 }, { 10, 10 }, { 12, 10 }, { 12, 12 } };
+
+bool
+IsAstc( EStageBlockFormat format )
+{
+    return format >= STAGEBLOCKFORMAT_ASTC_4X4 && format <= STAGEBLOCKFORMAT_ASTC_12X12;
+}
+
+UInt32
+GetBlockWidth( EStageBlockFormat format )
+{
+    return IsAstc( format ) ? AstcBlockSizes[ format - STAGEBLOCKFORMAT_ASTC_4X4 ][ 0 ] : 4;
+}
+
+UInt32
+GetBlockHeight( EStageBlockFormat format )
+{
+    return IsAstc( format ) ? AstcBlockSizes[ format - STAGEBLOCKFORMAT_ASTC_4X4 ][ 1 ] : 4;
+}
+
+CORE::CString
+GetAstcName( EStageBlockFormat format )
+{
+    return "ASTC_" + CORE::UInt32ToString( GetBlockWidth( format ) ) + "x" + CORE::UInt32ToString( GetBlockHeight( format ) );
+}
+
+/** The format for the decoder of gucefIMAGE, for those that are not decoded here */
+IMAGE::CBlockCompression::TFormat
+GetLibraryFormat( EStageBlockFormat format )
+{
+    switch ( format )
+    {
+        case STAGEBLOCKFORMAT_BC7:          return IMAGE::CBlockCompression::FORMAT_BC7;
+        case STAGEBLOCKFORMAT_ETC1:         return IMAGE::CBlockCompression::FORMAT_ETC1;
+        case STAGEBLOCKFORMAT_ETC2_RGB:     return IMAGE::CBlockCompression::FORMAT_ETC2_RGB8;
+        case STAGEBLOCKFORMAT_ETC2_RGB_A1:  return IMAGE::CBlockCompression::FORMAT_ETC2_RGB8A1;
+        case STAGEBLOCKFORMAT_ETC2_RGBA:    return IMAGE::CBlockCompression::FORMAT_ETC2_RGBA8;
+        default:                            return IMAGE::CBlockCompression::FORMAT_UNKNOWN;
+    }
+}
+
 UInt32
 GetBlockBytes( EStageBlockFormat format )
 {
+    if ( IsAstc( format ) )
+        return 16;
+    const IMAGE::CBlockCompression::TFormat libraryFormat = GetLibraryFormat( format );
+    if ( IMAGE::CBlockCompression::FORMAT_UNKNOWN != libraryFormat )
+        return IMAGE::CBlockCompression::GetBlockSize( libraryFormat );
     switch ( format )
     {
         case STAGEBLOCKFORMAT_BC1:
@@ -157,6 +232,8 @@ bool
 CBlockDecoder::CanDecode( EStageBlockFormat format )
 {GUCEF_TRACE;
 
+    if ( IsAstc( format ) )
+        return GUCEF_NULL != IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( GetAstcName( format ) );
     return GetBlockBytes( format ) > 0;
 }
 
@@ -166,7 +243,32 @@ UInt32
 CBlockDecoder::GetBlocksSize( EStageBlockFormat format, UInt32 width, UInt32 height )
 {GUCEF_TRACE;
 
-    return ( ( width + 3 ) / 4 ) * ( ( height + 3 ) / 4 ) * GetBlockBytes( format );
+    const UInt32 blockWidth = GetBlockWidth( format );
+    return ( ( width + blockWidth - 1 ) / blockWidth ) * GetBlockRowCount( format, height ) * GetBlockBytes( format );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CBlockDecoder::GetBlockRowCount( EStageBlockFormat format, UInt32 height )
+{GUCEF_TRACE;
+
+    if ( 0 == GetBlockBytes( format ) )
+        return 0;
+    const UInt32 blockHeight = GetBlockHeight( format );
+    return ( height + blockHeight - 1 ) / blockHeight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+EStageBlockFormat
+CBlockDecoder::GetAstcFormat( UInt32 blockWidth, UInt32 blockHeight )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<sizeof( AstcBlockSizes ) / sizeof( AstcBlockSizes[ 0 ] ); ++i )
+        if ( AstcBlockSizes[ i ][ 0 ] == blockWidth && AstcBlockSizes[ i ][ 1 ] == blockHeight )
+            return (EStageBlockFormat) ( STAGEBLOCKFORMAT_ASTC_4X4 + i );
+    return STAGEBLOCKFORMAT_OTHER;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -178,6 +280,28 @@ CBlockDecoder::Decode( EStageBlockFormat format, const void* blocks, UInt32 widt
     const UInt32 blockBytes = GetBlockBytes( format );
     if ( 0 == blockBytes || GUCEF_NULL == blocks || GUCEF_NULL == rgba )
         return false;
+
+    const IMAGE::CBlockCompression::TFormat libraryFormat = GetLibraryFormat( format );
+    if ( IsAstc( format ) || IMAGE::CBlockCompression::FORMAT_UNKNOWN != libraryFormat )
+    {
+        IMAGE::TPixelMapPtr pixels;
+        const UInt32 blocksSize = GetBlocksSize( format, width, height );
+        if ( IsAstc( format ) )
+        {
+            const CORE::CString name = GetAstcName( format );
+            IMAGE::CImageCompressor* decoder = IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( name );
+            if ( GUCEF_NULL == decoder || !decoder->Decompress( name, IMAGE::COLOURSPACE_LINEAR, blocks, blocksSize, width, height, pixels ) )
+                return false;
+        }
+        else
+        {
+            CORE::CString problem;
+            if ( !IMAGE::CBlockCompression::DecodeLevel( libraryFormat, blocks, blocksSize, width, height, pixels, problem ) )
+                return false;
+        }
+        memcpy( rgba, pixels->GetDataPtr(), (size_t) width * height * 4 );
+        return true;
+    }
 
     const UInt8* source = static_cast< const UInt8* >( blocks );
     const UInt32 blocksX = ( width + 3 ) / 4;

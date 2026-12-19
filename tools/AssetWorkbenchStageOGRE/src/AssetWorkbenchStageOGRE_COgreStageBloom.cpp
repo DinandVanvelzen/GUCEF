@@ -106,7 +106,7 @@ Float32 COgreStageBloom::GetExposureEv( void ) const { return m_exposureEv; }
 /*-------------------------------------------------------------------------*/
 
 void
-COgreStageBloom::SetSettings( const GUCEF::PLUGINGLUE::OGRE::CLookSettings& settings )
+COgreStageBloom::SetSettings( const MATERIAL::CLookSettings& settings )
 {GUCEF_TRACE;
 
     m_settings = settings;
@@ -114,7 +114,7 @@ COgreStageBloom::SetSettings( const GUCEF::PLUGINGLUE::OGRE::CLookSettings& sett
 
 /*-------------------------------------------------------------------------*/
 
-const GUCEF::PLUGINGLUE::OGRE::CLookSettings&
+const MATERIAL::CLookSettings&
 COgreStageBloom::GetSettings( void ) const
 {GUCEF_TRACE;
 

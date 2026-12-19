@@ -46,6 +46,8 @@
 #include <OgrePixelFormatGpuUtils.h>
 #include <Compositor/OgreCompositorManager2.h>
 #include <Compositor/OgreCompositorNodeDef.h>
+#include <OgreParticleSystem.h>
+#include <OgreParticleSystemManager.h>
 #include <Compositor/OgreCompositorWorkspace.h>
 #include <Compositor/OgreCompositorWorkspaceDef.h>
 #include <Compositor/Pass/PassClear/OgreCompositorPassClearDef.h>
@@ -125,6 +127,10 @@ const UInt32 NoViewPassIdentifier = 0;
 UInt32 g_timeFreezes = 0;
 Ogre::Real g_frozenTimeFactor = 1.0f;
 
+/* what the bloom of a new stage starts with */
+bool g_defaultBloomEnabled = false;
+Float32 g_defaultBloomExposureEv = 0.0f;
+
 /** The number that tells the render targets and workspace definitions of the stages of a process apart */
 UInt32
 NextStageSerial( void )
@@ -176,7 +182,7 @@ COgreNextWorkbenchStage::COgreNextWorkbenchStage( COgreNextStageBackend& backend
     , m_hasController( false )
     , m_gridVisible( true )
     , m_axesVisible( true )
-    , m_gridUnit( 1.0f )
+    , m_gridUnit( 0.2f )
     , m_wireframe( false )
     , m_captureFreezes( 0 )
     , m_captureTarget( GUCEF_NULL )
@@ -189,8 +195,15 @@ COgreNextWorkbenchStage::COgreNextWorkbenchStage( COgreNextStageBackend& backend
     , m_models()
     , m_scenes()
     , m_materialPreviews()
+    , m_bloomEnabled( g_defaultBloomEnabled )
+    , m_bloomWarned( false )
+    , m_bloom()
+    , m_frozenParticles()
 {GUCEF_TRACE;
 
+    // the first of the seeded rigs lights a stage that no rig was set on
+    CStageLightRig::MakeSeeded( 0, m_lightRig );
+    m_bloom.SetExposureEv( g_defaultBloomExposureEv );
     m_backgroundColour[ 0 ] = 0.17f;
     m_backgroundColour[ 1 ] = 0.18f;
     m_backgroundColour[ 2 ] = 0.21f;
@@ -461,7 +474,7 @@ COgreNextWorkbenchStage::MakeRenderTexture( void )
     if ( GUCEF_NULL == m_renderTexture )
         return false;
     m_renderTexture->setResolution( m_width, m_height );
-    m_renderTexture->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
+    m_renderTexture->setPixelFormat( Ogre::PFG_RGBA8_UNORM_SRGB );
     m_renderTexture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
     textureManager->waitForStreamingCompletion();
     if ( Ogre::GpuResidency::Resident != m_renderTexture->getResidencyStatus() )
@@ -516,17 +529,20 @@ COgreNextWorkbenchStage::MakeWorkspace( void )
         const UInt32 viewCount = (UInt32) m_slots.size();
         Ogre::CompositorNodeDef* nodeDef = manager->addNodeDefinition( ( m_workspaceName + "/Node" ).STL_String() );
         nodeDef->addTextureSourceName( "StageTarget", 0, Ogre::TextureDefinitionBase::TEXTURE_INPUT );
-        nodeDef->setNumTargetPass( 1 );
-        Ogre::CompositorTargetDef* targetDef = nodeDef->addTargetPass( "StageTarget" );
+        const bool withBloom = PrepareBloom( m_bloom, m_workspaceName );
+        nodeDef->setNumTargetPass( 1 + ( withBloom ? PLUGINGLUE::OGRENEXT::COgreNextBloom::GetTargetPassCount() : 0 ) );
+        if ( withBloom )
+            m_bloom.AddTextures( *nodeDef );
+        Ogre::CompositorTargetDef* targetDef = nodeDef->addTargetPass( withBloom ? PLUGINGLUE::OGRENEXT::COgreNextBloom::SceneTextureName : "StageTarget" );
         targetDef->setNumPasses( 1 + viewCount );
 
         const bool gaps = HasViewGaps();
         Ogre::CompositorPassClearDef* clearPass = static_cast< Ogre::CompositorPassClearDef* >( targetDef->addPass( Ogre::PASS_CLEAR ) );
         clearPass->mIdentifier = NoViewPassIdentifier;
         if ( gaps )
-            clearPass->setAllClearColours( Ogre::ColourValue( ViewGapColour[ 0 ], ViewGapColour[ 1 ], ViewGapColour[ 2 ], 1.0f ) );
+            clearPass->setAllClearColours( COgreNextWorkbenchDatablocks::FromDisplay( ViewGapColour[ 0 ], ViewGapColour[ 1 ], ViewGapColour[ 2 ] ) );
         else
-            clearPass->setAllClearColours( Ogre::ColourValue( m_backgroundColour[ 0 ], m_backgroundColour[ 1 ], m_backgroundColour[ 2 ], 1.0f ) );
+            clearPass->setAllClearColours( COgreNextWorkbenchDatablocks::FromDisplay( m_backgroundColour[ 0 ], m_backgroundColour[ 1 ], m_backgroundColour[ 2 ] ) );
         clearPass->setBuffersToClear( Ogre::RenderPassDescriptor::Colour0 | Ogre::RenderPassDescriptor::Depth );
 
         const Float32 width = (Float32) m_width;
@@ -557,6 +573,8 @@ COgreNextWorkbenchStage::MakeWorkspace( void )
             if ( GUCEF_NULL != m_shadows && !m_shadows->GetNodeName().IsNULLOrEmpty() )
                 scenePass->mShadowNode = Ogre::IdString( m_shadows->GetNodeName().STL_String() );
         }
+        if ( withBloom )
+            m_bloom.AddPasses( *nodeDef, "StageTarget" );
 
         Ogre::CompositorWorkspaceDef* workspaceDef = manager->addWorkspaceDefinition( m_workspaceName.STL_String() );
         workspaceDef->connectExternal( 0, nodeDef->getName(), 0 );
@@ -605,8 +623,76 @@ COgreNextWorkbenchStage::ReleaseWorkspace( void )
         }
     }
     m_workspace = GUCEF_NULL;
+    m_bloom.Release();
     m_workspaceName.Clear();
     m_workspaceStale = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextWorkbenchStage::PrepareBloom( PLUGINGLUE::OGRENEXT::COgreNextBloom& bloom, const CORE::CString& prefix )
+{GUCEF_TRACE;
+
+    if ( !m_bloomEnabled )
+        return false;
+    CORE::CString problem;
+    if ( bloom.Prepare( prefix + "/Bloom", problem ) )
+        return true;
+    if ( !m_bloomWarned )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextWorkbenchStage: The stage " << m_name << " draws without bloom: " << problem );
+    m_bloomWarned = true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWorkbenchStage::SetDefaultBloomEnabled( bool enabled )
+{GUCEF_TRACE;
+
+    g_defaultBloomEnabled = enabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWorkbenchStage::SetDefaultBloomExposureEv( Float32 exposureEv )
+{GUCEF_TRACE;
+
+    g_defaultBloomExposureEv = exposureEv;
+}
+
+/*-------------------------------------------------------------------------*/
+
+PLUGINGLUE::OGRENEXT::COgreNextBloom&
+COgreNextWorkbenchStage::GetBloom( void )
+{GUCEF_TRACE;
+
+    return m_bloom;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextWorkbenchStage::IsBloomEnabled( void ) const
+{GUCEF_TRACE;
+
+    return m_bloomEnabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWorkbenchStage::SetBloomEnabled( bool enabled )
+{GUCEF_TRACE;
+
+    if ( m_bloomEnabled == enabled )
+        return;
+    m_bloomEnabled = enabled;
+    m_bloomWarned = false;
+    m_workspaceStale = true;
+    MarkDirty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -840,7 +926,8 @@ COgreNextWorkbenchStage::ReadPixels( IMAGE::TPixelMapPtr& pixels )
         Ogre::TextureBox source = image.getData( 0 );
         Ogre::TextureBox destination( width, height, 1, 1, 4, width * 4, (size_t) width * height * 4 );
         destination.data = pixels->GetDataPtr();
-        Ogre::PixelFormatGpuUtils::bulkPixelConversion( source, image.getPixelFormat(), destination, Ogre::PFG_RGBA8_UNORM, false );
+        // the values of the display, as the surface stores them: the conversion does not decode them
+        Ogre::PixelFormatGpuUtils::bulkPixelConversion( source, Ogre::PixelFormatGpuUtils::getEquivalentLinear( image.getPixelFormat() ), destination, Ogre::PFG_RGBA8_UNORM, false );
         return true;
     }
     catch ( const Ogre::Exception& e )
@@ -2071,12 +2158,53 @@ COgreNextWorkbenchStage::IsCaptureFrozen( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+COgreNextWorkbenchStage::FreezeParticles( void )
+{GUCEF_TRACE;
+
+    m_frozenParticles.clear();
+    if ( GUCEF_NULL == m_sceneManager )
+        return;
+    Ogre::SceneManager::MovableObjectIterator i = m_sceneManager->getMovableObjectIterator( Ogre::ParticleSystemFactory::FACTORY_TYPE_NAME );
+    while ( i.hasMoreElements() )
+    {
+        Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( i.getNext() );
+        m_frozenParticles[ system ] = system->getSpeedFactor();
+        system->setSpeedFactor( 0.0f );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWorkbenchStage::ReleaseParticles( void )
+{GUCEF_TRACE;
+
+    // a system that went while the stage was frozen is only looked up, not touched
+    if ( GUCEF_NULL != m_sceneManager && !m_frozenParticles.empty() )
+    {
+        Ogre::SceneManager::MovableObjectIterator i = m_sceneManager->getMovableObjectIterator( Ogre::ParticleSystemFactory::FACTORY_TYPE_NAME );
+        while ( i.hasMoreElements() )
+        {
+            Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( i.getNext() );
+            TFrozenParticleMap::const_iterator frozen = m_frozenParticles.find( system );
+            if ( frozen != m_frozenParticles.end() )
+                system->setSpeedFactor( (*frozen).second );
+        }
+    }
+    m_frozenParticles.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreNextWorkbenchStage::BeginCaptureFreeze( void )
 {GUCEF_TRACE;
 
     ++m_captureFreezes;
     if ( m_captureFreezes > 1 )
         return;
+    FreezeParticles();
+    MarkDirty();
     // the first freeze of the process saves the time factor and stops the controllers
     ++g_timeFreezes;
     if ( g_timeFreezes > 1 )
@@ -2105,7 +2233,11 @@ COgreNextWorkbenchStage::EndCaptureFreeze( void )
     if ( 0 == m_captureFreezes )
         return;
     --m_captureFreezes;
-    if ( m_captureFreezes > 0 || 0 == g_timeFreezes )
+    if ( m_captureFreezes > 0 )
+        return;
+    ReleaseParticles();
+    MarkDirty();
+    if ( 0 == g_timeFreezes )
         return;
     --g_timeFreezes;
     if ( g_timeFreezes > 0 )

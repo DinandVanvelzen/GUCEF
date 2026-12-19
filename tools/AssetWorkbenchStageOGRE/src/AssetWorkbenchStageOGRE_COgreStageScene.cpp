@@ -61,6 +61,11 @@
 
 #include "AssetWorkbenchStageOGRE_COgreStageScene.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -164,12 +169,16 @@ COgreStageScene::COgreStageScene( COgreWorkbenchStage& stage )
     , m_visible( true )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageScene::~COgreStageScene()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Unload();
 }
@@ -202,6 +211,8 @@ void
 COgreStageScene::SetTransform( const MATH::CTTransform3D< Float32 >& transform )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_root )
         return;
     m_root->setOrientation( Ogre::Quaternion( transform.rotation.w, transform.rotation.x, transform.rotation.y, transform.rotation.z ) );
@@ -214,6 +225,8 @@ COgreStageScene::SetTransform( const MATH::CTTransform3D< Float32 >& transform )
 void
 COgreStageScene::SetVisible( bool visible )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_visible = visible;
     if ( GUCEF_NULL == m_root )
@@ -294,6 +307,8 @@ COgreStageScene::DestroyTree( Ogre::SceneNode* node )
 void
 COgreStageScene::Unload( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     // what the cooked data started (sequences, grass, volumes, ...) goes before the nodes it works on
     m_hooks.Clear();
@@ -588,6 +603,8 @@ bool
 COgreStageScene::Load( const CORE::CString& group, const CORE::CString& fileName, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Unload();
     if ( !m_stage.IsInitialized() )
     {
@@ -812,6 +829,8 @@ void
 COgreStageScene::Update( Float32 deltaSeconds )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_root )
         return;
     const Ogre::Camera* camera = m_stage.GetCamera();
@@ -826,6 +845,8 @@ COgreStageScene::Update( Float32 deltaSeconds )
 void
 COgreStageScene::Update( const Ogre::Camera& camera, Float32 deltaSeconds )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL != m_root )
         m_hooks.Update( camera, deltaSeconds );
@@ -962,6 +983,8 @@ void
 COgreStageScene::SetHighlightedNode( UInt32 nodeId )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Ogre::SceneNode* node = GetNode( nodeId );
     if ( GUCEF_NULL == node )
     {
@@ -979,6 +1002,8 @@ COgreStageScene::SetHighlightedNode( UInt32 nodeId )
 bool
 COgreStageScene::SetHighlightedObject( UInt32 nodeId, UInt32 objectIndex )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Ogre::SceneNode* node = GetNode( nodeId );
     if ( GUCEF_NULL == node || objectIndex >= node->numAttachedObjects() )

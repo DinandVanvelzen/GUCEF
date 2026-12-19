@@ -99,6 +99,11 @@
 #define ASSETCONVERTERLIB_CCOOKSETTINGS_H
 #endif /* ASSETCONVERTERLIB_CCOOKSETTINGS_H ? */
 
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#include "AssetConverterLib_CTextureEncoder.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -113,6 +118,11 @@
 #include "gucefASSETSTORE_CAssetTargetTable.h"
 #define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
 #endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#include "AssetWorkbenchLib_CAssetTypeResolver.h"
+#define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
 #include "AssetWorkbenchLib_CCookedOutputResolver.h"
@@ -454,7 +464,7 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
     // the files a store reads beside the intermediate of an asset (a working copy placed there) count here as they do there
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( job.authoredInputPlacements );
     for ( size_t i=0; i<cookerList.size(); ++i )
-        job.cookerVersions[ "cooker:" + cookerList[ i ]->GetTargetName() ] = cookerList[ i ]->GetVersion();
+        job.cookerVersions[ "cooker:" + cookerList[ i ]->GetTargetName() ] = ASSETCONVERTER::CTextureEncoder::GetCacheVersion( cookerList[ i ]->GetVersion() );
     if ( GUCEF_NULL != control )
     {
         // the importer stops within a moment of a cancel and reports how far it is to the activity of the job
@@ -535,7 +545,7 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
             for ( size_t f=0; f<entryFiles[ t ].size(); ++f )
             {
                 reuse = reuse && vfs.FileExists( entryFiles[ t ][ f ] );
-                if ( sceneOfTarget[ t ].IsNULLOrEmpty() && "scene" == ASSETCONVERTER::CVfsPaths::ExtensionOf( entryFiles[ t ][ f ] ).Lowercase() )
+                if ( sceneOfTarget[ t ].IsNULLOrEmpty() && CAssetTypeResolver::IsCookedScene( entryFiles[ t ][ f ] ) )
                     sceneOfTarget[ t ] = entryFiles[ t ][ f ];
             }
             reuse = reuse && !sceneOfTarget[ t ].IsNULLOrEmpty();
@@ -612,7 +622,7 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
                     if ( !now )
                         continue;
                     result.files.push_back( cooked[ i ].files[ f ].path );
-                    if ( sceneOfTarget[ (size_t) owner ].IsNULLOrEmpty() && "scene" == ASSETCONVERTER::CVfsPaths::ExtensionOf( cooked[ i ].files[ f ].path ).Lowercase() )
+                    if ( sceneOfTarget[ (size_t) owner ].IsNULLOrEmpty() && CAssetTypeResolver::IsCookedScene( cooked[ i ].files[ f ].path ) )
                         sceneOfTarget[ (size_t) owner ] = cooked[ i ].files[ f ].path;
                 }
             }

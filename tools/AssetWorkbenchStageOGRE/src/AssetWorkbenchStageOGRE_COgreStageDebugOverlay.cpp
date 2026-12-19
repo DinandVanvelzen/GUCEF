@@ -31,6 +31,11 @@
 
 #include "AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -53,8 +58,9 @@ COgreStageDebugOverlay::COgreStageDebugOverlay( CIWorkbenchStage& stage )
     , m_stage( stage )
     , m_renderer()
     , m_kind( STAGEVISIBILITY_OVERLAY )
-    , m_hasKind( false )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
 }
 
@@ -62,6 +68,8 @@ COgreStageDebugOverlay::COgreStageDebugOverlay( CIWorkbenchStage& stage )
 
 COgreStageDebugOverlay::~COgreStageDebugOverlay()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Shutdown();
 }
@@ -99,6 +107,8 @@ bool
 COgreStageDebugOverlay::Render( const GEOMETRY::CDebugDrawList& list )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !m_renderer.Render( list ) )
         return false;
     ApplyVisibilityKind();
@@ -112,6 +122,8 @@ void
 COgreStageDebugOverlay::Clear( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !m_renderer.IsInitialized() )
         return;
     m_renderer.Clear();
@@ -123,6 +135,8 @@ COgreStageDebugOverlay::Clear( void )
 void
 COgreStageDebugOverlay::SetVisible( bool visible )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !m_renderer.IsInitialized() )
         return;
@@ -136,6 +150,8 @@ void
 COgreStageDebugOverlay::SetXRayEnabled( bool enabled )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_renderer.SetXRayEnabled( enabled );
 }
 
@@ -144,6 +160,8 @@ COgreStageDebugOverlay::SetXRayEnabled( bool enabled )
 void
 COgreStageDebugOverlay::SetLayerXRayAlpha( UInt8 layer, Float32 alpha )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_renderer.SetLayerXRayAlpha( layer, alpha );
 }
@@ -154,6 +172,8 @@ void
 COgreStageDebugOverlay::SetRenderQueueGroup( UInt8 group )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_renderer.SetRenderQueueGroup( group );
 }
 
@@ -163,8 +183,9 @@ void
 COgreStageDebugOverlay::SetVisibilityKind( EStageVisibilityKind kind )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_kind = kind;
-    m_hasKind = true;
     ApplyVisibilityKind();
 }
 
@@ -183,7 +204,7 @@ void
 COgreStageDebugOverlay::ApplyVisibilityKind( void )
 {GUCEF_TRACE;
 
-    if ( !m_hasKind || !m_renderer.IsInitialized() )
+    if ( !m_renderer.IsInitialized() )
         return;
     for ( UInt32 layer=0; layer<(UInt32) GEOMETRY::CDebugDrawList::LayerCount; ++layer )
     {

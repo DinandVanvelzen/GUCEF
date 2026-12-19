@@ -34,6 +34,11 @@
 #define GUCEF_ANIMPLUGIN_OGRENEXT_COGRENEXTSOCKETATTACHER_H
 #endif /* GUCEF_ANIMPLUGIN_OGRENEXT_COGRENEXTSOCKETATTACHER_H ? */
 
+#ifndef GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H
+#include "animpluginOGRE_CAnimationEffectBridge.h"
+#define GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #include "AssetWorkbenchStageOGRENEXT_macros.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
@@ -59,8 +64,9 @@ class COgreNextStageModel;
 
 /**
  *  The sockets of a model on OgreNext: the socket attacher of the animation plugin on the item of the model, on the bones of its pose
- *  or, for a model without a driven skeleton, on the origin of the model. The line has no effect player yet: no effect is started and
- *  no effect target is made. Owned by the COgreNextStageModel it works on.
+ *  or, for a model without a driven skeleton, on the origin of the model. With an effect preview whose player runs, binding makes the
+ *  item a target of that player and the animation effect bridge plays the effects of the clips on it; without one the sockets are bound
+ *  alone. Owned by the COgreNextStageModel it works on.
  */
 class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageSocketAttachment : public ASSETWORKBENCH::CIStageSocketAttachment
 {
@@ -86,7 +92,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageSocketAttachment : pu
 
     virtual void OnClipEnded( Int32 source, bool immediate ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** The sockets on the bones while the skeleton is driven and 'onBones' is set, else those on the model origin; false for a model that is not shown */
+    /** The effect target of the item, made or renewed while the player runs. The sockets on the bones while the skeleton is driven and 'onBones' is set, else those on the model origin; false for a model that is not shown */
     virtual bool Bind( const ANIMATION::CSocketSet& sockets, const ANIMATION::CRigMapping* mapping, bool onBones, const ANIMATION::CPose* pose ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void Unbind( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -117,11 +123,16 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageSocketAttachment : pu
     COgreNextStageSocketAttachment( const COgreNextStageSocketAttachment& src );
     COgreNextStageSocketAttachment& operator=( const COgreNextStageSocketAttachment& src );
 
+    /** The effect player of the effect preview that is set; NULL without a preview of this line, or when it cannot be started */
+    PLUGINGLUE::OGRENEXT::CEffectPlayer* GetPlayer( void ) const;
+
     private:
 
     COgreNextStageModel& m_model;
     ASSETWORKBENCH::CIStageEffectPreview* m_effects;
     ANIMPLUGINOGRENEXT::COgreNextSocketAttacher m_sockets;
+    ANIMPLUGINOGRENEXT::CAnimationEffectBridge m_fx;
+    PLUGINGLUE::OGRENEXT::TEffectTargetId m_target;
     bool m_onBones;
 };
 

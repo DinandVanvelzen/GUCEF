@@ -443,8 +443,9 @@ TestBackgroundPicture( void )
         ASSERT_TRUE( stage.GetBackgroundImageCorners( left, top, right, bottom ) );
         ASSERT_TRUE( Near( left, -1.0f ) && Near( top, 1.0f ) && Near( right, 1.0f ) && Near( bottom, -1.0f ) );
 
-        const Int32 nearTexel = (Int32) StageSize / 4;
-        const Int32 farTexel = (Int32) StageSize * 3 / 4;
+        // outside the middle, where the filter mixes the texels: in linear light on a stage with an sRGB surface
+        const Int32 nearTexel = (Int32) StageSize / 8;
+        const Int32 farTexel = (Int32) StageSize * 7 / 8;
         IMAGE::TPixelMapPtr pixels;
         ASSERT_TRUE( capture.RenderStage( pixels ) );
         ASSERT_TRUE( PixelNear( pixels, nearTexel, nearTexel, 255, 0, 0, 24 ) && PixelNear( pixels, farTexel, nearTexel, 0, 255, 0, 24 ) );
@@ -596,6 +597,36 @@ TestBloomSwitch( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestWindowCapture( void )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CaseName( "a frame of the window is read back as the picture of the whole window, and no window has no picture" );
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CIWorkbenchStageBackend& backend = GetTestBackend();
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( backend.CaptureWindowFrame( GetMainTestWindow(), pixels ) );
+        ASSERT_TRUE( !pixels.IsNULL() && pixels->GetWidthInPixels() == GetMainTestWindow()->GetWidth() && pixels->GetHeightInPixels() == GetMainTestWindow()->GetHeight() );
+        ASSERT_FALSE( backend.CaptureWindowFrame( GUI::TWindowContextPtr(), pixels ) );
+        ASSERT_TRUE( pixels.IsNULL() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -616,6 +647,7 @@ PerformAssetWorkbenchConformanceTests( void )
     TestResourceLocations();
     TestImageDecoder();
     TestBloomSwitch();
+    TestWindowCapture();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -111,7 +111,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageDebugOverlay : public
     ASSETWORKBENCH::CIWorkbenchStage& m_stage;
     PLUGINGLUE::OGRENEXT::COgreNextDebugDrawRenderer m_renderer;
     ASSETWORKBENCH::EStageVisibilityKind m_kind;
-    bool m_hasKind;
 };
 
 /*-------------------------------------------------------------------------//

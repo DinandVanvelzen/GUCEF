@@ -37,6 +37,11 @@
 #define ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H
 #endif /* ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBLOOM_H
+#include "pluginglueOGRENEXT_COgreNextBloom.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBLOOM_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBLOOM_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #include "AssetWorkbenchStageOGRENEXT_macros.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
@@ -75,7 +80,7 @@ class COgreNextStageBackend;
  *  the workspace again; the visibility mask and the rectangle of the tile are part of the workspace, which is made again before the
  *  next draw when one of them changed. The lights that follow the camera are turned to the camera of the target before its scene
  *  pass draws. The workspace is handed to the frame that the backend runs, so Render() works inside DrawFrame() only. While the
- *  stage is frozen for a capture the camera asks for the most detailed level of every model.
+ *  stage is frozen for a capture the camera asks for the most detailed level of every model. A photo has the bloom of the stage, tile by tile.
  */
 class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageCaptureTarget : public ASSETWORKBENCH::CIStageCaptureTarget, public Ogre::CompositorWorkspaceListener
 {
@@ -187,6 +192,8 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageCaptureTarget : publi
     Float32 m_clearColour[ 3 ];
     UInt32 m_textureCounter;
     bool m_workspaceStale;
+    bool m_appliedBloom;            /**< the stage had its bloom on when the workspace there is was made */
+    PLUGINGLUE::OGRENEXT::COgreNextBloom m_bloom;
 };
 
 /*-------------------------------------------------------------------------//

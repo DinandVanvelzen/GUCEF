@@ -25,6 +25,11 @@
 #include <Ogre.h>
 #include <OgreShaderGenerator.h>
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHARDWARESKINNINGSETUP_H
+#include "pluginglueOGRE_CHardwareSkinningSetup.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHARDWARESKINNINGSETUP_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHARDWARESKINNINGSETUP_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
 #include "pluginglueOGRE_COgreGlobal.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
@@ -114,6 +119,11 @@
 #define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEDEBUGOVERLAY_H
 #endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEDEBUGOVERLAY_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -183,6 +193,16 @@ AddLine( COgreWorkbenchStage::TLineVertexVector& lines, Float32 x1, Float32 y1, 
     COgreWorkbenchStage::SLineVertex c = { x2, y2, z2, r, g, b };
     lines.push_back( a );
     lines.push_back( c );
+}
+
+/** The depth bias of the stage for the shadow casters of the meshes that the GPU skins, which have a material of their own */
+void
+ApplySkinnedShadowCasterDepthBias( void )
+{GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::CHardwareSkinningSetup* skinning = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup().GetHardwareSkinningSetup();
+    if ( GUCEF_NULL != skinning )
+        skinning->SetShadowCasterDepthBias( g_shadowCasterConstantBias, g_shadowCasterSlopeBias );
 }
 
 }
@@ -270,6 +290,8 @@ COgreWorkbenchStage::COgreWorkbenchStage( const CORE::CString& name )
     , m_shadingSignature( 0 )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_backgroundCorners[ 0 ] = m_backgroundCorners[ 3 ] = -1.0f;
     m_backgroundCorners[ 1 ] = m_backgroundCorners[ 2 ] = 1.0f;
     CStageLightRig::MakeSeeded( (UInt32) LIGHTPRESET_STUDIO, m_rig );
@@ -279,6 +301,8 @@ COgreWorkbenchStage::COgreWorkbenchStage( const CORE::CString& name )
 
 COgreWorkbenchStage::~COgreWorkbenchStage()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     ReleaseMaterialPreviews();
     ReleaseModels();
@@ -293,6 +317,8 @@ COgreWorkbenchStage::~COgreWorkbenchStage()
 bool
 COgreWorkbenchStage::Initialize( UInt32 width, UInt32 height )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( IsInitialized() )
         return true;
@@ -364,6 +390,8 @@ COgreWorkbenchStage::Initialize( UInt32 width, UInt32 height )
 void
 COgreWorkbenchStage::Shutdown( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     // what the overlays and the line sets drew goes with the scene manager: they are told before it is destroyed
     ReleaseDebugOverlays( true );
@@ -485,6 +513,8 @@ bool
 COgreWorkbenchStage::Resize( UInt32 width, UInt32 height )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsInitialized() )
         return false;
     if ( width == m_width && height == m_height )
@@ -580,6 +610,8 @@ void
 COgreWorkbenchStage::SetContentTransform( const Float32 rotationDegrees[ 3 ], const Float32 offset[ 3 ], Float32 scale, const Float32 pivot[ 3 ] )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_transformNode || !( scale > 0.0f ) )
         return;
     const Ogre::Quaternion orientation = Ogre::Quaternion( Ogre::Degree( rotationDegrees[ 2 ] ), Ogre::Vector3::UNIT_Z ) *
@@ -597,6 +629,8 @@ COgreWorkbenchStage::SetContentTransform( const Float32 rotationDegrees[ 3 ], co
 void
 COgreWorkbenchStage::ResetContentTransform( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_transformNode )
         return;
@@ -775,6 +809,8 @@ void
 COgreWorkbenchStage::ApplyController( const COrbitController& controller )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsInitialized() )
         return;
     const COrbitController::SVector3 eye = controller.GetEye();
@@ -892,6 +928,8 @@ void
 COgreWorkbenchStage::SetBackgroundColour( Float32 red, Float32 green, Float32 blue )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     SetBackgroundColour( red, green, blue, 1.0f );
 }
 
@@ -900,6 +938,8 @@ COgreWorkbenchStage::SetBackgroundColour( Float32 red, Float32 green, Float32 bl
 void
 COgreWorkbenchStage::SetBackgroundColour( Float32 red, Float32 green, Float32 blue, Float32 alpha )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_background = Ogre::ColourValue( red, green, blue, alpha < 0.0f ? 0.0f : ( alpha > 1.0f ? 1.0f : alpha ) );
     // the views clear with alpha 1: the alpha of the render texture is not what a photo uses
@@ -1074,6 +1114,8 @@ bool
 COgreWorkbenchStage::SetBackgroundImage( const IMAGE::TPixelMapPtr& image, CPhotoBackgroundCompositor::EImageFit fit )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsInitialized() )
         return false;
     ReleaseBackgroundTexture();
@@ -1128,6 +1170,9 @@ COgreWorkbenchStage::SetBackgroundImage( const IMAGE::TPixelMapPtr& image, CPhot
                 pass->setSceneBlending( Ogre::SBT_TRANSPARENT_ALPHA );
             Ogre::TextureUnitState* unit = pass->createTextureUnitState( name.STL_String() );
             unit->setTextureAddressingMode( Ogre::TextureUnitState::TAM_CLAMP );
+            // the picture is parallel to the screen: anisotropy adds nothing, and the software rasteriser of Mesa blurs with it
+            unit->setTextureFiltering( Ogre::TFO_TRILINEAR );
+            unit->setTextureAnisotropy( 1 );
             m_backgroundImageWidth = width;
             m_backgroundImageHeight = height;
             m_backgroundImageHasAlpha = alpha;
@@ -1161,6 +1206,8 @@ COgreWorkbenchStage::HasBackgroundImage( void ) const
 void
 COgreWorkbenchStage::SetBackgroundOutputSize( UInt32 width, UInt32 height )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_backgroundOutputWidth = width;
     m_backgroundOutputHeight = height;
@@ -1197,6 +1244,8 @@ COgreWorkbenchStage::IsTransparencyBackdropVisible( void ) const
 void
 COgreWorkbenchStage::SetMainProjection( CWorkbenchViewLayout::EProjection projection, Float32 orthoHeight )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_mainProjection = projection;
     m_mainOrthoHeight = orthoHeight;
@@ -1246,6 +1295,8 @@ void
 COgreWorkbenchStage::SetViewFrameAspect( Float32 aspect )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( aspect < 0.0f )
         aspect = 0.0f;
     if ( aspect == m_frameAspect )
@@ -1272,6 +1323,8 @@ COgreWorkbenchStage::GetViewFrameAspect( void ) const
 void
 COgreWorkbenchStage::SetLightRig( const CStageLightRig& rig )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_rig = rig;
     if ( m_rig.lights.size() > (size_t) CStageLightRig::MaxLights )
@@ -1583,6 +1636,7 @@ COgreWorkbenchStage::EnsureShadowCasterMaterial( void )
         caster = ogreCaster->clone( ShadowCasterMaterialName.STL_String(), Ogre::RGN_INTERNAL );
     }
     caster->getTechnique( 0 )->getPass( 0 )->setDepthBias( g_shadowCasterConstantBias, g_shadowCasterSlopeBias );
+    ApplySkinnedShadowCasterDepthBias();
     return caster;
 }
 
@@ -1604,6 +1658,7 @@ COgreWorkbenchStage::SetShadowCasterDepthBias( Float32 constantBias, Float32 slo
                 for ( unsigned short p=0; p<techniques[ t ]->getNumPasses(); ++p )
                     techniques[ t ]->getPass( p )->setDepthBias( constantBias, slopeScaleBias );
         }
+        ApplySkinnedShadowCasterDepthBias();
     }
 }
 
@@ -1708,6 +1763,8 @@ void
 COgreWorkbenchStage::SetGridVisible( bool visible )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_gridVisible = visible;
     if ( GUCEF_NULL != m_grid )
         m_grid->setVisible( visible );
@@ -1729,6 +1786,8 @@ void
 COgreWorkbenchStage::SetAxesVisible( bool visible )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_axesVisible = visible;
     if ( GUCEF_NULL != m_axes )
         m_axes->setVisible( visible );
@@ -1749,6 +1808,8 @@ COgreWorkbenchStage::IsAxesVisible( void ) const
 void
 COgreWorkbenchStage::SetGridUnit( Float32 unit )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( unit <= 0.0f )
         return;
@@ -1802,6 +1863,8 @@ COgreWorkbenchStage::RebuildGrid( void )
 void
 COgreWorkbenchStage::SetWireframe( bool wireframe )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     m_wireframe = wireframe;
     for ( size_t i=0; i<m_slots.size(); ++i )
@@ -1896,6 +1959,8 @@ COgreWorkbenchStage::IsBloomEnabled( void ) const
 void
 COgreWorkbenchStage::SetBloomEnabled( bool enabled )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( m_bloom.IsEnabled() == enabled )
         return;
@@ -2012,6 +2077,8 @@ bool
 COgreWorkbenchStage::SetViewLayout( const CWorkbenchViewLayout& layout )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsInitialized() || 0 == layout.GetCellCount() || CWorkbenchViewLayout::PROJECTION_PERSPECTIVE != layout.GetCell( 0 ).projection )
         return false;
     if ( layout == m_layout )
@@ -2054,6 +2121,8 @@ COgreWorkbenchStage::GetViewCount( void ) const
 bool
 COgreWorkbenchStage::SetViewDisplay( UInt32 viewIndex, bool showGrid, bool showAxes, bool showBounds )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( viewIndex >= m_layout.GetCellCount() || !m_layout.SetCellDisplay( viewIndex, showGrid, showAxes, showBounds ) )
         return false;
@@ -2261,6 +2330,8 @@ bool
 COgreWorkbenchStage::Render( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsInitialized() )
         return false;
     try
@@ -2298,6 +2369,8 @@ COgreWorkbenchStage::Render( void )
 COgreStageCaptureTarget*
 COgreWorkbenchStage::GetCaptureTarget( UInt32 width, UInt32 height )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !IsInitialized() )
         return GUCEF_NULL;
@@ -2341,6 +2414,8 @@ bool
 COgreWorkbenchStage::RenderCaptureTarget( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return GUCEF_NULL != m_captureTarget && m_captureTarget->Render();
 }
 
@@ -2349,6 +2424,8 @@ COgreWorkbenchStage::RenderCaptureTarget( void )
 bool
 COgreWorkbenchStage::ReadCaptureTarget( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     return GUCEF_NULL != m_captureTarget && m_captureTarget->Read( pixels );
 }
@@ -2385,6 +2462,8 @@ COgreWorkbenchStage::MarkDirty( void )
 bool
 COgreWorkbenchStage::ReadPixels( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !IsInitialized() )
         return false;
@@ -2495,6 +2574,8 @@ CIStageModel*
 COgreWorkbenchStage::CreateModel( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     COgreStageModel* model = GUCEF_NEW COgreStageModel( *this );
     m_models.push_back( model );
     return model;
@@ -2505,6 +2586,8 @@ COgreWorkbenchStage::CreateModel( void )
 CIStageScene*
 COgreWorkbenchStage::CreateScene( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     COgreStageScene* scene = GUCEF_NEW COgreStageScene( *this );
     m_scenes.push_back( scene );
@@ -2517,6 +2600,8 @@ CIStageMaterialPreview*
 COgreWorkbenchStage::CreateMaterialPreview( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     COgreStageMaterialPreview* preview = GUCEF_NEW COgreStageMaterialPreview( *this );
     m_materialPreviews.push_back( preview );
     return preview;
@@ -2527,6 +2612,8 @@ COgreWorkbenchStage::CreateMaterialPreview( void )
 void
 COgreWorkbenchStage::DestroyObject( CIStageObject* object )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     for ( TMaterialPreviewVector::iterator i = m_materialPreviews.begin(); i != m_materialPreviews.end(); ++i )
     {
@@ -2603,6 +2690,8 @@ CIStageLineSet*
 COgreWorkbenchStage::GetLineSet( const CORE::CString& name )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Ogre::ManualObject* object = GetLineObject( name );
     if ( GUCEF_NULL == object )
         return GUCEF_NULL;
@@ -2622,6 +2711,8 @@ COgreWorkbenchStage::GetLineSet( const CORE::CString& name )
 void
 COgreWorkbenchStage::ClearLineSets( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     ClearLineObjects();
 }
@@ -2647,6 +2738,8 @@ CIStageDebugOverlay*
 COgreWorkbenchStage::CreateDebugOverlay( const CORE::CString& name, bool inContentSpace )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( !IsInitialized() )
         return GUCEF_NULL;
     COgreStageDebugOverlay* overlay = GUCEF_NEW COgreStageDebugOverlay( *this );
@@ -2665,6 +2758,8 @@ COgreWorkbenchStage::CreateDebugOverlay( const CORE::CString& name, bool inConte
 void
 COgreWorkbenchStage::DestroyDebugOverlay( CIStageDebugOverlay* overlay )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     for ( TDebugOverlayVector::iterator i = m_debugOverlays.begin(); i != m_debugOverlays.end(); ++i )
     {
@@ -2709,6 +2804,8 @@ void
 COgreWorkbenchStage::BeginCaptureFreeze( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     ++m_captureScopes;
     if ( m_captureScopes > 1 )
         return;
@@ -2738,6 +2835,8 @@ COgreWorkbenchStage::BeginCaptureFreeze( void )
 void
 COgreWorkbenchStage::EndCaptureFreeze( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( 0 == m_captureScopes )
         return;

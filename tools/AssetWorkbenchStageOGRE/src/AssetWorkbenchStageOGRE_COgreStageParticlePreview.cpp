@@ -38,15 +38,10 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGESCENE_H
-#include "AssetWorkbenchStageOGRE_COgreStageScene.h"
-#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGESCENE_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGESCENE_H ? */
-
-#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGERESOURCELOCATIONS_H
-#include "AssetWorkbenchStageOGRE_COgreStageResourceLocations.h"
-#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGERESOURCELOCATIONS_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGERESOURCELOCATIONS_H ? */
+#ifndef ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#include "AssetWorkbenchStageOGRE_CStageEffectLine.h"
+#define ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H ? */
 
 #include "AssetWorkbenchStageOGRE_COgreStageParticlePreview.h"
 
@@ -57,7 +52,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
 using namespace ASSETWORKBENCH;
 
@@ -69,7 +64,7 @@ using namespace ASSETWORKBENCH;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::COgreParticleStepping TStepping;
+typedef TStageLineParticleStepping TStepping;
 
 CORE::CString
 FolderOf( const CORE::CString& fileName )
@@ -125,12 +120,12 @@ ParseParticleText( const CORE::CString& groupName, const CORE::CString& fileName
 }
 
 /** A name for a system the preview makes: unique in the scene managers */
-Ogre::String
+CORE::CString
 MakeSystemName( const CORE::CString& templateName )
 {
     static UInt32 counter = 0;
     ++counter;
-    return ( "Preview#" + CORE::UInt32ToString( counter ) + "#" + templateName ).STL_String();
+    return "Preview#" + CORE::UInt32ToString( counter ) + "#" + templateName;
 }
 
 }
@@ -153,6 +148,8 @@ COgreStageParticlePreview::COgreStageParticlePreview( void )
     , m_observed()
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     for ( UInt32 i=0; i<6; ++i )
         m_observed[ i ] = 0.0f;
 }
@@ -160,7 +157,7 @@ COgreStageParticlePreview::COgreStageParticlePreview( void )
 /*-------------------------------------------------------------------------*/
 
 COgreStageParticlePreview::COgreStageParticlePreview( CIWorkbenchStage* stage )
-    : m_stage( dynamic_cast< COgreWorkbenchStage* >( stage ) )
+    : m_stage( dynamic_cast< TStageLineWorkbenchStage* >( stage ) )
     , m_systems()
     , m_ownedNodes()
     , m_ownedSceneManager( GUCEF_NULL )
@@ -171,6 +168,8 @@ COgreStageParticlePreview::COgreStageParticlePreview( CIWorkbenchStage* stage )
     , m_observed()
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     for ( UInt32 i=0; i<6; ++i )
         m_observed[ i ] = 0.0f;
 }
@@ -179,6 +178,8 @@ COgreStageParticlePreview::COgreStageParticlePreview( CIWorkbenchStage* stage )
 
 COgreStageParticlePreview::~COgreStageParticlePreview()
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     Clear();
 }
@@ -195,13 +196,11 @@ COgreStageParticlePreview::ParseScriptsNear( const CORE::CString& groupName, con
     const CORE::CString folder = FolderOf( fileName );
     const CORE::CString prefix = folder.IsNULLOrEmpty() ? CORE::CString::Empty : folder + "/";
     Ogre::StringVectorPtr particleScripts;
-    Ogre::StringVectorPtr materialScripts;
     try
     {
         particleScripts = groups.findResourceNames( groupName.STL_String(), ( prefix + "*.particle" ).STL_String() );
         if ( !particleScripts || particleScripts->empty() )
             return 0;
-        materialScripts = groups.findResourceNames( groupName.STL_String(), ( prefix + "*.material" ).STL_String() );
     }
     catch ( const Ogre::Exception& e )
     {
@@ -210,9 +209,7 @@ COgreStageParticlePreview::ParseScriptsNear( const CORE::CString& groupName, con
     }
 
     // the materials first: the templates name them
-    if ( materialScripts )
-        for ( size_t i=0; i<materialScripts->size(); ++i )
-            COgreStageResourceLocations::ParseMaterialScriptOnce( groupName, (*materialScripts)[ i ] );
+    CStageEffectLine::LoadMaterialScriptsNear( groupName, fileName );
     UInt32 parsed = 0;
     CORE::CString::StringVector names;
     for ( size_t i=0; i<particleScripts->size(); ++i )
@@ -223,11 +220,38 @@ COgreStageParticlePreview::ParseScriptsNear( const CORE::CString& groupName, con
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreStageParticlePreview::RemoveTemplatesOf( const CORE::CString& groupName )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == Ogre::ParticleSystemManager::getSingletonPtr() )
+        return;
+    try
+    {
+        Ogre::ParticleSystemManager& particles = Ogre::ParticleSystemManager::getSingleton();
+        Ogre::StringVectorPtr scripts = Ogre::ResourceGroupManager::getSingleton().findResourceNames( groupName.STL_String(), "*.particle" );
+        for ( size_t i=0; scripts && i<scripts->size(); ++i )
+        {
+            CORE::CString::StringVector names;
+            GetTemplateNames( CORE::CString( Ogre::ResourceGroupManager::getSingleton().openResource( (*scripts)[ i ], groupName.STL_String() )->getAsString() ), names );
+            for ( size_t n=0; n<names.size(); ++n )
+                if ( GUCEF_NULL != particles.getTemplate( names[ n ].STL_String() ) )
+                    particles.removeTemplate( names[ n ].STL_String() );
+        }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreStageParticlePreview: The templates of the group " << groupName << " cannot be removed: " << e.getDescription() );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 COgreStageParticlePreview::ParseMaterialsNear( const CORE::CString& groupName, const CORE::CString& fileName )
 {GUCEF_TRACE;
 
-    return COgreStageResourceLocations::GetDefault().LoadMaterialScriptsNear( groupName, fileName );
+    return CStageEffectLine::LoadMaterialScriptsNear( groupName, fileName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -236,7 +260,7 @@ UInt32
 COgreStageParticlePreview::ParseCookedMaterials( const CORE::CString& groupName, const CORE::CString& resourceRoot, const CORE::CString::StringVector& files )
 {GUCEF_TRACE;
 
-    return COgreStageResourceLocations::GetDefault().LoadCookedMaterialScripts( groupName, resourceRoot, files );
+    return CStageEffectLine::LoadCookedMaterialScripts( groupName, resourceRoot, files );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -294,12 +318,10 @@ COgreStageParticlePreview::CollectBelow( Ogre::SceneNode* node )
         TStepping::TakeOver( *entry.system );
         m_systems.push_back( entry );
     }
-    Ogre::Node::ChildNodeMap::const_iterator c = node->getChildren().begin();
-    while ( c != node->getChildren().end() )
-    {
-        CollectBelow( static_cast< Ogre::SceneNode* >( *c ) );
-        ++c;
-    }
+    CStageEffectLine::TSceneNodeVector children;
+    CStageEffectLine::GetChildren( *node, children );
+    for ( size_t c=0; c<children.size(); ++c )
+        CollectBelow( children[ c ] );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -307,6 +329,8 @@ COgreStageParticlePreview::CollectBelow( Ogre::SceneNode* node )
 bool
 COgreStageParticlePreview::ReadParticleScript( const CORE::CString& groupName, const CORE::CString& fileName, CORE::CString::StringVector& templates )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     return ParseParticleScript( groupName, fileName, templates );
 }
@@ -317,8 +341,10 @@ UInt32
 COgreStageParticlePreview::CollectFromScene( CIStageScene& scene )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     Clear();
-    COgreStageScene* ogreScene = dynamic_cast< COgreStageScene* >( &scene );
+    TStageLineScene* ogreScene = dynamic_cast< TStageLineScene* >( &scene );
     Ogre::SceneNode* root = GUCEF_NULL != ogreScene ? ogreScene->GetRoot() : GUCEF_NULL;
     if ( GUCEF_NULL == root )
         return 0;
@@ -334,6 +360,8 @@ UInt32
 COgreStageParticlePreview::CreateFromTemplates( const CORE::CString::StringVector& templates )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     Clear();
     Ogre::SceneManager* sceneManager = GUCEF_NULL != m_stage ? m_stage->GetSceneManager() : GUCEF_NULL;
     Ogre::SceneNode* parent = GUCEF_NULL != m_stage ? m_stage->GetContentNode() : GUCEF_NULL;
@@ -346,8 +374,8 @@ COgreStageParticlePreview::CreateFromTemplates( const CORE::CString::StringVecto
     {
         try
         {
-            Ogre::ParticleSystem* system = sceneManager->createParticleSystem( MakeSystemName( templates[ t ] ), templates[ t ].STL_String() );
-            Ogre::SceneNode* node = parent->createChildSceneNode( Ogre::Vector3( start + spacing * (Float32) t, 0.0f, 0.0f ) );
+            Ogre::ParticleSystem* system = CStageEffectLine::CreateParticleSystem( *sceneManager, MakeSystemName( templates[ t ] ), templates[ t ] );
+            Ogre::SceneNode* node = CStageEffectLine::CreateNode( *parent, Ogre::Vector3( start + spacing * (Float32) t, 0.0f, 0.0f ) );
             node->attachObject( system );
             TStepping::TakeOver( *system );
             SSystem entry;
@@ -372,6 +400,8 @@ COgreStageParticlePreview::CreateFromTemplates( const CORE::CString::StringVecto
 void
 COgreStageParticlePreview::Clear( void )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     for ( size_t s=0; s<m_systems.size(); ++s )
     {
@@ -436,6 +466,8 @@ void
 COgreStageParticlePreview::SetPlaying( bool playing )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     m_playing = playing;
 }
 
@@ -454,6 +486,8 @@ void
 COgreStageParticlePreview::Advance( Float32 seconds )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( seconds <= 0.0f || m_systems.empty() )
         return;
     for ( size_t s=0; s<m_systems.size(); ++s )
@@ -468,6 +502,8 @@ void
 COgreStageParticlePreview::Restart( void )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     // seeded per system by its place, so every restart replays the same particles
     for ( size_t s=0; s<m_systems.size(); ++s )
         TStepping::Restart( *m_systems[ s ].system, m_systems[ s ].stepping, (UInt32) s, m_systems[ s ].prewarm );
@@ -480,6 +516,8 @@ COgreStageParticlePreview::Restart( void )
 void
 COgreStageParticlePreview::SetTime( Float32 seconds )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     Restart();
     Advance( seconds );
@@ -503,8 +541,8 @@ COgreStageParticlePreview::GetBoundingSphere( COrbitController::SVector3& center
     Ogre::AxisAlignedBox box;
     for ( size_t s=0; s<m_systems.size(); ++s )
     {
-        const Ogre::AxisAlignedBox& systemBox = m_systems[ s ].system->getWorldBoundingBox( true );
-        if ( systemBox.isFinite() && !systemBox.isNull() )
+        Ogre::AxisAlignedBox systemBox;
+        if ( CStageEffectLine::GetWorldBox( *m_systems[ s ].system, systemBox ) )
             box.merge( systemBox );
     }
     if ( !box.isFinite() || box.isNull() )
@@ -526,8 +564,8 @@ COgreStageParticlePreview::Observe( void ) const
     // what the particles reach now, added to what they reached before
     for ( size_t s=0; s<m_systems.size(); ++s )
     {
-        const Ogre::AxisAlignedBox& systemBox = m_systems[ s ].system->getWorldBoundingBox( true );
-        if ( !systemBox.isFinite() || systemBox.isNull() || 0 == m_systems[ s ].system->getNumParticles() )
+        Ogre::AxisAlignedBox systemBox;
+        if ( 0 == m_systems[ s ].system->getNumParticles() || !CStageEffectLine::GetWorldBox( *m_systems[ s ].system, systemBox ) )
             continue;
         const Ogre::Vector3 low = systemBox.getMinimum(), high = systemBox.getMaximum();
         const Float32 values[ 6 ] = { low.x, low.y, low.z, high.x, high.y, high.z };
@@ -556,6 +594,8 @@ COgreStageParticlePreview::HasObservedRun( void ) const
 void
 COgreStageParticlePreview::ObserveRun( Float32 seconds )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( m_systems.empty() || seconds <= 0.0f )
         return;
@@ -591,7 +631,7 @@ COgreStageParticlePreview::GetBoundingBox( COrbitController::SVector3& minimum, 
         Ogre::AxisAlignedBox starts;
         for ( size_t s=0; s<m_systems.size(); ++s )
             if ( GUCEF_NULL != m_systems[ s ].system->getParentNode() )
-                starts.merge( m_systems[ s ].system->getParentNode()->_getDerivedPosition() );
+                starts.merge( CStageEffectLine::GetWorldPosition( *m_systems[ s ].system->getParentNode() ) );
         if ( starts.isNull() )
             return false;
         for ( UInt32 i=0; i<3; ++i )
@@ -651,7 +691,7 @@ COgreStageParticlePreview::WriteInspectorData( CORE::CDataNode& root ) const
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

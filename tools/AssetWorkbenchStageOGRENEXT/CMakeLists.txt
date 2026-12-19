@@ -17,6 +17,12 @@ if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h
     include/AssetWorkbenchStageOGRENEXT.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h
@@ -25,6 +31,7 @@ if (LINUX32)
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h
@@ -48,6 +55,10 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp
     src/AssetWorkbenchStageOGRENEXT.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp
@@ -56,6 +67,7 @@ if (LINUX32)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp
@@ -71,6 +83,7 @@ if (LINUX32)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -80,6 +93,12 @@ elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h
     include/AssetWorkbenchStageOGRENEXT.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h
@@ -88,6 +107,7 @@ elseif (LINUX64)
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h
@@ -111,6 +131,10 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp
     src/AssetWorkbenchStageOGRENEXT.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp
@@ -119,6 +143,7 @@ elseif (LINUX64)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp
@@ -134,6 +159,7 @@ elseif (LINUX64)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -143,6 +169,12 @@ elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h
     include/AssetWorkbenchStageOGRENEXT.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h
@@ -151,6 +183,7 @@ elseif (WIN32)
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h
@@ -174,6 +207,10 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp
     src/AssetWorkbenchStageOGRENEXT.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp
@@ -182,6 +219,7 @@ elseif (WIN32)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp
@@ -197,6 +235,7 @@ elseif (WIN32)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -206,6 +245,12 @@ elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h
     ../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h
+    ../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h
     include/AssetWorkbenchStageOGRENEXT.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h
@@ -214,6 +259,7 @@ elseif (WIN64)
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h
     include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h
@@ -237,6 +283,10 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
+    ../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp
     src/AssetWorkbenchStageOGRENEXT.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp
@@ -245,6 +295,7 @@ elseif (WIN64)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp
@@ -260,6 +311,7 @@ elseif (WIN64)
     src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp
     src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -310,29 +362,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=AssetWorkbenchStageOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=AssetWorkbenchStageOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=AssetWorkbenchStageOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextSceneFormat animpluginOGRENEXT gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB guidriverImGuiOgreNext guidriverOgreNext pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=AssetWorkbenchStageOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -357,6 +409,7 @@ if ( ANDROID )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -364,6 +417,7 @@ if ( ANDROID )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( ANDROID )
 
 if ( ANDROID32 )
@@ -386,6 +440,7 @@ if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -393,6 +448,7 @@ if ( ANDROID32 )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
@@ -415,6 +471,7 @@ if ( ANDROID64 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -422,6 +479,7 @@ if ( ANDROID64 )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( ANDROID64 )
 
 if ( ARDUINO )
@@ -444,6 +502,7 @@ if ( ARDUINO )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -451,6 +510,7 @@ if ( ARDUINO )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( ARDUINO )
 
 if ( EMSCRIPTEN )
@@ -473,6 +533,7 @@ if ( EMSCRIPTEN )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -480,6 +541,7 @@ if ( EMSCRIPTEN )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( EMSCRIPTEN )
 
 if ( EMSCRIPTEN32 )
@@ -502,6 +564,7 @@ if ( EMSCRIPTEN32 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -509,6 +572,7 @@ if ( EMSCRIPTEN32 )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
@@ -531,6 +595,7 @@ if ( EMSCRIPTEN64 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -538,6 +603,7 @@ if ( EMSCRIPTEN64 )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( EMSCRIPTEN64 )
 
 if ( GLX )
@@ -560,6 +626,7 @@ if ( GLX )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -567,6 +634,7 @@ if ( GLX )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( GLX )
 
 if ( GTK )
@@ -589,6 +657,7 @@ if ( GTK )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -596,6 +665,7 @@ if ( GTK )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( GTK )
 
 if ( IOS )
@@ -618,6 +688,7 @@ if ( IOS )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -625,6 +696,7 @@ if ( IOS )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( IOS )
 
 if ( IPHONE )
@@ -647,6 +719,7 @@ if ( IPHONE )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -654,6 +727,7 @@ if ( IPHONE )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( IPHONE )
 
 if ( IPHONEOS )
@@ -676,6 +750,7 @@ if ( IPHONEOS )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -683,6 +758,7 @@ if ( IPHONEOS )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( IPHONEOS )
 
 if ( LINUX )
@@ -705,6 +781,7 @@ if ( LINUX )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -712,6 +789,7 @@ if ( LINUX )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( LINUX )
 
 if ( LINUX32 )
@@ -740,6 +818,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -754,6 +833,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../AssetWorkbenchLib/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
   include_directories( include )
 endif( LINUX32 )
 
@@ -783,6 +863,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -797,6 +878,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../AssetWorkbenchLib/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
   include_directories( include )
 endif( LINUX64 )
 
@@ -820,6 +902,7 @@ if ( MAC )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -827,6 +910,7 @@ if ( MAC )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( MAC )
 
 if ( MACOS )
@@ -849,6 +933,7 @@ if ( MACOS )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -856,6 +941,7 @@ if ( MACOS )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( MACOS )
 
 if ( MACOSX )
@@ -878,6 +964,7 @@ if ( MACOSX )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -885,6 +972,7 @@ if ( MACOSX )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( MACOSX )
 
 if ( MSWIN )
@@ -907,6 +995,7 @@ if ( MSWIN )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -914,6 +1003,7 @@ if ( MSWIN )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( MSWIN )
 
 if ( NACL )
@@ -936,6 +1026,7 @@ if ( NACL )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -943,6 +1034,7 @@ if ( NACL )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( NACL )
 
 if ( OSX )
@@ -965,6 +1057,7 @@ if ( OSX )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -972,6 +1065,7 @@ if ( OSX )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( OSX )
 
 if ( POSIX )
@@ -994,6 +1088,7 @@ if ( POSIX )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -1001,6 +1096,7 @@ if ( POSIX )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( POSIX )
 
 if ( SDL )
@@ -1023,6 +1119,7 @@ if ( SDL )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -1030,6 +1127,7 @@ if ( SDL )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( SDL )
 
 if ( SYMBIAN )
@@ -1052,6 +1150,7 @@ if ( SYMBIAN )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -1059,6 +1158,7 @@ if ( SYMBIAN )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( SYMBIAN )
 
 if ( UNIX )
@@ -1081,6 +1181,7 @@ if ( UNIX )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -1088,6 +1189,7 @@ if ( UNIX )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( UNIX )
 
 if ( WIN32 )
@@ -1116,6 +1218,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -1130,6 +1233,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../AssetWorkbenchLib/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
   include_directories( include )
 endif( WIN32 )
 
@@ -1159,6 +1263,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -1173,6 +1278,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../AssetWorkbenchLib/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
   include_directories( include )
 endif( WIN64 )
 
@@ -1196,6 +1302,7 @@ if ( WINDOWS )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
@@ -1203,6 +1310,7 @@ if ( WINDOWS )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../AssetStoreConverterHook/include )
+  GUCEF_dependency_include_directories( AssetWorkbenchStageOGRE ../AssetWorkbenchStageOGRE/include/ )
 endif( WINDOWS )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

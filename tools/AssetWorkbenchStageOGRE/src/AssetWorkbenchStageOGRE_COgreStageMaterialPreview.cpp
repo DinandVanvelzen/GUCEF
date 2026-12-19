@@ -67,6 +67,11 @@
 
 #include "AssetWorkbenchStageOGRE_COgreStageMaterialPreview.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -144,12 +149,16 @@ COgreStageMaterialPreview::COgreStageMaterialPreview( COgreWorkbenchStage& stage
     , m_primitive( STAGEPRIMITIVE_SPHERE )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageMaterialPreview::~COgreStageMaterialPreview()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Clear();
 }
@@ -169,6 +178,8 @@ void
 COgreStageMaterialPreview::SetTransform( const MATH::CTTransform3D< Float32 >& transform )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Ogre::Entity* entity = EntityOf( m_preview );
     if ( GUCEF_NULL == entity || GUCEF_NULL == entity->getParentSceneNode() )
         return;
@@ -184,6 +195,8 @@ COgreStageMaterialPreview::SetTransform( const MATH::CTTransform3D< Float32 >& t
 void
 COgreStageMaterialPreview::SetVisible( bool visible )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Ogre::Entity* entity = EntityOf( m_preview );
     if ( GUCEF_NULL == entity )
@@ -241,6 +254,8 @@ void
 COgreStageMaterialPreview::Clear( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Unshow();
     DropFileGroup();
 }
@@ -250,6 +265,8 @@ COgreStageMaterialPreview::Clear( void )
 bool
 COgreStageMaterialPreview::ShowFile( const CORE::CString& vfsPath, EStagePrimitive primitive )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     const CORE::CString path = vfsPath.ReplaceChar( '\\', '/' );
     const Int32 slash = path.HasChar( '/', false );
@@ -286,6 +303,8 @@ COgreStageMaterialPreview::ShowFile( const CORE::CString& vfsPath, EStagePrimiti
 bool
 COgreStageMaterialPreview::ShowScript( const CORE::CString& groupName, const CORE::CString& scriptName, EStagePrimitive primitive, CORE::CString::StringVector& materialNames )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Unshow();
     materialNames.clear();
@@ -356,6 +375,8 @@ COgreStageMaterialPreview::ShowShape( void )
 bool
 COgreStageMaterialPreview::Show( const CORE::CString& groupName, const CORE::CString& materialName, EStagePrimitive primitive )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( (Int32) primitive < 0 || (Int32) primitive >= (Int32) STAGEPRIMITIVE_COUNT )
     {
@@ -485,6 +506,8 @@ COgreStageMaterialPreview::GetInspectorDescriptors( GUI::CPropertyInspectorForm:
 bool
 COgreStageMaterialPreview::ApplyProperty( const CORE::CString& path, const CORE::CString& value )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Ogre::MaterialPtr material = GetMaterial();
     if ( !material || 0 == material->getNumTechniques() || 0 == material->getTechnique( 0 )->getNumPasses() )

@@ -631,7 +631,20 @@ GoldenDir( void )
     const char* dir = ::getenv( "GUCEF_TEST_GOLDEN_DIR" );
     if ( GUCEF_NULL != dir && '\0' != dir[ 0 ] )
         return dir;
-    return CORE::CombinePath( CORE::CombinePath( CORE::TempDir(), "gucef_workbench_golden" ), "lightpresets" );
+    // another driver draws other pixels: each device has golden pictures of its own
+    const CORE::CString root = CORE::CombinePath( CORE::CombinePath( CORE::TempDir(), "gucef_workbench_golden" ), "lightpresets" );
+    const Ogre::RenderSystem* renderSystem = Ogre::Root::getSingleton().getRenderSystem();
+    const Ogre::RenderSystemCapabilities* caps = GUCEF_NULL != renderSystem ? renderSystem->getCapabilities() : GUCEF_NULL;
+    if ( GUCEF_NULL == caps )
+        return root;
+    const Ogre::String device = renderSystem->getName() + "_" + caps->getDeviceName() + "_" + caps->getDriverVersion().toString();
+    CORE::CString subDir;
+    for ( size_t i=0; i<device.size(); ++i )
+    {
+        const char c = device[ i ];
+        subDir += ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || '.' == c || '-' == c ? c : '_';
+    }
+    return CORE::CombinePath( root, subDir );
 }
 
 /**

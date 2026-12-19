@@ -429,10 +429,50 @@ PerformHookCookTargetTests( void )
                 ERRORHERE;
             }
         GUCEF_TESTFW_TESTCASE_END;
+
+        GUCEF_TESTFW_TESTCASE( "One run with the Ogre cooker and the OgreNext cooker fills the cooked areas of both, and one of the targets alone leaves the other's files" )
+            try
+            {
+                LoadCookerPlugin( "assetcookerOGRENEXT" );
+                ASSETCONVERTER::TAssetCookerPtr ogreNext;
+                ASSERT_TRUE( ogreLoaded && plugins.TryGetCooker( "ogrenext", ogreNext ) );
+                CConverterHookSettings lines = hook.GetSettings();
+                lines.cookTargets.clear();
+                lines.cookTargets.push_back( "ogre" );
+                lines.cookTargets.push_back( "ogrenext" );
+                CPipelineConverterHook linesHook( lines );
+                CAssetConversionRequest request;
+                MakeRequest( "hooktargets/lines", request );
+                request.targetEntries[ 1 ] = CAssetConversionTargetEntry( "ogrenext", "hooktargets/lines/gucef-ogrenext/pkTargets", "gucef-ogrenext", "pkTargets" );
+                TAssetRecordVector assets = MakeAssets();
+                CAssetConversionOutcome outcome;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == linesHook.ConvertPack( request, assets, outcome ) );
+                ASSERT_TRUE( 2 == outcome.record.convertedCount && 0 == outcome.record.failedCount );
+                ASSERT_TRUE( HasConverter( outcome.record, "cooker:ogre" ) && HasConverter( outcome.record, "cooker:ogrenext" ) );
+                ASSERT_TRUE( vfs.FileExists( "hooktargets/lines/gucef-ogre3d/pkTargets/references.json" ) && vfs.FileExists( "hooktargets/lines/gucef-ogre3d/pkTargets/sizes.json" ) );
+                ASSERT_TRUE( vfs.FileExists( "hooktargets/lines/gucef-ogrenext/pkTargets/references.json" ) && vfs.FileExists( "hooktargets/lines/gucef-ogrenext/pkTargets/sizes.json" ) );
+                ASSERT_TRUE( vfs.FileExists( "hooktargets/lines/gucef-ogre3d/pkTargets/Models/SM_Tri_01/mesh0.mesh" ) && vfs.FileExists( "hooktargets/lines/gucef-ogrenext/pkTargets/Models/SM_Tri_01/mesh0.mesh" ) );
+
+                CConverterHookSettings one = lines;
+                one.cookTargets.pop_back();
+                CPipelineConverterHook oneHook( one );
+                request.reconvert = true;
+                CAssetConversionOutcome alone;
+                assets = MakeAssets();
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == oneHook.ConvertPack( request, assets, alone ) );
+                ASSERT_TRUE( vfs.FileExists( "hooktargets/lines/gucef-ogrenext/pkTargets/Models/SM_Tri_01/mesh0.mesh" ) );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
     }
 
     if ( !secondWasThere )
         plugins.UnregisterCooker( second->GetTargetName() );
     UnmountDirectory( "hooktargets" );
+    // the cooker is code of the plugin: no reference may outlive the unload
+    ogre.Unlink();
     CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( TargetsPluginGroup );
 }

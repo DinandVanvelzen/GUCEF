@@ -918,6 +918,24 @@ TestBlockFormatsOfTheDecoder( void )
         UInt8 pixels[ 4 * 4 * 4 ];
         ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC2, bc2, 4, 4, pixels ) );
         ASSERT_TRUE( 255 == pixels[ 0 ] && 0 == pixels[ 1 ] && 255 == pixels[ 3 ] && 0 == pixels[ 7 ] );
+
+        // BC7: mode 6 with both ends white
+        const UInt8 bc7[ 16 ] = { 0xC0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,   0x01, 0, 0, 0, 0, 0, 0, 0 };
+        ASSERT_TRUE( CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_BC7 ) && 64 == CBlockDecoder::GetBlocksSize( STAGEBLOCKFORMAT_BC7, 5, 8 ) );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_BC7, bc7, 4, 4, pixels ) );
+        ASSERT_TRUE( 255 == pixels[ 0 ] && 255 == pixels[ 1 ] && 255 == pixels[ 2 ] && 255 == pixels[ 3 ] && 255 == pixels[ 63 ] );
+
+        // ETC1, which ETC2 contains: a red block with the smallest modifier, 2
+        const UInt8 etc[ 8 ] = { 0xFF, 0, 0, 0, 0, 0, 0, 0 };
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_ETC1, etc, 4, 4, pixels ) );
+        ASSERT_TRUE( 255 == pixels[ 0 ] && 2 == pixels[ 1 ] && 2 == pixels[ 2 ] && 255 == pixels[ 3 ] );
+        ASSERT_TRUE( CBlockDecoder::Decode( STAGEBLOCKFORMAT_ETC2_RGB, etc, 4, 4, pixels ) && 255 == pixels[ 0 ] && 2 == pixels[ 1 ] );
+        ASSERT_TRUE( 16 == CBlockDecoder::GetBlocksSize( STAGEBLOCKFORMAT_ETC2_RGBA, 4, 4 ) );
+
+        // ASTC: the size of a picture follows from that of the blocks, the decoder is that of a plugin
+        ASSERT_TRUE( STAGEBLOCKFORMAT_ASTC_6X6 == CBlockDecoder::GetAstcFormat( 6, 6 ) && STAGEBLOCKFORMAT_OTHER == CBlockDecoder::GetAstcFormat( 7, 7 ) );
+        ASSERT_TRUE( 2 == CBlockDecoder::GetBlockRowCount( STAGEBLOCKFORMAT_ASTC_6X6, 7 ) && 64 == CBlockDecoder::GetBlocksSize( STAGEBLOCKFORMAT_ASTC_6X6, 7, 7 ) );
+        ASSERT_FALSE( CBlockDecoder::CanDecode( STAGEBLOCKFORMAT_ASTC_6X6 ) );
     }
     catch ( ... )
     {

@@ -48,6 +48,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -69,6 +74,7 @@
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageBackdrop.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.h"
 
+#include "AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h"
 
 /*-------------------------------------------------------------------------//
@@ -189,6 +195,8 @@ COgreNextStageCaptureTarget::COgreNextStageCaptureTarget( COgreNextWorkbenchStag
     , m_appliedTileHeight( 0 )
     , m_textureCounter( 0 )
     , m_workspaceStale( true )
+    , m_appliedBloom( false )
+    , m_bloom()
 {GUCEF_TRACE;
 
     m_clearColour[ 0 ] = 0.0f;
@@ -376,14 +384,23 @@ COgreNextStageCaptureTarget::MakeWorkspace( void )
 
         Ogre::CompositorNodeDef* nodeDef = manager->addNodeDefinition( ( m_workspaceName + "/Node" ).STL_String() );
         nodeDef->addTextureSourceName( "CaptureTarget", 0, Ogre::TextureDefinitionBase::TEXTURE_INPUT );
-        nodeDef->setNumTargetPass( 1 );
-        Ogre::CompositorTargetDef* targetDef = nodeDef->addTargetPass( "CaptureTarget" );
+        // a photo has the bloom that the stage has
+        m_bloom.SetExposureEv( m_stage.GetBloom().GetExposureEv() );
+        m_bloom.SetIntensity( m_stage.GetBloom().GetIntensity() );
+        m_bloom.SetThreshold( m_stage.GetBloom().GetThreshold() );
+        m_bloom.SetScatter( m_stage.GetBloom().GetScatter() );
+        m_appliedBloom = m_stage.IsBloomEnabled();
+        const bool withBloom = m_stage.PrepareBloom( m_bloom, m_workspaceName );
+        nodeDef->setNumTargetPass( 1 + ( withBloom ? PLUGINGLUE::OGRENEXT::COgreNextBloom::GetTargetPassCount() : 0 ) );
+        if ( withBloom )
+            m_bloom.AddTextures( *nodeDef );
+        Ogre::CompositorTargetDef* targetDef = nodeDef->addTargetPass( withBloom ? PLUGINGLUE::OGRENEXT::COgreNextBloom::SceneTextureName : "CaptureTarget" );
         targetDef->setNumPasses( 2 );
 
         // the colour of the clear pass is set every time the workspace draws (passPreExecute())
         Ogre::CompositorPassClearDef* clearPass = static_cast< Ogre::CompositorPassClearDef* >( targetDef->addPass( Ogre::PASS_CLEAR ) );
         clearPass->mIdentifier = ClearPassIdentifier;
-        clearPass->setAllClearColours( Ogre::ColourValue( m_clearColour[ 0 ], m_clearColour[ 1 ], m_clearColour[ 2 ], 1.0f ) );
+        clearPass->setAllClearColours( COgreNextWorkbenchDatablocks::FromDisplay( m_clearColour[ 0 ], m_clearColour[ 1 ], m_clearColour[ 2 ] ) );
         clearPass->setBuffersToClear( Ogre::RenderPassDescriptor::Colour0 | Ogre::RenderPassDescriptor::Depth );
 
         // the viewport rounds down to the pixel: a little over the pixel so that the rectangle does not lose the last one
@@ -411,6 +428,8 @@ COgreNextStageCaptureTarget::MakeWorkspace( void )
         m_appliedShadowNode = m_stage.GetShadowNodeName();
         if ( !m_appliedShadowNode.IsNULLOrEmpty() )
             scenePass->mShadowNode = Ogre::IdString( m_appliedShadowNode.STL_String() );
+        if ( withBloom )
+            m_bloom.AddPasses( *nodeDef, "CaptureTarget" );
 
         Ogre::CompositorWorkspaceDef* workspaceDef = manager->addWorkspaceDefinition( m_workspaceName.STL_String() );
         workspaceDef->connectExternal( 0, nodeDef->getName(), 0 );
@@ -462,6 +481,7 @@ COgreNextStageCaptureTarget::ReleaseWorkspace( void )
         }
     }
     m_workspace = GUCEF_NULL;
+    m_bloom.Release();
     m_workspaceName.Clear();
     m_appliedShadowNode.Clear();
     m_workspaceStale = true;
@@ -708,7 +728,7 @@ COgreNextStageCaptureTarget::Render( void )
 
     try
     {
-        if ( m_workspaceStale || GUCEF_NULL == m_workspace || m_appliedShadowNode != m_stage.GetShadowNodeName() )
+        if ( m_workspaceStale || GUCEF_NULL == m_workspace || m_appliedShadowNode != m_stage.GetShadowNodeName() || m_appliedBloom != m_stage.IsBloomEnabled() )
         {
             if ( !MakeWorkspace() )
                 return false;
@@ -740,7 +760,7 @@ COgreNextStageCaptureTarget::passPreExecute( Ogre::CompositorPass* pass )
     const UInt32 identifier = (UInt32) pass->getDefinition()->mIdentifier;
     if ( Ogre::PASS_CLEAR == pass->getType() && ClearPassIdentifier == identifier )
     {
-        pass->getRenderPassDesc()->setClearColour( Ogre::ColourValue( m_clearColour[ 0 ], m_clearColour[ 1 ], m_clearColour[ 2 ], 1.0f ) );
+        pass->getRenderPassDesc()->setClearColour( COgreNextWorkbenchDatablocks::FromDisplay( m_clearColour[ 0 ], m_clearColour[ 1 ], m_clearColour[ 2 ] ) );
     }
     else if ( Ogre::PASS_SCENE == pass->getType() && ScenePassIdentifier == identifier && GUCEF_NULL != m_cameraNode )
     {
@@ -782,6 +802,16 @@ COgreNextStageCaptureTarget::Read( IMAGE::TPixelMapPtr& pixels )
         Ogre::TextureBox destination( width, height, 1, 1, 16, width * 16, (size_t) width * height * 16 );
         destination.data = pixels->GetDataPtr();
         Ogre::PixelFormatGpuUtils::bulkPixelConversion( source, image.getPixelFormat(), destination, Ogre::PFG_RGBA32_FLOAT, false );
+
+        // the texture holds linear light: the picture has the values of the display, as the surface of the stage
+        Float32* values = static_cast< Float32* >( pixels->GetDataPtr() );
+        const size_t valueCount = (size_t) width * height * 4;
+        for ( size_t v=0; v<valueCount; v+=4 )
+        {
+            values[ v ] = MATH::LinearToSrgb( values[ v ] );
+            values[ v + 1 ] = MATH::LinearToSrgb( values[ v + 1 ] );
+            values[ v + 2 ] = MATH::LinearToSrgb( values[ v + 2 ] );
+        }
         return true;
     }
     catch ( const Ogre::Exception& e )

@@ -24,6 +24,7 @@ if (LINUX32)
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
     include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h
@@ -39,8 +40,10 @@ if (LINUX32)
     include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h
+    include/AssetWorkbenchStageOGRE_CStageEffectLine.h
     include/AssetWorkbenchStageOGRE_config.h
     include/AssetWorkbenchStageOGRE_macros.h
+    include/AssetWorkbenchStageOGRE_ogreline.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -56,6 +59,7 @@ if (LINUX32)
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
     src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp
@@ -71,6 +75,7 @@ if (LINUX32)
     src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -87,6 +92,7 @@ elseif (LINUX64)
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
     include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h
@@ -102,8 +108,10 @@ elseif (LINUX64)
     include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h
+    include/AssetWorkbenchStageOGRE_CStageEffectLine.h
     include/AssetWorkbenchStageOGRE_config.h
     include/AssetWorkbenchStageOGRE_macros.h
+    include/AssetWorkbenchStageOGRE_ogreline.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -119,6 +127,7 @@ elseif (LINUX64)
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
     src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp
@@ -134,6 +143,7 @@ elseif (LINUX64)
     src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -150,6 +160,7 @@ elseif (WIN32)
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
     include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h
@@ -165,8 +176,10 @@ elseif (WIN32)
     include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h
+    include/AssetWorkbenchStageOGRE_CStageEffectLine.h
     include/AssetWorkbenchStageOGRE_config.h
     include/AssetWorkbenchStageOGRE_macros.h
+    include/AssetWorkbenchStageOGRE_ogreline.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -182,6 +195,7 @@ elseif (WIN32)
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
     src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp
@@ -197,6 +211,7 @@ elseif (WIN32)
     src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -213,6 +228,7 @@ elseif (WIN64)
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
+    include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h
     include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h
     include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h
@@ -228,8 +244,10 @@ elseif (WIN64)
     include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h
     include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h
+    include/AssetWorkbenchStageOGRE_CStageEffectLine.h
     include/AssetWorkbenchStageOGRE_config.h
     include/AssetWorkbenchStageOGRE_macros.h
+    include/AssetWorkbenchStageOGRE_ogreline.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -245,6 +263,7 @@ elseif (WIN64)
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp
     src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp
     src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp
@@ -260,6 +279,7 @@ elseif (WIN64)
     src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp
     src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp
+    src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )

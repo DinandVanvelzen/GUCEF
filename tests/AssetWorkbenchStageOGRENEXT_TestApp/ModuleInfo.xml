@@ -10,6 +10,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefGUI" />
             <Dependency Name="gucefCOMCORE" />
@@ -39,6 +40,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefGUI" />
             <Dependency Name="gucefCOMCORE" />
@@ -72,8 +74,15 @@
             <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
             <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="assetcookerOGRENEXT" />
+            <RuntimeDependency Name="assetpluginGLTF" />
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" />
             <RuntimeDependency Name="codecspluginZLIB" />
         </RuntimeDependencies>
     </Module>

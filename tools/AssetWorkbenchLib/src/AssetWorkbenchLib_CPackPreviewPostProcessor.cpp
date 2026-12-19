@@ -128,14 +128,15 @@ struct SMergeKey
 {
     Int32 material;
     UInt32 uvMask;
-    bool normals, tangents, colours;
+    bool normals, tangents, colours, tint;
     bool operator<( const SMergeKey& o ) const
     {
         if ( material != o.material ) return material < o.material;
         if ( uvMask != o.uvMask ) return uvMask < o.uvMask;
         if ( normals != o.normals ) return normals < o.normals;
         if ( tangents != o.tangents ) return tangents < o.tangents;
-        return colours < o.colours;
+        if ( colours != o.colours ) return colours < o.colours;
+        return tint < o.tint;
     }
 };
 
@@ -152,10 +153,64 @@ KeyOf( const ASSETCONVERTER::CAssetSubMesh& sub )
     key.normals = sub.normals.size() == (size_t) vertices * 3;
     key.tangents = sub.tangents.size() == (size_t) vertices * 4;
     key.colours = sub.colours.size() == (size_t) vertices * 4;
+    key.tint = key.colours && sub.coloursAreBaseColour;
     return key;
 }
 
 }
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackPreviewPostProcessor::AppendTransformed( const ASSETCONVERTER::CAssetSubMesh& sub, const MATH::TFloat32Matrix4D& world, ASSETCONVERTER::CAssetSubMesh& target )
+{GUCEF_TRACE;
+
+    // a mirror turns the triangles over
+    const MATH::TFloat32Matrix4D::TVector3 ax = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( 1.0f, 0.0f, 0.0f ) );
+    const MATH::TFloat32Matrix4D::TVector3 ay = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( 0.0f, 1.0f, 0.0f ) );
+    const MATH::TFloat32Matrix4D::TVector3 az = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( 0.0f, 0.0f, 1.0f ) );
+    const Float32 determinant = ax.x * ( ay.y * az.z - ay.z * az.y ) - ax.y * ( ay.x * az.z - ay.z * az.x ) + ax.z * ( ay.x * az.y - ay.y * az.x );
+    const bool mirrored = determinant < 0.0f;
+    const MATH::TFloat32Matrix4D normalMatrix = world.InverseAffine().Transposed();
+
+    target.materialIndex = sub.materialIndex;
+    target.coloursAreBaseColour = sub.coloursAreBaseColour;
+    const UInt32 vertices = sub.GetVertexCount();
+    const UInt32 offset = target.GetVertexCount();
+    for ( UInt32 v=0; v<vertices; ++v )
+    {
+        const MATH::TFloat32Point3D p = world.TransformPoint( MATH::TFloat32Point3D( sub.positions[ v*3 ], sub.positions[ v*3+1 ], sub.positions[ v*3+2 ] ) );
+        target.positions.push_back( p.x ); target.positions.push_back( p.y ); target.positions.push_back( p.z );
+        if ( sub.normals.size() == (size_t) vertices * 3 )
+        {
+            const MATH::TFloat32Matrix4D::TVector3 d = normalMatrix.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.normals[ v*3 ], sub.normals[ v*3+1 ], sub.normals[ v*3+2 ] ) );
+            const Float32 length = sqrtf( d.x*d.x + d.y*d.y + d.z*d.z );
+            const Float32 scale = length > 1e-12f ? 1.0f / length : 1.0f;
+            target.normals.push_back( d.x * scale ); target.normals.push_back( d.y * scale ); target.normals.push_back( d.z * scale );
+        }
+        if ( sub.tangents.size() == (size_t) vertices * 4 )
+        {
+            const MATH::TFloat32Matrix4D::TVector3 d = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.tangents[ v*4 ], sub.tangents[ v*4+1 ], sub.tangents[ v*4+2 ] ) );
+            const Float32 length = sqrtf( d.x*d.x + d.y*d.y + d.z*d.z );
+            const Float32 scale = length > 1e-12f ? 1.0f / length : 1.0f;
+            target.tangents.push_back( d.x * scale ); target.tangents.push_back( d.y * scale ); target.tangents.push_back( d.z * scale );
+            target.tangents.push_back( mirrored ? -sub.tangents[ v*4+3 ] : sub.tangents[ v*4+3 ] );
+        }
+        if ( sub.colours.size() == (size_t) vertices * 4 )
+            target.colours.insert( target.colours.end(), sub.colours.begin() + (size_t) v * 4, sub.colours.begin() + (size_t) v * 4 + 4 );
+    }
+    for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
+        if ( sub.uvSets[ u ].size() == (size_t) vertices * 2 )
+            target.uvSets[ u ].insert( target.uvSets[ u ].end(), sub.uvSets[ u ].begin(), sub.uvSets[ u ].end() );
+    for ( size_t t=0; t+2<sub.indices.size(); t+=3 )
+    {
+        target.indices.push_back( sub.indices[ t ] + offset );
+        target.indices.push_back( sub.indices[ mirrored ? t+2 : t+1 ] + offset );
+        target.indices.push_back( sub.indices[ mirrored ? t+1 : t+2 ] + offset );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
 
 bool
 CPackPreviewPostProcessor::MergeStaticMeshes( ASSETCONVERTER::CAssetScene& scene, UInt32 minimumMeshNodes, UInt32& submeshesBefore, UInt32& submeshesAfter )
@@ -192,14 +247,6 @@ CPackPreviewPostProcessor::MergeStaticMeshes( ASSETCONVERTER::CAssetScene& scene
     {
         const UInt32 n = candidates[ i ];
         const MATH::TFloat32Matrix4D world = scene.GetWorldMatrix( n );
-        // a mirror turns the triangles over
-        const MATH::TFloat32Matrix4D::TVector3 ax = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( 1.0f, 0.0f, 0.0f ) );
-        const MATH::TFloat32Matrix4D::TVector3 ay = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( 0.0f, 1.0f, 0.0f ) );
-        const MATH::TFloat32Matrix4D::TVector3 az = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( 0.0f, 0.0f, 1.0f ) );
-        const Float32 determinant = ax.x * ( ay.y * az.z - ay.z * az.y ) - ax.y * ( ay.x * az.z - ay.z * az.x ) + ax.z * ( ay.x * az.y - ay.y * az.x );
-        const bool mirrored = determinant < 0.0f;
-        const MATH::TFloat32Matrix4D normalMatrix = world.InverseAffine().Transposed();
-
         const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ (size_t) scene.nodes[ n ].mesh ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
@@ -209,39 +256,7 @@ CPackPreviewPostProcessor::MergeStaticMeshes( ASSETCONVERTER::CAssetScene& scene
                 continue;
             ++submeshesBefore;
             ASSETCONVERTER::CAssetSubMesh& target = merged[ KeyOf( sub ) ];
-            target.materialIndex = sub.materialIndex;
-            const UInt32 offset = target.GetVertexCount();
-            for ( UInt32 v=0; v<vertices; ++v )
-            {
-                const MATH::TFloat32Point3D p = world.TransformPoint( MATH::TFloat32Point3D( sub.positions[ v*3 ], sub.positions[ v*3+1 ], sub.positions[ v*3+2 ] ) );
-                target.positions.push_back( p.x ); target.positions.push_back( p.y ); target.positions.push_back( p.z );
-                if ( sub.normals.size() == (size_t) vertices * 3 )
-                {
-                    const MATH::TFloat32Matrix4D::TVector3 d = normalMatrix.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.normals[ v*3 ], sub.normals[ v*3+1 ], sub.normals[ v*3+2 ] ) );
-                    const Float32 length = sqrtf( d.x*d.x + d.y*d.y + d.z*d.z );
-                    const Float32 scale = length > 1e-12f ? 1.0f / length : 1.0f;
-                    target.normals.push_back( d.x * scale ); target.normals.push_back( d.y * scale ); target.normals.push_back( d.z * scale );
-                }
-                if ( sub.tangents.size() == (size_t) vertices * 4 )
-                {
-                    const MATH::TFloat32Matrix4D::TVector3 d = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.tangents[ v*4 ], sub.tangents[ v*4+1 ], sub.tangents[ v*4+2 ] ) );
-                    const Float32 length = sqrtf( d.x*d.x + d.y*d.y + d.z*d.z );
-                    const Float32 scale = length > 1e-12f ? 1.0f / length : 1.0f;
-                    target.tangents.push_back( d.x * scale ); target.tangents.push_back( d.y * scale ); target.tangents.push_back( d.z * scale );
-                    target.tangents.push_back( mirrored ? -sub.tangents[ v*4+3 ] : sub.tangents[ v*4+3 ] );
-                }
-                if ( sub.colours.size() == (size_t) vertices * 4 )
-                    target.colours.insert( target.colours.end(), sub.colours.begin() + (size_t) v * 4, sub.colours.begin() + (size_t) v * 4 + 4 );
-            }
-            for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-                if ( sub.uvSets[ u ].size() == (size_t) vertices * 2 )
-                    target.uvSets[ u ].insert( target.uvSets[ u ].end(), sub.uvSets[ u ].begin(), sub.uvSets[ u ].end() );
-            for ( size_t t=0; t+2<sub.indices.size(); t+=3 )
-            {
-                target.indices.push_back( sub.indices[ t ] + offset );
-                target.indices.push_back( sub.indices[ mirrored ? t+2 : t+1 ] + offset );
-                target.indices.push_back( sub.indices[ mirrored ? t+1 : t+2 ] + offset );
-            }
+            AppendTransformed( sub, world, target );
         }
     }
     if ( merged.empty() )

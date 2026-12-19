@@ -72,6 +72,10 @@
             <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />
             <RuntimeDependency Name="fontpluginFREETYPE" />
             <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="codecspluginMONOCYPHER" />
             <RuntimeDependency Name="vfspluginISO9660" />

@@ -29,6 +29,11 @@
 #define ASSETWORKBENCHLIB_CISTAGEMORPHWEIGHTS_H
 #endif /* ASSETWORKBENCHLIB_CISTAGEMORPHWEIGHTS_H ? */
 
+#ifndef GUCEF_ANIMPLUGIN_OGRENEXT_COGRENEXTPOSEWEIGHTPLAYER_H
+#include "animpluginOGRENEXT_COgreNextPoseWeightPlayer.h"
+#define GUCEF_ANIMPLUGIN_OGRENEXT_COGRENEXTPOSEWEIGHTPLAYER_H
+#endif /* GUCEF_ANIMPLUGIN_OGRENEXT_COGRENEXTPOSEWEIGHTPLAYER_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #include "AssetWorkbenchStageOGRENEXT_macros.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
@@ -50,18 +55,25 @@ namespace ASSETWORKBENCHSTAGEOGRENEXT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class COgreNextStageModel;
+
 /**
- *  The morph target weights of a model on OgreNext. The line shows no morph targets yet: nothing is attached and the model has no weights.
+ *  The morph target weights of a model on OgreNext: the pose weights of the item, set by the pose weight player of the animation plugin.
+ *
+ *  The weights are the poses of the sub meshes by name. The clips and the weights at rest come from, in this order: what the cooker built
+ *  in memory was made of, the pose animations of the v1 mesh that the mesh was imported from, and the document "<stem>.scene.gucef.json"
+ *  of the cooker in the folder of the mesh or one above it. Of a document with several nodes the one whose targets name the most
+ *  poses of the mesh counts. Owned by the COgreNextStageModel it works on.
  */
 class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageMorphWeights : public ASSETWORKBENCH::CIStageMorphWeights
 {
     public:
 
-    COgreNextStageMorphWeights( void );
+    explicit COgreNextStageMorphWeights( COgreNextStageModel& model );
 
     virtual ~COgreNextStageMorphWeights() GUCEF_VIRTUAL_OVERRIDE;
 
-    /** False: the model has no morph targets on this line yet */
+    /** Finds the poses and the clips and gives the item the weights at rest; false for a mesh without poses */
     virtual bool Attach( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void Detach( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -84,14 +96,26 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageMorphWeights : public
 
     virtual void GetPoseAnimations( CORE::CString::StringVector& names, GUCEF::vector< UInt32 >& lengthsInMs ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The pose weight player of the animation plugin */
+    const ANIMPLUGINOGRENEXT::COgreNextPoseWeightPlayer& GetPlayer( void ) const;
+
     private:
 
     COgreNextStageMorphWeights( const COgreNextStageMorphWeights& src );
     COgreNextStageMorphWeights& operator=( const COgreNextStageMorphWeights& src );
 
+    /** Puts the clips of the animations of the v1 mesh in the description; false when it has none for poses */
+    bool ReadMeshAnimations( const CORE::CString::StringVector& poseNames, CORE::CDataNode& morph ) const;
+
+    /** Reads the description from a document of the cooker that names the mesh; false when there is none */
+    bool ReadCookedDescription( const CORE::CString::StringVector& poseNames, CORE::CDataNode& morph ) const;
+
     private:
 
-    // no state: the line has nothing to hold yet
+    COgreNextStageModel& m_model;
+    ANIMPLUGINOGRENEXT::COgreNextPoseWeightPlayer m_player;
+    CORE::CString::StringVector m_clipNames;
+    GUCEF::vector< UInt32 > m_clipLengths;      /**< in milliseconds, per name of m_clipNames */
 };
 
 /*-------------------------------------------------------------------------//

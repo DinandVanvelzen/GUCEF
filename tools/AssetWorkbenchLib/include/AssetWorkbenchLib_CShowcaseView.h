@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef ASSETCONVERTERLIB_CASSETSCENE_H
+#include "AssetConverterLib_CAssetScene.h"
+#define ASSETCONVERTERLIB_CASSETSCENE_H
+#endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #include "AssetWorkbenchLib_COrbitController.h"
 #define ASSETWORKBENCHLIB_CORBITCONTROLLER_H
@@ -87,8 +92,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
     explicit CShowcaseView( CIWorkbenchStage& stage );
     ~CShowcaseView();
 
-    /** Adds a model: makes its mesh, entity and node. 'path' is the path in the pack, the label is its file name. False when it is skipped */
-    bool AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CIStagePreparedModel* prepared );
+    /** Adds a model: makes its mesh, entity and node. 'path' is the path in the pack, the label is its file name.
+     *  A model that the backend does not load itself is built from 'scene' (CSourceModelReader), which is null otherwise. False when it is skipped */
+    bool AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CIStagePreparedModel* prepared, const ASSETCONVERTER::CAssetScene* scene );
 
     /** Puts the models in the grid (and the labels in front of them); to be called after the last AddModel(), or in between to show the progress */
     bool Arrange( const CPackShowcaseLayout::SOptions& options );

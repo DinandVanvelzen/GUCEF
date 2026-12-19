@@ -57,6 +57,9 @@
             "queueFilePath": "assetstore-state/downloads.json",
             "autoSaveQueue": true
         },
+        "revisions": {
+            "targets": [ { "targetId": "ogrenext", "enabled": true } ]
+        },
         "primaryStore": {
             "indexAfterIngest": true
         },
@@ -73,6 +76,6 @@
     },
     "ConverterHook": {
         "threads": 2,
-        "cookTarget": "ogre"
+        "cookTargets": [ "ogre", "ogrenext" ]
     }
 }

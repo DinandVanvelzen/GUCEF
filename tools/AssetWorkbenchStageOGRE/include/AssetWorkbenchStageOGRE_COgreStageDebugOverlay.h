@@ -110,7 +110,6 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageDebugOverlay : public ASSETWO
     ASSETWORKBENCH::CIWorkbenchStage& m_stage;
     PLUGINGLUE::OGRE::COgreDebugDrawRenderer m_renderer;
     ASSETWORKBENCH::EStageVisibilityKind m_kind;
-    bool m_hasKind;
 };
 
 /*-------------------------------------------------------------------------//

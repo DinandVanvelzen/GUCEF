@@ -584,6 +584,9 @@ CRiggingWorkspace::Build( GUI::CGUIContext& context, GUI::CWidget& root )
     toggles.toggleIds.push_back( CWorkbenchStageView::ToggleView );
     toggles.toggleIds.push_back( CWorkbenchStageView::ToggleGrid );
     toggles.toggleIds.push_back( CWorkbenchStageView::ToggleAxes );
+    toggles.toggleIds.push_back( CWorkbenchStageView::ToggleCloth );
+    toggles.toggleIds.push_back( CWorkbenchStageView::ToggleHair );
+    toggles.toggleIds.push_back( CWorkbenchStageView::ToggleRigLogic );
     m_shell.GetStageView().SetToggleSet( ToggleSet, toggles );
 
     TEventCallback tabCallback( this, &CRiggingWorkspace::OnTabChanged );

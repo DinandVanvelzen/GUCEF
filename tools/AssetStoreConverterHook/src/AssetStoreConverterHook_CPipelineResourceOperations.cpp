@@ -185,7 +185,9 @@ CPipelineResourceOperations::GetManifestReference( void )
     "| `intermediate` | the folder of the engine neutral intermediate, the cache, the sidecars and the report (an intermediate root) |\n"
     "| `output` | the folder of the cooked files (an output root) |\n"
     "| `cookTargets` | the cookers to run (`ogre`, ...) |\n"
-    "| `cookProfiles` | a list of `{ name, ... }` output settings per profile |\n\n"
+    "| `cookProfiles` | a list of `{ name, ... }` output settings per profile. A profile starts with the settings of the preset that has its name or that `preset` names "
+    "(`desktop`, `desktop-legacy`, `mobile`, `mobile-es3`, `mobile-es2`, `web`, `web-etc2`; else `desktop`) and replaces the ones it lists, such as `textureFormats`, `maxTextureSize`, "
+    "`maxInfluences`, `maxBonesPerSubMesh`, `hardwareSkinning` |\n\n"
     "Settings of an asset are layered: the importer defaults, `rules`, the `presets` that match, then the override file. "
     "A later layer wins per key; objects merge member by member; a list replaces a list.\n";
 }

@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchStageOGRE: the particles and effects of the Ogre 1.x line in a capture
+ *  AssetWorkbenchStageOGRE: the particles and effects of an Ogre line in a capture
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -35,10 +35,10 @@
 #define ASSETWORKBENCHLIB_CISTAGECAPTUREEFFECTS_H
 #endif /* ASSETWORKBENCHLIB_CISTAGECAPTUREEFFECTS_H ? */
 
-#ifndef ASSETWORKBENCHSTAGEOGRE_MACROS_H
-#include "AssetWorkbenchStageOGRE_macros.h"
-#define ASSETWORKBENCHSTAGEOGRE_MACROS_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_MACROS_H ? */
+#ifndef ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#include "AssetWorkbenchStageOGRE_ogreline.h"
+#define ASSETWORKBENCHSTAGEOGRE_OGRELINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -53,7 +53,7 @@ class CSceneView;
 class COrbitController;
 class CAudioPreview;
 }
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
 class COgreStageParticlePreview;
 class COgreStageEffectPreview;
@@ -65,11 +65,11 @@ class COgreStageEffectPreview;
 //-------------------------------------------------------------------------*/
 
 /**
- *  The particle systems and effects that a capture of the Ogre 1.x line runs before it draws: those of a scene, a particle script
+ *  The particle systems and effects that a capture of the line runs before it draws: those of a scene, a particle script
  *  or an effect file. They live as long as this object does, so they are in the picture. Every call answers false when the stage
- *  is not a stage of the Ogre 1.x line.
+ *  is not a stage of the line.
  */
-class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageCaptureEffects : public ASSETWORKBENCH::CIStageCaptureEffects
+class ASSETWORKBENCHSTAGEOGRE_LINE_PUBLIC_CPP COgreStageCaptureEffects : public ASSETWORKBENCH::CIStageCaptureEffects
 {
     public:
 
@@ -108,7 +108,7 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageCaptureEffects : public ASSET
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

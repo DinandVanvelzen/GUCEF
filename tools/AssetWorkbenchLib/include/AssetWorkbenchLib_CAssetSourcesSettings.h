@@ -54,6 +54,11 @@
 #define ASSETSTORECONVERTERHOOK_CCONVERTERHOOKSETTINGS_H
 #endif /* ASSETSTORECONVERTERHOOK_CCONVERTERHOOKSETTINGS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSETTINGS_H
+#include "gucefASSETSTORE_CAssetStorageScanSettings.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSETTINGS_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSETTINGS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CREMOTEFILESSETTINGS_H
 #include "gucefASSETSTORE_CRemoteFilesSettings.h"
 #define GUCEF_ASSETSTORE_CREMOTEFILESSETTINGS_H
@@ -95,6 +100,8 @@ namespace ASSETWORKBENCH {
  *    - "conversionEnabled": the primary store gets the converter hook (conversion during ingest of packs that keep converted
  *      content, and the "Convert" action of the page); "conversion": its settings, as
  *      ASSETSTORECONVERTER::CConverterHookSettings has them (the cook profile of the store, the cook target).
+ *    - "scan": the storage scan of the local service (ASSETSTORE::CAssetStorageScanSettings): by default a scan shortly after
+ *      the start and one every hour, each a job of the list; "atStart" false and an empty "schedule" switch it off.
  *    - "keyringIdleLockInSeconds": the saved passwords of the sign in locks again when they were not used for this long (900;
  *      0 never); "credentialFolder": where the sessions and the saved passwords are kept, empty for the folder "Auth" of the
  *      settings folder of the workbench. Only the folder is a setting: no password, code, cookie or token is ever in the settings.
@@ -112,6 +119,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesSettings
 
     ASSETSTORE::CPrimaryAssetStoreSettings primaryStore;
     ASSETSTORE::CAssetStoreDownloadSettings downloads;
+    ASSETSTORE::CAssetStorageScanSettings storageScan;      /**< the object "scan": the storage scan of the local service */
     CORE::CString downloadRoot;
     CORE::CString::StringVector formatPreference;
     bool mountOnCompletion;

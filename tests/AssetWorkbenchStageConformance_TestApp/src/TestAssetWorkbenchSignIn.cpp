@@ -688,6 +688,17 @@ class CSignInFixture
     /** The line of the web store on the page */
     CORE::CString WebLine( void ) { return Pane().GetStoreLine( StoreIndex( WebStoreId ) ); }
 
+    /** The list of the sources of the Import and Conversion mode shows the store selected and with the line the page has for it */
+    bool ModeShowsSource( const CORE::CString& storeId )
+    {
+        const UInt32 index = StoreIndex( storeId );
+        GUI::CListbox* list = GUI::CWidget::As< GUI::CListbox >( shell->GetImportWorkspace()->GetSourcesPanel()->FindWidget( "import.SourceList" ) );
+        if ( GUCEF_NULL == list || list->GetSelectedIndex() != (Int32) index )
+            return false;
+        const GUI::CListbox::TStringVector items = list->GetItems();
+        return index < items.size() && items[ index ] == Pane().GetStoreLine( index );
+    }
+
     UInt32 StoreIndex( const CORE::CString& storeId )
     {
         for ( UInt32 i=0; i<Pane().GetStoreCount(); ++i )
@@ -885,6 +896,7 @@ TestSignInManual( void )
         CWorkbenchSignIn& signIn = fixture.SignIn();
         ASSERT_TRUE( fixture.SelectStore( WebStoreId ) );
         ASSERT_TRUE( "Fake web store - sign in required" == fixture.WebLine() && "Sign in required" == fixture.Pane().GetStoreStatusText() );
+        ASSERT_TRUE( fixture.ModeShowsSource( WebStoreId ) );
         ASSERT_TRUE( fixture.Pane().GetControl( "SignIn" )->GetBoolProperty( "Visible" ) && fixture.Pane().GetControl( "SignInSettings" )->GetBoolProperty( "Visible" ) );
         DumpPicture( fixture.Frames( 3 ), "signin-01-sources-signed-out" );
 
@@ -914,6 +926,9 @@ TestSignInManual( void )
         // the owner signs in in the window of the store
         fixture.PersonSignsIn();
         ASSERT_TRUE( fixture.WaitFor( [&]() { return "Fake web store - signed in" == fixture.WebLine() && !signIn.GetNoticeBox()->IsOpen() && fixture.ReportHas( "Signed in" ); } ) );
+        // the sources of the mode follow the page in the next frame
+        fixture.Frames( 1 );
+        ASSERT_TRUE( fixture.ModeShowsSource( WebStoreId ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return !fixture.Pane().GetControl( "SignIn" )->GetBoolProperty( "Visible" ); } ) );
         ASSERT_TRUE( fixture.Pane().GetControl( "SignInSettings" )->GetBoolProperty( "Visible" ) );
         ASSERT_TRUE( fixture.ReportHas( "Signed in", &severity ) && GUI::CReportViewForm::SEVERITY_INFO == severity );
@@ -967,7 +982,7 @@ TestSignInFailures( void )
         ASSERT_TRUE( fixture.WaitFor( [&]() { return signIn.GetNoticeBox()->IsOpen(); } ) );
         signIn.GetNoticeBox()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_OK );
         fixture.browser.PersonClosesWindow();
-        ASSERT_TRUE( fixture.WaitFor( [&]() { return !fixture.WebSignIn()->IsSignInRunning() && fixture.shell->GetReport()->GetEntryCount() > entries + 2; } ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return !fixture.WebSignIn()->IsSignInRunning() && fixture.shell->GetReport()->GetEntryCount() > entries + 2 && fixture.ReportHas( "The sign in did not succeed: cancelled" ); } ) );
         ASSERT_TRUE( fixture.ReportHas( "The sign in did not succeed: cancelled" ) );
         ASSERT_FALSE( signIn.GetNoticeBox()->IsOpen() );
         ASSERT_TRUE( "Fake web store - sign in required" == fixture.WebLine() );

@@ -49,6 +49,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -531,6 +536,8 @@ COgreNextSkinWeightDisplay::ReadVertexColour( UInt32 vertex, UInt8* rgba ) const
     if ( GUCEF_NULL == shadow )
         return false;
     ::memcpy( rgba, shadow + (size_t) ( vertex - m_setFirst[ set ] ) * VertexStride + ColourOffset, 4 );
+    for ( UInt32 c=0; c<3; ++c )
+        rgba[ c ] = ToByte( MATH::LinearToSrgb( (Float32) rgba[ c ] / 255.0f ) );
     return true;
 }
 
@@ -667,9 +674,10 @@ COgreNextSkinWeightDisplay::WriteVertex( UInt32 vertex, UInt8* record ) const
             shown = 0 != m_highlighted[ vertex ] ? 1.0f : 0.0f;
         GetHeatColour( shown > 1.0f ? 1.0f : shown, r, g, b );
     }
-    record[ ColourOffset ] = ToByte( r );
-    record[ ColourOffset + 1 ] = ToByte( g );
-    record[ ColourOffset + 2 ] = ToByte( b );
+    // the surface of the stage encodes what the shader writes
+    record[ ColourOffset ] = ToByte( MATH::SrgbToLinear( r ) );
+    record[ ColourOffset + 1 ] = ToByte( MATH::SrgbToLinear( g ) );
+    record[ ColourOffset + 2 ] = ToByte( MATH::SrgbToLinear( b ) );
     record[ ColourOffset + 3 ] = 255;
     ::memcpy( record + BlendIndexOffset, indices, Influences );
     ::memcpy( record + BlendWeightOffset, weights, sizeof( weights ) );

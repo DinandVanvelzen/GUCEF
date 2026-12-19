@@ -193,6 +193,7 @@ CAssetSourcesSettings::Save( CORE::CDataNode& globalConfig ) const
     CORE::CDataNode* downloadNode = section->AddChild( "downloads" );
     CORE::CDataNode* conversionNode = section->AddChild( "conversion" );
     CORE::CDataNode* remoteFilesNode = section->AddChild( "remoteFiles" );
+    CORE::CDataNode* scanNode = section->AddChild( "scan" );
     section->DelChild( "service" );
     CORE::CDataNode* serviceNode = section->AddChild( serviceSettings );
     if ( GUCEF_NULL != serviceNode )
@@ -200,7 +201,7 @@ CAssetSourcesSettings::Save( CORE::CDataNode& globalConfig ) const
         serviceNode->SetName( "service" );
         serviceNode->SetAttribute( "mode", serviceMode.IsNULLOrEmpty() ? LocalServiceMode : serviceMode );
     }
-    return GUCEF_NULL != serviceNode && GUCEF_NULL != remoteFilesNode && remoteFiles.Serialize( *remoteFilesNode, serializerSettings ) && primaryStore.Serialize( *store, serializerSettings ) && downloads.Serialize( *downloadNode, serializerSettings ) && conversion.Serialize( *conversionNode, serializerSettings );
+    return GUCEF_NULL != serviceNode && GUCEF_NULL != scanNode && storageScan.Serialize( *scanNode, serializerSettings ) && GUCEF_NULL != remoteFilesNode && remoteFiles.Serialize( *remoteFilesNode, serializerSettings ) && primaryStore.Serialize( *store, serializerSettings ) && downloads.Serialize( *downloadNode, serializerSettings ) && conversion.Serialize( *conversionNode, serializerSettings );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -240,6 +241,9 @@ CAssetSourcesSettings::Load( const CORE::CDataNode& globalConfig )
     const CORE::CDataNode* conversionNode = section->FindChild( "conversion" );
     if ( GUCEF_NULL != conversionNode )
         result = conversion.Deserialize( *conversionNode, serializerSettings ) && result;
+    const CORE::CDataNode* scanNode = section->FindChild( "scan" );
+    if ( GUCEF_NULL != scanNode )
+        result = storageScan.Deserialize( *scanNode, serializerSettings ) && result;
     const CORE::CDataNode* remoteFilesNode = section->FindChild( "remoteFiles" );
     if ( GUCEF_NULL != remoteFilesNode )
         result = remoteFiles.Deserialize( *remoteFilesNode, serializerSettings ) && result;

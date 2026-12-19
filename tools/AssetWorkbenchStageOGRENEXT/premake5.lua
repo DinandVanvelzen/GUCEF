@@ -139,40 +139,40 @@ configuration( { "WIN64" } )
 kind( "SharedLib" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=AssetWorkbenchStageOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=AssetWorkbenchStageOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=AssetWorkbenchStageOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextSceneFormat", "animpluginOGRENEXT", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB", "guidriverImGuiOgreNext", "guidriverOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN64" } )
@@ -183,11 +183,21 @@ configuration( { "ANDROID" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -196,6 +206,7 @@ configuration( { "ANDROID" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -210,7 +221,8 @@ configuration( { "ANDROID" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -219,11 +231,21 @@ configuration( { "ANDROID32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -232,6 +254,7 @@ configuration( { "ANDROID32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -246,7 +269,8 @@ configuration( { "ANDROID32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -255,11 +279,21 @@ configuration( { "ANDROID64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -268,6 +302,7 @@ configuration( { "ANDROID64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -282,7 +317,8 @@ configuration( { "ANDROID64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -291,11 +327,21 @@ configuration( { "ARDUINO" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -304,6 +350,7 @@ configuration( { "ARDUINO" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -318,7 +365,8 @@ configuration( { "ARDUINO" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -327,11 +375,21 @@ configuration( { "EMSCRIPTEN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -340,6 +398,7 @@ configuration( { "EMSCRIPTEN" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -354,7 +413,8 @@ configuration( { "EMSCRIPTEN" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -363,11 +423,21 @@ configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -376,6 +446,7 @@ configuration( { "EMSCRIPTEN32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -390,7 +461,8 @@ configuration( { "EMSCRIPTEN32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -399,11 +471,21 @@ configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -412,6 +494,7 @@ configuration( { "EMSCRIPTEN64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -426,7 +509,8 @@ configuration( { "EMSCRIPTEN64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -435,11 +519,21 @@ configuration( { "GLX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -448,6 +542,7 @@ configuration( { "GLX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -462,7 +557,8 @@ configuration( { "GLX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -471,11 +567,21 @@ configuration( { "GTK" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -484,6 +590,7 @@ configuration( { "GTK" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -498,7 +605,8 @@ configuration( { "GTK" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -507,11 +615,21 @@ configuration( { "IOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -520,6 +638,7 @@ configuration( { "IOS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -534,7 +653,8 @@ configuration( { "IOS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -543,11 +663,21 @@ configuration( { "IPHONE" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -556,6 +686,7 @@ configuration( { "IPHONE" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -570,7 +701,8 @@ configuration( { "IPHONE" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -579,11 +711,21 @@ configuration( { "IPHONEOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -592,6 +734,7 @@ configuration( { "IPHONEOS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -606,7 +749,8 @@ configuration( { "IPHONEOS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -615,11 +759,21 @@ configuration( { "LINUX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -628,6 +782,7 @@ configuration( { "LINUX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -642,7 +797,8 @@ configuration( { "LINUX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -652,6 +808,12 @@ configuration( { "LINUX32" } )
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h",
       "include/AssetWorkbenchStageOGRENEXT.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h",
@@ -660,6 +822,7 @@ configuration( { "LINUX32" } )
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h",
@@ -681,6 +844,10 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -689,6 +856,7 @@ configuration( { "LINUX32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -703,7 +871,8 @@ configuration( { "LINUX32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -713,6 +882,12 @@ configuration( { "LINUX64" } )
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h",
       "include/AssetWorkbenchStageOGRENEXT.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h",
@@ -721,6 +896,7 @@ configuration( { "LINUX64" } )
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h",
@@ -742,6 +918,10 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -750,6 +930,7 @@ configuration( { "LINUX64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -764,7 +945,8 @@ configuration( { "LINUX64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -773,11 +955,21 @@ configuration( { "MAC" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -786,6 +978,7 @@ configuration( { "MAC" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -800,7 +993,8 @@ configuration( { "MAC" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -809,11 +1003,21 @@ configuration( { "MACOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -822,6 +1026,7 @@ configuration( { "MACOS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -836,7 +1041,8 @@ configuration( { "MACOS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -845,11 +1051,21 @@ configuration( { "MACOSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -858,6 +1074,7 @@ configuration( { "MACOSX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -872,7 +1089,8 @@ configuration( { "MACOSX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -881,11 +1099,21 @@ configuration( { "MSWIN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -894,6 +1122,7 @@ configuration( { "MSWIN" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -908,7 +1137,8 @@ configuration( { "MSWIN" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -917,11 +1147,21 @@ configuration( { "NACL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -930,6 +1170,7 @@ configuration( { "NACL" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -944,7 +1185,8 @@ configuration( { "NACL" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -953,11 +1195,21 @@ configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -966,6 +1218,7 @@ configuration( { "OSX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -980,7 +1233,8 @@ configuration( { "OSX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -989,11 +1243,21 @@ configuration( { "POSIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -1002,6 +1266,7 @@ configuration( { "POSIX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -1016,7 +1281,8 @@ configuration( { "POSIX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -1025,11 +1291,21 @@ configuration( { "SDL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -1038,6 +1314,7 @@ configuration( { "SDL" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -1052,7 +1329,8 @@ configuration( { "SDL" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -1061,11 +1339,21 @@ configuration( { "SYMBIAN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -1074,6 +1362,7 @@ configuration( { "SYMBIAN" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -1088,7 +1377,8 @@ configuration( { "SYMBIAN" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -1097,11 +1387,21 @@ configuration( { "UNIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -1110,6 +1410,7 @@ configuration( { "UNIX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -1124,7 +1425,8 @@ configuration( { "UNIX" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -1134,6 +1436,12 @@ configuration( { "WIN32" } )
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h",
       "include/AssetWorkbenchStageOGRENEXT.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h",
@@ -1142,6 +1450,7 @@ configuration( { "WIN32" } )
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h",
@@ -1163,6 +1472,10 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -1171,6 +1484,7 @@ configuration( { "WIN32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -1185,7 +1499,8 @@ configuration( { "WIN32" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -1195,6 +1510,12 @@ configuration( { "WIN64" } )
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h",
       "include/AssetWorkbenchStageOGRENEXT.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.h",
@@ -1203,6 +1524,7 @@ configuration( { "WIN64" } )
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.h",
       "include/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h",
@@ -1224,6 +1546,10 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -1232,6 +1558,7 @@ configuration( { "WIN64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -1246,7 +1573,8 @@ configuration( { "WIN64" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
@@ -1255,11 +1583,21 @@ configuration( { "WINDOWS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h",
-      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h"
+      "../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_COgreStageParticlePreview.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
+      "../AssetWorkbenchStageOGRE/include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
+      "../AssetWorkbenchStageOGRE/src/AssetWorkbenchStageOGRE_COgreStageParticlePreview.cpp",
       "src/AssetWorkbenchStageOGRENEXT.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextFrameCallbackAdapter.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextMeshInspector.cpp",
@@ -1268,6 +1606,7 @@ configuration( { "WINDOWS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageImageDecoder.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLightRig.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.cpp",
@@ -1282,93 +1621,94 @@ configuration( { "WINDOWS" } )
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewListener.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextStageViewSlot.cpp",
       "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.cpp",
-      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRENEXT_CStageEffectLine.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../AssetConverterLib/include", "../AssetStoreConverterHook/include" } )
+includedirs( { "../../common/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../AssetConverterLib/include", "../AssetStoreConverterHook/include" } )
 
 configuration( { "ANDROID" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "ANDROID32" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "ANDROID64" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "ARDUINO" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "EMSCRIPTEN" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "EMSCRIPTEN32" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "EMSCRIPTEN64" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "GLX" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "GTK" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "IOS" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "IPHONE" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "IPHONEOS" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "LINUX" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "include" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "include" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/GLX", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/GLX", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/", "include" } )
 
 configuration( { "MAC" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "MACOS" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "MACOSX" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "MSWIN" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "NACL" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "POSIX" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "SDL" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "SYMBIAN" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "UNIX" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "include" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "include" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../dependencies/OgreNext/Components/PlanarReflections/include", "../../dependencies/OgreNext/Components/SceneFormat/include", "../../dependencies/OgreNext/OgreMain/include", "../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../dependencies/OgreNext/OgreMain/include/Compositor", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../dependencies/OgreNext/OgreMain/include/Compute", "../../dependencies/OgreNext/OgreMain/include/Hash", "../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../dependencies/OgreNext/OgreMain/include/Threading", "../../dependencies/OgreNext/OgreMain/include/Vao", "../../dependencies/OgreNext/OgreMain/include/WIN32", "../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../dependencies/OgreNext/OgreMain/src", "../../dependencies/OgreNext/OgreMain/src/WIN32", "../../dependencies/OgreNext/include", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../plugins/ANIMATION/animpluginOGRE/include/", "../../plugins/ANIMATION/animpluginOGRENEXT/include", "../../plugins/GUI/guidriverImGuiOgreNext/include", "../../plugins/GUI/guidriverOgreNext/include", "../../plugins/SHARED/pluginglueOGRE/include/", "../../plugins/SHARED/pluginglueOGRENEXT/include", "../AssetWorkbenchLib/include", "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/", "include" } )
 
 configuration( { "WINDOWS" } )
-includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/" } )
+includedirs( { "../../dependencies/OgreNext/Components/Hlms/Common/include/", "../AssetWorkbenchStageOGRE/include/" } )

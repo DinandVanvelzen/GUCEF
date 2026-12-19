@@ -26,4 +26,10 @@
  */
 void PerformHookRevisionTests( void );
 
+/**
+ *  A store with both cooked areas filled by the real cookers of Ogre 1.x and OgreNext: an ogrenext-hlms overlay, the
+ *  regenerations of both areas and of one of them, and an entry withheld for a changed base
+ */
+void PerformHookOgreNextRevisionTests( void );
+
 #endif /* TESTHOOKREVISIONS_H ? */

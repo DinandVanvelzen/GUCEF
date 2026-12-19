@@ -26,6 +26,7 @@ if (LINUX32)
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
+    include/TestAssetWorkbenchRenderComparison.h
     include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchSettings.h
     include/TestAssetWorkbenchSignIn.h
@@ -66,6 +67,7 @@ if (LINUX32)
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchRenderComparison.cpp
     src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchSettings.cpp
     src/TestAssetWorkbenchSignIn.cpp
@@ -89,6 +91,7 @@ elseif (LINUX64)
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
+    include/TestAssetWorkbenchRenderComparison.h
     include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchSettings.h
     include/TestAssetWorkbenchSignIn.h
@@ -129,6 +132,7 @@ elseif (LINUX64)
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchRenderComparison.cpp
     src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchSettings.cpp
     src/TestAssetWorkbenchSignIn.cpp
@@ -152,6 +156,7 @@ elseif (WIN32)
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
+    include/TestAssetWorkbenchRenderComparison.h
     include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchSettings.h
     include/TestAssetWorkbenchSignIn.h
@@ -192,6 +197,7 @@ elseif (WIN32)
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchRenderComparison.cpp
     src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchSettings.cpp
     src/TestAssetWorkbenchSignIn.cpp
@@ -215,6 +221,7 @@ elseif (WIN64)
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
+    include/TestAssetWorkbenchRenderComparison.h
     include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchSettings.h
     include/TestAssetWorkbenchSignIn.h
@@ -255,6 +262,7 @@ elseif (WIN64)
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchRenderComparison.cpp
     src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchSettings.cpp
     src/TestAssetWorkbenchSignIn.cpp

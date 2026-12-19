@@ -42,6 +42,7 @@
 
 #include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
 
+#include "AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h"
 
 /*-------------------------------------------------------------------------//
@@ -276,7 +277,7 @@ COgreNextStageLineSet::SetLines( const TStageLineVertexVector& lines )
         {
             const SStageLineVertex& vertex = lines[ v ];
             m_object->position( vertex.x, vertex.y, vertex.z );
-            m_object->colour( vertex.r, vertex.g, vertex.b, 1.0f );
+            m_object->colour( COgreNextWorkbenchDatablocks::FromDisplay( vertex.r, vertex.g, vertex.b ) );
             if ( vertex.x < low[ 0 ] ) low[ 0 ] = vertex.x;
             if ( vertex.y < low[ 1 ] ) low[ 1 ] = vertex.y;
             if ( vertex.z < low[ 2 ] ) low[ 2 ] = vertex.z;

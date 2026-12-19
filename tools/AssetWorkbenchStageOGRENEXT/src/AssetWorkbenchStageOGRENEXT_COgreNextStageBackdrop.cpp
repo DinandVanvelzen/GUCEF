@@ -99,7 +99,7 @@ namespace {
 const UInt8 CheckerLightGrey = 204;
 const UInt8 CheckerDarkGrey = 153;
 
-/** A texture of 8 bits per channel, no gamma, holding the pixels R, G, B, A of 'rgba'; NULL with the reason in the log */
+/** A texture of 8 bits per channel, sRGB encoded, holding the pixels R, G, B, A of 'rgba'; NULL with the reason in the log */
 Ogre::TextureGpu*
 MakeRgbaTexture( const CORE::CString& name, UInt32 width, UInt32 height, const UInt8* rgba, size_t rowBytes )
 {GUCEF_TRACE;
@@ -116,7 +116,7 @@ MakeRgbaTexture( const CORE::CString& name, UInt32 width, UInt32 height, const U
     try
     {
         texture->setResolution( width, height );
-        texture->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
+        texture->setPixelFormat( Ogre::PFG_RGBA8_UNORM_SRGB );
         texture->setNumMipmaps( 1u );
         texture->_transitionTo( Ogre::GpuResidency::Resident, GUCEF_NULL );
         texture->_setNextResidencyStatus( Ogre::GpuResidency::Resident );
@@ -397,7 +397,7 @@ COgreNextStageBackdrop::SetViewFill( bool shown, Float32 red, Float32 green, Flo
         {
             Ogre::HlmsDatablock* datablock = COgreNextWorkbenchDatablocks::Find( m_fillDatablockName );
             if ( GUCEF_NULL != datablock )
-                static_cast< Ogre::HlmsUnlitDatablock* >( datablock )->setColour( Ogre::ColourValue( red, green, blue, 1.0f ) );
+                static_cast< Ogre::HlmsUnlitDatablock* >( datablock )->setColour( COgreNextWorkbenchDatablocks::FromDisplay( red, green, blue ) );
         }
         if ( GUCEF_NULL != m_fillRectangle )
             m_fillRectangle->setVisible( shown );

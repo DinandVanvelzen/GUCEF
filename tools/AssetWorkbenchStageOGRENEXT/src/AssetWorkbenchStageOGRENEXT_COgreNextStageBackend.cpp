@@ -27,7 +27,12 @@
 #include <OgreException.h>
 #include <OgreRenderSystem.h>
 #include <OgreRenderSystemCapabilities.h>
+#include <OgreTextureGpuManager.h>
 #include <Compositor/OgreCompositorWorkspace.h>
+#include <OgreSkeleton.h>
+#include <OgreOldBone.h>
+#include <OgreAnimation.h>
+#include <OgreOldSkeletonManager.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -59,6 +64,11 @@
 #define GUCEF_GUI_CGUIMANAGER_H
 #endif /* GUCEF_GUI_CGUIMANAGER_H ? */
 
+#ifndef GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H
+#include "gucefGUI_CPropertyRowDescriptor.h"
+#define GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H
+#endif /* GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H ? */
+
 #include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
 
 #include "guidriverOgreNext_COgreNextWindowContext.h"
@@ -69,6 +79,12 @@
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStagePreparedModel.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h"
+#include "AssetWorkbenchStageOGRENEXT_COgreNextStageShadows.h"
+
+#ifndef ASSETWORKBENCHSTAGEOGRE_COGRESTAGECAPTUREEFFECTS_H
+#include "AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h"
+#define ASSETWORKBENCHSTAGEOGRE_COGRESTAGECAPTUREEFFECTS_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGECAPTUREEFFECTS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -87,27 +103,23 @@ using namespace ASSETWORKBENCH;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace {
-
-/** Whether the environment variable is set to a value that says no: "0", "false", "no" or "off" */
-bool
-IsSwitchedOff( const char* name )
-{GUCEF_TRACE;
-
-    const CORE::CString value = CORE::GetEnv( name );
-    return !value.IsNULLOrEmpty() && !CORE::StringToBool( value, true );
-}
-
-}
-
-/*-------------------------------------------------------------------------*/
-
 const CORE::CString COgreNextStageBackend::CookTarget = "ogrenext";
 const CORE::CString COgreNextStageBackend::WindowBackendName = "OgreNext";
 const CORE::CString COgreNextStageBackend::GuiDriverName = "ImGuiOgreNext";
 const char* const COgreNextStageBackend::SceneFilesSwitch = "GUCEF_ASSETWORKBENCH_OGRENEXT_SCENES";
 const char* const COgreNextStageBackend::MaterialPreviewSwitch = "GUCEF_ASSETWORKBENCH_OGRENEXT_MATERIALS";
 const char* const COgreNextStageBackend::ShadowsSwitch = "GUCEF_ASSETWORKBENCH_OGRENEXT_SHADOWS";
+const char* const COgreNextStageBackend::EffectsSwitch = "GUCEF_ASSETWORKBENCH_OGRENEXT_EFFECTS";
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageBackend::IsSwitchedOff( const char* name )
+{GUCEF_TRACE;
+
+    const CORE::CString value = CORE::GetEnv( name );
+    return !value.IsNULLOrEmpty() && !CORE::StringToBool( value, true );
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -121,6 +133,7 @@ COgreNextStageBackend::COgreNextStageBackend( void )
     , m_capabilities()
     , m_resourceLocations()
     , m_imageDecoder()
+    , m_effectsFeature()
 {GUCEF_TRACE;
 
     // the stage divides its surface in views, shows orthographic views and a picture behind the content
@@ -129,10 +142,14 @@ COgreNextStageBackend::COgreNextStageBackend( void )
     m_capabilities.Set( CStageCapabilities::CAPABILITY_BACKGROUNDIMAGE, true );
     m_capabilities.Set( CStageCapabilities::CAPABILITY_POSEEDITING, true );
     m_capabilities.Set( CStageCapabilities::CAPABILITY_SKINWEIGHTDISPLAY, true );
-    // scenes of the SceneFormat, the material preview and the shadows are on; the variables switch them off
+    m_capabilities.Set( CStageCapabilities::CAPABILITY_BLOCKCOMPRESSEDTEXTURES, true );
+    m_capabilities.Set( CStageCapabilities::CAPABILITY_FORCEDLOD, true );
+    // scenes of the SceneFormat, the material preview, the shadows and the effects are on; the variables switch them off
     m_capabilities.Set( CStageCapabilities::CAPABILITY_SCENEFILES, !IsSwitchedOff( SceneFilesSwitch ) );
     m_capabilities.Set( CStageCapabilities::CAPABILITY_MATERIALPREVIEW, !IsSwitchedOff( MaterialPreviewSwitch ) );
     m_capabilities.Set( CStageCapabilities::CAPABILITY_SHADOWS, !IsSwitchedOff( ShadowsSwitch ) );
+    m_capabilities.Set( CStageCapabilities::CAPABILITY_PARTICLES, !IsSwitchedOff( EffectsSwitch ) );
+    m_capabilities.Set( CStageCapabilities::CAPABILITY_EFFECTS, !IsSwitchedOff( EffectsSwitch ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -319,6 +336,7 @@ COgreNextStageBackend::DestroyStage( CIWorkbenchStage* stage )
         return;
     }
     m_stages.erase( found );
+    m_effectsFeature.OnStageGoesAway( stage );
     delete stage;
 }
 
@@ -402,6 +420,28 @@ bool
 COgreNextStageBackend::DrawFrame( GUI::TWindowContextPtr window, CIStageFrameCallback& callback )
 {GUCEF_TRACE;
 
+    COgreNextFrameCallbackAdapter adapter( callback );
+    return DrawFrameWithListener( window, &adapter, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageBackend::CaptureWindowFrame( GUI::TWindowContextPtr window, IMAGE::TPixelMapPtr& pixels )
+{GUCEF_TRACE;
+
+    pixels.Unlink();
+    if ( window.IsNULL() )
+        return false;
+    return DrawFrameWithListener( window, GUCEF_NULL, &pixels ) && !pixels.IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageBackend::DrawFrameWithListener( GUI::TWindowContextPtr window, Ogre::FrameListener* listener, IMAGE::TPixelMapPtr* pixels )
+{GUCEF_TRACE;
+
     PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
 
     Ogre::Root* root = Ogre::Root::getSingletonPtr();
@@ -424,20 +464,21 @@ COgreNextStageBackend::DrawFrame( GUI::TWindowContextPtr window, CIStageFrameCal
         ogreWindow = static_cast< GUIDRIVEROGRENEXT::COgreNextWindowContext* >( window.GetPointerAlways() );
     }
 
-    COgreNextFrameCallbackAdapter adapter( callback );
-    root->addFrameListener( &adapter );
+    if ( GUCEF_NULL != listener )
+        root->addFrameListener( listener );
     m_frameWindow = ogreWindow;
     m_inFrame = true;
     bool framed = false;
     try
     {
-        framed = GUCEF_NULL != ogreWindow ? ogreWindow->RenderFrame() : root->renderOneFrame();
+        framed = GUCEF_NULL != ogreWindow ? ogreWindow->RenderFrame( pixels ) : root->renderOneFrame();
     }
     catch ( const Ogre::Exception& e )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageBackend: The frame cannot be drawn: " << e.getFullDescription() );
     }
-    root->removeFrameListener( &adapter );
+    if ( GUCEF_NULL != listener )
+        root->removeFrameListener( listener );
     EndFrame();
     return framed;
 }
@@ -467,18 +508,40 @@ COgreNextStageBackend::QueueWorkspaceForFrame( Ogre::CompositorWorkspace& worksp
 {GUCEF_TRACE;
 
     if ( !m_inFrame )
-        return false;
+    {
+        // a window that paces itself draws frames of its own; a frame listener hands the workspace to that frame
+        GUIDRIVEROGRENEXT::COgreNextWindowContext* windowInFrame = GUIDRIVEROGRENEXT::COgreNextWindowContext::GetWindowInFrame();
+        if ( GUCEF_NULL == windowInFrame )
+            return false;
+        WaitForTextures();
+        windowInFrame->AddFrameWorkspace( &workspace );
+        return true;
+    }
     for ( size_t i=0; i<m_queuedWorkspaces.size(); ++i )
     {
         if ( m_queuedWorkspaces[ i ] == &workspace )
             return true;
     }
+    // a stage is drawn when something changed: a picture without its textures would stay
+    WaitForTextures();
     if ( GUCEF_NULL != m_frameWindow )
         m_frameWindow->AddFrameWorkspace( &workspace );
     else
         workspace.setEnabled( true );
     m_queuedWorkspaces.push_back( &workspace );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageBackend::WaitForTextures( void )
+{GUCEF_TRACE;
+
+    Ogre::Root* root = Ogre::Root::getSingletonPtr();
+    Ogre::TextureGpuManager* textureManager = GUCEF_NULL == root || GUCEF_NULL == root->getRenderSystem() ? GUCEF_NULL : root->getRenderSystem()->getTextureGpuManager();
+    if ( GUCEF_NULL != textureManager && !textureManager->isDoneStreaming() )
+        textureManager->waitForStreamingCompletion();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -495,8 +558,7 @@ COgreNextStageBackend::ForgetWorkspace( Ogre::CompositorWorkspace& workspace )
             break;
         }
     }
-    if ( GUCEF_NULL != m_frameWindow )
-        m_frameWindow->RemoveFrameWorkspace( &workspace );
+    GUIDRIVEROGRENEXT::COgreNextWindowContext::RemoveFrameWorkspaceFromAllWindows( &workspace );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -549,6 +611,7 @@ void
 COgreNextStageBackend::SetShadowTextureFormat( EStageShadowTextureFormat format )
 {GUCEF_TRACE;
 
+    COgreNextStageShadows::SetTextureFormat( format );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -557,6 +620,7 @@ void
 COgreNextStageBackend::SetShadowCasterDepthBias( Float32 constantBias, Float32 slopeScaleBias )
 {GUCEF_TRACE;
 
+    COgreNextStageShadows::SetDepthBias( constantBias, slopeScaleBias );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -565,10 +629,81 @@ CIStageEffectsFeature*
 COgreNextStageBackend::GetEffectsFeature( void )
 {GUCEF_TRACE;
 
-    return GUCEF_NULL;
+    return m_capabilities.Has( CStageCapabilities::CAPABILITY_EFFECTS ) ? &m_effectsFeature : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
+
+CIStageCaptureEffects*
+COgreNextStageBackend::CreateCaptureEffects( CIWorkbenchStage& stage )
+{GUCEF_TRACE;
+
+    return GUCEF_NEW COgreStageCaptureEffects( stage );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageBackend::DestroyCaptureEffects( CIStageCaptureEffects* effects )
+{GUCEF_TRACE;
+
+    GUCEF_DELETE effects;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageBackend::SetBloomDefaults( bool enabled, Float32 exposureEv )
+{GUCEF_TRACE;
+
+    COgreNextWorkbenchStage::SetDefaultBloomEnabled( enabled );
+    COgreNextWorkbenchStage::SetDefaultBloomExposureEv( exposureEv );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageBackend::DescribeSkeleton( const CORE::CString& group, const CORE::CString& relativePath, const CORE::CString& title, CORE::CDataNode& data, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == Ogre::v1::OldSkeletonManager::getSingletonPtr() )
+    {
+        problem = "OgreNext has no skeleton manager";
+        return false;
+    }
+    try
+    {
+        PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
+        // a skeleton that a model shows stays with that model
+        const bool inUse = Ogre::v1::OldSkeletonManager::getSingleton().resourceExists( relativePath.STL_String() );
+        Ogre::v1::SkeletonPtr skeleton = Ogre::static_pointer_cast< Ogre::v1::Skeleton >( Ogre::v1::OldSkeletonManager::getSingleton().load( relativePath.STL_String(), group.STL_String() ) );
+        data.SetName( "Skeleton" );
+        data.SetAttribute( "Name", title );
+        CORE::CDataNode* counts = data.AddChild( "Statistics" );
+        counts->SetAttribute( "Bones", CORE::UInt32ToString( skeleton->getNumBones() ) );
+        counts->SetAttribute( "Animations", CORE::UInt32ToString( skeleton->getNumAnimations() ) );
+        CORE::CDataNode* bones = data.AddChild( "Bones" );
+        for ( unsigned short i=0; i<skeleton->getNumBones(); ++i )
+        {
+            Ogre::v1::OldBone* bone = skeleton->getBone( i );
+            bones->SetAttribute( CORE::CString( bone->getName() ), bone->getParent() ? CORE::CString( "child of " ) + bone->getParent()->getName() : CORE::CString( "root" ) );
+        }
+        CORE::CDataNode* clips = data.AddChild( "Clips" );
+        for ( unsigned short i=0; i<skeleton->getNumAnimations(); ++i )
+        {
+            Ogre::v1::Animation* animation = skeleton->getAnimation( i );
+            clips->SetAttribute( CORE::CString( animation->getName() ), GUI::CPropertyRowDescriptor::NumberToText( animation->getLength(), 2 ) + " s" );
+        }
+        if ( !inUse )
+            Ogre::v1::OldSkeletonManager::getSingleton().remove( skeleton );
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        problem = CORE::CString( e.getDescription() );
+        return false;
+    }
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

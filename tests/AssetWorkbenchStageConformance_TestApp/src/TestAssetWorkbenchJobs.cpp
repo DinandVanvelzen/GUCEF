@@ -413,6 +413,8 @@ class CJobsFixture
         settings.primaryStore.locations[ 0 ].vfsRoot = "avjobs/" + name;
         settings.primaryStore.locations[ 0 ].fileSystemPath = storeDir;
         settings.primaryStore.database.database = "avjobs/" + name + "/catalogue";
+        settings.storageScan.atStart = false;       // a scan the service starts on its own is one more job in the list, whenever its time comes
+        settings.storageScan.schedule = CORE::CString::Empty;
         contextPtr = CreateWorkbenchContext();
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )

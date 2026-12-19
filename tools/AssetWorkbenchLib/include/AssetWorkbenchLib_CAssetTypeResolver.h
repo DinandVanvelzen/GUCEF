@@ -57,7 +57,7 @@ namespace ASSETWORKBENCH {
 
 /**
  *  The kinds of files: the vocabulary of the kind registry of the converter library (CAssetKindRegistry), which holds the table of
- *  extensions that the resolver consults. The workbench has a view for model, image, texture, material (.material), scene (.scene),
+ *  extensions that the resolver consults. The workbench has a view for model, image, texture, material (.material), scene (.scene, .scene.json),
  *  skeleton and particle files, and effect definitions (.gupvfx) play in the effect preview of the Effects mode; the other kinds, socket
  *  sets included, are listed and typed only.
  */
@@ -124,10 +124,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetTypeResolver : public GUI::CIContentTyp
     /** The extension of a path without the dot, in lower case; empty without one */
     static CORE::CString GetExtension( const CORE::CString& path );
 
-    /** Whether the workbench has a view for the file: a model, image, texture or skeleton or particle file, a .material script, a .scene */
+    /** Whether the workbench has a view for the file: a model, image, texture or skeleton or particle file, a .material script, a .scene or .scene.json */
     static bool HasView( const CORE::CString& path );
 
-    /** Whether the workbench has a view for the files of an extension of the kind */
+    /** Whether the file is a scene that a cooker wrote: a .scene (DotScene, Ogre 1.x) or a .scene.json (the SceneFormat of OgreNext) */
+    static bool IsCookedScene( const CORE::CString& path );
+
+    /** Whether the workbench has a view for the files of an extension of the kind, which can be a compound one ("scene.json") */
     static bool HasViewForExtension( EAssetKind kind, const CORE::CString& extension );
 
     /** Whether the file is a metadata file of an asset (Unity .meta, Godot .import, Unreal .uexp): it is hidden in the content browser until asked for */

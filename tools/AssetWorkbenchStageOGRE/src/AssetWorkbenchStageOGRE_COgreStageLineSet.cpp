@@ -38,6 +38,11 @@
 #define ASSETWORKBENCHLIB_CSHOWCASEVIEW_H
 #endif /* ASSETWORKBENCHLIB_CSHOWCASEVIEW_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -116,12 +121,16 @@ COgreStageLineSet::COgreStageLineSet( CIWorkbenchStage& stage, Ogre::ManualObjec
     , m_fader( GUCEF_NULL )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageLineSet::~COgreStageLineSet()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     RemoveFader();
 }
@@ -146,6 +155,8 @@ void
 COgreStageLineSet::SetLetterFade( Float32 letterHeight )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     RemoveFader();
     if ( letterHeight <= 0.0f || GUCEF_NULL == m_object )
         return;
@@ -160,6 +171,8 @@ void
 COgreStageLineSet::SetLines( const TStageLineVertexVector& lines )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_object )
         return;
     COgreWorkbenchStage::FillLineObject( *m_object, lines );
@@ -171,6 +184,8 @@ COgreStageLineSet::SetLines( const TStageLineVertexVector& lines )
 void
 COgreStageLineSet::Clear( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_object )
         return;
@@ -184,6 +199,8 @@ void
 COgreStageLineSet::SetVisible( bool visible )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL == m_object )
         return;
     m_object->setVisible( visible );
@@ -195,6 +212,8 @@ COgreStageLineSet::SetVisible( bool visible )
 void
 COgreStageLineSet::SetVisibilityKind( EStageVisibilityKind kind )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_object )
         return;

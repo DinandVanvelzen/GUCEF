@@ -1277,6 +1277,9 @@ CWorkbenchAutomation::CaptureCamera( const CPhotoboothSettings& settings, CPhoto
     // the names of the joints are sized for the picture
     if ( settings.includeOverlays && model.GetSkeletonOverlay().IsAttached() )
         model.GetSkeletonOverlay().SetCamera( controller, settings.height );
+    // the gizmo of the joints faces the camera of the picture
+    if ( settings.includeOverlays )
+        m_shell.GetJointEditTool().Update();
     stage.ApplyController( controller );
     const TStatus status = CaptureView( settings, result, message );
 
@@ -1286,6 +1289,8 @@ CWorkbenchAutomation::CaptureCamera( const CPhotoboothSettings& settings, CPhoto
     controller.SetTarget( target );
     controller.SetDistance( distance );
     model.Update( controller );
+    if ( settings.includeOverlays )
+        m_shell.GetJointEditTool().Update();
     stage.ApplyController( controller );
     stage.MarkDirty();
     return status;

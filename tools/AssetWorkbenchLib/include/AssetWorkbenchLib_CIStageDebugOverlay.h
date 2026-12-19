@@ -79,6 +79,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageDebugOverlay
 
     virtual void SetRenderQueueGroup( UInt8 group ) = 0;
 
+    /** What the views and the pictures of the stage leave out: STAGEVISIBILITY_OVERLAY unless it is set */
     virtual void SetVisibilityKind( EStageVisibilityKind kind ) = 0;
 
     protected:

@@ -40,6 +40,7 @@ namespace ASSETWORKBENCH {
  */
 enum EStageVisibilityKind
 {
+    STAGEVISIBILITY_CONTENT         = 0x0001 ,  /**< a part of what is shown, in every view and in captures: the strands of hair */
     STAGEVISIBILITY_GRID            = 0x0100 ,
     STAGEVISIBILITY_AXES            = 0x0200 ,
     STAGEVISIBILITY_BOUNDS          = 0x0400 ,

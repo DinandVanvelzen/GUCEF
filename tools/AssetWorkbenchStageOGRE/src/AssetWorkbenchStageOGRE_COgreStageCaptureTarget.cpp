@@ -46,6 +46,11 @@
 #define ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H
 #endif /* ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#include "pluginglueOGRE_COgreRenderContextScope.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -132,12 +137,16 @@ COgreStageCaptureTarget::COgreStageCaptureTarget( COgreWorkbenchStage& stage )
     , m_halfFloats()
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageCaptureTarget::~COgreStageCaptureTarget()
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     Release();
 }
@@ -206,6 +215,8 @@ bool
 COgreStageCaptureTarget::Ensure( UInt32 width, UInt32 height )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     return Ensure( width, height, m_lastListener );
 }
 
@@ -214,6 +225,8 @@ COgreStageCaptureTarget::Ensure( UInt32 width, UInt32 height )
 bool
 COgreStageCaptureTarget::Ensure( UInt32 width, UInt32 height, Ogre::RenderTargetListener* listener )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL != listener )
         m_lastListener = listener;
@@ -306,6 +319,8 @@ void
 COgreStageCaptureTarget::Release( void )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     try
     {
         ReleaseTexture();
@@ -394,6 +409,8 @@ void
 COgreStageCaptureTarget::CopyMainCamera( CWorkbenchViewLayout::EProjection projection )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     Ogre::Camera* main = m_stage.GetCamera();
     if ( GUCEF_NULL == main || GUCEF_NULL == m_camera )
         return;
@@ -443,6 +460,8 @@ void
 COgreStageCaptureTarget::SetVisibilityMask( UInt32 mask )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     m_visibilityMask = mask;
     if ( GUCEF_NULL != m_viewport )
         m_viewport->setVisibilityMask( mask );
@@ -462,6 +481,8 @@ COgreStageCaptureTarget::GetVisibilityMask( void ) const
 bool
 COgreStageCaptureTarget::SetTileRect( UInt32 width, UInt32 height )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL == m_viewport || width < 1 || height < 1 || width > m_textureWidth || height > m_textureHeight )
         return false;
@@ -507,6 +528,8 @@ void
 COgreStageCaptureTarget::SetFrustumExtents( Float32 left, Float32 right, Float32 top, Float32 bottom )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL != m_camera )
         m_camera->setFrustumExtents( left, right, top, bottom );
 }
@@ -516,6 +539,8 @@ COgreStageCaptureTarget::SetFrustumExtents( Float32 left, Float32 right, Float32
 void
 COgreStageCaptureTarget::ResetFrustumExtents( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( GUCEF_NULL != m_camera )
         m_camera->resetFrustumExtents();
@@ -527,6 +552,8 @@ void
 COgreStageCaptureTarget::SetClearColour( Float32 red, Float32 green, Float32 blue )
 {GUCEF_TRACE;
 
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
     if ( GUCEF_NULL != m_viewport )
         m_viewport->setBackgroundColour( Ogre::ColourValue( red, green, blue, 1.0f ) );
 }
@@ -536,6 +563,8 @@ COgreStageCaptureTarget::SetClearColour( Float32 red, Float32 green, Float32 blu
 bool
 COgreStageCaptureTarget::Render( void )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !IsValid() )
         return false;
@@ -561,6 +590,8 @@ COgreStageCaptureTarget::Render( void )
 bool
 COgreStageCaptureTarget::Read( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
     if ( !IsValid() || 0 == m_tileWidth || 0 == m_tileHeight )
         return false;

@@ -37,6 +37,11 @@
 #define ASSETWORKBENCHLIB_CISTAGERESOURCELOCATIONS_H
 #endif /* ASSETWORKBENCHLIB_CISTAGERESOURCELOCATIONS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBLOOM_H
+#include "pluginglueOGRENEXT_COgreNextBloom.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBLOOM_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBLOOM_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #include "AssetWorkbenchStageOGRENEXT_macros.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
@@ -82,7 +87,7 @@ class COgreNextStageCaptureTarget;
 
 /**
  *  The stage of the cook target "ogrenext": a scene manager with a camera and a content node, a render target of its own (a
- *  TextureGpu of 8 bits per channel, no gamma on write) and a compositor workspace that clears the target and draws the scene
+ *  TextureGpu of 8 bits per channel whose sRGB format encodes the linear light that the shaders write) and a compositor workspace that clears the target and draws the scene
  *  into the view rectangle. One view fills the surface, or the rectangle of the photo frame when SetViewFrameAspect() asks for one.
  *
  *  Render() has to run inside a frame that the backend started (COgreNextStageBackend::DrawFrame()): it hands the workspace of
@@ -109,8 +114,11 @@ class COgreNextStageCaptureTarget;
  *
  *  The capture target (GetCaptureTarget()) is a half float render texture with a camera and a workspace of its own that the photos of the
  *  stage are drawn in; it is made on first use. While the stage is frozen for a capture the time factor of the controllers of OgreNext is
- *  0 and the camera of the capture target asks for the most detailed level of detail. The stage has no particle systems, so there is no
- *  particle speed to freeze.
+ *  0 and the camera of the capture target asks for the most detailed level of detail and the particle systems of the stage stand still.
+ *
+ *  With the bloom on (SetBloomEnabled(), off at first unless the defaults of the process say so) the views are drawn into a float texture
+ *  and COgreNextBloom puts them with their bloom and the exposure on the surface: once for the whole surface, so the light of a view
+ *  reaches a little over the gap to the next one. The capture target draws its photos with the same settings.
  *
  *  The lights that the rig lets cast shadows cast them when the backend has the capability shadows: a shadow node (COgreNextStageShadows)
  *  with one shadow map per such light is named by the scene pass of every view and of the capture target. Shadow far distance of the lights is set to the
@@ -288,10 +296,10 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
     /** A COgreNextStageModel; it shows nothing until it loads a mesh. Given back with DestroyObject() */
     virtual ASSETWORKBENCH::CIStageModel* CreateModel( void ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** NULL: the stage shows no scene yet */
+    /** A COgreNextStageScene; it shows nothing until it loads a scene file. Given back with DestroyObject() */
     virtual ASSETWORKBENCH::CIStageScene* CreateScene( void ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** NULL: the stage shows no material yet */
+    /** A COgreNextStageMaterialPreview. Given back with DestroyObject() */
     virtual ASSETWORKBENCH::CIStageMaterialPreview* CreateMaterialPreview( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void DestroyObject( ASSETWORKBENCH::CIStageObject* object ) GUCEF_VIRTUAL_OVERRIDE;
@@ -315,6 +323,20 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
 
     virtual bool ReadCaptureTarget( IMAGE::TPixelMapPtr& pixels ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** What the bloom of the stages made from now on starts with */
+    static void SetDefaultBloomEnabled( bool enabled );
+    static void SetDefaultBloomExposureEv( Float32 exposureEv );
+
+    /** The settings of the bloom; a change shows when the workspace is made again (SetBloomEnabled(), a resize) */
+    PLUGINGLUE::OGRENEXT::COgreNextBloom& GetBloom( void );
+
+    virtual void SetBloomEnabled( bool enabled ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool IsBloomEnabled( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Makes the materials of a bloom of this stage for a workspace; false when the bloom is off or, with one line in the log, cannot be had */
+    bool PrepareBloom( PLUGINGLUE::OGRENEXT::COgreNextBloom& bloom, const CORE::CString& prefix );
+
     virtual bool IsCaptureFrozen( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Time factor 0 for the controllers of OgreNext (the first freeze of the process saves the factor); the capture camera takes the level of detail */
@@ -331,6 +353,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
     typedef GUCEF::vector< COgreNextStageMaterialPreview* > TMaterialPreviewVector;
     typedef GUCEF::map< CORE::CString, COgreNextStageLineSet* > TLineSetMap;
     typedef GUCEF::vector< COgreNextStageDebugOverlay* > TDebugOverlayVector;
+    typedef GUCEF::map< Ogre::ParticleSystem*, Float32 > TFrozenParticleMap;
 
     COgreNextWorkbenchStage( const COgreNextWorkbenchStage& src );
     COgreNextWorkbenchStage& operator=( const COgreNextWorkbenchStage& src );
@@ -385,6 +408,11 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
     /** Shows or hides the line sets that the letter fade judges, for the camera of the next picture */
     void ApplyLetterFades( void );
 
+    /** Stops the particle systems of the stage and remembers their speed; ReleaseParticles() gives it back to those that are there still */
+    void FreezeParticles( void );
+
+    void ReleaseParticles( void );
+
     private:
 
     COgreNextStageBackend& m_backend;
@@ -435,6 +463,10 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
     TModelVector m_models;          /**< the models made by CreateModel() and not given back yet */
     TSceneVector m_scenes;          /**< the scenes made by CreateScene() and not given back yet */
     TMaterialPreviewVector m_materialPreviews;  /**< the previews made by CreateMaterialPreview() and not given back yet */
+    bool m_bloomEnabled;
+    bool m_bloomWarned;             /**< the log has said that the bloom cannot be had */
+    PLUGINGLUE::OGRENEXT::COgreNextBloom m_bloom;   /**< its materials belong to the workspace there is */
+    TFrozenParticleMap m_frozenParticles;           /**< the speed of the particle systems before the freeze */
 };
 
 /*-------------------------------------------------------------------------//

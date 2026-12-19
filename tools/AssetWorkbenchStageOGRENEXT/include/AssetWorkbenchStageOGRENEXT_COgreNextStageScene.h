@@ -30,6 +30,11 @@
 #define ASSETWORKBENCHLIB_CISTAGESCENE_H
 #endif /* ASSETWORKBENCHLIB_CISTAGESCENE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H
+#include "pluginglueOGRENEXT_COgreNextSceneBinder.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #include "AssetWorkbenchStageOGRENEXT_macros.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
@@ -56,18 +61,27 @@ class COgreNextWorkbenchStage;
 
 /**
  *  The engine half of a scene on OgreNext: a scene in the SceneFormat of OgreNext (a JSON file of a resource group) whose nodes,
- *  items and lights hang below one node of the content node of a COgreNextWorkbenchStage.
+ *  items, lights and decals hang below one node of the content node of a COgreNextWorkbenchStage.
  *
  *  The file is read through the resource group and given to the importer of OgreNext as a string. The importer looks the meshes and
  *  textures of the scene up in the fixed resource group "SceneFormatImporter"; this class fills that group with the folder of the
  *  scene file and its "v2", "v1" and "textures" folders (the same places as the importer of OgreNext uses for a scene folder, but
- *  over the VFS), initialises it, and removes it again with the scene. The group name is shared by the whole process, so one scene
+ *  over the VFS) and with the roots of the locations of the resource group of the file, as a cooked scene names its meshes from the
+ *  folder above its pack; it initialises the group, and removes it again with the scene. The group name is shared by the whole process, so one scene
  *  of this kind is open at a time: a second Load() while another scene (of any stage) is loaded fails and names the stage that holds it.
  *
  *  The nodes get the ids of their place in a walk of the tree that starts at the node the scene hangs on (id 0); the nodes
  *  of the static part of the scene are listed below it. The ids stay valid until the scene is unloaded. Items and lights are listed with their objects; the
- *  scene settings (ambient light, sky, shadows) of the file, decals, instant radiosity and probes are not imported, as the stage owns the lighting.
+ *  scene settings (ambient light, sky, shadows) of the file, instant radiosity and probes are not imported, as the stage owns the lighting.
+ *  A scene with decals turns the clustered Forward+ of the scene manager on. All decals share the textures of the scene; decals of a prefab
+ *  with other textures are left out.
  *  The static nodes of a scene are not moved by SetTransform().
+ *
+ *  The document that the cooker writes beside a scene is applied by PLUGINGLUE::OGRENEXT::COgreNextSceneExtras: meshes with morph
+ *  targets, levels of detail that are meshes of their own (they follow the camera in Update()) and instances of prefabs, whose nodes
+ *  are listed as nodes of the scene. The files that the user data of the scene names are applied by COgreNextSceneBinder: wind, parameter
+ *  collections, instance batches, baked light, light profiles and sequences. Environment variables switch each of them off (see the README). The
+ *  look of a scene is not shown: the stage has the light, the background and the workspace.
  *
  *  Made by COgreNextWorkbenchStage::CreateScene() and owned by that stage; used on the thread of the renderer.
  */
@@ -141,16 +155,23 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
 
     virtual const CORE::CString::StringVector& GetTerrainProblems( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** A SceneFormat scene refers to no other scenes: zero */
+    /** The nodes that a prefab, a scene of its own, was placed below */
     virtual UInt32 GetReferencedSceneCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** What of the document beside the scene could not be done, prefabs and other parts */
     virtual const CORE::CString::StringVector& GetReferenceProblems( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Nothing in the scene moves with time or follows the camera */
+    /** Shows the levels of detail for the camera of the stage and advances the clips of the morph targets that play */
     virtual void Update( Float32 deltaSeconds ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The node the scene hangs on; NULL when nothing is loaded */
     Ogre::SceneNode* GetRoot( void ) const;
+
+    /** What the document beside the scene gave it: the morph targets, the levels of detail and the instances of prefabs */
+    PLUGINGLUE::OGRENEXT::COgreNextSceneExtras& GetExtras( void );
+
+    /** What the files that the scene names gave it */
+    PLUGINGLUE::OGRENEXT::COgreNextSceneBinder& GetBinder( void );
 
     private:
 
@@ -170,7 +191,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
     /** Draws the box of a node or object in the line set "Selection" of the stage; an empty box takes the highlight away */
     void ShowBox( const GEOMETRY::CTAxisAlignedBox3D< Float32 >& box );
 
-    /** Adds the locations of the scene folder to the group of the importer; false with the reason */
+    /** Adds the locations of the scene folder and the roots of the locations of its group to the group of the importer; false with the reason */
     bool AddSceneLocations( const CORE::CString& group, const CORE::CString& fileName, CORE::CString& problem );
 
     private:
@@ -183,6 +204,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
     ASSETWORKBENCH::CStageSceneTree m_tree;         /**< what GetTree() answers */
     CORE::CString::StringVector m_meshNames;        /**< the meshes of the items, taken out of the mesh manager with the scene */
     CORE::CString::StringVector m_noProblems;
+    PLUGINGLUE::OGRENEXT::COgreNextSceneBinder m_binder;    /**< what the document beside the scene and the files that it names add to it */
     bool m_visible;
     bool m_highlighted;                     /**< the line set "Selection" draws a box */
 };

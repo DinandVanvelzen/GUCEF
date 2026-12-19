@@ -177,6 +177,10 @@
 #include "AssetConverterLib_CRigEditPostProcessor.h"
 #include "AssetConverterLib_CVfsPaths.h"
 #include "AssetWorkbenchLib_CPackAssetConverter.h"
+#ifndef ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#include "AssetWorkbenchLib_CSourceModelReader.h"
+#define ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#endif /* ASSETWORKBENCHLIB_CSOURCEMODELREADER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -627,6 +631,8 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
         , m_relative()
         , m_backend( shell.m_shell.GetBackend() )
         , m_mesh( GUCEF_NULL )
+        , m_scene()
+        , m_hasScene( false )
         , m_texture()
         , m_step( 0 )
         , m_problem()
@@ -653,7 +659,7 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
                 m_probed = shell.ProbeCooked( path, m_cooked );
             if ( m_probed )
             {
-                m_cookedIsScene = "scene" == CAssetTypeResolver::GetExtension( m_cooked.mainFile ).Lowercase();
+                m_cookedIsScene = CAssetTypeResolver::IsCookedScene( m_cooked.mainFile );
                 // the group of the cooked file is made on this thread; the file is in the mount of the original (a store) or in one of its own
                 m_cookedGroup = shell.m_shell.m_mounter.GetResourceGroup( m_cooked.mainFile, m_cookedRelative );
                 // the scene and the materials name their meshes and pictures by file name: the folder of the cooked profile is a place of the group, before the preparation reads from it
@@ -697,6 +703,17 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
                     }
                     if ( m_useCooked )
                         return !control.IsCancelled();
+                }
+                if ( GUCEF_NULL != m_backend && CSourceModelReader::IsNeeded( *m_backend, m_path ) )
+                {
+                    m_hasScene = CSourceModelReader::Read( m_path, m_backend->GetCookTarget(), &control, m_scene, m_problem );
+                    if ( !m_hasScene )
+                    {
+                        if ( control.IsCancelled() )
+                            m_problem = "Cancelled";
+                        return false;
+                    }
+                    return !control.IsCancelled();
                 }
                 if ( !PrepareMesh( m_group, m_relative, control ) )
                 {
@@ -752,7 +769,7 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
                     m_shell.UnloadViews();
                     m_shell.NoteSource( m_path, m_cooked, m_probed, m_useCooked );
                     bool isScene = false;
-                    const bool loaded = m_useCooked ? m_shell.ShowCooked( m_cooked, m_mesh, isScene ) : m_shell.ShowModelLoad( m_path, m_mesh );
+                    const bool loaded = m_useCooked ? m_shell.ShowCooked( m_cooked, m_mesh, isScene ) : m_shell.ShowModelLoad( m_path, m_mesh, m_hasScene ? &m_scene : GUCEF_NULL );
                     ReleasePrepared();
                     if ( !loaded )
                         return Failed();
@@ -846,6 +863,8 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
     CORE::CString m_relative;
     CIWorkbenchStageBackend* m_backend;
     CIStagePreparedModel* m_mesh;
+    ASSETCONVERTER::CAssetScene m_scene;    /**< the model as a scene, for a backend that does not load source formats itself */
+    bool m_hasScene;
     CTextureView m_texture;
     UInt32 m_step;
     CORE::CString m_problem;
@@ -992,7 +1011,7 @@ bool
 CWorkbenchAssetPresenter::ShowModel( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    if ( !ShowModelLoad( path, GUCEF_NULL ) )
+    if ( !ShowModelLoad( path, GUCEF_NULL, GUCEF_NULL ) )
         return false;
     ShowModelFinish();
     return true;
@@ -1001,7 +1020,7 @@ CWorkbenchAssetPresenter::ShowModel( const CORE::CString& path )
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchAssetPresenter::ShowModelLoad( const CORE::CString& path, CIStagePreparedModel* prepared )
+CWorkbenchAssetPresenter::ShowModelLoad( const CORE::CString& path, CIStagePreparedModel* prepared, const ASSETCONVERTER::CAssetScene* scene )
 {GUCEF_TRACE;
 
     CORE::CString relative;
@@ -1010,6 +1029,18 @@ CWorkbenchAssetPresenter::ShowModelLoad( const CORE::CString& path, CIStagePrepa
     {
         m_shell.ReportProblem( path, "The file is not in a mount" );
         return false;
+    }
+    if ( CSourceModelReader::IsNeeded( *m_shell.GetBackend(), path ) )
+    {
+        CORE::CString problem;
+        ASSETCONVERTER::CAssetScene read;
+        if ( ( GUCEF_NULL == scene && !CSourceModelReader::Read( path, m_shell.GetCookTarget(), GUCEF_NULL, read, problem ) ) ||
+             !m_shell.m_model.LoadBuilt( GUCEF_NULL == scene ? read : *scene, relative, problem ) )
+        {
+            m_shell.ReportProblem( path, "The model cannot be loaded: " + problem );
+            return false;
+        }
+        return true;
     }
     if ( "mesh" == CAssetTypeResolver::GetExtension( path ).Lowercase() )
         PrepareNativeMesh( path, group, relative );
@@ -1745,8 +1776,7 @@ CWorkbenchAssetPresenter::ProbeCooked( const CORE::CString& vfsPath, CCookedOutp
     cooked = CCookedOutputResolver::SCookedOutput();
     if ( !m_shell.m_preferences->preferCookedOutput )
         return false;
-    const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath ).Lowercase();
-    if ( CCookedOutputResolver::IsCookedMainExtension( extension ) )
+    if ( CCookedOutputResolver::IsCookedMainFile( vfsPath ) )
         return false;
     CCookedOutputResolver::LocateInStore( vfsPath, CORE::CString::Empty, m_shell.GetCookedOutputOptions(), cooked );
     return cooked.IsLocated();
@@ -1767,9 +1797,9 @@ CWorkbenchAssetPresenter::NoteSource( const CORE::CString& vfsPath, const CCooke
         return;
     }
     m_sourceText.Clear();
-    if ( CCookedOutputResolver::IsCookedMainExtension( CAssetTypeResolver::GetExtension( vfsPath ) ) )
+    if ( CCookedOutputResolver::IsCookedMainFile( vfsPath ) )
         return;
-    const CORE::CString base = CModelView::GetSourceDescription( vfsPath );
+    const CORE::CString base = CSourceModelReader::IsNeeded( *m_shell.GetBackend(), vfsPath ) ? CSourceModelReader::GetSourceDescription( m_shell.GetCookTarget() ) : CModelView::GetSourceDescription( vfsPath );
     if ( !m_shell.m_preferences->preferCookedOutput )
     {
         m_sourceText = base + "; Prefer cooked output is off";
@@ -1796,7 +1826,7 @@ bool
 CWorkbenchAssetPresenter::ShowCooked( const CCookedOutputResolver::SCookedOutput& cooked, CIStagePreparedModel* prepared, bool& isScene )
 {GUCEF_TRACE;
 
-    isScene = "scene" == CAssetTypeResolver::GetExtension( cooked.mainFile ).Lowercase();
+    isScene = CAssetTypeResolver::IsCookedScene( cooked.mainFile );
     CORE::CString relative;
     const CORE::CString group = m_shell.m_mounter.GetResourceGroup( cooked.mainFile, relative );
     if ( group.IsNULLOrEmpty() )
@@ -1815,7 +1845,7 @@ CWorkbenchAssetPresenter::ShowCooked( const CCookedOutputResolver::SCookedOutput
         return ShowScene( cooked.mainFile );
     // the materials of the cooked files are scripts next to the mesh
     m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative );
-    return ShowModelLoad( cooked.mainFile, prepared );
+    return ShowModelLoad( cooked.mainFile, prepared, GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/

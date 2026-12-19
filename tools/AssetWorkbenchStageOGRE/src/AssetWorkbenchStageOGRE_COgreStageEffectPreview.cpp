@@ -48,20 +48,15 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
-#include "pluginglueOGRE_COgreParticleStepping.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H ? */
-
 #ifndef ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #include "AssetWorkbenchLib_CAssetMounter.h"
 #define ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #endif /* ASSETWORKBENCHLIB_CASSETMOUNTER_H ? */
 
-#ifndef ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#include "AssetWorkbenchStageOGRE_COgreWorkbenchStage.h"
-#define ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHSTAGEOGRE_COGREWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#include "AssetWorkbenchStageOGRE_CStageEffectLine.h"
+#define ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H
+#endif /* ASSETWORKBENCHSTAGEOGRE_CSTAGEEFFECTLINE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CMODELANIMATOR_H
 #include "AssetWorkbenchLib_CModelAnimator.h"
@@ -92,7 +87,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ASSETWORKBENCHSTAGEOGRE {
+namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE {
 
 using namespace ASSETWORKBENCH;
 
@@ -176,12 +171,16 @@ COgreStageEffectPreview::COgreStageEffectPreview( void )
     , m_animatorEffects( false )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 COgreStageEffectPreview::~COgreStageEffectPreview()
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     Shutdown();
 }
@@ -192,7 +191,9 @@ bool
 COgreStageEffectPreview::Initialize( CIWorkbenchStage& stage, CModelAnimator* animator )
 {GUCEF_TRACE;
 
-    COgreWorkbenchStage* ogreStage = dynamic_cast< COgreWorkbenchStage* >( &stage );
+    TStageLineRenderContextScope contextScope;
+
+    TStageLineWorkbenchStage* ogreStage = dynamic_cast< TStageLineWorkbenchStage* >( &stage );
     Ogre::SceneManager* sceneManager = GUCEF_NULL != ogreStage ? ogreStage->GetSceneManager() : GUCEF_NULL;
     Ogre::Camera* camera = GUCEF_NULL != ogreStage ? ogreStage->GetCamera() : GUCEF_NULL;
     if ( GUCEF_NULL == sceneManager || m_player.IsInitialized() )
@@ -263,6 +264,8 @@ COgreStageEffectPreview::SetMuted( bool muted )
 void
 COgreStageEffectPreview::Shutdown( void )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     // the animator's target goes from the player before the player's objects do
     if ( GUCEF_NULL != m_animator && m_animator->GetEffects() == this )
@@ -349,6 +352,8 @@ bool
 COgreStageEffectPreview::LoadFile( const CORE::CString& vfsPath, CORE::CString& id )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     id.Clear();
     const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
     const EEffectKind kind = KindOfFile( path );
@@ -408,6 +413,8 @@ UInt32
 COgreStageEffectPreview::LoadMountedEffects( CAssetMounter& mounter )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     CORE::CString::StringVector paths;
     FindEffectFiles( mounter, paths );
     UInt32 read = 0;
@@ -442,6 +449,8 @@ bool
 COgreStageEffectPreview::ApplyDefinition( const SFX::CEffectDefinition& definition )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( !m_library.Add( definition ) )
         return false;
     if ( EFFECTKIND_VISUAL == m_kind && !m_effect.IsNULL() && m_effect->id == definition.id )
@@ -454,6 +463,8 @@ COgreStageEffectPreview::ApplyDefinition( const SFX::CEffectDefinition& definiti
 bool
 COgreStageEffectPreview::SaveDefinition( const SFX::CEffectDefinition& definition, const CORE::CString& vfsPath )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
     if ( !SFX::CEffectLibrary::SaveFile( definition, path ) )
@@ -470,6 +481,8 @@ COgreStageEffectPreview::SaveDefinition( const SFX::CEffectDefinition& definitio
 bool
 COgreStageEffectPreview::SetEffect( const CORE::CString& id, EEffectKind kind )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( EFFECTKIND_ANY == kind || EFFECTKIND_SPECIAL == kind )
     {
@@ -527,6 +540,8 @@ bool
 COgreStageEffectPreview::SetEffect( const SFX::TEffectDefinitionPtr& definition )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( definition.IsNULL() )
     {
         ClearEffect();
@@ -545,6 +560,8 @@ COgreStageEffectPreview::SetEffect( const SFX::TEffectDefinitionPtr& definition 
 void
 COgreStageEffectPreview::ClearEffect( void )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     StopPlayed();
     Forget();
@@ -640,7 +657,7 @@ COgreStageEffectPreview::GetVisualLength( const SFX::CEffectDefinition& definiti
             }
             // an emitter without a duration of its own: one emission cycle as the stepping measures it
             if ( life <= 0.0f )
-                life = PLUGINGLUE::OGRE::COgreParticleStepping::GetLength( *templ );
+                life = TStageLineParticleStepping::GetLength( *templ );
             layerEnd += life;
             length = layerEnd > length ? layerEnd : length;
         }
@@ -744,6 +761,8 @@ void
 COgreStageEffectPreview::SetHost( EHost host )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( host == m_host )
         return;
     m_host = host;
@@ -766,6 +785,8 @@ COgreStageEffectPreview::GetHost( void ) const
 void
 COgreStageEffectPreview::SetHostPosition( const MATH::CTVector3D< Float32 >& position )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     m_hostPosition = Ogre::Vector3( position.x, position.y, position.z );
     if ( HasEffect() && 0 == m_playedTarget )
@@ -797,6 +818,8 @@ COgreStageEffectPreview::GetCharacterTarget( void ) const
 void
 COgreStageEffectPreview::SetAnimatorEffects( bool on )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     m_animatorEffects = on;
     ConnectAnimator();
@@ -875,14 +898,14 @@ COgreStageEffectPreview::PlayAt( Float32 startAge )
     StopPlayed();
     if ( !HasEffect() || !m_player.IsInitialized() )
         return;
-    PLUGINGLUE::OGRE::CEffectPlayer::SPlayParams params;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer::SPlayParams params;
     params.stacks = m_stacks;
     params.radius = m_radius;
     params.startAge = startAge > 0.0f ? startAge : 0.0f;
-    const PLUGINGLUE::OGRE::TEffectTargetId target = HOST_CHARACTER == m_host ? GetCharacterTarget() : 0;
+    const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId target = HOST_CHARACTER == m_host ? GetCharacterTarget() : 0;
     if ( EFFECTKIND_SPECIAL == m_kind && m_specialPlayer.IsInitialized() )
     {
-        PLUGINGLUE::OGRE::CSpecialEffectPlayer::SPlayParams specialParams;
+        PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CSpecialEffectPlayer::SPlayParams specialParams;
         specialParams.visual = params;
         specialParams.seed = SeedOf( m_special->id );
         if ( 0 != target )
@@ -940,6 +963,8 @@ void
 COgreStageEffectPreview::Play( void )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     PlayAt( m_time );
 }
 
@@ -948,6 +973,8 @@ COgreStageEffectPreview::Play( void )
 void
 COgreStageEffectPreview::Stop( bool immediate )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( immediate )
     {
@@ -970,6 +997,8 @@ COgreStageEffectPreview::Stop( bool immediate )
 void
 COgreStageEffectPreview::Restart( void )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     PlayAt( 0.0f );
 }
@@ -995,6 +1024,8 @@ COgreStageEffectPreview::IsPlaying( void ) const
 void
 COgreStageEffectPreview::SetStacks( UInt32 stacks )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     m_stacks = stacks;
     if ( 0 != m_handle )
@@ -1052,6 +1083,8 @@ bool
 COgreStageEffectPreview::SetParameter( const CORE::CString& name, Float32 value )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     AUDIO::CAudioFxPlayer* player = GUCEF_NULL != m_audio ? m_audio->GetPlayer() : GUCEF_NULL;
     if ( GUCEF_NULL == player || name.IsNULLOrEmpty() )
         return false;
@@ -1091,6 +1124,8 @@ void
 COgreStageEffectPreview::SetQualityLevel( UInt32 level )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     AUDIO::CAudioFxPlayer* player = GUCEF_NULL != m_audio ? m_audio->GetPlayer() : GUCEF_NULL;
     if ( GUCEF_NULL != player )
         player->SetQualityLevel( level );
@@ -1112,6 +1147,8 @@ void
 COgreStageEffectPreview::SetRadius( Float32 radius )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     m_radius = radius;
     if ( 0 != m_handle )
         m_player.SetRadius( m_handle, radius );
@@ -1132,6 +1169,8 @@ void
 COgreStageEffectPreview::SetBeamTargetPosition( const MATH::CTVector3D< Float32 >& position )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     m_beamTarget = Ogre::Vector3( position.x, position.y, position.z );
     m_hasBeamTarget = true;
     if ( 0 != m_specialHandle )
@@ -1149,6 +1188,8 @@ COgreStageEffectPreview::SetBeamTargetPosition( const MATH::CTVector3D< Float32 
 void
 COgreStageEffectPreview::ClearBeamTarget( void )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     m_hasBeamTarget = false;
     if ( 0 != m_specialHandle )
@@ -1181,6 +1222,8 @@ COgreStageEffectPreview::GetBeamTargetPosition( void ) const
 void
 COgreStageEffectPreview::OnTimelineTime( UInt32 timeInMs, bool continuous, UInt32 clipLengthInMs )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( !m_player.IsInitialized() )
         return;
@@ -1221,6 +1264,8 @@ void
 COgreStageEffectPreview::SetTime( Float32 seconds )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     m_time = seconds > 0.0f ? seconds : 0.0f;
     m_timeInMs = (UInt32) ( m_time * 1000.0f + 0.5f );
     m_hasTime = true;
@@ -1232,6 +1277,8 @@ COgreStageEffectPreview::SetTime( Float32 seconds )
 void
 COgreStageEffectPreview::Advance( Float32 seconds )
 {GUCEF_TRACE;
+
+    TStageLineRenderContextScope contextScope;
 
     if ( !m_player.IsInitialized() || seconds < 0.0f )
         return;
@@ -1269,6 +1316,8 @@ void
 COgreStageEffectPreview::SetOwnClip( bool ownClip )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     m_ownClip = ownClip;
 }
 
@@ -1287,17 +1336,19 @@ void
 COgreStageEffectPreview::Update( void )
 {GUCEF_TRACE;
 
+    TStageLineRenderContextScope contextScope;
+
     if ( !m_player.IsInitialized() || !HasEffect() || HOST_CHARACTER != m_host )
         return;
     // the character came (a model was opened) or went: the effect moves to it, or to the host position
-    const PLUGINGLUE::OGRE::TEffectTargetId target = GetCharacterTarget();
+    const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectTargetId target = GetCharacterTarget();
     if ( target != m_playedTarget && ( HasPlayed() || 0 != target ) )
         PlayAt( m_time );
 }
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::CEffectPlayer&
+PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer&
 COgreStageEffectPreview::GetPlayer( void )
 {GUCEF_TRACE;
 
@@ -1306,7 +1357,7 @@ COgreStageEffectPreview::GetPlayer( void )
 
 /*-------------------------------------------------------------------------*/
 
-const PLUGINGLUE::OGRE::CEffectPlayer&
+const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer&
 COgreStageEffectPreview::GetPlayer( void ) const
 {GUCEF_TRACE;
 
@@ -1315,7 +1366,7 @@ COgreStageEffectPreview::GetPlayer( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-const PLUGINGLUE::OGRE::CEffectPlayer::SStats&
+const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer::SStats&
 COgreStageEffectPreview::GetStats( void ) const
 {GUCEF_TRACE;
 
@@ -1324,7 +1375,7 @@ COgreStageEffectPreview::GetStats( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::CSpecialEffectPlayer&
+PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CSpecialEffectPlayer&
 COgreStageEffectPreview::GetSpecialPlayer( void )
 {GUCEF_TRACE;
 
@@ -1347,7 +1398,7 @@ CORE::CString
 COgreStageEffectPreview::DescribeStats( void ) const
 {GUCEF_TRACE;
 
-    const PLUGINGLUE::OGRE::CEffectPlayer::SStats& stats = m_player.GetStats();
+    const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer::SStats& stats = m_player.GetStats();
     return CORE::CString( IsPlaying() ? "Playing" : "Stopped" ) +
            " | effects " + CORE::UInt32ToString( stats.playing ) + ( stats.fading > 0 ? " (" + CORE::UInt32ToString( stats.fading ) + " fading)" : CORE::CString::Empty ) +
            " | particles " + CORE::UInt32ToString( stats.particles ) +
@@ -1367,7 +1418,7 @@ COgreStageEffectPreview::WriteInspectorData( CORE::CDataNode& root ) const
     CORE::CDataNode* node = root.AddChild( "Effect" );
     if ( GUCEF_NULL == node )
         return;
-    const PLUGINGLUE::OGRE::CEffectPlayer::SStats& stats = m_player.GetStats();
+    const PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CEffectPlayer::SStats& stats = m_player.GetStats();
     static const char* const kindNames[] = { "none", "visual", "special", "audio" };
     node->SetAttribute( "Id", GetEffectId() );
     node->SetAttribute( "Kind", kindNames[ m_kind ] );
@@ -1395,7 +1446,7 @@ COgreStageEffectPreview::WriteInspectorData( CORE::CDataNode& root ) const
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETWORKBENCHSTAGEOGRE */
+}; /* namespace ASSETWORKBENCHSTAGEOGRE_LINE_NAMESPACE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

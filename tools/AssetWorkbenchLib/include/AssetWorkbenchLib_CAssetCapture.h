@@ -214,6 +214,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     static bool ResolveModelSource( CAssetMounter& mounter, CIWorkbenchStageBackend& backend, const CORE::CString& vfsPath, const CORE::CString& cookTarget,
                                     bool preferCooked, CORE::CString& meshGroup, CORE::CString& meshRelative );
 
+    /**
+     *  Loads into the view what ResolveModelSource() gave for the model of the VFS. A backend that imports no source formats shows a
+     *  source built in memory by its cooker (CSourceModelReader). False with the reason
+     */
+    static bool LoadModelSource( CModelView& view, CIWorkbenchStageBackend& backend, const CORE::CString& vfsPath, const CORE::CString& meshGroup,
+                                 const CORE::CString& meshRelative, CORE::CString& problem );
+
     private:
 
     CAssetCapture( const CAssetCapture& src );

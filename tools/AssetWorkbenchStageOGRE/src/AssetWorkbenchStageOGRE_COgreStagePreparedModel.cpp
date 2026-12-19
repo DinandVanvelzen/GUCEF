@@ -113,7 +113,7 @@ COgreStagePreparedModel::Prepare( const CORE::CString& group, const CORE::CStrin
             prepared->m_assimp = Ogre::Any( group.STL_String() );
             codec->decode( data, Ogre::Any( &prepared->m_assimp ) );
             // a codec that has no prepare mode leaves the group name in it: the plain load does everything then
-            if ( !prepared->m_assimp.has_value() || prepared->m_assimp.type() == typeid( Ogre::String ) )
+            if ( !prepared->m_assimp.has_value() || GUCEF_NULL != Ogre::any_cast< Ogre::String >( &prepared->m_assimp ) )
                 prepared->m_assimp = Ogre::Any();
             if ( GUCEF_NULL != control && control->IsCancelled() )
             {

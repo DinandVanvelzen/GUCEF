@@ -77,6 +77,11 @@
 #define GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H
 #endif /* GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#include "AssetWorkbenchLib_CAssetTypeResolver.h"
+#define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
+
 #include "AssetWorkbenchLib_CCookedOutputResolver.h"
 
 /*-------------------------------------------------------------------------//
@@ -258,11 +263,10 @@ CCookedOutputResolver::GetCookedArea( const SOptions& options )
 /*-------------------------------------------------------------------------*/
 
 bool
-CCookedOutputResolver::IsCookedMainExtension( const CORE::CString& extension )
+CCookedOutputResolver::IsCookedMainFile( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    const CORE::CString lower = extension.Lowercase();
-    return "mesh" == lower || "scene" == lower;
+    return "mesh" == CAssetTypeResolver::GetExtension( path ) || CAssetTypeResolver::IsCookedScene( path );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -417,7 +421,7 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
     for ( size_t i=0; i<output.files.size(); ++i )
     {
         const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( output.files[ i ] ).Lowercase();
-        if ( "scene" == extension && scene.IsNULLOrEmpty() )
+        if ( CAssetTypeResolver::IsCookedScene( output.files[ i ] ) && scene.IsNULLOrEmpty() )
             scene = output.files[ i ];
         if ( "mesh" == extension )
         {

@@ -403,6 +403,7 @@ CJointEditTool::BuildFromScene( const ASSETCONVERTER::CAssetScene& scene, CORE::
     m_posed.clear();
     m_editJoint.Clear();
     m_editStart.clear();
+    m_model.OnJointsMoved();
     m_stage.MarkDirty();
     NotifyObservers( JointEditedEvent );
     return true;
@@ -695,6 +696,7 @@ CJointEditTool::PreviewEdit( const MATH::CTVector3D< Float32 >& translation, con
         }
         overlay.RefreshBind();
     }
+    m_model.OnJointsMoved();
     m_stage.MarkDirty();
     NotifyObservers( JointEditedEvent );
 }
@@ -725,6 +727,7 @@ CJointEditTool::CancelEdit( void )
         m_model.GetSkeletonOverlay().Refresh();
     m_editJoint.Clear();
     m_editStart.clear();
+    m_model.OnJointsMoved();
     m_stage.MarkDirty();
     NotifyObservers( JointEditedEvent );
 }
@@ -959,6 +962,7 @@ CJointEditTool::ResetPose( void )
     m_posed.clear();
     if ( m_model.GetSkeletonOverlay().IsAttached() )
         m_model.GetSkeletonOverlay().Refresh();
+    m_model.OnJointsMoved();
     m_stage.MarkDirty();
     NotifyObservers( JointEditedEvent );
 }

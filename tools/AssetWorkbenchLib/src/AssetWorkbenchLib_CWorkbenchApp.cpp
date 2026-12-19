@@ -1119,6 +1119,8 @@ CWorkbenchApp::ChooseStartTarget( void )
         return false;
     }
     m_backend = resolver.GetBackend();
+    // the resource groups of the mounts belong to the line that draws the window
+    m_mounter.SetResourceLocations( m_backend->GetResourceLocations() );
     m_backend->SetBloomDefaults( m_bloomEnabled, m_bloomExposureEv );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The window shows the cook target " << resolver.GetTarget() << " (" << m_backend->GetDisplayName() << ")" );
     return true;
@@ -1344,7 +1346,7 @@ CWorkbenchApp::StartInteractive( void )
     CORE::CString cache = m_thumbnailCacheFolder;
     if ( cache.IsNULLOrEmpty() )
         cache = "$CACHEDIR$/AssetWorkbench/thumbnails";
-    m_shell = GUCEF_NEW CWorkbenchShell( m_mounter );
+    m_shell = GUCEF_NEW CWorkbenchShell( m_mounter, m_backend );
     if ( !m_shell->Initialize( *context, m_capture, cache ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The forms of the workbench cannot be made" );

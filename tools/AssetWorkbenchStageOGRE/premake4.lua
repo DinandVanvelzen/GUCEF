@@ -119,6 +119,7 @@ configuration( { "LINUX32" } )
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
       "include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h",
@@ -134,8 +135,10 @@ configuration( { "LINUX32" } )
       "include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h",
+      "include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
       "include/AssetWorkbenchStageOGRE_config.h",
-      "include/AssetWorkbenchStageOGRE_macros.h"
+      "include/AssetWorkbenchStageOGRE_macros.h",
+      "include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -149,6 +152,7 @@ configuration( { "LINUX32" } )
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp",
@@ -163,7 +167,8 @@ configuration( { "LINUX32" } )
       "src/AssetWorkbenchStageOGRE_COgreStageScene.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp",
       "src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp",
-      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp"
     } )
 
 
@@ -180,6 +185,7 @@ configuration( { "LINUX64" } )
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
       "include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h",
@@ -195,8 +201,10 @@ configuration( { "LINUX64" } )
       "include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h",
+      "include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
       "include/AssetWorkbenchStageOGRE_config.h",
-      "include/AssetWorkbenchStageOGRE_macros.h"
+      "include/AssetWorkbenchStageOGRE_macros.h",
+      "include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -210,6 +218,7 @@ configuration( { "LINUX64" } )
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp",
@@ -224,7 +233,8 @@ configuration( { "LINUX64" } )
       "src/AssetWorkbenchStageOGRE_COgreStageScene.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp",
       "src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp",
-      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp"
     } )
 
 
@@ -241,6 +251,7 @@ configuration( { "WIN32" } )
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
       "include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h",
@@ -256,8 +267,10 @@ configuration( { "WIN32" } )
       "include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h",
+      "include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
       "include/AssetWorkbenchStageOGRE_config.h",
-      "include/AssetWorkbenchStageOGRE_macros.h"
+      "include/AssetWorkbenchStageOGRE_macros.h",
+      "include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -271,6 +284,7 @@ configuration( { "WIN32" } )
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp",
@@ -285,7 +299,8 @@ configuration( { "WIN32" } )
       "src/AssetWorkbenchStageOGRE_COgreStageScene.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp",
       "src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp",
-      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp"
     } )
 
 
@@ -302,6 +317,7 @@ configuration( { "WIN64" } )
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h",
       "include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h",
       "include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h",
+      "include/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectPreview.h",
       "include/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.h",
       "include/AssetWorkbenchStageOGRE_COgreStageImageDecoder.h",
@@ -317,8 +333,10 @@ configuration( { "WIN64" } )
       "include/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.h",
       "include/AssetWorkbenchStageOGRE_COgreWorkbenchStage.h",
+      "include/AssetWorkbenchStageOGRE_CStageEffectLine.h",
       "include/AssetWorkbenchStageOGRE_config.h",
-      "include/AssetWorkbenchStageOGRE_macros.h"
+      "include/AssetWorkbenchStageOGRE_macros.h",
+      "include/AssetWorkbenchStageOGRE_ogreline.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -332,6 +350,7 @@ configuration( { "WIN64" } )
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp",
+      "src/AssetWorkbenchStageOGRE_COgreStageDeformedSurface.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectPreview.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageEffectsFeature.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageImageDecoder.cpp",
@@ -346,7 +365,8 @@ configuration( { "WIN64" } )
       "src/AssetWorkbenchStageOGRE_COgreStageScene.cpp",
       "src/AssetWorkbenchStageOGRE_COgreStageSocketAttachment.cpp",
       "src/AssetWorkbenchStageOGRE_COgreWorkbenchMaterials.cpp",
-      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp"
+      "src/AssetWorkbenchStageOGRE_COgreWorkbenchStage.cpp",
+      "src/AssetWorkbenchStageOGRE_CStageEffectLine.cpp"
     } )
 
 

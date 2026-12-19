@@ -110,6 +110,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     /** The resource locations the mounter makes its resource groups through */
     CIStageResourceLocations& GetResourceLocations( void ) const;
 
+    /** Uses these resource locations from here on, before any resource group is made; they must outlive the mounter */
+    void SetResourceLocations( CIStageResourceLocations& locations );
+
     /** Splits "mountPoint=source"; false for a text without both parts */
     static bool ParseSpec( const CORE::CString& text, CORE::CString& mountPoint, CORE::CString& source );
 

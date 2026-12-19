@@ -1959,6 +1959,17 @@ CWorkbenchShell::SetModelToggles( bool forMaterial )
             toggles.push_back( skeleton );
         }
 
+        // what the cooked documents beside the mesh give the model
+        const CModelRigFeatures& features = m_model.GetRigFeatures();
+        if ( features.Has( CModelRigFeatures::FEATURE_CLOTH ) )
+            toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleCloth, "Cloth", "The cloth of the model, simulated while a clip plays; off: the mesh as it is skinned",
+                                                            features.IsEnabled( CModelRigFeatures::FEATURE_CLOTH ) ) );
+        if ( features.Has( CModelRigFeatures::FEATURE_HAIR ) )
+            toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleHair, "Hair", "The strands of the groom of the model, as lines", features.IsEnabled( CModelRigFeatures::FEATURE_HAIR ) ) );
+        if ( features.Has( CModelRigFeatures::FEATURE_RIG_LOGIC ) )
+            toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleRigLogic, "Rig logic", "The joints and morph targets that the controls of the rig drive (the inspector sets a control)",
+                                                            features.IsEnabled( CModelRigFeatures::FEATURE_RIG_LOGIC ) ) );
+
         // automatic says what the format of the file gave
         GUI::CViewportForm::TToggle up( CWorkbenchStageView::ToggleUpAxis, "Up", "The axis of the file that points up; automatic: Z for 3D printing files (stl, 3mf, amf), Y for the others" );
         for ( UInt32 i=0; i<(UInt32) CModelView::UPAXIS_COUNT; ++i )
@@ -2470,6 +2481,15 @@ CWorkbenchShell::OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent&
     else
     if ( CWorkbenchStageView::ToggleBloom == toggle.id )
         m_stage.SetBloomEnabled( toggle.checked );
+    else
+    if ( CWorkbenchStageView::ToggleCloth == toggle.id )
+        m_model.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_CLOTH, toggle.checked );
+    else
+    if ( CWorkbenchStageView::ToggleHair == toggle.id )
+        m_model.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_HAIR, toggle.checked );
+    else
+    if ( CWorkbenchStageView::ToggleRigLogic == toggle.id )
+        m_model.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_RIG_LOGIC, toggle.checked );
     else
     if ( CWorkbenchStageView::ToggleBounds == toggle.id )
         ( ASSETKIND_MATERIAL == m_assetContext.GetShownKind() ? m_presenter->m_material.GetPreview() : m_model ).SetBoundsVisible( toggle.checked );

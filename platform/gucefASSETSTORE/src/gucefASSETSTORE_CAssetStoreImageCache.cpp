@@ -352,6 +352,8 @@ SniffImageType( const UInt8* data, UInt32 size )
         return "webp";
     if ( size >= 4 && 'D' == data[ 0 ] && 'D' == data[ 1 ] && 'S' == data[ 2 ] && ' ' == data[ 3 ] )
         return "dds";
+    if ( size >= 12 && 0xAB == data[ 0 ] && 'K' == data[ 1 ] && 'T' == data[ 2 ] && 'X' == data[ 3 ] && ' ' == data[ 4 ] )
+        return '2' == data[ 5 ] ? "ktx2" : "ktx";
     if ( size >= 4 && ( ( 'I' == data[ 0 ] && 'I' == data[ 1 ] && 42 == data[ 2 ] && 0 == data[ 3 ] ) || ( 'M' == data[ 0 ] && 'M' == data[ 1 ] && 0 == data[ 2 ] && 42 == data[ 3 ] ) ) )
         return "tif";
     return CORE::CString::Empty;

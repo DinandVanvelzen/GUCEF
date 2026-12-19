@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib: decoder of the block compressed formats BC1 to BC5 (DXT1 to DXT5, ATI1, ATI2)
+ *  AssetWorkbenchLib: decoder of the block compressed texture formats
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -56,9 +56,10 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Makes RGBA pictures of the block compressed formats of the desktop: BC1 (DXT1), BC2 (DXT2 and DXT3), BC3 (DXT4 and DXT5),
- *  BC4 (as grey) and BC5 (as red and green, blue 0). Every format is 4 x 4 blocks of 8 or 16 bytes. The other compressed formats
- *  (BC6H, BC7, ETC, ASTC, PVRTC) are not decoded: the texture view shows their format and size only.
+ *  Makes RGBA pictures of the block compressed formats: BC1 (DXT1), BC2 (DXT2 and DXT3), BC3 (DXT4 and DXT5), BC4 (as grey),
+ *  BC5 (as red and green, blue 0), BC7, ETC1 and ETC2 (with the decoder of gucefIMAGE), and ASTC while an image compressor that
+ *  decodes it is registered (the plugin imgcompresspluginASTCENC). The other compressed formats (BC6H, EAC, PVRTC) are not decoded:
+ *  the texture view shows their format and size only.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CBlockDecoder
 {
@@ -66,6 +67,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CBlockDecoder
 
     /** Whether the format is one this class decodes */
     static bool CanDecode( EStageBlockFormat format );
+
+    /** The rows of blocks of a picture of this height; 0 for a format that is not known here */
+    static UInt32 GetBlockRowCount( EStageBlockFormat format, UInt32 height );
+
+    /** The ASTC format with blocks of this size, OTHER when there is none */
+    static EStageBlockFormat GetAstcFormat( UInt32 blockWidth, UInt32 blockHeight );
 
     /** The bytes the blocks of a picture of this size take in this format */
     static UInt32 GetBlocksSize( EStageBlockFormat format, UInt32 width, UInt32 height );

@@ -122,6 +122,29 @@ ToBlockFormat( Ogre::PixelFormatGpu format )
         case Ogre::PFG_BC4_SNORM:       return STAGEBLOCKFORMAT_BC4_SNORM;
         case Ogre::PFG_BC5_UNORM:       return STAGEBLOCKFORMAT_BC5_UNORM;
         case Ogre::PFG_BC5_SNORM:       return STAGEBLOCKFORMAT_BC5_SNORM;
+        case Ogre::PFG_BC7_UNORM:
+        case Ogre::PFG_BC7_UNORM_SRGB:  return STAGEBLOCKFORMAT_BC7;
+        case Ogre::PFG_ETC1_RGB8_UNORM: return STAGEBLOCKFORMAT_ETC1;
+        case Ogre::PFG_ETC2_RGB8_UNORM:
+        case Ogre::PFG_ETC2_RGB8_UNORM_SRGB:    return STAGEBLOCKFORMAT_ETC2_RGB;
+        case Ogre::PFG_ETC2_RGB8A1_UNORM:
+        case Ogre::PFG_ETC2_RGB8A1_UNORM_SRGB:  return STAGEBLOCKFORMAT_ETC2_RGB_A1;
+        case Ogre::PFG_ETC2_RGBA8_UNORM:
+        case Ogre::PFG_ETC2_RGBA8_UNORM_SRGB:   return STAGEBLOCKFORMAT_ETC2_RGBA;
+        case Ogre::PFG_ASTC_RGBA_UNORM_4X4_LDR:  return CBlockDecoder::GetAstcFormat( 4, 4 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_5X4_LDR:  return CBlockDecoder::GetAstcFormat( 5, 4 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_5X5_LDR:  return CBlockDecoder::GetAstcFormat( 5, 5 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_6X5_LDR:  return CBlockDecoder::GetAstcFormat( 6, 5 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_6X6_LDR:  return CBlockDecoder::GetAstcFormat( 6, 6 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_8X5_LDR:  return CBlockDecoder::GetAstcFormat( 8, 5 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_8X6_LDR:  return CBlockDecoder::GetAstcFormat( 8, 6 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_8X8_LDR:  return CBlockDecoder::GetAstcFormat( 8, 8 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_10X5_LDR:  return CBlockDecoder::GetAstcFormat( 10, 5 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_10X6_LDR:  return CBlockDecoder::GetAstcFormat( 10, 6 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_10X8_LDR:  return CBlockDecoder::GetAstcFormat( 10, 8 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_10X10_LDR:  return CBlockDecoder::GetAstcFormat( 10, 10 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_12X10_LDR:  return CBlockDecoder::GetAstcFormat( 12, 10 );
+        case Ogre::PFG_ASTC_RGBA_UNORM_12X12_LDR:  return CBlockDecoder::GetAstcFormat( 12, 12 );
         default:                        return Ogre::PixelFormatGpuUtils::isCompressed( format ) ? STAGEBLOCKFORMAT_OTHER : STAGEBLOCKFORMAT_NONE;
     }
 }
@@ -195,7 +218,8 @@ ConvertSlice( const Ogre::Image2& ogreImage, UInt32 mipLevel, UInt32 slice, IMAG
     if ( compressed )
     {
         const UInt32 blockBytes = CBlockDecoder::GetBlocksSize( blockFormat, width, height );
-        const UInt32 blockRowBytes = blockBytes / ( ( height + 3 ) / 4 );
+        const UInt32 rows = CBlockDecoder::GetBlockRowCount( blockFormat, height );
+        const UInt32 blockRowBytes = blockBytes / rows;
         if ( source.bytesPerRow == blockRowBytes )
         {
             if ( !CBlockDecoder::Decode( blockFormat, sliceData, width, height, static_cast< UInt8* >( map->GetDataPtr() ) ) )
@@ -208,7 +232,6 @@ ConvertSlice( const Ogre::Image2& ogreImage, UInt32 mipLevel, UInt32 slice, IMAG
         {
             // rows with padding: the blocks are made contiguous first
             GUCEF::vector< UInt8 > packed( blockBytes );
-            const UInt32 rows = ( height + 3 ) / 4;
             for ( UInt32 r=0; r<rows; ++r )
                 memcpy( &packed[ (size_t) r * blockRowBytes ], sliceData + (size_t) r * source.bytesPerRow, blockRowBytes );
             if ( !CBlockDecoder::Decode( blockFormat, &packed[ 0 ], width, height, static_cast< UInt8* >( map->GetDataPtr() ) ) )

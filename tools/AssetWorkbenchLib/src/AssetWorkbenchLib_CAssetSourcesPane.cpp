@@ -242,6 +242,7 @@ CAssetSourcesPane::CAssetSourcesPane( CAssetMounter& mounter )
     , m_detailWaiting( false )
     , m_detailHasAsset( false )
     , m_storeInfos()
+    , m_storeListRevision( 0 )
     , m_ownHook( GUCEF_NULL )
     , m_hook( GUCEF_NULL )
     , m_transferModel( GUCEF_NULL )
@@ -347,6 +348,7 @@ CAssetSourcesPane::Open( const CAssetSourcesSettings& settings )
     const bool local = ASSETSTORE::CAssetStoreServiceConfig::LocalImplementationId == config.implementationId;
     config.primaryStore = settings.primaryStore;
     config.downloads = settings.downloads;
+    config.scan = settings.storageScan;
     config.implementationSettings.Copy( settings.serviceSettings );
     config.implementationSettings.SetName( "implementationSettings" );
     if ( local && settings.conversionEnabled && GUCEF_NULL == m_hook )
@@ -785,6 +787,7 @@ void
 CAssetSourcesPane::ShowOnlineHint( void )
 {GUCEF_TRACE;
 
+    ++m_storeListRevision;
     if ( GUCEF_NULL == m_host )
         return;
     GUI::CWidget* hint = m_host->GetChildWidget( "OnlineHint" );
@@ -929,10 +932,20 @@ CAssetSourcesPane::GetStoreLine( UInt32 index ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CAssetSourcesPane::GetStoreListRevision( void ) const
+{GUCEF_TRACE;
+
+    return m_storeListRevision;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CAssetSourcesPane::FillStoreList( void )
 {GUCEF_TRACE;
 
+    ++m_storeListRevision;
     GUI::CListbox* list = GUI::CWidget::As< GUI::CListbox >( GUCEF_NULL != m_host ? m_host->GetChildWidget( "Stores" ) : GUCEF_NULL );
     if ( GUCEF_NULL == list )
         return;
@@ -1632,6 +1645,7 @@ CAssetSourcesPane::ReadStoreInfos( void )
         m_storeInfosGiven = false;
         return;
     }
+    ++m_storeListRevision;
     m_storeInfos.clear();
     ASSETSTORE::CAssetStoreInfoPage stores;
     if ( GUCEF_NULL != m_service && ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->ListStores( stores ) )

@@ -906,7 +906,8 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
             bad.assetId = swordId;
             bad.size = 32;
             bad.key.size = 32;
-            bad.encoded.CopyFrom( 40, "this is not a picture, it is a text..." );
+            const char notAPicture[] = "this is not a picture, it is a text...";
+            bad.encoded.CopyFrom( (UInt32) sizeof( notAPicture ), notAPicture );
             ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service.PutThumbnail( "suite-thumb-bad", bad, put ) && !put.message.IsNULLOrEmpty() );
             thumbnail.assetId = "no-such-asset";
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == service.PutThumbnail( "suite-thumb-3", thumbnail, put ) );

@@ -22,12 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/*
- *  The interfaces of AssetWorkbenchLib name the effect classes of the Ogre 1.x line (the effect definitions are Ogre free): this
- *  translation unit reads them under that name although the module is compiled for the OgreNext line
- */
-#define GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE OGRE
-
 #include <OgreRoot.h>
 #include <OgreControllerManager.h>
 #include <OgreRenderSystem.h>
@@ -54,6 +48,10 @@
 #include <OgreMesh2Serializer.h>
 #include <OgreHardwareBufferManager.h>
 #include <OgreVertexIndexData.h>
+#include <OgreParticleSystem.h>
+#include <OgreForwardPlusBase.h>
+#include <OgreImage2.h>
+#include <OgreTextureGpuManager.h>
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -85,6 +83,31 @@
 #define GUCEF_IMAGE_CPNGIMAGECODEC_H
 #endif /* GUCEF_IMAGE_CPNGIMAGECODEC_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CISTAGEEFFECTSFEATURE_H
+#include "AssetWorkbenchLib_CIStageEffectsFeature.h"
+#define ASSETWORKBENCHLIB_CISTAGEEFFECTSFEATURE_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTSFEATURE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#include "AssetWorkbenchLib_CIStageEffectPreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H
+#include "AssetWorkbenchLib_CIStageParticlePreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGECAPTUREEFFECTS_H
+#include "AssetWorkbenchLib_CIStageCaptureEffects.h"
+#define ASSETWORKBENCHLIB_CISTAGECAPTUREEFFECTS_H
+#endif /* ASSETWORKBENCHLIB_CISTAGECAPTUREEFFECTS_H ? */
+
+#ifndef GUCEF_SFX_CEFFECTLIBRARY_H
+#include "gucefSFX_CEffectLibrary.h"
+#define GUCEF_SFX_CEFFECTLIBRARY_H
+#endif /* GUCEF_SFX_CEFFECTLIBRARY_H ? */
+
 #include "pluginglueOGRENEXT_COgreNextGlobal.h"
 #include "pluginglueOGRENEXT_COgreNextRootSetup.h"
 #include "AssetWorkbenchLib_CIStageFrameCallback.h"
@@ -98,6 +121,11 @@
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
 #endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
 
 #include "AssetWorkbenchLib_CIStageScene.h"
 #include "AssetWorkbenchLib_CIStageMaterialPreview.h"
@@ -113,6 +141,12 @@
 #include "AssetWorkbenchLib_CAssetCapture.h"
 #include "AssetWorkbenchLib_SMeshStatistics.h"
 #include "AssetWorkbenchLib_SSubMeshGeometry.h"
+#include "CPluginControl.h"
+#include "gucefCORE_CCoreGlobal.h"
+#include "CDynamicBuffer.h"
+#include "CFileAccess.h"
+#include "AssetConverterLib_CTextureEncoder.h"
+#include "AssetWorkbenchLib_CWorkbenchImageReader.h"
 #include "AssetWorkbenchLib_CIStageImageDecoder.h"
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
 #include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
@@ -141,6 +175,26 @@
 #include "gucefGUI.h"
 #include "guidriverImGuiOgreNext_CImGuiOgreNextDriver.h"
 #include "guidriverImGuiOgreNext_CImGuiOgreNextRenderContext.h"
+
+#ifndef ASSETCONVERTERLIB_CASSETSCENE_H
+#include "AssetConverterLib_CAssetScene.h"
+#define ASSETCONVERTERLIB_CASSETSCENE_H
+#endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CDATAFILECODEC_H
+#include "AssetConverterLib_CDataFileCodec.h"
+#define ASSETCONVERTERLIB_CDATAFILECODEC_H
+#endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CMODELRIGFEATURES_H
+#include "AssetWorkbenchLib_CModelRigFeatures.h"
+#define ASSETWORKBENCHLIB_CMODELRIGFEATURES_H
+#endif /* ASSETWORKBENCHLIB_CMODELRIGFEATURES_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#include "AssetWorkbenchLib_CSourceModelReader.h"
+#define ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#endif /* ASSETWORKBENCHLIB_CSOURCEMODELREADER_H ? */
 
 #include "TestAssetWorkbenchStageOgreNext.h"
 
@@ -232,7 +286,7 @@ static void
 TestBackendRegistersWithItsNames( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "OgreNext stage backend: it registers under the cook target ogrenext with the window backend OgreNext and the GUI driver ImGuiOgreNext, once, and has the capabilities multiView, orthographic, backgroundImage, poseEditing, skinWeightDisplay, sceneFiles, materialPreview and shadows" )
+    GUCEF_TESTFW_TESTCASE( "OgreNext stage backend: it registers under the cook target ogrenext with the window backend OgreNext and the GUI driver ImGuiOgreNext, once, and has every capability but directSourceImport" )
     try
     {
         ASSERT_TRUE( GUCEF_NULL == Registry().TryGet( "ogrenext" ) );
@@ -246,16 +300,12 @@ TestBackendRegistersWithItsNames( void )
         CORE::CValueList offscreen;
         backend->GetOffscreenWindowParameters( offscreen );
 
-        // the views, the orthographic projection, the background picture, the pose editing, the weight display, the scenes, the material preview and the shadows are on, everything else is off
-        ASSERT_TRUE( 8 == backend->GetCapabilities().GetCount() );
+        // a source is built in memory by the cooker, not imported by the backend
+        ASSERT_TRUE( CStageCapabilities::CAPABILITY_COUNT - 1 == (Int32) backend->GetCapabilities().GetCount() );
         for ( Int32 i=0; i<(Int32) CStageCapabilities::CAPABILITY_COUNT; ++i )
         {
             const CStageCapabilities::ECapability capability = static_cast< CStageCapabilities::ECapability >( i );
-            const bool expected = CStageCapabilities::CAPABILITY_MULTIVIEW == capability || CStageCapabilities::CAPABILITY_ORTHOGRAPHIC == capability ||
-                                  CStageCapabilities::CAPABILITY_BACKGROUNDIMAGE == capability ||
-                                  CStageCapabilities::CAPABILITY_POSEEDITING == capability || CStageCapabilities::CAPABILITY_SKINWEIGHTDISPLAY == capability ||
-                                  CStageCapabilities::CAPABILITY_SCENEFILES == capability || CStageCapabilities::CAPABILITY_MATERIALPREVIEW == capability ||
-                                  CStageCapabilities::CAPABILITY_SHADOWS == capability;
+            const bool expected = CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT != capability;
             ASSERT_TRUE( expected == backend->GetCapabilities().Has( capability ) );
         }
 
@@ -393,7 +443,10 @@ TestNothingIsMadeYet( void )
         ASSERT_TRUE( GUCEF_NULL == notPrepared || !notPrepared->IsValid() );
         if ( GUCEF_NULL != notPrepared )
             backend->DiscardPrepared( notPrepared );
-        ASSERT_TRUE( GUCEF_NULL == backend->GetEffectsFeature() );
+        CORE::CDataNode skeletonFacts;
+        CORE::CString skeletonProblem;
+        ASSERT_FALSE( backend->DescribeSkeleton( "group", "rig.skeleton", "rig", skeletonFacts, skeletonProblem ) );
+        ASSERT_FALSE( skeletonProblem.IsNULLOrEmpty() );
         CTestFrameCallback callback;
         ASSERT_FALSE( backend->DrawFrame( GUI::TWindowContextPtr(), callback ) );
         ASSERT_TRUE( 0 == callback.frames );
@@ -788,11 +841,134 @@ TestImageDecoderReadsPictures( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+const char* const CookedPictureGroup = "AssetWorkbenchStageOGRENEXT_TestApp_Compressors";
+const char* const CookedPictureFormats[] = { "BC1", "BC3", "BC4", "BC5", "BC7", "ETC2_RGB", "ETC2_RGBA", "ASTC_4x4", "ASTC_5x5", "ASTC_6x6" };
+const UInt32 CookedPictureFormatCount = (UInt32) ( sizeof( CookedPictureFormats ) / sizeof( CookedPictureFormats[ 0 ] ) );
+
+/** The name of the texture file of a format of the cookers */
+CORE::CString
+GetCookedPictureName( UInt32 format )
+{GUCEF_TRACE;
+
+    const CORE::CString name( CookedPictureFormats[ format ] );
+    return name + "." + ASSETCONVERTER::CTextureEncoder::GetContainer( name, "dds" );
+}
+
+/** The files the cookers write of one ramp, in every block format, in a folder of the disk */
+bool
+WriteCookedPictures( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    const char* const plugins[ 4 ] = { "imgcompresspluginSQUISH", "imgcompresspluginBC7ENC", "imgcompresspluginETCPAK", "imgcompresspluginASTCENC" };
+    for ( UInt32 i=0; i<4; ++i )
+    {
+        const CORE::CString path = CORE::CString( "$MODULEDIR$/" ) + plugins[ i ];
+        if ( !pluginControl.AddPluginFromDir( path + "_d", CookedPictureGroup, true ) && !pluginControl.AddPluginFromDir( path, CookedPictureGroup, true ) )
+            return false;
+    }
+    GUCEF::vector< UInt8 > ramp( 32 * 24 * 4, 255 );
+    for ( UInt32 i=0; i<32*24; ++i )
+        ramp[ i * 4 ] = ramp[ i * 4 + 1 ] = ramp[ i * 4 + 2 ] = (UInt8) ( ( i % 32 ) * 8 );
+    const IMAGE::CPixelMap picture( &ramp[ 0 ], 32, 24, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+    for ( UInt32 f=0; f<CookedPictureFormatCount; ++f )
+    {
+        ASSETCONVERTER::CTextureEncodeSettings settings;
+        settings.format = CookedPictureFormats[ f ];
+        settings.container = ASSETCONVERTER::CTextureEncoder::GetContainer( settings.format, "dds" );
+        CORE::CDynamicBuffer file;
+        CORE::CString problem;
+        bool isWritten = ASSETCONVERTER::CTextureEncoder::Encode( picture, settings, file, problem );
+        if ( isWritten )
+        {
+            CORE::CFileAccess access( dir + "/" + GetCookedPictureName( f ), "wb" );
+            isWritten = access.IsValid() && file.GetDataSize() == access.Write( file.GetConstBufferPtr(), 1, file.GetDataSize() );
+        }
+        if ( !isWritten )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "The texture " << GetCookedPictureName( f ) << " cannot be written: " << problem );
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Whether the decoder of a stage gives the ramp of each of the files */
+bool
+AreCookedPicturesRead( CIStageImageDecoder& decoder, const CORE::CString& vfsDir )
+{GUCEF_TRACE;
+
+    bool isRead = true;
+    for ( UInt32 f=0; f<CookedPictureFormatCount; ++f )
+    {
+        CStageDecodedImage image;
+        CORE::CString problem;
+        IMAGE::TPixelMapPtr pixels;
+        const CORE::CString path = vfsDir + "/" + GetCookedPictureName( f );
+        UInt32 largest = 255;
+        if ( decoder.Read( path, image, problem ) && 6 == image.GetMipLevelCount() && CWorkbenchImageReader::ReadPixelMap( decoder, path, pixels, problem ) &&
+             !pixels.IsNULL() && 32 == pixels->GetWidthInPixels() && 24 == pixels->GetHeightInPixels() )
+        {
+            largest = 0;
+            const UInt8* texels = static_cast< const UInt8* >( pixels->GetDataPtr() );
+            for ( UInt32 i=0; i<32*24; ++i )
+            {
+                const Int32 difference = (Int32) texels[ i * 4 ] - (Int32) ( ( i % 32 ) * 8 );
+                const UInt32 distance = (UInt32) ( difference < 0 ? -difference : difference );
+                largest = distance > largest ? distance : largest;
+            }
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "The texture " << path << " is " << image.GetFormatName() << " with " << image.GetMipLevelCount() << " levels, the largest difference of a texel is " << largest << " " << problem );
+        isRead = isRead && largest <= 12;
+    }
+    return isRead;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestImageDecoderReadsCookedTextures( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "OgreNext stage image decoder: the textures of the cookers are read in every block format" )
+    try
+    {
+        const CORE::CString dir = GetResourceTestDir();
+        RemoveResourceTestDir();
+        ASSERT_TRUE( CORE::CreatePathDirectories( dir + "/" ) );
+        ASSERT_TRUE( WriteCookedPictures( dir ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
+        ASSERT_TRUE( StartEngine() );
+        ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
+        CIWorkbenchStageBackend* backend = Registry().TryGet( "ogrenext" );
+        ASSERT_TRUE( GUCEF_NULL != backend );
+        if ( GUCEF_NULL != backend )
+            ASSERT_TRUE( AreCookedPicturesRead( backend->GetImageDecoder(), ResourceTestMount ) );
+        ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
+        StopEngine();
+        vfs.UnmountArchiveByName( ResourceTestArchive );
+        RemoveResourceTestDir();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( CookedPictureGroup );
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestGateWithTheRealBackend( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "OgreNext stage backend: the modes Animator and Rigging are offered, Effects is not, the weight display mode is offered and the tools that pose or play are allowed" )
+    GUCEF_TESTFW_TESTCASE( "OgreNext stage backend: the modes Animator, Rigging and Effects are offered, Effects is not when the effects are switched off, the weight display mode is offered and the tools that pose or play are allowed" )
     try
     {
         ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
@@ -804,8 +980,7 @@ TestGateWithTheRealBackend( void )
             ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( backend, offered[ i ], message ) );
         ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( backend, "animator", message ) );
         ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( backend, "rigging", message ) );
-        ASSERT_FALSE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( backend, "effects", message ) );
-        ASSERT_TRUE( message.HasSubstr( "not available for target ogrenext" ) >= 0 );
+        ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( backend, "effects", message ) );
         ASSERT_TRUE( CWorkbenchCapabilityGate::IsDisplayModeAvailable( backend, STAGEDISPLAYMODE_WEIGHT_COLOURS, "Bone weights", message ) );
         ASSERT_TRUE( CWorkbenchCapabilityGate::IsDisplayModeAvailable( backend, STAGEDISPLAYMODE_WIREFRAME, "Wireframe", message ) );
 
@@ -815,7 +990,16 @@ TestGateWithTheRealBackend( void )
         arguments.SetAttribute( "cookTarget", "ogre" );
         ASSERT_FALSE( CWorkbenchCapabilityGate::CheckToolCall( backend, &Registry(), "view_capture", arguments, message ) );
         ASSERT_TRUE( "target ogre is not loaded in this workbench" == message );
+        ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
 
+        CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_EFFECTS", "off" );
+        const bool registered = ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend();
+        CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_EFFECTS", "" );
+        ASSERT_TRUE( registered );
+        backend = Registry().TryGet( "ogrenext" );
+        ASSERT_TRUE( GUCEF_NULL != backend && GUCEF_NULL == backend->GetEffectsFeature() );
+        ASSERT_FALSE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( backend, "effects", message ) );
+        ASSERT_TRUE( message.HasSubstr( "not available for target ogrenext" ) >= 0 );
         ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
     }
     catch ( ... )
@@ -911,6 +1095,7 @@ class CRenderSystems
         AddRenderPluginEntry( *group, renderSystemPlugin );
         AddRenderPluginEntry( *group, "OgreNextPlugin_GucefVFS" );
         AddRenderPluginEntry( *group, "OgreNextCodec_GucefIMAGE" );
+        AddRenderPluginEntry( *group, "OgreNextPlugin_ParticleFX" );
         CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config );
 
         PLUGINGLUE::OGRENEXT::COgreNextRootSetup& rootSetup = PLUGINGLUE::OGRENEXT::COgreNextGlobal::Instance()->GetRootSetup();
@@ -1758,7 +1943,7 @@ TestLightsPerViewOnRealWindow( const char* rendererName, const char* renderSyste
                 ASSERT_TRUE( window.Capture( pixels ) );
                 // both are as bright as the plane seen from the front, the small rest is the view angle in the lighting model
                 ASSERT_TRUE( abs( BrightnessOf( pixels, 39, 60 ) - BrightnessOf( pixels, 120, 60 ) ) <= 10 );
-                ASSERT_TRUE( BrightnessOf( pixels, 39, 60 ) > angledAlone + 50 && BrightnessOf( pixels, 120, 60 ) > angledAlone + 50 );
+                ASSERT_TRUE( abs( BrightnessOf( pixels, 39, 60 ) - frontAlone ) <= 10 && abs( BrightnessOf( pixels, 120, 60 ) - frontAlone ) <= 10 );
                 stage.DestroyObject( model );
             }
         }
@@ -1891,7 +2076,7 @@ static void
 TestModelsOfMeshFiles( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "OgreNext stage models: a v2 mesh and a v1 mesh of a resource group are prepared and loaded, with the statistics and the geometry without padding, sub meshes that hide, datablocks that swap, a default PBS datablock for the v1 import, wireframe, no forced level of detail, and a missing mesh refused with a reason" )
+    GUCEF_TESTFW_TESTCASE( "OgreNext stage models: a v2 mesh and a v1 mesh of a resource group are prepared and loaded, with the statistics and the geometry without padding, sub meshes that hide, datablocks that swap, a default PBS datablock for the v1 import, wireframe, and a missing mesh refused with a reason" )
     try
     {
         const CORE::CString dir = GetResourceTestDir();
@@ -1906,7 +2091,7 @@ TestModelsOfMeshFiles( void )
         ASSERT_TRUE( GUCEF_NULL != backend );
         if ( GUCEF_NULL != backend )
         {
-            ASSERT_FALSE( backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_FORCEDLOD ) );
+            ASSERT_TRUE( backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_FORCEDLOD ) );
             ASSERT_TRUE( backend->GetResourceLocations().AddLocation( ModelTestGroup, ResourceTestMount, true ) );
             ASSERT_TRUE( MakeUnlitColour( ModelTestRed, "1 0 0 1" ) && MakeUnlitColour( ModelTestGreen, "0 1 0 1" ) );
 
@@ -2012,9 +2197,11 @@ TestModelsOfMeshFiles( void )
                 ASSERT_FALSE( model.SetDisplayMode( STAGEDISPLAYMODE_WEIGHT_COLOURS, problem ) );
                 ASSERT_FALSE( problem.IsNULLOrEmpty() );
 
-                // no level of detail to force
+                // the mesh has one level of detail: a level that is not there is the last one
+                ASSERT_TRUE( 1 == model.GetLodLevelCount() );
                 model.SetForcedLod( 1 );
-                ASSERT_TRUE( model.GetLodLevelCount() >= 1 );
+                ASSERT_TRUE( 0 == model.GetCurrentLod() );
+                model.SetForcedLod( -1 );
 
                 // what the stage knows of its content
                 GEOMETRY::CTAxisAlignedBox3D< Float32 > worldBounds;
@@ -2249,7 +2436,47 @@ TestSkinnedModel( void )
                 ASSERT_TRUE( Near( readBack.position.y, 3.0f, 0.0001f ) );
                 ASSERT_TRUE( made->GetJointTransform( 1, STAGEJOINTSPACE_POSED_MODEL, readBack ) );
                 ASSERT_TRUE( Near( readBack.position.x, 2.0f, 0.0001f ) && Near( readBack.position.y, 3.5f, 0.0001f ) );
-                ASSERT_FALSE( made->SetJointTransform( 1, STAGEJOINTSPACE_BIND_LOCAL, transform ) );
+
+                // a new rest pose of a joint: the joints read as it, the mesh keeps the shape it has at rest, and a pose moves it from there
+                MATH::CTTransform3D< Float32 > rest;
+                rest.position = MATH::TFloat32Transform3D::TPositionVector( 2.0f, 0.75f, 0.0f );
+                ASSERT_TRUE( made->SetJointTransform( 1, STAGEJOINTSPACE_BIND_LOCAL, rest ) );
+                ASSERT_TRUE( made->GetJointTransform( 1, STAGEJOINTSPACE_BIND_LOCAL, readBack ) && Near( readBack.position.y, 0.75f, 0.0001f ) );
+                ASSERT_TRUE( made->GetJointTransform( 1, STAGEJOINTSPACE_POSED_LOCAL, readBack ) && Near( readBack.position.y, 0.75f, 0.0001f ) );
+                ASSERT_TRUE( made->GetJointTransform( 1, STAGEJOINTSPACE_BIND_MODEL, readBack ) && Near( readBack.position.y, 3.75f, 0.0001f ) );
+                ASSERT_TRUE( made->GetSkinningMatrices( matrices ) );
+                moved = SkinPoint( matrices, MATH::CTVector3D< Float32 >( 2.0f, 1.0f, 0.0f ), 1, 0.75f, 0, 0.25f );
+                ASSERT_TRUE( Near( moved.x, 2.0f, 0.0001f ) && Near( moved.y, 1.0f, 0.0001f ) );
+                rest.position.y = 1.75f;
+                ASSERT_TRUE( made->SetJointTransform( 1, STAGEJOINTSPACE_POSED_LOCAL, rest ) );
+                ASSERT_TRUE( made->GetJointTransform( 1, STAGEJOINTSPACE_BIND_LOCAL, readBack ) && Near( readBack.position.y, 0.75f, 0.0001f ) );
+                ASSERT_TRUE( made->GetSkinningMatrices( matrices ) );
+                moved = SkinPoint( matrices, MATH::CTVector3D< Float32 >( 2.0f, 0.0f, 0.0f ), 1, 1.0f, 0, 0.0f );
+                ASSERT_TRUE( Near( moved.x, 2.0f, 0.0001f ) && Near( moved.y, 1.0f, 0.0001f ) );
+                made->ResetJoints();
+                ASSERT_TRUE( made->GetJointTransform( 1, STAGEJOINTSPACE_POSED_LOCAL, readBack ) && Near( readBack.position.y, 0.75f, 0.0001f ) );
+                ASSERT_TRUE( made->GetSkinningMatrices( matrices ) );
+                moved = SkinPoint( matrices, MATH::CTVector3D< Float32 >( 2.0f, 1.0f, 0.0f ), 1, 0.75f, 0, 0.25f );
+                ASSERT_TRUE( Near( moved.x, 2.0f, 0.0001f ) && Near( moved.y, 1.0f, 0.0001f ) );
+
+                // another model of the same mesh has the rest pose of the skeleton
+                CIStageModel* twin = stage->CreateModel();
+                ASSERT_TRUE( twin->Load( ModelTestGroup, "rigged.mesh", GUCEF_NULL, problem ) );
+                ASSERT_TRUE( twin->GetJointTransform( 1, STAGEJOINTSPACE_BIND_LOCAL, readBack ) && Near( readBack.position.y, 0.0f, 0.0001f ) );
+                stage->DestroyObject( twin );
+
+                // the facts of the skeleton file, which leave the skeleton of the model alone
+                CORE::CDataNode facts;
+                ASSERT_TRUE( backend->DescribeSkeleton( ModelTestGroup, "rigged.skeleton", "Rig", facts, problem ) );
+                const CORE::CDataNode* boneFacts = facts.FindChild( "Bones" );
+                ASSERT_TRUE( "Skeleton" == facts.GetName() && "Rig" == facts.GetAttributeValue( "Name" ).AsString() && GUCEF_NULL != boneFacts );
+                ASSERT_TRUE( "root" == boneFacts->GetAttributeValue( "Root" ).AsString() && "child of Root" == boneFacts->GetAttributeValue( "Arm" ).AsString() );
+                ASSERT_TRUE( GUCEF_NULL != facts.FindChild( "Clips" ) && GUCEF_NULL != facts.FindChild( "Statistics" ) );
+                CORE::CString::StringVector clipNames;
+                GUCEF::vector< ANIMATION::TAnimationClipPtr > clips;
+                ASSERT_TRUE( made->ImportClips( clips, clipNames, problem ) );
+
+                ASSERT_TRUE( made->BindPose( problem ) );
 
                 // joints posed by hand: binding the pose takes every joint over, a joint handed back is driven by the skeleton again
                 made->SetJointPosedByHand( 0, true );
@@ -2457,12 +2684,38 @@ TestSkinnedModelOnRealWindow( const char* rendererName, const char* renderSystem
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** A triangle on two nodes, of which the second is moved by 2 along X and is twice the size */
+const char* const BuiltTestGltf =
+    "{ \"asset\" : { \"version\" : \"2.0\" }, \"scene\" : 0, \"scenes\" : [ { \"nodes\" : [ 0, 1 ] } ],\n"
+    "  \"nodes\" : [ { \"name\" : \"Near\", \"mesh\" : 0 }, { \"name\" : \"Far\", \"mesh\" : 0, \"translation\" : [ 2.0, 0.0, 0.0 ], \"scale\" : [ 2.0, 2.0, 2.0 ] } ],\n"
+    "  \"materials\" : [ { \"name\" : \"Paint\", \"pbrMetallicRoughness\" : { \"baseColorFactor\" : [ 1.0, 0.0, 0.0, 1.0 ], \"metallicFactor\" : 0.0 } } ],\n"
+    "  \"meshes\" : [ { \"name\" : \"Triangle\", \"primitives\" : [ { \"attributes\" : { \"POSITION\" : 1 }, \"indices\" : 0, \"material\" : 0 } ] } ],\n"
+    "  \"buffers\" : [ { \"uri\" : \"data:application/octet-stream;base64,AAABAAIAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAA=\", \"byteLength\" : 44 } ],\n"
+    "  \"bufferViews\" : [ { \"buffer\" : 0, \"byteOffset\" : 0, \"byteLength\" : 6, \"target\" : 34963 }, { \"buffer\" : 0, \"byteOffset\" : 8, \"byteLength\" : 36, \"target\" : 34962 } ],\n"
+    "  \"accessors\" : [ { \"bufferView\" : 0, \"componentType\" : 5123, \"count\" : 3, \"type\" : \"SCALAR\", \"max\" : [ 2 ], \"min\" : [ 0 ] },\n"
+    "                  { \"bufferView\" : 1, \"componentType\" : 5126, \"count\" : 3, \"type\" : \"VEC3\", \"max\" : [ 1.0, 1.0, 0.0 ], \"min\" : [ 0.0, 0.0, 0.0 ] } ] }\n";
+
+/** Whether red is the strongest colour of the pixel by far */
+bool
+IsRedder( const IMAGE::TPixelMapPtr& pixels, Int32 x, Int32 y )
+{GUCEF_TRACE;
+
+    UInt8 rgb[ 3 ] = { 0, 0, 0 };
+    return ReadRgb( pixels, x, y, rgb ) && rgb[ 0 ] > 60 && rgb[ 0 ] > 2 * rgb[ 1 ] && rgb[ 0 ] > 2 * rgb[ 2 ];
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The model of a v2 mesh file on a real window: what the sub meshes draw, hidden, swapped and as wireframe, and a contact sheet of it */
 static void
 TestModelsOnRealWindow( const char* rendererName, const char* renderSystemPlugin )
 {GUCEF_TRACE;
 
-    const CORE::CString name = CORE::CString( "OgreNext stage models on a " ) + rendererName + " window: the sub meshes of a v2 mesh are drawn in the colours of their datablocks, a hidden one is not drawn, a swap changes the colour, wireframe leaves the inside of a face empty, and a contact sheet of the mesh shows it";
+    const CORE::CString name = CORE::CString( "OgreNext stage models on a " ) + rendererName + " window: the sub meshes of a v2 mesh are drawn in the colours of their datablocks, a hidden one is not drawn, a swap changes the colour, wireframe leaves the inside of a face empty, a model that the cooker builds in memory is drawn, and a contact sheet of the mesh shows it";
     GUCEF_TESTFW_TESTCASE( name.C_String() )
     try
     {
@@ -2472,7 +2725,7 @@ TestModelsOnRealWindow( const char* rendererName, const char* renderSystemPlugin
 
         const CORE::CString dir = GetResourceTestDir();
         RemoveResourceTestDir();
-        ASSERT_TRUE( WriteModelTestFiles( dir ) );
+        ASSERT_TRUE( WriteModelTestFiles( dir ) && WriteResourceTestText( dir + "/pair.gltf", BuiltTestGltf ) );
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
         ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
         ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
@@ -2542,6 +2795,23 @@ TestModelsOnRealWindow( const char* rendererName, const char* renderSystemPlugin
                     ASSERT_TRUE( PixelIs( pixels, 72, 69, 0, 255, 0, 3 ) );
 
                     stage.DestroyObject( model );
+
+                    // a source model that the cooker builds in memory: both of its triangles are drawn in the red of its material
+                    ASSERT_TRUE( LoadPlugin( "ogrenextstagetest-gltf", "assetpluginGLTF", "GucefGenericPlugin" ) && LoadPlugin( "ogrenextstagetest-cooker", "assetcookerOGRENEXT", "GucefGenericPlugin" ) );
+                    {
+                        CStageLightRig rig;
+                        ASSERT_TRUE( CStageLightRig::MakeSeeded( 0, rig ) );
+                        stage.SetLightRig( rig );
+                        CModelView view( stage );
+                        ASSERT_TRUE( CAssetCapture::LoadModelSource( view, *backend, ResourceTestMount + "/pair.gltf", ModelTestGroup, "pair.gltf", problem ) );
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( IsRedder( pixels, 68, 60 ) && IsRedder( pixels, 104, 55 ) && PixelIs( pixels, 3, 3, 51, 102, 153, 3 ) );
+                        view.Unload();
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( PixelIs( pixels, 68, 60, 51, 102, 153, 3 ) );
+                    }
+                    UnloadPlugin( "ogrenextstagetest-cooker" );
+                    UnloadPlugin( "ogrenextstagetest-gltf" );
                     backend->DestroyStage( madeStage );
                 }
 
@@ -3315,7 +3585,7 @@ TestSceneAndMaterialSwitches( void )
         CIWorkbenchStageBackend* backend = Registry().TryGet( "ogrenext" );
         ASSERT_TRUE( GUCEF_NULL != backend );
         if ( GUCEF_NULL != backend )
-            ASSERT_TRUE( 6 == backend->GetCapabilities().GetCount() && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SCENEFILES ) && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_MATERIALPREVIEW ) );
+            ASSERT_TRUE( 10 == backend->GetCapabilities().GetCount() && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SCENEFILES ) && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_MATERIALPREVIEW ) );
         ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
 
         CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_SCENES", "1" );
@@ -3323,7 +3593,7 @@ TestSceneAndMaterialSwitches( void )
         backend = Registry().TryGet( "ogrenext" );
         ASSERT_TRUE( GUCEF_NULL != backend );
         if ( GUCEF_NULL != backend )
-            ASSERT_TRUE( 7 == backend->GetCapabilities().GetCount() && backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SCENEFILES ) && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_MATERIALPREVIEW ) );
+            ASSERT_TRUE( 11 == backend->GetCapabilities().GetCount() && backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SCENEFILES ) && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_MATERIALPREVIEW ) );
         ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
 
         CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_SCENES", "" );
@@ -3332,7 +3602,7 @@ TestSceneAndMaterialSwitches( void )
         backend = Registry().TryGet( "ogrenext" );
         ASSERT_TRUE( GUCEF_NULL != backend );
         if ( GUCEF_NULL != backend )
-            ASSERT_TRUE( 8 == backend->GetCapabilities().GetCount() && backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SHADOWS ) );
+            ASSERT_TRUE( 12 == backend->GetCapabilities().GetCount() && backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SHADOWS ) );
         ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
 
         // the shadows are switched off on their own
@@ -3341,7 +3611,7 @@ TestSceneAndMaterialSwitches( void )
         backend = Registry().TryGet( "ogrenext" );
         ASSERT_TRUE( GUCEF_NULL != backend );
         if ( GUCEF_NULL != backend )
-            ASSERT_TRUE( 7 == backend->GetCapabilities().GetCount() && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SHADOWS ) && backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SCENEFILES ) );
+            ASSERT_TRUE( 11 == backend->GetCapabilities().GetCount() && !backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SHADOWS ) && backend->GetCapabilities().Has( CStageCapabilities::CAPABILITY_SCENEFILES ) );
         ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
         CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_SHADOWS", "" );
     }
@@ -3998,7 +4268,29 @@ TestShadowsOnRealWindow( const char* rendererName, const char* renderSystemPlugi
 
                 // the shadow is as dark as the ambient light leaves it: the keyLight does not reach it at all
                 GroundPixelOf( stage.GetCamera(), ShadowedPoints[ 0 ][ 0 ], ShadowedPoints[ 0 ][ 1 ], 0.0f, 192.0f, 144.0f, px, py );
-                ASSERT_TRUE( BrightnessOf( on, px, py ) < litBrightness / 2 );
+                const Int32 ambientBrightness = (Int32) ( MATH::LinearToSrgb( MakeShadowTestRig( true ).ambient[ 0 ] ) * 255.0f + 0.5f );
+                ASSERT_TRUE( abs( BrightnessOf( on, px, py ) - ambientBrightness ) <= 4 );
+
+                // the format and the bias of the maps count from the next rig on, and the shadow stays where it is
+                const CORE::CString nodeName = stage.GetShadowNodeName();
+                window.GetBackend().SetShadowTextureFormat( STAGESHADOWFORMAT_DEPTH16 );
+                window.GetBackend().SetShadowCasterDepthBias( -1.5f, -5.0f );
+                ASSERT_TRUE( 16 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageShadows::GetDepthBits() );
+                stage.SetLightRig( MakeShadowTestRig( true ) );
+                ASSERT_TRUE( stage.AreShadowsActive() && nodeName != stage.GetShadowNodeName() );
+                IMAGE::TPixelMapPtr coarse;
+                ASSERT_TRUE( window.Capture( coarse ) );
+                window.GetBackend().SetShadowTextureFormat( STAGESHADOWFORMAT_DEPTH32F );
+                window.GetBackend().SetShadowCasterDepthBias( -1.0f, -4.0f );
+                ASSERT_TRUE( 32 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageShadows::GetDepthBits() );
+                stage.SetLightRig( MakeShadowTestRig( true ) );
+                for ( UInt32 i=0; i<5; ++i )
+                {
+                    GroundPixelOf( stage.GetCamera(), ShadowedPoints[ i ][ 0 ], ShadowedPoints[ i ][ 1 ], 0.0f, 192.0f, 144.0f, px, py );
+                    ASSERT_TRUE( abs( BrightnessOf( coarse, px, py ) - BrightnessOf( on, px, py ) ) <= 12 );
+                }
+                GroundPixelOf( stage.GetCamera(), LitPoints[ 0 ][ 0 ], LitPoints[ 0 ][ 1 ], 0.0f, 192.0f, 144.0f, px, py );
+                ASSERT_TRUE( abs( BrightnessOf( coarse, px, py ) - litBrightness ) <= 6 );
 
                 // two views of the same camera: the shadow is in both
                 CWorkbenchViewLayout two;
@@ -4182,6 +4474,856 @@ TestShadowsSwitchedOffOnRealWindow( const char* rendererName, const char* render
 
 /*-------------------------------------------------------------------------*/
 
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+const CORE::CString BuiltTestGroup = "ogrenextstagebuilt";
+
+/** The number of meshes of the v2 mesh manager, without the ones that OgreNext made for itself before */
+size_t
+CountV2Meshes( void )
+{GUCEF_TRACE;
+
+    size_t count = 0;
+    Ogre::ResourceManager::ResourceMapIterator meshes = Ogre::MeshManager::getSingleton().getResourceIterator();
+    while ( meshes.hasMoreElements() )
+    {
+        meshes.getNext();
+        ++count;
+    }
+    return count;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A source model on the backend, which does not load source formats itself: read by the importer of the converter and built in memory by
+ *  the cooker
+ */
+static void
+TestModelsBuiltInMemory( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "OgreNext stage models: a source model is refused with what to do while the cooker is not loaded, and is built in memory by the cooker otherwise, with its geometry, material and description, held while the next one loads, and gone from the mesh manager after it is unloaded" )
+    try
+    {
+        const CORE::CString dir = GetResourceTestDir();
+        RemoveResourceTestDir();
+        ASSERT_TRUE( WriteResourceTestText( dir + "/pair.gltf", BuiltTestGltf ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
+        const CORE::CString source = ResourceTestMount + "/pair.gltf";
+
+        ASSERT_TRUE( StartEngine() );
+        ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
+        CIWorkbenchStageBackend* backend = Registry().TryGet( "ogrenext" );
+        ASSERT_TRUE( GUCEF_NULL != backend );
+        if ( GUCEF_NULL != backend )
+        {
+            ASSERT_TRUE( CSourceModelReader::IsNeeded( *backend, source ) );
+            ASSERT_FALSE( CSourceModelReader::IsNeeded( *backend, ResourceTestMount + "/pair.mesh" ) );
+            ASSERT_TRUE( backend->GetResourceLocations().AddLocation( BuiltTestGroup, ResourceTestMount, true ) );
+            CIWorkbenchStage* stage = backend->CreateStage( "BuiltTest" );
+            ASSERT_TRUE( GUCEF_NULL != stage && stage->Initialize( 64, 64 ) );
+            if ( GUCEF_NULL != stage )
+            {
+                CModelView* view = GUCEF_NEW CModelView( *stage );
+                CORE::CString problem;
+
+                // without the cooker
+                ASSERT_TRUE( LoadPlugin( "ogrenextstagetest-gltf", "assetpluginGLTF", "GucefGenericPlugin" ) );
+                {
+                    ASSETCONVERTER::CAssetScene scene;
+                    ASSERT_FALSE( CSourceModelReader::Read( source, "ogrenext", GUCEF_NULL, scene, problem ) );
+                    ASSERT_TRUE( problem.HasSubstr( "Convert for OgreNext to view" ) >= 0 );
+                    problem.Clear();
+                    ASSERT_FALSE( view->LoadBuilt( scene, "pair.gltf", problem ) || view->IsLoaded() );
+                    ASSERT_FALSE( problem.IsNULLOrEmpty() );
+                    ASSERT_FALSE( CAssetCapture::LoadModelSource( *view, *backend, source, BuiltTestGroup, "pair.gltf", problem ) );
+                }
+
+                ASSERT_TRUE( LoadPlugin( "ogrenextstagetest-cooker", "assetcookerOGRENEXT", "GucefGenericPlugin" ) );
+                const size_t meshCount = CountV2Meshes();
+                {
+                    ASSETCONVERTER::CAssetScene scene;
+                    ASSERT_TRUE( CSourceModelReader::Read( source, "ogrenext", GUCEF_NULL, scene, problem ) );
+                    ASSERT_TRUE( 1 == scene.meshes.size() && 1 == scene.meshes[ 0 ].subMeshes.size() );
+                    ASSERT_TRUE( view->LoadBuilt( scene, "pair.gltf", problem ) );
+                    // a scene without geometry
+                    ASSETCONVERTER::CAssetScene empty;
+                    CIStageModel* other = stage->CreateModel();
+                    CORE::CDataNode options;
+                    options.SetAttribute( "name", "empty" );
+                    CORE::CString reason;
+                    ASSERT_FALSE( other->LoadBuilt( empty, options, reason ) || other->IsLoaded() );
+                    ASSERT_FALSE( reason.IsNULLOrEmpty() );
+                    stage->DestroyObject( other );
+                }
+                ASSERT_TRUE( view->IsLoaded() && CountV2Meshes() == meshCount + 1 );
+                const SMeshStatistics& statistics = view->GetStatistics();
+                ASSERT_TRUE( 1 == statistics.subMeshCount && 6 == statistics.vertexCount && 2 == statistics.triangleCount && !statistics.hasSkeleton );
+                ASSERT_TRUE( Near( statistics.boundsMin[ 0 ], 0.0f, 0.001f ) && Near( statistics.boundsMax[ 0 ], 4.0f, 0.001f ) && Near( statistics.boundsMax[ 1 ], 2.0f, 0.001f ) );
+                ASSERT_TRUE( view->GetStageModel().GetSourceDescription() == CSourceModelReader::GetSourceDescription( "ogrenext" ) );
+                ASSERT_TRUE( view->GetStageModel().GetSourceDescription().HasSubstr( "without its textures" ) >= 0 );
+                ASSERT_FALSE( view->GetStageModel().IsMadeByApplication() );
+
+                // the model that is shown is held until the next one is there
+                view->GetStageModel().HoldOnUnload();
+                ASSERT_TRUE( CAssetCapture::LoadModelSource( *view, *backend, source, BuiltTestGroup, "pair.gltf", problem ) );
+                ASSERT_TRUE( view->IsLoaded() && view->GetStageModel().HasHeld() && CountV2Meshes() == meshCount + 2 );
+                view->GetStageModel().ReleaseHeld();
+                ASSERT_TRUE( view->IsLoaded() && !view->GetStageModel().HasHeld() && CountV2Meshes() == meshCount + 1 );
+                view->Unload();
+                ASSERT_TRUE( !view->IsLoaded() && CountV2Meshes() == meshCount );
+                GUCEF_DELETE view;
+                backend->DestroyStage( stage );
+            }
+        }
+        ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
+        UnloadPlugin( "ogrenextstagetest-cooker" );
+        UnloadPlugin( "ogrenextstagetest-gltf" );
+        StopEngine();
+        ASSERT_TRUE( GUCEF_NULL == Ogre::Root::getSingletonPtr() );
+        vfs.UnmountArchiveByName( ResourceTestArchive );
+        RemoveResourceTestDir();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt32
+CountObjectsOfName( const CStageSceneTree& tree, const CORE::CString& name )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( UInt32 n=0; n<tree.GetNodeCount(); ++n )
+    {
+        const CStageSceneNodeInfo* node = tree.GetNodeByIndex( n );
+        for ( UInt32 o=0; GUCEF_NULL != node && o<(UInt32) node->GetObjects().size(); ++o )
+            count += node->GetObjects()[ o ].GetName() == name ? 1 : 0;
+    }
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A cooked scene: the meshes are named from the folder above the pack, and the document of the cooker beside the scene names a prefab */
+static void
+TestSceneWithTheDocumentOfTheCooker( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "OgreNext stage scenes: a cooked scene shows the prefabs that its document next to it names and its decals, counts the prefabs, reports one that is missing, keeps the ambient light of the stage, and leaves nothing behind" )
+    try
+    {
+        const CORE::CString dir = GetResourceTestDir();
+        RemoveResourceTestDir();
+        const char* const yard =
+            "{ \"version\" : 1, \"use_binary_floating_point\" : false,\n"
+            "  \"scene_nodes\" : [\n"
+            "    { \"is_root_node\" : true, \"node\" : { \"name\" : \"YardRoot\", \"parent_id\" : 0 } },\n"
+            "    { \"node\" : { \"name\" : \"Gate\", \"parent_id\" : 0, \"position\" : [ 10.0, 0.0, 0.0 ] } },\n"
+            "    { \"node\" : { \"name\" : \"Ruin\", \"parent_id\" : 0 } } ],\n"
+            "  \"decals\" : [ { \"diffuse_raw\" : [ \"yard.decalcolours.oitd\", 1 ], \"movable_object\" : { \"name\" : \"Stain\", \"parent_node_id\" : 1 } } ],\n"
+            "  \"scene\" : { \"ambient\" : [ [ 0.5, 0.25, 0.125, 1.0 ], [ 0.5, 0.25, 0.125, 1.0 ], [ 0.0, 1.0, 0.0 ], 1.0 ], \"decals_diffuse_raw\" : \"yard.decalcolours.oitd\" } }\n";
+        const char* const post =
+            "{ \"version\" : 1, \"use_binary_floating_point\" : false,\n"
+            "  \"scene_nodes\" : [\n"
+            "    { \"is_root_node\" : true, \"node\" : { \"name\" : \"PostRoot\", \"parent_id\" : 0 } },\n"
+            "    { \"node\" : { \"name\" : \"Post\", \"parent_id\" : 0 } } ],\n"
+            "  \"items\" : [ { \"mesh\" : \"pack/v2/two.mesh\", \"movable_object\" : { \"name\" : \"PostItem\", \"parent_node_id\" : 1 } } ] }\n";
+        ASSERT_TRUE( WriteModelTestFiles( dir + "/pack/v2" ) && WriteResourceTestText( dir + "/pack/yard.scene.json", yard ) && WriteResourceTestText( dir + "/pack/post.scene.json", post ) );
+        ASSERT_TRUE( WriteResourceTestText( dir + "/pack/yard.scene.gucef.json",
+                                            "{ \"version\" : 1, \"nodes\" : { \"Gate\" : { \"prefabScene\" : \"pack/post.scene.json\" }, \"Ruin\" : { \"prefabScene\" : \"pack/gone.scene.json\", \"userData\" : { \"wind\" : \"2 1 0 0 0 0\" } } } }" ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
+
+        ASSERT_TRUE( StartEngine() );
+        ASSERT_TRUE( AddModulePlugin( "ogrenextstagetest-json", "dstorepluginJSONPARSER" ) );
+        ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
+        CIWorkbenchStageBackend* backend = Registry().TryGet( "ogrenext" );
+        ASSERT_TRUE( GUCEF_NULL != backend );
+        if ( GUCEF_NULL != backend )
+        {
+            ASSERT_TRUE( backend->GetResourceLocations().AddLocation( SceneTestGroup, ResourceTestMount, true ) );
+            ASSERT_TRUE( MakeUnlitColour( ModelTestRed, "1 0 0 1" ) && MakeUnlitColour( ModelTestGreen, "0 1 0 1" ) );
+            CIWorkbenchStage* stage = backend->CreateStage( "CookedSceneTest" );
+            ASSERT_TRUE( GUCEF_NULL != stage && stage->Initialize( 64, 64 ) );
+            CIStageScene* scene = GUCEF_NULL == stage ? GUCEF_NULL : stage->CreateScene();
+            ASSERT_TRUE( GUCEF_NULL != scene );
+            if ( GUCEF_NULL != scene )
+            {
+                // an array of two slices for the decals
+                Ogre::Image2 slices;
+                slices.createEmptyImage( 4, 4, 2, Ogre::TextureTypes::Type2DArray, Ogre::PFG_RGBA8_UNORM_SRGB );
+                slices.save( ( dir + "/pack/yard.decalcolours.oitd" ).STL_String(), 0, 1 );
+                Ogre::SceneManager* sceneManager = static_cast< ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* >( stage )->GetSceneManager();
+                const Ogre::ColourValue ambient = sceneManager->getAmbientLightUpperHemisphere();
+                ASSERT_TRUE( GUCEF_NULL == sceneManager->getForwardPlus() );
+                CORE::CString problem;
+                ASSERT_TRUE( scene->Load( SceneTestGroup, "pack/yard.scene.json", problem ) );
+                ASSERT_TRUE( GUCEF_NULL != sceneManager->getDecalsDiffuse() && GUCEF_NULL == sceneManager->getDecalsNormals() );
+                ASSERT_TRUE( GUCEF_NULL != sceneManager->getForwardPlus() && sceneManager->getForwardPlus()->getDecalsEnabled() );
+                ASSERT_TRUE( ambient == sceneManager->getAmbientLightUpperHemisphere() );
+                CStageSceneTree tree;
+                ASSERT_TRUE( scene->GetTree( tree ) && CountObjectsOfName( tree, "Stain" ) == 1 );
+                ASSERT_TRUE( scene->IsLoaded() && 1 == scene->GetReferencedSceneCount() && 1 == scene->GetReferenceProblems().size() );
+                ASSERT_TRUE( 1 == scene->GetReferenceProblems().size() && scene->GetReferenceProblems()[ 0 ].HasSubstr( "gone.scene.json" ) >= 0 );
+                ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene* sceneOfLine = ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::From( scene );
+                ASSERT_TRUE( GUCEF_NULL != sceneOfLine && "Ruin" == sceneOfLine->GetBinder().GetWindNode() );
+                SMeshStatistics statistics;
+                scene->GetStatistics( statistics );
+                ASSERT_TRUE( 2 == statistics.subMeshCount && 7 == statistics.vertexCount );
+                GEOMETRY::CTAxisAlignedBox3D< Float32 > bounds;
+                ASSERT_TRUE( scene->GetWorldBounds( bounds ) && bounds.min.x > 8.0f && bounds.max.x > 12.4f );
+                scene->Update( 0.1f );
+                scene->Unload();
+                ASSERT_TRUE( !scene->IsLoaded() && 0 == scene->GetReferencedSceneCount() && scene->GetReferenceProblems().empty() );
+                ASSERT_TRUE( GUCEF_NULL == sceneManager->getDecalsDiffuse() && GUCEF_NULL == Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager()->findTextureNoThrow( "yard.decalcolours.oitd" ) );
+                stage->GetContentBounds( bounds );
+                ASSERT_TRUE( bounds.IsEmpty() );
+                CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_WIND", "off" );
+                ASSERT_TRUE( scene->Load( SceneTestGroup, "pack/yard.scene.json", problem ) && 1 == scene->GetReferencedSceneCount() );
+                ASSERT_TRUE( GUCEF_NULL != sceneOfLine && sceneOfLine->GetBinder().GetWindNode().IsNULLOrEmpty() );
+                CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_WIND", "" );
+            }
+            if ( GUCEF_NULL != stage )
+                backend->DestroyStage( stage );
+        }
+        ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
+        UnloadPlugin( "ogrenextstagetest-json" );
+        StopEngine();
+        ASSERT_TRUE( GUCEF_NULL == Ogre::Root::getSingletonPtr() );
+        vfs.UnmountArchiveByName( ResourceTestArchive );
+        RemoveResourceTestDir();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+namespace {
+
+const CORE::CString EffectTestGroup = "ogrenextstageeffects";
+
+/** Two templates: a fountain that rises from the origin, and a large slow ball that stands in the middle */
+const char* const EffectTestParticles =
+    "particle_system fx/Fountain\n{\n    quota 200\n    material fx/Glow\n    particle_width 0.4\n    particle_height 0.4\n    renderer billboard\n\n"
+    "    emitter Point\n    {\n        direction 0 1 0\n        angle 20\n        emission_rate 60\n        velocity_min 1\n        velocity_max 2\n        time_to_live_min 1\n        time_to_live_max 2\n    }\n}\n\n"
+    "particle_system fx/Ball\n{\n    quota 40\n    material fx/Glow\n    particle_width 2\n    particle_height 2\n    renderer billboard\n\n"
+    "    emitter Point\n    {\n        direction 0 1 0\n        angle 0\n        emission_rate 20\n        velocity_min 0\n        velocity_max 0\n        time_to_live_min 5\n        time_to_live_max 5\n    }\n}\n";
+
+const char* const EffectTestMaterial =
+    "{ \"unlit\" : { \"fx/Glow\" : { \"macroblock\" : \"Macroblock_fxglow\", \"blendblock\" : \"Blendblock_fxglow\", \"diffuse\" : [ 1, 0.5, 0, 1 ] } },\n"
+    "  \"macroblocks\" : { \"Macroblock_fxglow\" : { \"depth_write\" : false, \"cull_mode\" : \"none\" } },\n"
+    "  \"blendblocks\" : { \"Blendblock_fxglow\" : { \"src_blend_factor\" : \"one\", \"dst_blend_factor\" : \"one\" } } }\n";
+
+SFX::CEffectDefinition
+MakeStageEffect( void )
+{GUCEF_TRACE;
+
+    SFX::CEffectDefinition definition;
+    definition.id = "test.fountain";
+    definition.duration = 2.0f;
+    SFX::SEffectLayer sparks;
+    sparks.name = "sparks";
+    sparks.kind = SFX::EFFECTLAYERKIND_PARTICLE;
+    sparks.particleTemplate = "fx/Fountain";
+    definition.layers.push_back( sparks );
+    return definition;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The effects and particles of the stage, the bloom over them and the freeze of a capture, on a real window */
+static void
+TestEffectsOnRealWindow( const char* rendererName, const char* renderSystemPlugin )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CORE::CString( "OgreNext stage effects on a " ) + rendererName + " window: the templates of a particle script are listed, shown and stepped by the feature, an effect file plays, scrubs to the same particles and is in a capture, a frozen stage keeps its particles, and the bloom lights what is around a bright spot and takes the exposure";
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+    try
+    {
+        const CORE::CString dir = GetResourceTestDir();
+        RemoveResourceTestDir();
+        CORE::CString effectText;
+        ASSERT_TRUE( AddModulePlugin( "ogrenextstagetest-json", "dstorepluginJSONPARSER" ) );
+        ASSERT_TRUE( SFX::CEffectLibrary::WriteDefinitionToJson( MakeStageEffect(), effectText ) );
+        ASSERT_TRUE( WriteResourceTestText( dir + "/fx/glow.particle", EffectTestParticles ) && WriteResourceTestText( dir + "/fx/glow.material.json", EffectTestMaterial ) &&
+                     WriteResourceTestText( dir + "/fx/fountain.gupvfx", effectText ) );
+        ASSERT_TRUE( WriteResourceTestText( dir + "/fx/yard.scene.json",
+                                            "{ \"version\" : 1, \"use_binary_floating_point\" : false,\n"
+                                            "  \"scene_nodes\" : [\n"
+                                            "    { \"is_root_node\" : true, \"node\" : { \"name\" : \"YardRoot\", \"parent_id\" : 0 } },\n"
+                                            "    { \"node\" : { \"name\" : \"Fire\", \"parent_id\" : 0 } } ] }\n" ) &&
+                     WriteResourceTestText( dir + "/fx/yard.scene.gucef.json", "{ \"version\" : 1, \"nodes\" : { \"Fire\" : { \"particleSystem\" : { \"template\" : \"fx/Fountain\" } } } }" ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
+        bool skipped = false;
+        CORE::CString skipReason;
+        {
+            CViewTestWindow window( rendererName, renderSystemPlugin );
+            if ( !window.Open( 128, 128, skipReason ) )
+                skipped = true;
+            else
+            {
+                ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage& stage = window.GetStage();
+                CIWorkbenchStageBackend& backend = window.GetBackend();
+                ASSERT_TRUE( backend.GetResourceLocations().AddLocation( EffectTestGroup, ResourceTestMount, true ) );
+                stage.SetBackgroundColour( 0.0f, 0.0f, 0.0f, 1.0f );
+                stage.SetGridVisible( false );
+                stage.SetAxesVisible( false );
+                stage.GetCamera()->getParentSceneNode()->setPosition( 0.0f, 1.0f, 10.0f );
+                stage.GetCamera()->getParentSceneNode()->setOrientation( Ogre::Quaternion::IDENTITY );
+
+                CIStageEffectsFeature* feature = backend.GetEffectsFeature();
+                ASSERT_TRUE( GUCEF_NULL != feature );
+                CIStageParticlePreview* particles = feature->CreateParticlePreview( stage );
+                ASSERT_TRUE( GUCEF_NULL != particles );
+                CORE::CString::StringVector templates;
+                ASSERT_TRUE( particles->ReadParticleScript( EffectTestGroup, "fx/glow.particle", templates ) );
+                ASSERT_TRUE( 2 == templates.size() );
+                ASSERT_TRUE( feature->Initialize( stage, GUCEF_NULL ) );
+                templates.clear();
+                feature->GetParticleTemplates( EffectTestGroup, templates );
+                ASSERT_TRUE( 2 == templates.size() );
+
+                // a template of the script, stepped by the feature
+                IMAGE::TPixelMapPtr pixels, empty;
+                Float32 row = 0.0f;
+                ASSERT_TRUE( window.Capture( empty ) );
+                ASSERT_TRUE( PixelIs( empty, 64, 60, 0, 0, 0, 2 ) );
+                ASSERT_FALSE( feature->ShowParticleTemplate( "fx/None" ) );
+                ASSERT_TRUE( feature->ShowParticleTemplate( "fx/Fountain" ) );
+                for ( UInt32 i=0; i<8; ++i )
+                    feature->Step( 0.25f );
+                CORE::CDataNode statistics;
+                feature->GetStatistics( statistics );
+                const CORE::CDataNode* counts = statistics.FindChild( "Particles" );
+                ASSERT_TRUE( GUCEF_NULL != counts && counts->GetAttributeValue( "Particles" ).AsUInt32() > 0 );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                UInt32 lit = 0;
+                for ( Int32 y=0; y<128; ++y )
+                    for ( Int32 x=0; x<128; ++x )
+                        lit += static_cast< const UInt8* >( pixels->GetDataPtr() )[ ( y * 128 + x ) * 4 ] > 60 ? 1 : 0;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext effects: " << lit << " pixels of the fountain" );
+                ASSERT_TRUE( lit > 40 && lit < 8000 );
+                // a name that is no template leaves nothing on the stage
+                ASSERT_FALSE( feature->ShowParticleTemplate( "fx/None" ) );
+
+                // a particle system of a cooked scene is named as one in the tree and in the inspector
+                CIStageScene* scene = stage.CreateScene();
+                ASSERT_TRUE( GUCEF_NULL != scene );
+                if ( GUCEF_NULL != scene )
+                {
+                    CORE::CString problem;
+                    CStageSceneTree tree;
+                    ASSERT_TRUE( scene->Load( EffectTestGroup, "fx/yard.scene.json", problem ) && scene->GetTree( tree ) );
+                    UInt32 systems = 0;
+                    for ( UInt32 n=0; n<tree.GetNodeCount(); ++n )
+                    {
+                        const CStageSceneNodeInfo* node = tree.GetNodeByIndex( n );
+                        for ( size_t o=0; GUCEF_NULL != node && o<node->GetObjects().size(); ++o )
+                        {
+                            if ( CStageSceneObjectInfo::KIND_PARTICLESYSTEM != node->GetObjects()[ o ].GetKind() )
+                                continue;
+                            ++systems;
+                            CORE::CDataNode sceneInspector;
+                            scene->WriteInspectorData( node->GetId(), (Int32) o, sceneInspector );
+                            const CORE::CDataNode* properties = sceneInspector.FindChild( "Object" );
+                            ASSERT_TRUE( GUCEF_NULL != properties && "particles" == properties->GetAttributeValue( "Kind" ).AsString() && 200 == properties->GetAttributeValue( "Quota" ).AsUInt32() );
+                        }
+                    }
+                    ASSERT_TRUE( 1 == systems );
+                    scene->Unload();
+                    stage.DestroyObject( scene );
+                }
+
+                // the preview scrubs to the same particles, and the system stands still while the stage is frozen
+                ASSERT_TRUE( 1 == particles->CreateFromTemplates( CORE::CString::StringVector( 1, CORE::CString( "fx/Fountain" ) ) ) );
+                particles->SetTime( 1.0f );
+                const UInt32 atOne = particles->GetParticleCount();
+                COrbitController::SVector3 low, high, lowAgain, highAgain;
+                ASSERT_TRUE( atOne > 0 && particles->GetBoundingBox( low, high, 0.0f ) );
+                particles->SetTime( 1.7f );
+                particles->SetTime( 1.0f );
+                ASSERT_TRUE( atOne == particles->GetParticleCount() );
+                CORE::CDataNode inspector;
+                particles->WriteInspectorData( inspector );
+                ASSERT_TRUE( inspector.HasChildren() );
+                particles->Clear();
+                ASSERT_TRUE( 0 == particles->GetSystemCount() );
+
+                // the effect file
+                CIStageEffectPreview* effects = feature->CreateEffectPreview();
+                ASSERT_TRUE( GUCEF_NULL != effects && effects->Initialize( stage, GUCEF_NULL ) );
+                CORE::CString id;
+                ASSERT_TRUE( effects->LoadFile( ResourceTestMount + "/fx/fountain.gupvfx", id ) && "test.fountain" == id );
+                ASSERT_TRUE( effects->SetEffect( id ) );
+                effects->SetTime( 1.0f );
+                ASSERT_TRUE( effects->IsPlaying() && effects->GetEffectLengthInMs() >= 2000 );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                lit = 0;
+                for ( Int32 y=0; y<128; ++y )
+                    for ( Int32 x=0; x<128; ++x )
+                        lit += static_cast< const UInt8* >( pixels->GetDataPtr() )[ ( y * 128 + x ) * 4 ] > 60 ? 1 : 0;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext effects: " << lit << " pixels of the effect" );
+                ASSERT_TRUE( lit > 40 && lit < 8000 );
+                effects->ClearEffect();
+                effects->Shutdown();
+                feature->DestroyEffectPreview( effects );
+
+                // what a capture runs
+                CIStageCaptureEffects* captureEffects = backend.CreateCaptureEffects( stage );
+                ASSERT_TRUE( GUCEF_NULL != captureEffects );
+                COrbitController controller;
+                ASSERT_TRUE( captureEffects->ShowEffect( EffectTestGroup, "fx/fountain.gupvfx", ResourceTestMount + "/fx/fountain.gupvfx", false, controller ) );
+                backend.DestroyCaptureEffects( captureEffects );
+                captureEffects = backend.CreateCaptureEffects( stage );
+                ASSERT_TRUE( captureEffects->ShowParticleScript( EffectTestGroup, "fx/glow.particle", controller ) );
+                stage.ApplyController( controller );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                ASSERT_TRUE( CountShownPixels( pixels, row ) > 0 );
+                backend.DestroyCaptureEffects( captureEffects );
+                stage.GetCamera()->getParentSceneNode()->setPosition( 0.0f, 1.0f, 10.0f );
+                stage.GetCamera()->getParentSceneNode()->setOrientation( Ogre::Quaternion::IDENTITY );
+
+                // the freeze of a capture
+                Ogre::ParticleSystem* running = stage.GetSceneManager()->createParticleSystem( "fx/Fountain" );
+                running->setRenderQueueGroup( 230 );
+                running->setSpeedFactor( 1.5f );
+                stage.GetContentNode()->attachObject( running );
+                stage.BeginCaptureFreeze();
+                ASSERT_TRUE( 0.0f == running->getSpeedFactor() );
+                stage.BeginCaptureFreeze();
+                stage.EndCaptureFreeze();
+                ASSERT_TRUE( 0.0f == running->getSpeedFactor() );
+                stage.EndCaptureFreeze();
+                ASSERT_TRUE( Near( running->getSpeedFactor(), 1.5f, 0.0001f ) );
+                stage.GetContentNode()->detachObject( running );
+                stage.GetSceneManager()->destroyParticleSystem( running );
+
+                // the bloom: additive particles on one another are brighter than white, and light the dark around them
+                ASSERT_TRUE( 1 == particles->CreateFromTemplates( CORE::CString::StringVector( 1, CORE::CString( "fx/Ball" ) ) ) );
+                particles->SetTime( 1.5f );
+                stage.GetCamera()->getParentSceneNode()->setPosition( 0.0f, 0.0f, 10.0f );
+                ASSERT_FALSE( stage.IsBloomEnabled() );
+                ASSERT_TRUE( window.Capture( empty ) );
+                Int32 edge = 64;
+                while ( edge < 127 && static_cast< const UInt8* >( empty->GetDataPtr() )[ ( 64 * 128 + edge ) * 4 ] > 8 )
+                    ++edge;
+                ASSERT_TRUE( edge > 66 && edge < 120 );
+                stage.SetBloomEnabled( true );
+                ASSERT_TRUE( stage.IsBloomEnabled() );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                const UInt8 around = static_cast< const UInt8* >( pixels->GetDataPtr() )[ ( 64 * 128 + edge + 3 ) * 4 ];
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext bloom: the edge of the ball is at " << edge << ", 3 pixels further the red is " << (UInt32) around );
+                ASSERT_TRUE( around > 12 );
+                ASSERT_TRUE( PixelIs( pixels, 64, 64, 255, 255, 0, 60 ) );
+
+                // the photo has it too
+                CIStageCaptureTarget* target = stage.GetCaptureTarget( 128, 128 );
+                ASSERT_TRUE( GUCEF_NULL != target );
+                target->CopyMainCamera( CWorkbenchViewLayout::PROJECTION_PERSPECTIVE );
+                target->SetVisibilityMask( CStageVisibilityMask::GetCaptureMask( false ) );
+                ASSERT_TRUE( target->SetTileRect( 128, 128 ) );
+                target->SetClearColour( 0.0f, 0.0f, 0.0f );
+                CCaptureTargetRenderCallback capture( stage );
+                IMAGE::TPixelMapPtr photo;
+                ASSERT_TRUE( capture.Capture( backend, window.GetWindow(), photo ) );
+                const size_t beside = ( (size_t) 64 * 128 + edge + 3 ) * 4;
+                const Float32 withBloom = static_cast< const Float32* >( photo->GetDataPtr() )[ beside ];
+
+                // a scene that is not brighter than white has no bloom: the picture is the exposed one
+                stage.SetBloomEnabled( false );
+                ASSERT_TRUE( capture.Capture( backend, window.GetWindow(), photo ) );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext bloom: beside the ball the photo is " << withBloom << ", " << static_cast< const Float32* >( photo->GetDataPtr() )[ beside ] << " without bloom" );
+                ASSERT_TRUE( withBloom > 0.03f && static_cast< const Float32* >( photo->GetDataPtr() )[ beside ] < 0.01f );
+                particles->Clear();
+                stage.SetBackgroundColour( 0.1f, 0.2f, 0.3f, 1.0f );
+                stage.GetBloom().SetExposureEv( 1.0f );
+                stage.SetBloomEnabled( true );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                // the exposure doubles the light, not the stored value
+                UInt8 exposed[ 3 ];
+                for ( UInt32 c=0; c<3; ++c )
+                    exposed[ c ] = (UInt8) ( MATH::LinearToSrgb( 2.0f * MATH::SrgbToLinear( 0.1f * (Float32) ( c + 1 ) ) ) * 255.0f + 0.5f );
+                ASSERT_TRUE( PixelIs( pixels, 30, 30, exposed[ 0 ], exposed[ 1 ], exposed[ 2 ], 3 ) && PixelIs( pixels, 100, 90, exposed[ 0 ], exposed[ 1 ], exposed[ 2 ], 3 ) );
+                ASSERT_TRUE( stage.SetViewLayout( CWorkbenchViewLayout::MakeFourViews() ) );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                ASSERT_TRUE( PixelIs( pixels, 30, 30, exposed[ 0 ], exposed[ 1 ], exposed[ 2 ], 3 ) );
+                ASSERT_TRUE( stage.Resize( 100, 60 ) && window.Capture( pixels ) );
+
+                // the defaults of the process are those of the stages made after them
+                backend.SetBloomDefaults( true, 2.0f );
+                CIWorkbenchStage* second = backend.CreateStage( "BloomDefaults" );
+                backend.SetBloomDefaults( false, 0.0f );
+                ASSERT_TRUE( second->IsBloomEnabled() );
+                ASSERT_TRUE( Near( static_cast< ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* >( second )->GetBloom().GetExposureEv(), 2.0f, 0.0001f ) );
+                backend.DestroyStage( second );
+
+                feature->DestroyParticlePreview( particles );
+            }
+        }
+        vfs.UnmountArchiveByName( ResourceTestArchive );
+        RemoveResourceTestDir();
+        UnloadPlugin( "ogrenextstagetest-json" );
+        if ( skipped )
+            GUCEF_TESTFW_SKIP( skipReason.C_String() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TestEffectsOnRealWindow: " << e.getFullDescription() );
+        ERRORHERE;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The tree as a JSON file; the JSON codec must be loaded */
+bool
+WriteTreeAsJson( const CORE::CString& path, const CORE::CDataNode& tree )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBuffer bytes( true );
+    return ASSETCONVERTER::CDataFileCodec::ToBuffer( tree, path, bytes ) && WriteResourceTestFile( path, bytes.GetConstBufferPtr(), bytes.GetDataSize() );
+}
+
+/**
+ *  The documents that a cooked model has beside "rigged.mesh" (see WriteRiggedTestFiles()): a cloth of the one triangle, held at the vertex of
+ *  the root and free at the two of the arm; a groom of three strands of three points on the arm, one of them a guide; a rig logic whose one
+ *  control "lift" moves the arm up by twice its value. A second cloth names another mesh, so it is not one of this model
+ */
+bool
+WriteRigFeatureFiles( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    ANIMATION::CClothDefinition::SContent cloth;
+    cloth.name = "flag";
+    cloth.renderMesh = "Rigged";
+    cloth.renderSubMeshes.push_back( 0 );
+    cloth.boneNames.push_back( "Root" );
+    cloth.boneNames.push_back( "Arm" );
+    cloth.influences = 1;
+    const Float32 positions[ 9 ] = { 0.0f, 0.0f, 0.0f,   2.0f, 0.0f, 0.0f,   2.0f, 1.0f, 0.0f };
+    ANIMATION::CClothDefinition::SWeightMap pin;
+    pin.name = "pin";
+    for ( UInt32 v=0; v<3; ++v )
+    {
+        cloth.simPositions.insert( cloth.simPositions.end(), positions + v * 3, positions + v * 3 + 3 );
+        cloth.simNormals.push_back( 0.0f ); cloth.simNormals.push_back( 0.0f ); cloth.simNormals.push_back( 1.0f );
+        cloth.simBones.push_back( v > 0 ? 1 : 0 );
+        cloth.simWeights.push_back( 1.0f );
+        cloth.simTriangles.push_back( v );
+        cloth.renderToSim.push_back( v );
+        pin.values.push_back( v > 0 ? 1.0f : 0.0f );
+    }
+    cloth.weightMaps.push_back( pin );
+    ANIMATION::CClothDefinition::SParameter maxDistance;
+    maxDistance.name = "maxDistance";
+    maxDistance.low = 0.0f;
+    maxDistance.high = 100.0f;
+    maxDistance.weightMap = "pin";
+    cloth.parameters.push_back( maxDistance );
+    ANIMATION::CClothDefinition clothDefinition;
+    clothDefinition.SetContent( cloth );
+    CORE::CString problem;
+    CORE::CDataNode clothTree, otherTree, hairTree, rigTree;
+    if ( !clothDefinition.IsValid( problem ) || !clothDefinition.Serialize( clothTree ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "WriteRigFeatureFiles: cloth: " << problem );
+        return false;
+    }
+    cloth.renderMesh = "SomethingElse";
+    clothDefinition.SetContent( cloth );
+    clothDefinition.Serialize( otherTree );
+
+    ANIMATION::CHairStrandsDefinition::SContent hair;
+    hair.name = "tuft";
+    hair.bindMesh = "rigged.mesh";
+    hair.bindSubMesh = 0;
+    hair.boneNames.push_back( "Arm" );
+    ANIMATION::CHairStrandsDefinition::SGroup group;
+    group.name = "all";
+    group.width = 0.01f;
+    group.bindInfluences = 1;
+    for ( UInt32 strand=0; strand<3; ++strand )
+    {
+        group.strandFirstPoint.push_back( strand * 3 );
+        group.strandPointCount.push_back( 3 );
+        group.guide.push_back( 2 == strand ? 1 : 0 );
+        group.bindTriangles.push_back( 0 );
+        group.bindBarycentrics.push_back( 1.0f ); group.bindBarycentrics.push_back( 0.0f ); group.bindBarycentrics.push_back( 0.0f );
+        group.bindJoints.push_back( 0 );
+        group.bindWeights.push_back( 1.0f );
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            group.points.push_back( 0.5f + 0.5f * strand ); group.points.push_back( 1.5f + 0.5f * i ); group.points.push_back( 0.0f );
+            group.colours.push_back( 0.0f ); group.colours.push_back( 1.0f ); group.colours.push_back( 0.0f );
+        }
+    }
+    hair.groups.push_back( group );
+    ANIMATION::CHairStrandsDefinition::SLod lod;
+    lod.screenSize = 1.0f;
+    lod.curveDecimation = 1.0f;
+    lod.vertexDecimation = 1.0f;
+    lod.thicknessScale = 1.0f;
+    lod.visible = true;
+    lod.sourceLod = 0;
+    hair.lods.push_back( lod );
+    ANIMATION::CHairStrandsDefinition hairDefinition;
+    hairDefinition.SetContent( hair );
+    if ( !hairDefinition.IsValid( problem ) || !hairDefinition.Serialize( hairTree ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "WriteRigFeatureFiles: hair: " << problem );
+        return false;
+    }
+
+    ANIMATION::CRigLogicDefinition::SContent rig;
+    rig.name = "LiftRig";
+    rig.lodCount = 1;
+    rig.rawControls.push_back( "lift" );
+    rig.jointNames.push_back( "Root" );
+    rig.jointNames.push_back( "Arm" );
+    rig.neutralTranslations.assign( 6, 0.0f );
+    rig.neutralTranslations[ 3 ] = 2.0f;
+    rig.neutralRotations.assign( 6, 0.0f );
+    rig.jointRows = 18;
+    rig.jointColumns = 1;
+    ANIMATION::CRigLogicDefinition::SJointGroup joints;
+    joints.lods.push_back( 1 );
+    joints.inputs.push_back( 0 );
+    joints.outputs.push_back( ANIMATION::CRigLogicDefinition::OutputsPerJoint + 1 );
+    joints.values.push_back( 2.0f );
+    joints.joints.push_back( 1 );
+    rig.jointGroups.push_back( joints );
+    ANIMATION::CRigLogicDefinition rigDefinition;
+    rigDefinition.SetContent( rig );
+    if ( !rigDefinition.IsValid( problem ) || !rigDefinition.Serialize( rigTree ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "WriteRigFeatureFiles: rig logic: " << problem );
+        return false;
+    }
+    return WriteTreeAsJson( dir + "/rigged_flag.gupcloth.json", clothTree ) && WriteTreeAsJson( dir + "/other.gupcloth.json", otherTree ) &&
+           WriteTreeAsJson( dir + "/rigged_tuft.guphair.json", hairTree ) && WriteTreeAsJson( dir + "/rigged.guprig.json", rigTree );
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The cloth, hair and rig logic of a cooked model in the model view, on the NULL render system (no renderer name) or on a real window with pictures */
+static void
+TestRigFeatures( const char* rendererName, const char* renderSystemPlugin )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CORE::CString( "OgreNext rig features " ) + ( GUCEF_NULL == rendererName ? CORE::CString( "without a window" ) : CORE::CString( "on a " ) + rendererName + " window" ) +
+        ": the documents beside a cooked mesh are found, the cloth falls and takes the place of its sub mesh, the hair follows its joint, a control of the rig logic moves the joint, and each goes with its switch";
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+    try
+    {
+        const bool pictures = GUCEF_NULL != rendererName;
+        const CORE::CString dir = GetResourceTestDir();
+        RemoveResourceTestDir();
+        ASSERT_TRUE( AddModulePlugin( "ogrenextstagetest-json", "dstorepluginJSONPARSER" ) );
+        ASSERT_TRUE( WriteRiggedTestFiles( dir ) );
+        ASSERT_TRUE( WriteRigFeatureFiles( dir ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
+        bool skipped = false;
+        CORE::CString skipReason;
+        {
+            CViewTestWindow window( rendererName, renderSystemPlugin );
+            CIWorkbenchStageBackend* backend = GUCEF_NULL;
+            CIWorkbenchStage* stage = GUCEF_NULL;
+            if ( !pictures )
+            {
+                ASSERT_TRUE( StartEngine() );
+                ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
+                backend = Registry().TryGet( "ogrenext" );
+                stage = backend->CreateStage( "RigFeatures" );
+                ASSERT_TRUE( stage->Initialize( 128, 128 ) );
+            }
+            else
+            if ( window.Open( 128, 128, skipReason ) )
+            {
+                backend = &window.GetBackend();
+                stage = &window.GetStage();
+            }
+            else
+                skipped = true;
+            if ( !skipped )
+            {
+                ASSERT_TRUE( backend->GetResourceLocations().AddLocation( ModelTestGroup, ResourceTestMount, true ) );
+                ASSERT_TRUE( MakeUnlitColour( ModelTestRed, "1 0 0 1" ) );
+                const CORE::CString::StringVector noNames;
+                const CModelRigFeatures::TFloat32Vector noValues;
+                CORE::CString problem;
+                IMAGE::TPixelMapPtr pixels;
+                stage->SetBackgroundColour( 0.2f, 0.4f, 0.6f, 1.0f );
+                stage->SetGridVisible( false );
+                stage->SetAxesVisible( false );
+                if ( pictures )
+                {
+                    window.GetStage().GetCamera()->getParentSceneNode()->setPosition( 1.0f, 0.5f, 10.0f );
+                    window.GetStage().GetCamera()->getParentSceneNode()->setOrientation( Ogre::Quaternion::IDENTITY );
+                }
+
+                // the features on a model of the stage: the cloth falls with the time it is given
+                {
+                    CIStageModel* model = stage->CreateModel();
+                    ASSERT_TRUE( model->Load( ModelTestGroup, "rigged.mesh", GUCEF_NULL, problem ) && model->BindPose( problem ) );
+                    ASSERT_TRUE( model->SetSubMeshMaterial( 0, ModelTestRed, ModelTestGroup ) );
+                    CModelRigFeatures features( *stage );
+                    features.Attach( *model, "rigged.mesh" );
+                    ASSERT_TRUE( features.GetProblems().empty() );
+                    ASSERT_TRUE( features.Has( CModelRigFeatures::FEATURE_CLOTH ) && features.Has( CModelRigFeatures::FEATURE_HAIR ) && features.Has( CModelRigFeatures::FEATURE_RIG_LOGIC ) );
+                    ASSERT_TRUE( "flag" == features.Describe( CModelRigFeatures::FEATURE_CLOTH ) && "tuft" == features.Describe( CModelRigFeatures::FEATURE_HAIR ) );
+                    ASSERT_TRUE( 0 == features.GetHairPointCount() );
+                    features.OnPose( 0.0f, true, GUCEF_NULL, noNames, noValues );
+                    ASSERT_TRUE( 6 == features.GetHairPointCount() );
+                    features.SetEnabled( CModelRigFeatures::FEATURE_HAIR, false );
+                    ASSERT_TRUE( 0 == features.GetHairPointCount() );
+                    features.OnPose( 0.0f, true, GUCEF_NULL, noNames, noValues );
+                    ASSERT_TRUE( 9 == features.GetClothPositions().size() );
+                    ASSERT_TRUE( Near( features.GetClothPositions()[ 6 ], 2.0f, 0.001f ) && Near( features.GetClothPositions()[ 7 ], 1.0f, 0.001f ) );
+                    ASSERT_TRUE( model->GetDeformedSurface().IsAttached() && 3 == model->GetDeformedSurface().GetVertexCount() );
+                    Float32 startRow = 0.0f, row = 0.0f;
+                    if ( pictures )
+                    {
+                        ASSERT_TRUE( window.Capture( pixels ) );
+                        ASSERT_TRUE( CountShownPixels( pixels, startRow ) > 50 );
+                    }
+                    for ( UInt32 i=0; i<30; ++i )
+                        features.OnPose( 0.02f, false, GUCEF_NULL, noNames, noValues );
+                    const CModelRigFeatures::TFloat32Vector& cloth = features.GetClothPositions();
+                    ASSERT_TRUE( Near( cloth[ 0 ], 0.0f, 0.01f ) && Near( cloth[ 1 ], 0.0f, 0.01f ) );
+                    ASSERT_TRUE( cloth[ 4 ] < -0.3f && cloth[ 7 ] < 0.7f );
+                    CIStageDeformedSurface::TFloat32Vector written, normals;
+                    ASSERT_TRUE( model->GetDeformedSurface().Read( written, normals ) && written.size() == cloth.size() );
+                    for ( size_t i=0; i<written.size() && i<cloth.size(); ++i )
+                        ASSERT_TRUE( Near( written[ i ], cloth[ i ], 0.0001f ) );
+                    if ( pictures )
+                    {
+                        // the red triangle hangs lower, and the one of the mesh is not drawn where it was
+                        ASSERT_TRUE( window.Capture( pixels ) );
+                        ASSERT_TRUE( CountShownPixels( pixels, row ) > 20 && row > startRow + 3.0f );
+                        ASSERT_TRUE( CountPixels( pixels, 255, 0, 0, 8 ) > 20 );
+                        features.SetEnabled( CModelRigFeatures::FEATURE_CLOTH, false );
+                        ASSERT_TRUE( window.Capture( pixels ) );
+                        ASSERT_TRUE( CountShownPixels( pixels, row ) > 50 && Near( row, startRow, 1.0f ) );
+                    }
+                    features.SetEnabled( CModelRigFeatures::FEATURE_CLOTH, false );
+                    ASSERT_FALSE( model->GetDeformedSurface().IsAttached() );
+                    features.Detach();
+                    ASSERT_FALSE( features.Has( CModelRigFeatures::FEATURE_CLOTH ) );
+                    stage->DestroyObject( model );
+                }
+
+                // the model view: all on by default, the switches and the controls
+                {
+                    CModelView view( *stage );
+                    ASSERT_TRUE( view.LoadMesh( ModelTestGroup, "rigged.mesh" ) );
+                    const CModelRigFeatures& features = view.GetRigFeatures();
+                    ASSERT_TRUE( features.Has( CModelRigFeatures::FEATURE_CLOTH ) && features.Has( CModelRigFeatures::FEATURE_HAIR ) && features.Has( CModelRigFeatures::FEATURE_RIG_LOGIC ) );
+                    ASSERT_TRUE( features.IsEnabled( CModelRigFeatures::FEATURE_CLOTH ) && features.IsEnabled( CModelRigFeatures::FEATURE_HAIR ) && features.IsEnabled( CModelRigFeatures::FEATURE_RIG_LOGIC ) );
+                    CIStageModel& model = view.GetStageModel();
+                    ASSERT_TRUE( model.GetDeformedSurface().IsAttached() );
+                    UInt32 green = 0;
+                    if ( pictures )
+                    {
+                        ASSERT_TRUE( window.Capture( pixels ) );
+                        green = CountPixels( pixels, 0, 255, 0, 40 );
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext rig features: " << green << " pixels of the hair" );
+                        ASSERT_TRUE( green > 5 );
+                    }
+                    ASSERT_FALSE( view.SetRigControl( "nothing", 1.0f ) );
+                    ASSERT_TRUE( view.SetRigControl( "lift", 0.5f ) );
+                    MATH::CTTransform3D< Float32 > joint;
+                    ASSERT_TRUE( model.GetJointTransform( 1, STAGEJOINTSPACE_POSED_MODEL, joint ) );
+                    ASSERT_TRUE( Near( joint.position.x, 2.0f, 0.001f ) && Near( joint.position.y, 1.0f, 0.001f ) );
+                    view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_RIG_LOGIC, false );
+                    ASSERT_TRUE( model.GetJointTransform( 1, STAGEJOINTSPACE_POSED_MODEL, joint ) && Near( joint.position.y, 0.0f, 0.001f ) );
+                    view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_RIG_LOGIC, true );
+                    ASSERT_TRUE( model.GetJointTransform( 1, STAGEJOINTSPACE_POSED_MODEL, joint ) && Near( joint.position.y, 1.0f, 0.001f ) );
+                    view.ResetRigControls();
+                    ASSERT_TRUE( model.GetJointTransform( 1, STAGEJOINTSPACE_POSED_MODEL, joint ) && Near( joint.position.y, 0.0f, 0.001f ) );
+
+                    view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_HAIR, false );
+                    view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_CLOTH, false );
+                    ASSERT_FALSE( model.GetDeformedSurface().IsAttached() );
+                    if ( pictures )
+                    {
+                        ASSERT_TRUE( window.Capture( pixels ) );
+                        ASSERT_TRUE( 0 == CountPixels( pixels, 0, 255, 0, 40 ) );
+                        Float32 shownRow = 0.0f;
+                        ASSERT_TRUE( CountShownPixels( pixels, shownRow ) > 50 );
+                    }
+                    view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_HAIR, true );
+                    view.SetRigFeatureEnabled( CModelRigFeatures::FEATURE_CLOTH, true );
+                    ASSERT_TRUE( model.GetDeformedSurface().IsAttached() );
+                    view.Unload();
+                    ASSERT_FALSE( view.GetRigFeatures().Has( CModelRigFeatures::FEATURE_CLOTH ) );
+                    if ( pictures )
+                    {
+                        Float32 row = 0.0f;
+                        ASSERT_TRUE( window.Capture( pixels ) );
+                        ASSERT_TRUE( 0 == CountShownPixels( pixels, row ) );
+                    }
+                    ASSERT_TRUE( view.LoadMesh( ModelTestGroup, "rigged.mesh" ) );
+                }
+            }
+            if ( !pictures )
+            {
+                backend->DestroyStage( stage );
+                ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
+                StopEngine();
+            }
+        }
+        vfs.UnmountArchiveByName( ResourceTestArchive );
+        RemoveResourceTestDir();
+        UnloadPlugin( "ogrenextstagetest-json" );
+        if ( skipped )
+            GUCEF_TESTFW_SKIP( skipReason.C_String() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TestRigFeatures: " << e.getFullDescription() );
+        ERRORHERE;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                    //
@@ -4200,12 +5342,14 @@ PerformAssetWorkbenchStageOgreNextTests( void )
     TestNothingIsMadeYet();
     TestResourceLocationsOverTheVfs();
     TestImageDecoderReadsPictures();
+    TestImageDecoderReadsCookedTextures();
     TestGateWithTheRealBackend();
     TestRealWindowRendering( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestRealWindowRendering( "Vulkan", "OgreNextRenderSystem_Vulkan" );
     TestInteractiveViewportOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestInteractiveViewportOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );
     TestModelsOfMeshFiles();
+    TestModelsBuiltInMemory();
     TestSkinnedModel();
     TestSkinnedModelOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestSkinnedModelOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );
@@ -4219,6 +5363,7 @@ PerformAssetWorkbenchStageOgreNextTests( void )
     TestMaterialScriptNames();
     TestMaterialPreviewOfDatablocks();
     TestScenesOfSceneFormat();
+    TestSceneWithTheDocumentOfTheCooker();
     TestSceneAndMaterialSwitches();
     TestScenesAndMaterialsOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestScenesAndMaterialsOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );
@@ -4232,6 +5377,11 @@ PerformAssetWorkbenchStageOgreNextTests( void )
     TestCaptureTargetNeedsAnInitialisedStage();
     TestCaptureTargetOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestCaptureTargetOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );
+    TestEffectsOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
+    TestEffectsOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );
+    TestRigFeatures( GUCEF_NULL, GUCEF_NULL );
+    TestRigFeatures( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
+    TestRigFeatures( "Vulkan", "OgreNextRenderSystem_Vulkan" );
     TestShadowLayoutRules();
     TestShadowsOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestShadowsOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );

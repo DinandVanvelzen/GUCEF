@@ -44,7 +44,6 @@ CStageDebugOverlayHolder::CStageDebugOverlayHolder( CIWorkbenchStage& stage, con
     , m_name( name )
     , m_inContentSpace( inContentSpace )
     , m_overlay( GUCEF_NULL )
-    , m_hasKind( false )
     , m_kind( STAGEVISIBILITY_OVERLAY )
 {GUCEF_TRACE;
 
@@ -80,7 +79,6 @@ CStageDebugOverlayHolder::SetVisibilityKind( EStageVisibilityKind kind )
 {GUCEF_TRACE;
 
     m_kind = kind;
-    m_hasKind = true;
     if ( GUCEF_NULL != m_overlay )
         m_overlay->SetVisibilityKind( kind );
 }
@@ -101,8 +99,7 @@ CStageDebugOverlayHolder::Make( void )
     for ( UInt32 i=0; i<(UInt32) GEOMETRY::CDebugDrawList::LayerCount; ++i )
         if ( m_layerAlpha[ i ] >= 0.0f )
             m_overlay->SetLayerXRayAlpha( (UInt8) i, m_layerAlpha[ i ] );
-    if ( m_hasKind )
-        m_overlay->SetVisibilityKind( m_kind );
+    m_overlay->SetVisibilityKind( m_kind );
     return true;
 }
 

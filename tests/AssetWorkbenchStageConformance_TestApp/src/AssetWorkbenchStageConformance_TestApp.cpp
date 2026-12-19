@@ -72,6 +72,7 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchConformanceHost.h"
 #include "TestAssetWorkbenchConformance.h"
+#include "TestAssetWorkbenchRenderComparison.h"
 #include "TestAssetWorkbenchFraming.h"
 #include "TestAssetWorkbenchChangeSet.h"
 #include "TestAssetWorkbenchChangesUi.h"
@@ -210,6 +211,10 @@ GUCEF_OSMAIN_BEGIN
             // the suites run once for every cook target that has a backend: the one that is not usable here is reported and skipped
             CORE::CString::StringVector targets;
             GetRegisteredTestTargets( targets );
+            // GUCEF_TEST_ONLY_RENDERCOMPARISON=1 runs only the comparison of the lines
+            const bool onlyComparison = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_RENDERCOMPARISON" ).empty();
+            if ( onlyComparison )
+                targets.clear();
             for ( UInt32 t=0; t<targets.size(); ++t )
             {
                 CORE::CString problem;
@@ -264,8 +269,10 @@ GUCEF_OSMAIN_BEGIN
                 }
             }
             // the cases that need the backends of all targets in one process
-            if ( selected.empty() )
+            if ( selected.empty() && !onlyComparison )
                 PerformAssetWorkbenchCrossTargetTests();
+            if ( selected.empty() )
+                PerformAssetWorkbenchRenderComparisonTests();
         }
         TearDownWorkbenchTests();
 

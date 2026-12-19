@@ -285,7 +285,7 @@ AddReprocessInput( CORE::CDataNode& schema, const CORE::CString& name )
         S::AddProperty( schema, "storeAssetIds", S::StringList( 200, 128, "Asset ids of the store (store_search)" ) );
         S::AddProperty( schema, "onlyStatuses", S::Array( S::Enum( List( "failed", "skipped", "approximated", "refused" ) ), 1, 4, "Only the assets with one of these statuses in the last conversion report" ) );
         S::AddProperty( schema, "kinds", S::StringList( 16, 64, "Only the assets of these kinds (store_vocabulary)" ) );
-        S::AddProperty( schema, "targets", S::Array( S::Enum( List( "ogre", "all" ) ), 1, 4, "The engine targets to cook; default all configured (ogre: gucef-ogre3d)" ) );
+        S::AddProperty( schema, "targets", S::Array( S::Enum( List( "ogre", "ogrenext", "all" ) ), 1, 4, "The engine targets to cook; default all configured (ogre: gucef-ogre3d, ogrenext: gucef-ogrenext, when the store has it enabled)" ) );
         S::AddProperty( schema, "acceptErrors", S::Boolean( "Put the outputs of a run with errors in place too (the failed assets have none)", true, false ) );
     }
     if ( plan || "pack_regenerate_intermediate" == name || "asset_regenerate_intermediate" == name || "pack_reprocess" == name )

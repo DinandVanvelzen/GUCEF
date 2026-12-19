@@ -60,6 +60,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageDeformedSurface.h
     include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
@@ -87,6 +88,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
@@ -153,6 +155,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -327,6 +330,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageDeformedSurface.cpp
     src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
@@ -353,6 +357,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
@@ -419,6 +424,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
@@ -585,6 +591,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageDeformedSurface.h
     include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
@@ -612,6 +619,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
@@ -678,6 +686,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -852,6 +861,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageDeformedSurface.cpp
     src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
@@ -878,6 +888,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
@@ -944,6 +955,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
@@ -1110,6 +1122,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageDeformedSurface.h
     include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
@@ -1137,6 +1150,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
@@ -1203,6 +1217,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -1377,6 +1392,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageDeformedSurface.cpp
     src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
@@ -1403,6 +1419,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
@@ -1469,6 +1486,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
@@ -1635,6 +1653,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageDeformedSurface.h
     include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
@@ -1662,6 +1681,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
@@ -1728,6 +1748,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
@@ -1902,6 +1923,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageDeformedSurface.cpp
     src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
@@ -1928,6 +1950,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
@@ -1994,6 +2017,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp

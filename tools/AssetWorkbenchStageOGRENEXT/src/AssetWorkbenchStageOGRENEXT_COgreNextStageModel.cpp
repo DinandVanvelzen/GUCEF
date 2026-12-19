@@ -24,6 +24,7 @@
 
 #include <math.h>
 #include <string.h>
+#include <limits>
 
 #include <OgreRoot.h>
 #include <OgreException.h>
@@ -56,6 +57,41 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#include "AssetConverterLib_CAssetConverterGlobal.h"
+#define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#include "AssetConverterLib_CAssetPluginRegistry.h"
+#define ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H ? */
+
+#ifndef ASSETCONVERTERLIB_CCONVERSIONREPORT_H
+#include "AssetConverterLib_CConversionReport.h"
+#define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
+#endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSCENE_H
+#include "AssetConverterLib_CAssetScene.h"
+#define ASSETCONVERTERLIB_CASSETSCENE_H
+#endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CMESHPREPARATION_H
+#include "AssetConverterLib_CMeshPreparation.h"
+#define ASSETCONVERTERLIB_CMESHPREPARATION_H
+#endif /* ASSETCONVERTERLIB_CMESHPREPARATION_H ? */
+
+#ifndef ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
+#include "AssetConverterLib_CWeightChannelSampler.h"
+#define ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
+#endif /* ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#include "AssetWorkbenchLib_CSourceModelReader.h"
+#define ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
+#endif /* ASSETWORKBENCHLIB_CSOURCEMODELREADER_H ? */
+
 #include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
 
 #ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONIMPORTER_H
@@ -78,6 +114,11 @@
 #define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTWORKBENCHSTAGE_H
 #endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTWORKBENCHSTAGE_H ? */
 
+#ifndef ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEBACKEND_H
+#include "AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h"
+#define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEBACKEND_H
+#endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEBACKEND_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEPREPAREDMODEL_H
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStagePreparedModel.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGEPREPAREDMODEL_H
@@ -92,6 +133,11 @@
 #include "AssetWorkbenchStageOGRENEXT_COgreNextWorkbenchDatablocks.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTWORKBENCHDATABLOCKS_H
 #endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTWORKBENCHDATABLOCKS_H ? */
+
+#ifndef ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchStageOGRENEXT_COgreNextStageResourceLocations.h"
+#define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTSTAGERESOURCELOCATIONS_H ? */
 
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageModel.h"
 
@@ -114,6 +160,24 @@ using namespace ASSETWORKBENCH;
 
 namespace {
 
+/** Shows a datablock on a sub item; the default datablock of the physically based HLMS when the vertices lack what the datablock needs */
+void
+SetDatablockOrDefault( Ogre::SubItem& subItem, Ogre::HlmsDatablock* datablock )
+{GUCEF_TRACE;
+
+    try
+    {
+        if ( GUCEF_NULL != datablock )
+            subItem.setDatablock( datablock );
+        return;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: The deformed surface cannot show its material: " << e.getDescription() );
+    }
+    subItem.setDatablock( COgreNextWorkbenchDatablocks::GetDefaultPbs() );
+}
+
 const UInt32 MaxMaterialChoices = 300;
 
 typedef MATH::CTTransform3D< Float32 > TJointTransform;
@@ -127,11 +191,45 @@ Share( T* object )
     return CORE::CTSharedPtr< const T, MT::CMutex >( owned );
 }
 
-/** The skeleton that a mesh of a file names goes from its managers: a mesh of that name loaded later makes that skeleton again */
-void
-RemoveSkeleton( const Ogre::String& skeletonName )
+/**
+ *  Has every scene manager let go of a skeleton definition: they keep a plain pointer to each definition they had an instance of, by its
+ *  name, also when the last instance is gone. False when an item still has an instance of a skeleton of that name
+ */
+bool
+ReleaseSkeletonDefinition( const Ogre::SkeletonDef& definition )
 {
-    if ( skeletonName.empty() )
+    typedef GUCEF::vector< Ogre::SceneManager* > TSceneManagerVector;
+    TSceneManagerVector sceneManagers;
+    Ogre::SceneManagerEnumerator::SceneManagerIterator scenes = Ogre::Root::getSingleton().getSceneManagerIterator();
+    while ( scenes.hasMoreElements() )
+        sceneManagers.push_back( scenes.getNext() );
+    for ( size_t s=0; s<sceneManagers.size(); ++s )
+    {
+        Ogre::SceneManager::MovableObjectIterator items = sceneManagers[ s ]->getMovableObjectIterator( Ogre::ItemFactory::FACTORY_TYPE_NAME );
+        while ( items.hasMoreElements() )
+        {
+            const Ogre::SkeletonInstance* instance = static_cast< Ogre::Item* >( items.getNext() )->getSkeletonInstance();
+            if ( GUCEF_NULL != instance && instance->getDefinition()->getNameStr() == definition.getNameStr() )
+                return false;
+        }
+    }
+    for ( size_t s=0; s<sceneManagers.size(); ++s )
+    {
+        // a scene manager without the definition refuses to remove it: an instance puts it there
+        sceneManagers[ s ]->destroySkeletonInstance( sceneManagers[ s ]->createSkeletonInstance( &definition ) );
+        sceneManagers[ s ]->_removeSkeletonDef( &definition );
+    }
+    return true;
+}
+
+/**
+ *  The skeleton that a mesh of a file names goes from its managers: a mesh of that name loaded later makes that skeleton again. It stays
+ *  while something else is shown with it
+ */
+void
+RemoveSkeleton( const Ogre::String& skeletonName, const Ogre::SkeletonDefPtr& definition )
+{
+    if ( skeletonName.empty() || ( definition && !ReleaseSkeletonDefinition( *definition ) ) )
         return;
     if ( GUCEF_NULL != Ogre::SkeletonManager::getSingletonPtr() )
         Ogre::SkeletonManager::getSingleton().remove( Ogre::IdString( skeletonName ) );
@@ -192,15 +290,17 @@ void
 RemoveMesh( const Ogre::MeshPtr& mesh, const Ogre::v1::MeshPtr& meshV1 )
 {
     Ogre::String skeletonName;
+    Ogre::SkeletonDefPtr definition;
     if ( mesh )
     {
         skeletonName = mesh->getSkeletonName();
+        definition = mesh->getSkeleton();
         GetImportedMeshes().erase( mesh.get() );
         Ogre::MeshManager::getSingleton().remove( mesh );
     }
     if ( meshV1 )
         Ogre::v1::MeshManager::getSingleton().remove( meshV1 );
-    RemoveSkeleton( skeletonName );
+    RemoveSkeleton( skeletonName, definition );
 }
 
 /** The v1 mesh of the v1 manager that a v2 mesh was imported from, found by the name and group they share; empty without one */
@@ -224,6 +324,112 @@ NextCopySerial( void )
 {
     static UInt32 serial = 0;
     return ++serial;
+}
+
+/** The values of the levels of detail of an object, which OgreNext compares with those of its mesh to find the level that is drawn */
+class CObjectLodValues : public Ogre::MovableObject
+{
+    public:
+
+    static void Set( Ogre::MovableObject& object, const Ogre::FastArray< Ogre::Real >& values )
+    {GUCEF_TRACE;
+
+        object.*( &CObjectLodValues::mLodMesh ) = &values;
+    }
+
+    private:
+
+    CObjectLodValues( void );               /**< not implemented: only the access to the member is used */
+};
+
+void
+SetBone( Ogre::Bone& bone, const TJointTransform& transform )
+{GUCEF_TRACE;
+
+    bone.setPosition( ANIMPLUGINOGRENEXT::ToOgreVector( transform.position ) );
+    bone.setOrientation( ANIMPLUGINOGRENEXT::ToOgreQuaternion( transform.rotation ) );
+    bone.setScale( ANIMPLUGINOGRENEXT::ToOgreVector( transform.scale ) );
+}
+
+/** The local transform of a joint that has 'model' relative to the model below a parent that has 'parentModel' */
+TJointTransform
+ToLocal( const TJointTransform& parentModel, const TJointTransform& model )
+{GUCEF_TRACE;
+
+    return TJointTransform::Combine( parentModel.Inverse(), model );
+}
+
+void
+AddFloats( CORE::CDataNode& node, const char* name, const GUCEF::vector< Float32 >& values )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* list = node.AddChild( name, GUCEF_DATATYPE_ARRAY );
+    for ( size_t v=0; v<values.size(); ++v )
+        list->AddValueAsChild( CORE::CVariant( values[ v ] ) );
+}
+
+/** The morph targets of a mesh of a scene, their rest weights and the clips that move them, as the cooked documents of the line describe them */
+void
+DescribeMorphTargets( const ASSETCONVERTER::CAssetScene& scene, UInt32 meshIndex, CORE::CDataNode& morph )
+{GUCEF_TRACE;
+
+    morph.Clear();
+    if ( meshIndex >= scene.meshes.size() )
+        return;
+    const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    CORE::CString::StringVector names;
+    ASSETCONVERTER::CMeshPreparation::GetMorphTargetNames( mesh, names );
+    if ( names.empty() )
+        return;
+
+    ASSETCONVERTER::CMeshPreparation::TUInt32Vector nodes;
+    for ( size_t n=0; n<scene.nodes.size(); ++n )
+        if ( (Int32) meshIndex == scene.nodes[ n ].mesh )
+            nodes.push_back( (UInt32) n );
+    const ASSETCONVERTER::CAssetNode* node = nodes.empty() ? GUCEF_NULL : &scene.nodes[ nodes[ 0 ] ];
+
+    const UInt32 count = (UInt32) names.size();
+    GUCEF::vector< Float32 > weights( count, 0.0f );
+    for ( UInt32 w=0; w<count; ++w )
+        for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+            if ( w < mesh.subMeshes[ s ].morphTargets.size() )
+            {
+                weights[ w ] = ASSETCONVERTER::CMeshPreparation::GetRestWeight( node, mesh.subMeshes[ s ].morphTargets[ w ], w );
+                break;
+            }
+
+    morph.SetName( "morph" );
+    CORE::CDataNode* targets = morph.AddChild( "targets", GUCEF_DATATYPE_ARRAY );
+    for ( UInt32 w=0; w<count; ++w )
+        targets->AddValueAsChild( CORE::CVariant( names[ w ] ) );
+    AddFloats( morph, "weights", weights );
+
+    CORE::CDataNode animations( "animations", GUCEF_DATATYPE_ARRAY );
+    for ( size_t c=0; c<scene.animations.size(); ++c )
+    {
+        const ASSETCONVERTER::CAssetAnimation& clip = scene.animations[ c ];
+        const ASSETCONVERTER::CAssetAnimationChannel* channel = ASSETCONVERTER::CMeshPreparation::FindWeightsChannel( clip, nodes );
+        if ( GUCEF_NULL == channel )
+            continue;
+        const ASSETCONVERTER::CWeightChannelSampler sampler( *channel, count );
+        ASSETCONVERTER::CWeightChannelSampler::TFloatVector times;
+        sampler.GetPlaybackTimes( times );
+        const Float32 length = clip.GetDuration();
+        CORE::CDataNode* animation = animations.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        animation->SetAttribute( "name", clip.name.IsNULLOrEmpty() ? "clip" + CORE::ToString( (UInt32) c ) : clip.name );
+        animation->SetAttribute( "length", length > 0.0f ? length : 0.0f );
+        animation->SetAttribute( "loop", clip.loop );
+        CORE::CDataNode* keys = animation->AddChild( "keys", GUCEF_DATATYPE_ARRAY );
+        for ( size_t k=0; k<times.size(); ++k )
+        {
+            sampler.Sample( times[ k ], &weights[ 0 ] );
+            CORE::CDataNode* key = keys->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            key->SetAttribute( "time", times[ k ] < 0.0f ? 0.0f : times[ k ] );
+            AddFloats( *key, "weights", weights );
+        }
+    }
+    if ( animations.HasChildren() )
+        morph.AddChild( animations );
 }
 
 }
@@ -250,6 +456,9 @@ COgreNextStageModel::COgreNextStageModel( COgreNextWorkbenchStage& stage )
     , m_subMeshVisible()
     , m_wireframeCopies()
     , m_meshIsManual( false )
+    , m_meshIsBuilt( false )
+    , m_built()
+    , m_builtMorph()
     , m_importedFromV1( false )
     , m_visible( true )
     , m_geometryBounds()
@@ -260,14 +469,20 @@ COgreNextStageModel::COgreNextStageModel( COgreNextWorkbenchStage& stage )
     , m_heldMesh()
     , m_heldMeshV1()
     , m_heldMeshIsManual( false )
+    , m_heldMeshIsBuilt( false )
+    , m_heldBuilt()
     , m_weights()
-    , m_morph()
+    , m_morph( *this )
+    , m_surface( *this )
     , m_sockets( *this )
     , m_animated()
     , m_skeletonDefinition()
     , m_handleToJoint()
     , m_displayJoints()
     , m_displayBones()
+    , m_forcedLod()
+    , m_rest()
+    , m_shown()
 {GUCEF_TRACE;
 
 }
@@ -307,6 +522,24 @@ COgreNextStageModel::GetMesh( void ) const
 {GUCEF_TRACE;
 
     return m_mesh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::v1::MeshPtr&
+COgreNextStageModel::GetMeshV1( void ) const
+{GUCEF_TRACE;
+
+    return m_meshV1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CDataNode*
+COgreNextStageModel::GetBuiltMorph( void ) const
+{GUCEF_TRACE;
+
+    return m_builtMorph.HasChildren() ? &m_builtMorph : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -399,6 +632,9 @@ COgreNextStageModel::SetVisible( bool visible )
     }
     else
         m_item->setVisible( visible );
+    // the deformed surface stands in for its sub meshes, unless the weight display stands in for the whole model
+    if ( m_surface.IsAttached() )
+        m_surface.GetItem()->setVisible( visible && !m_weights.IsAttached() );
     m_stage.MarkDirty();
 }
 
@@ -557,6 +793,9 @@ COgreNextStageModel::Load( const CORE::CString& group, const CORE::CString& name
         m_displayMode = STAGEDISPLAYMODE_SHADED;
         m_stage.SetWireframe( false );
         ApplyMaterials();
+        // a texture has a size when it is loaded, and it is loaded for a datablock that an item uses
+        COgreNextStageBackend::WaitForTextures();
+        COgreNextMeshInspector::GetMaterialStatistics( m_baseMaterials, m_statistics );
         m_stage.MarkDirty();
         return true;
     }
@@ -575,8 +814,72 @@ bool
 COgreNextStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    problem = "the OgreNext stage shows no built model yet: it has no loader for a scene that the cooker of the line builds in memory";
-    return false;
+    Unload();
+    if ( !m_stage.IsInitialized() || GUCEF_NULL == m_stage.GetSceneManager() )
+    {
+        problem = "the stage is not initialized";
+        return false;
+    }
+    ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
+    ASSETCONVERTER::TAssetCookerPtr cooker;
+    if ( GUCEF_NULL == global || !global->GetPluginRegistry().TryGetCooker( COgreNextStageBackend::CookTarget, cooker ) )
+    {
+        problem = "the OgreNext cooker plugin is not loaded, which builds the model in memory";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageModel: The model " << scene.name << " cannot be shown: " << problem );
+        return false;
+    }
+
+    CORE::CDataNode built;
+    ASSETCONVERTER::CConversionReport report;
+    report.SelectAsset( scene.name );
+    const bool ok = cooker->BuildInMemory( scene, options, built, report );
+    CORE::CString meshName;
+    Int32 meshIndex = -1;
+    for ( const CORE::CDataNode* entry = built.GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        if ( "mesh" != entry->GetName() || "v2" != entry->GetAttributeValue( "meshApi" ).AsString() )
+            continue;
+        const bool isSkinned = entry->GetAttributeValue( "skin" ).AsInt32( -1 ) >= 0;
+        if ( meshName.IsNULLOrEmpty() || isSkinned )
+        {
+            meshName = entry->GetAttributeValue( "name" ).AsString();
+            meshIndex = entry->GetAttributeValue( "mesh" ).AsInt32( -1 );
+        }
+        if ( isSkinned )
+            break;
+    }
+    if ( !ok || meshName.IsNULLOrEmpty() )
+    {
+        ReleaseBuilt( built );
+        problem = "the OgreNext cooker cannot build the model: " + report.ToSummaryText();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageModel: The model " << scene.name << " cannot be shown: " << problem );
+        return false;
+    }
+    if ( !Load( built.GetAttributeValue( "resourceGroup" ).AsString(), meshName, GUCEF_NULL, problem ) )
+    {
+        ReleaseBuilt( built );
+        return false;
+    }
+    m_built = built;
+    m_meshIsBuilt = true;
+    if ( meshIndex >= 0 )
+        DescribeMorphTargets( scene, (UInt32) meshIndex, m_builtMorph );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageModel::ReleaseBuilt( CORE::CDataNode& built )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
+    ASSETCONVERTER::TAssetCookerPtr cooker;
+    if ( GUCEF_NULL != global && global->GetPluginRegistry().TryGetCooker( COgreNextStageBackend::CookTarget, cooker ) )
+        cooker->ReleaseInMemory( built );
+    else
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: The OgreNext cooker plugin is gone: what it built in memory stays until OgreNext ends" );
+    built.Clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -621,6 +924,10 @@ COgreNextStageModel::ReleaseHeld( void )
     }
     m_heldMesh.reset();
     m_heldMeshV1.reset();
+    // the mesh first: it names the datablocks that go with it
+    if ( m_heldMeshIsBuilt )
+        ReleaseBuilt( m_heldBuilt );
+    m_heldMeshIsBuilt = false;
     m_heldMeshIsManual = false;
 }
 
@@ -644,8 +951,10 @@ COgreNextStageModel::DestroyItem( void )
 
     // what works on the item and its skeleton instance goes before the item
     m_sockets.Unbind();
+    m_morph.Detach();
     if ( m_animated.IsBound() )
         m_animated.Unbind( false );
+    m_surface.Detach();
     m_weights.Detach();
     if ( GUCEF_NULL == m_item && GUCEF_NULL == m_node )
         return;
@@ -678,6 +987,9 @@ COgreNextStageModel::DestroyItem( void )
     }
     RemoveShown( m_mesh );
     m_item = GUCEF_NULL;
+    m_forcedLod.clear();
+    m_rest.clear();
+    m_shown.clear();
     m_node = GUCEF_NULL;
 }
 
@@ -708,6 +1020,10 @@ COgreNextStageModel::ReleaseMesh( void )
         m_heldMesh = m_mesh;
         m_heldMeshV1 = m_meshV1;
         m_heldMeshIsManual = m_meshIsManual;
+        m_heldMeshIsBuilt = m_meshIsBuilt;
+        m_heldBuilt = m_built;
+        m_meshIsBuilt = false;
+        m_built.Clear();
     }
     else
     if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() && !m_meshIsManual && !IsMeshShown( m_mesh ) )
@@ -724,6 +1040,10 @@ COgreNextStageModel::ReleaseMesh( void )
     }
     m_mesh.reset();
     m_meshV1.reset();
+    // the mesh first: it names the datablocks that go with it
+    if ( m_meshIsBuilt )
+        ReleaseBuilt( m_built );
+    m_meshIsBuilt = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -736,6 +1056,7 @@ COgreNextStageModel::Unload( void )
     // the item is gone: the mesh counts as shown elsewhere only when another model has it
     ReleaseMesh();
     m_holdNext = false;
+    m_builtMorph.Clear();
     m_meshName.Clear();
     m_groupName.Clear();
     m_statistics = SMeshStatistics();
@@ -768,7 +1089,8 @@ bool
 COgreNextStageModel::IsMadeByApplication( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != m_item && m_meshIsManual;
+    // what the cooker built came from a file
+    return GUCEF_NULL != m_item && m_meshIsManual && !m_meshIsBuilt;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -777,6 +1099,8 @@ CORE::CString
 COgreNextStageModel::GetSourceDescription( void ) const
 {GUCEF_TRACE;
 
+    if ( m_meshIsBuilt )
+        return CSourceModelReader::GetSourceDescription( COgreNextStageBackend::CookTarget );
     if ( m_meshIsManual )
         return "made by the workbench";
     if ( m_importedFromV1 )
@@ -839,6 +1163,44 @@ COgreNextStageModel::GetGeometryBounds( GEOMETRY::CTAxisAlignedBox3D< Float32 >&
         return false;
     bounds = m_geometryBounds;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COgreNextStageDeformedSurface&
+COgreNextStageModel::GetDeformedSurface( void )
+{GUCEF_TRACE;
+
+    return m_surface;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageModel::OnSurfaceChanged( void )
+{GUCEF_TRACE;
+
+    ApplyMaterials();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageModel::ListResources( const CORE::CString& pattern, CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    names.clear();
+    if ( !m_groupName.IsNULLOrEmpty() )
+        COgreNextStageResourceLocations().List( m_groupName, pattern, names );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageModel::OpenResource( const CORE::CString& name, CORE::CDynamicBuffer& content ) const
+{GUCEF_TRACE;
+
+    return !m_groupName.IsNULLOrEmpty() && COgreNextStageResourceLocations().Open( m_groupName, name, content );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1017,6 +1379,7 @@ COgreNextStageModel::ApplyMaterials( void )
         CORE::CString::StringVector oldCopies;
         oldCopies.swap( m_wireframeCopies );
         Ogre::HlmsDatablock* hidden = GUCEF_NULL;
+        const COgreNextStageDeformedSurface::TUInt32Vector& covered = m_surface.GetSubMeshes();
         for ( UInt32 i=0; i<(UInt32) count; ++i )
         {
             Ogre::HlmsDatablock* shown = ResolveDatablock( i );
@@ -1038,9 +1401,22 @@ COgreNextStageModel::ApplyMaterials( void )
                     shown = copy;
                 }
             }
+            // a sub mesh that the deformed surface has a copy of is shown by that copy
+            size_t copy = 0;
+            while ( copy < covered.size() && covered[ copy ] != i )
+                ++copy;
+            if ( copy < covered.size() )
+            {
+                SetDatablockOrDefault( *m_surface.GetItem()->getSubItem( copy ), shown );
+                if ( GUCEF_NULL == hidden )
+                    hidden = COgreNextWorkbenchDatablocks::EnsureHidden();
+                shown = hidden;
+            }
             if ( GUCEF_NULL != shown )
                 m_item->getSubItem( i )->setDatablock( shown );
         }
+        if ( m_surface.IsAttached() )
+            m_surface.GetItem()->setVisible( m_visible && !m_weights.IsAttached() );
         for ( size_t i=0; i<oldCopies.size(); ++i )
             COgreNextWorkbenchDatablocks::Destroy( oldCopies[ i ] );
     }
@@ -1115,6 +1491,8 @@ COgreNextStageModel::EnsureWeightDisplay( CORE::CString& problem )
     // the display stands in for the item: the item is hidden while it is there
     m_item->setVisible( false );
     m_weights.GetItem()->setVisible( m_visible );
+    if ( m_surface.IsAttached() )
+        m_surface.GetItem()->setVisible( false );
     CopyBonesToWeightDisplay();
     m_stage.MarkDirty();
     return true;
@@ -1131,6 +1509,8 @@ COgreNextStageModel::DetachWeightDisplay( void )
     m_weights.Detach();
     if ( GUCEF_NULL != m_item )
         m_item->setVisible( m_visible );
+    if ( m_surface.IsAttached() )
+        m_surface.GetItem()->setVisible( m_visible );
     m_stage.MarkDirty();
 }
 
@@ -1188,7 +1568,23 @@ void
 COgreNextStageModel::SetForcedLod( Int32 level )
 {GUCEF_TRACE;
 
-    // the backend does not offer the capability forcedLod: an item has no level of detail that can be chosen
+    if ( GUCEF_NULL == m_item || !m_mesh )
+        return;
+    const Ogre::FastArray< Ogre::Real >* values = m_mesh->_getLodValueArray();
+    m_forcedLod.clear();
+    if ( level < 0 || values->empty() )
+    {
+        CObjectLodValues::Set( *m_item, *values );
+    }
+    else
+    {
+        // OgreNext draws the last level whose value is below that of the view: every view is past the forced level and none reaches the next one
+        const size_t forced = (size_t) level < values->size() ? (size_t) level : values->size() - 1;
+        for ( size_t l=0; l<values->size(); ++l )
+            m_forcedLod.push_back( l <= forced ? -std::numeric_limits< Ogre::Real >::max() : std::numeric_limits< Ogre::Real >::max() );
+        CObjectLodValues::Set( *m_item, m_forcedLod );
+    }
+    m_stage.MarkDirty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1197,6 +1593,10 @@ UInt32
 COgreNextStageModel::GetCurrentLod( void ) const
 {GUCEF_TRACE;
 
+    // a forced level is drawn by the next frame, whatever the last one drew
+    for ( size_t l=m_forcedLod.size(); l>0; --l )
+        if ( m_forcedLod[ l-1 ] < 0.0f )
+            return (UInt32) ( l - 1 );
     return GUCEF_NULL != m_item ? (UInt32) m_item->getCurrentMeshLod() : 0;
 }
 
@@ -1311,6 +1711,12 @@ COgreNextStageModel::UnbindPose( bool resetJoints )
     if ( !m_animated.IsBound() )
         return;
     m_animated.Unbind( resetJoints );
+    if ( !m_rest.empty() )
+    {
+        if ( resetJoints )
+            m_shown = m_rest;
+        ShowJoints();
+    }
     CopyBonesToWeightDisplay();
 }
 
@@ -1322,6 +1728,12 @@ COgreNextStageModel::ApplyPose( const ANIMATION::CPose& pose )
 
     if ( !m_animated.IsBound() || !m_animated.ApplyPose( pose ) )
         return false;
+    if ( !m_rest.empty() )
+    {
+        for ( UInt32 j=0; j<(UInt32) m_shown.size(); ++j )
+            ReadBone( j, m_shown[ j ] );
+        ShowJoints();
+    }
     CopyBonesToWeightDisplay();
     return true;
 }
@@ -1360,11 +1772,25 @@ COgreNextStageModel::ReadLocalTransform( UInt32 joint, bool posed, MATH::CTTrans
     const ANIMATION::TSkeletonDefinitionPtr definition = GetSkeletonDefinition();
     if ( definition.IsNULL() || joint >= definition->GetBoneCount() )
         return false;
+    if ( joint < m_rest.size() )
+    {
+        transform = posed ? m_shown[ joint ] : m_rest[ joint ];
+        return true;
+    }
     if ( !posed )
     {
         transform = definition->GetBone( joint ).bindLocal;
         return true;
     }
+    return ReadBone( joint, transform );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageModel::ReadBone( UInt32 joint, MATH::CTTransform3D< Float32 >& transform ) const
+{GUCEF_TRACE;
+
     const Ogre::Bone* bone = GetBone( joint );
     if ( GUCEF_NULL == bone )
         return false;
@@ -1372,6 +1798,36 @@ COgreNextStageModel::ReadLocalTransform( UInt32 joint, bool posed, MATH::CTTrans
     transform.rotation = ANIMPLUGINOGRENEXT::ToMathQuaternion( bone->getOrientation() );
     transform.scale = ANIMPLUGINOGRENEXT::ToMathVector( bone->getScale() );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageModel::ShowJoints( void )
+{GUCEF_TRACE;
+
+    const ANIMATION::TSkeletonDefinitionPtr definition = GetSkeletonDefinition();
+    if ( definition.IsNULL() || m_rest.size() != definition->GetBoneCount() || m_shown.size() != m_rest.size() )
+        return;
+    // the skin takes the rest pose of the definition out of the bones, so the bones get the pose that is shown relative to the
+    // rest pose of this model, put on top of the rest pose of the definition. A parent comes before its children
+    const UInt32 count = definition->GetBoneCount();
+    GUCEF::vector< TJointTransform > rest( count );
+    GUCEF::vector< TJointTransform > shown( count );
+    GUCEF::vector< TJointTransform > bind( count );
+    GUCEF::vector< TJointTransform > bones( count );
+    for ( UInt32 j=0; j<count; ++j )
+    {
+        const Int32 parent = definition->GetBone( j ).parent;
+        const bool isRoot = parent < 0 || (UInt32) parent >= j;
+        rest[ j ] = isRoot ? m_rest[ j ] : TJointTransform::Combine( rest[ parent ], m_rest[ j ] );
+        shown[ j ] = isRoot ? m_shown[ j ] : TJointTransform::Combine( shown[ parent ], m_shown[ j ] );
+        bind[ j ] = isRoot ? definition->GetBone( j ).bindLocal : TJointTransform::Combine( bind[ parent ], definition->GetBone( j ).bindLocal );
+        bones[ j ] = TJointTransform::Combine( TJointTransform::Combine( shown[ j ], rest[ j ].Inverse() ), bind[ j ] );
+        Ogre::Bone* bone = GetBone( j );
+        if ( GUCEF_NULL != bone )
+            SetBone( *bone, isRoot ? bones[ j ] : ToLocal( bones[ parent ], bones[ j ] ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1423,40 +1879,43 @@ COgreNextStageModel::SetJointTransform( UInt32 joint, EStageJointSpace space, co
     Ogre::Bone* bone = GetBone( joint );
     if ( GUCEF_NULL == bone )
         return false;
-    switch ( space )
+    const bool posed = STAGEJOINTSPACE_POSED_LOCAL == space || STAGEJOINTSPACE_POSED_MODEL == space;
+    if ( !posed && STAGEJOINTSPACE_BIND_LOCAL != space && STAGEJOINTSPACE_BIND_MODEL != space )
+        return false;
+
+    TJointTransform local = transform;
+    if ( STAGEJOINTSPACE_POSED_MODEL == space || STAGEJOINTSPACE_BIND_MODEL == space )
     {
-        case STAGEJOINTSPACE_POSED_LOCAL:
-        {
-            bone->setPosition( ANIMPLUGINOGRENEXT::ToOgreVector( transform.position ) );
-            bone->setOrientation( ANIMPLUGINOGRENEXT::ToOgreQuaternion( transform.rotation ) );
-            bone->setScale( ANIMPLUGINOGRENEXT::ToOgreVector( transform.scale ) );
-            break;
-        }
-        case STAGEJOINTSPACE_POSED_MODEL:
-        {
-            // the transform relative to the model, whatever the parent has now; the scale of the bone stays
-            const Int32 parent = GetSkeletonDefinition()->GetBone( joint ).parent;
-            TJointTransform parentTransform;
-            if ( parent < 0 || !ReadModelTransform( (UInt32) parent, true, parentTransform ) )
-            {
-                bone->setPosition( ANIMPLUGINOGRENEXT::ToOgreVector( transform.position ) );
-                bone->setOrientation( ANIMPLUGINOGRENEXT::ToOgreQuaternion( transform.rotation ) );
-            }
-            else
-            {
-                const MATH::CTQuaternion< Float32 > inverse = parentTransform.rotation.Inverse();
-                const MATH::CTVector3D< Float32 > offset = inverse.Rotate( transform.position - parentTransform.position );
-                bone->setOrientation( ANIMPLUGINOGRENEXT::ToOgreQuaternion( inverse * transform.rotation ) );
-                bone->setPosition( ANIMPLUGINOGRENEXT::ToOgreVector( MATH::CTVector3D< Float32 >( offset.x / parentTransform.scale.x, offset.y / parentTransform.scale.y, offset.z / parentTransform.scale.z ) ) );
-            }
-            break;
-        }
-        default:
-        {
-            // the skeleton definition of a mesh is shared by every item of the mesh: it has no new rest pose for one of them
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: The bind pose of a joint of " << m_meshName << " cannot be changed on the cook target ogrenext" );
+        // the transform relative to the model, whatever the parent has now; the scale of the joint stays
+        TJointTransform current;
+        TJointTransform parentTransform;
+        const Int32 parent = GetSkeletonDefinition()->GetBone( joint ).parent;
+        if ( !ReadLocalTransform( joint, posed, current ) )
             return false;
-        }
+        if ( parent >= 0 && ReadModelTransform( (UInt32) parent, posed, parentTransform ) )
+            local = ToLocal( parentTransform, transform );
+        local.scale = current.scale;
+    }
+
+    if ( !posed && m_rest.empty() )
+    {
+        // the skeleton definition of a mesh is shared by every item of the mesh: the rest pose of this model is kept here
+        const UInt32 count = GetSkeletonDefinition()->GetBoneCount();
+        GUCEF::vector< TJointTransform > shown( count );
+        for ( UInt32 j=0; j<count; ++j )
+            if ( !ReadLocalTransform( j, true, shown[ j ] ) )
+                shown[ j ] = GetSkeletonDefinition()->GetBone( j ).bindLocal;
+        m_shown = shown;
+    }
+    if ( posed && m_rest.empty() )
+        SetBone( *bone, local );
+    else
+    {
+        m_shown[ joint ] = local;
+        // a new rest pose is that of every joint as it is shown, so the mesh keeps its shape
+        if ( !posed )
+            m_rest = m_shown;
+        ShowJoints();
     }
     CopyBonesToWeightDisplay();
     return true;
@@ -1497,12 +1956,12 @@ COgreNextStageModel::ResetJoints( void )
         Ogre::Bone* bone = GetBone( j );
         if ( GUCEF_NULL == bone )
             continue;
-        m_item->getSkeletonInstance()->setManualBone( bone, false );
-        const TJointTransform& bind = definition->GetBone( j ).bindLocal;
-        bone->setPosition( ANIMPLUGINOGRENEXT::ToOgreVector( bind.position ) );
-        bone->setOrientation( ANIMPLUGINOGRENEXT::ToOgreQuaternion( bind.rotation ) );
-        bone->setScale( ANIMPLUGINOGRENEXT::ToOgreVector( bind.scale ) );
+        // a bound pose keeps the joints it drives
+        m_item->getSkeletonInstance()->setManualBone( bone, m_animated.IsBound() );
+        SetBone( *bone, definition->GetBone( j ).bindLocal );
     }
+    // the rest pose that was given to the joints of this model has the mesh in the same shape
+    m_shown = m_rest;
     CopyBonesToWeightDisplay();
 }
 
@@ -1516,6 +1975,8 @@ COgreNextStageModel::RefreshJoints( void )
         return;
     // native animations that are enabled move the bones when the skeleton instance updates
     m_item->getSkeletonInstance()->update();
+    if ( !m_rest.empty() && !m_animated.IsBound() )
+        ShowJoints();
     CopyBonesToWeightDisplay();
 }
 
@@ -1533,11 +1994,15 @@ COgreNextStageModel::GetSkinningMatrices( GUCEF::vector< MATH::CTMatrix4D< Float
     }
     const UInt32 count = definition->GetBoneCount();
     offsets.assign( count, MATH::CTMatrix4D< Float32 >::Identity() );
+    // the bones, not the joints that are shown: a rest pose of this model is in the bones already
+    GUCEF::vector< TJointTransform > models( count );
     for ( UInt32 j=0; j<count; ++j )
     {
-        TJointTransform posed;
-        if ( ReadModelTransform( j, true, posed ) )
-            offsets[ j ] = posed.ToMatrix() * definition->GetBone( j ).inverseBind;
+        const Int32 parent = definition->GetBone( j ).parent;
+        TJointTransform local = definition->GetBone( j ).bindLocal;
+        ReadBone( j, local );
+        models[ j ] = parent < 0 || (UInt32) parent >= j ? local : TJointTransform::Combine( models[ parent ], local );
+        offsets[ j ] = models[ j ].ToMatrix() * definition->GetBone( j ).inverseBind;
     }
     return true;
 }
