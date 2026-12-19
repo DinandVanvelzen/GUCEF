@@ -114,7 +114,10 @@ CActiveObject::~CActiveObject()
 {GUCEF_TRACE;
 
     Deactivate( true, true );
-    
+
+    // The object is not active anymore just before its thread really ends: the thread is given the time to do that,
+    // cleaning up the thread data ends a thread that still runs. Returns at once in a thread that deletes its own object
+    ThreadWait( _td, 5000 );
     ThreadDataCleanup( _td );
     _td = GUCEF_NULL;
 }

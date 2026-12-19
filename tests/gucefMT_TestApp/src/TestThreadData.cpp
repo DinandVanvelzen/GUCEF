@@ -79,11 +79,14 @@ const Int32 ThreadWaitLimitInMs = 60000;
 const UInt32 WaiterIterations = 200;
 const UInt32 WaiterCount = 4;
 const UInt32 KillIterations = 100;
+const UInt32 KillAtStartIterations = 2000;
 const UInt32 ReactivateIterations = 500;
 const UInt32 NextThreadIterations = 20;
 const UInt32 NextThreadSettleTimeInMs = 20;
 const Int32 NextThreadWaitLimitInMs = 2000;
 const UInt32 NextActivationIterations = 100;
+const UInt32 CleanupIterations = 5000;
+const Float64 CleanupThreadLimitInMs = 10000;
 
 /** What the thread function sees, shared between the creating thread and the new thread */
 struct SThreadTestData
@@ -110,6 +113,14 @@ ThreadTestFunc( void* data ) GUCEF_CALLSPEC_SUFFIX
     testData->selfId = MT::ThreadID( testData->td );
     while ( testData->hold.Load( MT::MEMORDER_ACQUIRE ) && !testData->release.Load( MT::MEMORDER_ACQUIRE ) )
         MT::ThreadDelay( 1 );
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32 GUCEF_CALLSPEC_PREFIX
+EndAtOnceThread( void* data ) GUCEF_CALLSPEC_SUFFIX
+{
     return 0;
 }
 
@@ -847,6 +858,38 @@ PerformThreadDataTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "A thread can be killed the moment it was created, the threads after it still start and end" )
+    try
+    {
+        UInt32 killsThatFailed = 0;
+        for ( UInt32 i=0; i<KillAtStartIterations; ++i )
+        {
+            SThreadTestData testData;
+            testData.td = MT::ThreadDataReserve();
+            ASSERT_TRUE( GUCEF_NULL != testData.td );
+            testData.hold.Store( true, MT::MEMORDER_RELEASE );
+            ASSERT_TRUE( 0 != MT::ThreadCreate( testData.td, &ThreadTestFunc, &testData ) );
+            if ( 0 == MT::ThreadKill( testData.td ) || MT::THREADSTATUS_KILLED != MT::ThreadStatus( testData.td ) )
+                ++killsThatFailed;
+            MT::ThreadDataCleanup( testData.td );
+        }
+        ASSERT_TRUE( 0 == killsThatFailed );
+
+        // a kill that leaves a lock of the operating system locked shows here: no thread starts anymore
+        SThreadTestData lastData;
+        lastData.td = MT::ThreadDataReserve();
+        ASSERT_TRUE( GUCEF_NULL != lastData.td );
+        ASSERT_TRUE( 0 != MT::ThreadCreate( lastData.td, &ThreadTestFunc, &lastData ) );
+        ASSERT_TRUE( GUCEF_THREAD_WAIT_OK == MT::ThreadWait( lastData.td, ThreadWaitLimitInMs ) );
+        ASSERT_TRUE( MT::THREADSTATUS_FINISHED == MT::ThreadStatus( lastData.td ) );
+        MT::ThreadDataCleanup( lastData.td );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "A thread can be killed while another thread waits for it" )
     try
     {
@@ -1127,6 +1170,31 @@ PerformThreadDataTests( void )
         ASSERT_TRUE( RaceIterations == reuseData.runs.Load() );
         ASSERT_TRUE( MT::THREADSTATUS_FINISHED == MT::ThreadStatus( td ) );
         MT::ThreadDataCleanup( td );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // A thread that is terminated while the operating system takes it down can leave a lock of the process locked, after which no
+    // thread gets to run its thread function: every next thread has to report that it did, within a time
+    GUCEF_TESTFW_TESTCASE( "Thread data can be cleaned up the moment its thread has finished, the threads after it still start and end" )
+    try
+    {
+        bool allFinished = true;
+        for ( UInt32 i=0; i<CleanupIterations && allFinished; ++i )
+        {
+            struct MT::SThreadData* td = MT::ThreadDataReserve();
+            ASSERT_TRUE( 0 != MT::ThreadCreate( td, &EndAtOnceThread, GUCEF_NULL ) );
+            const UInt64 startTicks = MT::PrecisionTickCount();
+            while ( MT::THREADSTATUS_FINISHED != MT::ThreadStatus( td ) && MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - startTicks ) < CleanupThreadLimitInMs )
+                MT::ThreadDelay( 0 );
+            allFinished = MT::THREADSTATUS_FINISHED == MT::ThreadStatus( td );
+            if ( allFinished )
+                MT::ThreadDataCleanup( td );
+        }
+        ASSERT_TRUE( allFinished );
     }
     catch ( ... )
     {

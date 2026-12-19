@@ -194,6 +194,9 @@ ThreadResume( struct SThreadData* td );
  *  Threads that wait for the thread in ThreadWait() return.
  *  On Windows a thread whose termination takes longer than 5 seconds stays the thread of the thread data until it
  *  has ended: ThreadWait() and a next ThreadCreate() wait for that.
+ *  On Windows a thread is not terminated while the operating system starts it or takes it down: a thread that did not
+ *  begin yet ends without a call of its thread function, one whose thread function has returned ends by itself, and
+ *  both are waited for, up to 5 seconds.
  *
  *  A thread is ended wherever it is, with whatever it holds. On Windows that includes the lock of another thread
  *  data it is using at that moment, in ThreadWait() or ThreadKill() for example: ending a thread that uses the

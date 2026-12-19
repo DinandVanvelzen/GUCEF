@@ -103,6 +103,14 @@ typedef char TSystemThreadIdHoldsTheNativeThreadId[ ( sizeof( pid_t ) <= sizeof(
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+#define THREADENTRY_STARTING    0       /* the thread did not get to ThreadMain() yet */
+#define THREADENTRY_BEGUN       1       /* the thread function is called */
+#define THREADENTRY_REFUSED     2       /* the thread was killed before it began: it ends without calling the thread function */
+
+#endif
+
 struct SThreadData
 {
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
@@ -121,6 +129,12 @@ struct SThreadData
      */
     CRITICAL_SECTION handleLock;
     int started;                    /* set once the thread data has a thread: a thread whose handle was closed did run and has ended */
+    /*
+     *  How far the thread is with what it runs, one of the THREADENTRY_ values, set with InterlockedCompareExchange().
+     *  ThreadCreate() returns while the operating system still has the thread to itself, to tell every library that a
+     *  thread starts. Whoever is first, the thread that begins or ThreadKill(), decides whether it runs anything.
+     */
+    volatile LONG entry;
 
     #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
 
@@ -218,7 +232,14 @@ ThreadMain( void* tdvptr ) GUCEF_CALLSPEC_STD_SUFFIX
     {
         /* the status is THREADSTATUS_RUNNING already: ThreadCreate() sets it before the thread runs */
         TThreadData* td = (TThreadData*) tdvptr;
-        UInt32 returnValue = (UInt32) td->func( td->data );
+        UInt32 returnValue = 0;
+        if ( THREADENTRY_STARTING != InterlockedCompareExchange( &td->entry, THREADENTRY_BEGUN, THREADENTRY_STARTING ) )
+        {
+            /* killed before it got here: it ends by itself, and this was the last use it has for the thread data */
+            GUCEF_END;
+            return 0;
+        }
+        returnValue = (UInt32) td->func( td->data );
         td->returnValue = returnValue;
         /*
          *  A thread that ended is not reported as running. One that ThreadKill() terminated does not get here.
@@ -431,11 +452,23 @@ ThreadDataCleanup( struct SThreadData* td )
 
         #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
+        int inUse = 0;
         EnterCriticalSection( &td->handleLock );
+        if ( NULL != td->threadhandle && THREADENTRY_REFUSED == td->entry )
+        {
+            /*
+             *  Killed before it began, and the operating system did not let it get to its end yet, which happens when
+             *  the calling thread is what it waits for. It still has to read that it may not begin: the memory stays.
+             */
+            inUse = WAIT_OBJECT_0 != WaitForSingleObject( td->threadhandle, 0 );
+        }
         ThreadHandleClose( td );
         LeaveCriticalSection( &td->handleLock );
-        DeleteCriticalSection( &td->handleLock );
-        free( td );
+        if ( 0 == inUse )
+        {
+            DeleteCriticalSection( &td->handleLock );
+            free( td );
+        }
 
         #else
 
@@ -591,6 +624,7 @@ ThreadCreate( struct SThreadData* td ,
 
     td->threadid = 0;
     td->started = 0;
+    td->entry = THREADENTRY_STARTING;
     td->returnValue = 0;
     td->threadStatus = THREADSTATUS_CREATION_FAILED;
     td->func = (LPTHREAD_START_ROUTINE)func;
@@ -896,6 +930,58 @@ ThreadResume( struct SThreadData* td )
 
 /*--------------------------------------------------------------------------*/
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+/**
+ *  Whether the thread function of the thread has returned: the thread is on its way out of the operating system, with
+ *  nothing left to do for the thread data.
+ */
+static int
+ThreadFunctionHasEnded( struct SThreadData* td )
+{
+    return (LONG) THREADSTATUS_FINISHED == InterlockedCompareExchange( (LONG volatile*) &td->threadStatus, (LONG) THREADSTATUS_FINISHED, (LONG) THREADSTATUS_FINISHED );
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Undoes every suspension of the thread, also those of before a ThreadKill(), so that it can come to its end
+ */
+static void
+ThreadResumeFully( struct SThreadData* td )
+{
+    DWORD suspendCount = 0;
+    do
+    {
+        suspendCount = ResumeThread( td->threadhandle );
+    }
+    while ( suspendCount > 1 && (DWORD) -1 != suspendCount );
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Suspends the thread and returns once it does not run anymore, so that what is asked about it next stays true.
+ *  Between this and the next step nothing can be done that takes a lock the thread can hold, such as that of the heap.
+ */
+static int
+ThreadSuspendAndWait( struct SThreadData* td )
+{
+    CONTEXT context;
+    if ( (DWORD) -1 == SuspendThread( td->threadhandle ) )
+        return 0;
+
+    /* SuspendThread() only asks for it, the context of a thread can be had once it is suspended */
+    memset( &context, 0, sizeof( context ) );
+    context.ContextFlags = CONTEXT_CONTROL;
+    GetThreadContext( td->threadhandle, &context );
+    return 1;
+}
+
+#endif
+
+/*--------------------------------------------------------------------------*/
+
 UInt32
 ThreadKill( struct SThreadData* td )
 {
@@ -916,6 +1002,13 @@ ThreadKill( struct SThreadData* td )
         else
         if ( GetCurrentThreadId() == td->threadid )
         {
+            if ( 0 != ThreadFunctionHasEnded( td ) )
+            {
+                /* it is ending already, this is called by what runs at the end of a thread */
+                LeaveCriticalSection( &td->handleLock );
+                return 0;
+            }
+
             /*
              *  The calling thread ends itself, which does not return: without handleLock, which would stay locked.
              *  Its handle is closed by the next ThreadCreate() or by ThreadDataCleanup().
@@ -924,6 +1017,34 @@ ThreadKill( struct SThreadData* td )
             LeaveCriticalSection( &td->handleLock );
             TerminateThread( GetCurrentThread(), 1 );
             return 0;
+        }
+        else
+        if ( THREADENTRY_BEGUN != InterlockedCompareExchange( &td->entry, THREADENTRY_REFUSED, THREADENTRY_STARTING ) )
+        {
+            /*
+             *  The operating system is still starting the thread, for which it holds the loader lock as it does at the
+             *  end of a thread, see below. It does not call the thread function anymore and ends by itself.
+             */
+            InterlockedCompareExchange( (LONG volatile*) &td->threadStatus, (LONG) THREADSTATUS_KILLED, (LONG) THREADSTATUS_RUNNING );
+            ThreadResumeFully( td );
+            if ( WAIT_OBJECT_0 == WaitForSingleObject( td->threadhandle, 5000 ) )
+            {
+                ThreadHandleClose( td );
+                ended = 1;
+            }
+        }
+        else
+        if ( 0 != ThreadSuspendAndWait( td ) && 0 != ThreadFunctionHasEnded( td ) )
+        {
+            /*
+             *  The operating system is taking the thread down. For a part of that the thread holds the loader lock of
+             *  the process, to tell every library that a thread ends. Terminated there it leaves that lock locked for
+             *  good: from then on no library can be loaded, no thread can start or end and the process cannot exit.
+             *  It is not in the way of anybody and ends by itself: it only is waited for.
+             */
+            ThreadResumeFully( td );
+            if ( WAIT_OBJECT_0 == WaitForSingleObject( td->threadhandle, 5000 ) )
+                ThreadHandleClose( td );
         }
         else
         if ( 0 != TerminateThread( td->threadhandle, 1 ) )
