@@ -88,6 +88,7 @@
 #include "gucefLabLink_GrantHub.h"
 #include "gucefLabLink_GrantFiles.h"
 #include "gucefLabLink_Machine.h"
+#include "gucefLabLink_Probes.h"
 #include "TestLabLinkCi.h"
 
 /*-------------------------------------------------------------------------//
@@ -1122,7 +1123,7 @@ PerformLabLinkCiTests( void )
             CGrantHub empty( settings, store );
             empty.Start();
             SRunnerConfigAnswer answer;
-            COMCORE::CRpcStatus status = empty.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            COMCORE::CRpcStatus status = empty.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", "macos", "arm64", answer );
             ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == status.code && status.message == CGrantHub::NoRunnerConfigured && answer.runners.empty() );
 
             // two solutions with their own machines
@@ -1144,39 +1145,39 @@ PerformLabLinkCiTests( void )
             CGrantHub hub( settings, store );
             hub.Start();
             // both token files are missing: neither is handed out
-            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", "macos", "arm64", answer );
             ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == status.code && answer.runners.empty() );
             ASSERT_TRUE( WriteText( forgejoToken, secretToken + "\n" ) );
-            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", "macos", "arm64", answer );
             ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "forgejo" );
             ASSERT_TRUE( answer.runners[ 0 ].url == "http://forgejo.test:32001" && answer.runners[ 0 ].registrationToken == secretToken );
             ASSERT_TRUE( 1 == answer.runners[ 0 ].labels.size() && answer.runners[ 0 ].labels[ 0 ] == "gucef-macos:host" && answer.runners[ 0 ].caCertificate.IsNULLOrEmpty() );
             // the second solution too: https gets the authority, and the machine that forgejo does not name gets only jenkins
             ASSERT_TRUE( WriteText( jenkinsToken, jenkinsSecret + "\n" ) );
-            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", "macos", "arm64", answer );
             ASSERT_TRUE( status.IsOk() && 2 == answer.runners.size() && answer.runners[ 1 ].name == "jenkins" && answer.runners[ 1 ].registrationToken == jenkinsSecret );
             ASSERT_TRUE( answer.runners[ 1 ].caCertificate == "the authority\n" );
-            status = hub.AnswerRunner( "drn:" + other, Roles( RoleApproved ), "10.0.0.8", answer );
+            status = hub.AnswerRunner( "drn:" + other, Roles( RoleApproved ), "10.0.0.8", "macos", "arm64", answer );
             ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "jenkins" );
             // a pending machine, an unknown one, a token of the lab secret
-            status = hub.AnswerRunner( "drn:" + pending, Roles( RoleApproved ), "10.0.0.9", answer );
+            status = hub.AnswerRunner( "drn:" + pending, Roles( RoleApproved ), "10.0.0.9", "macos", "arm64", answer );
             ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == status.code && answer.runners.empty() );
-            status = hub.AnswerRunner( "drn:9999999999999999dddddddddddddddd", Roles( RoleApproved ), "10.0.0.9", answer );
+            status = hub.AnswerRunner( "drn:9999999999999999dddddddddddddddd", Roles( RoleApproved ), "10.0.0.9", "macos", "arm64", answer );
             ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == status.code );
             CORE::CString::StringSet both = Roles( RoleApproved );
             both.insert( RoleLab );
-            status = hub.AnswerRunner( "drn:" + approved, both, "10.0.0.7", answer );
+            status = hub.AnswerRunner( "drn:" + approved, both, "10.0.0.7", "macos", "arm64", answer );
             ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == status.code && answer.runners.empty() );
-            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == hub.AnswerRunner( "drn:" + approved, Roles( RoleLab ), "10.0.0.7", answer ).code );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == hub.AnswerRunner( "drn:" + approved, Roles( RoleLab ), "10.0.0.7", "macos", "arm64", answer ).code );
             // a bad token, address, name or label leaves that solution out, the other stays
             ASSERT_TRUE( WriteText( forgejoToken, "has spaces in it\n" ) );
-            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", "macos", "arm64", answer );
             ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "jenkins" );
             ASSERT_TRUE( WriteText( forgejoToken, secretToken + "\n" ) );
             settings.runners[ 0 ].url = "ftp://forgejo.test";
             settings.runners[ 1 ].labels.push_back( "bad label;rm" );
             CGrantHub bad( settings, store );
-            ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == bad.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer ).code );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == bad.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", "macos", "arm64", answer ).code );
             ASSERT_TRUE( CGrantHub::IsRunnerLabel( "gucef-macos:host" ) && !CGrantHub::IsRunnerLabel( "a b" ) && !CGrantHub::IsRunnerLabel( "" ) );
             ASSERT_TRUE( CGrantHub::IsInstanceUrl( "https://forgejo.test:32001/x" ) && !CGrantHub::IsInstanceUrl( "http://a b" ) && !CGrantHub::IsInstanceUrl( "http://x;rm" ) );
             ASSERT_TRUE( CGrantHub::IsRunnerName( "forgejo" ) && CGrantHub::IsRunnerName( "jenkins-2_a" ) && !CGrantHub::IsRunnerName( "../x" ) && !CGrantHub::IsRunnerName( "" ) );
@@ -1186,6 +1187,73 @@ PerformLabLinkCiTests( void )
         catch ( const TESTFW::STestSkipRequest& )
         {
             throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grants hub: a runner without a list of machines goes to every approved machine, its labels follow the os and architecture the machine says it has, and os and arch can limit it" )
+        try
+        {
+            TESTFW::CScopedTestDir dir( "gucefLabLink_TestApp_GrantPlatform" );
+            SSettings settings;
+            settings.stateDir = CORE::CombinePath( dir.GetPath(), "state" );
+            settings.mcpDir = CORE::CombinePath( dir.GetPath(), "mcp" );
+            CStore store( settings.stateDir );
+            CORE::CreateDirs( settings.stateDir );
+            CORE::CreateDirs( settings.mcpDir );
+            const CORE::CString mac = "1111111111111111aaaaaaaaaaaaaaaa";
+            const CORE::CString pc = "2222222222222222bbbbbbbbbbbbbbbb";
+            ASSERT_TRUE( AddApproval( store, mac, "a-mac", AccessApproved ) && AddApproval( store, pc, "a-pc", AccessApproved ) );
+            const CORE::CString forgejoToken = CORE::CombinePath( dir.GetPath(), "forgejo-token" );
+            const CORE::CString jenkinsToken = CORE::CombinePath( dir.GetPath(), "jenkins-token" );
+            ASSERT_TRUE( WriteText( forgejoToken, "registration-token-1\n" ) && WriteText( jenkinsToken, "jenkins-secret-1\n" ) );
+            SRunnerSettings forgejo;                                // no machines, os or arch: every approved machine
+            forgejo.name = "forgejo";
+            forgejo.url = "http://forgejo.test:32001";
+            forgejo.tokenFile = forgejoToken;
+            forgejo.labels.push_back( "gucef-{os}:host" );
+            forgejo.labels.push_back( "gucef-{os}-{arch}:host" );
+            SRunnerSettings jenkins;                                // only Macs with an arm64 processor
+            jenkins.name = "jenkins";
+            jenkins.url = "http://jenkins.test:8080";
+            jenkins.tokenFile = jenkinsToken;
+            jenkins.labels.push_back( "agent-{arch}" );
+            jenkins.operatingSystems.insert( "macos" );
+            jenkins.architectures.insert( "arm64" );
+            settings.runners.push_back( forgejo );
+            settings.runners.push_back( jenkins );
+            CGrantHub hub( settings, store );
+            hub.Start();
+
+            SRunnerConfigAnswer answer;
+            COMCORE::CRpcStatus status = hub.AnswerRunner( "drn:" + mac, Roles( RoleApproved ), "10.0.0.7", "macos", "arm64", answer );
+            ASSERT_TRUE( status.IsOk() && 2 == answer.runners.size() );
+            ASSERT_TRUE( answer.runners[ 0 ].name == "forgejo" && 2 == answer.runners[ 0 ].labels.size() );
+            ASSERT_TRUE( answer.runners[ 0 ].labels[ 0 ] == "gucef-macos:host" && answer.runners[ 0 ].labels[ 1 ] == "gucef-macos-arm64:host" );
+            ASSERT_TRUE( answer.runners[ 1 ].name == "jenkins" && 1 == answer.runners[ 1 ].labels.size() && answer.runners[ 1 ].labels[ 0 ] == "agent-arm64" );
+            // another machine, another platform: the labels follow it, and the Mac only solution is left out
+            status = hub.AnswerRunner( "drn:" + pc, Roles( RoleApproved ), "10.0.0.8", "Linux", "x86_64", answer );
+            ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "forgejo" );
+            ASSERT_TRUE( answer.runners[ 0 ].labels[ 0 ] == "gucef-linux:host" && answer.runners[ 0 ].labels[ 1 ] == "gucef-linux-x86_64:host" );
+            status = hub.AnswerRunner( "drn:" + mac, Roles( RoleApproved ), "10.0.0.7", "macos", "x86_64", answer );
+            ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "forgejo" );
+            // a machine that does not say what it is gets nothing it would need that for, and keeps what it has
+            status = hub.AnswerRunner( "drn:" + mac, Roles( RoleApproved ), "10.0.0.7", "", "", answer );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_UNAVAILABLE == status.code && answer.runners.empty() );
+            // a solution with fixed labels and no limits needs nothing of the machine
+            settings.runners.clear();
+            forgejo.labels.clear();
+            forgejo.labels.push_back( "fixed-label" );
+            settings.runners.push_back( forgejo );
+            CGrantHub fixed( settings, store );
+            status = fixed.AnswerRunner( "drn:" + mac, Roles( RoleApproved ), "10.0.0.7", "", "", answer );
+            ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].labels[ 0 ] == "fixed-label" );
+            // what is in a label is made safe
+            ASSERT_TRUE( CGrantHub::ExpandRunnerLabel( "x-{os}-{arch}", "Mac OS", "arm 64;" ) == "x-mac-os-arm-64-" );
+            ASSERT_TRUE( CGrantHub::RunnerNeedsPlatform( jenkins ) && CGrantHub::RunnerNeedsPlatform( settings.runners[ 0 ] ) == false );
         }
         catch ( ... )
         {
@@ -1239,7 +1307,7 @@ PerformLabLinkCiTests( void )
             forgejo.name = "forgejo";
             forgejo.url = "http://forgejo.test:32001";
             forgejo.tokenFile = tokenFile;
-            forgejo.labels.push_back( "gucef-macos:host" );
+            forgejo.labels.push_back( "gucef-{os}-{arch}:host" );   // the machine says what it is
             forgejo.machines.insert( "citest-machine" );
             SRunnerSettings jenkins;
             jenkins.name = "jenkins";
@@ -1263,7 +1331,7 @@ PerformLabLinkCiTests( void )
             const CORE::CString jenkinsDir = CORE::CombinePath( runnerDir, "jenkins" );
             ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "url" ) ) ) == "http://forgejo.test:32001" );
             ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "registration-token" ) ) ) == "first-registration-token-1" );
-            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "labels" ) ) ) == "gucef-macos:host" );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "labels" ) ) ) == "gucef-" + OsName() + "-" + ArchName().Lowercase() + ":host" );
             ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( jenkinsDir, "registration-token" ) ) ) == "jenkins-agent-secret-9" );
             ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( jenkinsDir, "labels" ) ) ) == "mac-agent" );
             ASSERT_TRUE( Contains( ReadText( CORE::CombinePath( runnerDir, "solutions" ) ), "forgejo" ) && Contains( ReadText( CORE::CombinePath( runnerDir, "solutions" ) ), "jenkins" ) );
@@ -1289,6 +1357,7 @@ PerformLabLinkCiTests( void )
             GUCEF_DELETE lab.cluster;
             lab.cluster = GUCEF_NULL;
             lab.clusterSettings.runners[ 0 ].machines.clear();      // forgejo is no longer for this machine, jenkins still is
+            lab.clusterSettings.runners[ 0 ].machines.insert( "somebody-else" );
             ASSERT_TRUE( lab.StartCluster() );
             ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
             ASSERT_TRUE( machine.GetRunnerOutcome() == "written" && Contains( machine.GetLlmOutcome(), "removed" ) );
@@ -1299,6 +1368,7 @@ PerformLabLinkCiTests( void )
             GUCEF_DELETE lab.cluster;
             lab.cluster = GUCEF_NULL;
             lab.clusterSettings.runners[ 1 ].machines.clear();
+            lab.clusterSettings.runners[ 1 ].machines.insert( "somebody-else" );
             ASSERT_TRUE( lab.StartCluster() );
             ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
             ASSERT_TRUE( Contains( machine.GetRunnerOutcome(), "removed" ) );

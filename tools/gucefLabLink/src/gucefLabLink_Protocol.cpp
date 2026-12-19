@@ -232,6 +232,8 @@ BuildLabContractOfMinor( UInt32 minor, CORE::CString& error )
     if ( minor >= 4 )
     {
         b.AddType( "RunnerConfigRequest" );
+        b.AddField( "RunnerConfigRequest", 1, "os", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
+        b.AddField( "RunnerConfigRequest", 2, "arch", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
         b.AddType( "RunnerEntry" );
         b.AddField( "RunnerEntry", 1, "name", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
         b.AddField( "RunnerEntry", 2, "url", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );

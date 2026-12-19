@@ -61,7 +61,7 @@ who can try, the token decides.
 | `Report(...)` | (contract minor 1) what a node tells the hub about itself, see below; answers the hub time, whether the node counts as verified and the report interval |
 | `CiConfig` | (contract minor 2) for an approved machine only: the CI registry, the URL of the CI gateway, the gateway token of the machine and the certificate authority of the gateway, see [CI configuration](#ci-configuration) |
 | `PatchEnrollment(paired, hubKeyFingerprint)` | (contract minor 3) for an approved machine only: the one-time pairing code of the update service of the machine at the patch endpoint, with the key of the endpoint, its ports and the name the device has to pair under, see [Enrollment of the update service](#enrollment-of-the-update-service) |
-| `RunnerConfig` | (contract minor 4) for an approved machine that the hub allows: the address of Forgejo, every CI solution (by name) that the machine may set up a build runner of: address, registration token, labels and, for an https instance, the certificate authority, see [Runner configuration](#runner-configuration) |
+| `RunnerConfig(os, arch)` | (contract minor 4) for an approved machine: what it says it is (operating system, architecture), and every CI solution (by name) that fits it and that it may set up a build runner of: address, registration token, labels made for its os and arch and, for an https instance, the certificate authority, see [Runner configuration](#runner-configuration) |
 | `LlmConfig` | (contract minor 4) for an approved machine only: the LLM servers of the lab (the text of the `endpoints` file of the MCP directory) and their key, see [Runner configuration](#runner-configuration) |
 
 The contract is `gucef.lab` 1.4. `Report` was added in 1.1, `CiConfig` in 1.2, `PatchEnrollment` in 1.3 and `RunnerConfig` and `LlmConfig` in 1.4; the other methods and their fields
@@ -446,7 +446,7 @@ nobody else can read:
 The hub gives an approved machine what it needs to set up a build runner of a CI system, over the same authenticated link as the
 CI configuration, so that nothing has to be typed or copied on the machine, and the lab decides which machines build for it.
 It is generic and by name: the hub knows any number of CI solutions (0 to N), such as `forgejo` or `jenkins`, each with its own address,
-registration token, labels and machines, and `RunnerConfig` answers a list of them: `name`, `url`, `registrationToken`, `labels` and, for an
+registration token and labels, and `RunnerConfig` answers a list of them: `name`, `url`, `registrationToken`, `labels` and, for an
 https instance, `caCertificate`, per solution. The machine writes them (owner only, atomically, only when the content changed) to
 `<mcp dir>/runner/<name>/` as `url`, `registration-token`, `labels` (one per line) and `ca.crt`, and the names to
 `<mcp dir>/runner/solutions`. A solution the lab stops giving the machine is removed again. What a runner setup on the machine does with
@@ -454,14 +454,19 @@ a solution is its own: `infra/k3s/forgejo/runner/macos/setup.sh` reads the solut
 handler per name (`runner-handlers/<name>.sh`) from a launchd agent every ten minutes, so a Mac builds for the lab as soon as it is approved
 and allowed, and a handler for Jenkins or any other CI system is a script of the same kind.
 
-**Who gets it.** A token of an approval only (a token made with the lab secret names a machine id its maker chose), and per solution only a
-machine that its `machines` list names: its name or machine id, or `*` for every approved machine. With no list nobody gets that solution.
+**Who gets it.** A token of an approval only (a token made with the lab secret names a machine id its maker chose). Every approved machine
+may ask: no list of machines is needed. The machine says what it is in the request (`os`: `macos`, `linux`, `windows`; `arch`: `arm64`,
+`x86_64`, ...) and the hub makes the labels for it: `{os}` and `{arch}` in a label become the lower case values (characters a label does not
+allow become `-`), so one setting gives a Mac with Apple silicon `gucef-macos:host` and `gucef-macos-arm64:host` and a Linux PC `gucef-linux:host`.
+A solution can still be limited with `machines=` (names or machine ids), `os=` and `arch=`; a machine gets it when it fits every limit that is set.
+A solution that needs the os or arch (a limit or a label with `{os}` or `{arch}`) is not handed to a machine that did not say; when nothing else
+is left the answer is `UNAVAILABLE` and the machine keeps what it has and asks again.
 A solution whose address, token file or labels are not valid is left out (with a line in the log, said once) and the others are still handed out. A
-hub is set up per solution with `--runner name=NAME,url=URL,token-file=FILE,labels=A;B,machines=X;Y` (repeatable; `token-file` holds the
+hub is set up per solution with `--runner name=NAME,url=URL,token-file=FILE,labels=A;B[,machines=X;Y][,os=A;B][,arch=A;B]` (repeatable; `token-file` holds the
 registration token or secret on its first line, mode 0600); `infra/k3s/lablink/install.sh` sets these from `LAB_RUNNERS` and
 `LAB_RUNNER_<NAME>_*`, and for `forgejo` fills the token file from the secret `forgejo-runner-registration`, which it makes the way
 `runner/setup.sh` does when it is missing. No token is logged. Answers: `PERMISSION_DENIED` (not approved, or a token of the lab secret),
-`NOT_FOUND` (no solution for this machine: the machine removes what it had).
+`NOT_FOUND` (no solution fits this machine: the machine removes what it had), `UNAVAILABLE` (the machine did not say its os and arch).
 
 **Revoking.** A registration token is one for the whole CI instance. Taking an approval back or taking a machine off the list of a solution
 stops the hub from handing it out, and a machine that is still approved removes the files of that solution at its next visit. It does not
@@ -476,7 +481,7 @@ keeps them in `<mcp dir>/lab/endpoints` and `llm-api-key`; the local LLM MCP ser
 
 | Option | Role | Default | Meaning |
 |---|---|---|---|
-| `--runner SPEC` | cluster | none: no runner configuration | a CI solution: `name=NAME,url=URL,token-file=FILE,labels=A;B,machines=X;Y`; repeatable, one per name |
+| `--runner SPEC` | cluster | none: no runner configuration | a CI solution: `name=NAME,url=URL,token-file=FILE,labels=A;B[,machines=X;Y][,os=A;B][,arch=A;B]`; repeatable, one per name |
 | `--no-runner` | machine | off | do not ask for the runner configurations |
 | `--no-llm` | machine | off | do not ask for the LLM servers |
 

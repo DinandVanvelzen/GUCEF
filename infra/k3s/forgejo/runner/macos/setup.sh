@@ -205,7 +205,7 @@ if ! ${REGISTERED}; then
         [ -n "${TOKEN}" ] && echo "Took the registration token from the cluster"
     fi
     if [ -z "${TOKEN}" ] && ! ${DRY_RUN}; then
-        fail "a registration token is needed" "The lab link has none for this Mac yet (the lab has to approve this machine and allow it the forgejo runner: machines= of --runner forgejo on the hub), or pass --token-file FILE or set FORGEJO_RUNNER_TOKEN; see --help."
+        fail "a registration token is needed" "The lab link has none for this Mac yet (the lab has to approve this machine, and the hub has to hand out the solution forgejo: --runner name=forgejo on the hub, not limited to other machines, systems or architectures), or pass --token-file FILE or set FORGEJO_RUNNER_TOKEN; see --help."
     fi
     echo "Registering with ${FORGEJO_URL} as ${RUNNER_NAME} (${LABELS})"
     if ${DRY_RUN}; then

@@ -307,12 +307,15 @@ if [ "${ROLE}" = "cluster" ]; then
     LAB_CI_DEPLOY_MACHINES="$(printf '%s' "${LAB_CI_DEPLOY_MACHINES:-}" | tr -d '[:space:]')"
     [ -n "${LAB_CI_DEPLOY_MACHINES}" ] && ARGS="${ARGS} --ci-deploy-machines ${LAB_CI_DEPLOY_MACHINES}"
     # the CI solutions whose build runners approved machines set up by themselves (RunnerConfig): LAB_RUNNERS is a list of names
-    # (forgejo, jenkins, ...); per name NAME: LAB_RUNNER_<NAME>_URL, _TOKEN_FILE, _LABELS (comma separated) and _MACHINES (names or
-    # machine ids, comma separated, * is every approved machine). The token of forgejo is the one of the runners of the cluster
+    # (forgejo, jenkins, ...); per name NAME: LAB_RUNNER_<NAME>_URL, _TOKEN_FILE and _LABELS (comma separated; {os} and {arch} become
+    # the operating system and architecture a machine says it has). Every approved machine may ask for it; _MACHINES (names or machine
+    # ids), _OS and _ARCH (comma separated) limit it. The token of forgejo is the one of the runners of the cluster
     for RUNNER_NAME in ${LAB_RUNNERS:-}; do
         RUNNER_KEY="$(printf '%s' "${RUNNER_NAME}" | tr '[:lower:]-' '[:upper:]_')"
-        eval "RUNNER_URL=\"\${LAB_RUNNER_${RUNNER_KEY}_URL:-}\" RUNNER_TOKEN_FILE=\"\${LAB_RUNNER_${RUNNER_KEY}_TOKEN_FILE:-}\" RUNNER_LABELS=\"\${LAB_RUNNER_${RUNNER_KEY}_LABELS:-}\" RUNNER_MACHINES=\"\${LAB_RUNNER_${RUNNER_KEY}_MACHINES:-}\""
+        eval "RUNNER_URL=\"\${LAB_RUNNER_${RUNNER_KEY}_URL:-}\" RUNNER_TOKEN_FILE=\"\${LAB_RUNNER_${RUNNER_KEY}_TOKEN_FILE:-}\" RUNNER_LABELS=\"\${LAB_RUNNER_${RUNNER_KEY}_LABELS:-}\" RUNNER_MACHINES=\"\${LAB_RUNNER_${RUNNER_KEY}_MACHINES:-}\" RUNNER_OS=\"\${LAB_RUNNER_${RUNNER_KEY}_OS:-}\" RUNNER_ARCH=\"\${LAB_RUNNER_${RUNNER_KEY}_ARCH:-}\""
         RUNNER_MACHINES="$(printf '%s' "${RUNNER_MACHINES}" | tr -d '[:space:]' | tr ',' ';')"
+        RUNNER_OS="$(printf '%s' "${RUNNER_OS}" | tr -d '[:space:]' | tr ',' ';')"
+        RUNNER_ARCH="$(printf '%s' "${RUNNER_ARCH}" | tr -d '[:space:]' | tr ',' ';')"
         RUNNER_LABELS="$(printf '%s' "${RUNNER_LABELS}" | tr -d '[:space:]' | tr ',' ';')"
         if [ "${RUNNER_NAME}" = "forgejo" ]; then
             if [ -z "${RUNNER_URL}" ] && [ -f "${K3S_DIR}/forgejo/config.env" ]; then
@@ -320,7 +323,7 @@ if [ "${ROLE}" = "cluster" ]; then
                 RUNNER_PORT="$(sed 's/\r//' "${K3S_DIR}/forgejo/config.env" | sed -n 's/^FORGEJO_HTTP_PORT=//p' | tail -n 1 | tr -d '"')"
                 [ -n "${RUNNER_HOST}" ] && RUNNER_URL="http://${RUNNER_HOST}:${RUNNER_PORT:-32001}"
             fi
-            [ -n "${RUNNER_LABELS}" ] || RUNNER_LABELS="gucef-macos:host"
+            [ -n "${RUNNER_LABELS}" ] || RUNNER_LABELS="gucef-{os}:host;gucef-{os}-{arch}:host"
             if [ -z "${RUNNER_TOKEN_FILE}" ]; then
                 RUNNER_TOKEN_FILE="${STATE_DIR}/runner/forgejo-registration-token"
                 if command -v kubectl > /dev/null 2>&1; then
@@ -344,10 +347,13 @@ if [ "${ROLE}" = "cluster" ]; then
                 fi
             fi
         fi
-        if [ -z "${RUNNER_URL}" ] || [ -z "${RUNNER_TOKEN_FILE}" ] || [ -z "${RUNNER_LABELS}" ] || [ -z "${RUNNER_MACHINES}" ]; then
-            echo "NOTE: the runner ${RUNNER_NAME} of LAB_RUNNERS needs LAB_RUNNER_${RUNNER_KEY}_URL, _TOKEN_FILE, _LABELS and _MACHINES: it is not handed out."
+        if [ -z "${RUNNER_URL}" ] || [ -z "${RUNNER_TOKEN_FILE}" ] || [ -z "${RUNNER_LABELS}" ]; then
+            echo "NOTE: the runner ${RUNNER_NAME} of LAB_RUNNERS needs LAB_RUNNER_${RUNNER_KEY}_URL, _TOKEN_FILE and _LABELS: it is not handed out."
         else
-            ARGS="${ARGS} --runner name=${RUNNER_NAME},url=${RUNNER_URL},token-file=${RUNNER_TOKEN_FILE},labels=${RUNNER_LABELS},machines=${RUNNER_MACHINES}"
+            ARGS="${ARGS} --runner name=${RUNNER_NAME},url=${RUNNER_URL},token-file=${RUNNER_TOKEN_FILE},labels=${RUNNER_LABELS}"
+            [ -n "${RUNNER_MACHINES}" ] && ARGS="${ARGS},machines=${RUNNER_MACHINES}"
+            [ -n "${RUNNER_OS}" ] && ARGS="${ARGS},os=${RUNNER_OS}"
+            [ -n "${RUNNER_ARCH}" ] && ARGS="${ARGS},arch=${RUNNER_ARCH}"
         fi
     done
 else

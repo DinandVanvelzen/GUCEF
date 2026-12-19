@@ -202,8 +202,9 @@ struct SOptions
 /*-------------------------------------------------------------------------*/
 
 /**
- *  One CI solution of --runner: name=NAME,url=URL,token-file=FILE,labels=A;B,machines=X;Y (the pairs are separated by commas,
- *  the items of labels and machines by semicolons; machines "*" is every approved machine)
+ *  One CI solution of --runner: name=NAME,url=URL,token-file=FILE,labels=A;B[,machines=X;Y][,os=A;B][,arch=A;B] (the pairs are
+ *  separated by commas, the items by semicolons; without machines, os and arch every approved machine gets it; {os} and {arch}
+ *  in a label become the os and arch of the machine)
  */
 static bool
 ParseRunnerSpec( const CORE::CString& spec, SRunnerSettings& runner, CORE::CString& problem )
@@ -219,7 +220,7 @@ ParseRunnerSpec( const CORE::CString& spec, SRunnerSettings& runner, CORE::CStri
         const Int32 equals = pair.HasChar( '=', 0, true );
         if ( equals <= 0 )
         {
-            problem = "expected name=...,url=...,token-file=...,labels=A;B,machines=X;Y";
+            problem = "expected name=...,url=...,token-file=...,labels=A;B[,machines=X;Y][,os=A;B][,arch=A;B]";
             return false;
         }
         const CORE::CString key = pair.SubstrFromRange( 0, (UInt32) equals );
@@ -227,7 +228,7 @@ ParseRunnerSpec( const CORE::CString& spec, SRunnerSettings& runner, CORE::CStri
         if ( key == "name" ) runner.name = value;
         else if ( key == "url" ) runner.url = value;
         else if ( key == "token-file" ) runner.tokenFile = value;
-        else if ( key == "labels" || key == "machines" )
+        else if ( key == "labels" || key == "machines" || key == "os" || key == "arch" )
         {
             CORE::CString::StringVector items = value.ParseElements( ';', false );
             for ( size_t i=0; i<items.size(); ++i )
@@ -237,6 +238,10 @@ ParseRunnerSpec( const CORE::CString& spec, SRunnerSettings& runner, CORE::CStri
                     continue;
                 if ( key == "labels" )
                     runner.labels.push_back( item );
+                else if ( key == "os" )
+                    runner.operatingSystems.insert( item.Lowercase() );
+                else if ( key == "arch" )
+                    runner.architectures.insert( item.Lowercase() );
                 else
                     runner.machines.insert( item );
             }

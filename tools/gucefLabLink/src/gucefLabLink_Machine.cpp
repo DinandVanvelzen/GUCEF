@@ -713,7 +713,11 @@ CMachineRole::TalkToLab( const SClusterSighting& cluster, const CORE::CString& t
         COMCORE::TRpcStatusCode code = COMCORE::RPC_STATUS_OK;
         CORE::CString runnerProblem;
         answers.runnerAsked = true;
-        if ( link.Call( RunnerConfigPath, link.NewRequest( RunnerConfigPath ), response, runnerProblem, &code ) )
+        // the machine says what it is: the hub makes the labels of a runner from it
+        COMCORE::CRpcMessage runnerRequest = link.NewRequest( RunnerConfigPath );
+        runnerRequest.SetString( 1, OsName() );
+        runnerRequest.SetString( 2, ArchName() );
+        if ( link.Call( RunnerConfigPath, runnerRequest, response, runnerProblem, &code ) )
         {
             for ( UInt32 r=0; r<response.GetCount( 1 ); ++r )
             {

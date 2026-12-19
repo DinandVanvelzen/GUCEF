@@ -8,8 +8,9 @@
 # The local LLM MCP server chains to the LLM servers of the lab: the lab link of this Mac gets their addresses (and the key) from
 # the lab once the machine is approved. With --with-runner the build runners are set up from what the lab link gets from the
 # lab as well: for every CI solution the lab gives this Mac (0 to N, by name: forgejo, jenkins, ...) its address, registration
-# token and labels, which the handler of that name (runner-handlers/<name>.sh) uses. The hub has to allow this machine each
-# solution (--runner machines=...); a launchd agent checks every ten minutes, so nothing has to be passed by hand.
+# token and labels (made for this Mac's os and architecture), which the handler of that name (runner-handlers/<name>.sh) uses.
+# This Mac only has to be approved on the hub (unless the hub limits a solution); a launchd agent checks every ten minutes, so
+# nothing has to be passed by hand.
 # --forgejo-url, --runner-token-file and --runner-labels override what the lab gives for the solution forgejo.
 # Settings you give are kept in <state dir>/install.conf: a rerun without them reuses them.
 # Directories (environment overrides): GUCEF_LAB_HOME (programs), GUCEF_LAB_STATE (state of the lab link),

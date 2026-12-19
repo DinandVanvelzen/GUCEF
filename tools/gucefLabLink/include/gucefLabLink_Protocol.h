@@ -134,9 +134,10 @@ static const GUCEF::UInt64 ApprovedTokenLifetimeInSecs = 365 * 24 * 3600;
  *    PatchEnrollment( PatchEnrollmentRequest{ 1 paired, 2 hubKeyFingerprint } ) -> PatchEnrollmentResponse{ 1 state, 2 code,
  *        3 hubKey, 4 pairingPort, 5 sessionPort, 6 seconds, 7 deviceName }: the one-time pairing code of the update service
  *        of this machine at the patch endpoint of the hub (see CEnrollGrant)
- *    RunnerConfig( RunnerConfigRequest{} ) -> RunnerConfigResponse{ 1 runners (repeated RunnerEntry{ 1 name, 2 url,
+ *    RunnerConfig( RunnerConfigRequest{ 1 os, 2 arch: what the machine is } ) -> RunnerConfigResponse{ 1 runners (repeated RunnerEntry{ 1 name, 2 url,
  *        3 registrationToken, 4 labels (repeated), 5 caCertificate }) }: for every CI solution (0 to N, by name: forgejo,
- *        jenkins, ...) that the hub lets this machine set up a build runner of, what the setup needs (see CGrantHub)
+ *        jenkins, ...) that the hub lets this machine set up a build runner of, what the setup needs, with the labels made
+ *        for the os and arch the machine named (see CGrantHub)
  *    LlmConfig( LlmConfigRequest{} ) -> LlmConfigResponse{ 1 endpoints (the text of the endpoints file of the MCP directory:
  *        the LLM servers of the lab), 2 apiKey }: for the local LLM MCP server of a machine (see CGrantHub)
  *  Report is new in minor 1, CiConfig in minor 2, PatchEnrollment in minor 3, RunnerConfig and LlmConfig in minor 4; the

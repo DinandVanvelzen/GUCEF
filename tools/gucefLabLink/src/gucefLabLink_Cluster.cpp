@@ -410,7 +410,7 @@ class CLabService : public COMCORE::CRpcServiceImpl
         return COMCORE::RPC_HANDLER_DONE;
     }
 
-    /** The runner configuration: for a token of an approval only, and the solutions that --runner names this machine for (see CGrantHub) */
+    /** The runner configuration: for a token of an approval only, for every solution of --runner that fits the machine and the os and arch it names (see CGrantHub) */
     COMCORE::TRpcHandlerResult OnRunnerConfig( COMCORE::CRpcServerCall& call )
     {
         if ( Refuse( call ) )
@@ -423,7 +423,8 @@ class CLabService : public COMCORE::CRpcServiceImpl
             return COMCORE::RPC_HANDLER_DONE;
         }
         SRunnerConfigAnswer answer;
-        const COMCORE::CRpcStatus status = hub->AnswerRunner( principal.subject, principal.roles, m_role.GetLabPeerAddress( principal ), answer );
+        const COMCORE::CRpcStatus status = hub->AnswerRunner( principal.subject, principal.roles, m_role.GetLabPeerAddress( principal ),
+                                                                  call.GetRequest().GetString( 1 ), call.GetRequest().GetString( 2 ), answer );
         if ( !status.IsOk() )
         {
             call.Fail( status );

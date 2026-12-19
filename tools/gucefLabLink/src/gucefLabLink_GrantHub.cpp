@@ -202,7 +202,7 @@ CGrantHub::RunnerAllowed( const SRunnerSettings& runner, const CORE::CString& ma
 {GUCEF_TRACE;
 
     const CORE::CString::StringSet& allowed = runner.machines;
-    if ( allowed.find( "*" ) != allowed.end() || allowed.find( machineId ) != allowed.end() )
+    if ( allowed.empty() || allowed.find( "*" ) != allowed.end() || allowed.find( machineId ) != allowed.end() )
         return true;
     const CORE::CString lowerName = name.Lowercase();
     for ( CORE::CString::StringSet::const_iterator i = allowed.begin(); i != allowed.end(); ++i )
@@ -211,6 +211,77 @@ CGrantHub::RunnerAllowed( const SRunnerSettings& runner, const CORE::CString& ma
             return true;
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+InSetIgnoringCase( const CORE::CString::StringSet& items, const CORE::CString& value )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = value.Lowercase();
+    for ( CORE::CString::StringSet::const_iterator i = items.begin(); i != items.end(); ++i )
+    {
+        if ( (*i).Lowercase() == lower )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Lower case, anything but letters, digits, _ . : and - becomes - */
+static CORE::CString
+LabelPart( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = text.Lowercase();
+    CORE::CString result;
+    for ( UInt32 i=0; i<lower.Length(); ++i )
+    {
+        const char c = lower[ i ];
+        const bool plain = ( c >= 'a' && c <= 'z' ) || ( c >= '0' && c <= '9' ) || '_' == c || '.' == c || ':' == c || '-' == c;
+        result.Append( plain ? &c : "-", 1 );
+    }
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGrantHub::RunnerPlatformAllowed( const SRunnerSettings& runner, const CORE::CString& os, const CORE::CString& arch )
+{GUCEF_TRACE;
+
+    if ( !runner.operatingSystems.empty() && ( os.IsNULLOrEmpty() || !InSetIgnoringCase( runner.operatingSystems, os ) ) )
+        return false;
+    if ( !runner.architectures.empty() && ( arch.IsNULLOrEmpty() || !InSetIgnoringCase( runner.architectures, arch ) ) )
+        return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGrantHub::RunnerNeedsPlatform( const SRunnerSettings& runner )
+{GUCEF_TRACE;
+
+    if ( !runner.operatingSystems.empty() || !runner.architectures.empty() )
+        return true;
+    for ( size_t i=0; i<runner.labels.size(); ++i )
+    {
+        if ( runner.labels[ i ].HasSubstr( "{os}" ) >= 0 || runner.labels[ i ].HasSubstr( "{arch}" ) >= 0 )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CGrantHub::ExpandRunnerLabel( const CORE::CString& label, const CORE::CString& os, const CORE::CString& arch )
+{GUCEF_TRACE;
+
+    return label.ReplaceSubstr( "{os}", LabelPart( os ) ).ReplaceSubstr( "{arch}", LabelPart( arch ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -231,8 +302,14 @@ CGrantHub::Start( void )
                 machines += ", ";
             machines += (*i);
         }
+        CORE::CString limits;
+        for ( CORE::CString::StringSet::const_iterator i = runner.operatingSystems.begin(); i != runner.operatingSystems.end(); ++i )
+            limits += ( limits.IsNULLOrEmpty() ? "os " : ", os " ) + (*i);
+        for ( CORE::CString::StringSet::const_iterator i = runner.architectures.begin(); i != runner.architectures.end(); ++i )
+            limits += ( limits.IsNULLOrEmpty() ? "arch " : ", arch " ) + (*i);
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The runner configuration of " << runner.name << " (" << runner.url <<
-                          ") is handed to these approved machines: " << ( machines.IsNULLOrEmpty() ? CORE::CString( "none" ) : machines ) );
+                          ") is handed to " << ( machines.IsNULLOrEmpty() || runner.machines.find( "*" ) != runner.machines.end() ? CORE::CString( "every approved machine" ) : "these approved machines: " + machines ) <<
+                          ( limits.IsNULLOrEmpty() ? CORE::CString::Empty : " of " + limits ) );
     }
     const CORE::CString endpoints = ReadSmallTextFile( CORE::CombinePath( m_settings.mcpDir, "endpoints" ) );
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The LLM servers of the lab are " <<
@@ -293,7 +370,8 @@ CGrantHub::Authorize( const char* what, const CORE::CString& subject, const CORE
 /*-------------------------------------------------------------------------*/
 
 COMCORE::CRpcStatus
-CGrantHub::AnswerRunner( const CORE::CString& subject, const CORE::CString::StringSet& roles, const CORE::CString& peerAddress, SRunnerConfigAnswer& answer )
+CGrantHub::AnswerRunner( const CORE::CString& subject, const CORE::CString::StringSet& roles, const CORE::CString& peerAddress,
+                         const CORE::CString& os, const CORE::CString& arch, SRunnerConfigAnswer& answer )
 {GUCEF_TRACE;
 
     answer = SRunnerConfigAnswer();
@@ -302,12 +380,25 @@ CGrantHub::AnswerRunner( const CORE::CString& subject, const CORE::CString::Stri
     if ( !authorized.IsOk() )
         return authorized;
 
+    bool platformMissing = false;
     for ( size_t r=0; r<m_settings.runners.size(); ++r )
     {
         const SRunnerSettings& runner = m_settings.runners[ r ];
         if ( !RunnerAllowed( runner, machineId, name ) )
         {
             SaidOnce( "runner-not-allowed:" + runner.name + ":" + machineId, "gucefLabLink: No " + runner.name + " runner configuration for " + name + " (" + machineId + "): it is not in the machines of this runner" );
+            continue;
+        }
+        if ( RunnerNeedsPlatform( runner ) && ( os.IsNULLOrEmpty() || arch.IsNULLOrEmpty() ) )
+        {
+            platformMissing = true;
+            SaidOnce( "runner-platform-unknown:" + runner.name + ":" + machineId, "gucefLabLink: No " + runner.name + " runner configuration for " + name + " (" + machineId + ") yet: it did not say what os and architecture it has" );
+            continue;
+        }
+        if ( !RunnerPlatformAllowed( runner, os, arch ) )
+        {
+            SaidOnce( "runner-platform:" + runner.name + ":" + machineId + ":" + os + ":" + arch, "gucefLabLink: No " + runner.name + " runner configuration for " + name + " (" + machineId + "): " +
+                      os + " " + arch + " is not an os and architecture of this runner" );
             continue;
         }
         // a solution whose settings are not valid is left out, the others are still handed out
@@ -322,9 +413,12 @@ CGrantHub::AnswerRunner( const CORE::CString& subject, const CORE::CString::Stri
             SaidOnce( "runner-token:" + runner.name, "gucefLabLink: The registration token of the runner " + runner.name + " in " + runner.tokenFile + " is missing or not valid, it is not handed out" );
             continue;
         }
-        bool labelsOk = !runner.labels.empty();
+        CORE::CString::StringVector labels;
         for ( size_t i=0; i<runner.labels.size(); ++i )
-            labelsOk = labelsOk && IsRunnerLabel( runner.labels[ i ] );
+            labels.push_back( ExpandRunnerLabel( runner.labels[ i ], os, arch ) );
+        bool labelsOk = !labels.empty();
+        for ( size_t i=0; i<labels.size(); ++i )
+            labelsOk = labelsOk && IsRunnerLabel( labels[ i ] );
         if ( !labelsOk )
         {
             SaidOnce( "runner-label:" + runner.name, "gucefLabLink: The labels of the runner " + runner.name + " are missing or not valid (letters, digits and _ . : / - only), it is not handed out" );
@@ -334,12 +428,14 @@ CGrantHub::AnswerRunner( const CORE::CString& subject, const CORE::CString::Stri
         entry.name = runner.name;
         entry.url = runner.url;
         entry.registrationToken = token;
-        entry.labels = runner.labels;
+        entry.labels = labels;
         if ( runner.url.Lowercase().StartsWith( "https://" ) )
             entry.caCertificate = ReadSmallTextFile( CORE::CombinePath( m_settings.mcpDir, "tls/ca.crt" ) );
         answer.runners.push_back( entry );
         SaidOnce( "runner-given:" + runner.name + ":" + machineId, "gucefLabLink: The runner configuration of " + runner.name + " is handed to " + name + " (" + machineId + ")" );
     }
+    if ( answer.runners.empty() && platformMissing )
+        return COMCORE::CRpcStatus( COMCORE::RPC_STATUS_UNAVAILABLE, "the cluster needs the os and architecture of this machine" );
     if ( answer.runners.empty() )
         return COMCORE::CRpcStatus( COMCORE::RPC_STATUS_NOT_FOUND, NoRunnerConfigured );
     return COMCORE::CRpcStatus( COMCORE::RPC_STATUS_OK );

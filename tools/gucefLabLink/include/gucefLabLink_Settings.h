@@ -55,10 +55,12 @@ struct SRunnerSettings
     GUCEF::CORE::CString name;                          /**< letters, digits, - and _: the directory name on the machine */
     GUCEF::CORE::CString url;                           /**< http:// or https:// address of the CI system */
     GUCEF::CORE::CString tokenFile;                     /**< the file whose first line is the registration token or secret (mode 0600) */
-    GUCEF::CORE::CString::StringVector labels;          /**< what the runner registers with: labels, agent names, ... */
-    GUCEF::CORE::CString::StringSet machines;           /**< names or machine ids of approved machines that get it; "*" is every approved machine; none: nobody */
+    GUCEF::CORE::CString::StringVector labels;          /**< what the runner registers with: labels, agent names, ... ; {os} and {arch} become the operating system and architecture the machine says it has */
+    GUCEF::CORE::CString::StringSet machines;           /**< names or machine ids of approved machines that get it; none or "*": every approved machine */
+    GUCEF::CORE::CString::StringSet operatingSystems;   /**< only machines of these operating systems (macos, linux, windows) get it; none: any */
+    GUCEF::CORE::CString::StringSet architectures;      /**< only machines of these architectures (arm64, x86_64, ...) get it; none: any */
 
-    SRunnerSettings( void ) : name(), url(), tokenFile(), labels(), machines() {}
+    SRunnerSettings( void ) : name(), url(), tokenFile(), labels(), machines(), operatingSystems(), architectures() {}
 };
 
 struct SSettings
