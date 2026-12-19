@@ -201,9 +201,14 @@ void MD5Importer::MakeDataUnique(MD5::MeshDesc &meshSrc) {
     std::vector<bool> abHad(meshSrc.mVertices.size(), false);
 
     // allocate enough storage to keep the output structures
+    // DV edit: the vertex list never shrinks (a mesh with more vertices than three times its triangles lost vertices that
+    // triangles still index) and grows by one vertex for every generated duplicate (the fixed size of three vertices per
+    // triangle is too small when vertices are unused, and the duplicates were written past the end)
     const unsigned int iNewNum = static_cast<unsigned int>(meshSrc.mFaces.size() * 3);
     unsigned int iNewIndex = static_cast<unsigned int>(meshSrc.mVertices.size());
-    meshSrc.mVertices.resize(iNewNum);
+    if (iNewNum > iNewIndex) {
+        meshSrc.mVertices.resize(iNewNum);
+    }
 
     // try to guess how much storage we'll need for new weights
     const float fWeightsPerVert = meshSrc.mWeights.size() / (float)iNewIndex;
@@ -212,13 +217,22 @@ void MD5Importer::MakeDataUnique(MD5::MeshDesc &meshSrc) {
 
     for (FaceArray::const_iterator iter = meshSrc.mFaces.begin(), iterEnd = meshSrc.mFaces.end(); iter != iterEnd; ++iter) {
         const aiFace &face = *iter;
+        // DV edit: a triangle that no "tri" line defined has no indices
+        if (face.mNumIndices != 3 || face.mIndices == nullptr) {
+            throw DeadlyImportError("MD5MESH: Triangle without vertex indices");
+        }
         for (unsigned int i = 0; i < 3; ++i) {
-            if (face.mIndices[0] >= meshSrc.mVertices.size()) {
+            // DV edit: the index being used is checked (upstream checked index 0 three times) against the vertices of
+            // the file, which is the size of abHad
+            if (face.mIndices[i] >= abHad.size()) {
                 throw DeadlyImportError("MD5MESH: Invalid vertex index");
             }
 
             if (abHad[face.mIndices[i]]) {
                 // generate a new vertex
+                if (iNewIndex >= meshSrc.mVertices.size()) {
+                    meshSrc.mVertices.resize(iNewIndex + 1);
+                }
                 meshSrc.mVertices[iNewIndex] = meshSrc.mVertices[face.mIndices[i]];
                 face.mIndices[i] = iNewIndex++;
             } else
@@ -395,6 +409,19 @@ void MD5Importer::LoadMD5MeshFile() {
         // generate unique vertices in our internal verbose format
         MakeDataUnique(meshSrc);
 
+        // DV edit: the weight ranges of the vertices and the joints of the weights come from the file and are checked
+        // against the weights and joints of the file before they index anything
+        for (MD5::VertexArray::const_iterator iter = meshSrc.mVertices.begin(); iter != meshSrc.mVertices.end(); ++iter) {
+            if (static_cast<uint64_t>(iter->mFirstWeight) + static_cast<uint64_t>(iter->mNumWeights) > meshSrc.mWeights.size()) {
+                throw DeadlyImportError("MD5MESH: Invalid weight index");
+            }
+        }
+        for (MD5::WeightArray::const_iterator iter = meshSrc.mWeights.begin(); iter != meshSrc.mWeights.end(); ++iter) {
+            if (iter->mBone >= meshParser.mJoints.size()) {
+                throw DeadlyImportError("MD5MESH: Invalid joint index of a weight");
+            }
+        }
+
         std::string name(meshSrc.mShader.C_Str());
         name += ".msh";
         mesh->mName = name;
@@ -449,6 +476,10 @@ void MD5Importer::LoadMD5MeshFile() {
                 MD5::ConvertQuaternion(boneSrc.mRotationQuat, boneSrc.mRotationQuatConverted);
             }
 
+            // DV edit: the weights written per bone are counted, the weights that are skipped (a vertex with a weight sum
+            // of 0) are counted by piCount as well and must not leave the array of the bone partly written
+            std::vector<unsigned int> written(mesh->mNumBones, 0);
+
             pv = mesh->mVertices;
             for (MD5::VertexArray::const_iterator iter = meshSrc.mVertices.begin(); iter != meshSrc.mVertices.end(); ++iter, ++pv) {
                 // compute the final vertex position from all single weights
@@ -486,13 +517,14 @@ void MD5Importer::LoadMD5MeshFile() {
                     *pv += ((boneSrc.mPositionXYZ + v) * (ai_real)weightDesc.mWeight);
 
                     aiBone *bone = mesh->mBones[boneSrc.mMap];
-                    *bone->mWeights++ = aiVertexWeight((unsigned int)(pv - mesh->mVertices), fNewWeight);
+                    // DV edit: index through the count written so far instead of moving the array pointer
+                    bone->mWeights[written[boneSrc.mMap]++] = aiVertexWeight((unsigned int)(pv - mesh->mVertices), fNewWeight);
                 }
             }
 
-            // undo our nice offset tricks ...
+            // DV edit: the bones keep the weights that were written
             for (unsigned int p = 0; p < mesh->mNumBones; ++p) {
-                mesh->mBones[p]->mWeights -= mesh->mBones[p]->mNumWeights;
+                mesh->mBones[p]->mNumWeights = written[p];
             }
         }
 
@@ -606,6 +638,14 @@ void MD5Importer::LoadMD5AnimFile() {
                         }
                         continue;
                     }
+                    // DV edit: the floats that the flags of the joint read from the frame must be in the frame
+                    unsigned int numFloats = 0;
+                    for (unsigned int flagBit = 0; flagBit < 6; ++flagBit) {
+                        if ((*iter2).iFlags & (1u << flagBit)) ++numFloats;
+                    }
+                    if (static_cast<size_t>((*iter2).iFirstKeyIndex) + numFloats > (*iter).mValues.size()) {
+                        throw DeadlyImportError("MD5: Keyframe index is out of range");
+                    }
                     const float *fpCur = &(*iter).mValues[(*iter2).iFirstKeyIndex];
                     aiNodeAnim *pcCurAnimBone = *pcAnimNode;
 
@@ -707,8 +747,13 @@ void MD5Importer::LoadMD5CameraFile() {
     }
 
     mScene->mNumAnimations = static_cast<unsigned int>(cuts.size() - 1);
-    aiAnimation **tmp = mScene->mAnimations = new aiAnimation *[mScene->mNumAnimations];
+    aiAnimation **tmp = mScene->mAnimations = new aiAnimation *[mScene->mNumAnimations](); // DV edit: zeroed, a refused cut leaves the rest empty
     for (std::vector<unsigned int>::const_iterator it = cuts.begin(); it != cuts.end() - 1; ++it) {
+
+        // DV edit: the cuts index the frames, in order
+        if (*(it + 1) < *it || *(it + 1) >= frames.size()) {
+            throw DeadlyImportError("MD5CAMERA: Invalid cut index");
+        }
 
         aiAnimation *anim = *tmp++ = new aiAnimation();
         anim->mName.length = ::ai_snprintf(anim->mName.data, AI_MAXLEN, "anim%u_from_%u_to_%u", (unsigned int)(it - cuts.begin()), (*it), *(it + 1));

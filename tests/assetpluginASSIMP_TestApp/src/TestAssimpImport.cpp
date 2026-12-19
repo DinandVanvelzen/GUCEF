@@ -857,6 +857,383 @@ TestMissingTexture( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** An .md5mesh file of one joint and one mesh, the mesh body is given */
+static CORE::CString
+MakeMd5Mesh( const char* meshBody )
+{GUCEF_TRACE;
+
+    return CORE::CString(
+    "MD5Version 10\n"
+    "commandline \"\"\n"
+    "\n"
+    "numJoints 1\n"
+    "numMeshes 1\n"
+    "\n"
+    "joints {\n"
+    "\t\"origin\"\t-1 ( 0 0 0 ) ( 0 0 0 )\n"
+    "}\n"
+    "\n"
+    "mesh {\n"
+    "\tshader \"tex\"\n" ) + meshBody + "}\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestMd5Mesh( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "MD5: a mesh imports, and the damaged counts and indices of .md5mesh files are refusals in the report instead of writes outside the buffers" )
+    try
+    {
+        MakeWorkFolder( "md5" );
+
+        // a triangle
+        const char* const triangle =
+            "\tnumverts 3\n"
+            "\tvert 0 ( 0 0 ) 0 1\n"
+            "\tvert 1 ( 1 0 ) 1 1\n"
+            "\tvert 2 ( 0 1 ) 2 1\n"
+            "\tnumtris 1\n"
+            "\ttri 0 0 1 2\n"
+            "\tnumweights 3\n"
+            "\tweight 0 0 1.0 ( 0 0 0 )\n"
+            "\tweight 1 0 1.0 ( 1 0 0 )\n"
+            "\tweight 2 0 1.0 ( 0 1 0 )\n";
+        REQUIRE( WriteWorkText( "md5/Triangle.md5mesh", MakeMd5Mesh( triangle ) ) );
+        {
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportWithAssimp( "work/md5/Triangle.md5mesh", "md5", scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+            ASSERT_TRUE( 1 == CountTriangles( scene ) );
+        }
+
+        // five vertices of which one is not used, and two triangles that share two vertices: the two generated duplicates
+        // need vertices 5 and 6, past the three vertices per triangle that were allocated
+        const char* const unusedVertex =
+            "\tnumverts 5\n"
+            "\tvert 0 ( 0 0 ) 0 1\n"
+            "\tvert 1 ( 1 0 ) 1 1\n"
+            "\tvert 2 ( 0 1 ) 2 1\n"
+            "\tvert 3 ( 1 1 ) 3 1\n"
+            "\tvert 4 ( 1 1 ) 3 1\n"
+            "\tnumtris 2\n"
+            "\ttri 0 0 1 2\n"
+            "\ttri 1 0 1 3\n"
+            "\tnumweights 4\n"
+            "\tweight 0 0 1.0 ( 0 0 0 )\n"
+            "\tweight 1 0 1.0 ( 1 0 0 )\n"
+            "\tweight 2 0 1.0 ( 0 1 0 )\n"
+            "\tweight 3 0 1.0 ( 1 1 0 )\n";
+        REQUIRE( WriteWorkText( "md5/UnusedVertex.md5mesh", MakeMd5Mesh( unusedVertex ) ) );
+        {
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportWithAssimp( "work/md5/UnusedVertex.md5mesh", "md5", scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+            ASSERT_TRUE( 2 == CountTriangles( scene ) );
+        }
+
+        // two weights that sum to zero: the skin of the vertex cannot be normalised, the file is still a model
+        const char* const zeroSum =
+            "\tnumverts 3\n"
+            "\tvert 0 ( 0 0 ) 0 2\n"
+            "\tvert 1 ( 1 0 ) 2 1\n"
+            "\tvert 2 ( 0 1 ) 3 1\n"
+            "\tnumtris 1\n"
+            "\ttri 0 0 1 2\n"
+            "\tnumweights 4\n"
+            "\tweight 0 0 1.0 ( 0 0 0 )\n"
+            "\tweight 1 0 -1.0 ( 0 0 0 )\n"
+            "\tweight 2 0 1.0 ( 1 0 0 )\n"
+            "\tweight 3 0 1.0 ( 0 1 0 )\n";
+        REQUIRE( WriteWorkText( "md5/ZeroSum.md5mesh", MakeMd5Mesh( zeroSum ) ) );
+        {
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportWithAssimp( "work/md5/ZeroSum.md5mesh", "md5", scene, report ) );
+            ASSERT_TRUE( 1 == CountTriangles( scene ) );
+        }
+
+        // refusals: a triangle with a vertex that does not exist (the second and third index were not checked), a vertex
+        // that points at weights that do not exist, a weight of a joint that does not exist, and a triangle that was
+        // announced and never defined
+        struct SRefusal { const char* file; const char* body; };
+        const SRefusal refusals[] =
+        {
+            { "BadSecondIndex.md5mesh",
+              "\tnumverts 3\n\tvert 0 ( 0 0 ) 0 1\n\tvert 1 ( 1 0 ) 1 1\n\tvert 2 ( 0 1 ) 2 1\n"
+              "\tnumtris 1\n\ttri 0 0 2000000 1\n"
+              "\tnumweights 3\n\tweight 0 0 1.0 ( 0 0 0 )\n\tweight 1 0 1.0 ( 1 0 0 )\n\tweight 2 0 1.0 ( 0 1 0 )\n" },
+            { "BadThirdIndex.md5mesh",
+              "\tnumverts 3\n\tvert 0 ( 0 0 ) 0 1\n\tvert 1 ( 1 0 ) 1 1\n\tvert 2 ( 0 1 ) 2 1\n"
+              "\tnumtris 1\n\ttri 0 0 1 3\n"
+              "\tnumweights 3\n\tweight 0 0 1.0 ( 0 0 0 )\n\tweight 1 0 1.0 ( 1 0 0 )\n\tweight 2 0 1.0 ( 0 1 0 )\n" },
+            { "BadWeightRange.md5mesh",
+              "\tnumverts 3\n\tvert 0 ( 0 0 ) 0 1\n\tvert 1 ( 1 0 ) 1 1\n\tvert 2 ( 0 1 ) 2 4000000000\n"
+              "\tnumtris 1\n\ttri 0 0 1 2\n"
+              "\tnumweights 3\n\tweight 0 0 1.0 ( 0 0 0 )\n\tweight 1 0 1.0 ( 1 0 0 )\n\tweight 2 0 1.0 ( 0 1 0 )\n" },
+            { "BadFirstWeight.md5mesh",
+              "\tnumverts 3\n\tvert 0 ( 0 0 ) 0 1\n\tvert 1 ( 1 0 ) 1 1\n\tvert 2 ( 0 1 ) 9 1\n"
+              "\tnumtris 1\n\ttri 0 0 1 2\n"
+              "\tnumweights 3\n\tweight 0 0 1.0 ( 0 0 0 )\n\tweight 1 0 1.0 ( 1 0 0 )\n\tweight 2 0 1.0 ( 0 1 0 )\n" },
+            { "BadJoint.md5mesh",
+              "\tnumverts 3\n\tvert 0 ( 0 0 ) 0 1\n\tvert 1 ( 1 0 ) 1 1\n\tvert 2 ( 0 1 ) 2 1\n"
+              "\tnumtris 1\n\ttri 0 0 1 2\n"
+              "\tnumweights 3\n\tweight 0 0 1.0 ( 0 0 0 )\n\tweight 1 0 1.0 ( 1 0 0 )\n\tweight 2 7 1.0 ( 0 1 0 )\n" },
+            { "MissingTriangle.md5mesh",
+              "\tnumverts 3\n\tvert 0 ( 0 0 ) 0 1\n\tvert 1 ( 1 0 ) 1 1\n\tvert 2 ( 0 1 ) 2 1\n"
+              "\tnumtris 2\n\ttri 0 0 1 2\n"
+              "\tnumweights 3\n\tweight 0 0 1.0 ( 0 0 0 )\n\tweight 1 0 1.0 ( 1 0 0 )\n\tweight 2 0 1.0 ( 0 1 0 )\n" }
+        };
+        for ( UInt32 r=0; r<sizeof( refusals ) / sizeof( refusals[ 0 ] ); ++r )
+        {
+            try
+            {
+                REQUIRE( WriteWorkText( CORE::CString( "md5/" ) + refusals[ r ].file, MakeMd5Mesh( refusals[ r ].body ) ) );
+                CAssetScene scene;
+                CConversionReport report;
+                const bool imported = ImportWithAssimp( CORE::CString( "work/md5/" ) + refusals[ r ].file, "md5", scene, report );
+                if ( imported )
+                {
+                    const CORE::CString message = CORE::CString( "assetpluginASSIMP_TestApp: the damaged file " ) + refusals[ r ].file + " was imported";
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, message );
+                }
+                ASSERT_FALSE( imported );
+                ASSERT_TRUE( report.GetItemCount( REPORTITEM_ERROR ) >= 1 );
+                ASSERT_TRUE( scene.meshes.empty() );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt32
+Crc32( const UInt8* data, size_t size )
+{GUCEF_TRACE;
+
+    UInt32 crc = 0xFFFFFFFFu;
+    for ( size_t i=0; i<size; ++i )
+    {
+        crc ^= data[ i ];
+        for ( UInt32 bit=0; bit<8; ++bit )
+            crc = ( crc >> 1 ) ^ ( 0xEDB88320u & ( 0u - ( crc & 1u ) ) );
+    }
+    return ~crc;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PutLe( vector< UInt8 >& bytes, UInt32 value, UInt32 byteCount )
+{GUCEF_TRACE;
+
+    for ( UInt32 b=0; b<byteCount; ++b )
+        bytes.push_back( (UInt8) ( ( value >> ( 8 * b ) ) & 0xFF ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A zip archive of the given members (less than 64 KiB each). Method 0 stores them, method 8 gives them as a raw deflate
+ *  stream of one stored block, which the decompressor of the archive reader has to run. */
+static void
+MakeZip( const vector< CORE::CString >& names, const vector< CORE::CString >& contents, UInt32 method, vector< UInt8 >& zip )
+{GUCEF_TRACE;
+
+    zip.clear();
+    vector< UInt32 > offsets;
+    vector< UInt32 > crcs;
+    vector< UInt32 > sizes;
+    vector< UInt32 > storedSizes;
+    for ( size_t m=0; m<names.size(); ++m )
+    {
+        const CORE::CString& name = names[ m ];
+        const UInt32 size = contents[ m ].ByteSize() - 1;
+        const UInt8* data = (const UInt8*) contents[ m ].C_String();
+        const UInt32 crc = Crc32( data, size );
+        const UInt32 storedSize = 8 == method ? size + 5 : size;
+        offsets.push_back( (UInt32) zip.size() );
+        crcs.push_back( crc );
+        sizes.push_back( size );
+        storedSizes.push_back( storedSize );
+        PutLe( zip, 0x04034b50, 4 );
+        PutLe( zip, 20, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, method, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, 0x21, 2 );
+        PutLe( zip, crc, 4 ); PutLe( zip, storedSize, 4 ); PutLe( zip, size, 4 );
+        PutLe( zip, name.ByteSize() - 1, 2 ); PutLe( zip, 0, 2 );
+        zip.insert( zip.end(), (const UInt8*) name.C_String(), (const UInt8*) name.C_String() + name.ByteSize() - 1 );
+        if ( 8 == method )
+        {
+            zip.push_back( 0x01 );
+            PutLe( zip, size, 2 );
+            PutLe( zip, ~size & 0xFFFF, 2 );
+        }
+        zip.insert( zip.end(), data, data + size );
+    }
+    const UInt32 directoryOffset = (UInt32) zip.size();
+    for ( size_t m=0; m<names.size(); ++m )
+    {
+        const CORE::CString& name = names[ m ];
+        PutLe( zip, 0x02014b50, 4 );
+        PutLe( zip, 20, 2 ); PutLe( zip, 20, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, method, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, 0x21, 2 );
+        PutLe( zip, crcs[ m ], 4 ); PutLe( zip, storedSizes[ m ], 4 ); PutLe( zip, sizes[ m ], 4 );
+        PutLe( zip, name.ByteSize() - 1, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, 0, 2 );
+        PutLe( zip, 0, 4 ); PutLe( zip, offsets[ m ], 4 );
+        zip.insert( zip.end(), (const UInt8*) name.C_String(), (const UInt8*) name.C_String() + name.ByteSize() - 1 );
+    }
+    const UInt32 directorySize = (UInt32) zip.size() - directoryOffset;
+    PutLe( zip, 0x06054b50, 4 );
+    PutLe( zip, 0, 2 ); PutLe( zip, 0, 2 ); PutLe( zip, (UInt32) names.size(), 2 ); PutLe( zip, (UInt32) names.size(), 2 );
+    PutLe( zip, directorySize, 4 ); PutLe( zip, directoryOffset, 4 ); PutLe( zip, 0, 2 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** An AMF file of a tetrahedron */
+static CORE::CString
+MakeAmfText( void )
+{GUCEF_TRACE;
+
+    return CORE::CString(
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<amf unit=\"millimeter\" version=\"1.1\">\n"
+    " <object id=\"0\">\n"
+    "  <mesh>\n"
+    "   <vertices>\n"
+    "    <vertex><coordinates><x>0</x><y>0</y><z>0</z></coordinates></vertex>\n"
+    "    <vertex><coordinates><x>1</x><y>0</y><z>0</z></coordinates></vertex>\n"
+    "    <vertex><coordinates><x>0</x><y>1</y><z>0</z></coordinates></vertex>\n"
+    "    <vertex><coordinates><x>0</x><y>0</y><z>1</z></coordinates></vertex>\n"
+    "   </vertices>\n"
+    "   <volume>\n"
+    "    <triangle><v1>0</v1><v2>2</v2><v3>1</v3></triangle>\n"
+    "    <triangle><v1>0</v1><v2>1</v2><v3>3</v3></triangle>\n"
+    "    <triangle><v1>0</v1><v2>3</v2><v3>2</v3></triangle>\n"
+    "    <triangle><v1>1</v1><v2>2</v2><v3>3</v3></triangle>\n"
+    "   </volume>\n"
+    "  </mesh>\n"
+    " </object>\n"
+    "</amf>\n" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+WriteWorkBytes( const CORE::CString& relativePath, const vector< UInt8 >& bytes )
+{GUCEF_TRACE;
+
+    return WriteWorkFile( relativePath, bytes.empty() ? GUCEF_NULL : &bytes[ 0 ], (UInt32) bytes.size() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestAmf( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "AMF: the plain file and the zip compressed file (one .amf member, stored and deflated) give the tetrahedron, a zip without or with several .amf members is a refusal" )
+    try
+    {
+        MakeWorkFolder( "amf" );
+        REQUIRE( WriteWorkText( "amf/Plain.amf", MakeAmfText() ) );
+
+        // the compressed flavour: the same model in a zip archive, the member stored and as a deflate stream
+        for ( UInt32 method=0; method<=8; method += 8 )
+        {
+            vector< CORE::CString > names;
+            vector< CORE::CString > contents;
+            names.push_back( "model.amf" );
+            contents.push_back( MakeAmfText() );
+            vector< UInt8 > zip;
+            MakeZip( names, contents, method, zip );
+            const CORE::CString file = method ? "amf/Deflated.amf" : "amf/Stored.amf";
+            REQUIRE( WriteWorkBytes( file, zip ) );
+        }
+
+        const char* const models[] = { "Plain.amf", "Stored.amf", "Deflated.amf" };
+        for ( UInt32 f=0; f<sizeof( models ) / sizeof( models[ 0 ] ); ++f )
+        {
+            try
+            {
+                CAssetScene scene;
+                CConversionReport report;
+                const bool imported = ImportWithAssimp( CORE::CString( "work/amf/" ) + models[ f ], "amf", scene, report );
+                if ( !imported )
+                {
+                    const CORE::CString message = CORE::CString( "assetpluginASSIMP_TestApp: the AMF file " ) + models[ f ] + " was not imported";
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, message );
+                }
+                REQUIRE( imported );
+                ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+                ASSERT_TRUE( "amf" == scene.provenance.sourceFormat );
+                ASSERT_TRUE( 4 == CountTriangles( scene ) );
+                const Int32 node = FindMeshNode( scene );
+                REQUIRE( node >= 0 );
+                const CAssetSubMesh& subMesh = scene.meshes[ scene.nodes[ node ].mesh ].subMeshes[ 0 ];
+                ASSERT_TRUE( FindVertex( subMesh, 0, 0, 0 ) >= 0 && FindVertex( subMesh, 1, 0, 0 ) >= 0 && FindVertex( subMesh, 0, 1, 0 ) >= 0 && FindVertex( subMesh, 0, 0, 1 ) >= 0 );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        }
+
+        // refusals: a zip archive without an .amf member, and one with two
+        {
+            vector< CORE::CString > names;
+            vector< CORE::CString > contents;
+            names.push_back( "readme.txt" );
+            contents.push_back( "no model here" );
+            vector< UInt8 > zip;
+            MakeZip( names, contents, 0, zip );
+            REQUIRE( WriteWorkBytes( "amf/NoMember.amf", zip ) );
+
+            names.clear();
+            contents.clear();
+            names.push_back( "a.amf" );
+            names.push_back( "b.amf" );
+            contents.push_back( MakeAmfText() );
+            contents.push_back( MakeAmfText() );
+            MakeZip( names, contents, 0, zip );
+            REQUIRE( WriteWorkBytes( "amf/TwoMembers.amf", zip ) );
+        }
+        const char* const refused[] = { "NoMember.amf", "TwoMembers.amf" };
+        for ( UInt32 f=0; f<sizeof( refused ) / sizeof( refused[ 0 ] ); ++f )
+        {
+            try
+            {
+                CAssetScene scene;
+                CConversionReport report;
+                const bool imported = ImportWithAssimp( CORE::CString( "work/amf/" ) + refused[ f ], "amf", scene, report );
+                ASSERT_FALSE( imported );
+                ASSERT_TRUE( report.GetItemCount( REPORTITEM_ERROR ) >= 1 );
+                ASSERT_TRUE( scene.meshes.empty() );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssimpImportTests( void )
 {GUCEF_TRACE;
@@ -874,6 +1251,8 @@ PerformAssimpImportTests( void )
     Test3ds();
     TestXFile();
     TestDamagedFiles();
+    TestMd5Mesh();
+    TestAmf();
     TestMissingTexture();
 }
 

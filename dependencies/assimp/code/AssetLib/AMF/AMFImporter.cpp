@@ -45,6 +45,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "AMFImporter.hpp"
 
 #include <assimp/DefaultIOSystem.h>
+#include <assimp/ZipArchiveIOSystem.h> // DV edit: zip compressed AMF files
 #include <assimp/fast_atof.h>
 #include <assimp/StringUtils.h>
 
@@ -234,12 +235,38 @@ void AMFImporter::ParseHelper_Decode_Base64(const std::string &pInputBase64, std
     }
 }
 
+// DV edit: an AMF file can be a zip archive with one .amf XML member (the compressed flavour of the AMF specification).
+// Returns the names of the .amf members of the zip archive, empty when the file is not a zip archive.
+static void FindAmfMembersOfZip(IOSystem *pIOHandler, const std::string &pFile, std::vector<std::string> &members) {
+    members.clear();
+    if (!ZipArchiveIOSystem::isZipArchive(pIOHandler, pFile)) {
+        return;
+    }
+    ZipArchiveIOSystem archive(pIOHandler, pFile);
+    archive.getFileListExtension(members, "amf");
+}
+
 void AMFImporter::ParseFile(const std::string &pFile, IOSystem *pIOHandler) {
     std::unique_ptr<IOStream> file(pIOHandler->Open(pFile, "rb"));
 
     // Check whether we can read from the file
     if (file == nullptr) {
         throw DeadlyImportError("Failed to open AMF file ", pFile, ".");
+    }
+
+    // DV edit: the compressed flavour is a zip archive with one .amf member, the XML of that member is parsed
+    std::unique_ptr<ZipArchiveIOSystem> zipArchive;
+    std::vector<std::string> zipMembers;
+    FindAmfMembersOfZip(pIOHandler, pFile, zipMembers);
+    if (!zipMembers.empty()) {
+        if (zipMembers.size() != 1) {
+            throw DeadlyImportError("AMF zip archive ", pFile, " has ", zipMembers.size(), " .amf members, exactly one is supported.");
+        }
+        zipArchive.reset(new ZipArchiveIOSystem(pIOHandler, pFile));
+        file.reset(zipArchive->Open(zipMembers[0].c_str(), "rb"));
+        if (file == nullptr) {
+            throw DeadlyImportError("Failed to open the .amf member ", zipMembers[0], " of AMF zip archive ", pFile, ".");
+        }
     }
 
     mXmlParser = new XmlParser();
@@ -481,7 +508,13 @@ void AMFImporter::ParseNode_Metadata(XmlNode &node) {
 
 bool AMFImporter::CanRead(const std::string &pFile, IOSystem *pIOHandler, bool /*pCheckSig*/) const {
     static const char *tokens[] = { "<amf" };
-    return SearchFileHeaderForToken(pIOHandler, pFile, tokens, AI_COUNT_OF(tokens));
+    if (SearchFileHeaderForToken(pIOHandler, pFile, tokens, AI_COUNT_OF(tokens))) {
+        return true;
+    }
+    // DV edit: the compressed flavour
+    std::vector<std::string> members;
+    FindAmfMembersOfZip(pIOHandler, pFile, members);
+    return !members.empty();
 }
 
 const aiImporterDesc *AMFImporter::GetInfo() const {
