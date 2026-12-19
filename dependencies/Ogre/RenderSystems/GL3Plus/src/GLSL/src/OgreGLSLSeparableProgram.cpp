@@ -41,18 +41,19 @@ namespace Ogre
     GLSLSeparableProgram::GLSLSeparableProgram(const GLShaderList& shaders) :
         GLSLProgram(shaders)
     {
+        static uint64 lastPipelineId = 0;
+        mPipelineId = ++lastPipelineId;
     }
 
     GLSLSeparableProgram::~GLSLSeparableProgram()
     {
-        OGRE_CHECK_GL_ERROR(glDeleteProgramPipelines(1, &mGLProgramPipelineHandle));
+        GL3PlusStateCacheManager::retireProgramPipelines(mPipelineId);
     }
 
     void GLSLSeparableProgram::compileAndLink()
     {
         // Ensure no monolithic programs are in use.
         OGRE_CHECK_GL_ERROR(glUseProgram(0));
-        OGRE_CHECK_GL_ERROR(glGenProgramPipelines(1, &mGLProgramPipelineHandle));
 
         mLinked = true;
 
@@ -66,6 +67,13 @@ namespace Ogre
                 return;
             }
         }
+    }
+
+    GLuint GLSLSeparableProgram::createPipeline()
+    {
+            GLuint handle = 0;
+            OGRE_CHECK_GL_ERROR(glUseProgram(0));
+            OGRE_CHECK_GL_ERROR(glGenProgramPipelines(1, &handle));
 
             #define GL_MESH_SHADER_BIT_NV 0x00000040
             #define GL_TASK_SHADER_BIT_NV 0x00000080
@@ -84,17 +92,18 @@ namespace Ogre
             {
             if(!s) continue;
 
-                OGRE_CHECK_GL_ERROR(glUseProgramStages(mGLProgramPipelineHandle, ogre2gltype[s->getType()],
+                OGRE_CHECK_GL_ERROR(glUseProgramStages(handle, ogre2gltype[s->getType()],
                                                        s->getGLProgramHandle()));
             }
 
             // Validate pipeline
-            OGRE_CHECK_GL_ERROR(glValidateProgramPipeline(mGLProgramPipelineHandle));
-            logObjectInfo( getCombinedName() + String("GLSL program pipeline validation result: "), mGLProgramPipelineHandle );
+            OGRE_CHECK_GL_ERROR(glValidateProgramPipeline(handle));
+            logObjectInfo( getCombinedName() + String("GLSL program pipeline validation result: "), handle );
 
             //            if (getGLSupport()->checkExtension("GL_KHR_debug") || gl3wIsSupported(4, 3))
             //                glObjectLabel(GL_PROGRAM_PIPELINE, mGLProgramPipelineHandle, 0,
             //                                 (mVertexShader->getName() + "/" + mFragmentShader->getName()).c_str());
+            return handle;
         }
 
     void GLSLSeparableProgram::activate(void)
@@ -106,7 +115,14 @@ namespace Ogre
 
         if (mLinked)
         {
-            GLSLProgramManager::getSingleton().getStateCacheManager()->bindGLProgramPipeline(mGLProgramPipelineHandle);
+            GL3PlusStateCacheManager* stateCache = GLSLProgramManager::getSingleton().getStateCacheManager();
+            GLuint handle = stateCache->getProgramPipeline(mPipelineId);
+            if (0 == handle)
+            {
+                handle = createPipeline();
+                stateCache->setProgramPipeline(mPipelineId, handle);
+            }
+            stateCache->bindGLProgramPipeline(handle);
         }
     }
 

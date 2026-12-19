@@ -1,0 +1,22 @@
+<ModuleInfoEntry>
+    <Module Name="etcpak" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>BSD-3-Clause</License>
+            <SemVer>2.1.0.0</SemVer>
+            <DescriptionHeadline>etcpak (Bartosz Taudul): fast ETC1, ETC2 and EAC block encoder</DescriptionHeadline>
+            <DescriptionDetails>The ETC and EAC encoders of etcpak 2.1, see dependencies/README.txt. The sources are unmodified; the BC encoders, the decoders and the command line tool of upstream are not part of this code base.</DescriptionDetails>
+        </ModuleMetaData>
+        <!-- The sources choose their SIMD code by what the compiler targets: NEON on ARM, SSE 4.1 and AVX2 on x86 when the
+             build enables them. No instruction set is enabled here: the x86 baseline of the build (SSE2) uses the portable
+             code, which runs on every CPU. The encoder is optimised in debug builds too: unoptimised it is many times slower -->
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-O3 -ffp-contract=off -fvisibility=hidden -fvisibility-inlines-hidden" />
+        </Compiler>
+    </Module>
+    <Module Platform="mswin">
+        <Preprocessor>
+            <!-- ProcessRGB.cpp includes Windows.h and uses std::min and std::max -->
+            <Define String="NOMINMAX" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

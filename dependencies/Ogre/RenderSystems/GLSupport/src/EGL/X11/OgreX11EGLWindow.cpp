@@ -187,6 +187,23 @@ namespace Ogre {
             }
 
             RenderWindow::resize(width, height);
+
+            // DV edit: software Mesa keeps the buffers of the old size until the next swap, so the first frame
+            // after a resize would miss the part of the window outside the old size
+            RenderSystem* renderSystem = Root::getSingleton().getRenderSystem();
+            const RenderSystemCapabilities* capabilities = renderSystem->getCapabilities();
+            if (mContext && !mIsExternalGLControl && capabilities &&
+                (capabilities->getDeviceName().find("llvmpipe") != String::npos ||
+                 capabilities->getDeviceName().find("softpipe") != String::npos))
+            {
+                XSync(mGLSupport->getNativeDisplay(), False);
+                mContext->setCurrent();
+                eglSwapBuffers(mEglDisplay, mEglSurface);
+
+                GLContext* current = static_cast<GLRenderSystemCommon*>(renderSystem)->_getCurrentContext();
+                if (current && current != mContext)
+                    current->setCurrent();
+            }
         }
     }
 

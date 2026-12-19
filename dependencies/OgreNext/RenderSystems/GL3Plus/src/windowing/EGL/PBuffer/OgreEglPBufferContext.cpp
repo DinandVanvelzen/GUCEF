@@ -41,11 +41,11 @@ namespace Ogre
     //-------------------------------------------------------------------------
     EglPBufferContext::~EglPBufferContext()
     {
-        endCurrent();
-
         GL3PlusRenderSystem *rs =
             static_cast<GL3PlusRenderSystem *>( Root::getSingleton().getRenderSystem() );
 
+        // DV edit: the windows have one native context, which stays current while the context of
+        // another window is the current one. The render system ends this one when it is current
         rs->_unregisterContext( this );
     }
     //-------------------------------------------------------------------------

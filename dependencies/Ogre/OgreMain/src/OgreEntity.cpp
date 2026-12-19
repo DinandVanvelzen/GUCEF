@@ -753,6 +753,8 @@ namespace Ogre {
 
         Root& root = Root::getSingleton();
         bool hwAnimation = isHardwareAnimationEnabled();
+        // DV edit: the vertex programs can skip the morphs or poses and still skin
+        bool hwVertexAnimation = getVertexProcessing() == VP_HARDWARE;
         bool isNeedUpdateHardwareAnim = hwAnimation && !mCurrentHWAnimationState;
         bool forcedSwAnimation = getSoftwareAnimationRequests()>0;
         bool forcedNormals = getSoftwareAnimationNormalsRequests()>0;
@@ -760,6 +762,7 @@ namespace Ogre {
         if (getCastShadows() && hasEdgeList() && root._getCurrentSceneManager())
             stencilShadows =  root._getCurrentSceneManager()->isShadowTechniqueStencilBased();
         bool softwareAnimation = !hwAnimation || stencilShadows || forcedSwAnimation;
+        bool softwareVertexAnimation = softwareAnimation || !hwVertexAnimation; // DV edit
         // Blend normals in s/w only if we're not using h/w animation,
         // since shadows only require positions
         bool blendNormals = !hwAnimation || forcedNormals;
@@ -775,12 +778,12 @@ namespace Ogre {
         // Or, if we're using a skeleton and manual bones have been moved
         // Or, if we're using software animation and temp buffers are unbound
         if (animationDirty ||
-            (softwareAnimation && hasVertexAnimation() && !tempVertexAnimBuffersBound()) ||
+            (softwareVertexAnimation && hasVertexAnimation() && !tempVertexAnimBuffersBound()) || // DV edit
             (softwareAnimation && hasSkeleton() && !tempSkelAnimBuffersBound(blendNormals)))
         {
             if (hasVertexAnimation())
             {
-                if (softwareAnimation)
+                if (softwareVertexAnimation) // DV edit
                 {
                     // grab & bind temporary buffer for positions (& normals if they are included)
                     if (mSoftwareVertexAnimVertexData
@@ -792,7 +795,7 @@ namespace Ogre {
                         // hardware animation, because the only reason for doing this
                         // is for shadow, which need only be uploaded then
                         mTempVertexAnimInfo.bindTempCopies(mSoftwareVertexAnimVertexData.get(),
-                                                           hwAnimation);
+                                                           hwVertexAnimation); // DV edit
                     }
                     for (auto *se : mSubEntityList)
                     {
@@ -803,11 +806,11 @@ namespace Ogre {
                             bool useNormals = se->getSubMesh()->getVertexAnimationIncludesNormals();
                             se->mTempVertexAnimInfo.checkoutTempCopies(true, useNormals);
                             se->mTempVertexAnimInfo.bindTempCopies(se->mSoftwareVertexAnimVertexData.get(),
-                                                                   hwAnimation);
+                                                                   hwVertexAnimation); // DV edit
                         }
                     }
                 }
-                applyVertexAnimation(hwAnimation, stencilShadows);
+                applyVertexAnimation(hwVertexAnimation, stencilShadows); // DV edit
             }
 
             if (hasSkeleton())
@@ -1231,16 +1234,17 @@ namespace Ogre {
             // the base mesh vertex normal at one minus that length; this deals with
             // any individual vertices which were either not affected by any pose, or
             // were not affected to a complete extent
-            // We also normalise every normal to deal with over-weighting
+            // DV edit: poses whose weights add up to more than one take the surplus of the base normal away again, so that
+            // the changes of overlapping poses add up as their positions do; upstream only normalised, which averaged them
             for (size_t v = 0; v < destData->vertexCount; ++v)
             {
                 float* pDstNorm;
                 destNormElem->baseVertexPointerToElement(pDstBase, &pDstNorm);
                 Vector3 norm(pDstNorm[0], pDstNorm[1], pDstNorm[2]);
                 Real len = norm.length();
-                if (len + 1e-4f < 1.0f)
+                if (std::abs(len - 1.0f) > 1e-4f)
                 {
-                    // Poses did not completely fill in this normal
+                    // Poses did not completely fill in this normal, or filled in more than one
                     // Apply base mesh
                     float baseWeight = 1.0f - (float)len;
                     float* pSrcNorm;
@@ -1589,13 +1593,19 @@ namespace Ogre {
     //-----------------------------------------------------------------------
     bool Entity::isHardwareAnimationEnabled(void)
     {
+        VertexProcessing processing = getVertexProcessing();
+        return processing == VP_HARDWARE || processing == VP_HARDWARE_SKINNING_ONLY;
+    }
+    //-----------------------------------------------------------------------
+    Entity::VertexProcessing Entity::getVertexProcessing(void)
+    {
         //find whether the entity has hardware animation for the current active sceme
         unsigned short schemeIndex = MaterialManager::getSingleton()._getActiveSchemeIndex();
         for(const auto& p : mSchemeHardwareAnim)
         {
             if(p.first == schemeIndex) return p.second;
         }
-        bool ret = calcVertexProcessing();
+        VertexProcessing ret = calcVertexProcessing();
         mSchemeHardwareAnim.emplace_back(schemeIndex, ret);
         return ret;
     }
@@ -1607,11 +1617,17 @@ namespace Ogre {
         mSchemeHardwareAnim.clear();
     }
     //-----------------------------------------------------------------------
-    bool Entity::calcVertexProcessing(void)
+    Entity::VertexProcessing Entity::calcVertexProcessing(void)
     {
-        // init
-        bool hasHardwareAnimation = false;
-        bool firstPass = true;
+        // DV edit: skinning and morph or pose animation are counted apart, upstream had one answer for both, so a program
+        // that skins and has no poses put the whole entity on the CPU
+        bool allProgramsSkin = true;
+        bool someProgramsSkin = false;
+        bool allProgramsAnimateVertices = true;
+        bool someProgramsAnimateVertices = false;
+        bool firstVertexProgram = true;
+        bool hasAnimatedVertices = false;
+        bool firstPoseProgram = true;
 
         for (auto *sub : mSubEntityList)
         {
@@ -1647,21 +1663,19 @@ namespace Ogre {
                     }
                 }
 
-                if (hasSkeleton())
+                // DV edit: the program of a sub mesh without bone assignments has nothing to skin; upstream asked it to
+                const Mesh::IndexMap& usedBones = sub->getSubMesh()->useSharedVertices ?
+                    mMesh->sharedBlendIndexToBoneIndexMap : sub->getSubMesh()->blendIndexToBoneIndexMap;
+                if (hasSkeleton() && !usedBones.empty())
                 {
                     // All materials must support skinning for us to consider using
                     // hardware animation - if one fails we use software
-                    if (firstPass)
-                    {
-                        hasHardwareAnimation = p->getVertexProgram()->isSkeletalAnimationIncluded();
-                        firstPass = false;
-                    }
-                    else
-                    {
-                        hasHardwareAnimation = hasHardwareAnimation &&
-                            p->getVertexProgram()->isSkeletalAnimationIncluded();
-                    }
+                    bool skins = p->getVertexProgram()->isSkeletalAnimationIncluded();
+                    allProgramsSkin = allProgramsSkin && skins;
+                    someProgramsSkin = someProgramsSkin || skins;
                 }
+
+                firstVertexProgram = false;
 
                 VertexAnimationType animType = VAT_NONE;
                 if (sub->getSubMesh()->useSharedVertices)
@@ -1676,34 +1690,29 @@ namespace Ogre {
                 {
                     // All materials must support morph animation for us to consider using
                     // hardware animation - if one fails we use software
-                    if (firstPass)
-                    {
-                        hasHardwareAnimation = p->getVertexProgram()->isMorphAnimationIncluded();
-                        firstPass = false;
-                    }
-                    else
-                    {
-                        hasHardwareAnimation = hasHardwareAnimation &&
-                            p->getVertexProgram()->isMorphAnimationIncluded();
-                    }
+                    bool morphs = p->getVertexProgram()->isMorphAnimationIncluded();
+                    allProgramsAnimateVertices = allProgramsAnimateVertices && morphs;
+                    someProgramsAnimateVertices = someProgramsAnimateVertices || morphs;
+                    hasAnimatedVertices = true;
                 }
                 else if (animType == VAT_POSE)
                 {
                     // All materials must support pose animation for us to consider using
                     // hardware animation - if one fails we use software
-                    if (firstPass)
+                    bool poses = p->getVertexProgram()->isPoseAnimationIncluded();
+                    allProgramsAnimateVertices = allProgramsAnimateVertices && poses;
+                    someProgramsAnimateVertices = someProgramsAnimateVertices || poses;
+                    hasAnimatedVertices = true;
+                    if (firstPoseProgram)
                     {
-                        hasHardwareAnimation = p->getVertexProgram()->isPoseAnimationIncluded();
                         if (sub->getSubMesh()->useSharedVertices)
                             mHardwarePoseCount = p->getVertexProgram()->getNumberOfPosesIncluded();
                         else
                             sub->mHardwarePoseCount = p->getVertexProgram()->getNumberOfPosesIncluded();
-                        firstPass = false;
+                        firstPoseProgram = false;
                     }
                     else
                     {
-                        hasHardwareAnimation = hasHardwareAnimation &&
-                            p->getVertexProgram()->isPoseAnimationIncluded();
                         if (sub->getSubMesh()->useSharedVertices)
                             mHardwarePoseCount = std::max(mHardwarePoseCount,
                                 p->getVertexProgram()->getNumberOfPosesIncluded());
@@ -1725,7 +1734,15 @@ namespace Ogre {
             mFrameAnimationLastUpdated = mAnimationState->getDirtyFrameNumber() - 1;
         }
 
-        return hasHardwareAnimation;
+        if (firstVertexProgram)
+            return VP_SOFTWARE;
+        if (!hasSkeleton())
+            return hasAnimatedVertices && allProgramsAnimateVertices ? VP_HARDWARE : VP_SOFTWARE;
+        if (allProgramsSkin && (!hasAnimatedVertices || allProgramsAnimateVertices))
+            return VP_HARDWARE;
+        if (allProgramsSkin && !someProgramsAnimateVertices)
+            return VP_HARDWARE_SKINNING_ONLY;
+        return someProgramsSkin ? VP_SOFTWARE_WITH_SKINNING_PROGRAMS : VP_SOFTWARE;
     }
 
     //-----------------------------------------------------------------------
@@ -2180,8 +2197,8 @@ namespace Ogre {
             }
             else if (vertexAnim)
             {
-                // hardware morph animation
-                return BIND_HARDWARE_MORPH;
+                // hardware morph animation, or DV edit: morphs of the CPU that the vertex program skins
+                return getVertexProcessing() == VP_HARDWARE ? BIND_HARDWARE_MORPH : BIND_SOFTWARE_MORPH;
             }
             else
             {

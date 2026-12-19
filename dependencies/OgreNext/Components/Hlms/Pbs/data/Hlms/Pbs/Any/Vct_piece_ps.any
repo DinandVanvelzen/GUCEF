@@ -207,7 +207,9 @@
 					threshold = 0.5f + diameter * 0.5;
 
 					float3 sampleUVW = nextPosLS;
-					sampleUVW.x = saturate( sampleUVW.x ) * 0.5;
+					//DV edit: the filter does not reach the half of the texture with the other direction
+					float halfTexel = min( exp2( ceil( max( lodLevel, 0.0f ) ) ) * probeParams.vctInvResolution_cascadeMaxLod[probeIdx].x, 0.5f );
+					sampleUVW.x = clamp( sampleUVW.x, halfTexel, 1.0f - halfTexel ) * 0.5;
 
 					float4 xColor = OGRE_SampleLevel( probeX[probeIdx], probeSampler,
 													  sampleUVW + float3( isNegative.x, 0, 0 ),

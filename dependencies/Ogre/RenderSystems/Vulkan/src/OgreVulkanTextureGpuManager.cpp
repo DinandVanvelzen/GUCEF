@@ -75,7 +75,8 @@ namespace Ogre
         samplerCi.mipLodBias = mMipmapBias;
 
         auto caps = Root::getSingleton().getRenderSystem()->getCapabilities();
-        if (caps->hasCapability(RSC_ANISOTROPY))
+        // DV edit: anisotropy only with the anisotropic filter, as Direct3D 11: a material that asks for another filter gets that one
+        if (caps->hasCapability(RSC_ANISOTROPY) && mMinFilter == FO_ANISOTROPIC)
         {
             samplerCi.anisotropyEnable = VK_TRUE;
             samplerCi.maxAnisotropy = std::min<uint>(caps->getMaxSupportedAnisotropy(), mMaxAniso);

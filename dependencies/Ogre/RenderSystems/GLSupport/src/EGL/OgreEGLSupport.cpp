@@ -47,17 +47,41 @@ THE SOFTWARE.
 
 #include <EGL/eglext.h>
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_LINUX
+#include <dlfcn.h>
+#endif
+
+#ifndef EGL_TRACK_REFERENCES_KHR
+#define EGL_TRACK_REFERENCES_KHR 0x3352
+#endif
+
 namespace Ogre {
 
+    // DV edit: a display that stays initialised can have threads that run code of the EGL driver: the libraries of the
+    // driver have to stay loaded when the module of the render system goes
+    static void keepEGLLibraryLoaded()
+    {
+#if OGRE_PLATFORM == OGRE_PLATFORM_LINUX
+        Dl_info info;
+        if(dladdr((void*)&eglInitialize, &info) != 0 && info.dli_fname)
+            dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE);
+#endif
+    }
 
     EGLSupport::EGLSupport(int profile)
         : GLNativeSupport(profile), mGLDisplay(0),
-          mNativeDisplay(EGL_DEFAULT_DISPLAY), hasEGL15(false)
+          mNativeDisplay(EGL_DEFAULT_DISPLAY), hasEGL15(false),
+          mIsDeviceDisplay(false), mCountsDisplayUsers(false), mUsesDeviceDisplay(false),
+          mNativePlatform(0)
     {
     }
 
     EGLDisplay EGLSupport::getGLDisplay(void)
     {
+        // DV edit: a display that counts its users has to be initialised once per user
+        if(mUsesDeviceDisplay)
+            return mGLDisplay;
+
 #if defined(EGL_VERSION_1_5) && OGRE_PLATFORM != OGRE_PLATFORM_ANDROID && OGRE_PLATFORM != OGRE_PLATFORM_EMSCRIPTEN
         static auto eglQueryDevicesEXT = (PFNEGLQUERYDEVICESEXTPROC)eglGetProcAddress("eglQueryDevicesEXT");
         static auto eglQueryDeviceStringEXT =
@@ -72,14 +96,27 @@ namespace Ogre {
             eglQueryDevicesEXT(numDevices, devices.data(), &numDevices);
 
             EGLAttrib attribs[] = {EGL_NONE};
+            EGLAttrib countingAttribs[] = {EGL_TRACK_REFERENCES_KHR, EGL_TRUE, EGL_NONE};
             for(auto dev : devices)
             {
-                EGLDisplay display = eglGetPlatformDisplay(EGL_PLATFORM_DEVICE_EXT, dev, attribs);
+                // DV edit: prefer a display that counts its users: another user of the device, which can be the
+                // driver itself, does not end it. Drivers without this refuse the attribute
+                EGLDisplay display = eglGetPlatformDisplay(EGL_PLATFORM_DEVICE_EXT, dev, countingAttribs);
+                bool countsUsers = display != EGL_NO_DISPLAY;
+                if(!countsUsers)
+                {
+                    eglGetError();
+                    display = eglGetPlatformDisplay(EGL_PLATFORM_DEVICE_EXT, dev, attribs);
+                }
                 EGL_CHECK_ERROR
 
                 if(display != EGL_NO_DISPLAY && !mGLDisplay)
                 {
                     mGLDisplay = display;
+                    mIsDeviceDisplay = true;
+                    mCountsDisplayUsers = countsUsers;
+                    if(!countsUsers)
+                        keepEGLLibraryLoaded();
                     const char* exts = eglQueryDeviceStringEXT(dev, EGL_EXTENSIONS);
                     LogManager::getSingleton().stream() << "EGL: using default display. Device extensions: " << exts;
                     break;
@@ -89,7 +126,15 @@ namespace Ogre {
         else
 #endif
         {
-            mGLDisplay = eglGetDisplay(mNativeDisplay);
+            // DV edit: eglGetDisplay() takes the native display for one of the platform that the environment variable
+            // EGL_PLATFORM names, whatever it is: name the platform
+            mGLDisplay = EGL_NO_DISPLAY;
+#if defined(EGL_VERSION_1_5) && OGRE_PLATFORM != OGRE_PLATFORM_ANDROID && OGRE_PLATFORM != OGRE_PLATFORM_EMSCRIPTEN
+            if(mNativePlatform != 0 && mNativeDisplay != EGL_DEFAULT_DISPLAY)
+                mGLDisplay = eglGetPlatformDisplay(mNativePlatform, (void*)mNativeDisplay, NULL);
+#endif
+            if(mGLDisplay == EGL_NO_DISPLAY)
+                mGLDisplay = eglGetDisplay(mNativeDisplay);
             EGL_CHECK_ERROR
         }
 
@@ -105,6 +150,7 @@ namespace Ogre {
                         "EGLSupport::getGLDisplay");
         }
         EGL_CHECK_ERROR
+        mUsesDeviceDisplay = mIsDeviceDisplay;
 
         return mGLDisplay;
     }
@@ -364,11 +410,21 @@ namespace Ogre {
 
     void EGLSupport::stop()
     {
-        if (mGLDisplay)
+        releaseGLDisplay();
+    }
+
+    void EGLSupport::releaseGLDisplay()
+    {
+        if (!mGLDisplay)
+            return;
+
+        // DV edit: a device display that does not count its users stays initialised for the other users
+        if (!mIsDeviceDisplay || (mUsesDeviceDisplay && mCountsDisplayUsers))
         {
             eglTerminate(mGLDisplay);
             EGL_CHECK_ERROR
         }
+        mUsesDeviceDisplay = false;
     }
 
     void EGLSupport::initialiseExtensions() {

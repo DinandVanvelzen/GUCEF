@@ -115,6 +115,9 @@ namespace Ogre
         typedef list<GL3PlusContext *>::type GL3PlusContextList;
         /// List of background thread contexts
         GL3PlusContextList mBackgroundContextList;
+        /// DV edit: the contexts of the windows, in the order in which the windows were made. When
+        /// the window with the main context goes, the first one left becomes the main context
+        GL3PlusContextList mWindowContextList;
 
         /// For rendering legacy objects.
         GLuint          mGlobalVao;

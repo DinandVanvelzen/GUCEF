@@ -801,6 +801,12 @@ namespace Ogre
         Ogre::Window *win = mGLSupport->newWindow( name, width, height, fullScreen, miscParams );
         mWindows.insert( win );
 
+        // DV edit: a window that is left can take over as the main context
+        GL3PlusContext *windowContext = 0;
+        win->getCustomAttribute( "GLCONTEXT", &windowContext );
+        if( windowContext )
+            mWindowContextList.push_back( windowContext );
+
         if( !mGLInitialised )
         {
             if( miscParams )
@@ -3167,7 +3173,9 @@ namespace Ogre
             // NSGLContext::makeCurrentContext does not flush automatically. everybody else does.
             glFlushRenderAPPLE();
 #endif
-            mCurrentContext->endCurrent();
+            // DV edit: there is no current context after the last window was destroyed
+            if( mCurrentContext )
+                mCurrentContext->endCurrent();
             mCurrentContext = context;
         }
         mCurrentContext->setCurrent();
@@ -3213,12 +3221,18 @@ namespace Ogre
 
     void GL3PlusRenderSystem::_unregisterContext( GL3PlusContext *context )
     {
+        // DV edit: when the main context goes, the context of a window that is left becomes the main
+        // context, whether the one that goes is current or not
+        mWindowContextList.remove( context );
+        if( mMainContext == context )
+            mMainContext = mWindowContextList.empty() ? 0 : mWindowContextList.front();
+
         if( mCurrentContext == context )
         {
             // Change the context to something else so that a valid context
-            // remains active. When this is the main context being unregistered,
+            // remains active. When this is the last context being unregistered,
             // we set the main context to 0.
-            if( mCurrentContext != mMainContext )
+            if( mMainContext )
             {
                 _switchContext( mMainContext );
             }
@@ -3227,7 +3241,6 @@ namespace Ogre
                 /// No contexts remain
                 mCurrentContext->endCurrent();
                 mCurrentContext = 0;
-                mMainContext = 0;
             }
         }
     }
@@ -3262,7 +3275,9 @@ namespace Ogre
                 glGetFloatv( GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &mLargestSupportedAnisotropy ) );
         }
 
-        OCGE( glGenFramebuffers( 1, &mNullColourFramebuffer ) );
+        // DV edit: only the first context makes it, contexts do not share framebuffer objects
+        if( !mNullColourFramebuffer )
+            OCGE( glGenFramebuffers( 1, &mNullColourFramebuffer ) );
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_APPLE
         // Some Apple NVIDIA hardware can't handle seamless cubemaps

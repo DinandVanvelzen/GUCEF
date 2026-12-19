@@ -14,6 +14,10 @@ marked with a `DV edit` comment:
 3. **`powf64` renamed `dcraw_powf64`** (`Source/LibRawLite/internal/dcraw_common.cpp`, the static helper and all its
    callers): glibc declares a function `powf64`, which clashes with the static function of that name in LibRaw.
    Marker (at the definition): `// DV edit: named powf64 upstream; glibc declares a function powf64, so the static function and its callers use dcraw_powf64`
+4. **The message of a libpng error is reported before the exception is thrown** (`Source/FreeImage/PluginPNG.cpp`,
+   `error_handler`; `s_format_id` is declared above it): `png_chunk_error()` passes the message in a buffer on its stack,
+   and the handler of the exception read it after that buffer was gone (use of a stack buffer after return for any PNG
+   with a damaged chunk). Marker: `// DV edit: libpng passes some messages`
 
 The processor specific WebP code for other architectures is left out of the build by
 `Source/LibWebP/src/dsp/ProjectGenInstructions.xml` (no source change).

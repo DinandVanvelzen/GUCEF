@@ -51,6 +51,7 @@ class DualQuaternionSkinning : public HardwareSkinningTechnique
     bool resolveParameters(Program* vsProgram) override;
     void addPositionCalculations(const FunctionStageRef& stage) override;
     void addNormalRelatedCalculations(const FunctionStageRef& stage) override;
+    void addTangentCalculations(const FunctionStageRef& stage) override; // DV edit
 
     UniformParameterPtr mParamInScaleShearMatrices;
     ParameterPtr mParamBlendS;

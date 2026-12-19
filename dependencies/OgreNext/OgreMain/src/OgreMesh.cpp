@@ -1047,6 +1047,9 @@ namespace Ogre
                         *pIndex++ = 0;
                     }
                 }
+                // <- DV edit: the indices are 4 whatever the number of weights; the others would keep what the memory held
+                for( unsigned short bone = numBlendWeightsPerVertex; bone < 4; ++bone )
+                    *pIndex++ = 0;
                 pBase += vbuf->getVertexSize();
             }
         }

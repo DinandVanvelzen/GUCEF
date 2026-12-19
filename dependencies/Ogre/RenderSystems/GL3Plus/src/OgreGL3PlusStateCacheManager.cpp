@@ -37,9 +37,23 @@
 
 namespace Ogre {
     
-    GL3PlusStateCacheManager::GL3PlusStateCacheManager(void)
+    // DV edit: the cache managers of all contexts, for the program pipeline objects that each context has of its own
+    static std::vector<GL3PlusStateCacheManager*>& getStateCacheManagers()
+    {
+        static std::vector<GL3PlusStateCacheManager*> managers;
+        return managers;
+    }
+
+    GL3PlusStateCacheManager::GL3PlusStateCacheManager(void) : mProgramDeletedElsewhere(false)
     {
         clearCache();
+        getStateCacheManagers().push_back(this);
+    }
+
+    GL3PlusStateCacheManager::~GL3PlusStateCacheManager()
+    {
+        std::vector<GL3PlusStateCacheManager*>& managers = getStateCacheManagers();
+        managers.erase(std::remove(managers.begin(), managers.end(), this), managers.end());
     }
     
     void GL3PlusStateCacheManager::initializeCache()
@@ -518,8 +532,59 @@ namespace Ogre {
         }
     }
 
+    GLuint GL3PlusStateCacheManager::getProgramPipeline(uint64 programId) const
+    {
+        auto it = mProgramPipelines.find(programId);
+        return it != mProgramPipelines.end() ? it->second : 0;
+    }
+
+    void GL3PlusStateCacheManager::setProgramPipeline(uint64 programId, GLuint handle)
+    {
+        mProgramPipelines[programId] = handle;
+    }
+
+    void GL3PlusStateCacheManager::retireProgramPipelines(uint64 programId)
+    {
+        for (auto manager : getStateCacheManagers())
+        {
+            auto it = manager->mProgramPipelines.find(programId);
+            if (it == manager->mProgramPipelines.end())
+                continue;
+            manager->mRetiredProgramPipelines.push_back(it->second);
+            manager->mProgramPipelines.erase(it);
+        }
+    }
+
+    void GL3PlusStateCacheManager::notifyProgramDeleted(const GL3PlusStateCacheManager* current)
+    {
+        for (auto manager : getStateCacheManagers())
+        {
+            if (manager != current)
+                manager->mProgramDeletedElsewhere = true;
+        }
+    }
+
+    bool GL3PlusStateCacheManager::takeProgramDeletedElsewhere()
+    {
+        const bool deleted = mProgramDeletedElsewhere;
+        mProgramDeletedElsewhere = false;
+        return deleted;
+    }
+
     void GL3PlusStateCacheManager::bindGLProgramPipeline(GLuint handle)
     {
+        if (!mRetiredProgramPipelines.empty())
+        {
+            // deleting the bound pipeline object unbinds it
+            if (std::find(mRetiredProgramPipelines.begin(), mRetiredProgramPipelines.end(), mActiveProgramPipeline) !=
+                mRetiredProgramPipelines.end())
+                mActiveProgramPipeline = 0;
+            OGRE_CHECK_GL_ERROR(glDeleteProgramPipelines(GLsizei(mRetiredProgramPipelines.size()),
+                                                         mRetiredProgramPipelines.data()));
+            mRetiredProgramPipelines.clear();
+            notifyProgramDeleted(this); // the pipeline objects can hold the last reference to a program
+        }
+
 #ifdef OGRE_ENABLE_STATE_CACHE
         if(mActiveProgramPipeline != handle)
 #endif

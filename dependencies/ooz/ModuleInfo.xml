@@ -12,8 +12,9 @@
         <Preprocessor>
             <Define String="OOZ_EXTRACT_NO_MAIN" />
         </Preprocessor>
+        <!-- the generator expression: only gcc has that option, clang refuses it -->
         <Compiler>
-            <CompilerFlags CompilerName="G++" Flags="-fno-strict-aliasing -fno-aggressive-loop-optimizations -msse2" />
+            <CompilerFlags CompilerName="G++" Flags="-fno-strict-aliasing $&lt;$&lt;CXX_COMPILER_ID:GNU&gt;:-fno-aggressive-loop-optimizations&gt; -msse2" />
         </Compiler>
     </Module>
 </ModuleInfoEntry>

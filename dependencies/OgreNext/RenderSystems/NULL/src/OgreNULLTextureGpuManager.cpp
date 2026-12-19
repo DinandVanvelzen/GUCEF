@@ -45,13 +45,16 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     NULLTextureGpuManager::~NULLTextureGpuManager() { destroyAll(); }
     //-----------------------------------------------------------------------------------
-    TextureGpu *NULLTextureGpuManager::createTextureGpuWindow()
+    TextureGpu *NULLTextureGpuManager::createTextureGpuWindow( Window *window )
     {
-        return OGRE_NEW NULLTextureGpuRenderTarget(
+        // DV edit: the texture of a window knows its window, as those of the other render systems
+        NULLTextureGpuRenderTarget *retVal = OGRE_NEW NULLTextureGpuRenderTarget(
             GpuPageOutStrategy::Discard, mVaoManager, "RenderWindow",
             TextureFlags::NotTexture | TextureFlags::RenderToTexture |
                 TextureFlags::RenderWindowSpecific | TextureFlags::DiscardableContent,
             TextureTypes::Type2D, this );
+        retVal->_setWindow( window );
+        return retVal;
     }
     //-----------------------------------------------------------------------------------
     TextureGpu *NULLTextureGpuManager::createTextureImpl(

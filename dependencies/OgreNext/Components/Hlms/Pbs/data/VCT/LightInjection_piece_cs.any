@@ -23,6 +23,8 @@
 		//points[2].w contains lightStraightDir.y
 		//points[3].w contains lightStraightDir.z
 		float4 points[4];
+		//DV edit: the range (0 for lights without attenuation), the linear and the quadratic factor
+		float4 attenuation;
 	};
 
 	@property( syntax != metal )
@@ -77,6 +79,14 @@
 			Light light = lights[lightIdx];
 
 			float3 lightDir = light.pos.xyz - voxelAabbCenter * light.pos.w;
+			//DV edit: point and spot lights fade with the distance as in the PBS
+			float lightDistance = length( lightDir );
+			float lightAtten = 1.0f;
+			if( light.attenuation.x > 0.0f )
+			{
+				lightAtten = lightDistance > light.attenuation.x ? 0.0f :
+							 1.0f / ( 0.5f + ( light.attenuation.y + light.attenuation.z * lightDistance ) * lightDistance );
+			}
 			lightDir = normalize( lightDir );
 
 			float NdotL;
@@ -116,6 +126,8 @@
 			@property( hlms_lights_area_ltc )
 				}
 			@end
+
+			NdotL *= lightAtten; //DV edit
 
 			//lightDir is in world space, it needs to be in UV space (which may be stretched)
 			lightDir *= p_dirCorrectionRatio.xyz;
@@ -159,7 +171,8 @@
 				}
 			}
 
-			blockColour += NdotL * light.diffuse.xyz * alpha * albedoVal.xyz;
+			//DV edit: the radiance of a diffuse surface, as the emission is
+			blockColour += NdotL * light.diffuse.xyz * alpha * albedoVal.xyz * 0.318309886f;
 		}
 	}
 

@@ -49,66 +49,22 @@
 		PARAMS_ARG_DECL
 	)
 	{
+		//DV edit: the rays of a probe are narrow, so they go through the voxels themselves in steps of half a voxel and end
+		//where they leave them. The mipmaps have a thin wall as a fraction of its cell, through which the rays would go.
 		float dist = p.vctStartBias;
 		float alpha = 0.0;
 		float3 color = float3( 0.0, 0.0, 0.0 );
+		float3 samplePos = posLS + dist * dirLS;
 
-		float diameter = max( p.vctStartBias, 2.0 * tanHalfAngle * dist );
-
-		float lodLevel	= 0.0;
-
-		@property( !vct_anisotropic )
-			#define VCT_ANISOTROPIC_EARLY_OUT
-		@else
-			#define VCT_ANISOTROPIC_EARLY_OUT && lodLevel <= 0.5
-		@end
-		while( dist < 1.414213562f && alpha < 0.95 VCT_ANISOTROPIC_EARLY_OUT )
+		while( alpha < 0.95f && abs( samplePos.x - 0.5f ) <= 0.5f && abs( samplePos.y - 0.5f ) <= 0.5f && abs( samplePos.z - 0.5f ) <= 0.5f )
 		{
-			float4 scolor = OGRE_SampleLevel( probe, probeSampler,
-											  posLS + dist * dirLS,
-											  lodLevel );
+			float4 scolor = OGRE_SampleLevel( probe, probeSampler, samplePos, 0 );
 			float a = (1.0f - alpha);
 			color += scolor.xyz * a;
 			alpha += a * scolor.w;
-			dist += diameter * 0.5f;
-			diameter = 2.0 * tanHalfAngle * dist;
-			lodLevel = log2( diameter * p.vctInvStartBias );
+			dist += p.vctStartBias * 0.5f;
+			samplePos = posLS + dist * dirLS;
 		}
-
-		@property( vct_anisotropic )
-			float3 isNegative;
-			isNegative.x = dirLS.x < 0 ? 0.5f : 0.0f;
-			isNegative.y = dirLS.y < 0 ? 0.5f : 0.0f;
-			isNegative.z = dirLS.z < 0 ? 0.5f : 0.0f;
-
-			float3 dirLSSquared = dirLS.xyz * dirLS.xyz;
-
-			while( dist < 1.414213562f && alpha < 0.95 )
-			{
-				float3 sampleUVW = posLS + dist * dirLS;
-				sampleUVW.x = saturate( sampleUVW.x ) * 0.5;
-
-				float4 xColor = OGRE_SampleLevel( probeX, probeSampler,
-												  sampleUVW + float3( isNegative.x, 0, 0 ),
-												  lodLevel );
-				float4 yColor = OGRE_SampleLevel( probeY, probeSampler,
-												  sampleUVW + float3( isNegative.y, 0, 0 ),
-												  lodLevel );
-				float4 zColor = OGRE_SampleLevel( probeZ, probeSampler,
-												  sampleUVW + float3( isNegative.z, 0, 0 ),
-												  lodLevel );
-
-				float4 scolor = dirLSSquared.x * xColor +
-								dirLSSquared.y * yColor +
-								dirLSSquared.z * zColor;
-				float a = (1.0f - alpha);
-				color += scolor.xyz * a;
-				alpha += a * scolor.w;
-				dist += diameter * 0.5f;
-				diameter = 2.0 * tanHalfAngle * dist;
-				lodLevel = log2( diameter * p.vctInvStartBias );
-			}
-		@end
 
 		// Put dist in the same space it will be evaluted in during the pixel shader
 		dist *= dot( abs( dirLS ), float3( p.numProbes.xyz ) );

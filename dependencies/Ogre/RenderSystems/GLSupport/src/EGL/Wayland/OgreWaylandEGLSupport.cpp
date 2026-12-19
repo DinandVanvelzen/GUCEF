@@ -21,6 +21,7 @@ GLNativeSupport* getGLSupport(int profile) { return new WaylandEGLSupport(profil
 WaylandEGLSupport::WaylandEGLSupport(int profile) : EGLSupport(profile)
 {
     mIsExternalDisplay = false;
+    mNativePlatform = 0x31D8; // DV edit: EGL_PLATFORM_WAYLAND_KHR, see EGLSupport::getGLDisplay
 }
 
 void WaylandEGLSupport::doInit()
@@ -75,10 +76,7 @@ WaylandEGLSupport::~WaylandEGLSupport()
         }
     }
 
-    if (mGLDisplay)
-    {
-        eglTerminate(mGLDisplay);
-    }
+    releaseGLDisplay(); // DV edit: not eglTerminate, other users can share the display
 }
 
 NativeDisplayType WaylandEGLSupport::getNativeDisplay()

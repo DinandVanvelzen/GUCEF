@@ -528,6 +528,16 @@ namespace {
 				return PF_R8_SINT;
 			case 65: // DXGI_FORMAT_A8_UNORM
 				return PF_A8;
+            // DV edit: BC1, BC2 and BC3 with the DX10 header
+            case 71: // DXGI_FORMAT_BC1_UNORM
+            case 72: // DXGI_FORMAT_BC1_UNORM_SRGB
+                return PF_DXT1;
+            case 74: // DXGI_FORMAT_BC2_UNORM
+            case 75: // DXGI_FORMAT_BC2_UNORM_SRGB
+                return PF_DXT3;
+            case 77: // DXGI_FORMAT_BC3_UNORM
+            case 78: // DXGI_FORMAT_BC3_UNORM_SRGB
+                return PF_DXT5;
             case 80: // DXGI_FORMAT_BC4_UNORM
                 return PF_BC4_UNORM;
             case 81: // DXGI_FORMAT_BC4_SNORM

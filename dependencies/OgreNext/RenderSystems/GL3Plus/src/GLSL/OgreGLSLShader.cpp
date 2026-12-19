@@ -724,7 +724,8 @@ namespace Ogre
         }
 
         // TODO add warning or error
-        return 0;
+        // DV edit: an empty string, C++23 has no conversion of a null pointer to a std::string
+        return String();
     }
 
     void GLSLShader::bind()

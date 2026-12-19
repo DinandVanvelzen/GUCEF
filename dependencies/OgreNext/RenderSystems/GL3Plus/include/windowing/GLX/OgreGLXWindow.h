@@ -48,6 +48,7 @@ namespace Ogre
 
         GLXGLSupport *mGLSupport;
         ::Window      mWindow;
+        ::GLXWindow   mGlxWindow;  // DV edit: the GLX window of mWindow, which keeps its buffers
         GLXContext   *mContext;
 
         void switchFullScreen( bool fullscreen );

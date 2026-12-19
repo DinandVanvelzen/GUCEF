@@ -91,6 +91,13 @@ void DualQuaternionSkinning::addNormalRelatedCalculations(const FunctionStageRef
     // Transform the normal according to the dual quaternion
     stage.callFunction(SGX_FUNC_CALCULATE_BLEND_NORMAL, mParamInNormal, mParamBlendDQ, mParamInNormal);
 }
+
+//-----------------------------------------------------------------------
+void DualQuaternionSkinning::addTangentCalculations(const FunctionStageRef& stage)
+{
+    // DV edit: the tangent lies in the surface, it follows the rotation
+    stage.callFunction(SGX_FUNC_CALCULATE_BLEND_NORMAL, In(mParamInTangent).xyz(), mParamBlendDQ, Out(mParamInTangent).xyz());
+}
 }
 }
 

@@ -551,6 +551,42 @@ namespace Ogre
         mQueuedWorkspaces.clear();
     }
     //-----------------------------------------------------------------------------------
+    // DV edit: tells whether a workspace that draws last on its target still does so
+    static bool outputsTo( const CompositorWorkspace *workspace, const TextureGpu *target )
+    {
+        const CompositorChannelVec &channels = workspace->getExternalRenderTargets();
+        return std::find( channels.begin(), channels.end(), target ) != channels.end();
+    }
+    //-----------------------------------------------------------------------------------
+    bool CompositorManager2::hasWorkspaceBehind( const CompositorWorkspace *workspace ) const
+    {
+        const TextureGpu *target = workspace->getFinalTarget();
+        bool isBehind = false;
+
+        WorkspaceVec::const_iterator itor = mWorkspaces.begin();
+        WorkspaceVec::const_iterator endt = mWorkspaces.end();
+        while( itor != endt )
+        {
+            if( *itor == workspace )
+                isBehind = true;
+            else if( isBehind && outputsTo( *itor, target ) )
+                return true;
+            ++itor;
+        }
+
+        QueuedWorkspaceVec::const_iterator it = mQueuedWorkspaces.begin();
+        QueuedWorkspaceVec::const_iterator en = mQueuedWorkspaces.end();
+        while( it != en )
+        {
+            if( it->workspace == workspace )
+                isBehind = true;
+            else if( isBehind && outputsTo( it->workspace, target ) )
+                return true;
+            ++it;
+        }
+        return false;
+    }
+    //-----------------------------------------------------------------------------------
     void CompositorManager2::removeWorkspace( CompositorWorkspace *workspace )
     {
         WorkspaceVec::iterator itor = std::find( mWorkspaces.begin(), mWorkspaces.end(), workspace );

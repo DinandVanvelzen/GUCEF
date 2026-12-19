@@ -63,6 +63,13 @@ void LinearSkinning::addNormalRelatedCalculations(const FunctionStageRef& stage)
     // multiply normal with world matrix and put into temporary param
     stage.callFunction(FFP_FUNC_TRANSFORM, mParamBlendMat, mParamInNormal, mParamInNormal);
 }
+
+//-----------------------------------------------------------------------
+void LinearSkinning::addTangentCalculations(const FunctionStageRef& stage)
+{
+    // DV edit: as the normal
+    stage.callFunction(FFP_FUNC_TRANSFORM, mParamBlendMat, In(mParamInTangent).xyz(), Out(mParamInTangent).xyz());
+}
 }
 }
 

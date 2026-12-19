@@ -28,7 +28,7 @@ from item 3.
    where the distance was 25 to 31 bytes, which corrupted the output without an error. Upstream has the dereference.
    Markers: `// DV edit: the 8 byte copies go through memcpy instead of a uint64 dereference. Match sources and destinations are not`
    and `COPY_64(dst + i, src + i); // DV edit: was a uint64 dereference, see COPY_64`
-4. **Compiler flags** (`ModuleInfo.xml`, a GUCEF file): `-fno-strict-aliasing`, `-fno-aggressive-loop-optimizations` and
-   `-msse2` for GCC and Clang (see `README.txt`).
+4. **Compiler flags** (`ModuleInfo.xml`, a GUCEF file): `-fno-strict-aliasing` and `-msse2` for GCC and Clang, and
+   `-fno-aggressive-loop-optimizations` for GCC only, Clang refuses that option (see `README.txt`).
 
 Tests: `test/run_tests.sh` (it decodes hand made LZ quanta with matches at the distances of item 3).

@@ -138,8 +138,8 @@
             "params_glsl" :
             [
                 ["inLightLowerMip0",        [0], "int"],
-                ["inLightLowerMip1",        [0], "int"],
-                ["inLightLowerMip2",        [0], "int"],
+                ["inLightLowerMip1",        [1], "int"],
+                ["inLightLowerMip2",        [2], "int"],
                 ["outLightHigherMip0",      [0], "int"],
                 ["outLightHigherMip1",      [1], "int"],
                 ["outLightHigherMip2",      [2], "int"]

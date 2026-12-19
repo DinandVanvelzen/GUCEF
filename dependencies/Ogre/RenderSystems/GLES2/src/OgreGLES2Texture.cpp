@@ -98,6 +98,10 @@ namespace Ogre {
         if(mFormat == PF_BYTE_RGB && mHwGamma)
             mFormat = PF_BYTE_RGBA; // we want a colour renderable format for mipmaps, so switch to RGBA
 
+        // DV edit: OpenGL ES has no sRGB format in the BGRA order
+        if(mHwGamma && (mFormat == PF_A8R8G8B8 || mFormat == PF_X8R8G8B8 || mFormat == PF_B8G8R8A8))
+            mFormat = PF_BYTE_RGBA;
+
         GLenum texTarget = getGLES2TextureTarget();
 
         // Generate texture name
@@ -200,7 +204,8 @@ namespace Ogre {
                             break;
                         OGRE_FALLTHROUGH;
                     case TEX_TYPE_3D:
-                        glCompressedTexImage3DOES(texTarget, mip, format,
+                        // DV edit: the internal format, with the sRGB of the texture, as for the other types
+                        glCompressedTexImage3DOES(texTarget, mip, internalformat,
                             width, height, depth, 0, 
                             size, &tmpdata[0]);
                         break;

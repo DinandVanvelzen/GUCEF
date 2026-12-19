@@ -1,0 +1,23 @@
+<ModuleInfoEntry>
+    <Module Name="astcenc" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>Apache-2.0</License>
+            <SemVer>5.7.1.0</SemVer>
+            <DescriptionHeadline>astcenc (Arm Limited): ASTC texture encoder and decoder</DescriptionHeadline>
+            <DescriptionDetails>The codec library of the Arm ASTC Encoder 5.7.1, see dependencies/README.txt. The sources are unmodified; the command line tool, its image file libraries and the tests of upstream are not part of this code base.</DescriptionDetails>
+        </ModuleMetaData>
+        <!-- astcenc_mathlib.h chooses the SIMD code by what the compiler targets: SSE2 on x86-64, NEON on 64 bit ARM, portable
+             code on 32 bit CPUs, SSE 4.1 and AVX2 when the build enables them. No instruction set is enabled here, so the
+             library runs on every CPU of the platform. All of them give the same blocks, for which the compiler may not
+             contract into fused multiply-add. The codec is optimised in debug builds too: unoptimised it is many times slower -->
+        <Compiler MinCppStandard="14">
+            <CompilerFlags CompilerName="G++" Flags="-O3 -ffp-contract=off -fno-math-errno -fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/fp:precise" />
+        </Compiler>
+    </Module>
+    <Module Platform="linux">
+        <Linker>
+            <Dependency Name="pthread" />
+        </Linker>
+    </Module>
+</ModuleInfoEntry>

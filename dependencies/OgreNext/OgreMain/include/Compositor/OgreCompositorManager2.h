@@ -382,6 +382,13 @@ namespace Ogre
 
         size_t getNumWorkspaces() const { return mWorkspaces.size(); }
 
+        // DV edit: tells whether a workspace that draws last on its target still does so
+        /** Whether a workspace that outputs to the final target of the given one is updated after it.
+            Workspaces that addWorkspace has queued for the next update count too, a queued one
+            with a position of its own as updated after.
+        */
+        bool hasWorkspaceBehind( const CompositorWorkspace *workspace ) const;
+
         /** Removes all shadow nodes defs. Make sure there are no active nodes using the definition!
         @remarks
             Call removeAllWorkspaceDefinitions() first

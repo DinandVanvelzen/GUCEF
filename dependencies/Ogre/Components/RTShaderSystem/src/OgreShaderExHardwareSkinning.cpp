@@ -151,6 +151,13 @@ bool HardwareSkinning::hasScalingShearingSupport()
 }
 
 //-----------------------------------------------------------------------
+bool HardwareSkinning::hasTangents() // DV edit
+{
+    assert(mActiveTechnique);
+    return mActiveTechnique->hasTangents();
+}
+
+//-----------------------------------------------------------------------
 void HardwareSkinning::copyFrom(const SubRenderState& rhs)
 {
     const HardwareSkinning& hardSkin = static_cast<const HardwareSkinning&>(rhs);
@@ -203,6 +210,8 @@ bool HardwareSkinning::preAddToRenderState(const RenderState* renderState, Pass*
 
     mActiveTechnique->setDoBoneCalculations(doBoneCalculations);
     mActiveTechnique->setDoLightCalculations(srcPass->getLightingEnabled());
+    // DV edit: a normal map of the pass reads the tangents
+    mActiveTechnique->setNormalMapUsesTangents(renderState->getSubRenderState(SRS_NORMALMAP) != NULL);
 
     if ((doBoneCalculations) && (mCreator))
     {
@@ -283,6 +292,13 @@ SubRenderState* HardwareSkinningFactory::createInstance(const ScriptProperty& pr
         if(skinningType != "dual_quaternion" && skinningType != "linear")
             return NULL;
 
+        // DV edit: "tangents" after the type: the tangents are skinned without a normal map stage
+        if(prop.values.size() == 4)
+        {
+            if(prop.values[3] != "tangents")
+                return NULL;
+            params["tangents"] = "true";
+        }
         if(prop.values.size() >= 5)
         {
             params["correct_antipodality"] = prop.values[3];
@@ -323,6 +339,11 @@ void HardwareSkinningFactory::writeInstance(MaterialSerializer* ser, SubRenderSt
         ser->writeValue("dual_quaternion");
         ser->writeValue(StringConverter::toString(hardSkinSrs->hasCorrectAntipodalityHandling()));
         ser->writeValue(StringConverter::toString(hardSkinSrs->hasScalingShearingSupport()));
+    }
+    else if(hardSkinSrs->hasTangents()) // DV edit
+    {
+        ser->writeValue("linear");
+        ser->writeValue("tangents");
     }
 }
 

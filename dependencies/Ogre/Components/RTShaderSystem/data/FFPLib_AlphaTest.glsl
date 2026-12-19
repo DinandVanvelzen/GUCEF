@@ -43,3 +43,24 @@ void FFP_Alpha_Test(in float func, in float alphaRef, in vec4 texel)
     if (!pass_)
         discard;
 }
+
+// DV edit: for alpha to coverage. The samples of a pixel are covered as far as the pixel is inside the edge of the mask, which is
+// where the alpha is the reference: the alpha is spread to a ramp as wide as a pixel around it
+void FFP_Alpha_Coverage(in float func, in float alphaRef, in float hasSamples, inout vec4 texel)
+{
+#if defined(GL_ES) && __VERSION__ < 300
+    FFP_Alpha_Test(func, alphaRef, texel);
+#else
+    float ramp = clamp((texel.a - alphaRef) / max(fwidth(texel.a), 0.0001) + 0.5, 0.0, 1.0);
+    if (hasSamples < 0.5)
+    {
+        FFP_Alpha_Test(func, alphaRef, texel);
+    }
+    else
+    {
+        if (ramp <= 0.0)
+            discard;
+        texel.a = ramp;
+    }
+#endif
+}

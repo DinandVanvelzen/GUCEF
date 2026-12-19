@@ -1348,10 +1348,11 @@ namespace Ogre {
             glTexEnvf(GL_TEXTURE_FILTER_CONTROL_EXT, GL_TEXTURE_LOD_BIAS_EXT, sampler.getMipmapBias());
         }
 
+        // DV edit: anisotropy only with the anisotropic filter, as Direct3D 11: a material that asks for another filter gets that one
         if (mCurrentCapabilities->hasCapability(RSC_ANISOTROPY))
             mStateCacheManager->setTexParameteri(
                 target, GL_TEXTURE_MAX_ANISOTROPY_EXT,
-                std::min<uint>(mCurrentCapabilities->getMaxSupportedAnisotropy(), sampler.getAnisotropy()));
+                sampler.getFiltering(FT_MIN) != FO_ANISOTROPIC ? 1u : std::min<uint>(mCurrentCapabilities->getMaxSupportedAnisotropy(), sampler.getAnisotropy()));
 
         if(GLAD_GL_VERSION_2_0)
         {

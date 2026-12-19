@@ -77,6 +77,7 @@ namespace Ogre
         mIsExternalGLControl( false ),
         mGLSupport( glsupport ),
         mWindow( 0 ),
+        mGlxWindow( 0 ),
         mContext( 0 )
     {
         assert( depthStencilFormat == PFG_NULL || depthStencilFormat == PFG_UNKNOWN ||
@@ -94,15 +95,23 @@ namespace Ogre
         // Ignore fatal XErrorEvents from stale handles.
         oldXErrorHandler = XSetErrorHandler( safeXErrorHandler );
 
+        // DV edit: the context lets go of the drawable before the drawable and its window are destroyed
+        if( mContext )
+        {
+            delete mContext;
+        }
+
+        if( mGlxWindow )
+        {
+            glXDestroyWindow( mGLSupport->getGLDisplay(), mGlxWindow );
+            XSync( mGLSupport->getGLDisplay(), False );
+            mGlxWindow = 0;
+        }
+
         if( mWindow )
         {
             XDestroyWindow( xDisplay, mWindow );
             XSync( xDisplay, false );
-        }
-
-        if( mContext )
-        {
-            delete mContext;
         }
 
         if( mTexture )
@@ -395,6 +404,19 @@ namespace Ogre
                          "Unexpected failure to determine a GLXFBConfig", "GLXWindow::create" );
         }
 
+        // DV edit: a window that is made here takes the configuration of the main context, so that it can
+        // use that context: the vertex array objects of the render system exist in no other one
+        GLXContext *mainContext = static_cast<GLXContext *>(
+            static_cast<GL3PlusRenderSystem *>( Root::getSingleton().getRenderSystem() )
+                ->_getMainContext() );
+        if( !mIsExternal && !glxContext && mainContext && !mainContext->isCompatible( fbConfig ) )
+        {
+            LogManager::getSingleton().logMessage(
+                "GLXWindow::create: The window uses the framebuffer configuration of the first window; "
+                "its own FSAA, gamma and depth settings do not apply" );
+            fbConfig = mainContext->_getFbConfig();
+        }
+
         mIsTopLevel = !mIsExternal && parentWindow == DefaultRootWindow( xDisplay );
 
         if( !mIsTopLevel )
@@ -520,6 +542,12 @@ namespace Ogre
             // and also calls setFullScreen if appropriate.
             setHidden( hidden );
             XSync( xDisplay, False );
+
+            // DV edit: Mesa drops the buffers of a plain X window when the last context leaves it. The one
+            // context of the windows goes from window to window, so the drawable is a GLX window
+            mGlxWindow = glXCreateWindow( mGLSupport->getGLDisplay(), fbConfig, mWindow, 0 );
+            if( mGlxWindow )
+                glxDrawable = mGlxWindow;
 
             WindowEventUtilities::_addRenderWindow( this );
         }
@@ -805,7 +833,17 @@ namespace Ogre
         OgreProfileBeginDynamic( ( "SwapBuffers: " + mTitle ).c_str() );
         OgreProfileGpuBeginDynamic( "SwapBuffers: " + mTitle );
 
+        // DV edit: a drawable that is not a GLX window is only known to Mesa while it is current
+        const ::GLXDrawable currentDrawable = glXGetCurrentDrawable();
+        const ::GLXContext currentContext = glXGetCurrentContext();
+        const bool bindDrawable = !mGlxWindow && currentDrawable != mContext->mDrawable;
+        if( bindDrawable )
+            mContext->setCurrent();
+
         glXSwapBuffers( mGLSupport->getGLDisplay(), mContext->mDrawable );
+
+        if( bindDrawable )
+            glXMakeCurrent( mGLSupport->getGLDisplay(), currentDrawable, currentContext );
 
         OgreProfileEnd( "SwapBuffers: " + mTitle );
         OgreProfileGpuEnd( "SwapBuffers: " + mTitle );

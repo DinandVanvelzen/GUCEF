@@ -46,6 +46,7 @@ namespace Ogre {
 
     X11EGLSupport::X11EGLSupport(int profile) : EGLSupport(profile)
     {
+        mNativePlatform = 0x31D5; // DV edit: EGL_PLATFORM_X11_KHR, see EGLSupport::getGLDisplay
         // A connection that might be shared with the application for GL rendering:
         mGLDisplay = getGLDisplay();
 
@@ -104,10 +105,7 @@ namespace Ogre {
             XCloseDisplay((Display*)mNativeDisplay);
         }
 
-        if (mGLDisplay)
-        {
-            eglTerminate(mGLDisplay);
-        }
+        releaseGLDisplay(); // DV edit: not eglTerminate, other users can share the display
     }
 
     NativeDisplayType X11EGLSupport::getNativeDisplay()

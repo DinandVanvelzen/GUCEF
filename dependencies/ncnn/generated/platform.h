@@ -7,7 +7,13 @@
 #define NCNN_STDIO 1
 #define NCNN_STRING 1
 #define NCNN_SIMPLEOCV 0
+#if defined(__clang__)
+// DV edit: clang calls the LLVM OpenMP runtime, which is not in every installation: the one of ncnn itself does that job.
+// gcc uses its libgomp
+#define NCNN_SIMPLEOMP 1
+#else
 #define NCNN_SIMPLEOMP 0
+#endif
 #define NCNN_SIMPLESTL 0
 #define NCNN_SIMPLEMATH 0
 #define NCNN_THREADS 1

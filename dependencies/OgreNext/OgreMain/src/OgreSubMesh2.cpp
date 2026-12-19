@@ -648,7 +648,8 @@ namespace Ogre
 
             while( itor != endt )
             {
-                if( ( *itor )->getTarget() == subMeshIndex )
+                // <- DV edit: target 0 is the shared geometry, that of a submesh is its index + 1
+                if( ( *itor )->getTarget() == subMeshIndex + 1u )
                     poseList.push_back( *itor );
                 ++itor;
             }
@@ -669,13 +670,11 @@ namespace Ogre
             FreeOnDestructor bufferPtrContainer( buffer );
             memset( buffer, 0, bufferSize );
 
-            v1::Mesh::PoseIterator poseIt = subMesh->parent->getPoseIterator();
-
             size_t index = 0u;
 
-            while( poseIt.hasMoreElements() )
+            // <- DV edit: the poses of this submesh, which the buffer has room for, not those of the mesh
+            for( v1::Pose *pose : poseList )
             {
-                v1::Pose *pose = poseIt.getNext();
                 v1::Pose::VertexOffsetMap::const_iterator v = pose->getVertexOffsets().begin();
                 v1::Pose::NormalsIterator::const_iterator n = pose->getNormalsIterator().begin();
 

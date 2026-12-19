@@ -29,6 +29,7 @@ THE SOFTWARE.
 #include "OgreGLContext.h"
 #include "OgreGLNativeSupport.h"
 #include "OgreGLRenderTexture.h"
+#include "OgreGLWindow.h"
 #include "OgreGLDepthBufferCommon.h"
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID || OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
@@ -71,12 +72,28 @@ namespace Ogre {
             }
         }
 
+        // DV edit: when the main context goes, the context of a window that is left becomes the main one.
+        // The contexts share their objects, so nothing is lost with the one that goes
+        if (mMainContext == context)
+        {
+            mMainContext = 0;
+            for (auto & rt : mRenderTargets)
+            {
+                auto window = dynamic_cast<GLWindow*>(rt.second);
+                if (window && window->getContext() && window->getContext() != context)
+                {
+                    mMainContext = window->getContext();
+                    break;
+                }
+            }
+        }
+
         if (mCurrentContext == context)
         {
             // Change the context to something else so that a valid context
-            // remains active. When this is the main context being unregistered,
+            // remains active. When this is the last context being unregistered,
             // we set the main context to 0.
-            if (mCurrentContext != mMainContext)
+            if (mMainContext)
             {
                 _switchContext(mMainContext);
             }
@@ -85,7 +102,6 @@ namespace Ogre {
                 /// No contexts remain
                 mCurrentContext->endCurrent();
                 mCurrentContext = 0;
-                mMainContext = 0;
                 //mStateCacheManager = 0;
             }
         }

@@ -54,6 +54,8 @@ typedef struct {
 // libpng interface
 // ==========================================================
 
+static int s_format_id;		// DV edit: declared before error_handler, which uses it
+
 static void
 _ReadProc(png_structp png_ptr, unsigned char *data, png_size_t size) {
     pfi_ioStructure pfio = (pfi_ioStructure)png_get_io_ptr(png_ptr);
@@ -78,7 +80,10 @@ _FlushProc(png_structp png_ptr) {
 static void
 error_handler(png_structp png_ptr, const char *error) {
 	(png_structp)png_ptr;
-	throw error;
+	// DV edit: libpng passes some messages (png_chunk_error) in a buffer on its stack, which is gone when the exception
+	// is caught: the message is reported here and the exception carries none. Upstream throws the message
+	FreeImage_OutputMessageProc(s_format_id, error);
+	throw (const char*)NULL;
 }
 
 // in FreeImage warnings disabled
@@ -237,8 +242,6 @@ WriteMetadata(png_structp png_ptr, png_infop info_ptr, FIBITMAP *dib) {
 // ==========================================================
 // Plugin Interface
 // ==========================================================
-
-static int s_format_id;
 
 // ==========================================================
 // Plugin Implementation

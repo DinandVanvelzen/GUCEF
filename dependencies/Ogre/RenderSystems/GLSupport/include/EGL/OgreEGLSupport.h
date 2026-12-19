@@ -81,6 +81,19 @@ namespace Ogre {
 
             bool hasEGL15;
             void initialiseExtensions();
+
+            // DV edit: the EGL display of a device belongs to every user of the device in the process, and
+            // eglTerminate() ends it for all of them unless the display counts its users
+            bool mIsDeviceDisplay;
+            bool mCountsDisplayUsers;
+            bool mUsesDeviceDisplay;
+
+            // DV edit: the platform that mNativeDisplay is of (EGL_PLATFORM_X11_KHR, EGL_PLATFORM_WAYLAND_KHR); 0 leaves
+            // the choice to EGL
+            EGLenum mNativePlatform;
+
+            /// gives up the display of this support, without ending it for other users of the device
+            void releaseGLDisplay();
         public:
             EGLSupport(int profile);
 

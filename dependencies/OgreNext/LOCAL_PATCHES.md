@@ -67,10 +67,143 @@ GL3Plus render system
 ---------------------
 
 12. **EGL display shared with other users** (`RenderSystems/GL3Plus/include/windowing/EGL/PBuffer/OgreEglPBufferSupport.h`,
-    `src/windowing/EGL/PBuffer/OgreEglPBufferSupport.cpp`, `initDevice()` and `destroyDevice()`): the support probes every
-    EGL device when it is made and terminates the display of each. `eglTerminate()` ends the display for every user of
-    the same device in the process, so a display that was initialised before (by Ogre 1.x on the same device) is left
-    initialised. Marker: `DV edit`
+    `src/windowing/EGL/PBuffer/OgreEglPBufferSupport.cpp`, `initDevice()` and `destroyDevice()`): `eglTerminate()` ends
+    the display of an EGL device for every user of it in the process (Ogre 1.x on the same device, or the driver itself).
+    The support asks for a display that counts its users (`EGL_TRACK_REFERENCES_KHR`). Drivers without this give the
+    ordinary display, which is terminated only right after the probe, when nobody had initialised it before. While such a
+    display stays initialised the EGL library stays loaded, because threads of the driver can still run its code.
+    Marker: `DV edit`
+13. **One native OpenGL context for the windows** (`RenderSystems/GL3Plus/include/OgreGL3PlusRenderSystem.h`,
+    `src/OgreGL3PlusRenderSystem.cpp`, `include/windowing/GLX/OgreGLXContext.h`, `src/windowing/GLX/OgreGLXContext.cpp`,
+    `include/windowing/GLX/OgreGLXWindow.h`, `src/windowing/GLX/OgreGLXWindow.cpp`,
+    `include/windowing/win32/OgreWin32Context.h`,
+    `src/windowing/win32/OgreWin32Context.cpp`, `src/windowing/win32/OgreWin32Window.cpp`): vertex array objects,
+    framebuffer objects and program pipelines are not shared between contexts, and the render system makes them once. The
+    windows therefore use the native context of the first window with their own drawable. A window that OgreNext creates
+    takes the framebuffer configuration of that context and draws on a GLX window, because Mesa drops the buffers of a
+    plain X window when the context goes to another window. The main context moves to a window that is left when its
+    window is closed. Marker: `DV edit`
+14. **Closing a pbuffer window keeps the shared context current**
+    (`RenderSystems/GL3Plus/src/windowing/EGL/PBuffer/OgreEglPBufferContext.cpp`): the windows have one native context;
+    the destructor releases it only when the context of the closed window is the current one. Marker: `DV edit`
+
+Compositor
+----------
+
+15. **CompositorManager2::hasWorkspaceBehind** (`OgreMain/include/Compositor/OgreCompositorManager2.h`,
+    `OgreMain/src/Compositor/OgreCompositorManager2.cpp`): tells whether a workspace on the same target runs after a given
+    one, with the workspaces that are queued and not counted by `getNumWorkspaces()`. Marker: `DV edit`
+
+Skeletons
+---------
+
+16. **More than 256 bones in a skeleton** (`OgreMain/include/OgreSkeleton.h`, `OgreMain/src/OgreSkeleton.cpp`):
+    `OGRE_MAX_SKELETON_BONES` (1024) is the limit of `v1::Skeleton::createBone()`. The limit of 256 is that of the blend
+    indices of one submesh, which has its own map from blend index to bone. The value is that of `dependencies/Ogre`.
+    Marker: `DV edit`
+
+Meshes
+------
+
+17. **Poses of a mesh with several submeshes** (`OgreMain/src/OgreSubMesh2.cpp`, `SubMesh::importPosesFromV1()`): the
+    target of a v1 pose is 0 for the shared geometry and the index of the submesh + 1 for its own, so the import takes the
+    poses with that target; and it writes the poses of the submesh, for which its buffer has room, not those of all
+    submeshes. Marker: `DV edit`
+18. **Blend indices of vertices with fewer than four weights** (`OgreMain/src/OgreMesh.cpp`,
+    `v1::Mesh::compileBoneAssignments()`): the vertex buffer has four indices per vertex whatever the number of weights.
+    Those without a weight are 0, so that the same mesh gives the same mesh file. Marker: `DV edit`
+
+Texture streaming
+-----------------
+
+19. **Commands of the streaming thread that move in memory** (`OgreMain/include/OgreObjCmdBuffer.h`,
+    `OgreMain/src/OgreObjCmdBuffer.cpp`): `ObjCmdBuffer` moves its commands with a plain copy of their bytes when it
+    grows. `ExceptionThrown` holds a pointer to its exception, not the exception: a short `std::string` points into
+    itself, and its destructor frees an address inside the old buffer after such a move, which corrupts the heap when
+    several textures fail to load. `TransitionToLoaded` and `NotifyDataIsReady` free the memory and the filters they own
+    when they are dropped without being executed, as the end of the `Root` does. Marker: `DV edit`
+
+C++ standards
+-------------
+
+20. **C++23** (`RenderSystems/GL3Plus/src/GLSL/OgreGLSLShader.cpp`, `getShaderTypeLabel()`): the label of a shader stage
+    that is not known is an empty string; upstream returns 0, and C++23 has no conversion of a null pointer to a
+    `std::string`. Marker: `DV edit`
+
+NULL render system
+------------------
+
+21. **The window of a window texture** (`RenderSystems/NULL/include/OgreNULLTextureGpu.h`,
+    `RenderSystems/NULL/src/OgreNULLTextureGpu.cpp`, `RenderSystems/NULL/include/OgreNULLTextureGpuManager.h`,
+    `RenderSystems/NULL/src/OgreNULLTextureGpuManager.cpp`, `RenderSystems/NULL/src/OgreNULLWindow.cpp`,
+    `OgreMain/src/OgreRenderSystem.cpp`, `getDepthBufferFor()`): the texture of a window answers the custom attribute
+    `Window`, and its passes use the depth buffer of the window. Upstream has no such answer in the NULL render system, and
+    `getDepthBufferFor()` then calls a window through a pointer that was never set: a workspace on a window of the NULL
+    render system crashes. Test: `tests/pluginglueOGRENEXT_TestApp` (`TestOgreNextPluginLoading.cpp`). Marker: `DV edit`
+
+23. **A texture whose data is ready tells its listeners** (`RenderSystems/NULL/src/OgreNULLTextureGpu.cpp`,
+    `notifyDataIsReady()`): `ReadyForRendering` goes to the listeners, as from the other render systems. Upstream does not
+    send it in the NULL render system, so a texture that is destroyed while it loads is never destroyed, and
+    `waitForStreamingCompletion()` does not return. Test: `tests/AssetWorkbenchStageOGRENEXT_TestApp` (the cooked scene that
+    is loaded twice). Marker: `DV edit`
+
+Hlms templates
+--------------
+
+22. **A hook in the sampling of the base colour**
+    (`Components/Hlms/Pbs/data/Hlms/Pbs/Any/Main/800.PixelShader_piece_ps.any`, piece `SampleDiffuseMap`): the piece
+    `custom_ps_posSampleDiffuse` is inserted between the textures of the base colour and the factor of the material, in the
+    colour passes and in the shadow maps of materials with an alpha test. Upstream has no hook before the alpha test and the
+    metalness, so vertex colours cannot multiply the base colour. A piece that nobody defines inserts nothing. Test:
+    `tests/pluginglueOGRENEXT_TestApp` (`TestOgreNextHlmsExtension.cpp`). Marker: `DV edit`
+
+Indirect light
+--------------
+
+24. **Point and spot lights in the voxels fade with the distance** (`Components/Hlms/Pbs/src/Vct/OgreVctLighting.cpp`,
+    `ShaderVctLight` and `addLight()`; `Components/Hlms/Pbs/data/VCT/LightInjection_piece_cs.any`): the light injection of
+    `VctLighting` uses the range and the attenuation factors of the light, with the formula of the PBS. Upstream gives such
+    a light its full strength at every distance, so a room has the more indirect light from it the larger it is. Test:
+    `tests/pluginglueOGRENEXT_TestApp` (`TestOgreNextIndirectLight.cpp`). Marker: `DV edit`
+25. **IrradianceField frees the buffers of its border jobs**
+    (`Components/Hlms/Pbs/src/IrradianceField/OgreIrradianceField.cpp`, destructor): upstream leaves two constant buffers
+    in the VaoManager for each field. Marker: `DV edit`
+26. **The size of an irradiance field in the pass buffer**
+    (`Components/Hlms/Pbs/src/IrradianceField/OgreIrradianceField.cpp`, `getConstBufferSize()`): the size of the 24 floats
+    that `fillConstBufferData()` writes and the shaders declare. Upstream says 20, so all that follows in the pass buffer,
+    the data of a HLMS listener included, is one vector off. Test: `tests/pluginglueOGRENEXT_TestApp`
+    (`TestOgreNextIndirectLight.cpp`). Marker: `DV edit`
+27. **The radiance of the voxels**
+    (`Components/Hlms/Pbs/data/VCT/LightInjection_piece_cs.any`): the light on a voxel times its albedo is divided by pi,
+    as the diffuse light of the PBS is. Upstream stores a value pi times too large, so all light between the surfaces is
+    too strong by that factor. Marker: `DV edit`
+28. **VctLighting without anisotropic mipmaps on OpenGL**
+    (`Components/Hlms/Pbs/src/Vct/OgreVctLighting.cpp`, `setupGlslTextureUnits()`): the check whether the texture units
+    are set looks at the third parameter and its name. Upstream reads a fourth one that does not exist without
+    anisotropic mipmaps. Marker: `DV edit`
+29. **The two halves of an anisotropic voxel texture do not mix**
+    (`Components/Hlms/Pbs/data/VCT/LightVctBounceInject_piece_cs.any`,
+    `Components/Hlms/Pbs/data/Hlms/Pbs/Any/Vct_piece_ps.any`): the light towards -x and +x (y, z) is in the left and the
+    right half of one texture. The coordinate stays half a texel within its half; upstream filters over the middle, so
+    the edge of the region gets the light of the opposite edge. Marker: `DV edit`
+30. **The rays of an irradiance field**
+    (`Components/Hlms/Pbs/data/Compute/Algorithms/IrradianceFields/IrradianceFieldGenFromVct_piece_cs.any`): the rays of
+    a probe go through the voxels of the first level in steps of half a voxel and end where they leave the region.
+    Upstream samples the anisotropic mipmaps beyond the border, so probes see light that is not there. Marker: `DV edit`
+31. **The textures of the second step of the anisotropic mipmaps on OpenGL**
+    (`Components/Hlms/Pbs/data/VCT/Voxelizer.material.json`, `VCT/AnisotropicMipStep1`): `inLightLowerMip1` and
+    `inLightLowerMip2` have the texture units 1 and 2. Upstream gives all three unit 0, so the mipmaps for y and z have
+    the light for x and OpenGL shows other light than Vulkan. The file has no comments, so there is no marker.
+32. **Mipmaps of reinterpretable sRGB textures on Vulkan**
+    (`RenderSystems/Vulkan/src/OgreVulkanTextureGpu.cpp`, `createInternalResourcesImpl()`): the image has the sRGB format
+    itself, with the extended usage flag for its storage views, when the device can restrict the usage of a view. Upstream
+    creates it with the linear format of the family, so blits average the encoded values and the mipmaps are too dark.
+    Marker: `DV edit`
+33. **Values of any type across plugins** (`OgreMain/include/OgreAny.h`): `any_cast()` compares the names of the types.
+    Upstream uses `type_info::operator==`, which clang 14 reduces to a comparison of the addresses in C++23 (`if consteval` in the
+    standard library), and a plugin that is loaded with symbols of its own has `type_info` objects of its own: every value that
+    crosses into a codec or loader plugin then throws `std::bad_cast`.
+    Marker: `// DV edit: types are compared by name`
 
 Upgrade checklist
 -----------------

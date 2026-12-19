@@ -46,6 +46,7 @@ namespace Ogre {
           mEglDisplay(EGL_NO_DISPLAY),
           mEglConfig(0),
           mEglSurface(0),
+          mOwnsPbuffer(false),
           mHdrDisplay(false)
     {
         mActive = true;//todo
@@ -61,6 +62,13 @@ namespace Ogre {
         }
 
         mContext = 0;
+
+        // DV edit: the display can outlive the window, so it does not clean up the surface
+        if (mOwnsPbuffer)
+        {
+            eglDestroySurface(mEglDisplay, mEglSurface);
+            mEglSurface = 0;
+        }
     }
 
     void EGLWindow::destroy(void)
@@ -198,6 +206,7 @@ namespace Ogre {
         };
 
         mEglSurface = eglCreatePbufferSurface(mEglDisplay, mEglConfig, pbufferAttribs);
+        mOwnsPbuffer = mEglSurface != 0;
         mContext = createEGLContext(NULL);
         mIsExternalGLControl = true; // dont want swapBuffers
         mName = name;
@@ -287,5 +296,12 @@ namespace Ogre {
         mVisible = true;
         mFSAA = fsaa;
         mClosed = false;
+
+        // DV edit: making the context of the window left it current in OpenGL, while for the render system the
+        // context of the window drawn last is current: it would draw the next frame of that window in this one
+        GLContext* current =
+            static_cast<GLRenderSystemCommon*>(Root::getSingleton().getRenderSystem())->_getCurrentContext();
+        if (current && current != mContext)
+            current->setCurrent();
     }
 }

@@ -91,11 +91,15 @@ namespace Ogre
         void activate(void) override;
 
     protected:
-        /// GL handle for pipeline object.
-        GLuint mGLProgramPipelineHandle;
+        /// DV edit: contexts do not share pipeline objects, so the GL handles are stored per context, in the state
+        /// cache manager of each one, under this id. The ids of destroyed programs are not used again.
+        uint64 mPipelineId;
 
         /// Compiles and links the separate programs.
         void compileAndLink(void) override;
+
+        /// DV edit: makes the pipeline object of the linked programs in the current context and returns its GL handle
+        GLuint createPipeline(void);
 
         void getMicrocodeFromCache(void);
         void getIndividualProgramMicrocodeFromCache(GLSLShader* program);

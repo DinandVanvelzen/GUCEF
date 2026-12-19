@@ -99,6 +99,20 @@ namespace Ogre {
 
         std::array<GLSLShader*, GPT_COUNT> mCurrentShader;
 
+        /// DV edit: the names of the open debug groups, which move along when the context changes
+        std::vector<String> mDebugGroups;
+
+        /// DV edit: the program that _rebindDriverShaders draws with, 0 until it is needed
+        GLuint mNeutralProgram;
+
+        /** DV edit: makes the driver bind the shaders of the next draw in the current context again.
+            Mesa frees the shaders that a context has of a program deleted in another context at the next flush of the
+            context, and unbinds its shaders for it. Up to version 23 at least its own cache then takes the shader that was drawn
+            with last for bound: a draw with the same one has no shader at all and crashes the software rasteriser. The
+            flush is done here, and a point that is discarded is drawn with another program.
+        */
+        void _rebindDriverShaders();
+
         GLenum getBlendMode(SceneBlendFactor ogreBlend) const;
 
         void bindVertexElementToGpu(const VertexElement& elem,

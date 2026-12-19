@@ -17,7 +17,7 @@ const String SRS_COOK_TORRANCE_LIGHTING = "CookTorranceLighting";
 
 //-----------------------------------------------------------------------
 CookTorranceLighting::CookTorranceLighting()
-    : mLightCount(0), mTexCoordSet(0), mMRMapSamplerIndex(0), mLtcLUT1SamplerIndex(-1), mTextureOcclusion(false)
+    : mLightCount(0), mTexCoordSet(0), mMRMapSamplerIndex(0), mLtcLUT1SamplerIndex(-1), mTextureOcclusion(false), mHasTextureMatrix(false)
 {
 }
 
@@ -42,12 +42,14 @@ bool CookTorranceLighting::createCpuSubPrograms(ProgramSet* programSet)
 
     // Resolve texture coordinates.
     auto uvSet = Parameter::SPC_TEXTURE_COORDINATE0 + mTexCoordSet;
-    auto vsOutTexcoord = vsMain->getOutputParameter(uvSet, GCT_FLOAT2); // allow override by others
+    ParameterPtr vsOutTexcoord;
+    if(!mHasTextureMatrix) // DV edit: transformed coordinates are not those of the set
+        vsOutTexcoord = vsMain->getOutputParameter(uvSet, GCT_FLOAT2); // allow override by others
     ParameterPtr vsInTexcoord;
     if(!vsOutTexcoord)
     {
         vsInTexcoord = vsMain->resolveInputParameter(uvSet, GCT_FLOAT2);
-        vsOutTexcoord = vsMain->resolveOutputParameter(uvSet, GCT_FLOAT2);
+        vsOutTexcoord = vsMain->resolveOutputParameter(mHasTextureMatrix ? Parameter::Content(Parameter::SPC_UNKNOWN) : uvSet, GCT_FLOAT2);
     }
     auto psInTexcoord = psMain->resolveInputParameter(vsOutTexcoord);
 
@@ -84,6 +86,14 @@ bool CookTorranceLighting::createCpuSubPrograms(ProgramSet* programSet)
     auto fstage = psMain->getStage(FFP_PS_PBR_LIGHTING_BEGIN);
 
     // Forward texture coordinates
+    if(mHasTextureMatrix)
+    {
+        // DV edit: the transform of the texture unit
+        vsProgram->addDependency(FFP_LIB_TEXTURING);
+        auto textureMatrix = vsProgram->resolveParameter(GpuProgramParameters::ACT_TEXTURE_MATRIX, mMRMapSamplerIndex);
+        vstage.callFunction(FFP_FUNC_TRANSFORM_TEXCOORD, textureMatrix, vsInTexcoord, vsOutTexcoord);
+    }
+    else
     if(vsInTexcoord)
         vstage.assign(vsInTexcoord, vsOutTexcoord);
     vstage.callFunction(FFP_FUNC_TRANSFORM, worldViewMatrix, vsInPosition, vsOutViewPos);
@@ -118,7 +128,9 @@ bool CookTorranceLighting::createCpuSubPrograms(ProgramSet* programSet)
         fstage.assign(In(specular).xy(), Out(ormParams).mask(Operand::OPM_YZ));
     }
 
-    auto sceneCol = psProgram->resolveParameter(GpuProgramParameters::ACT_DERIVED_SCENE_COLOUR);
+    // DV edit: the emissive colour is added as it is, only the ambient light is scaled by the colour of the surface
+    auto sceneCol = psProgram->resolveParameter(GpuProgramParameters::ACT_DERIVED_AMBIENT_LIGHT_COLOUR);
+    auto emissive = psProgram->resolveParameter(GpuProgramParameters::ACT_SURFACE_EMISSIVE_COLOUR);
     auto litResult = psMain->resolveLocalParameter(GCT_FLOAT4, "litResult");
     auto diffuse = psProgram->resolveParameter(GpuProgramParameters::ACT_SURFACE_DIFFUSE_COLOUR);
     auto baseColor = psMain->resolveLocalParameter(GCT_FLOAT3, "baseColor");
@@ -126,7 +138,7 @@ bool CookTorranceLighting::createCpuSubPrograms(ProgramSet* programSet)
     auto pixelParams = psMain->resolveLocalStructParameter("PixelParams", "pixel");
 
     fstage.mul(In(diffuse).xyz(), In(outDiffuse).xyz(), baseColor);
-    fstage.assign(Vector3(0), Out(outDiffuse).xyz());
+    fstage.assign(In(emissive).xyz(), Out(outDiffuse).xyz()); // DV edit: was 0
     fstage.mul(In(diffuse).w(), In(outDiffuse).w(), Out(outDiffuse).w()); // forward alpha
 
     fstage.callFunction("PBR_MakeParams", {In(baseColor), In(ormParams), InOut(pixelParams)});
@@ -164,6 +176,13 @@ bool CookTorranceLighting::createCpuSubPrograms(ProgramSet* programSet)
 
         fstage.callFunction("PBR_Lights", params);
     }
+    else
+    {
+        // DV edit: without lights the ambient light still falls on the surface
+        auto ambientResult = psMain->resolveLocalParameter(GCT_FLOAT3, "ambientResult");
+        fstage.mul(In(baseColor), In(sceneCol).xyz(), ambientResult);
+        fstage.add(In(ambientResult), In(outDiffuse).xyz(), Out(outDiffuse).xyz());
+    }
 
     return true;
 }
@@ -177,6 +196,7 @@ void CookTorranceLighting::copyFrom(const SubRenderState& rhs)
     mLightCount = rhsLighting.mLightCount;
     mTexCoordSet = rhsLighting.mTexCoordSet;
     mTextureOcclusion = rhsLighting.mTextureOcclusion;
+    mTextureUnitName = rhsLighting.mTextureUnitName; // DV edit: the map in a texture unit of the pass
 }
 
 //-----------------------------------------------------------------------
@@ -206,6 +226,19 @@ bool CookTorranceLighting::preAddToRenderState(const RenderState* renderState, P
     if(mMetalRoughnessMapName.empty())
         return true;
 
+    // DV edit: the map in a texture unit of the pass, which the passes have at the same index
+    mHasTextureMatrix = false;
+    if(!mTextureUnitName.empty())
+    {
+        auto unit = srcPass->getTextureUnitState(mTextureUnitName);
+        if(!unit)
+            return false;
+        mMRMapSamplerIndex = srcPass->getTextureUnitStateIndex(unit);
+        mTexCoordSet = unit->getTextureCoordSet();
+        mHasTextureMatrix = unit->getTextureTransform() != Matrix4::IDENTITY;
+        return true;
+    }
+
     dstPass->createTextureUnitState(mMetalRoughnessMapName);
     mMRMapSamplerIndex = dstPass->getNumTextureUnitStates() - 1;
 
@@ -225,6 +258,12 @@ bool CookTorranceLighting::setParameter(const String& name, const String& value)
     else if (name == "texture_occlusion")
     {
         return StringConverter::parse(value, mTextureOcclusion);
+    }
+    // DV edit: the map in a texture unit of the pass
+    else if (name == "texture_unit")
+    {
+        mTextureUnitName = value;
+        return !value.empty();
     }
     else if (name == "tex_coord_set")
     {
@@ -262,6 +301,23 @@ SubRenderState* CookTorranceLightingFactory::createInstance(const ScriptProperty
 
         if(prop.values.size() < 3)
             return subRenderState;
+
+        // DV edit: the map in a texture unit of the pass: 'texture_unit <name of the unit> [occlusion]'
+        if (prop.values[1] == "texture_unit")
+        {
+            auto unit = pass->getTextureUnitState(prop.values[2]);
+            if (!unit || prop.values.size() > 4 || (prop.values.size() == 4 && prop.values[3] != "occlusion"))
+            {
+                translator->emitError(prop.values[2]);
+                return subRenderState;
+            }
+            ShaderGenerator::_markNonFFP(unit);
+            subRenderState->setParameter("texture_unit", prop.values[2]);
+            subRenderState->setParameter("texture", unit->getTextureName());
+            if (prop.values.size() == 4)
+                subRenderState->setParameter("texture_occlusion", "true");
+            return subRenderState;
+        }
 
         if (prop.values[1] != "texture")
         {
@@ -317,8 +373,9 @@ void CookTorranceLightingFactory::writeInstance(MaterialSerializer* ser, SubRend
     ser->writeValue("metal_roughness");
     if(ctSubRenderState->getMetalRoughnessMapName().empty())
         return;
-    ser->writeValue("texture");
-    ser->writeValue(ctSubRenderState->getMetalRoughnessMapName());
+    // DV edit: the map in a texture unit of the pass
+    ser->writeValue(ctSubRenderState->getTextureUnitName().empty() ? "texture" : "texture_unit");
+    ser->writeValue(ctSubRenderState->getTextureUnitName().empty() ? ctSubRenderState->getMetalRoughnessMapName() : ctSubRenderState->getTextureUnitName());
     if(ctSubRenderState->getTextureOcclusion())
         ser->writeValue("occlusion");
 }

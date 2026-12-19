@@ -55,8 +55,15 @@ namespace Ogre
         GLuint mLastBoundTexID;
         /// Stores the currently bound separable program pipeline
         GLuint mActiveProgramPipeline;
+        /// DV edit: the program pipeline objects of this context per separable program. Contexts do not share them
+        std::map<uint64, GLuint> mProgramPipelines;
+        /// DV edit: the pipeline objects of destroyed programs, deleted when this context is current again
+        std::vector<GLuint> mRetiredProgramPipelines;
+        /// DV edit: a program was deleted while another context was current, see GL3PlusRenderSystem::_rebindDriverShaders
+        bool mProgramDeletedElsewhere;
     public:
         GL3PlusStateCacheManager(void);
+        ~GL3PlusStateCacheManager();
         
         /// See GL3PlusStateCacheManager.initializeCache.
         void initializeCache();
@@ -200,6 +207,26 @@ namespace Ogre
          @param handle The handle to the program pipeline
          */
         void bindGLProgramPipeline(GLuint handle);
+
+        /** DV edit: the pipeline object that a separable program has in this context
+         @param programId The id of the program, which no other program has or had
+         @return 0 when the program has none in this context yet
+         */
+        GLuint getProgramPipeline(uint64 programId) const;
+
+        /// DV edit: stores the pipeline object that a separable program has in this context
+        void setProgramPipeline(uint64 programId, GLuint handle);
+
+        /// DV edit: a separable program is destroyed: every context deletes its pipeline object of it when it is current
+        static void retireProgramPipelines(uint64 programId);
+
+        /** DV edit: a program or a pipeline object that refers to programs is deleted
+         @param current The manager of the current context, which needs no notice. Can be NULL
+         */
+        static void notifyProgramDeleted(const GL3PlusStateCacheManager* current);
+
+        /// DV edit: whether a program was deleted while another context was current since the last call
+        bool takeProgramDeletedElsewhere();
 
         void setViewport(const Rect& r);
     };

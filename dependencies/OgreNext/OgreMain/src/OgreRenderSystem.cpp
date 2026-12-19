@@ -703,9 +703,10 @@ namespace Ogre
 
         if( colourTexture->isRenderWindowSpecific() )
         {
-            Window *window;
+            Window *window = 0;
             colourTexture->getCustomAttribute( "Window", &window );
-            return window->getDepthBuffer();
+            // DV edit: a texture that does not know its window has no depth buffer
+            return window ? window->getDepthBuffer() : 0;
         }
 
         if( poolId == DepthBuffer::NO_POOL_EXPLICIT_RTV )

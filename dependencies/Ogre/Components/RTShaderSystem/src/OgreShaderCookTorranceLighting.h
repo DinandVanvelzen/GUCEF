@@ -45,6 +45,9 @@ public:
 
     bool getTextureOcclusion() const { return mTextureOcclusion; }
 
+    /** DV edit: the name of the texture unit of the pass that holds the map; empty: the stage makes a unit of its own */
+    const String& getTextureUnitName() const { return mTextureUnitName; }
+
     bool setParameter(const String& name, const String& value) override;
 
     void setParameter(const String& name, const Any& value) override;
@@ -59,6 +62,9 @@ private:
     uint8 mMRMapSamplerIndex;
     int8 mLtcLUT1SamplerIndex;
     bool mTextureOcclusion;
+    /// DV edit: the texture unit of the pass that holds the map, with its sampler, coordinate set and transform
+    String mTextureUnitName;
+    bool mHasTextureMatrix;
 };
 
 class CookTorranceLightingFactory : public SubRenderStateFactory

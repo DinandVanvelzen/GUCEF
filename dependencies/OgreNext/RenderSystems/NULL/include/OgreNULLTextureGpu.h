@@ -72,6 +72,7 @@ namespace Ogre
         uint16         mDepthBufferPoolId;
         bool           mPreferDepthTexture;
         PixelFormatGpu mDesiredDepthBufferFormat;
+        Window        *mWindow;  // DV edit: the window whose texture this is, null for other render targets
 
     public:
         NULLTextureGpuRenderTarget( GpuPageOutStrategy::GpuPageOutStrategy pageOutStrategy,
@@ -84,6 +85,10 @@ namespace Ogre
         uint16         getDepthBufferPoolId() const override;
         bool           getPreferDepthTexture() const override;
         PixelFormatGpu getDesiredDepthBufferFormat() const override;
+
+        // DV edit: RenderSystem::getDepthBufferFor asks the texture of a window for its window
+        void _setWindow( Window *window ) { mWindow = window; }
+        void getCustomAttribute( IdString name, void *pData ) override;
     };
 
     /** @} */

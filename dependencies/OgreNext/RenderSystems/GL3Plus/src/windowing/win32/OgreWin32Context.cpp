@@ -38,11 +38,13 @@ THE SOFTWARE.
 namespace Ogre
 {
     Win32Context::Win32Context( HDC hdc, HGLRC glrc, uint32 contexMajorVersion,
-                                uint32 contexMinorVersion ) :
+                                uint32 contexMinorVersion,
+                                const std::shared_ptr<HGLRC__> &glrcOwner ) :
         mHDC( hdc ),
         mGlrc( glrc ),
         mContexMajorVersion( contexMajorVersion ),
-        mContexMinorVersion( contexMinorVersion )
+        mContexMinorVersion( contexMinorVersion ),
+        mGlrcOwner( glrcOwner )
     {
     }
 

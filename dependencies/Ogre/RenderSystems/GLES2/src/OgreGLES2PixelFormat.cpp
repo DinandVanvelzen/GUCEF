@@ -27,6 +27,7 @@ THE SOFTWARE.
 */
 
 #include "OgreGLES2PixelFormat.h"
+#include "OgreGLES2RenderSystem.h" // DV edit: the sRGB formats of S3TC are an extension
 #include "OgreRoot.h"
 #include "OgreRenderSystem.h"
 #include "OgreBitwise.h"
@@ -324,6 +325,24 @@ namespace Ogre {
         case GL_COMPRESSED_RGBA_ASTC_12x10_KHR:
         case GL_COMPRESSED_RGBA_ASTC_12x12_KHR:
             return ret + 0x20; // ASTC SRGBA format offset
+        // DV edit: ETC2 with its sRGB formats, upstream left them out
+        case GL_COMPRESSED_RGB8_ETC2:
+            return GL_COMPRESSED_SRGB8_ETC2;
+        case GL_COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2:
+            return GL_COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2;
+        case GL_COMPRESSED_RGBA8_ETC2_EAC:
+            return GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC;
+        // DV edit: S3TC with its sRGB formats, which are an extension of their own; upstream left them out
+        case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
+        case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
+        case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT:
+        {
+            const GLES2RenderSystem* rs = getGLES2RenderSystem();
+            if (rs->checkExtension("GL_EXT_texture_compression_s3tc_srgb") ||
+                rs->checkExtension("WEBGL_compressed_texture_s3tc_srgb") || rs->checkExtension("GL_NV_sRGB_formats"))
+                return GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_NV + (ret - GL_COMPRESSED_RGBA_S3TC_DXT1_EXT);
+            return ret;
+        }
         default:
             return ret;
         }
@@ -339,6 +358,20 @@ namespace Ogre {
         case GL_DEPTH_COMPONENT16:
         case GL_DEPTH_COMPONENT:
             return PF_DEPTH16;
+        // DV edit: ETC2 with its sRGB formats, upstream left them out
+        case GL_COMPRESSED_SRGB8_ETC2:
+            return PF_ETC2_RGB8;
+        case GL_COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2:
+            return PF_ETC2_RGB8A1;
+        case GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC:
+            return PF_ETC2_RGBA8;
+        // DV edit: S3TC, as above
+        case GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_NV:
+            return PF_DXT1;
+        case GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT3_NV:
+            return PF_DXT3;
+        case GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_NV:
+            return PF_DXT5;
         case GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR:
         case GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR:
         case GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR:

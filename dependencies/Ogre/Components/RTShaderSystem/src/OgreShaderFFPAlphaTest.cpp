@@ -26,6 +26,7 @@ THE SOFTWARE.
 -----------------------------------------------------------------------------
 */
 #include "OgreShaderPrecompiledHeaders.h"
+#include "OgreRenderTarget.h" // DV edit: the samples of the target
 #ifdef RTSHADER_SYSTEM_BUILD_CORE_SHADERS
 
 namespace Ogre {
@@ -52,6 +53,10 @@ namespace Ogre {
 
 			mPSOutDiffuse = psMain->resolveOutputParameter(Parameter::SPC_COLOR_DIFFUSE);
 
+			// DV edit: the edge of the mask in the samples of the pixel
+			if (mAlphaToCoverage)
+				mPSHasSamples = psProgram->resolveParameter(GCT_FLOAT1, "gHasSamples");
+
 			return true;
 		}
 
@@ -77,6 +82,13 @@ namespace Ogre {
 			Program* psProgram = programSet->getCpuProgram(GPT_FRAGMENT_PROGRAM);
 			Function* psMain = psProgram->getEntryPointFunction();
 
+            // DV edit: the edge of the mask in the samples of the pixel
+            if (mAlphaToCoverage)
+            {
+                psMain->getStage(FFP_PS_ALPHA_TEST)
+                    .callFunction("FFP_Alpha_Coverage", {In(mPSAlphaFunc), In(mPSAlphaRef), In(mPSHasSamples), InOut(mPSOutDiffuse)});
+                return true;
+            }
             psMain->getStage(FFP_PS_ALPHA_TEST)
                 .callFunction(FFP_FUNC_ALPHA_TEST, {In(mPSAlphaFunc), In(mPSAlphaRef), In(mPSOutDiffuse)});
 
@@ -90,12 +102,21 @@ namespace Ogre {
 
 		bool FFPAlphaTest::preAddToRenderState( const RenderState* renderState, Pass* srcPass, Pass* dstPass )
 		{
+			// DV edit: only the functions that keep the larger alpha have an edge to spread
+			mAlphaToCoverage = srcPass->isAlphaToCoverageEnabled() &&
+				(srcPass->getAlphaRejectFunction() == CMPF_GREATER || srcPass->getAlphaRejectFunction() == CMPF_GREATER_EQUAL);
 			return srcPass->getAlphaRejectFunction() != CMPF_ALWAYS_PASS;
 		}
 
 		void FFPAlphaTest::updateGpuProgramsParams( Renderable* rend, const Pass* pass, const AutoParamDataSource* source, const LightList* pLightList )
 		{
 			mPSAlphaFunc->setGpuParameter((float)pass->getAlphaRejectFunction());
+			// DV edit: without samples the mask is cut off as without alpha to coverage
+			if (mPSHasSamples)
+			{
+				const RenderTarget* target = source->getCurrentRenderTarget();
+				mPSHasSamples->setGpuParameter(target && target->getFSAA() > 1 ? 1.0f : 0.0f);
+			}
 		}
 
 		//----------------------Factory Implementation---------------------------

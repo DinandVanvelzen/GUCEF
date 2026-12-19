@@ -1520,6 +1520,22 @@ namespace Ogre {
                         case VES_NORMAL:
                         case VES_TANGENT:
                         case VES_BINORMAL:
+                            // DV edit: normals and tangents with 10 bits per component
+                            if (elem.getType() == VET_INT_10_10_10_2_NORM)
+                            {
+                                uint32 packed;
+                                memcpy(&packed, pSrcReal, sizeof(packed));
+                                for (int c = 0; c < 3; ++c)
+                                    tmp[c] = Real(int32(packed << (22 - 10 * c)) >> 22) / 511.0f;
+                                tmp = tmp / geom->scale;
+                                tmp.normalise();
+                                tmp = geom->orientation * tmp;
+                                packed &= 0xC0000000u;
+                                for (int c = 0; c < 3; ++c)
+                                    packed |= (uint32(int32(Math::Floor(Math::Clamp<Real>(tmp[c], -1, 1) * 511.0f + 0.5f))) & 0x3FFu) << (10 * c);
+                                memcpy(pDstReal, &packed, sizeof(packed));
+                                break;
+                            }
                             tmp.x = *pSrcReal++;
                             tmp.y = *pSrcReal++;
                             tmp.z = *pSrcReal++;

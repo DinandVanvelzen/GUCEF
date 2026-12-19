@@ -35,6 +35,14 @@
 
 #include "PBuffer/OgreEglPBufferWindow.h"
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_LINUX
+#    include <dlfcn.h>
+#endif
+
+#ifndef EGL_TRACK_REFERENCES_KHR
+#    define EGL_TRACK_REFERENCES_KHR 0x3352
+#endif
+
 typedef EGLBoolean ( *EGLQueryDevicesType )( EGLint, EGLDeviceEXT *, EGLint * );
 
 static EGLQueryDevicesType eglQueryDevices;
@@ -42,6 +50,16 @@ static PFNEGLQUERYDEVICESTRINGEXTPROC eglQueryDeviceStringEXT;
 
 namespace Ogre
 {
+    // DV edit: a display that stays initialised can have threads that run code of the EGL driver: the
+    // libraries of the driver have to stay loaded when the module of the render system goes
+    static void keepEglLibraryLoaded()
+    {
+#if OGRE_PLATFORM == OGRE_PLATFORM_LINUX
+        Dl_info info;
+        if( dladdr( (void *)&eglInitialize, &info ) != 0 && info.dli_fname )
+            dlopen( info.dli_fname, RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE );
+#endif
+    }
     //-------------------------------------------------------------------------
     EglPBufferSupport::EglPBufferSupport()
     {
@@ -131,12 +149,12 @@ namespace Ogre
                         SampleDescription( static_cast<uint8>( sample ) ) );
                 }
 
-                destroyDevice( size_t( i ) );
+                destroyDevice( size_t( i ), true );
             }
             catch( Exception &e )
             {
                 LogManager::getSingleton().logMessage( e.getFullDescription(), LML_CRITICAL );
-                destroyDevice( size_t( i ) );
+                destroyDevice( size_t( i ), true );
             }
         }
     }
@@ -302,8 +320,19 @@ namespace Ogre
         LogManager::getSingleton().logMessage( "Trying to init device: " + deviceData.name + "..." );
 
         EGLAttrib attribs[] = { EGL_NONE };
+        // DV edit: prefer a display that counts its users: another user of the device, which can be the
+        // driver itself, does not end it. Drivers without this refuse the attribute
+        EGLAttrib countingAttribs[] = { EGL_TRACK_REFERENCES_KHR, EGL_TRUE, EGL_NONE };
         deviceData.eglDisplay =
-            eglGetPlatformDisplay( EGL_PLATFORM_DEVICE_EXT, mDevices[deviceIdx], attribs );
+            eglGetPlatformDisplay( EGL_PLATFORM_DEVICE_EXT, mDevices[deviceIdx], countingAttribs );
+        deviceData.eglDisplayCountsUsers = deviceData.eglDisplay != EGL_NO_DISPLAY;
+        if( !deviceData.eglDisplayCountsUsers )
+        {
+            keepEglLibraryLoaded();
+            eglGetError();
+            deviceData.eglDisplay =
+                eglGetPlatformDisplay( EGL_PLATFORM_DEVICE_EXT, mDevices[deviceIdx], attribs );
+        }
 
         EGL_CHECK_ERROR
 
@@ -314,7 +343,7 @@ namespace Ogre
                          "EGLSupport::getGLDisplay" );
         }
 
-        // DV edit: a display that answers its version is initialised already; that user keeps it alive
+        // DV edit: a display that answers its version is initialised already
         deviceData.eglDisplayInitialisedByOthers =
             eglQueryString( deviceData.eglDisplay, EGL_VERSION ) != 0;
         eglGetError();
@@ -404,7 +433,7 @@ namespace Ogre
         }
     }
     //-------------------------------------------------------------------------
-    void EglPBufferSupport::destroyDevice( const size_t deviceIdx )
+    void EglPBufferSupport::destroyDevice( const size_t deviceIdx, bool probed )
     {
         DeviceData &deviceData = mDeviceData[deviceIdx];
 
@@ -423,14 +452,17 @@ namespace Ogre
             deviceData.eglSurf = 0;
         }
 
-        // DV edit: a display that another user initialised before is left initialised for that user
-        if( deviceData.eglDisplay && !deviceData.eglDisplayInitialisedByOthers )
+        // DV edit: a display that does not count its users is left initialised, because another user can have
+        // started with it since; only right after probing it is certain that there is no other user
+        if( deviceData.eglDisplay && ( deviceData.eglDisplayCountsUsers ||
+                                       ( probed && !deviceData.eglDisplayInitialisedByOthers ) ) )
         {
             eglTerminate( deviceData.eglDisplay );
             EGL_CHECK_ERROR
         }
 
         deviceData.eglDisplayInitialisedByOthers = false;
+        deviceData.eglDisplayCountsUsers = false;
         deviceData.eglCfg = 0;
         deviceData.eglDisplay = 0;
     }

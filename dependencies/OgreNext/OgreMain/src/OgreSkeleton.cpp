@@ -134,7 +134,8 @@ namespace Ogre
         //---------------------------------------------------------------------
         OldBone *Skeleton::createBone( unsigned short handle )
         {
-            if( handle >= OGRE_MAX_NUM_BONES )
+            // DV edit: OGRE_MAX_SKELETON_BONES, see OgreSkeleton.h
+            if( handle >= OGRE_MAX_SKELETON_BONES )
             {
                 OGRE_EXCEPT( Exception::ERR_INVALIDPARAMS,
                              "Exceeded the maximum number of bones per skeleton.",
@@ -161,7 +162,8 @@ namespace Ogre
         //---------------------------------------------------------------------
         OldBone *Skeleton::createBone( const String &name, unsigned short handle )
         {
-            if( handle >= OGRE_MAX_NUM_BONES )
+            // DV edit: OGRE_MAX_SKELETON_BONES, see OgreSkeleton.h
+            if( handle >= OGRE_MAX_SKELETON_BONES )
             {
                 OGRE_EXCEPT( Exception::ERR_INVALIDPARAMS,
                              "Exceeded the maximum number of bones per skeleton.",
