@@ -361,6 +361,12 @@ class GUCEF_GUI_PUBLIC_CPP CWidget : public CORE::CObservingNotifier
     /** Enabled and every ancestor enabled */
     bool IsEffectivelyEnabled( void ) const;
 
+    /**
+     *  The opacity the widget is drawn with: the product of the Opacity property of the widget and of every ancestor
+     *  (what CSoftwareRenderer and the painters of the drivers multiply on the way down). Not limited to 0..1: a consumer limits it.
+     */
+    Float32 GetEffectiveOpacity( void ) const;
+
     /** STATE_* flags */
     UInt32 GetState( void ) const;
 

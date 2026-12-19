@@ -295,6 +295,92 @@ PerformMyGUIRenderTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "The opacity of a widget reaches the widgets below it, the colour alpha of a panel is part of it, and a change of an ancestor or of the parent is followed" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateMyGUIContext();
+        GUI::CGUIContext* context = AsContext( contextPtr );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        GUI::CWidget* screen = Screen( context );
+
+        // a group that draws nothing itself, with a red child and a green grandchild
+        GUI::CWidget* group = Make( context, screen, "Panel", "Group", 50, 50, 200, 200 );
+        group->SetFloatProperty( "Opacity", 0.5f );
+        GUI::CWidget* child = Make( context, group, "Panel", "Child", 20, 20, 100, 100 );
+        child->SetColourProperty( "BackgroundColour", Red );
+        GUI::CWidget* grandChild = Make( context, child, "Panel", "GrandChild", 10, 10, 40, 40 );
+        grandChild->SetColourProperty( "BackgroundColour", Green );
+
+        // the widgets are flat in MyGUI: the opacity of the group is applied to the child and the grandchild by the driver
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( Capture( context, pixels ) );
+        GUI::CColour childPixel = PixelAt( pixels, 70 + 80, 70 + 80 );      // child only
+        ASSERT_TRUE( childPixel.r > 110 && childPixel.r < 145 && childPixel.g < 8 && childPixel.b < 8 );
+        GUI::CColour grandChildPixel = PixelAt( pixels, 90 + 20, 90 + 20 ); // grandchild, over the child
+        ASSERT_TRUE( grandChildPixel.g > 110 && grandChildPixel.g < 145 );
+        ASSERT_TRUE( grandChildPixel.r > 50 && grandChildPixel.r < 80 );
+
+        // the child has its own opacity as well: the product, a quarter
+        child->SetFloatProperty( "Opacity", 0.5f );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        childPixel = PixelAt( pixels, 70 + 80, 70 + 80 );
+        ASSERT_TRUE( childPixel.r > 50 && childPixel.r < 80 );
+
+        // the opacity of the ancestor changes: the widgets below follow
+        group->SetFloatProperty( "Opacity", 1.0f );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        childPixel = PixelAt( pixels, 70 + 80, 70 + 80 );
+        ASSERT_TRUE( childPixel.r > 110 && childPixel.r < 145 );
+        group->SetFloatProperty( "Opacity", 0.0f );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( 0 == CountLit( pixels, GUI::CRect( 0, 0, 640, 480 ) ) );
+        group->SetFloatProperty( "Opacity", 1.0f );
+        child->SetFloatProperty( "Opacity", 1.0f );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 70 + 80, 70 + 80 ), Red, 8 ) && Near( PixelAt( pixels, 90 + 20, 90 + 20 ), Green, 8 ) );
+
+        // the alpha of the background colour and the opacity are multiplied
+        GUI::CWidget* tinted = Make( context, screen, "Panel", "Tinted", 300, 50, 100, 100 );
+        tinted->SetColourProperty( "BackgroundColour", GUI::CColour( 255, 0, 0, 128 ) );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        GUI::CColour tintedPixel = PixelAt( pixels, 350, 100 );
+        ASSERT_TRUE( tintedPixel.r > 110 && tintedPixel.r < 145 );
+        tinted->SetFloatProperty( "Opacity", 0.5f );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        tintedPixel = PixelAt( pixels, 350, 100 );
+        ASSERT_TRUE( tintedPixel.r > 50 && tintedPixel.r < 80 );
+        // the other order: the colour is set again after the opacity
+        tinted->SetColourProperty( "BackgroundColour", GUI::CColour( 255, 0, 0, 255 ) );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        tintedPixel = PixelAt( pixels, 350, 100 );
+        ASSERT_TRUE( tintedPixel.r > 110 && tintedPixel.r < 145 );
+
+        // a widget that gets another parent takes the opacity of that one
+        GUI::CWidget* dim = Make( context, screen, "Panel", "Dim", 300, 250, 200, 200 );
+        dim->SetFloatProperty( "Opacity", 0.5f );
+        GUI::CWidget* moved = Make( context, screen, "Panel", "Moved", 300, 250, 100, 100 );
+        moved->SetColourProperty( "BackgroundColour", Blue );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 350, 300 ), Blue, 8 ) );
+        ASSERT_TRUE( moved->SetParentWidget( dim ) );
+        moved->SetProperty( "Position", "0,50 0,50" );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        GUI::CColour movedPixel = PixelAt( pixels, 350, 350 );
+        ASSERT_TRUE( movedPixel.b > 110 && movedPixel.b < 145 && movedPixel.r < 8 && movedPixel.g < 8 );
+        ASSERT_TRUE( moved->SetParentWidget( screen ) );
+        moved->SetProperty( "Position", "0,300 0,250" );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        movedPixel = PixelAt( pixels, 350, 300 );
+        ASSERT_TRUE( Near( movedPixel, Blue, 8 ) );
+
+        context->DestroyWidget( screen );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Labels draw their text in the colour asked, and nothing when they have none" )
     try
     {

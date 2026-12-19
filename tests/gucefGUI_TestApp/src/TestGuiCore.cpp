@@ -472,6 +472,54 @@ PerformGuiCoreTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Core: The effective opacity of a widget is the product of its Opacity and that of every ancestor, in the order the renderers multiply it" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateNullContext();
+        GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+
+        GUI::CWidget* root = context->CreateWidget( "Panel", "Root", GUCEF_NULL );
+        GUI::CWidget* middle = context->CreateWidget( "Panel", "Middle", root );
+        GUI::CWidget* leaf = context->CreateWidget( "Label", "Leaf", middle );
+        ASSERT_TRUE( GUCEF_NULL != root && GUCEF_NULL != middle && GUCEF_NULL != leaf );
+
+        // nothing set: opaque
+        ASSERT_TRUE( 1.0f == root->GetEffectiveOpacity() && 1.0f == leaf->GetEffectiveOpacity() );
+
+        root->SetFloatProperty( "Opacity", 0.5f );
+        ASSERT_TRUE( 0.5f == root->GetEffectiveOpacity() && 0.5f == middle->GetEffectiveOpacity() && 0.5f == leaf->GetEffectiveOpacity() );
+
+        middle->SetFloatProperty( "Opacity", 0.5f );
+        ASSERT_TRUE( 0.5f == root->GetEffectiveOpacity() && 0.25f == middle->GetEffectiveOpacity() && 0.25f == leaf->GetEffectiveOpacity() );
+
+        leaf->SetFloatProperty( "Opacity", 0.5f );
+        ASSERT_TRUE( 0.125f == leaf->GetEffectiveOpacity() );
+
+        // an ancestor that is invisible does not change the factors: the widgets are hidden by the visibility, not by the opacity
+        root->SetFloatProperty( "Opacity", 0.0f );
+        ASSERT_TRUE( 0.0f == middle->GetEffectiveOpacity() && 0.0f == leaf->GetEffectiveOpacity() );
+
+        // the parent changes: the widget takes the opacity of the new chain
+        root->SetFloatProperty( "Opacity", 1.0f );
+        middle->SetFloatProperty( "Opacity", 1.0f );
+        leaf->SetFloatProperty( "Opacity", 1.0f );
+        GUI::CWidget* dim = context->CreateWidget( "Panel", "Dim", GUCEF_NULL );
+        dim->SetFloatProperty( "Opacity", 0.25f );
+        ASSERT_TRUE( leaf->SetParentWidget( dim ) );
+        ASSERT_TRUE( 0.25f == leaf->GetEffectiveOpacity() );
+        ASSERT_TRUE( leaf->SetParentWidget( root ) );
+        ASSERT_TRUE( 1.0f == leaf->GetEffectiveOpacity() );
+
+        context->DestroyWidget( dim );
+        context->DestroyWidget( root );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Core: The null driver gets every property once at creation and changes batched once per frame" )
     try
     {

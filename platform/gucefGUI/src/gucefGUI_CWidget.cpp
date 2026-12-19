@@ -1661,6 +1661,17 @@ CWidget::IsEffectivelyEnabled( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CWidget::GetEffectiveOpacity( void ) const
+{GUCEF_TRACE;
+
+    // from the root down, in the order the renderers multiply it
+    const Float32 parentOpacity = GUCEF_NULL != m_parent ? m_parent->GetEffectiveOpacity() : 1.0f;
+    return parentOpacity * GetFloatProperty( EWidgetProperty_Opacity );
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CWidget::GetState( void ) const
 {GUCEF_TRACE;

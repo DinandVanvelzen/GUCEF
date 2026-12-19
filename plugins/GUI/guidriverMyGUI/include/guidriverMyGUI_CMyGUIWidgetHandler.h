@@ -90,9 +90,21 @@ class GUCEF_guidriverMyGUI_PUBLIC_CPP CMyGUIWidgetHandler : public GUI::CWidgetH
 
     EKind GetKind( void ) const;
 
+    /**
+     *  The alpha the MyGUI widget of a widget of a kind gets. The MyGUI widgets are flat (none is the native parent of another),
+     *  so MyGUI does not pass the alpha down: the alpha is the product of the Opacity of the widget and of every ancestor, limited
+     *  to 0..1, times the alpha of the background colour of a panel that draws one.
+     */
+    static Float32 GetNativeAlpha( const GUI::CWidget& widget, EKind kind );
+
+    /** Sets the alpha of the MyGUI widget of the widget and of every widget below it (their ancestors changed) */
+    static void RefreshNativeAlpha( GUI::CWidget& widget );
+
     virtual bool CreateNative( GUI::CWidget& widget ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void DestroyNative( GUI::CWidget& widget ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void ApplyParent( GUI::CWidget& widget ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void ApplyLayout( GUI::CWidget& widget, const GUI::CRect& rect ) GUCEF_VIRTUAL_OVERRIDE;
 

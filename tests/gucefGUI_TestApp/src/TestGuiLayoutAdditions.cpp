@@ -34,7 +34,9 @@
 
 #include "gucefGUI_CFontVariant.h"
 #include "gucefGUI_CLayoutLint.h"
+#include "gucefGUI_CFormLayout.h"
 #include "gucefGUI_CWidgetPainter.h"
+#include "gucefGUI_StandardThemes.h"
 #include "gucefGUI_TestAssetFormSupport.h"
 #include "gucefGUI_TestCommon.h"
 
@@ -944,6 +946,95 @@ PerformGuiLayoutAdditionTests( void )
             if ( commands[ i ].type == GUI::CDrawSurface::COMMAND_VECTOR )
                 vector = &commands[ i ];
         ASSERT_TRUE( GUCEF_NULL != vector && vector->text.HasSubstr( "rtl=6" ) >= 0 && vector->text.HasSubstr( "rtr=4" ) >= 0 && vector->text.HasSubstr( "outlineWidth=2" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LayoutAdditions: A button with CornerRadii or a border of the layout is drawn as the round box or the frame it describes, a plain coloured button stays a rectangle" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateNullContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+
+        CORE::CDataNode layout;
+        CORE::CDataNode* root = StartLayout( layout );
+        CORE::CDataNode* plain = AddWidget( *root, "Button", "Plain", "0,10 0,10", "0,100 0,40" );
+        AddProperty( *plain, "BackgroundColour", "200,0,0,255" );
+        CORE::CDataNode* round = AddWidget( *root, "Button", "Round", "0,10 0,60", "0,100 0,40" );
+        AddProperty( *round, "BackgroundColour", "200,0,0,255" );
+        AddProperty( *round, "CornerRadii", "8" );
+        CORE::CDataNode* frame = AddWidget( *root, "Button", "Frame", "0,10 0,110", "0,100 0,40" );
+        AddProperty( *frame, "BorderColour", "0,0,255,255" );
+        AddProperty( *frame, "BorderWidth", "10" );
+        AddProperty( *frame, "CornerRadii", "8" );
+        CORE::CDataNode* squareFrame = AddWidget( *root, "Button", "SquareFrame", "0,10 0,160", "0,100 0,40" );
+        AddProperty( *squareFrame, "BorderColour", "0,0,255,255" );
+        AddProperty( *squareFrame, "BorderWidth", "3" );
+
+        // the border and the corners are properties of a button
+        GUI::CFormLayout::TStringVector problems;
+        ASSERT_TRUE( GUI::CFormLayout::Validate( *GUI::CFormLayout::FindLayoutRoot( layout ), problems ) );
+        ASSERT_TRUE( problems.empty() );
+
+        GUI::CForm form( context );
+        ASSERT_TRUE( Build( form, context, layout ) );
+
+        // no text, so the drawing of the box is all there is
+        TCommands commands = PaintCommands( context, form.GetWidget( "Plain" ) );
+        ASSERT_TRUE( 1 == CountCommands( commands, GUI::CDrawSurface::COMMAND_FILLRECT ) && 0 == CountCommands( commands, GUI::CDrawSurface::COMMAND_VECTOR ) );
+
+        commands = PaintCommands( context, form.GetWidget( "Round" ) );
+        ASSERT_TRUE( 1 == CountCommands( commands, GUI::CDrawSurface::COMMAND_VECTOR ) && 0 == CountCommands( commands, GUI::CDrawSurface::COMMAND_FILLRECT ) );
+
+        // a frame has an outline and no fill, and the state colours of a button do not fill it
+        commands = PaintCommands( context, form.GetWidget( "Frame" ) );
+        const GUI::CDrawSurface::TCommand* vector = GUCEF_NULL;
+        for ( UInt32 i=0; i<(UInt32)commands.size(); ++i )
+            if ( commands[ i ].type == GUI::CDrawSurface::COMMAND_VECTOR )
+                vector = &commands[ i ];
+        ASSERT_TRUE( 1 == CountCommands( commands, GUI::CDrawSurface::COMMAND_VECTOR ) && 0 == CountCommands( commands, GUI::CDrawSurface::COMMAND_FILLRECT ) );
+        ASSERT_TRUE( GUCEF_NULL != vector && vector->text.HasSubstr( "outlineWidth=10" ) >= 0 && vector->text.HasSubstr( "rtl=8" ) >= 0 );
+
+        commands = PaintCommands( context, form.GetWidget( "SquareFrame" ) );
+        ASSERT_TRUE( 1 == CountCommands( commands, GUI::CDrawSurface::COMMAND_STROKERECT ) && 0 == CountCommands( commands, GUI::CDrawSurface::COMMAND_FILLRECT ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LayoutAdditions: A frame button with a see-through background of the layout keeps the face the theme gives a button out of its centre" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateNullContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        CORE::CDataNode theme;
+        GUI::BuildDarkTheme( theme, "Test" );
+        context->SetTheme( theme );
+
+        CORE::CDataNode layout;
+        CORE::CDataNode* root = StartLayout( layout );
+        CORE::CDataNode* frame = AddWidget( *root, "Button", "Frame", "0,10 0,10", "0,100 0,40" );
+        AddProperty( *frame, "BackgroundColour", "0,0,0,0" );
+        AddProperty( *frame, "BorderColour", "0,0,255,255" );
+        AddProperty( *frame, "BorderWidth", "3" );
+        CORE::CDataNode* round = AddWidget( *root, "Button", "RoundFrame", "0,10 0,60", "0,100 0,40" );
+        AddProperty( *round, "BackgroundColour", "0,0,0,0" );
+        AddProperty( *round, "BorderColour", "0,0,255,255" );
+        AddProperty( *round, "BorderWidth", "10" );
+        AddProperty( *round, "CornerRadii", "8" );
+
+        GUI::CForm form( context );
+        ASSERT_TRUE( Build( form, context, layout ) );
+
+        TCommands commands = PaintCommands( context, form.GetWidget( "Frame" ) );
+        ASSERT_TRUE( 1 == CountCommands( commands, GUI::CDrawSurface::COMMAND_STROKERECT ) && 0 == CountCommands( commands, GUI::CDrawSurface::COMMAND_FILLRECT ) );
+        commands = PaintCommands( context, form.GetWidget( "RoundFrame" ) );
+        ASSERT_TRUE( 1 == CountCommands( commands, GUI::CDrawSurface::COMMAND_VECTOR ) && 0 == CountCommands( commands, GUI::CDrawSurface::COMMAND_FILLRECT ) );
     }
     catch ( ... )
     {

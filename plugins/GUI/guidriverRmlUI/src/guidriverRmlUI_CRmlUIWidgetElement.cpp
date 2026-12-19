@@ -828,11 +828,10 @@ CRmlUIWidgetElement::OnRender( void )
             const GUI::CWidget* ancestor = chain[ i-1 ];
             if ( !ancestor->AreChildrenShown() )
                 return;
-            opacity *= ancestor->GetFloatProperty( GUI::EWidgetProperty_Opacity );
             if ( ancestor->GetBoolProperty( GUI::EWidgetProperty_Clip ) )
                 clip = clip.Intersection( ancestor->GetRect() );
         }
-        opacity *= m_widget->GetFloatProperty( GUI::EWidgetProperty_Opacity );
+        opacity = m_widget->GetEffectiveOpacity();
         clip = clip.Intersection( m_widget->GetRect() );
         if ( clip.IsEmpty() || opacity <= 0.0f )
             return;

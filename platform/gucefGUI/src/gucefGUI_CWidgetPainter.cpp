@@ -852,6 +852,54 @@ CWidgetPainter::PaintNineParts( TCommandVector& commands, CGUIContext& context, 
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/**
+ *  The fill of a box and its border (BorderColour, BorderWidth) at the layout scale of the canvas the widget is in, with round
+ *  corners (CornerRadii) when the widget has them; the background picture on top of the fill when 'withImage'
+ */
+void
+PaintBoxShape( const CWidget& widget, CGUIContext& context, const CRect& area, const CColour& fill, bool withImage, CWidgetPainter::TCommandVector& commands )
+{GUCEF_TRACE;
+
+    // the layout scale of the canvas the widget is in applies to the width of the border
+    Float32 scaleX = 1.0f, scaleY = 1.0f;
+    context.GetLayoutScale( widget, scaleX, scaleY );
+    const Float32 scale = scaleX < scaleY ? scaleX : scaleY;
+    const Int32 designBorderWidth = widget.HasProperty( EWidgetProperty_BorderWidth ) ? widget.GetIntProperty( EWidgetProperty_BorderWidth ) : 0;
+    Int32 borderWidth = designBorderWidth;
+    if ( borderWidth > 0 && scale != 1.0f )
+    {
+        borderWidth = (Int32) ( (Float32) borderWidth * scale + 0.5f );
+        if ( borderWidth < 1 )
+            borderWidth = 1;
+    }
+
+    // round corners: one drawing for the fill and the border
+    const CString& radii = widget.GetPropertyRef( EWidgetProperty_CornerRadii );
+    Float32 radiusValues[ 4 ];
+    if ( !radii.IsNULLOrEmpty() && CRoundedBoxDrawing::ParseRadii( radii, radiusValues ) )
+    {
+        const CColour outline = ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) );
+        if ( CRoundedBoxDrawing::Paint( context, area, radii, fill, outline, designBorderWidth > 0 && widget.HasProperty( EWidgetProperty_BorderColour ) ? designBorderWidth : 0, scale, commands ) )
+        {
+            if ( withImage && widget.HasProperty( EWidgetProperty_BackgroundImage ) )
+                Image( commands, widget.GetPropertyRef( EWidgetProperty_BackgroundImage ), area, CRect(), CColour( 255, 255, 255, 255 ) );
+            return;
+        }
+    }
+
+    Fill( commands, area, fill );
+    if ( withImage && widget.HasProperty( EWidgetProperty_BackgroundImage ) )
+        Image( commands, widget.GetPropertyRef( EWidgetProperty_BackgroundImage ), area, CRect(), CColour( 255, 255, 255, 255 ) );
+    if ( widget.HasProperty( EWidgetProperty_BorderColour ) )
+        Stroke( commands, area, ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) ), borderWidth );
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CWidgetPainter::PaintBox( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands )
 {GUCEF_TRACE;
@@ -876,39 +924,7 @@ CWidgetPainter::PaintBox( const CWidget& widget, CGUIContext& context, const CRe
         }
     }
 
-    // the layout scale of the canvas the widget is in applies to the width of the border
-    Float32 scaleX = 1.0f, scaleY = 1.0f;
-    context.GetLayoutScale( widget, scaleX, scaleY );
-    const Float32 scale = scaleX < scaleY ? scaleX : scaleY;
-    const Int32 designBorderWidth = widget.HasProperty( EWidgetProperty_BorderWidth ) ? widget.GetIntProperty( EWidgetProperty_BorderWidth ) : 0;
-    Int32 borderWidth = designBorderWidth;
-    if ( borderWidth > 0 && scale != 1.0f )
-    {
-        borderWidth = (Int32) ( (Float32) borderWidth * scale + 0.5f );
-        if ( borderWidth < 1 )
-            borderWidth = 1;
-    }
-
-    // round corners: one drawing for the fill and the border
-    const CString& radii = widget.GetPropertyRef( EWidgetProperty_CornerRadii );
-    Float32 radiusValues[ 4 ];
-    if ( !radii.IsNULLOrEmpty() && CRoundedBoxDrawing::ParseRadii( radii, radiusValues ) )
-    {
-        const CColour fill = ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) );
-        const CColour outline = ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) );
-        if ( CRoundedBoxDrawing::Paint( context, area, radii, fill, outline, designBorderWidth > 0 && widget.HasProperty( EWidgetProperty_BorderColour ) ? designBorderWidth : 0, scale, commands ) )
-        {
-            if ( widget.HasProperty( EWidgetProperty_BackgroundImage ) )
-                Image( commands, widget.GetPropertyRef( EWidgetProperty_BackgroundImage ), area, CRect(), CColour( 255, 255, 255, 255 ) );
-            return;
-        }
-    }
-
-    Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) ) );
-    if ( widget.HasProperty( EWidgetProperty_BackgroundImage ) )
-        Image( commands, widget.GetPropertyRef( EWidgetProperty_BackgroundImage ), area, CRect(), CColour( 255, 255, 255, 255 ) );
-    if ( widget.HasProperty( EWidgetProperty_BorderColour ) )
-        Stroke( commands, area, ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) ), borderWidth );
+    PaintBoxShape( widget, context, area, ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) ), true, commands );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1002,6 +1018,12 @@ CWidgetPainter::PaintButton( const CWidget& widget, CGUIContext& context, const 
     else
     {
         CColour background = ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) );
+        if ( widget.IsPropertySet( EWidgetProperty_BorderColour ) && ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) ).a > 0 )
+        {
+            // a frame the layout gave the button: its fill (none when the background is see-through), its border and its round corners
+            PaintBoxShape( widget, context, area, background, false, commands );
+        }
+        else
         if ( 0 == background.a )
         {
             if ( 0 != ( state & CWidget::STATE_PRESSED ) && 0 != ( state & CWidget::STATE_HOVERED ) )
@@ -1015,7 +1037,8 @@ CWidgetPainter::PaintButton( const CWidget& widget, CGUIContext& context, const 
         }
         else
         {
-            Fill( commands, area, background );
+            // the colour of the layout, with the round corners it asks for
+            PaintBoxShape( widget, context, area, background, false, commands );
         }
     }
 

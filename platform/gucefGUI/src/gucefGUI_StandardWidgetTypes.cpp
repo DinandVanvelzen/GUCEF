@@ -339,6 +339,8 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     AddTextStyleProperties( button );
     button.AddProperty( Prop( EWidgetProperty_NormalImage, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "The picture of the button" ) );
     button.AddProperty( Prop( EWidgetProperty_ImageInsets, PD::VALUETYPE_RECT, "", LAYOUTFLAGS, "Look", "The pictures of the button in nine parts: the width of the left part, the height of the top part, the width of the right part and the height of the bottom part (left, top, width and height of the rectangle) in logical pixels of the picture; the corners stay as they are and the rest is stretched" ) );
+    button.AddProperty( Prop( EWidgetProperty_BorderColour, PD::VALUETYPE_COLOUR, "", DEFAULTFLAGS, "Look", "Colour of the border (a frame: the fill is the BackgroundColour, none when that is see-through); empty for the border of the theme" ) );
+    button.AddProperty( Prop( EWidgetProperty_BorderWidth, PD::VALUETYPE_INT, "1", DEFAULTFLAGS, "Look", "Width of the border in pixels" ) );
     button.AddProperty( Prop( EWidgetProperty_HoverImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while the pointer is on the button" ) );
     button.AddProperty( Prop( EWidgetProperty_PushedImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while the button is pressed" ) );
     button.AddProperty( Prop( EWidgetProperty_DisabledImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while the button is disabled" ) );

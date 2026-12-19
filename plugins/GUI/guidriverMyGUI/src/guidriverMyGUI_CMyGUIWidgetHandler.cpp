@@ -179,6 +179,44 @@ CMyGUIWidgetHandler::GetKind( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CMyGUIWidgetHandler::GetNativeAlpha( const GUI::CWidget& widget, EKind kind )
+{GUCEF_TRACE;
+
+    Float32 alpha = widget.GetEffectiveOpacity();
+    if ( alpha > 1.0f )
+        alpha = 1.0f;
+    if ( alpha < 0.0f )
+        alpha = 0.0f;
+
+    // a panel with a background colour is a white skin tinted with the colour: the alpha of the colour is part of the drawing
+    GUI::CColour colour;
+    if ( KIND_WIDGET == kind && widget.TryGetColourProperty( GUI::EWidgetProperty_BackgroundColour, colour ) && colour.a > 0 )
+        alpha *= (Float32) colour.a / 255.0f;
+    return alpha;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMyGUIWidgetHandler::RefreshNativeAlpha( GUI::CWidget& widget )
+{GUCEF_TRACE;
+
+    MyGUI::Widget* native = CMyGUIContext::GetNativeWidget( widget );
+    if ( GUCEF_NULL != native )
+    {
+        const CMyGUIWidgetHandler* handler = dynamic_cast< const CMyGUIWidgetHandler* >( widget.GetHandler() );
+        if ( GUCEF_NULL != handler )
+            native->setAlpha( GetNativeAlpha( widget, handler->GetKind() ) );
+    }
+
+    const GUI::CWidget::TWidgetVector& children = widget.GetChildren();
+    for ( UInt32 i=0; i<(UInt32) children.size(); ++i )
+        RefreshNativeAlpha( *children[ i ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CMyGUIWidgetHandler::CreateNative( GUI::CWidget& widget )
 {GUCEF_TRACE;
@@ -211,6 +249,7 @@ CMyGUIWidgetHandler::CreateNative( GUI::CWidget& widget )
     if ( KIND_EDITBOX == m_kind || KIND_COMBOBOX == m_kind )
         native->setNeedKeyFocus( true );
     CMyGUIContext::SetNativeWidget( widget, native );
+    native->setAlpha( GetNativeAlpha( widget, m_kind ) );
     return true;
 }
 
@@ -225,6 +264,16 @@ CMyGUIWidgetHandler::DestroyNative( GUI::CWidget& widget )
     if ( GUCEF_NULL != context && GUCEF_NULL != native )
         context->DestroyNativeWidget( native );
     CMyGUIContext::SetNativeWidget( widget, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMyGUIWidgetHandler::ApplyParent( GUI::CWidget& widget )
+{GUCEF_TRACE;
+
+    // the widget and what is below it have other ancestors: their alpha follows
+    RefreshNativeAlpha( widget );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -308,7 +357,8 @@ CMyGUIWidgetHandler::ApplyProperty( GUI::CWidget& widget, const CString& name, c
     }
     if ( "Opacity" == name )
     {
-        native->setAlpha( widget.GetFloatProperty( GUI::EWidgetProperty_Opacity ) );
+        // the widgets below it are drawn through it
+        RefreshNativeAlpha( widget );
         return true;
     }
     if ( "BackgroundColour" == name )
@@ -318,11 +368,12 @@ CMyGUIWidgetHandler::ApplyProperty( GUI::CWidget& widget, const CString& name, c
         {
             native->changeWidgetSkin( "WhiteSkin" );
             native->setColour( ToMyGUIColour( colour ) );
-            native->setAlpha( (float) colour.a / 255.0f );
         }
         else
         if ( KIND_WIDGET == m_kind )
             native->changeWidgetSkin( "PanelEmpty" );
+        // the colour alpha is in the alpha of the widget, together with the opacity of the widget and of its ancestors
+        native->setAlpha( GetNativeAlpha( widget, m_kind ) );
         return true;
     }
 
