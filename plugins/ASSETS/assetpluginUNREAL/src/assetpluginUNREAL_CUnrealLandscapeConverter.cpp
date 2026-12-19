@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPECONVERTER_H
 #include "assetpluginUNREAL_CUnrealLandscapeConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPECONVERTER_H
@@ -51,6 +53,16 @@
 #include "assetpluginUNREAL_CUnrealMaterialInstanceReader.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#include "assetpluginUNREAL_CUnrealMaterialLowering.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
+#include "assetpluginUNREAL_CUnrealMaterialImporter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPACKTEXTURESAMPLER_H
 #include "assetpluginUNREAL_CUnrealPackTextureSampler.h"
@@ -170,6 +182,130 @@ AddLayerPhysicalMaterials( ASSETCONVERTER::CAssetTerrain& terrain, const CUnreal
 
 /*-------------------------------------------------------------------------*/
 
+/** The height of a layer of the height blend (HeightInput evaluated over one repeat, else ConstHeightInput) as the material extension GUCEF_terrain_layer */
+void
+AddLayerHeight( const CUnrealResolvedMaterial& resolved                                          ,
+                const CUnrealLandscapeMaterialReader::SLayerSurface& surface                     ,
+                const CORE::CString& layerName                                                   ,
+                UInt32 size                                                                      ,
+                CUnrealMaterialGraphEvaluator::CITextureSampler& sampler                         ,
+                const CORE::CString& folder                                                      ,
+                const CORE::CString& terrainName                                                 ,
+                ASSETCONVERTER::CAssetMaterial& material                                         ,
+                ASSETCONVERTER::CAssetScene& scene                                               ,
+                ASSETCONVERTER::CConversionReport& report                                        )
+{GUCEF_TRACE;
+
+    Int32 texture = -1;
+    Float32 constant = surface.heightConstant;
+    if ( surface.heightConnected )
+    {
+        if ( surface.blendNode < 0 )
+        {
+            report.AddApproximation( SourceName, material.name, "the height input of layer " + layerName + " belongs to a layer blend inside a material function: not evaluated, the layer has no height" );
+            return;
+        }
+        CUnrealLandscapeLayerBaker::SHeightBaked baked;
+        CORE::CString error;
+        if ( !CUnrealLandscapeLayerBaker::BakeHeight( resolved, surface.blendNode, surface.layerIndex, layerName, surface.uvPerQuad, sampler, size, folder, terrainName + "_" + layerName, scene, report, baked, error ) )
+        {
+            report.AddApproximation( SourceName, material.name, "the height input of layer " + layerName + " is not evaluated (" + error + "): the layer has no height" );
+            return;
+        }
+        for ( CORE::CString::StringSet::const_iterator a = baked.approximations.begin(); a != baked.approximations.end(); ++a )
+            report.AddApproximation( SourceName, material.name, *a );
+        texture = baked.texture;
+        constant = baked.constant;
+    }
+    CORE::CDataNode* extension = material.extensions.AddChild( "GUCEF_terrain_layer" );
+    if ( texture >= 0 )
+    {
+        extension->SetAttribute( "heightTexture", texture );
+        extension->SetAttribute( "heightChannel", 0 );
+    }
+    else
+        extension->SetAttribute( "heightConstant", constant );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The hole threshold of the terrain from the material: the opacity mask of a masked landscape material is 1 - the weight of the
+ *  visibility layer and a point is cut where it is below OpacityMaskClipValue, so a point is a hole from a weight of 1 - OpacityMaskClipValue
+ */
+void
+SetHoleThreshold( const CUnrealResolvedMaterial& resolved, ASSETCONVERTER::CAssetTerrain& terrain, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    if ( terrain.holes.sources.empty() )
+        return;
+    if ( "BLEND_Masked" != resolved.blendMode )
+    {
+        report.AddInfo( SourceName, terrain.name, "the landscape material is not masked: the holes use the threshold " + CORE::FloatToString( terrain.holeThreshold ) );
+        return;
+    }
+    const Float32 threshold = 1.0f - (Float32) resolved.opacityMaskClipValue;
+    if ( !( threshold > 0.0f ) || threshold > 1.0f )
+    {
+        report.AddApproximation( SourceName, terrain.name, "the opacity mask clip value " + CORE::FloatToString( (Float32) resolved.opacityMaskClipValue ) + " of the landscape material gives no threshold for the holes: " +
+                                 CORE::FloatToString( terrain.holeThreshold ) + " is used" );
+        return;
+    }
+    terrain.holeThreshold = threshold;
+    CUnrealMaterialGraph::TLinkMap::const_iterator mask = resolved.graph.outputs.find( "OpacityMask" );
+    const CUnrealMaterialGraph::SNode* linked = mask != resolved.graph.outputs.end() && (*mask).second.IsConnected() ? resolved.graph.FindNode( (*mask).second.node ) : GUCEF_NULL;
+    if ( GUCEF_NULL == linked || "LandscapeVisibilityMask" != linked->className )
+        report.AddApproximation( SourceName, terrain.name, "the opacity mask of the landscape material is not the visibility mask alone: the holes are cut at the weight " + CORE::FloatToString( threshold ) + " of the visibility layer" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Gives the layer material the material graph of the layer (the landscape layer mode of the lowering) with its textures; the baked pictures stay as the fallback of what the graph cannot give */
+void
+AddLayerGraph( const CUnrealResolvedMaterial& resolved                                          ,
+               const CUnrealLandscapeMaterialReader::SLayerSurface& surface                     ,
+               const ASSETCONVERTER::CAssetTerrain& terrain                                     ,
+               UInt32 materialIndex                                                             ,
+               const CUnrealObjectPathResolver& resolver                                        ,
+               ASSETCONVERTER::CAssetScene& scene                                               ,
+               ASSETCONVERTER::CConversionReport& report                                        )
+{GUCEF_TRACE;
+
+    const CORE::CString name = scene.materials[ materialIndex ].name;
+    CUnrealMaterialLowering lowering( resolved );
+    ASSETCONVERTER::CAssetMaterialGraph graph;
+    if ( !lowering.LowerLandscapeLayer( graph, surface, terrain.spacing ) )
+    {
+        CORE::CString what;
+        const CORE::CString::StringSet& unsupported = lowering.GetUnsupported();
+        for ( CORE::CString::StringSet::const_iterator u = unsupported.begin(); u != unsupported.end(); ++u )
+            what += ( what.IsNULLOrEmpty() ? "" : ", " ) + (*u);
+        report.AddInfo( SourceName, name, "material graph of the layer: " + what + " is not supported: the layer keeps its baked pictures" );
+        return;
+    }
+    const CORE::CString::StringSet& dropped = lowering.GetLandscapeDropped();
+    for ( CORE::CString::StringSet::const_iterator d = dropped.begin(); d != dropped.end(); ++d )
+        report.AddApproximation( SourceName, name, "material graph of the layer: " + (*d) );
+    // the terrain layer stage takes the defaults of the parameters: the values of the instance chain are the defaults of this graph
+    const CUnrealMaterialLowering::TValueMap& values = lowering.GetParameterValues();
+    for ( CORE::CDataNode* parameter = graph.parameters.GetFirstChild(); GUCEF_NULL != parameter; parameter = parameter->GetNext() )
+    {
+        const CUnrealMaterialLowering::TValueMap::const_iterator v = values.find( parameter->GetAttributeValue( "name" ).AsString() );
+        if ( v == values.end() || (*v).second.size() != graph.GetParameterWidth( (*v).first ) )
+            continue;
+        CORE::CDataNode::TVariantVector list;
+        for ( size_t i=0; i<(*v).second.size(); ++i )
+            list.push_back( CORE::CVariant( (*v).second[ i ] ) );
+        parameter->SetValuesOfChildByName( "default", list );
+    }
+    CUnrealMaterialImporter::AttachGraph( materialIndex, graph, CUnrealMaterialLowering::TValueMap(), lowering.GetTextures(), resolver, scene, report );
+    CORE::CDataNode* extension = scene.materials[ materialIndex ].extensions.FindChild( "GUCEF_material_graph" );
+    if ( GUCEF_NULL != extension )
+        extension->SetAttribute( "terrainLayer", true );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Gives the layers of the terrain a material from the surfaces the landscape material describes */
 void
 AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
@@ -196,6 +332,7 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
     {
         for ( size_t n=0; n<resolved.problems.size(); ++n )
             notes.push_back( resolved.problems[ n ] );
+        SetHoleThreshold( resolved, terrain, report );
         ok = CUnrealLandscapeMaterialReader::ReadGraph( resolved, surfaces, notes, error, &grassOutputs );
     }
     for ( size_t n=0; n<notes.size(); ++n )
@@ -227,6 +364,7 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
         material.baseColorFactor[ 3 ] = 1.0f;
         // the evaluated surface of the layer when the graph can be evaluated, else the textures the walk found
         bool baked = false;
+        UInt32 bakeSize = 128;
         {
             CORE::CString::StringSet paths;
             paths.insert( surface.baseColorTexture ); paths.insert( surface.normalTexture ); paths.insert( surface.roughnessTexture ); paths.insert( surface.occlusionTexture );
@@ -238,6 +376,7 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
             }
             UInt32 size = sampler.GetLargest( paths );
             size = size < 64 ? ( 0 == size ? 128 : 64 ) : ( size > 1024 ? 1024 : size );
+            bakeSize = size;
             CUnrealLandscapeLayerBaker::SBaked result;
             CORE::CString bakeError;
             if ( CUnrealLandscapeLayerBaker::Bake( resolved, layer.name, surface.uvPerQuad, sampler, size, folder, terrain.name + "_" + layer.name, scene, report, result, bakeError ) )
@@ -284,8 +423,11 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
             if ( occlusion >= 0 && 0 == surface.occlusionChannel )
                 material.occlusionTexture = ASSETCONVERTER::CAssetTextureReference( occlusion );
         }
+        if ( "HeightBlend" == surface.blendType )
+            AddLayerHeight( resolved, surface, layer.name, bakeSize, sampler, folder, terrain.name, material, scene, report );
         layer.material = (Int32) scene.materials.size();
         scene.materials.push_back( material );
+        AddLayerGraph( resolved, surface, terrain, (UInt32) layer.material, resolver, scene, report );
         layer.blendMode = BlendModeOf( surface.blendType );
         UInt32 grassCount = 0;
         for ( size_t g=0; g<grassOutputs.size(); ++g )
@@ -296,6 +438,9 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
             CORE::CDataNode* entry = list->AddChild( CORE::UInt32ToString( grassCount++ ) );
             entry->SetAttribute( "grassType", grassOutputs[ g ].grassType );
             entry->SetAttribute( "input", grassOutputs[ g ].input );
+            CORE::CString grassVfsPath;
+            if ( resolver.ResolveReference( grassOutputs[ g ].grassType, ASSETCONVERTER::CAssetReference::KindDependsOn, grassVfsPath, true ) )
+                entry->SetAttribute( "vfsPath", grassVfsPath );
         }
         const Float32 repeatU = surface.uvPerQuad[ 0 ] > 0.0f ? surface.uvPerQuad[ 0 ] : 1.0f;
         const Float32 repeatV = surface.uvPerQuad[ 1 ] > 0.0f ? surface.uvPerQuad[ 1 ] : 1.0f;
@@ -455,6 +600,18 @@ CUnrealLandscapeConverter::AddGrassMaps( const CUnrealResolvedMaterial& material
 
 /*-------------------------------------------------------------------------*/
 
+CUnrealLandscapeConverter::STerrainLink::STerrainLink( void )
+    : node( 0 )
+    , name()
+    , virtualTextures()
+    , firstVolume( 0 )
+    , endVolume( 0xFFFFFFFF )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CUnrealLandscapeConverter::AddToScene( const GUCEF::vector< CUnrealPackage* >& packages ,
                                        const CUnrealObjectPathResolver& resolver        ,
@@ -462,7 +619,8 @@ CUnrealLandscapeConverter::AddToScene( const GUCEF::vector< CUnrealPackage* >& p
                                        const CORE::CString& folder                      ,
                                        Int32 parentNode                                 ,
                                        ASSETCONVERTER::CAssetScene& scene               ,
-                                       ASSETCONVERTER::CConversionReport& report        )
+                                       ASSETCONVERTER::CConversionReport& report        ,
+                                       TTerrainLinkVector* links                        )
 {GUCEF_TRACE;
 
     // the sections by landscape guid, in the order the landscapes are met
@@ -522,6 +680,20 @@ CUnrealLandscapeConverter::AddToScene( const GUCEF::vector< CUnrealPackage* >& p
         report.AddInfo( SourceName, terrain.name, "Landscape " + terrain.name + ": " + CORE::UInt32ToString( terrain.columns ) + "x" + CORE::UInt32ToString( terrain.rows ) + " vertices, " +
                         CORE::UInt32ToString( componentCount ) + " components, " + CORE::UInt32ToString( (UInt32) terrain.layers.size() ) + " layers" );
         scene.terrains.push_back( terrain );
+        if ( GUCEF_NULL != links )
+        {
+            STerrainLink link;
+            link.node = node;
+            link.name = terrain.name;
+            for ( size_t s=0; s<groups[ g ].size(); ++s )
+                for ( size_t v=0; v<groups[ g ][ s ].runtimeVirtualTextures.size(); ++v )
+                {
+                    const CORE::CString& path = groups[ g ][ s ].runtimeVirtualTextures[ v ];
+                    if ( std::find( link.virtualTextures.begin(), link.virtualTextures.end(), path ) == link.virtualTextures.end() )
+                        link.virtualTextures.push_back( path );
+                }
+            links->push_back( link );
+        }
         ++added;
     }
     return added;

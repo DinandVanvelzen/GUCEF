@@ -51,7 +51,23 @@ CUnrealMovieScene::SSection::SSection( void )
     , channels()
     , cameraBindingGuid()
     , assetPath()
+    , boolTimes()
+    , boolValues()
+    , boolDefault( false )
+    , hasBoolDefault( false )
+    , boolExternallyInverted( false )
+    , eventKeys()
+    , eventRepeater( false )
+    , eventName()
+    , startOffset( 0 )
+    , playRate( 1.0 )
+    , reverse( false )
+    , hasFadeColour( false )
+    , fadeAudio( false )
 {GUCEF_TRACE;
+
+    fadeColour[ 0 ] = fadeColour[ 1 ] = fadeColour[ 2 ] = 0.0;
+    fadeColour[ 3 ] = 1.0;
 
 }
 
@@ -59,6 +75,8 @@ CUnrealMovieScene::SSection::SSection( void )
 
 CUnrealMovieScene::STrack::STrack( void )
     : className()
+    , fireEventsForwards( true )
+    , fireEventsBackwards( false )
     , propertyName()
     , sections()
 {GUCEF_TRACE;
@@ -73,6 +91,8 @@ CUnrealMovieScene::SBinding::SBinding( void )
     , kind( BINDING_POSSESSABLE )
     , templateExport( -1 )
     , possessedPath()
+    , parentGuid()
+    , references()
     , tracks()
 {GUCEF_TRACE;
 
@@ -100,6 +120,7 @@ CUnrealMovieScene::CUnrealMovieScene( void )
     , playbackStart( 0 )
     , playbackEnd( 0 )
     , masterTrackCount( 0 )
+    , masterTracks()
 {GUCEF_TRACE;
 
 }

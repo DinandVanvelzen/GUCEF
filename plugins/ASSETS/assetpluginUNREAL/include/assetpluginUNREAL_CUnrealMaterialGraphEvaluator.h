@@ -56,7 +56,10 @@ namespace UNREAL {
  *  A material that gives its outputs as a material attributes bundle (MaterialAttributes output) is evaluated per
  *  attribute by the output name of Evaluate(): Make, Set, Get, Break and BlendMaterialAttributes, the GUIDs of
  *  CUnrealMaterialAttributes, bundles through function inputs and outputs. Calls of material function instances take the
- *  parameter values of the instance (CUnrealMaterialGraph::overrides), the innermost instance first. A curve atlas row
+ *  parameter values of the instance (CUnrealMaterialGraph::overrides), the innermost instance first. A material layer stack
+ *  (MaterialAttributeLayers) is walked as CUnrealMaterialLowering walks it: the layers and blends by position, the blend
+ *  inputs bound by the words 'top' and 'bottom' of their names, the parameters, textures and switches of a layer or blend
+ *  read under their association keys (name@L<i>, name@B<i>), the same refusals by name. A curve atlas row
  *  parameter is the colour of the atlas texture at (InputTime, the row of the curve of the instance).
  *
  *  An expression this evaluator does not know, a flipbook (its frame comes from the particle) and a texture the sampler
@@ -146,6 +149,11 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
         const CUnrealMaterialGraph* graph;
         const CUnrealMaterialGraph::SNode* call;    /**< the function call this graph is the function of, NULL for the material */
         const SFrame* caller;
+        Int32 kind;                                 /**< 0: the material or a function call, 1: a layer function of a stack, 2: a blend function of a stack */
+        Int32 index;                                /**< kind 1: the index of the layer, kind 2: the index of the blend (that of the layer above it, minus 1) */
+        UInt32 level;                               /**< the position of the layer or blend in the visible layers of the stack */
+        const CUnrealResolvedMaterial::SLayerStack* stack;      /**< the stack of a layer or blend frame, the caller is the frame of the MaterialAttributeLayers expression */
+        const void* stackNode;                      /**< the MaterialAttributeLayers expression of a layer or blend frame */
     };
 
     struct SKey
@@ -154,9 +162,29 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
         const void* call;
         Int32 node;
         Int32 output;
+        const void* stackNode;
+        Int32 kind;
+        Int32 index;
         bool operator<( const SKey& other ) const;
     };
     typedef GUCEF::map< SKey, SValue > TCache;
+
+    /** The value of one attribute of a layer stack at a level, per stack expression of a call chain */
+    struct SStackKey
+    {
+        const void* stackNode;
+        const void* call;
+        UInt32 level;
+        CORE::CString attribute;
+        bool operator<( const SStackKey& other ) const;
+    };
+    struct SStackResult
+    {
+        SValue value;
+        bool isSet;             /**< a bundle of the stack sets the attribute (it is not the default) */
+    };
+    typedef GUCEF::map< SStackKey, SStackResult > TStackCache;
+    typedef GUCEF::map< const void*, CUnrealResolvedMaterial::SLayerStack > TStackMap;
 
     bool Link( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, const CORE::CString& input, const SValue& fallback, SValue& out );
     bool LinkValue( const SFrame& frame, const CUnrealMaterialGraph::SLink& link, SValue& out );
@@ -184,6 +212,15 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
      */
     bool AttributeOf( const SFrame& frame, const CUnrealMaterialGraph::SLink& link, const CORE::CString& attribute, SValue& out );
     bool AttributeDefault( const CORE::CString& attribute, SValue& out );
+
+    /** The key of a parameter of the frame: its name, or that of the layer or blend (name@L<i>, name@B<i>) the frame is part of */
+    CORE::CString ParameterKey( const SFrame& frame, const CORE::CString& name ) const;
+    /** The attribute of a MaterialAttributeLayers expression: the layer functions and the blend functions of its stack, as the lowering walks them */
+    bool LayerStackAttribute( const SFrame& frame, Int32 exportIndex, const CUnrealMaterialGraph::SNode& node, const CORE::CString& attribute, SValue& out );
+    bool StackAttribute( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, const CUnrealResolvedMaterial::SLayerStack& stack, UInt32 level, const CORE::CString& attribute, SValue& out );
+    bool LayerAttribute( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, const CUnrealResolvedMaterial::SLayerStack& stack, UInt32 layer, UInt32 level, const CORE::CString& attribute, SValue& out );
+    /** The only output of a layer or blend function; false (and named) when it has none or several */
+    bool OutputLinkOf( const CUnrealMaterialGraph& function, const CORE::CString& path, CUnrealMaterialGraph::SLink& link );
     bool StaticSwitchValue( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out );
     bool LandscapeExpression( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out, bool& handled );
     /** The MakeMaterialAttributes node the material output "MaterialAttributes" comes from, NULL when it is not one */
@@ -204,6 +241,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     Float32 m_particleColour[ 4 ];
     Float32 m_dynamic[ 4 ][ 4 ];
     TCache m_cache;
+    TStackCache m_stackCache;
+    TStackMap m_stacks;
+    bool m_attributeSet;                    /**< set while a walk of a bundle meets an attribute that a bundle sets */
+    CORE::CString::StringSet m_layerInputRead;      /**< the attributes the layer function being evaluated reads from its own bundle input */
     UInt32 m_depth;
     CORE::CString::StringSet m_unsupported;
     CORE::CString::StringSet m_approximations;

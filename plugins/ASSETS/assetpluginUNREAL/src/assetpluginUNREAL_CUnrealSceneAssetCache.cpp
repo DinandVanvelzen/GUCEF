@@ -102,6 +102,21 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHREADER_H
+#include "assetpluginUNREAL_CUnrealStaticMeshReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
+#include "assetpluginUNREAL_CUnrealStaticMeshConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHDEFORMER_H
+#include "assetpluginUNREAL_CUnrealSplineMeshDeformer.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHDEFORMER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHDEFORMER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETREFERENCE_H
 #include "AssetConverterLib_CAssetReference.h"
 #define ASSETCONVERTERLIB_CASSETREFERENCE_H
@@ -180,8 +195,11 @@ CUnrealSceneAssetCache::SMeshSlots::SMeshSlots( void )
     : valid( false )
     , slotNames()
     , defaultMaterials()
+    , hasBounds( false )
 {GUCEF_TRACE;
 
+    boundsOrigin[ 0 ] = boundsOrigin[ 1 ] = boundsOrigin[ 2 ] = 0.0;
+    boundsExtent[ 0 ] = boundsExtent[ 1 ] = boundsExtent[ 2 ] = 0.0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -200,6 +218,11 @@ CUnrealSceneAssetCache::CUnrealSceneAssetCache( const CUnrealObjectPathResolver&
     , m_skeletalMeshes()
     , m_blueprints()
     , m_meshPackages()
+    , m_embedded()
+    , m_splineMeshes()
+    , m_embeddedReads( 0 )
+    , m_splineBakedVertices( 0 )
+    , m_splineSourceVertices( 0 )
 {GUCEF_TRACE;
 
 }
@@ -213,6 +236,8 @@ CUnrealSceneAssetCache::~CUnrealSceneAssetCache()
         delete (*m).second;
     for ( TBlueprintMap::iterator b = m_blueprints.begin(); b != m_blueprints.end(); ++b )
         delete (*b).second;
+    for ( TEmbeddedMap::iterator e = m_embedded.begin(); e != m_embedded.end(); ++e )
+        delete (*e).second;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -288,6 +313,15 @@ CUnrealSceneAssetCache::ReadMeshSlots( const CORE::CString& meshPath, SMeshSlots
         return false;
     const CUnrealObjectProperties values( root );
 
+    // the bounds of the mesh: a mesh that stores none (zero extent) has none
+    static const char* const axes[ 3 ] = { "x", "y", "z" };
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        slots.boundsOrigin[ c ] = values.GetComponent( "ExtendedBounds/Origin", axes[ c ], 0.0 );
+        slots.boundsExtent[ c ] = values.GetComponent( "ExtendedBounds/BoxExtent", axes[ c ], 0.0 );
+    }
+    slots.hasBounds = slots.boundsExtent[ 0 ] > 0.0 || slots.boundsExtent[ 1 ] > 0.0 || slots.boundsExtent[ 2 ] > 0.0;
+
     UInt32 slotCount = values.GetCount( "StaticMaterials" );
     const bool legacy = 0 == slotCount;
     if ( legacy )
@@ -336,6 +370,26 @@ CUnrealSceneAssetCache::GetMeshSlots( const CORE::CString& meshPath, CORE::CStri
         return false;
     slotNames = (*known).second.slotNames;
     defaultMaterials = (*known).second.defaultMaterials;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealSceneAssetCache::GetMeshBounds( const CORE::CString& meshPath, Float64 boundsOrigin[ 3 ], Float64 boundsExtent[ 3 ] )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector names, materials;
+    if ( !GetMeshSlots( meshPath, names, materials ) )
+        return false;
+    const SMeshSlots& slots = m_meshSlots[ meshPath ];
+    if ( !slots.hasBounds )
+        return false;
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        boundsOrigin[ c ] = slots.boundsOrigin[ c ];
+        boundsExtent[ c ] = slots.boundsExtent[ c ];
+    }
     return true;
 }
 
@@ -599,6 +653,20 @@ class CBlueprintPlacer : public CUnrealBlueprintConverter::IMeshPlacer
             m_instances.push_back( instance );
         }
         return true;
+    }
+
+    virtual bool PlaceSplineMesh( const CORE::CString& meshObjectPath, const CORE::CDataNode& componentProperties, const CORE::CString::StringVector& overrideMaterialPaths, UInt32 node, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+    {GUCEF_TRACE;
+
+        CUnrealSplineMeshParams params;
+        if ( !params.Read( CUnrealObjectProperties( componentProperties ), (UInt32) m_package.GetVersions().GetUe4Version() ) )
+        {
+            report.AddSkipped( SourceName, meshObjectPath, "Class SplineMeshComponent: the spline parameters hold a value that is not a finite number or a forward axis that is not X, Y or Z: the mesh is left out and the node kept" );
+            return false;
+        }
+        const Int32 splineTemplate = m_cache.GetSplineMesh( meshObjectPath, params, overrideMaterialPaths );
+        UInt32 clone = 0;
+        return splineTemplate >= 0 && m_cache.Place( (UInt32) splineTemplate, node, clone );
     }
 
     virtual bool PlaceInstancedStaticMesh( const CORE::CString& componentName, const CORE::CString& meshObjectPath, const CORE::CString::StringVector& overrideMaterialPaths, UInt32 node, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
@@ -886,6 +954,245 @@ CUnrealSceneAssetCache::GetTemplatesRoot( void )
     }
     return (UInt32) m_templatesRoot;
 }
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealSceneAssetCache::GetEmbeddedMesh( const CORE::CString& meshPath )
+{GUCEF_TRACE;
+
+    TEmbeddedMap::const_iterator known = m_embedded.find( meshPath );
+    if ( known != m_embedded.end() )
+        return (*known).second->root;
+    SEmbeddedEntry* entry = new SEmbeddedEntry();
+    m_embedded[ meshPath ] = entry;
+
+    CORE::CString vfsPath;
+    if ( !ResolveMeshPackage( meshPath, vfsPath ) )
+        return -1;
+    CUnrealPackage package;
+    if ( !package.Open( vfsPath ) )
+    {
+        m_report->AddWarning( SourceName, meshPath, "The package of the static mesh " + meshPath + " cannot be opened: " + package.GetError() );
+        return -1;
+    }
+    m_scene->AddDependency( vfsPath );
+    UInt32 meshExport = 0;
+    if ( !FindTopLevelExport( package, "StaticMesh", ObjectNameOfPath( meshPath ), meshExport ) )
+    {
+        m_report->AddWarning( SourceName, meshPath, "The package of " + meshPath + " holds no StaticMesh" );
+        return -1;
+    }
+
+    ++m_embeddedReads;
+    CUnrealStaticMeshReader reader;
+    if ( !reader.Read( package, meshExport, m_provider, m_report, entry->mesh ) )
+    {
+        if ( reader.IsProviderMissing() || reader.IsWithoutGeometry() )
+            m_report->AddSkipped( SourceName, meshPath, "Class StaticMesh: " + reader.GetError() );
+        else
+            m_report->AddError( SourceName, meshPath, reader.GetError() );
+        return -1;
+    }
+    for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+        m_report->AddInfo( SourceName, meshPath, reader.GetNotes()[ n ] );
+
+    CUnrealMaterialImporter::AddMaterialsOfSlots( package, entry->mesh.materialSlots, *m_resolver, *m_scene, *m_report, entry->slotMaterials );
+    entry->firstMesh = (UInt32) m_scene->meshes.size();
+    UInt32 meshRoot = 0;
+    if ( !CUnrealStaticMeshConverter::AddToScene( entry->mesh, entry->slotMaterials, *m_scene, *m_report, meshRoot ) )
+        return -1;
+    CUnrealCollisionConverter::AddStaticMeshColliders( package, meshExport, meshRoot, *m_resolver, *m_scene, *m_report );
+    m_scene->SetParent( meshRoot, (Int32) GetTemplatesRoot() );
+    entry->root = (Int32) meshRoot;
+    entry->valid = true;
+    return entry->root;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealSceneAssetCache::GetEmbeddedMeshPrefab( const CORE::CString& meshPath, CORE::CString& prefabName )
+{GUCEF_TRACE;
+
+    const Int32 root = GetEmbeddedMesh( meshPath );
+    if ( root < 0 )
+        return -1;
+    SEmbeddedEntry* entry = m_embedded[ meshPath ];
+    if ( entry->prefabName.IsNULLOrEmpty() )
+    {
+        CORE::CString base = ObjectNameOfPath( meshPath );
+        if ( base.IsNULLOrEmpty() )
+            base = "mesh";
+        CORE::CString name = base;
+        UInt32 n = 2;
+        for ( bool taken = true; taken; )
+        {
+            taken = false;
+            for ( size_t p=0; p<m_scene->prefabs.size() && !taken; ++p )
+                taken = m_scene->prefabs[ p ].name.Lowercase() == name.Lowercase();
+            if ( taken )
+                name = base + "_" + CORE::UInt32ToString( n++ );
+        }
+        ASSETCONVERTER::CAssetPrefab prefab;
+        prefab.name = name;
+        prefab.rootNode = (UInt32) root;
+        m_scene->prefabs.push_back( prefab );
+        entry->prefabName = name;
+    }
+    prefabName = entry->prefabName;
+    return root;
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The nodes of the subtree in the order CloneSubtree copies them: depth first, the root first */
+void
+SubtreeOrder( const ASSETCONVERTER::CAssetScene& scene, UInt32 root, ASSETCONVERTER::CAssetScene::TUInt32Vector& order )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetScene::TUInt32Vector pending;
+    pending.push_back( root );
+    while ( !pending.empty() && order.size() < scene.nodes.size() )
+    {
+        const UInt32 current = pending.back();
+        pending.pop_back();
+        order.push_back( current );
+        const ASSETCONVERTER::CAssetScene::TUInt32Vector& children = scene.nodes[ current ].children;
+        for ( size_t c=children.size(); c>0; --c )
+            pending.push_back( children[ c-1 ] );
+    }
+}
+
+}; /* anonymous namespace */
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealSceneAssetCache::GetSplineMesh( const CORE::CString& meshPath, const CUnrealSplineMeshParams& params, const CORE::CString::StringVector& overrideMaterials )
+{GUCEF_TRACE;
+
+    CORE::CString key = meshPath + "|" + params.GetKey();
+    for ( size_t o=0; o<overrideMaterials.size(); ++o )
+        key += "|" + overrideMaterials[ o ];
+    TSplineMap::const_iterator known = m_splineMeshes.find( key );
+    if ( known != m_splineMeshes.end() )
+        return (*known).second;
+    m_splineMeshes[ key ] = -1;
+
+    if ( GetEmbeddedMesh( meshPath ) < 0 )
+        return -1;
+    const SEmbeddedEntry& entry = *m_embedded.find( meshPath )->second;
+
+    Float64 minZ = 0.0, scaleZ = 0.0, minT = 0.0, maxT = 1.0;
+    if ( !CUnrealSplineMeshDeformer::ComputeMinAndScale( params, entry.mesh.boundsOrigin, entry.mesh.boundsExtent, minZ, scaleZ ) ||
+         !CUnrealSplineMeshDeformer::ComputeSplineRange( params, entry.mesh.boundsOrigin, entry.mesh.boundsExtent, minT, maxT ) )
+    {
+        m_report->AddSkipped( SourceName, meshPath, "Class SplineMeshComponent: the mesh has no extent along the spline axis: the deformation is undefined and the component keeps its node without a mesh" );
+        return -1;
+    }
+
+    UInt32 root = 0;
+    if ( !m_scene->CloneSubtree( (UInt32) entry.root, (Int32) GetTemplatesRoot(), root ) )
+        return -1;
+    ASSETCONVERTER::CAssetScene::TUInt32Vector order;
+    SubtreeOrder( *m_scene, root, order );
+
+    UInt64 bakedVertices = 0;
+    UInt64 sourceVertices = 0;
+    UInt32 droppedShapes = 0;
+    bool failed = false;
+    for ( size_t i=0; i<order.size(); ++i )
+    {
+        ASSETCONVERTER::CAssetNode& node = m_scene->nodes[ order[ i ] ];
+        if ( node.mesh >= 0 && (size_t) node.mesh < m_scene->meshes.size() )
+        {
+            const UInt32 level = (UInt32) node.mesh - entry.firstMesh;
+            // the material of each submesh: the override of the slot of its section, else the material of the slot
+            ASSETCONVERTER::CAssetMesh baked = m_scene->meshes[ (size_t) node.mesh ];
+            baked.name = baked.name + "_spline";
+            size_t subMeshIndex = 0;
+            for ( size_t s=0; level < entry.mesh.lods.size() && s<entry.mesh.lods[ level ].sections.size(); ++s )
+            {
+                const CUnrealStaticMesh::SSection& section = entry.mesh.lods[ level ].sections[ s ];
+                if ( section.indices.empty() )
+                    continue;
+                if ( subMeshIndex >= baked.subMeshes.size() )
+                    break;
+                ASSETCONVERTER::CAssetSubMesh& subMesh = baked.subMeshes[ subMeshIndex ];
+                ++subMeshIndex;
+                sourceVertices += subMesh.GetVertexCount();
+                if ( section.slot >= 0 && (size_t) section.slot < overrideMaterials.size() && !overrideMaterials[ (size_t) section.slot ].IsNULLOrEmpty() )
+                {
+                    const Int32 material = GetMaterial( overrideMaterials[ (size_t) section.slot ] );
+                    if ( material >= 0 )
+                        subMesh.materialIndex = material;
+                }
+                if ( !CUnrealSplineMeshDeformer::DeformSubMesh( subMesh, params, minZ, scaleZ, minT, maxT ) )
+                    failed = true;
+                bakedVertices += subMesh.GetVertexCount();
+            }
+            m_scene->meshes.push_back( baked );
+            node.mesh = (Int32) m_scene->meshes.size() - 1;
+        }
+
+        // colliders: the convex and triangle meshes follow the spline, the primitive shapes are not carried over
+        ASSETCONVERTER::CAssetNode::TColliderVector kept;
+        for ( size_t c=0; c<node.colliders.size(); ++c )
+        {
+            ASSETCONVERTER::CAssetCollider collider = node.colliders[ c ];
+            if ( !collider.IsMeshShape() || collider.meshIndex < 0 || (size_t) collider.meshIndex >= m_scene->meshes.size() )
+            {
+                ++droppedShapes;
+                continue;
+            }
+            ASSETCONVERTER::CAssetMesh shapeMesh = m_scene->meshes[ (size_t) collider.meshIndex ];
+            for ( size_t s=0; s<shapeMesh.subMeshes.size(); ++s )
+                if ( !CUnrealSplineMeshDeformer::DeformSubMesh( shapeMesh.subMeshes[ s ], params, minZ, scaleZ, minT, maxT ) )
+                    failed = true;
+            m_scene->meshes.push_back( shapeMesh );
+            collider.meshIndex = (Int32) m_scene->meshes.size() - 1;
+            kept.push_back( collider );
+        }
+        m_scene->nodes[ order[ i ] ].colliders = kept;
+    }
+    if ( failed )
+        m_report->AddWarning( SourceName, meshPath, "A level of detail or collision mesh of the spline mesh could not be deformed: its vertex streams do not match the vertex count" );
+    if ( droppedShapes > 0 )
+        m_report->AddApproximation( SourceName, meshPath, "Class SplineMeshComponent: " + CORE::UInt32ToString( droppedShapes ) + " box, sphere or capsule collision shapes of the mesh are not carried to the spline mesh: the engine builds its collision from convex and triangle meshes only" );
+
+    m_splineBakedVertices += bakedVertices;
+    m_splineSourceVertices += sourceVertices;
+    m_splineMeshes[ key ] = (Int32) root;
+    return (Int32) root;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUnrealSceneAssetCache::GetSplineTemplateCount( void ) const
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( TSplineMap::const_iterator s = m_splineMeshes.begin(); s != m_splineMeshes.end(); ++s )
+        if ( (*s).second >= 0 )
+            ++count;
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64 CUnrealSceneAssetCache::GetSplineBakedVertexCount( void ) const { return m_splineBakedVertices; }
+
+/*-------------------------------------------------------------------------*/
+
+UInt64 CUnrealSceneAssetCache::GetSplineSourceVertexCount( void ) const { return m_splineSourceVertices; }
+
+/*-------------------------------------------------------------------------*/
+
+UInt32 CUnrealSceneAssetCache::GetEmbeddedMeshReadCount( void ) const { return m_embeddedReads; }
 
 /*-------------------------------------------------------------------------*/
 

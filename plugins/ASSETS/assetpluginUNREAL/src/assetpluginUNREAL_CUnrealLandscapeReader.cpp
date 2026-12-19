@@ -250,6 +250,13 @@ CUnrealLandscapeReader::Read( CUnrealPackage& package                           
     out.materialPath = actor.GetString( "LandscapeMaterial" );
     out.sectionOffset[ 0 ] = (Int32) actor.GetComponent( "LandscapeSectionOffset", "x", 0.0 );
     out.sectionOffset[ 1 ] = (Int32) actor.GetComponent( "LandscapeSectionOffset", "y", 0.0 );
+    const UInt32 virtualTextureCount = actor.GetCount( "RuntimeVirtualTextures" );
+    for ( UInt32 v=0; v<virtualTextureCount; ++v )
+    {
+        const CORE::CString path = actor.GetString( "RuntimeVirtualTextures/" + CORE::UInt32ToString( v ) );
+        if ( !path.IsNULLOrEmpty() && "None" != path )
+            out.runtimeVirtualTextures.push_back( path );
+    }
     out.editLayerCount = actor.GetCount( "LandscapeEditLayers" ) + actor.GetCount( "LandscapeLayers" );
     if ( out.editLayerCount > 0 )
         out.notes.push_back( "The landscape has " + CORE::UInt32ToString( out.editLayerCount ) + " edit layers: the stored result of the layers is read, the layers are not composited" );

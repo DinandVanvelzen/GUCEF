@@ -222,6 +222,10 @@ ApplyInstance( const CORE::CDataNode& root, const CUnrealObjectPathResolver& res
         if ( !name.IsNULLOrEmpty() && GUCEF_NULL != value && !out.HasSwitch( name ) )
             out.switches[ name ] = value->GetValue().AsBool();
     }
+    // the material layer stack of the instance (FMaterialLayersFunctionsRuntimeData); the nearest instance that has one decides
+    const CORE::CDataNode* layers = GUCEF_NULL != runtime ? runtime->FindChild( "MaterialLayers" ) : GUCEF_NULL;
+    if ( GUCEF_NULL != layers && out.layerStack.IsEmpty() )
+        CUnrealResolvedMaterial::ReadLayerStack( *layers, out.layerStack );
     // base property overrides (FMaterialInstanceBasePropertyOverrides): a value applies only when its bOverride_ flag is set
     // (UMaterialInstance takes the parent's value otherwise, also when the value is stored); tagged properties leave out
     // default values, so a set flag without a stored value overrides with the default of the struct
@@ -280,6 +284,38 @@ FindEditorOnlyData( CUnrealPackage& package, UInt32 masterExport, const CORE::CD
             return (Int32) e;
     }
     return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The visibility of the layers of the stack an instance holds (FMaterialLayersFunctionsEditorOnlyData::LayerStates): it is
+ *  kept in the editor-only data object of the instance, the export that has the instance as its outer.
+ */
+static void
+ReadLayerStates( CUnrealPackage& package, UInt32 instanceExport, CUnrealResolvedMaterial& out )
+{GUCEF_TRACE;
+
+    const CUnrealPackage::TExportVector& exports = package.GetExports();
+    for ( size_t e=0; e<exports.size(); ++e )
+    {
+        if ( !exports[ e ].outerIndex.IsExport() || exports[ e ].outerIndex.ToExportIndex() != instanceExport )
+            continue;
+        const CORE::CString className = package.GetClassName( exports[ e ] );
+        if ( className.HasSubstr( "EditorOnlyData" ) < 0 )
+            continue;
+        CUnrealArchiveReader reader;
+        CORE::CDataNode data( "root" );
+        CUnrealPropertyReader properties( package );
+        if ( !package.OpenExportRange( (UInt32) e, reader ) || !properties.ReadExport( reader, data, className ) )
+            return;
+        const CORE::CDataNode* parameters = data.FindChild( "StaticParameters" );
+        const CORE::CDataNode* layers = GUCEF_NULL != parameters ? parameters->FindChild( "MaterialLayers" ) : GUCEF_NULL;
+        const CORE::CDataNode* states = GUCEF_NULL != layers ? layers->FindChild( "LayerStates" ) : GUCEF_NULL;
+        for ( UInt32 i=0; GUCEF_NULL != states && i<states->GetNrOfDirectChildNodes(); ++i )
+            out.layerStack.visible.push_back( states->GetChildAtIndex( i )->GetValue().AsBool( true ) );
+        return;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -421,6 +457,11 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
 
     // the expression graph
     out.graph.Read( package, masterExport, &merged, &resolver );
+    // the functions of the stack of the instance chain
+    for ( size_t l=0; l<out.layerStack.layers.size(); ++l )
+        out.graph.AddFunction( out.layerStack.layers[ l ], resolver );
+    for ( size_t b=0; b<out.layerStack.blends.size(); ++b )
+        out.graph.AddFunction( out.layerStack.blends[ b ], resolver );
     out.problems.insert( out.problems.end(), out.graph.problems.begin(), out.graph.problems.end() );
     CORE::CString::StringSet readCollections;
     ReadCollections( out.graph, resolver, readCollections, out );
@@ -552,7 +593,10 @@ CUnrealMaterialInstanceReader::Resolve( const CORE::CString& materialPath, const
             return true;
         }
 
+        const bool hadStack = !out.layerStack.IsEmpty();
         ApplyInstance( root, resolver, out );
+        if ( !hadStack && !out.layerStack.IsEmpty() && out.layerStack.visible.empty() )
+            ReadLayerStates( package, (UInt32) materialExport, out );
         const CORE::CString parentPath = ObjectPathOf( root.FindChild( "Parent" ) );
         if ( parentPath.IsNULLOrEmpty() )
         {

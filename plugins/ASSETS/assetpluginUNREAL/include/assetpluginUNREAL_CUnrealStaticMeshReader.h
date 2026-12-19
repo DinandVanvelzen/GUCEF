@@ -111,6 +111,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMeshReader
     bool ReadRawMeshes( CUnrealPackage& package, CUnrealArchiveReader& reader, const CUnrealSkeletalMesh::TMaterialSlotVector& slots, UInt32 modelCount, CUnrealStaticMesh& out );
     void ReadNativeMaterials( CUnrealPackage& package, CUnrealArchiveReader& reader, CUnrealSkeletalMesh::TMaterialSlotVector& slots );
 
+    /** Reads the settings of the mesh and the stored screen size and reduction settings of every source model, adds the generated levels and puts the levels in the order of the source models */
+    void FinishLevels( UInt32 modelCount, CUnrealStaticMesh& out );
+
     bool ReadUe4SourceModels( CUnrealPackage& package, CUnrealArchiveReader& reader, const CUnrealSkeletalMesh::TMaterialSlotVector& slots, UInt32 modelCount, CUnrealStaticMesh& out );
 
     private:
@@ -120,6 +123,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMeshReader
     bool m_cancelled;
     Int32 m_toolCode;
     CORE::CString::StringVector m_notes;
+    GUCEF::map< UInt32, CORE::CString > m_leftOut;  /**< per source model without data the note that it is left out, kept when it does not become a generated level */
     CORE::CDataNode m_properties;               /**< the properties of the mesh being read */
 };
 

@@ -73,6 +73,7 @@ CUnrealLandscapeSection::CUnrealLandscapeSection( void )
     , actorName()
     , materialPath()
     , editLayerCount( 0 )
+    , runtimeVirtualTextures()
     , components()
     , notes()
 {GUCEF_TRACE;
@@ -96,6 +97,7 @@ CUnrealLandscapeSection::Clear( void )
     sectionOffset[ 0 ] = sectionOffset[ 1 ] = 0;
     materialPath = CORE::CString::Empty;
     editLayerCount = 0;
+    runtimeVirtualTextures.clear();
     components.clear();
     notes.clear();
 }

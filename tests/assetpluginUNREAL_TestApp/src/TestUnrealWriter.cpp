@@ -344,6 +344,7 @@ CTestPackageWriter::AddExport( Int32 classIndex, Int32 outer, const CORE::CStrin
     SExport& object = exports.back();
     object.classIndex = classIndex;
     object.outer = outer;
+    object.templateIndex = 0;
     object.objectName = objectName;
     object.body = body;
     object.scriptStart = 0;
@@ -353,6 +354,13 @@ CTestPackageWriter::AddExport( Int32 classIndex, Int32 outer, const CORE::CStrin
     CTestByteWriter scratch;
     names.WriteName( scratch, objectName );
     return (Int32) exports.size();
+}
+
+void
+CTestPackageWriter::SetExportTemplate( Int32 exportIndex, Int32 templateIndex )
+{
+    if ( exportIndex >= 1 && (size_t) exportIndex <= exports.size() )
+        exports[ (size_t) exportIndex - 1 ].templateIndex = templateIndex;
 }
 
 UInt32
@@ -563,7 +571,7 @@ CTestPackageWriter::WriteExport( CTestByteWriter& w, const SExport& object, Int6
     w.I32( object.classIndex );
     w.I32( 0 );
     if ( ue4 >= UE4_TEMPLATE_INDEX_IN_COOKED_EXPORTS )
-        w.I32( 0 );
+        w.I32( object.templateIndex );
     w.I32( object.outer );
     names.WriteName( w, object.objectName );
     w.U32( 0x00000008 );

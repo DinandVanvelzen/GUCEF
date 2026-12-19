@@ -70,8 +70,55 @@ CUnrealResolvedMaterial::CUnrealResolvedMaterial( void )
     , graph()
     , atlasPaths()
     , atlasRows()
+    , layerStack()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealResolvedMaterial::SLayerStack::IsEmpty( void ) const
+{GUCEF_TRACE;
+
+    return layers.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealResolvedMaterial::SLayerStack::IsVisible( UInt32 layer ) const
+{GUCEF_TRACE;
+
+    return 0 == layer || layer >= visible.size() || visible[ layer ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealResolvedMaterial::ReadLayerStack( const CORE::CDataNode& layers, SLayerStack& stack )
+{GUCEF_TRACE;
+
+    SLayerStack read;
+    const CORE::CDataNode* layerArray = layers.FindChild( "Layers" );
+    const CORE::CDataNode* blendArray = layers.FindChild( "Blends" );
+    for ( UInt32 i=0; GUCEF_NULL != layerArray && i<layerArray->GetNrOfDirectChildNodes(); ++i )
+        read.layers.push_back( layerArray->GetChildAtIndex( i )->GetAttributeValue( "path" ).AsString() );
+    for ( UInt32 i=0; GUCEF_NULL != blendArray && i<blendArray->GetNrOfDirectChildNodes(); ++i )
+        read.blends.push_back( blendArray->GetChildAtIndex( i )->GetAttributeValue( "path" ).AsString() );
+    if ( read.layers.empty() )
+        return false;
+    const CORE::CDataNode* states = layers.FindChild( "LayerStates" );
+    static const char* const editorOnly[] = { "EditorOnly", "EditorOnlyData", GUCEF_NULL };
+    for ( const char* const* e = editorOnly; GUCEF_NULL == states && GUCEF_NULL != *e; ++e )
+    {
+        const CORE::CDataNode* data = layers.FindChild( *e );
+        states = GUCEF_NULL != data ? data->FindChild( "LayerStates" ) : GUCEF_NULL;
+    }
+    for ( UInt32 i=0; GUCEF_NULL != states && i<states->GetNrOfDirectChildNodes(); ++i )
+        read.visible.push_back( states->GetChildAtIndex( i )->GetValue().AsBool( true ) );
+    stack = read;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -71,7 +71,7 @@ namespace UNREAL {
  *  - levels of detail: the LOD list of group 0 (screen size, decimation, angular threshold, thickness, visibility,
  *    geometry type); every group's own list is kept in its extras ("lods") because the asset has one per group. The
  *    cards and helmet mesh sources are listed in the groom extras ("cards", "meshes": group, LOD, mesh object path,
- *    material slot); 'groupMeshes' stays -1 until those meshes are part of the scene.
+ *    material slot); 'groupMeshes' stays -1 until CUnrealGroomMeshImporter::AddMeshes() imports those meshes.
  *  - binding: with a target (bindMesh >= 0) every strand root is bound by CHairRootBinder (8 influences), with a
  *    template source the whole strand is carried by the frame of its root triangle.
  *  Curves of another basis than NoBasis or another type than Linear (Bezier curves of variable order) are refused by

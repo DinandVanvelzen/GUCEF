@@ -127,6 +127,22 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBlueprintConverter
         }
 
         /**
+         *  Called for a spline mesh component. A placer that bakes the mesh along the spline of the component (a conversion of a level, which
+         *  has the geometry of the mesh) puts the deformed mesh below the node and returns true; the default takes nothing and the converter keeps
+         *  the properties of the component in the extras of the node and reports that the mesh is not deformed.
+         *  @param componentProperties the tagged properties of the component with the overrides of the child Blueprints applied
+         */
+        virtual bool PlaceSplineMesh( const CORE::CString& meshObjectPath                       ,
+                                      const CORE::CDataNode& componentProperties                ,
+                                      const CORE::CString::StringVector& overrideMaterialPaths  ,
+                                      UInt32 node                                               ,
+                                      ASSETCONVERTER::CAssetScene& scene                        ,
+                                      ASSETCONVERTER::CConversionReport& report                 )
+        {
+            return false;
+        }
+
+        /**
          *  Called once per component after its node is made and filled, in the order of the merged component list (parents first).
          *  @param ownerClass the generated class of the Blueprint that defines the component
          *  @param index the position in the merged list

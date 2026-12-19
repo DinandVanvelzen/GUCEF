@@ -511,6 +511,29 @@ CUnrealMetaHumanCharacter::ReadPngThrough( CUnrealPackage& package, const STextu
     return true;
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMetaHumanCharacter::ReadRecordThrough( CUnrealPackage& package, UInt32 record, CIUnrealOodleProvider* provider, const ASSETCONVERTER::CConversionReport* cancellation, CORE::CDynamicBuffer& bytes, CORE::CString& error, bool& providerMissing ) const
+{GUCEF_TRACE;
+
+    providerMissing = false;
+    if ( record >= records.size() || records[ record ].method < 0 )
+    {
+        error = "The record " + CORE::UInt32ToString( record ) + " has no payload that can be opened";
+        return false;
+    }
+    CUnrealCompressedBuffer buffer( package, provider );
+    buffer.SetCancellationSource( cancellation );
+    if ( !buffer.Open( records[ record ].payload ) || !buffer.ReadAll( bytes ) )
+    {
+        error = buffer.GetError();
+        providerMissing = buffer.IsProviderMissing();
+        return false;
+    }
+    return true;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

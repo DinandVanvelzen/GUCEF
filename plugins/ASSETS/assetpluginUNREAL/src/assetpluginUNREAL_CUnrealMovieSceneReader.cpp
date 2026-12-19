@@ -230,6 +230,78 @@ PropertyNameOfTrack( const CUnrealObjectProperties& track )
 
 /*-------------------------------------------------------------------------*/
 
+/** The name of the object an object property refers to: the text behind the last dot or colon of an import path, the name of the export for a reference into this package */
+static CORE::CString
+ObjectNameOfProperty( const CUnrealObjectProperties& props, const CORE::CString& path, const CUnrealPackage& package )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* node = props.Find( path );
+    if ( GUCEF_NULL == node )
+        return CORE::CString();
+    const CORE::CString text = props.GetString( path );
+    const Int32 asIndex = node->GetValue().AsInt32( 0, true );
+    if ( asIndex > 0 && (size_t) asIndex <= package.GetExports().size() && CORE::UInt32ToString( (UInt32) asIndex ) == text )
+        return package.GetExports()[ (size_t) asIndex - 1 ].objectName;
+    Int32 cut = -1;
+    for ( UInt32 i=0; i<text.Length(); ++i )
+        if ( '.' == text[ i ] || ':' == text[ i ] )
+            cut = (Int32) i;
+    return cut >= 0 ? text.SubstrFromRange( (UInt32) cut + 1, text.Length() ) : text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The path text of an object property that refers to another package, empty for a reference into this package or an absent property */
+static CORE::CString
+ObjectPathOfProperty( const CUnrealObjectProperties& props, const CORE::CString& path )
+{GUCEF_TRACE;
+
+    if ( !props.Has( path ) )
+        return CORE::CString();
+    const CORE::CString text = props.GetString( path );
+    return text == "None" ? CORE::CString() : text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The ticks of a frame number property or of a time in seconds: the frame number when the property exists, else the seconds converted */
+static Int64
+ReadOffset( const CUnrealObjectProperties& props, const CORE::CString& frameProperty, const CORE::CString& secondsProperty, Float64 ticksPerSecond )
+{GUCEF_TRACE;
+
+    if ( props.Has( frameProperty ) )
+        return (Int64) props.GetInt32( frameProperty, 0 );
+    if ( props.Has( secondsProperty ) )
+        return (Int64) floor( props.GetDouble( secondsProperty, 0.0 ) * ticksPerSecond + 0.5 );
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The keys of a bool channel (tagged form: Times, Values, DefaultValue) */
+static void
+ReadBoolChannel( const CUnrealObjectProperties& props, const CORE::CString& base, CUnrealMovieScene::SSection& out )
+{GUCEF_TRACE;
+
+    GUCEF::vector< Int32 > times, values;
+    props.GetInt32List( base + "/Times", times );
+    props.GetInt32List( base + "/Values", values );
+    for ( size_t k=0; k<times.size() && k<values.size(); ++k )
+    {
+        out.boolTimes.push_back( (Int64) times[ k ] );
+        out.boolValues.push_back( 0 != values[ k ] ? 1 : 0 );
+    }
+    // a channel stores DefaultValue only when it is true; bHasDefaultValue says that the default holds
+    if ( props.Has( base + "/DefaultValue" ) || props.GetBool( base + "/bHasDefaultValue", false ) )
+    {
+        out.boolDefault = props.GetBool( base + "/DefaultValue", false );
+        out.hasBoolDefault = true;
+    }
+    out.boolExternallyInverted = props.GetBool( "bIsExternallyInverted", false );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Reads one section into the track by the class of the section */
 static bool
 ReadSection( CUnrealExportPropertyCache& cache, CUnrealPackage& package, Int32 sectionExport, const CORE::CString& propertyName, Int32 tickNumerator, Int32 tickDenominator, CUnrealMovieScene::SSection& out, CORE::CString::StringVector& notes )
@@ -250,8 +322,20 @@ ReadSection( CUnrealExportPropertyCache& cache, CUnrealPackage& package, Int32 s
     if ( className.HasSubstr( "3DTransformSection" ) >= 0 )
         ReadTransformChannels( *node, tickNumerator, tickDenominator, out );
     else
-    if ( className.HasSubstr( "FloatSection" ) >= 0 || className.HasSubstr( "DoubleSection" ) >= 0 )
+    if ( className.HasSubstr( "FloatSection" ) >= 0 || className.HasSubstr( "DoubleSection" ) >= 0 || className.HasSubstr( "FadeSection" ) >= 0 )
     {
+        if ( className.HasSubstr( "FadeSection" ) >= 0 )
+        {
+            out.hasFadeColour = props.Has( "FadeColor" );
+            if ( out.hasFadeColour )
+            {
+                out.fadeColour[ 0 ] = props.GetComponent( "FadeColor", "r", 0.0 );
+                out.fadeColour[ 1 ] = props.GetComponent( "FadeColor", "g", 0.0 );
+                out.fadeColour[ 2 ] = props.GetComponent( "FadeColor", "b", 0.0 );
+                out.fadeColour[ 3 ] = props.GetComponent( "FadeColor", "a", 1.0 );
+            }
+            out.fadeAudio = props.GetBool( "bFadeAudio", false );
+        }
         const CORE::CDataNode* curve = props.Find( "FloatCurve" );
         if ( GUCEF_NULL == curve )
             curve = props.Find( "DoubleCurve" );
@@ -268,10 +352,77 @@ ReadSection( CUnrealExportPropertyCache& cache, CUnrealPackage& package, Int32 s
     }
     else
     if ( className.HasSubstr( "AudioSection" ) >= 0 )
+    {
         out.assetPath = props.GetString( "Sound" );
+        const Float64 perSecond = (Float64) tickNumerator / (Float64) tickDenominator;
+        out.startOffset = ReadOffset( props, "StartFrameOffset", "StartOffset", perSecond );
+        static const char* const audioChannels[ 2 ] = { "SoundVolume", "PitchMultiplier" };
+        for ( UInt32 c=0; c<2; ++c )
+        {
+            const CORE::CDataNode* channelNode = props.Find( audioChannels[ c ] );
+            CUnrealMovieSceneChannel channel;
+            if ( GUCEF_NULL != channelNode && ReadChannel( *channelNode, tickNumerator, tickDenominator, channel ) && ( !channel.times.empty() || channel.hasDefaultValue ) )
+                out.channels[ audioChannels[ c ] ] = channel;
+        }
+    }
     else
     if ( className.HasSubstr( "SkeletalAnimationSection" ) >= 0 )
+    {
         out.assetPath = props.GetString( "Params/Animation" );
+        const Float64 perSecond = (Float64) tickNumerator / (Float64) tickDenominator;
+        out.startOffset = ReadOffset( props, "Params/StartFrameOffset", "Params/StartOffset", perSecond );
+        out.playRate = props.GetDouble( "Params/PlayRate", 1.0 );
+        out.reverse = props.GetBool( "Params/bReverse", false );
+    }
+    else
+    if ( className.HasSubstr( "BoolSection" ) >= 0 || className.HasSubstr( "SpawnSection" ) >= 0 || className.HasSubstr( "VisibilitySection" ) >= 0 )
+    {
+        ReadBoolChannel( props, props.Has( "BoolCurve" ) ? "BoolCurve" : "Curve", out );
+        // a spawn section that stores no channel has the channel of the class default: spawned
+        if ( className.HasSubstr( "SpawnSection" ) >= 0 && !props.Has( "BoolCurve" ) && !props.Has( "Curve" ) )
+        {
+            out.boolDefault = true;
+            out.hasBoolDefault = true;
+        }
+    }
+    else
+    if ( className.HasSubstr( "SubSection" ) >= 0 || className.HasSubstr( "CinematicShotSection" ) >= 0 )
+    {
+        out.assetPath = ObjectPathOfProperty( props, "SubSequence" );
+        const Float64 perSecond = (Float64) tickNumerator / (Float64) tickDenominator;
+        out.startOffset = ReadOffset( props, "Parameters/StartFrameOffset", "Parameters/StartOffset", perSecond );
+        if ( 0 == out.startOffset )
+            out.startOffset = ReadOffset( props, "StartFrameOffset", "StartOffset", perSecond );
+        out.playRate = props.Has( "Parameters/TimeScale" ) ? props.GetDouble( "Parameters/TimeScale", 1.0 ) : props.GetDouble( "TimeScale", 1.0 );
+    }
+    else
+    if ( className.HasSubstr( "EventTriggerSection" ) >= 0 )
+    {
+        GUCEF::vector< Int32 > times;
+        props.GetInt32List( "EventChannel/KeyTimes", times );
+        const UInt32 values = props.GetCount( "EventChannel/KeyValues" );
+        for ( size_t k=0; k<times.size(); ++k )
+        {
+            CUnrealMovieScene::SSection::SEventKey key;
+            key.tick = (Int64) times[ k ];
+            const CORE::CString base = "EventChannel/KeyValues/" + CORE::UInt32ToString( (UInt32) k );
+            if ( k < values )
+            {
+                key.name = ObjectNameOfProperty( props, base + "/Ptrs/Function", package );
+                if ( key.name.IsNULLOrEmpty() )
+                    key.name = props.GetString( base + "/FunctionName" );
+            }
+            out.eventKeys.push_back( key );
+        }
+    }
+    else
+    if ( className.HasSubstr( "EventRepeaterSection" ) >= 0 )
+    {
+        out.eventRepeater = true;
+        out.eventName = ObjectNameOfProperty( props, "Event/Ptrs/Function", package );
+        if ( out.eventName.IsNULLOrEmpty() )
+            out.eventName = props.GetString( "Event/FunctionName" );
+    }
     return true;
 }
 
@@ -288,15 +439,24 @@ ReadTrack( CUnrealExportPropertyCache& cache, CUnrealPackage& package, Int32 tra
     const CUnrealObjectProperties track( *node );
     out.className = package.GetClassName( package.GetExports()[ (size_t) trackExport ] );
     out.propertyName = PropertyNameOfTrack( track );
-    const UInt32 count = track.GetCount( "Sections" );
-    for ( UInt32 s=0; s<count; ++s )
+    out.fireEventsForwards = track.GetBool( "bFireEventsWhenForwards", true );
+    out.fireEventsBackwards = track.GetBool( "bFireEventsWhenBackwards", false );
+    // the sections are in the array Sections; the audio track keeps them in AudioSections and the skeletal animation track in AnimationSections
+    for ( const CORE::CDataNode* property = node->GetFirstChild(); GUCEF_NULL != property; property = property->GetNext() )
     {
-        const Int32 sectionExport = ExportOfReference( track.Find( "Sections/" + CORE::UInt32ToString( s ) ), package );
-        if ( sectionExport < 0 )
+        if ( !property->GetName().EndsWith( "Sections" ) )
             continue;
-        CUnrealMovieScene::SSection section;
-        if ( ReadSection( cache, package, sectionExport, out.propertyName, tickNumerator, tickDenominator, section, notes ) )
-            out.sections.push_back( section );
+        const CORE::CString listName = property->GetName();
+        const UInt32 count = track.GetCount( listName );
+        for ( UInt32 s=0; s<count; ++s )
+        {
+            const Int32 sectionExport = ExportOfReference( track.Find( listName + "/" + CORE::UInt32ToString( s ) ), package );
+            if ( sectionExport < 0 )
+                continue;
+            CUnrealMovieScene::SSection section;
+            if ( ReadSection( cache, package, sectionExport, out.propertyName, tickNumerator, tickDenominator, section, notes ) )
+                out.sections.push_back( section );
+        }
     }
     return true;
 }
@@ -429,6 +589,9 @@ CUnrealMovieSceneReader::Read( CUnrealPackage& package, UInt32 levelSequenceExpo
         binding.guid = scene.GetString( base + "/Guid" );
         binding.name = scene.GetString( base + "/Name" );
         binding.kind = CUnrealMovieScene::BINDING_POSSESSABLE;
+        binding.parentGuid = scene.GetString( base + "/ParentGuid" );
+        if ( binding.parentGuid == "00000000000000000000000000000000" || binding.parentGuid == "00000000-0000-0000-0000-000000000000" )
+            binding.parentGuid = CORE::CString();
         out.bindings.push_back( binding );
     }
 
@@ -440,13 +603,21 @@ CUnrealMovieSceneReader::Read( CUnrealPackage& package, UInt32 levelSequenceExpo
         const Int32 index = FindBinding( out, sequence.GetString( base + "/key" ) );
         if ( index < 0 )
             continue;
-        const CORE::CString first = base + "/value/References/0";
-        CORE::CString path = sequence.GetString( first + "/ObjectPath" );
-        if ( path.IsNULLOrEmpty() )
-            path = sequence.GetString( first + "/ExternalObjectPath" );
-        if ( path.IsNULLOrEmpty() )
-            path = sequence.GetString( first + "/PackageName" );
-        out.bindings[ (size_t) index ].possessedPath = path;
+        const UInt32 referenceCount = sequence.GetCount( base + "/value/References" );
+        for ( UInt32 r=0; r<( referenceCount > 0 ? referenceCount : 1 ); ++r )
+        {
+            const CORE::CString first = base + "/value/References/" + CORE::UInt32ToString( r );
+            CORE::CString path = sequence.GetString( first + "/ObjectPath" );
+            if ( path.IsNULLOrEmpty() )
+                path = sequence.GetString( first + "/ExternalObjectPath" );
+            if ( path.IsNULLOrEmpty() )
+                path = sequence.GetString( first + "/PackageName" );
+            if ( path.IsNULLOrEmpty() )
+                continue;
+            if ( out.bindings[ (size_t) index ].possessedPath.IsNULLOrEmpty() )
+                out.bindings[ (size_t) index ].possessedPath = path;
+            out.bindings[ (size_t) index ].references.push_back( path );
+        }
     }
 
     // the tracks of the bindings
@@ -505,7 +676,10 @@ CUnrealMovieSceneReader::Read( CUnrealPackage& package, UInt32 levelSequenceExpo
             if ( track.className.HasSubstr( "CameraCutTrack" ) >= 0 )
                 ReadCameraCuts( track, out.playbackStart, out );
             else
+            {
                 ++out.masterTrackCount;
+                out.masterTracks.push_back( track );
+            }
         }
     }
     // the cuts in time order

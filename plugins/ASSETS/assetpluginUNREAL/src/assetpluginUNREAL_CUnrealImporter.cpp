@@ -150,6 +150,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMMESHIMPORTER_H
+#include "assetpluginUNREAL_CUnrealGroomMeshImporter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMMESHIMPORTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMMESHIMPORTER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CHAIRROOTBINDER_H
 #include "AssetConverterLib_CHairRootBinder.h"
 #define ASSETCONVERTERLIB_CHAIRROOTBINDER_H
@@ -169,6 +174,16 @@
 #include "assetpluginUNREAL_CUnrealOutfitConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALDNACONVERTER_H
+#include "assetpluginUNREAL_CUnrealDnaConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALDNACONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALDNACONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITRESIZER_H
+#include "assetpluginUNREAL_CUnrealOutfitResizer.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITRESIZER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITRESIZER_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITSELECTION_H
 #include "assetpluginUNREAL_CUnrealOutfitSelection.h"
@@ -521,9 +536,15 @@ struct SPendingMesh
     bool excluded;                  /**< left out of the assembly with the reason already reported */
     const CUnrealChaosClothReader* cloth;   /**< the outfit of a piece with a simulation mesh, for its cloth once the garment is assembled; owned */
     UInt32 clothPiece;              /**< the piece of 'cloth' the garment is made from */
+    const CUnrealManagedArrayCollection* outfitCollection;  /**< the outfit collection of an outfit asset with body parts (resizing RBF) or measurements; owned */
+    bool outfitCustomResizing;      /**< a collection of the piece asks for resizing by custom regions */
+    CUnrealOutfitResizer::SPlan resizePlan;                 /**< the decision of the resizing to the body of the character */
+    bool resizePlanned;
+    const CUnrealOutfitConverter::CResizeField* resize;     /**< the field the garment was moved by, null when it was not; owned */
 
-    SPendingMesh( void ) : mesh(), packageFile(), packageName(), outfitClass(), outfitDataflow(), outfitSources(), excluded( false ), cloth( GUCEF_NULL ), clothPiece( 0 ) {}
-    ~SPendingMesh() { delete cloth; }
+    SPendingMesh( void ) : mesh(), packageFile(), packageName(), outfitClass(), outfitDataflow(), outfitSources(), excluded( false ), cloth( GUCEF_NULL ), clothPiece( 0 ),
+                           outfitCollection( GUCEF_NULL ), outfitCustomResizing( false ), resizePlan(), resizePlanned( false ), resize( GUCEF_NULL ) {}
+    ~SPendingMesh() { delete cloth; delete outfitCollection; delete resize; }
 
     private:
     SPendingMesh( const SPendingMesh& );
@@ -560,9 +581,11 @@ struct SImportState
     CORE::CString::StringVector groomPackages;                  /**< the package of each groom */
     GUCEF::vector< CUnrealGroomBinding > groomBindings;         /**< the groom binding assets of the archive */
     CORE::CString::StringVector groomBindingPackages;           /**< the package of each groom binding */
+    CUnrealDnaReader* faceDna;                                  /**< the DNA of the face in the character asset, null for none */
+    CUnrealDnaReader* bodyDna;                                  /**< the DNA of the body (engine 5.7), null for none */
 
-    SImportState( void ) : scene( GUCEF_NULL ), report( GUCEF_NULL ), resolver( GUCEF_NULL ), meshCount( 0 ), sceneFactsSet( false ), assemble( false ), character( GUCEF_NULL ), haveCharacter( false ), socketCount( 0 ), virtualBoneCount( 0 ), provider( GUCEF_NULL ), textureCount( 0 ), soundCount( 0 ), wardrobeItems() {}
-    ~SImportState() { for ( size_t i=0; i<pending.size(); ++i ) delete pending[ i ]; delete character; for ( size_t g=0; g<grooms.size(); ++g ) delete grooms[ g ]; }
+    SImportState( void ) : scene( GUCEF_NULL ), report( GUCEF_NULL ), resolver( GUCEF_NULL ), meshCount( 0 ), sceneFactsSet( false ), assemble( false ), character( GUCEF_NULL ), haveCharacter( false ), socketCount( 0 ), virtualBoneCount( 0 ), provider( GUCEF_NULL ), textureCount( 0 ), soundCount( 0 ), wardrobeItems(), faceDna( GUCEF_NULL ), bodyDna( GUCEF_NULL ) {}
+    ~SImportState() { for ( size_t i=0; i<pending.size(); ++i ) delete pending[ i ]; delete character; delete faceDna; delete bodyDna; for ( size_t g=0; g<grooms.size(); ++g ) delete grooms[ g ]; }
 };
 
 /*-------------------------------------------------------------------------*/
@@ -609,6 +632,10 @@ IsGeneratedClassName( const CORE::CString& className )
 /*-------------------------------------------------------------------------*/
 
 /** Reads the packages of one file: skeletal meshes are converted, the other asset kinds are reported */
+static void ReadDnaRecords( CUnrealPackage& package, const CORE::CString& characterName, SImportState& state );
+
+/*-------------------------------------------------------------------------*/
+
 static void
 ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
 {GUCEF_TRACE;
@@ -760,6 +787,12 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                         item->cloth = new CUnrealChaosClothReader( outfit );
                         item->clothPiece = p;
                     }
+                    if ( outfit.GetOutfitCollection().GetGroupSize( CUnrealOutfitResizer::MeasurementGroupName ) > 0 || CUnrealOutfitConverter::GetBodyPartCount( outfit.GetOutfitCollection() ) > 0 )
+                    {
+                        item->outfitCollection = new CUnrealManagedArrayCollection( outfit.GetOutfitCollection() );
+                        for ( size_t l=0; l<lods.size(); ++l )
+                            item->outfitCustomResizing = item->outfitCustomResizing || CUnrealOutfitConverter::HasCustomResizing( lods[ l ] );
+                    }
                     state.pending.push_back( item );
                     continue;
                 }
@@ -842,6 +875,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 CORE::UInt32ToString( state.character->payloadsAssigned ) + " assigned to textures, " + CORE::UInt64ToString( state.character->wardrobeItems.size() ) + " wardrobe items" );
             const CORE::CString characterName = state.character->nameOverride.IsNULLOrEmpty() ? state.character->name : state.character->nameOverride;
             CUnrealMetaHumanTextures::AddToScene( package, *state.character, state.intermediateFolder, state.assetName, characterName, scene, report, state.textureIndices, state.provider );
+            ReadDnaRecords( package, characterName, state );
             continue;
         }
         if ( "GroomAsset" == className )
@@ -872,8 +906,13 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 continue;
             }
             Int32 groomIndex = -1;
-            if ( CUnrealGroomConverter::AddGroom( *groom, GUCEF_NULL, -1, -1, -1, -1, GUCEF_NULL, scene, report, groomIndex ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            if ( CUnrealGroomConverter::AddGroom( *groom, GUCEF_NULL, -1, -1, -1, -1, GUCEF_NULL, scene, report, groomIndex ) )
+            {
+                if ( 0 == state.meshCount )
+                    scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                CUnrealGroomMeshImporter::AddMeshes( *groom, groomIndex, CUnrealGroomMeshImporter::SBinding(), *state.resolver, state.provider, scene, report );
+                CUnrealGroomMeshImporter::AddMaterials( groomIndex, *state.resolver, scene, report );
+            }
             delete groom;
             continue;
         }
@@ -1526,11 +1565,13 @@ ChooseGroomBindSubMesh( const ASSETCONVERTER::CAssetMesh& mesh, const CUnrealGro
 
 /**
  *  The grooms of the character: a groom is worn when a groom binding that a wardrobe item puts on binds it (every groom
- *  with a binding when no wardrobe item names a binding). Its strand roots are bound to the submesh of the body LOD 0
- *  they lie closest to, on the skin of the character.
+ *  with a binding when no wardrobe item names a binding). Its strand roots are bound to the head of the face of the DNA
+ *  (level 0, the submesh with the head material) when the character has one, else to the submesh of the body LOD 0 they lie
+ *  closest to, on the skin of the character. When the groom binding names a source skeletal mesh whose level of detail has
+ *  the topology of the target, the strands are carried from that source to the target by the frame of their root triangle.
  */
 static void
-AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const CORE::CString& characterPackage, SImportState& state )
+AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const CUnrealDnaConverter::SFaceResult* face, const CORE::CString& characterPackage, SImportState& state )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CConversionReport& report = *state.report;
@@ -1567,12 +1608,103 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
             report.AddSkipped( "unreal", groom.GetName(), "Not put on by a wardrobe item of the character: no worn groom binding binds it" );
             continue;
         }
-        const Int32 bodyMesh = (Int32) assembly.bodyMeshFirst;
-        const Int32 subMesh = (size_t) bodyMesh < scene.meshes.size() ? ChooseGroomBindSubMesh( scene.meshes[ (size_t) bodyMesh ], groom ) : -1;
+        Int32 bodyMesh = (Int32) assembly.bodyMeshFirst;
+        Int32 subMesh = -1;
+        const bool onFace = GUCEF_NULL != face && face->meshFirst < scene.meshes.size() && face->skinIndex == assembly.skinIndex;
+        if ( onFace )
+        {
+            // the head of the face of the DNA, level 0: the submesh with the head material
+            bodyMesh = (Int32) face->meshFirst;
+            const ASSETCONVERTER::CAssetMesh& faceMesh = scene.meshes[ face->meshFirst ];
+            for ( size_t m=0; m<faceMesh.subMeshes.size() && subMesh < 0; ++m )
+                if ( face->headMaterial >= 0 && faceMesh.subMeshes[ m ].materialIndex == face->headMaterial && faceMesh.subMeshes[ m ].GetTriangleCount() > 0 )
+                    subMesh = (Int32) m;
+            if ( subMesh < 0 )
+                subMesh = ChooseGroomBindSubMesh( faceMesh, groom );
+        }
+        else
+            subMesh = (size_t) bodyMesh < scene.meshes.size() ? ChooseGroomBindSubMesh( scene.meshes[ (size_t) bodyMesh ], groom ) : -1;
         if ( subMesh < 0 )
-            report.AddWarning( "unreal", groom.GetName(), "The body has no skinned submesh the groom can be bound to: the groom is converted unbound" );
+            report.AddWarning( "unreal", groom.GetName(), "The " + CORE::CString( onFace ? "face" : "body" ) + " has no skinned submesh the groom can be bound to: the groom is converted unbound" );
+
+        // the template: the level of the source skeletal mesh of the groom binding, when it has the topology of the target
+        ASSETCONVERTER::CAssetScene templateScene;
+        const ASSETCONVERTER::CAssetSubMesh* source = GUCEF_NULL;
+        if ( subMesh >= 0 && GUCEF_NULL != binding && !binding->GetSourceSkeletalMesh().IsNULLOrEmpty() )
+        {
+            const CORE::CString sourcePackage = CUnrealObjectPathResolver::PackageNameOf( binding->GetSourceSkeletalMesh() );
+            const ASSETCONVERTER::CAssetSubMesh& target = scene.meshes[ (size_t) bodyMesh ].subMeshes[ (size_t) subMesh ];
+            const SPendingMesh* template_ = GUCEF_NULL;
+            for ( size_t i=0; i<state.pending.size() && GUCEF_NULL == template_; ++i )
+                if ( state.pending[ i ]->packageName == sourcePackage && state.pending[ i ]->outfitClass.IsNULLOrEmpty() && !state.pending[ i ]->mesh.lods.empty() )
+                    template_ = state.pending[ i ];
+            if ( GUCEF_NULL == template_ )
+                report.AddInfo( "unreal", groom.GetName(), "The source skeletal mesh " + sourcePackage + " of the groom binding is not in the archive: the strands are bound without a template transfer" );
+            else
+            {
+                ASSETCONVERTER::CConversionReport scratch;
+                UInt32 sourceRoot = 0;
+                GUCEF::vector< Int32 > noMaterials( template_->mesh.materialSlots.size(), -1 );
+                if ( CUnrealSkeletalMeshConverter::AddToScene( template_->mesh, noMaterials, templateScene, scratch, sourceRoot ) )
+                {
+                    const size_t level = (size_t) std::max< Int32 >( 0, binding->GetSourceMeshLod() );
+                    for ( size_t l=0; l<templateScene.meshes.size() && GUCEF_NULL == source; ++l )
+                    {
+                        if ( templateScene.meshes.size() > 1 && l != level )
+                            continue;
+                        for ( size_t m=0; m<templateScene.meshes[ l ].subMeshes.size(); ++m )
+                            if ( ASSETCONVERTER::CHairRootBinder::IsSameTopology( templateScene.meshes[ l ].subMeshes[ m ], target ) )
+                            {
+                                source = &templateScene.meshes[ l ].subMeshes[ m ];
+                                break;
+                            }
+                    }
+                }
+                if ( GUCEF_NULL == source )
+                    report.AddInfo( "unreal", groom.GetName(), "No submesh of level " + CORE::Int32ToString( binding->GetSourceMeshLod() ) + " of the source skeletal mesh " + template_->mesh.name + " has the topology of the target (" +
+                                    CORE::UInt32ToString( target.GetVertexCount() ) + " vertices, " + CORE::UInt32ToString( target.GetTriangleCount() ) + " triangles): the strands are bound without a template transfer" );
+            }
+        }
         Int32 groomIndex = -1;
-        CUnrealGroomConverter::AddGroom( groom, binding, subMesh < 0 ? -1 : bodyMesh, subMesh, (Int32) assembly.skinIndex, (Int32) assembly.rootNode, GUCEF_NULL, scene, report, groomIndex );
+        CUnrealGroomConverter::AddGroom( groom, binding, subMesh < 0 ? -1 : bodyMesh, subMesh, (Int32) assembly.skinIndex, (Int32) assembly.rootNode, source, scene, report, groomIndex );
+        if ( groomIndex >= 0 )
+        {
+            // the hair cards and helmet meshes of the levels of detail, bound to the same submesh as the strands, and the hair materials
+            CUnrealGroomMeshImporter::SBinding meshBinding;
+            meshBinding.mesh = subMesh < 0 ? -1 : bodyMesh;
+            meshBinding.subMesh = subMesh;
+            meshBinding.skin = (Int32) assembly.skinIndex;
+            meshBinding.source = source;
+            CUnrealGroomMeshImporter::AddMeshes( groom, groomIndex, meshBinding, *state.resolver, state.provider, scene, report );
+            CUnrealGroomMeshImporter::AddMaterials( groomIndex, *state.resolver, scene, report );
+        }
+
+        // the groom item of the wardrobe: the baked groom texture of the low levels and the mask of the highlights, as the item names them
+        if ( groomIndex >= 0 && GUCEF_NULL != binding )
+        {
+            CORE::CString bindingPackage;
+            for ( size_t b=0; b<state.groomBindings.size(); ++b )
+                if ( &state.groomBindings[ b ] == binding )
+                    bindingPackage = state.groomBindingPackages[ b ];
+            for ( size_t w=0; w<state.wardrobeItems.size(); ++w )
+            {
+                const CUnrealWardrobeItem& item = state.wardrobeItems[ w ];
+                if ( bindingPackage.IsNULLOrEmpty() || CUnrealObjectPathResolver::PackageNameOf( item.principalAsset ) != bindingPackage )
+                    continue;
+                if ( item.bakedGroomTexture.IsNULLOrEmpty() && item.highlightsMask.IsNULLOrEmpty() && item.groomTextureMinLod < 0 )
+                    continue;
+                ASSETCONVERTER::CAssetGroom& placed = scene.grooms[ (size_t) groomIndex ];
+                if ( item.groomTextureMinLod >= 0 )
+                    placed.bakedTextureMinLod = (UInt32) item.groomTextureMinLod;
+                if ( !item.bakedGroomTexture.IsNULLOrEmpty() )
+                    placed.extras.SetAttribute( "bakedTexture", item.bakedGroomTexture );
+                if ( !item.highlightsMask.IsNULLOrEmpty() )
+                    placed.extras.SetAttribute( "highlightsMask", item.highlightsMask );
+                CUnrealGroomMeshImporter::AddTextures( groomIndex, item.bakedGroomTexture, item.highlightsMask, *state.resolver, state.provider, state.textureFolder, scene, report );
+                report.AddInfo( "unreal", groom.GetName(), "Wardrobe item " + item.name + ": baked groom texture " + ( item.bakedGroomTexture.IsNULLOrEmpty() ? CORE::CString( "none" ) : item.bakedGroomTexture ) + " (scene texture " + CORE::Int32ToString( placed.bakedTexture ) + ") from level " +
+                                CORE::Int32ToString( item.groomTextureMinLod ) + ", highlights mask " + ( item.highlightsMask.IsNULLOrEmpty() ? CORE::CString( "none" ) : item.highlightsMask ) + "; the paths are also kept in the groom extras" );
+            }
+        }
     }
 }
 
@@ -1674,6 +1806,143 @@ ApplyHiddenFaceMaps( const CUnrealCharacterAssembler::SResult& assembly, const C
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Fits the garment of an outfit to the body of the character: the RBF of the body part of the outfit moves the garment from the body the
+ *  outfit was made on to this body. The outcome is in the item: the plan, and the field when the garment moved (the cloth follows it)
+ */
+static void
+ResizeOutfitGarment( SPendingMesh& item, const CUnrealSkeletalMesh& body, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == item.outfitCollection )
+        return;
+    if ( 0 == CUnrealOutfitConverter::GetBodyPartCount( *item.outfitCollection ) )
+    {
+        report.AddInfo( "unreal", item.mesh.name, "The outfit has no resizing data (no body part): the garment stays in the size it was made in" );
+        return;
+    }
+    CUnrealOutfitConverter::CResizeField* field = new CUnrealOutfitConverter::CResizeField;
+    CORE::CString refusal;
+    if ( !CUnrealOutfitResizer::Prepare( *item.outfitCollection, item.outfitCustomResizing, body, item.mesh.skeleton, *field, item.resizePlan, refusal ) )
+    {
+        delete field;
+        report.AddWarning( "unreal", item.mesh.name, "The outfit is not resized to the body " + body.name + ": " + refusal );
+        return;
+    }
+    item.resizePlanned = true;
+    const CUnrealOutfitResizer::SPlan& plan = item.resizePlan;
+    const CORE::CString facts = "body part " + CORE::UInt32ToString( plan.bodyPart ) + " of the outfit (" + CORE::UInt32ToString( plan.sampleCount ) + " samples) made on " +
+                                ( plan.sourceBody.IsNULLOrEmpty() ? CORE::CString( "a body it does not name" ) : plan.sourceBody ) + ( plan.partNamesBody ? ", the body of the character" : ", not named like the body of the character" );
+    if ( !plan.resize )
+    {
+        delete field;
+        report.AddInfo( "unreal", item.mesh.name, "The garment is made on this body, not resized: " + facts + ", the samples lie within " + CORE::FloatToString( (Float32) CUnrealOutfitResizer::SameBodyTolerance ) + " cm of it" );
+        return;
+    }
+    CUnrealOutfitResizer::ResizeGarment( *field, item.mesh );
+    item.resize = field;
+    report.AddInfo( "unreal", item.mesh.name, "The garment is resized to the body " + body.name + " by the RBF of " + facts + "; the samples move up to " + CORE::FloatToString( (Float32) plan.largestDisplacement ) + " cm" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Reads the records of the character asset that no texture was assigned to and keeps those that are DNA: the first face DNA and the
+ *  first body DNA. The other records are the state data of the character tools, which is not converted.
+ */
+static void
+ReadDnaRecords( CUnrealPackage& package, const CORE::CString& characterName, SImportState& state )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CConversionReport& report = *state.report;
+    const CUnrealMetaHumanCharacter& character = *state.character;
+    for ( size_t r=0; r<character.records.size(); ++r )
+    {
+        if ( character.records[ r ].texture >= 0 || character.records[ r ].method < 0 )
+            continue;
+        CORE::CDynamicBuffer bytes;
+        CORE::CString error;
+        bool providerMissing = false;
+        if ( !character.ReadRecordThrough( package, (UInt32) r, state.provider, &report, bytes, error, providerMissing ) )
+        {
+            if ( providerMissing )
+                report.AddSkipped( "unreal", characterName, "Payload record " + CORE::UInt64ToString( r ) + " of the character: " + CUnrealCapabilities::GetNeedsOodleText() + ": " + error );
+            else
+                report.AddWarning( "unreal", characterName, "Payload record " + CORE::UInt64ToString( r ) + " of the character cannot be read: " + error );
+            continue;
+        }
+        if ( !CUnrealDnaReader::IsDna( bytes.GetConstBufferPtr(), bytes.GetDataSize() ) )
+            continue;
+        CUnrealDnaReader* dna = new CUnrealDnaReader;
+        if ( !dna->Read( bytes.GetConstBufferPtr(), bytes.GetDataSize(), error ) )
+        {
+            report.AddError( "unreal", characterName, "The DNA in payload record " + CORE::UInt64ToString( r ) + " is refused: " + error );
+            delete dna;
+            continue;
+        }
+        const bool isBody = dna->GetDescriptor().databaseName.HasSubstr( "MHB" ) == 0;
+        CUnrealDnaReader*& slot = isBody ? state.bodyDna : state.faceDna;
+        if ( GUCEF_NULL != slot )
+        {
+            report.AddInfo( "unreal", characterName, "Payload record " + CORE::UInt64ToString( r ) + " is another " + CORE::CString( isBody ? "body" : "face" ) + " DNA: the first one is converted" );
+            delete dna;
+            continue;
+        }
+        slot = dna;
+        report.AddInfo( "unreal", characterName, CORE::CString( isBody ? "Body" : "Face" ) + " DNA " + CORE::UInt32ToString( dna->GetGeneration() ) + "." + CORE::UInt32ToString( dna->GetVersion() ) + " (" + dna->GetDescriptor().databaseName + "): " +
+                        CORE::UInt64ToString( dna->GetMeshes().size() ) + " meshes, " + CORE::UInt64ToString( dna->GetDefinition().joints.size() ) + " joints, " + CORE::UInt64ToString( dna->GetDefinition().blendShapes.size() ) + " blend shape channels" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The face of the character from its DNA. A body of the DNA of a 5.7 character is the same body as the skeletal mesh body of the
+ *  character when it has one (reported); a character without a body mesh gets the face only (the body of the 5.6 characters is
+ *  made by the tools of the engine from the state data and is not in the package).
+ *  @return the result of the face when it was added
+ */
+static bool
+AddFaceOfCharacter( const CORE::CString& characterName, const CUnrealCharacterAssembler::SResult* assembly, SImportState& state, CUnrealDnaConverter::SFaceResult& face )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CConversionReport& report = *state.report;
+    if ( GUCEF_NULL == state.faceDna )
+        return false;
+    if ( !CUnrealDnaConverter::AddFace( *state.faceDna, characterName, assembly, *state.scene, report, face ) )
+        return false;
+    if ( GUCEF_NULL != state.bodyDna )
+        report.AddSkipped( "unreal", characterName, "The body DNA of the character (" + CORE::UInt64ToString( state.bodyDna->GetMeshes().size() ) + " meshes, " + CORE::UInt64ToString( state.bodyDna->GetDefinition().joints.size() ) +
+                           " joints) is not converted: " + CORE::CString( GUCEF_NULL != assembly ? "the body of the character is its skeletal mesh" : "the body meshes and the body rig logic of the DNA are not made into a character yet" ) );
+    else if ( GUCEF_NULL == assembly )
+        report.AddInfo( "unreal", characterName, "Body: generated by the MetaHuman tools from the body state, not in the pack; the character is the face" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The face textures of the character (the group face) on the head material of the DNA face */
+static void
+AttachFaceTextures( const CUnrealDnaConverter::SFaceResult& face, SImportState& state )
+{GUCEF_TRACE;
+
+    if ( !state.haveCharacter || face.headMaterial < 0 || (size_t) face.headMaterial >= state.scene->materials.size() )
+        return;
+    const CUnrealMetaHumanCharacter& character = *state.character;
+    ASSETCONVERTER::CAssetMaterial& material = state.scene->materials[ (size_t) face.headMaterial ];
+    for ( size_t t=0; t<character.textures.size() && t<state.textureIndices.size(); ++t )
+    {
+        if ( state.textureIndices[ t ] < 0 || "face" != character.textures[ t ].group )
+            continue;
+        if ( "Basecolor" == character.textures[ t ].type )
+            material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( state.textureIndices[ t ] );
+        else if ( "Normal" == character.textures[ t ].type )
+            material.normalTexture = ASSETCONVERTER::CAssetTextureReference( state.textureIndices[ t ] );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Makes one scene of the character from the collected skeletal meshes: the body, the garments on its skeleton, materials, textures and the presentation hints */
 static void
 AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
@@ -1681,11 +1950,27 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
 
     ASSETCONVERTER::CConversionReport& report = *state.report;
     ASSETCONVERTER::CAssetScene& scene = *state.scene;
-    if ( state.pending.empty() )
-        return;
     const CUnrealMetaHumanCharacter* character = state.haveCharacter ? state.character : GUCEF_NULL;
     const CORE::CString characterName = GUCEF_NULL != character && !character->nameOverride.IsNULLOrEmpty() ? character->nameOverride : ( GUCEF_NULL != character ? character->name : archiveName );
     const CORE::CString characterPackage = GUCEF_NULL != character ? character->packageName : CORE::CString::Empty;
+    if ( state.pending.empty() )
+    {
+        // a character without skeletal meshes is its face: the DNA of the character asset
+        CUnrealDnaConverter::SFaceResult face;
+        if ( !AddFaceOfCharacter( characterName, GUCEF_NULL, state, face ) )
+            return;
+        state.meshCount = 1;
+        scene.name = characterName;
+        scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+        AttachFaceTextures( face, state );
+        if ( GUCEF_NULL != character )
+        {
+            CORE::CDataNode record( CUnrealPresentationHints::CharacterKey );
+            CUnrealMetaHumanTextures::DescribeCharacter( *character, characterName, state.textureIndices, scene, record );
+            scene.extras.AddChild( record );
+        }
+        return;
+    }
 
     // the outfits: an outfit or cloth asset is worn when a wardrobe item puts it on (all outfit assets when no item names
     // one); the skeletal meshes that the Dataflow graphs of the outfits import are their sources, converted through them
@@ -1772,6 +2057,10 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
             parts.push_back( i );
     }
 
+    // the garments of outfits are fitted to the body, in the frame of the outfit and before the assembly moves them into the shared bind pose
+    for ( size_t p=1; p<parts.size(); ++p )
+        ResizeOutfitGarment( *state.pending[ parts[ p ] ], state.pending[ parts[ 0 ] ]->mesh, report );
+
     // the materials of the parts, each package opened again for its material references
     GUCEF::vector< GUCEF::vector< Int32 > > slotMaterials( parts.size() );
     for ( size_t p=0; p<parts.size(); ++p )
@@ -1810,9 +2099,31 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
             GUCEF::vector< UInt32 > colliderNodes;
             CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item.mesh.name, *state.resolver, assembly.rootNode, scene, report, colliderNodes );
             Int32 clothIndex = -1;
-            CUnrealOutfitConverter::AddCloth( *item.cloth, item.clothPiece, l, assembly.garmentMeshFirst[ p - 1 ] + l, assembly.skinIndex, colliderNodes, &assembly, scene, report, clothIndex );
+            CUnrealOutfitConverter::AddCloth( *item.cloth, item.clothPiece, l, assembly.garmentMeshFirst[ p - 1 ] + l, assembly.skinIndex, colliderNodes, &assembly, scene, report, clothIndex, item.resize );
         }
     }
+
+    // the resizing and the measurements of the outfits, on the node of their garment
+    for ( size_t p=1; p<parts.size(); ++p )
+    {
+        const SPendingMesh& item = *state.pending[ parts[ p ] ];
+        if ( GUCEF_NULL == item.outfitCollection || p - 1 >= assembly.garmentHolderNodes.size() || assembly.garmentHolderNodes[ p - 1 ] >= scene.nodes.size() )
+            continue;
+        CORE::CDataNode* record = scene.nodes[ assembly.garmentHolderNodes[ p - 1 ] ].extras.AddChild( "outfitResizing", GUCEF_DATATYPE_OBJECT );
+        record->SetAttribute( "resized", GUCEF_NULL != item.resize );
+        if ( item.resizePlanned )
+        {
+            record->SetAttribute( "bodyPart", item.resizePlan.bodyPart );
+            record->SetAttribute( "sourceBody", item.resizePlan.sourceBody );
+            record->SetAttribute( "sampleCount", item.resizePlan.sampleCount );
+            record->SetAttribute( "largestSampleDisplacement", (Float32) item.resizePlan.largestDisplacement );
+        }
+        CUnrealOutfitResizer::DescribeMeasurements( *item.outfitCollection, *record->AddChild( "measurements", GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    // the face from the DNA of the character asset, on the skeleton of the body
+    CUnrealDnaConverter::SFaceResult face;
+    const bool haveFace = AddFaceOfCharacter( characterName, &assembly, state, face );
 
     // the textures of the character asset on the materials, and the extras for the viewer
     CORE::CString::StringVector unassigned;
@@ -1832,8 +2143,15 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         scene.extras.AddChild( record );
     }
 
+    // the face of the DNA has the textures of the face, and replaces the head of the body
+    if ( haveFace )
+    {
+        AttachFaceTextures( face, state );
+        CUnrealDnaConverter::HideBodyHead( assembly, characterName + " face from DNA", scene, report );
+    }
+
     // the hair of the character, bound to the body
-    AddGroomsOfCharacter( assembly, characterPackage, state );
+    AddGroomsOfCharacter( assembly, haveFace ? &face : GUCEF_NULL, characterPackage, state );
 
     // the body faces under the outfits: after the textures, when the UVs of the body tile are final
     ApplyHiddenFaceMaps( assembly, characterPackage, state );
@@ -1903,7 +2221,7 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
             if ( "uasset" == fileExtension || "umap" == fileExtension )
                 ImportPackageFile( files[ i ], state );
         }
-        if ( state.pending.empty() )
+        if ( state.pending.empty() && GUCEF_NULL == state.faceDna )
             report.AddSkipped( "unreal", vfsPath, "The archive holds no skeletal mesh of the character: it carries the character definition only" +
                                CORE::CString( state.haveCharacter ? " (" + CORE::UInt64ToString( state.character->textures.size() ) + " textures of its own)" : "" ) +
                                ", whose body and head the MetaHuman tools generate; there is no geometry to convert" );

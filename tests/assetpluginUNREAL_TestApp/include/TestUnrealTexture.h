@@ -30,6 +30,9 @@ void PerformUnrealTextureTests( void );
 /** A mesh description of the UE 5 layout: a quad of two triangles facing +Z, six vertex instances, one polygon group of the name */
 void BuildQuadDescription( const char* group, GUCEF::vector< GUCEF::UInt8 >& bytes );
 
+/** A package with one Texture2D (package name /Game/Textures/T_Test) of the size, raw source TSCF_None TSF_BGRA8 */
+void BuildSyntheticTexturePackage( GUCEF::UInt32 width, GUCEF::UInt32 height, GUCEF::vector< GUCEF::UInt8 >& bytes );
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALTEXTURE_H ? */

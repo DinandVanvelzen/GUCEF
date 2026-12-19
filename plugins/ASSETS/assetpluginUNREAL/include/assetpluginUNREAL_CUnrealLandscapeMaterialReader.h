@@ -81,6 +81,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeMaterialReader
         UInt32 occlusionChannel;
         Float32 uvPerQuad[ 2 ];                 /**< texture repeats per quad of the landscape */
         Float32 rotation;                       /**< degrees */
+        Int32 blendNode;                        /**< export index of the layer blend node in the material graph, -1 when the blend is not a node of that graph (a material function) */
+        UInt32 layerIndex;                      /**< index of the layer in the Layers of the blend node */
+        bool heightConnected;                   /**< whether Layers[layerIndex].HeightInput has a link */
+        Float32 heightConstant;                 /**< ConstHeightInput, the height of the layer when HeightInput has no link (0 when the property is not stored) */
 
         SLayerSurface( void );
     };

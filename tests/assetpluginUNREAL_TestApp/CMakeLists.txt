@@ -31,6 +31,7 @@ if (LINUX32)
     include/TestUnrealControlRig.h
     include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealDna.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
@@ -98,6 +99,7 @@ if (LINUX32)
     src/TestUnrealControlRig.cpp
     src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealDna.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp
@@ -167,6 +169,7 @@ elseif (LINUX64)
     include/TestUnrealControlRig.h
     include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealDna.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
@@ -234,6 +237,7 @@ elseif (LINUX64)
     src/TestUnrealControlRig.cpp
     src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealDna.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp
@@ -303,6 +307,7 @@ elseif (WIN32)
     include/TestUnrealControlRig.h
     include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealDna.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
@@ -370,6 +375,7 @@ elseif (WIN32)
     src/TestUnrealControlRig.cpp
     src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealDna.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp
@@ -439,6 +445,7 @@ elseif (WIN64)
     include/TestUnrealControlRig.h
     include/TestUnrealDataObjects.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealDna.h
     include/TestUnrealEdGraphPinsLegacy.h
     include/TestUnrealFoliage.h
     include/TestUnrealFoliageActor.h
@@ -506,6 +513,7 @@ elseif (WIN64)
     src/TestUnrealControlRig.cpp
     src/TestUnrealDataObjects.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealDna.cpp
     src/TestUnrealEdGraphPinsLegacy.cpp
     src/TestUnrealFoliage.cpp
     src/TestUnrealFoliageActor.cpp

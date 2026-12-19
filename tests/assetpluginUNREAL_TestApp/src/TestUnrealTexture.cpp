@@ -116,12 +116,12 @@ static CTestType T( const char* name, const CTestType& a ) { return CTestType( n
 
 /** A package with one Texture2D whose source is the given payload; oodle selects a buffer of method 3 (blocks of 1 KiB), else method 0 */
 static void
-BuildTexturePackage( const char* compressionFormat, const char* format, UInt32 width, UInt32 height, const GUCEF::vector< UInt8 >& source, bool oodle, GUCEF::vector< UInt8 >& bytes )
+BuildTexturePackage( const char* compressionFormat, const char* format, UInt32 width, UInt32 height, const GUCEF::vector< UInt8 >& source, bool oodle, GUCEF::vector< UInt8 >& bytes, const char* className = "Texture2D" )
 {
     CTestPackageWriter writer( -9, 522, 1018 );
     writer.packageName = "/Game/Textures/T_Test";
     const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
-    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Texture2D" );
+    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, className );
     UInt32 payload = 0;
     if ( oodle )
     {
@@ -306,6 +306,17 @@ BuildQuadDescription( const char* group, GUCEF::vector< UInt8 >& bytes )
 //-------------------------------------------------------------------------*/
 
 void
+BuildSyntheticTexturePackage( UInt32 width, UInt32 height, GUCEF::vector< UInt8 >& bytes )
+{
+    GUCEF::vector< UInt8 > raw( (size_t) width * height * 4 );
+    for ( size_t i=0; i<raw.size(); ++i )
+        raw[ i ] = (UInt8) ( 17 + i * 5 );
+    BuildTexturePackage( "TSCF_None", "TSF_BGRA8", width, height, raw, false, bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 PerformUnrealTextureTests( void )
 {GUCEF_TRACE;
 
@@ -440,6 +451,26 @@ PerformUnrealTextureTests( void )
             ASSERT_TRUE( 4 == result.channels && 8 == result.bitsPerChannel && result.reducedTo8Bit && 8 == pixels.size() );
             if ( 8 == pixels.size() )
                 ASSERT_TRUE( 255 == pixels[ 0 ] && 128 == pixels[ 1 ] && 255 == pixels[ 2 ] && 0 == pixels[ 3 ] && 64 == pixels[ 4 ] && 64 == pixels[ 7 ] );
+        }
+
+        // a curve atlas is a texture of half floats: the same conversion, its rows are the rows of the image
+        {
+            const UInt16 halves[ 8 ] = { 0x3C00, 0x0000, 0x0000, 0x3C00, 0x0000, 0x3C00, 0x0000, 0x3C00 };
+            GUCEF::vector< UInt8 > raw( 16 ), bytes, pixels;
+            for ( UInt32 i=0; i<8; ++i )
+            {
+                raw[ i * 2 ] = (UInt8) ( halves[ i ] & 0xFF );
+                raw[ i * 2 + 1 ] = (UInt8) ( halves[ i ] >> 8 );
+            }
+            BuildTexturePackage( "TSCF_None", "TSF_RGBA16F", 1, 2, raw, false, bytes, "CurveLinearColorAtlas" );
+            CUnrealPackage atlasPackage;
+            ASSERT_TRUE( atlasPackage.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "CA_Test.uasset" ) );
+            ASSERT_TRUE( CUnrealTextureReader::IsTextureClass( atlasPackage.GetClassName( atlasPackage.GetExports()[ 0 ] ) ) );
+            CUnrealTextureConverter::SResult result;
+            ASSERT_TRUE( CUnrealTextureConverter::ConvertWithPixels( atlasPackage, 0, GUCEF_NULL, GUCEF_NULL, CORE::CString::Empty, result, pixels ) );
+            ASSERT_TRUE( 4 == result.channels && 1 == result.width && 2 == result.height && result.reducedTo8Bit && 8 == pixels.size() );
+            if ( 8 == pixels.size() )
+                ASSERT_TRUE( 255 == pixels[ 0 ] && 0 == pixels[ 1 ] && 0 == pixels[ 2 ] && 255 == pixels[ 3 ] && 0 == pixels[ 4 ] && 255 == pixels[ 5 ] && 0 == pixels[ 6 ] && 255 == pixels[ 7 ] );
         }
 
         // forms that are not known, formats that are not handled

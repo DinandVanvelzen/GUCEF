@@ -68,6 +68,12 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CIUnrealSequenceBinder
 
     /** The node of the component of an actor node by the name of the component; false when the actor has no such component */
     virtual bool BindComponent( UInt32 actorNode, const CORE::CString& componentName, UInt32& node ) = 0;
+
+    /**
+     *  The nodes that a LevelSequenceActor binding override gives the binding with this guid; replacesDefault tells whether they replace the
+     *  objects the sequence binds to by itself or are added to them. False when the guid has no override.
+     */
+    virtual bool BindOverride( const CORE::CString& bindingGuid, GUCEF::vector< UInt32 >& nodes, bool& replacesDefault ) = 0;
 };
 
 /*-------------------------------------------------------------------------*/

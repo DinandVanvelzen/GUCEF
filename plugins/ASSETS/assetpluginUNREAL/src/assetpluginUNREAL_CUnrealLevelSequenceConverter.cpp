@@ -59,6 +59,26 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCEBINDER_H
+#include "assetpluginUNREAL_CUnrealLevelSequenceBinder.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCEBINDER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCEBINDER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAMERACONVERTER_H
+#include "assetpluginUNREAL_CUnrealCameraConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAMERACONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAMERACONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSCENEASSETCACHE_H
+#include "assetpluginUNREAL_CUnrealSceneAssetCache.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSCENEASSETCACHE_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSCENEASSETCACHE_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENEREADER_H
+#include "assetpluginUNREAL_CUnrealMovieSceneReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENEREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
 #include "assetpluginUNREAL_CUnrealCollisionConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
@@ -224,7 +244,7 @@ PlaceStaticMesh( const CORE::CString& meshObjectPath, UInt32 parentNode, const C
  *  extras of the node of the binding. The classes of the other components are named in the report.
  */
 static void
-AddTemplateComponents( CUnrealPackage& package, Int32 templateExport, UInt32 bindingNode, const CUnrealObjectPathResolver& resolver, CIUnrealOodleProvider* provider, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+AddTemplateComponents( CUnrealPackage& package, Int32 templateExport, UInt32 bindingNode, const CUnrealObjectPathResolver& resolver, CIUnrealOodleProvider* provider, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, GUCEF::map< CORE::CString, UInt32 >* componentNodes = GUCEF_NULL )
 {GUCEF_TRACE;
 
     const CUnrealPackage::TExportVector& exports = package.GetExports();
@@ -256,10 +276,30 @@ AddTemplateComponents( CUnrealPackage& package, Int32 templateExport, UInt32 bin
             CUnrealTransformMath::SetNodeTransform( scene.nodes[ componentNode ], translation, rotation, scale );
             SetString( scene.nodes[ componentNode ].extras, "unrealClass", className );
             const CORE::CString meshPath = props.GetString( "StaticMesh" );
+            if ( GUCEF_NULL != componentNodes )
+                (*componentNodes)[ exports[ e ].objectName ] = componentNode;
             if ( meshPath.IsNULLOrEmpty() )
                 report.AddInfo( SourceName, exports[ e ].objectName, "The static mesh component names no mesh" );
             else
                 PlaceStaticMesh( meshPath, componentNode, resolver, provider, scene, report );
+        }
+        else
+        if ( GUCEF_NULL != componentNodes && CUnrealCameraConverter::IsCameraComponentClass( className ) )
+        {
+            // in a level the camera is a camera of the scene on a node of its own
+            const UInt32 componentNode = scene.AddNode( exports[ e ].objectName, (Int32) bindingNode );
+            const Float64 zero[ 3 ] = { 0.0, 0.0, 0.0 };
+            const Float64 one[ 3 ] = { 1.0, 1.0, 1.0 };
+            Float64 translation[ 3 ];
+            Float64 scale[ 3 ];
+            Float64 rotation[ 4 ];
+            CUnrealTransformMath::ReadVector( props, "RelativeLocation", translation, zero );
+            CUnrealTransformMath::ReadVector( props, "RelativeScale3D", scale, one );
+            CUnrealTransformMath::ReadRotatorAsQuat( props, "RelativeRotation", rotation );
+            CUnrealTransformMath::SetNodeTransform( scene.nodes[ componentNode ], translation, rotation, scale );
+            SetString( scene.nodes[ componentNode ].extras, "unrealClass", className );
+            CUnrealCameraConverter::AddCamera( props, className, package.GetVersions().GetUe5Version() > 0, package.GetVersions().GetUe4Version(), componentNode, scene );
+            (*componentNodes)[ exports[ e ].objectName ] = componentNode;
         }
         else
         if ( className.HasSubstr( "CameraComponent" ) >= 0 )
@@ -433,12 +473,16 @@ SampleTransforms( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::
     const bool hasRotation = present[ 3 ] || present[ 4 ] || present[ 5 ];
     const bool hasScale = present[ 6 ] || present[ 7 ] || present[ 8 ];
     Float64 previous[ 4 ] = { 0.0, 0.0, 0.0, 1.0 };
+
+    // axes that no section keys keep the value of the node
+    const Float64 axisDefaults[ 9 ] = { scene.nodes[ node ].transform.position.x, scene.nodes[ node ].transform.position.y, scene.nodes[ node ].transform.position.z, 0.0, 0.0, 0.0,
+                                        scene.nodes[ node ].transform.scale.x, scene.nodes[ node ].transform.scale.y, scene.nodes[ node ].transform.scale.z };
     for ( size_t k=0; k<ticks.size(); ++k )
     {
         const Float64 seconds = ticks[ k ] / sceneTicks;
         Float64 v[ 9 ];
         for ( UInt32 c=0; c<9; ++c )
-            v[ c ] = present[ c ] ? SampleTransformChannel( sections, TransformChannelNames[ c ], ticks[ k ], sceneTicks, c >= 6 ? 1.0 : 0.0 ) : ( c >= 6 ? 1.0 : 0.0 );
+            v[ c ] = present[ c ] ? SampleTransformChannel( sections, TransformChannelNames[ c ], ticks[ k ], sceneTicks, axisDefaults[ c ] ) : axisDefaults[ c ];
         if ( hasTranslation )
         {
             translation.times.push_back( (Float32) seconds );
@@ -469,9 +513,9 @@ SampleTransforms( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::
     }
 
     // the node stands at the first key
-    Float64 rest[ 3 ] = { 0.0, 0.0, 0.0 };
-    Float64 restScale[ 3 ] = { 1.0, 1.0, 1.0 };
-    Float64 restQuat[ 4 ] = { 0.0, 0.0, 0.0, 1.0 };
+    Float64 rest[ 3 ] = { axisDefaults[ 0 ], axisDefaults[ 1 ], axisDefaults[ 2 ] };
+    Float64 restScale[ 3 ] = { axisDefaults[ 6 ], axisDefaults[ 7 ], axisDefaults[ 8 ] };
+    Float64 restQuat[ 4 ] = { scene.nodes[ node ].transform.rotation.x, scene.nodes[ node ].transform.rotation.y, scene.nodes[ node ].transform.rotation.z, scene.nodes[ node ].transform.rotation.w };
     for ( UInt32 a=0; a<3; ++a )
     {
         if ( hasTranslation ) rest[ a ] = translation.values[ a ];
@@ -542,6 +586,766 @@ AddPropertyCurves( const CUnrealMovieScene& movieScene, const CUnrealMovieScene:
             ++curves;
     }
     return curves;
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      LEVEL SEQUENCES                                                    //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** The sequences that are being converted (depth limit and cycle check) and the counters of the whole conversion */
+struct SLevelSequenceContext
+{
+    const CUnrealObjectPathResolver* resolver;
+    CIUnrealSequenceBinder* binder;
+    ASSETCONVERTER::CAssetScene* scene;
+    ASSETCONVERTER::CConversionReport* report;
+    CIUnrealOodleProvider* provider;
+    CUnrealSceneAssetCache* cache;
+    GUCEF::vector< CORE::CString > chain;
+    GUCEF::map< CORE::CString, UInt32 > reportedClasses;
+
+    SLevelSequenceContext( void ) : resolver( GUCEF_NULL ), binder( GUCEF_NULL ), scene( GUCEF_NULL ), report( GUCEF_NULL ), provider( GUCEF_NULL ), cache( GUCEF_NULL ), chain(), reportedClasses() {}
+};
+
+/** The sequence with a seconds of the section ranges: the sections in seconds */
+static Float32
+TickSeconds( const CUnrealMovieScene& movieScene, Int64 tick )
+{GUCEF_TRACE;
+
+    return (Float32) ( (Float64) tick * (Float64) movieScene.tickDenominator / (Float64) movieScene.tickNumerator );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The camera node of a bound node: the node itself when it holds a camera, else the first camera below it */
+static Int32
+FindCameraNode( const ASSETCONVERTER::CAssetScene& scene, UInt32 node )
+{GUCEF_TRACE;
+
+    GUCEF::vector< UInt32 > open;
+    open.push_back( node );
+    for ( size_t o=0; o<open.size() && o<100000; ++o )
+    {
+        if ( open[ o ] >= scene.nodes.size() )
+            continue;
+        if ( scene.nodes[ open[ o ] ].camera >= 0 )
+            return (Int32) open[ o ];
+        const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = scene.nodes[ open[ o ] ].children;
+        for ( size_t c=0; c<children.size(); ++c )
+            open.push_back( children[ c ] );
+    }
+    return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The keys of a float channel in seconds with the tangents of the channel converted from ticks to seconds; the value is scaled */
+static void
+AddKeys( const CUnrealMovieScene& movieScene, const CUnrealMovieSceneChannel& channel, Float64 valueScale, ASSETCONVERTER::CAssetSequence::TKeyVector& keys )
+{GUCEF_TRACE;
+
+    const Float64 perSecond = (Float64) channel.tickNumerator / (Float64) channel.tickDenominator;
+    (void) movieScene;
+    for ( size_t k=0; k<channel.times.size() && k<channel.values.size(); ++k )
+    {
+        ASSETCONVERTER::CAssetSequence::SKey key;
+        key.time = (Float32) channel.TickToSeconds( channel.times[ k ] );
+        key.value = (Float32) ( channel.values[ k ].value * valueScale );
+        key.inTangent = (Float32) ( channel.values[ k ].arriveTangent * perSecond * valueScale );
+        key.outTangent = (Float32) ( channel.values[ k ].leaveTangent * perSecond * valueScale );
+        // interpolation modes of the engine: 0 linear, 1 constant, 2 cubic
+        switch ( channel.values[ k ].interpMode )
+        {
+            case 1: key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_STEP; break;
+            case 2: key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_CUBIC; break;
+            default: key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_LINEAR; break;
+        }
+        keys.push_back( key );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The keys of the channels of the sections of a track: a channel without keys becomes one key at the start of its section */
+static void
+CollectKeys( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::STrack& track, const CORE::CString& channelName, Float64 valueScale, ASSETCONVERTER::CAssetSequence::TKeyVector& keys )
+{GUCEF_TRACE;
+
+    TRangedSectionVector sections;
+    RangeSections( movieScene, track.sections, sections );
+    for ( size_t s=0; s<sections.size(); ++s )
+    {
+        GUCEF::map< CORE::CString, CUnrealMovieSceneChannel >::const_iterator found = sections[ s ].section->channels.find( channelName );
+        if ( found == sections[ s ].section->channels.end() )
+            continue;
+        const CUnrealMovieSceneChannel& channel = (*found).second;
+        if ( channel.times.empty() )
+        {
+            if ( channel.hasDefaultValue )
+            {
+                ASSETCONVERTER::CAssetSequence::SKey key;
+                key.time = TickSeconds( movieScene, sections[ s ].start );
+                key.value = (Float32) ( channel.defaultValue * valueScale );
+                key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_STEP;
+                keys.push_back( key );
+            }
+            continue;
+        }
+        AddKeys( movieScene, channel, valueScale, keys );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The horizontal field of view keys that follow from focal length keys: the keys of the focal length, resampled at the display rate when one is cubic */
+static void
+DeriveFieldOfView( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::STrack& track, Float32 sensorWidth, ASSETCONVERTER::CAssetSequence::TKeyVector& keys )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetSequence::TKeyVector focal;
+    CollectKeys( movieScene, track, track.propertyName, 1.0, focal );
+    bool cubic = false;
+    for ( size_t k=0; k<focal.size(); ++k )
+        cubic = cubic || ASSETCONVERTER::CAssetSequence::INTERPOLATION_CUBIC == focal[ k ].interpolation;
+
+    if ( !cubic || focal.size() < 2 )
+    {
+        for ( size_t k=0; k<focal.size(); ++k )
+        {
+            ASSETCONVERTER::CAssetSequence::SKey key = focal[ k ];
+            key.value = ASSETCONVERTER::CAssetCamera::GetFovFromFocalLength( focal[ k ].value, sensorWidth );
+            key.inTangent = key.outTangent = 0.0f;
+            keys.push_back( key );
+        }
+        return;
+    }
+
+    // sampled at the display rate: the evaluation of the channels of the sections
+    TRangedSectionVector sections;
+    RangeSections( movieScene, track.sections, sections );
+    const Float64 framesPerSecond = (Float64) movieScene.displayNumerator / (Float64) movieScene.displayDenominator;
+    const Float64 first = focal.front().time;
+    const Float64 last = focal.back().time;
+    for ( Float64 t=first; t<=last + 1.0e-6; t+=1.0 / framesPerSecond )
+    {
+        Float64 value = focal.front().value;
+        for ( size_t s=0; s<sections.size(); ++s )
+        {
+            GUCEF::map< CORE::CString, CUnrealMovieSceneChannel >::const_iterator found = sections[ s ].section->channels.find( track.propertyName );
+            if ( found == sections[ s ].section->channels.end() || (*found).second.times.empty() )
+                continue;
+            const CUnrealMovieSceneChannel& channel = (*found).second;
+            const Float64 perSecond = (Float64) channel.tickNumerator / (Float64) channel.tickDenominator;
+            value = channel.Evaluate( (Int64) floor( t * perSecond + 0.5 ) );
+            break;
+        }
+        ASSETCONVERTER::CAssetSequence::SKey key;
+        key.time = (Float32) t;
+        key.value = ASSETCONVERTER::CAssetCamera::GetFovFromFocalLength( (Float32) value, sensorWidth );
+        key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_LINEAR;
+        keys.push_back( key );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The step keys of a bool channel of the sections: 1 for true; the value is inverted for hidden flags (and for an externally inverted section of another bool property; both together cancel). A ranged track (spawn) holds
+ *  the value false outside of its sections: a section that starts after the playback range starts adds a false key at the start
+ *  of the playback range and a section that ends before the end adds a false key at its end.
+ */
+static void
+CollectBoolKeys( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::STrack& track, bool invertTrack, bool ranged, ASSETCONVERTER::CAssetSequence::TKeyVector& keys )
+{GUCEF_TRACE;
+
+    TRangedSectionVector sections;
+    RangeSections( movieScene, track.sections, sections );
+    for ( size_t s=0; s<sections.size(); ++s )
+    {
+        const CUnrealMovieScene::SSection& section = *sections[ s ].section;
+        // the property receives the inverse of the channel of an externally inverted section: a hidden flag then holds the visibility
+        const bool invert = invertTrack != section.boolExternallyInverted;
+        if ( ranged && sections[ s ].start > movieScene.playbackStart )
+        {
+            ASSETCONVERTER::CAssetSequence::SKey off;
+            off.time = TickSeconds( movieScene, movieScene.playbackStart );
+            off.value = 0.0f;
+            off.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_STEP;
+            keys.push_back( off );
+        }
+        if ( section.boolTimes.empty() )
+        {
+            if ( section.hasBoolDefault )
+            {
+                ASSETCONVERTER::CAssetSequence::SKey key;
+                key.time = TickSeconds( movieScene, sections[ s ].start );
+                key.value = ( section.boolDefault != invert ) ? 1.0f : 0.0f;
+                key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_STEP;
+                keys.push_back( key );
+            }
+        }
+        else
+            for ( size_t k=0; k<section.boolTimes.size() && k<section.boolValues.size(); ++k )
+            {
+                ASSETCONVERTER::CAssetSequence::SKey key;
+                key.time = TickSeconds( movieScene, section.boolTimes[ k ] );
+                key.value = ( ( 0 != section.boolValues[ k ] ) != invert ) ? 1.0f : 0.0f;
+                key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_STEP;
+                keys.push_back( key );
+            }
+        if ( ranged && sections[ s ].end < movieScene.playbackEnd )
+        {
+            ASSETCONVERTER::CAssetSequence::SKey off;
+            off.time = TickSeconds( movieScene, sections[ s ].end );
+            off.value = 0.0f;
+            off.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_STEP;
+            keys.push_back( off );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+AddPropertyTrack( ASSETCONVERTER::CAssetSequence& sequence, UInt32 node, const CORE::CString& property, const ASSETCONVERTER::CAssetSequence::TKeyVector& keys )
+{GUCEF_TRACE;
+
+    if ( keys.empty() )
+        return;
+    ASSETCONVERTER::CAssetSequence::SPropertyTrack track;
+    track.node = (Int32) node;
+    track.property = property;
+    track.keys = keys;
+    sequence.properties.push_back( track );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The sequence of the package of the path converted for the level; -1 when the package is not in the pack or holds no sequence */
+static Int32 ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, const CORE::CString& sequencePath, const CUnrealMovieScene& movieScene, UInt32 actorNode, const CORE::CDataNode* actorProperties, UInt32 depth );
+
+/** The conversion of the sequence a sub-sequence or shot section plays: the index in the sequences of the scene, -1 when it was not converted */
+static Int32
+ConvertSubSequence( SLevelSequenceContext& context, const CORE::CString& sequencePath, const CORE::CString& subject, UInt32 actorNode, const CORE::CDataNode* actorProperties, UInt32 depth )
+{GUCEF_TRACE;
+
+    const CORE::CString packageName = CUnrealObjectPathResolver::PackageNameOf( sequencePath );
+    for ( size_t c=0; c<context.chain.size(); ++c )
+        if ( context.chain[ c ] == packageName )
+        {
+            context.report->AddWarning( SourceName, subject, "The sequence " + sequencePath + " plays itself through its shots or sub-sequences: the cycle is cut here" );
+            return -1;
+        }
+    CORE::CString vfsPath;
+    if ( !context.resolver->ResolveReference( sequencePath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
+    {
+        context.report->AddWarning( SourceName, subject, "The sequence " + sequencePath + " is not in the pack: the shot is left out" );
+        return -1;
+    }
+    CUnrealPackage package;
+    if ( !package.Open( vfsPath ) )
+    {
+        context.report->AddWarning( SourceName, subject, "The package of the sequence " + sequencePath + " cannot be opened: " + package.GetError() );
+        return -1;
+    }
+    context.scene->AddDependency( vfsPath );
+    Int32 sequenceExport = -1;
+    for ( size_t e=0; e<package.GetExports().size() && sequenceExport < 0; ++e )
+        if ( "LevelSequence" == package.GetClassName( package.GetExports()[ e ] ) )
+            sequenceExport = (Int32) e;
+    if ( sequenceExport < 0 )
+    {
+        context.report->AddWarning( SourceName, subject, "The package of " + sequencePath + " holds no LevelSequence" );
+        return -1;
+    }
+    CUnrealMovieSceneReader reader;
+    CUnrealMovieScene movieScene;
+    if ( !reader.Read( package, (UInt32) sequenceExport, movieScene ) )
+    {
+        context.report->AddWarning( SourceName, subject, "The sequence " + sequencePath + " cannot be read: " + reader.GetError() );
+        return -1;
+    }
+    return ConvertLevelSequence( context, package, sequencePath, movieScene, actorNode, actorProperties, depth + 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static Int32
+ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, const CORE::CString& sequencePath, const CUnrealMovieScene& movieScene, UInt32 actorNode, const CORE::CDataNode* actorProperties, UInt32 depth )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CAssetScene& scene = *context.scene;
+    ASSETCONVERTER::CConversionReport& report = *context.report;
+    CIUnrealSequenceBinder& binder = *context.binder;
+
+    if ( depth > 16 )
+    {
+        report.AddWarning( SourceName, movieScene.name, "Sequences nested deeper than 16 levels are left out" );
+        return -1;
+    }
+    const CORE::CString chainKey = sequencePath.IsNULLOrEmpty() ? movieScene.name : CUnrealObjectPathResolver::PackageNameOf( sequencePath );
+    context.chain.push_back( chainKey );
+    const Float64 sceneTicks = (Float64) movieScene.tickNumerator / (Float64) movieScene.tickDenominator;
+    const bool ue5 = package.GetVersions().GetUe5Version() > 0;
+    (void) ue5;
+
+    ASSETCONVERTER::CAssetSequence sequence;
+    sequence.name = movieScene.name;
+    sequence.node = (Int32) actorNode;
+    sequence.frameRate = (Float32) ( (Float64) movieScene.displayNumerator / (Float64) movieScene.displayDenominator );
+    sequence.start = TickSeconds( movieScene, movieScene.playbackStart );
+    sequence.end = TickSeconds( movieScene, movieScene.playbackEnd );
+    if ( GUCEF_NULL != actorProperties )
+        CUnrealLevelSequenceBinder::ReadPlaybackSettings( *actorProperties, sequence );
+
+    ASSETCONVERTER::CAssetAnimation animation;
+    animation.name = scene.nodes[ actorNode ].name + "/" + movieScene.name;
+    animation.sampled = true;
+    animation.frameRate = sequence.frameRate;
+    animation.loop = false;
+
+    // the nodes of every binding: spawnables are made below the sequence actor, possessables are looked up through the binder
+    const size_t bindingCount = movieScene.bindings.size();
+    GUCEF::vector< GUCEF::vector< UInt32 > > targets( bindingCount );
+    GUCEF::vector< UInt8 > resolved( bindingCount, 0 );
+    GUCEF::vector< GUCEF::map< CORE::CString, UInt32 > > spawnedComponents( bindingCount );
+    UInt32 boundBindings = 0;
+    UInt32 unresolvedBindings = 0;
+
+    for ( UInt32 pass=0; pass<4; ++pass )
+    {
+        for ( size_t b=0; b<bindingCount; ++b )
+        {
+            if ( 0 != resolved[ b ] )
+                continue;
+            const CUnrealMovieScene::SBinding& binding = movieScene.bindings[ b ];
+
+            if ( CUnrealMovieScene::BINDING_SPAWNABLE == binding.kind )
+            {
+                resolved[ b ] = 1;
+                const UInt32 node = scene.AddNode( binding.name, (Int32) actorNode );
+                SetString( scene.nodes[ node ].extras, "bindingGuid", binding.guid );
+                SetString( scene.nodes[ node ].extras, "binding", "spawnable" );
+                if ( binding.templateExport >= 0 )
+                    AddTemplateComponents( package, binding.templateExport, node, *context.resolver, context.provider, scene, report, &spawnedComponents[ b ] );
+                else
+                    report.AddInfo( SourceName, binding.name, "The spawnable has no object template in this package" );
+                targets[ b ].push_back( node );
+                ++boundBindings;
+                continue;
+            }
+
+            if ( !binding.parentGuid.IsNULLOrEmpty() )
+            {
+                // a component of another binding: wait for the parent
+                Int32 parent = -1;
+                for ( size_t p=0; p<bindingCount; ++p )
+                    if ( movieScene.bindings[ p ].guid == binding.parentGuid )
+                        parent = (Int32) p;
+                if ( parent >= 0 && 0 == resolved[ (size_t) parent ] && pass < 3 )
+                    continue;
+                resolved[ b ] = 1;
+                if ( parent < 0 )
+                {
+                    report.AddWarning( SourceName, binding.name, "The binding is a component of the binding " + binding.parentGuid + ", which the movie scene does not hold" );
+                    ++unresolvedBindings;
+                    continue;
+                }
+                CORE::CString componentName = binding.name;
+                if ( !binding.references.empty() )
+                {
+                    // the path of a component relative to its actor: the text behind the last separator
+                    const CORE::CString& reference = binding.references[ 0 ];
+                    Int32 cut = -1;
+                    for ( UInt32 i=0; i<reference.Length(); ++i )
+                        if ( '.' == reference[ i ] || ':' == reference[ i ] )
+                            cut = (Int32) i;
+                    componentName = cut >= 0 ? reference.SubstrFromRange( (UInt32) cut + 1, reference.Length() ) : reference;
+                }
+                const GUCEF::vector< UInt32 >& owners = targets[ (size_t) parent ];
+                for ( size_t o=0; o<owners.size(); ++o )
+                {
+                    UInt32 node = 0;
+                    GUCEF::map< CORE::CString, UInt32 >::const_iterator local = spawnedComponents[ (size_t) parent ].find( componentName );
+                    if ( local != spawnedComponents[ (size_t) parent ].end() )
+                        targets[ b ].push_back( (*local).second );
+                    else
+                    if ( binder.BindComponent( owners[ o ], componentName, node ) )
+                        targets[ b ].push_back( node );
+                }
+                if ( targets[ b ].empty() )
+                {
+                    if ( !owners.empty() )
+                        report.AddWarning( SourceName, binding.name, "The component " + componentName + " is not a component of the bound actor: its tracks are left out" );
+                    ++unresolvedBindings;
+                }
+                else
+                    ++boundBindings;
+                continue;
+            }
+
+            // an actor of a level: the objects the sequence names, with the overrides of the sequence actor
+            resolved[ b ] = 1;
+            bool replaces = false;
+            GUCEF::vector< UInt32 > overrides;
+            const bool overridden = binder.BindOverride( binding.guid, overrides, replaces );
+            if ( !( overridden && replaces ) )
+            {
+                for ( size_t r=0; r<binding.references.size(); ++r )
+                    binder.BindActor( binding.references[ r ], targets[ b ] );
+                if ( binding.references.empty() && !binding.possessedPath.IsNULLOrEmpty() )
+                    binder.BindActor( binding.possessedPath, targets[ b ] );
+            }
+            if ( overridden )
+                targets[ b ].insert( targets[ b ].end(), overrides.begin(), overrides.end() );
+            if ( targets[ b ].empty() )
+            {
+                ++unresolvedBindings;
+                report.AddWarning( SourceName, binding.name, "The possessable is bound to " + ( binding.possessedPath.IsNULLOrEmpty() ? CORE::CString( "an object that the sequence does not name" ) : binding.possessedPath ) + ", which is not an actor of the converted level: its tracks are left out" );
+            }
+            else
+                ++boundBindings;
+        }
+    }
+
+    // the tracks of the bindings
+    for ( size_t b=0; b<bindingCount; ++b )
+    {
+        const CUnrealMovieScene::SBinding& binding = movieScene.bindings[ b ];
+        const GUCEF::vector< UInt32 >& nodes = targets[ b ];
+        if ( nodes.empty() )
+            continue;
+        for ( size_t n=0; n<nodes.size(); ++n )
+            SampleTransforms( movieScene, binding, nodes[ n ], animation, scene, report );
+
+        for ( size_t t=0; t<binding.tracks.size(); ++t )
+        {
+            const CUnrealMovieScene::STrack& track = binding.tracks[ t ];
+            const bool isFloat = track.className.HasSubstr( "FloatTrack" ) >= 0 || track.className.HasSubstr( "DoubleTrack" ) >= 0;
+            const bool isBool = track.className.HasSubstr( "BoolTrack" ) >= 0;
+            if ( track.className.HasSubstr( "3DTransformTrack" ) >= 0 )
+                continue;
+            for ( size_t n=0; n<nodes.size(); ++n )
+            {
+                const UInt32 node = nodes[ n ];
+                if ( isFloat )
+                {
+                    const Int32 cameraNode = FindCameraNode( scene, node );
+                    const CORE::CString& name = track.propertyName;
+                    ASSETCONVERTER::CAssetSequence::TKeyVector keys;
+                    if ( cameraNode >= 0 && ( "CurrentFocalLength" == name || "FieldOfView" == name || "CurrentAperture" == name || "ManualFocusDistance" == name || "AspectRatio" == name ) )
+                    {
+                        const ASSETCONVERTER::CAssetCamera& camera = scene.cameras[ (size_t) scene.nodes[ (size_t) cameraNode ].camera ];
+                        if ( "CurrentFocalLength" == name )
+                        {
+                            CollectKeys( movieScene, track, name, 1.0, keys );
+                            AddPropertyTrack( sequence, (UInt32) cameraNode, "focalLength", keys );
+                            keys.clear();
+                            DeriveFieldOfView( movieScene, track, camera.sensorWidth, keys );
+                            AddPropertyTrack( sequence, (UInt32) cameraNode, "horizontalFov", keys );
+                        }
+                        else
+                        if ( "FieldOfView" == name )
+                        {
+                            CollectKeys( movieScene, track, name, 0.017453292519943295, keys );
+                            AddPropertyTrack( sequence, (UInt32) cameraNode, "horizontalFov", keys );
+                        }
+                        else
+                        if ( "CurrentAperture" == name )
+                        {
+                            CollectKeys( movieScene, track, name, 1.0, keys );
+                            AddPropertyTrack( sequence, (UInt32) cameraNode, "aperture", keys );
+                        }
+                        else
+                        if ( "ManualFocusDistance" == name )
+                        {
+                            CollectKeys( movieScene, track, name, 1.0, keys );
+                            AddPropertyTrack( sequence, (UInt32) cameraNode, "focusDistance", keys );
+                        }
+                        else
+                        {
+                            CollectKeys( movieScene, track, name, 1.0, keys );
+                            AddPropertyTrack( sequence, (UInt32) cameraNode, binding.name + ".AspectRatio", keys );
+                        }
+                    }
+                    else
+                    if ( scene.nodes[ node ].light >= 0 && "Intensity" == name )
+                    {
+                        CollectKeys( movieScene, track, name, 1.0, keys );
+                        AddPropertyTrack( sequence, node, "lightIntensity", keys );
+                    }
+                    else
+                    {
+                        CollectKeys( movieScene, track, name, 1.0, keys );
+                        AddPropertyTrack( sequence, node, binding.name + "." + name, keys );
+                    }
+                }
+                else
+                if ( isBool || track.className.HasSubstr( "VisibilityTrack" ) >= 0 )
+                {
+                    ASSETCONVERTER::CAssetSequence::TKeyVector keys;
+                    const bool hidden = track.className.HasSubstr( "VisibilityTrack" ) >= 0 || track.propertyName.HasSubstr( "Hidden" ) >= 0;
+                    CollectBoolKeys( movieScene, track, hidden, false, keys );
+                    AddPropertyTrack( sequence, node, hidden ? CORE::CString( "visible" ) : binding.name + "." + track.propertyName, keys );
+                }
+                else
+                if ( track.className.HasSubstr( "SpawnTrack" ) >= 0 )
+                {
+                    ASSETCONVERTER::CAssetSequence::TKeyVector keys;
+                    CollectBoolKeys( movieScene, track, false, true, keys );
+                    AddPropertyTrack( sequence, node, "spawned", keys );
+                }
+                else
+                if ( track.className.HasSubstr( "AudioTrack" ) >= 0 || track.className.HasSubstr( "SkeletalAnimationTrack" ) >= 0 || track.className.HasSubstr( "EventTrack" ) >= 0 )
+                    continue;   // below, once per binding
+            }
+
+            // the tracks that are converted once per binding and not once per bound node
+            const bool audio = track.className.HasSubstr( "AudioTrack" ) >= 0;
+            const bool skeletal = track.className.HasSubstr( "SkeletalAnimationTrack" ) >= 0;
+            if ( audio || skeletal || track.className.HasSubstr( "EventTrack" ) >= 0 )
+            {
+                TRangedSectionVector sections;
+                RangeSections( movieScene, track.sections, sections );
+                for ( size_t s=0; s<sections.size(); ++s )
+                {
+                    const CUnrealMovieScene::SSection& section = *sections[ s ].section;
+                    if ( audio )
+                    {
+                        ASSETCONVERTER::CAssetSequence::SAudio entry;
+                        entry.start = TickSeconds( movieScene, sections[ s ].start );
+                        entry.end = TickSeconds( movieScene, sections[ s ].end );
+                        entry.offset = TickSeconds( movieScene, section.startOffset );
+                        entry.node = (Int32) nodes[ 0 ];
+                        if ( GUCEF_NULL != context.cache && !section.assetPath.IsNULLOrEmpty() )
+                            entry.audioEffect = context.cache->GetAudioEffect( section.assetPath );
+                        GUCEF::map< CORE::CString, CUnrealMovieSceneChannel >::const_iterator volume = section.channels.find( "SoundVolume" );
+                        if ( volume != section.channels.end() )
+                            AddKeys( movieScene, (*volume).second, 1.0, entry.volume );
+                        GUCEF::map< CORE::CString, CUnrealMovieSceneChannel >::const_iterator pitch = section.channels.find( "PitchMultiplier" );
+                        if ( pitch != section.channels.end() )
+                            AddKeys( movieScene, (*pitch).second, 1.0, entry.pitch );
+                        if ( entry.audioEffect < 0 )
+                            report.AddSkipped( SourceName, binding.name, "Audio track: " + ( section.assetPath.IsNULLOrEmpty() ? CORE::CString( "a sound" ) : section.assetPath ) + " is not converted to an audio effect of the scene: the section keeps no sound" );
+                        else
+                            sequence.audio.push_back( entry );
+                    }
+                    else
+                    if ( skeletal )
+                    {
+                        ASSETCONVERTER::CAssetSequence::SClip clip;
+                        clip.start = TickSeconds( movieScene, sections[ s ].start );
+                        clip.end = TickSeconds( movieScene, sections[ s ].end );
+                        clip.offset = TickSeconds( movieScene, section.startOffset );
+                        clip.playRate = (Float32) section.playRate;
+                        clip.reverse = section.reverse;
+                        clip.node = (Int32) nodes[ 0 ];
+                        clip.clip = section.assetPath;
+                        sequence.clips.push_back( clip );
+                    }
+                    else
+                    {
+                        // events
+                        for ( size_t k=0; k<section.eventKeys.size(); ++k )
+                        {
+                            ASSETCONVERTER::CAssetSequence::SEvent event;
+                            event.time = event.endTime = TickSeconds( movieScene, section.eventKeys[ k ].tick );
+                            event.name = section.eventKeys[ k ].name;
+                            event.node = (Int32) nodes[ 0 ];
+                            event.forwards = track.fireEventsForwards;
+                            event.backwards = track.fireEventsBackwards;
+                            sequence.events.push_back( event );
+                        }
+                        if ( section.eventRepeater )
+                        {
+                            ASSETCONVERTER::CAssetSequence::SEvent event;
+                            event.time = TickSeconds( movieScene, sections[ s ].start );
+                            event.endTime = TickSeconds( movieScene, sections[ s ].end );
+                            event.name = section.eventName;
+                            event.node = (Int32) nodes[ 0 ];
+                            event.forwards = track.fireEventsForwards;
+                            event.backwards = track.fireEventsBackwards;
+                            sequence.events.push_back( event );
+                        }
+                    }
+                }
+                continue;
+            }
+            const bool handled = isFloat || isBool || track.className.HasSubstr( "VisibilityTrack" ) >= 0 || track.className.HasSubstr( "SpawnTrack" ) >= 0;
+            if ( !handled && context.reportedClasses.find( track.className ) == context.reportedClasses.end() )
+            {
+                context.reportedClasses[ track.className ] = 1;
+                report.AddSkipped( SourceName, binding.name, "Track class " + track.className + ": the track kind is not converted" );
+            }
+        }
+    }
+
+    // the tracks that belong to no binding
+    for ( size_t t=0; t<movieScene.masterTracks.size(); ++t )
+    {
+        const CUnrealMovieScene::STrack& track = movieScene.masterTracks[ t ];
+        TRangedSectionVector sections;
+        RangeSections( movieScene, track.sections, sections );
+        if ( track.className.HasSubstr( "FadeTrack" ) >= 0 )
+        {
+            ASSETCONVERTER::CAssetSequence::TKeyVector keys;
+            CollectKeys( movieScene, track, "Value", 1.0, keys );
+            AddPropertyTrack( sequence, actorNode, "fade", keys );
+            for ( size_t s=0; s<sections.size(); ++s )
+            {
+                if ( !sections[ s ].section->hasFadeColour )
+                    continue;
+                static const char* const names[ 3 ] = { "fadeColour.r", "fadeColour.g", "fadeColour.b" };
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    ASSETCONVERTER::CAssetSequence::TKeyVector colour;
+                    ASSETCONVERTER::CAssetSequence::SKey key;
+                    key.time = TickSeconds( movieScene, sections[ s ].start );
+                    key.value = (Float32) sections[ s ].section->fadeColour[ c ];
+                    key.interpolation = (UInt8) ASSETCONVERTER::CAssetSequence::INTERPOLATION_STEP;
+                    colour.push_back( key );
+                    AddPropertyTrack( sequence, actorNode, names[ c ], colour );
+                }
+                if ( sections[ s ].section->fadeAudio )
+                    sequence.extras.SetAttribute( "fadeAudio", true );
+            }
+        }
+        else
+        if ( track.className.HasSubstr( "EventTrack" ) >= 0 || track.className.HasSubstr( "EventRepeaterTrack" ) >= 0 )
+        {
+            for ( size_t s=0; s<sections.size(); ++s )
+            {
+                const CUnrealMovieScene::SSection& section = *sections[ s ].section;
+                for ( size_t k=0; k<section.eventKeys.size(); ++k )
+                {
+                    ASSETCONVERTER::CAssetSequence::SEvent event;
+                    event.time = event.endTime = TickSeconds( movieScene, section.eventKeys[ k ].tick );
+                    event.name = section.eventKeys[ k ].name;
+                    event.node = -1;
+                    event.forwards = track.fireEventsForwards;
+                    event.backwards = track.fireEventsBackwards;
+                    sequence.events.push_back( event );
+                }
+                if ( section.eventRepeater )
+                {
+                    ASSETCONVERTER::CAssetSequence::SEvent event;
+                    event.time = TickSeconds( movieScene, sections[ s ].start );
+                    event.endTime = TickSeconds( movieScene, sections[ s ].end );
+                    event.name = section.eventName;
+                    event.node = -1;
+                    event.forwards = track.fireEventsForwards;
+                    event.backwards = track.fireEventsBackwards;
+                    sequence.events.push_back( event );
+                }
+            }
+        }
+        else
+        if ( track.className.HasSubstr( "SubTrack" ) >= 0 || track.className.HasSubstr( "CinematicShotTrack" ) >= 0 )
+        {
+            for ( size_t s=0; s<sections.size(); ++s )
+            {
+                const CUnrealMovieScene::SSection& section = *sections[ s ].section;
+                ASSETCONVERTER::CAssetSequence::SSubSequence entry;
+                entry.start = TickSeconds( movieScene, sections[ s ].start );
+                entry.end = TickSeconds( movieScene, sections[ s ].end );
+                entry.offset = TickSeconds( movieScene, section.startOffset );
+                entry.timeScale = (Float32) section.playRate;
+                entry.source = section.assetPath;
+                if ( section.assetPath.IsNULLOrEmpty() )
+                    report.AddWarning( SourceName, movieScene.name, "A shot of the sequence plays no sequence" );
+                else
+                    entry.sequence = ConvertSubSequence( context, section.assetPath, movieScene.name, actorNode, GUCEF_NULL, depth );
+                sequence.subSequences.push_back( entry );
+            }
+        }
+        else
+        if ( track.className.HasSubstr( "AudioTrack" ) >= 0 )
+        {
+            for ( size_t s=0; s<sections.size(); ++s )
+            {
+                const CUnrealMovieScene::SSection& section = *sections[ s ].section;
+                ASSETCONVERTER::CAssetSequence::SAudio entry;
+                entry.start = TickSeconds( movieScene, sections[ s ].start );
+                entry.end = TickSeconds( movieScene, sections[ s ].end );
+                entry.offset = TickSeconds( movieScene, section.startOffset );
+                entry.node = -1;
+                if ( GUCEF_NULL != context.cache && !section.assetPath.IsNULLOrEmpty() )
+                    entry.audioEffect = context.cache->GetAudioEffect( section.assetPath );
+                GUCEF::map< CORE::CString, CUnrealMovieSceneChannel >::const_iterator volume = section.channels.find( "SoundVolume" );
+                if ( volume != section.channels.end() )
+                    AddKeys( movieScene, (*volume).second, 1.0, entry.volume );
+                GUCEF::map< CORE::CString, CUnrealMovieSceneChannel >::const_iterator pitch = section.channels.find( "PitchMultiplier" );
+                if ( pitch != section.channels.end() )
+                    AddKeys( movieScene, (*pitch).second, 1.0, entry.pitch );
+                if ( entry.audioEffect < 0 )
+                    report.AddSkipped( SourceName, movieScene.name, "Audio track: " + ( section.assetPath.IsNULLOrEmpty() ? CORE::CString( "a sound" ) : section.assetPath ) + " is not converted to an audio effect of the scene: the section keeps no sound" );
+                else
+                    sequence.audio.push_back( entry );
+            }
+        }
+        else
+        if ( context.reportedClasses.find( track.className ) == context.reportedClasses.end() )
+        {
+            context.reportedClasses[ track.className ] = 1;
+            report.AddSkipped( SourceName, movieScene.name, "Track class " + track.className + ": the track kind is not converted" );
+        }
+    }
+
+    // the camera cuts
+    for ( size_t c=0; c<movieScene.cameraCuts.size(); ++c )
+    {
+        const CUnrealMovieScene::SCameraCut& cut = movieScene.cameraCuts[ c ];
+        ASSETCONVERTER::CAssetSequence::SCameraCut entry;
+        entry.time = TickSeconds( movieScene, cut.tick );
+        entry.cameraNode = -1;
+        for ( size_t b=0; b<bindingCount && entry.cameraNode < 0; ++b )
+            if ( movieScene.bindings[ b ].guid == cut.bindingGuid )
+                for ( size_t n=0; n<targets[ b ].size() && entry.cameraNode < 0; ++n )
+                    entry.cameraNode = FindCameraNode( scene, targets[ b ][ n ] );
+        if ( entry.cameraNode < 0 )
+            report.AddWarning( SourceName, movieScene.name, "The camera cut at " + CORE::DoubleToString( (Float64) entry.time ) + " seconds names the binding " + cut.bindingGuid + ", which has no camera in the converted level: the cut shows no camera" );
+        sequence.cameraCuts.push_back( entry );
+    }
+
+    // the animation, the playback range
+    if ( !animation.channels.empty() )
+    {
+        Float32 first = animation.channels[ 0 ].times[ 0 ];
+        Float32 last = first;
+        for ( size_t c=0; c<animation.channels.size(); ++c )
+        {
+            first = first < animation.channels[ c ].times.front() ? first : animation.channels[ c ].times.front();
+            last = last > animation.channels[ c ].times.back() ? last : animation.channels[ c ].times.back();
+        }
+        animation.firstFrame = (Float32) floor( (Float64) first * animation.frameRate + 1.0e-4 );
+        animation.lastFrame = (Float32) ceil( (Float64) last * animation.frameRate - 1.0e-4 );
+        scene.animations.push_back( animation );
+        sequence.animation = (Int32) scene.animations.size() - 1;
+        if ( movieScene.playbackEnd <= movieScene.playbackStart )
+        {
+            sequence.start = first;
+            sequence.end = last;
+        }
+    }
+    if ( movieScene.playbackEnd <= movieScene.playbackStart && sequence.end <= sequence.start )
+        for ( size_t p=0; p<sequence.properties.size(); ++p )
+            for ( size_t k=0; k<sequence.properties[ p ].keys.size(); ++k )
+                if ( sequence.properties[ p ].keys[ k ].time > sequence.end )
+                    sequence.end = sequence.properties[ p ].keys[ k ].time;
+
+    sequence.extras.SetAttribute( "boundBindings", boundBindings );
+    sequence.extras.SetAttribute( "unresolvedBindings", unresolvedBindings );
+    sequence.extras.SetAttribute( "sequenceSource", sequencePath );
+    scene.sequences.push_back( sequence );
+    const Int32 index = (Int32) scene.sequences.size() - 1;
+    context.chain.pop_back();
+
+    report.AddInfo( SourceName, movieScene.name, "Level sequence of " + CORE::UInt64ToString( movieScene.bindings.size() ) + " binding(s): " + CORE::UInt32ToString( boundBindings ) + " bound, " + CORE::UInt32ToString( unresolvedBindings ) + " not bound, " +
+                    CORE::UInt64ToString( animation.channels.size() ) + " transform channel(s), " + CORE::UInt64ToString( sequence.properties.size() ) + " property track(s), " + CORE::UInt64ToString( movieScene.cameraCuts.size() ) + " camera cut(s), " +
+                    CORE::UInt64ToString( sequence.events.size() ) + " event(s), " + CORE::UInt64ToString( sequence.subSequences.size() ) + " shot(s)" );
+    return index;
 }
 
 /*-------------------------------------------------------------------------//
@@ -673,6 +1477,42 @@ CUnrealLevelSequenceConverter::AddToScene( CUnrealPackage& package, const CUnrea
     }
     report.AddInfo( SourceName, movieScene.name, "Level sequence of " + CORE::UInt64ToString( movieScene.bindings.size() ) + " binding(s) (" + CORE::UInt32ToString( possessables ) + " possessable), " + CORE::UInt64ToString( animation.channels.size() ) + " animation channel(s), " + CORE::UInt64ToString( movieScene.cameraCuts.size() ) + " camera cut(s)" );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealLevelSequenceConverter::AddToLevel( CUnrealPackage& sequencePackage, const CORE::CString& sequencePath, const CUnrealMovieScene& movieScene, const CUnrealObjectPathResolver& resolver, CIUnrealSequenceBinder& binder, UInt32 actorNode, const CORE::CDataNode& actorProperties, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, CIUnrealOodleProvider* provider, CUnrealSceneAssetCache* cache )
+{GUCEF_TRACE;
+
+    if ( actorNode >= scene.nodes.size() )
+        return -1;
+    SLevelSequenceContext context;
+    context.resolver = &resolver;
+    context.binder = &binder;
+    context.scene = &scene;
+    context.report = &report;
+    context.provider = provider;
+    context.cache = cache;
+    return ConvertLevelSequence( context, sequencePackage, sequencePath, movieScene, actorNode, &actorProperties, 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnrealLevelSequenceConverter::AddAssetToLevel( const CORE::CString& sequencePath, const CUnrealObjectPathResolver& resolver, CIUnrealSequenceBinder& binder, UInt32 actorNode, const CORE::CDataNode& actorProperties, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, CIUnrealOodleProvider* provider, CUnrealSceneAssetCache* cache )
+{GUCEF_TRACE;
+
+    if ( actorNode >= scene.nodes.size() )
+        return -1;
+    SLevelSequenceContext context;
+    context.resolver = &resolver;
+    context.binder = &binder;
+    context.scene = &scene;
+    context.report = &report;
+    context.provider = provider;
+    context.cache = cache;
+    return ConvertSubSequence( context, sequencePath, scene.nodes[ actorNode ].name, actorNode, &actorProperties, 0 );
 }
 
 /*-------------------------------------------------------------------------//

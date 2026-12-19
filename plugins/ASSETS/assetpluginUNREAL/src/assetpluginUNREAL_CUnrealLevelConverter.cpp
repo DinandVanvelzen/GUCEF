@@ -82,6 +82,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALDECALCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALDECALCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRUNTIMEVIRTUALTEXTURECONVERTER_H
+#include "assetpluginUNREAL_CUnrealRuntimeVirtualTextureConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRUNTIMEVIRTUALTEXTURECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRUNTIMEVIRTUALTEXTURECONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H
 #include "assetpluginUNREAL_CUnrealSkyConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H
@@ -113,6 +118,36 @@
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALEXPORTPROPERTYCACHE_H ? */
 
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H
+#include "assetpluginUNREAL_CUnrealSplineMeshParams.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSPLINEMESHPARAMS_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMODELCONVERTER_H
+#include "assetpluginUNREAL_CUnrealModelConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMODELCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMODELCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMODELREADER_H
+#include "assetpluginUNREAL_CUnrealModelReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMODELREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMODELREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAMERACONVERTER_H
+#include "assetpluginUNREAL_CUnrealCameraConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAMERACONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAMERACONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCEBINDER_H
+#include "assetpluginUNREAL_CUnrealLevelSequenceBinder.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCEBINDER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCEBINDER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCECONVERTER_H
+#include "assetpluginUNREAL_CUnrealLevelSequenceConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCECONVERTER_H ? */
+
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
@@ -336,7 +371,7 @@ GetComponentSkipReason( const CORE::CString& className )
 {GUCEF_TRACE;
 
     if ( "Model" == className || "ModelComponent" == className )
-        return "BSP brush geometry is not converted: the polygons of the level model are not read";
+        return "the BSP model of the level is converted from the model of the level, not from the components of actors";
     if ( "ProceduralFoliageComponent" == className )
         return "the procedural simulation is not converted: the instances it placed are those baked into the foliage actors";
     if ( "BillboardComponent" == className || "ArrowComponent" == className || ( className.Length() > 4 && className.SubstrFromRange( 0, 4 ) == "Draw" ) )
@@ -399,7 +434,7 @@ GetActorSkipReason( const CORE::CString& className )
     if ( className.Length() >= 9 && className.SubstrFromRange( 0, 9 ) == "Landscape" )
         return "landscape helper actors (gizmos, mesh proxies, streaming helpers) have no counterpart in the terrain";
     if ( "Brush" == className )
-        return "BSP brush geometry is not converted: the polygons of the level model are not read";
+        return "the builder brush of the level is an editor tool and is not drawn: the geometry of the level is its BSP model";
     return CORE::CString();
 }
 
@@ -477,6 +512,20 @@ struct SLevelCounts
 
 /*-------------------------------------------------------------------------*/
 
+/** A LevelSequenceActor whose sequence is converted when every level is built: the binder knows all actors by then */
+struct SPendingSequence
+{
+    UInt32 node;
+    CORE::CString path;
+    CORE::CDataNode properties;
+    CUnrealPackage* package;
+    CORE::CString actorName;
+
+    SPendingSequence( void ) : node( 0 ), path(), properties( "properties" ), package( GUCEF_NULL ), actorName() {}
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** What one placement of a level needs while its actors are built */
 struct SLevelState
 {
@@ -492,8 +541,10 @@ struct SLevelState
     GUCEF::vector< UInt8 > actorState;
     UInt32 depth;
     SLevelCounts counts;
+    UInt32 firstVolume;                         /**< the runtime virtual texture volumes of the scene that the actors of this placement made: [ firstVolume, endVolume ) */
+    UInt32 endVolume;
 
-    SLevelState( void ) : world( GUCEF_NULL ), levelNode( -1 ), levelWorld(), componentNode(), componentWorld(), componentState(), ownerOfComponent(), actorNode(), actorWorld(), actorState(), depth( 0 ), counts() {}
+    SLevelState( void ) : world( GUCEF_NULL ), levelNode( -1 ), levelWorld(), componentNode(), componentWorld(), componentState(), ownerOfComponent(), actorNode(), actorWorld(), actorState(), depth( 0 ), counts(), firstVolume( 0 ), endVolume( 0 ) {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -532,6 +583,11 @@ class CLevelBuilder
         , m_reportedErrors()
         , m_editorOnlyActors( 0 )
         , m_absoluteTransforms( 0 )
+        , m_skyMeshes( 0 )
+        , m_embedMeshes( scene.settings.GetAttributeValueOrChildValueByName( "levelMeshes" ).AsString( "referenced" ).Equals( "embedded", false ) )
+        , m_embeddedPlaced( 0 )
+        , m_embeddedBatches( 0 )
+        , m_notEmbedded( 0 )
         , m_socketAttachments( 0 )
         , m_unattached( 0 )
         , m_cycles( 0 )
@@ -555,9 +611,23 @@ class CLevelBuilder
         , m_skySphereSun()
         , m_skySpheres( 0 )
         , m_decals( 0 )
+        , m_windSources( 0 )
+        , m_windDefaulted( 0 )
+        , m_splineComponents( 0 )
+        , m_splineWithoutMesh( 0 )
+        , m_landscapeSplineMeshes( 0 )
+        , m_unresolvedSplineMeshes( 0 )
+        , m_splineBodySetups( 0 )
+        , m_binder()
+        , m_pendingSequences()
+        , m_sequences( 0 )
+        , m_sequencesBound( 0 )
+        , m_sequencesUnbound( 0 )
         , m_ue5( false )
+        , m_ue4( 0 )
     {GUCEF_TRACE;
 
+        m_binder.SetScene( m_scene );
     }
 
     ~CLevelBuilder()
@@ -586,6 +656,7 @@ class CLevelBuilder
         m_worlds[ packageName ] = world;
         m_levelName = world->level.name;
         m_ue5 = worldPackage.GetVersions().GetUe5Version() > 0;
+        m_ue4 = worldPackage.GetVersions().GetUe4Version();
         ReportRead( *world );
 
         ASSETCONVERTER::CAssetPrefab prefab;
@@ -627,6 +698,10 @@ class CLevelBuilder
                 components += (*m).second;
             m_report->AddWarning( SourceName, m_levelName, CORE::UInt32ToString( components ) + " static mesh components refer to " + CORE::UInt64ToString( m_unresolvedMeshes.size() ) + " meshes that are not in the pack: the nodes are kept without a mesh" );
         }
+        if ( m_embedMeshes )
+            m_report->AddInfo( SourceName, m_levelName, "levelMeshes embedded: " + CORE::UInt32ToString( m_embeddedPlaced ) + " static mesh components hold their mesh in the scene, " + CORE::UInt32ToString( m_embeddedBatches ) + " instance batches show an embedded mesh template" + ( m_notEmbedded > 0 ? ", " + CORE::UInt32ToString( m_notEmbedded ) + " meshes stay references (not in the pack or not convertible)" : CORE::CString::Empty ) + "; the meshes of the components of Blueprint actors stay references" );
+        if ( m_skyMeshes > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_skyMeshes ) + " static mesh components are sky meshes (world bounds radius above " + CORE::UInt32ToString( (UInt32) CUnrealSkyConverter::SkyMeshMinRadius ) + " cm, only unlit materials): they are marked skyMesh" );
         if ( m_absoluteTransforms > 0 )
             m_report->AddApproximation( SourceName, m_levelName, CORE::UInt32ToString( m_absoluteTransforms ) + " components use an absolute location, rotation or scale: the local transform is computed against the transform of the parent as stored, which is exact for uniform scale" );
         if ( m_socketAttachments > 0 )
@@ -649,6 +724,7 @@ class CLevelBuilder
             m_report->AddWarning( SourceName, m_levelName, "The world " + (*f).first + " is used " + CORE::UInt32ToString( (*f).second ) + " times and cannot be read: it is not expanded" );
         if ( m_unreadInstances > 0 )
             m_report->AddWarning( SourceName, m_levelName, CORE::UInt32ToString( m_unreadInstances ) + " instanced static mesh components hold instance data that cannot be read: they are left out" );
+        CUnrealRuntimeVirtualTextureConverter::LinkTerrains( m_terrainLinks, *m_scene, *m_report );
         if ( m_landscapeActors > 0 )
             m_report->AddInfo( SourceName, m_levelName, "Class Landscape: " + CORE::UInt32ToString( m_landscapeActors ) + " landscape actors are converted by the landscape converter into terrains" );
         if ( m_foliageActors > 0 )
@@ -665,6 +741,19 @@ class CLevelBuilder
         ReportUnconverted( m_unconvertedSounds, " audio components refer to ", " sounds that are not in the pack or cannot be converted: they are left out" );
         for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator v = m_volumes.begin(); v != m_volumes.end(); ++v )
             m_report->AddInfo( SourceName, m_levelName, "Class " + (*v).first + ": " + CORE::UInt32ToString( (*v).second ) + " volumes are kept as nodes without data of their own" );
+        if ( m_splineComponents > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_splineComponents ) + " spline mesh components are placed from " + CORE::UInt32ToString( m_cache.GetSplineTemplateCount() ) +
+                               " baked spline meshes of " + CORE::UInt64ToString( m_cache.GetSplineBakedVertexCount() ) + " vertices (the meshes they were made from hold " + CORE::UInt64ToString( m_cache.GetSplineSourceVertexCount() ) + ")" );
+        if ( m_splineWithoutMesh > 0 )
+            m_report->AddWarning( SourceName, m_levelName, CORE::UInt32ToString( m_splineWithoutMesh ) + " spline mesh components name no static mesh: the nodes are kept without a mesh" );
+        if ( m_landscapeSplineMeshes > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_landscapeSplineMeshes ) + " spline mesh components of landscape actors are skipped: the editor makes them from the landscape splines" );
+        if ( m_splineBodySetups > 0 )
+            m_report->AddSkipped( SourceName, m_levelName, "Class SplineMeshComponent: " + CORE::UInt32ToString( m_splineBodySetups ) + " components hold a collision body of their own: the collision of the mesh deformed along the spline is used instead" );
+        if ( m_windSources > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_windSources ) + " wind directional sources are kept as wind sources of the scene" );
+        if ( m_windDefaulted > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_windDefaulted ) + " wind sources do not store every value: Strength 1, Speed 1 and gusts 1 to 2 are assumed for the missing ones, a package that states a value equal to the default does not prove them" );
         if ( m_boxedVolumes > 0 )
             m_report->AddApproximation( SourceName, m_levelName, CORE::UInt32ToString( m_boxedVolumes ) + " blocking volumes are boxes of the size of their brush builder: the polygons of the brush are not read" );
         if ( m_unboxedVolumes > 0 )
@@ -931,6 +1020,7 @@ class CLevelBuilder
         state.levelNode = (Int32) m_scene->AddNode( nodeName, parentNode );
         CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ (size_t) state.levelNode ], local.t, local.q, local.s );
         state.levelWorld = Compose( parentWorld, local );
+        m_binder.AddWorld( level.packageName.IsNULLOrEmpty() ? level.name : level.packageName );
 
         CORE::CDataNode& extras = m_scene->nodes[ (size_t) state.levelNode ].extras;
         SetString( extras, "unrealPath", level.packageName );
@@ -955,9 +1045,12 @@ class CLevelBuilder
                 if ( level.actors[ a ].components[ c ] < level.components.size() )
                     state.ownerOfComponent[ level.actors[ a ].components[ c ] ] = (Int32) a;
 
+        state.firstVolume = (UInt32) m_scene->runtimeVirtualTextureVolumes.size();
         for ( size_t a=0; a<level.actors.size(); ++a )
             BuildActor( state, (UInt32) a );
+        state.endVolume = (UInt32) m_scene->runtimeVirtualTextureVolumes.size();
         AddLandscapes( state );
+        AddBsp( state );
 
         for ( size_t s=0; s<level.streamingLevels.size(); ++s )
         {
@@ -989,6 +1082,32 @@ class CLevelBuilder
         return state.levelNode;
     }
 
+    /** The BSP model of the level as meshes below a node "BSP" of the level node; the polygons of the model are in the space of the level */
+    void AddBsp( SLevelState& state )
+    {GUCEF_TRACE;
+
+        CUnrealPackage& package = *state.world->package;
+        const CUnrealPackage::TExportVector& exports = package.GetExports();
+        Int32 modelExport = -1;
+        for ( size_t e=0; e<exports.size() && modelExport < 0; ++e )
+            if ( "Level" == package.GetClassName( exports[ e ] ) )
+                modelExport = CUnrealModelReader::FindLevelModel( package, (UInt32) e );
+        if ( modelExport < 0 )
+            return;
+        CUnrealModelReader reader;
+        CUnrealModel model;
+        if ( !reader.Read( package, (UInt32) modelExport, model ) )
+        {
+            m_report->AddSkipped( SourceName, state.world->level.name, "Class Model: the BSP geometry of the level is not converted: " + reader.GetError() );
+            return;
+        }
+        for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+            m_report->AddInfo( SourceName, state.world->level.name, reader.GetNotes()[ n ] );
+        model.name = state.world->level.name;
+        if ( CUnrealModelConverter::AddToScene( model, (UInt32) state.levelNode, m_cache, *m_scene, *m_report ) )
+            ++state.counts.others;
+    }
+
     /** The terrains of the level and of its external actor packages, once per placement of the level */
     void AddLandscapes( SLevelState& state )
     {GUCEF_TRACE;
@@ -1005,7 +1124,14 @@ class CLevelBuilder
             m_report->AddError( SourceName, state.world->level.name, "The landscapes of the level need an intermediate folder for their height and weight files" );
             return;
         }
-        CUnrealLandscapeConverter::AddToScene( holders, *m_resolver, m_provider, ASSETCONVERTER::CVfsPaths::Join( m_textureFolder, "terrain" ), state.levelNode, *m_scene, *m_report );
+        CUnrealLandscapeConverter::TTerrainLinkVector links;
+        CUnrealLandscapeConverter::AddToScene( holders, *m_resolver, m_provider, ASSETCONVERTER::CVfsPaths::Join( m_textureFolder, "terrain" ), state.levelNode, *m_scene, *m_report, &links );
+        for ( size_t l=0; l<links.size(); ++l )
+        {
+            links[ l ].firstVolume = state.firstVolume;
+            links[ l ].endVolume = state.endVolume;
+            m_terrainLinks.push_back( links[ l ] );
+        }
     }
 
     /** The foliage of an InstancedFoliageActor: the batches go below the node of the level; the components of the actor are not read as instanced meshes */
@@ -1147,7 +1273,12 @@ class CLevelBuilder
         STrs local;
         if ( rootComponent >= 0 && (size_t) rootComponent < level.components.size() )
         {
-            const CUnrealObjectProperties rootProps( level.components[ (size_t) rootComponent ].properties );
+            // the saved properties of the root component on top of those of its archetypes
+            const CUnrealLevel::SComponent& root = level.components[ (size_t) rootComponent ];
+            CORE::CDataNode merged( "properties" );
+            if ( root.archetype.HasChildren() )
+                Overlay( root.archetype, root.properties, merged );
+            const CUnrealObjectProperties rootProps( root.archetype.HasChildren() ? merged : root.properties );
             local = ReadLocal( rootProps, parentWorld );
         }
         STrs nodeLocal = local;
@@ -1181,7 +1312,11 @@ class CLevelBuilder
                 ++m_socketAttachments;
         }
         SetString( extras, "unrealClass", actor.className );
-        const CUnrealObjectProperties actorProps( actor.properties );
+        // the saved properties of the actor on top of those of its archetypes
+        CORE::CDataNode actorMerged( "properties" );
+        if ( actor.archetype.HasChildren() )
+            Overlay( actor.archetype, actor.properties, actorMerged );
+        const CUnrealObjectProperties actorProps( actor.archetype.HasChildren() ? actorMerged : actor.properties );
         if ( actorProps.GetBool( "bHidden", false ) )
             extras.SetAttribute( "hidden", true );
         const CORE::CString dataLayers = DataLayersOf( actorProps );
@@ -1189,6 +1324,7 @@ class CLevelBuilder
             SetString( extras, "dataLayers", dataLayers );
         state.actorNode[ actorIndex ] = (Int32) node;
         state.actorWorld[ actorIndex ] = Compose( parentWorld, local );
+        m_binder.AddActor( level.packageName.IsNULLOrEmpty() ? level.name : level.packageName, actor.name, node );
 
         if ( skySphere )
         {
@@ -1221,7 +1357,7 @@ class CLevelBuilder
                 BuildComponent( state, actorIndex, actor.components[ c ] );
 
         if ( "LevelSequenceActor" == actor.className )
-            AddLevelSequence( state, actorProps, node );
+            AddLevelSequence( state, actorIndex, actorProps, node );
         else
         if ( "PostProcessVolume" == actor.className )
         {
@@ -1236,6 +1372,9 @@ class CLevelBuilder
             }
             AddEnvironment( state, actorProps, actor.className, state.actorWorld[ actorIndex ].t, node, volumeSize );
         }
+        else
+        if ( "RuntimeVirtualTextureVolume" == actor.className )
+            AddRuntimeVirtualTextureVolume( state, actorIndex, node );
         else
         if ( EndsWithText( actor.className, "Volume" ) )
             AddVolume( state, actor, actorProps, node );
@@ -1269,7 +1408,12 @@ class CLevelBuilder
         const CUnrealLevel& level = state.world->level;
         const CUnrealLevel::SActor& actor = level.actors[ actorIndex ];
         const CUnrealLevel::SComponent& component = level.components[ componentIndex ];
-        const CUnrealObjectProperties props( component.properties );
+
+        // the saved properties on top of those of the archetypes of the component
+        CORE::CDataNode merged( "properties" );
+        if ( component.archetype.HasChildren() )
+            Overlay( component.archetype, component.properties, merged );
+        const CUnrealObjectProperties props( component.archetype.HasChildren() ? merged : component.properties );
         if ( "ProceduralFoliageComponent" == component.className )
             ++m_proceduralComponents;
         const bool isRoot = (Int32) componentIndex == actor.rootComponent;
@@ -1313,6 +1457,8 @@ class CLevelBuilder
         CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], nodeLocal.t, nodeLocal.q, nodeLocal.s );
         state.componentNode[ componentIndex ] = (Int32) node;
         state.componentWorld[ componentIndex ] = Compose( parentWorld, local );
+        if ( state.actorNode[ actorIndex ] >= 0 )
+            m_binder.AddComponent( (UInt32) state.actorNode[ actorIndex ], component.name, node );
 
         CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
         SetString( extras, "unrealClass", component.className );
@@ -1365,17 +1511,17 @@ class CLevelBuilder
         if ( "TextRenderComponent" == className )
             AddText( state, props, node );
         else
+        if ( "WindDirectionalSourceComponent" == className )
+            AddWindSource( state, props, node );
+        else
         if ( className.HasSubstr( "ReflectionCaptureComponent" ) >= 0 )
             AddReflectionCapture( state, props, className, node );
         else
         if ( "SplineMeshComponent" == className )
-        {
-            const CORE::CString meshPath = props.GetString( "StaticMesh" );
-            if ( !meshPath.IsNULLOrEmpty() && "None" != meshPath )
-                SetString( extras, "staticMesh", meshPath );
-            extras.SetAttribute( "splineMesh", true );
-            CountSkip( m_skippedComponents, className, "the spline deformation of the mesh is not baked: the mesh is left out and the node kept" );
-        }
+            AddSplineMesh( state, actorIndex, component, props, node );
+        else
+        if ( "RuntimeVirtualTextureComponent" == className && "RuntimeVirtualTextureVolume" == state.world->level.actors[ actorIndex ].className )
+            ;       // the volume of the actor is converted from this component by AddRuntimeVirtualTextureVolume()
         else
         if ( "BrushComponent" != className && "SceneComponent" != className )
             CountSkip( m_skippedComponents, className, GetComponentSkipReason( className ) );
@@ -1688,6 +1834,55 @@ class CLevelBuilder
         }
     }
 
+    /**
+     *  A spline mesh component: the mesh of the component deformed along its spline (the deformation of the vertex shader of the engine,
+     *  baked into a template per mesh, spline and material overrides) and placed below the node. The node keeps the unreal name of the
+     *  mesh in its extras. The component stays a node without a mesh when the mesh is not in the pack or cannot be deformed.
+     */
+    void AddSplineMesh( SLevelState& state, UInt32 actorIndex, const CUnrealLevel::SComponent& component, const CUnrealObjectProperties& props, UInt32 node )
+    {GUCEF_TRACE;
+
+        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        extras.SetAttribute( "splineMesh", true );
+        const CORE::CString meshPath = props.GetString( "StaticMesh" );
+        const CUnrealLevel::SActor& actor = state.world->level.actors[ actorIndex ];
+        if ( actor.className.Length() >= 9 && actor.className.SubstrFromRange( 0, 9 ) == "Landscape" )
+        {
+            ++m_landscapeSplineMeshes;
+            return;
+        }
+        if ( meshPath.IsNULLOrEmpty() || "None" == meshPath )
+        {
+            ++m_splineWithoutMesh;
+            return;
+        }
+        SetString( extras, "staticMesh", meshPath );
+        if ( props.Has( "BodySetup" ) )
+            ++m_splineBodySetups;
+
+        const GUCEF::vector< CUnrealPackage* >& packages = state.world->reader->GetPackages();
+        Int32 ue4Version = 0;
+        if ( component.packageSlot >= 0 && (size_t) component.packageSlot < packages.size() )
+            ue4Version = packages[ (size_t) component.packageSlot ]->GetVersions().GetUe4Version();
+        CUnrealSplineMeshParams params;
+        if ( !params.Read( props, (UInt32) ue4Version ) )
+        {
+            CountSkip( m_skippedComponents, component.className, "the spline parameters hold a value that is not a finite number or a forward axis that is not X, Y or Z: the mesh is left out and the node kept" );
+            return;
+        }
+        const Int32 splineTemplate = m_cache.GetSplineMesh( meshPath, params, OverrideMaterialsOf( props ) );
+        UInt32 clone = 0;
+        if ( splineTemplate < 0 || !m_cache.Place( (UInt32) splineTemplate, node, clone ) )
+        {
+            ++m_unresolvedSplineMeshes;
+            CountSkip( m_skippedComponents, component.className, "the mesh of the component is not in the pack or cannot be deformed along its spline: the mesh is left out and the node kept" );
+            return;
+        }
+        ++m_splineComponents;
+        ++state.counts.meshComponents;
+        state.counts.meshes.insert( meshPath );
+    }
+
     /** Records the relation of the asset to the file of an object path once per kind and path; true when the path is in the pack */
     bool RecordRelation( const CORE::CString& kind, const CORE::CString& objectPath )
     {GUCEF_TRACE;
@@ -1856,6 +2051,8 @@ class CLevelBuilder
     {GUCEF_TRACE;
 
         ++state.counts.others;
+        CUnrealCameraConverter::AddCamera( props, className, m_ue5, m_ue4, node, *m_scene );
+        const ASSETCONVERTER::CAssetCamera& made = m_scene->cameras.back();
         CORE::CDataNode* camera = m_scene->nodes[ node ].extras.FindOrAddChild( "camera" );
         if ( GUCEF_NULL == camera )
             return;
@@ -1869,12 +2066,38 @@ class CLevelBuilder
         if ( cine )
         {
             camera->SetAttribute( "focalLength", (Float32) props.GetDouble( "CurrentFocalLength", 35.0 ) );
-            camera->SetAttribute( "sensorWidth", (Float32) props.GetDouble( "Filmback/SensorWidth", 24.89 ) );
-            camera->SetAttribute( "sensorHeight", (Float32) props.GetDouble( "Filmback/SensorHeight", 18.67 ) );
+            camera->SetAttribute( "sensorWidth", made.sensorWidth );
+            camera->SetAttribute( "sensorHeight", made.sensorHeight );
             camera->SetAttribute( "aperture", (Float32) props.GetDouble( "CurrentAperture", 2.8 ) );
             SetString( *camera, "focusMethod", props.GetString( "FocusSettings/FocusMethod", "Manual" ) );
             camera->SetAttribute( "focusDistance", (Float32) props.GetDouble( "FocusSettings/ManualFocusDistance", 100000.0 ) );
         }
+    }
+
+    /**
+     *  A wind directional source: one object of the array "wind" in the extras of the scene, as the wind source cook reads it. The wind blows
+     *  along the forward axis of the node. The defaults are those of UWindDirectionalSourceComponent; the radius only counts for a point wind.
+     */
+    void AddWindSource( SLevelState& state, const CUnrealObjectProperties& props, UInt32 node )
+    {GUCEF_TRACE;
+
+        ++state.counts.others;
+        CORE::CDataNode* sources = m_scene->extras.FindOrAddChild( "wind" );
+        if ( GUCEF_NULL == sources )
+            return;
+        CORE::CDataNode source( "source" );
+        const bool pointWind = props.GetBool( "bPointWind", false );
+        source.SetAttribute( "node", (Int32) node );
+        source.SetAttribute( "strength", (Float32) props.GetDouble( "Strength", 1.0 ) );
+        source.SetAttribute( "speed", (Float32) props.GetDouble( "Speed", 1.0 ) );
+        source.SetAttribute( "minGust", (Float32) props.GetDouble( "MinGustAmount", 1.0 ) );
+        source.SetAttribute( "maxGust", (Float32) props.GetDouble( "MaxGustAmount", 2.0 ) );
+        source.SetAttribute( "radius", pointWind ? (Float32) props.GetDouble( "Radius", 1000.0 ) : 0.0f );
+        source.SetAttribute( "pointWind", pointWind );
+        sources->AddChild( source );
+        ++m_windSources;
+        if ( !props.Has( "Strength" ) || !props.Has( "Speed" ) || !props.Has( "MinGustAmount" ) || !props.Has( "MaxGustAmount" ) )
+            ++m_windDefaulted;
     }
 
     void AddText( SLevelState& state, const CUnrealObjectProperties& props, UInt32 node )
@@ -1905,7 +2128,7 @@ class CLevelBuilder
             capture->SetAttribute( "boxTransitionDistance", (Float32) props.GetDouble( "BoxTransitionDistance", 100.0 ) );
     }
 
-    void AddLevelSequence( SLevelState& state, const CUnrealObjectProperties& props, UInt32 node )
+    void AddLevelSequence( SLevelState& state, UInt32 actorIndex, const CUnrealObjectProperties& props, UInt32 node )
     {GUCEF_TRACE;
 
         ++state.counts.others;
@@ -1916,7 +2139,58 @@ class CLevelBuilder
             return;
         SetString( m_scene->nodes[ node ].extras, "levelSequence", path );
         RecordRelation( ASSETCONVERTER::CAssetReference::KindDependsOn, path );
+
+        // the sequence is converted once every level is built: the binder knows all actors by then
+        const CUnrealLevel::SActor& actor = state.world->level.actors[ actorIndex ];
+        SPendingSequence pending;
+        pending.node = node;
+        pending.path = path;
+        Overlay( actor.archetype, actor.properties, pending.properties );
+        pending.actorName = actor.name;
+        const GUCEF::vector< CUnrealPackage* >& packages = state.world->reader->GetPackages();
+        pending.package = actor.packageSlot >= 0 && (size_t) actor.packageSlot < packages.size() ? packages[ (size_t) actor.packageSlot ] : state.world->package;
+        m_pendingSequences.push_back( pending );
     }
+
+    public:
+
+    /** Converts the sequences of the LevelSequenceActors that the levels hold, bound to the nodes of the converted levels */
+    void ConvertSequences( void )
+    {GUCEF_TRACE;
+
+        for ( size_t s=0; s<m_pendingSequences.size(); ++s )
+        {
+            SPendingSequence& pending = m_pendingSequences[ s ];
+            if ( GUCEF_NULL != pending.package )
+            {
+                // the BindingOverrides object of the actor
+                const CUnrealObjectProperties actorProps( pending.properties );
+                const Int32 reference = actorProps.GetInt32( "BindingOverrides", 0 );
+                if ( reference > 0 && (size_t) reference <= pending.package->GetExports().size() )
+                {
+                    CUnrealExportPropertyCache cache;
+                    const CORE::CDataNode* overrides = cache.Get( *pending.package, reference - 1 );
+                    if ( GUCEF_NULL != overrides )
+                        m_binder.ReadBindingOverrides( *overrides, *pending.package );
+                }
+            }
+            const size_t before = m_scene->sequences.size();
+            const Int32 index = CUnrealLevelSequenceConverter::AddAssetToLevel( pending.path, *m_resolver, m_binder, pending.node, pending.properties, *m_scene, *m_report, m_provider, &m_cache );
+            if ( index < 0 )
+                continue;
+            for ( size_t q=before; q<m_scene->sequences.size(); ++q )
+            {
+                ++m_sequences;
+                m_sequencesBound += m_scene->sequences[ q ].extras.GetAttributeValue( "boundBindings" ).AsUInt32();
+                m_sequencesUnbound += m_scene->sequences[ q ].extras.GetAttributeValue( "unresolvedBindings" ).AsUInt32();
+            }
+            SetString( m_scene->nodes[ pending.node ].extras, "sequence", m_scene->sequences[ (size_t) index ].name );
+        }
+        if ( m_sequences > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_sequences ) + " sequences, " + CORE::UInt32ToString( m_sequencesBound ) + " bound, " + CORE::UInt32ToString( m_sequencesUnbound ) + " unresolved bindings" );
+    }
+
+    private:
 
     /** The full sizes of the brush of a volume: the CubeBuilder its BrushBuilder names, 200 when the volume names none; false for another kind of builder */
     bool ReadBrushSize( SLevelState& state, const CUnrealLevel::SActor& actor, const CUnrealObjectProperties& props, Float64 size[ 3 ] )
@@ -1943,6 +2217,31 @@ class CLevelBuilder
         size[ 1 ] = builder.GetDouble( "Y", 200.0 );
         size[ 2 ] = builder.GetDouble( "Z", 200.0 );
         return true;
+    }
+
+    /** A RuntimeVirtualTextureVolume: the volume of its RuntimeVirtualTextureComponent, with the saved properties on top of those of the archetypes */
+    void AddRuntimeVirtualTextureVolume( SLevelState& state, UInt32 actorIndex, UInt32 node )
+    {GUCEF_TRACE;
+
+        const CUnrealLevel& level = state.world->level;
+        const CUnrealLevel::SActor& actor = level.actors[ actorIndex ];
+        ++state.counts.others;
+        SetString( m_scene->nodes[ node ].extras, "volume", actor.className );
+        for ( size_t c=0; c<actor.components.size(); ++c )
+        {
+            if ( actor.components[ c ] >= level.components.size() )
+                continue;
+            const CUnrealLevel::SComponent& component = level.components[ actor.components[ c ] ];
+            if ( "RuntimeVirtualTextureComponent" != component.className )
+                continue;
+            CORE::CDataNode merged( "properties" );
+            if ( component.archetype.HasChildren() )
+                Overlay( component.archetype, component.properties, merged );
+            const CUnrealObjectProperties props( component.archetype.HasChildren() ? merged : component.properties );
+            CUnrealRuntimeVirtualTextureConverter::AddToScene( props, *m_resolver, node, *m_scene, *m_report );
+            return;
+        }
+        m_report->AddSkipped( SourceName, actor.name, "Class RuntimeVirtualTextureVolume: the volume is not converted: it has no RuntimeVirtualTextureComponent" );
     }
 
     void AddVolume( SLevelState& state, const CUnrealLevel::SActor& actor, const CUnrealObjectProperties& props, UInt32 node )
@@ -2006,6 +2305,102 @@ class CLevelBuilder
             ++m_extraOverrides;
     }
 
+    /**
+     *  Marks the node of a static mesh component as sky mesh (extras skyMesh) when the world radius of the bounds of the mesh is above
+     *  CUnrealSkyConverter::SkyMeshMinRadius and every material of every slot, with the overrides of the component applied, is unlit
+     */
+    void MarkSkyMesh( const CORE::CString& meshPath, const CUnrealObjectProperties& props, UInt32 node )
+    {GUCEF_TRACE;
+
+        Float64 origin[ 3 ], extent[ 3 ];
+        if ( !m_cache.GetMeshBounds( meshPath, origin, extent ) )
+            return;
+        Float64 worldScale = 1.0;
+        for ( Int32 n = (Int32) node; n >= 0 && (size_t) n < m_scene->nodes.size(); n = m_scene->nodes[ (size_t) n ].parent )
+            worldScale *= (Float64) m_scene->nodes[ (size_t) n ].transform.scale.GetChebyshevLength();
+        if ( !CUnrealSkyConverter::IsSkyMesh( extent, worldScale, true ) )
+            return;
+
+        CORE::CString::StringVector slotNames, defaults;
+        if ( !m_cache.GetMeshSlots( meshPath, slotNames, defaults ) || defaults.empty() )
+            return;
+        const CORE::CString::StringVector overrides = OverrideMaterialsOf( props );
+        bool allUnlit = true;
+        for ( size_t s=0; s<defaults.size() && allUnlit; ++s )
+        {
+            const CORE::CString& path = s < overrides.size() && !overrides[ s ].IsNULLOrEmpty() ? overrides[ s ] : defaults[ s ];
+            const Int32 material = m_cache.GetMaterial( path );
+            allUnlit = material >= 0 && (size_t) material < m_scene->materials.size() && m_scene->materials[ (size_t) material ].unlit;
+        }
+        if ( !CUnrealSkyConverter::IsSkyMesh( extent, worldScale, allUnlit ) )
+            return;
+        m_scene->nodes[ node ].extras.SetAttribute( "skyMesh", true );
+        ++m_skyMeshes;
+    }
+
+    /** The nodes of the subtree below the root (the root included) that hold a mesh */
+    void CollectMeshNodes( UInt32 root, GUCEF::vector< UInt32 >& nodes ) const
+    {GUCEF_TRACE;
+
+        GUCEF::vector< UInt32 > open;
+        open.push_back( root );
+        for ( size_t o=0; o<open.size() && o<1000000; ++o )
+        {
+            if ( open[ o ] >= m_scene->nodes.size() )
+                continue;
+            const ASSETCONVERTER::CAssetNode& current = m_scene->nodes[ open[ o ] ];
+            if ( current.mesh >= 0 )
+                nodes.push_back( open[ o ] );
+            for ( size_t c=0; c<current.children.size(); ++c )
+                open.push_back( current.children[ c ] );
+        }
+    }
+
+    /** Sets the boolean extras attribute on every node of the subtree that holds a mesh */
+    void MarkMeshNodes( UInt32 root, const char* attribute )
+    {GUCEF_TRACE;
+
+        GUCEF::vector< UInt32 > nodes;
+        CollectMeshNodes( root, nodes );
+        for ( size_t n=0; n<nodes.size(); ++n )
+            m_scene->nodes[ nodes[ n ] ].extras.SetAttribute( attribute, true );
+    }
+
+    /**
+     *  The embedded form of a static mesh component (pack rule levelMeshes embedded): a clone of the mesh template of the scene below the
+     *  node of the component, with the meshes, materials and simple colliders of the mesh asset in this scene. The material overrides of
+     *  the component become overrides of the level prefab on every node of the clone that holds a mesh. False when the mesh cannot be
+     *  embedded (the report says why): the node then refers to the mesh asset
+     */
+    bool PlaceEmbeddedMesh( const CORE::CString& meshPath, const CORE::CString::StringVector& overrides, UInt32 node, UInt32& cloneRoot )
+    {GUCEF_TRACE;
+
+        CORE::CString prefabName;
+        const Int32 templateRoot = m_cache.GetEmbeddedMeshPrefab( meshPath, prefabName );
+        if ( templateRoot < 0 || !m_cache.Place( (UInt32) templateRoot, node, cloneRoot ) )
+        {
+            ++m_notEmbedded;
+            return false;
+        }
+        ++m_embeddedPlaced;
+        SetString( m_scene->nodes[ cloneRoot ].extras, "embeddedMesh", prefabName );
+        if ( !overrides.empty() )
+        {
+            CORE::CString::StringVector names;
+            MaterialNamesOf( meshPath, true, overrides, names );
+            GUCEF::vector< UInt32 > meshNodes;
+            CollectMeshNodes( cloneRoot, meshNodes );
+            for ( size_t n=0; n<meshNodes.size(); ++n )
+            {
+                ASSETCONVERTER::CAssetPrefabInstance instance;
+                instance.node = meshNodes[ n ];
+                instance.overrides.SetValuesOfChildByName( "materials", names );
+                m_scene->prefabs[ (size_t) m_prefab ].instances.push_back( instance );
+            }
+        }
+        return true;
+    }
+
     void PlaceStaticMesh( SLevelState& state, const CUnrealObjectProperties& props, UInt32 node )
     {GUCEF_TRACE;
 
@@ -2020,12 +2415,19 @@ class CLevelBuilder
         SetString( extras, "staticMesh", meshPath );
         if ( !props.GetBool( "bReceivesDecals", true ) )
             extras.SetAttribute( "receivesDecals", false );
-        if ( resolved )
+        const CORE::CString::StringVector overrides = OverrideMaterialsOf( props );
+        UInt32 embeddedRoot = 0;
+        const bool embedded = resolved && m_embedMeshes && PlaceEmbeddedMesh( meshPath, overrides, node, embeddedRoot );
+        if ( resolved && !embedded )
             m_scene->nodes[ node ].prefabInstance = vfsPath;
         state.counts.meshes.insert( resolved ? vfsPath : meshPath );
-
-        const CORE::CString::StringVector overrides = OverrideMaterialsOf( props );
-        if ( overrides.empty() )
+        if ( resolved )
+        {
+            MarkSkyMesh( meshPath, props, node );
+            if ( embedded && m_scene->nodes[ node ].extras.IsAttribute( "skyMesh" ) )
+                MarkMeshNodes( embeddedRoot, "skyMesh" );
+        }
+        if ( embedded || overrides.empty() )
             return;
         CORE::CString::StringVector names;
         MaterialNamesOf( meshPath, resolved, overrides, names );
@@ -2105,6 +2507,17 @@ class CLevelBuilder
         batch.name = name;
         batch.node = node;
         batch.source = vfsPath;
+        if ( m_embedMeshes && resolved )
+        {
+            CORE::CString prefabName;
+            if ( m_cache.GetEmbeddedMeshPrefab( meshPath, prefabName ) >= 0 )
+            {
+                batch.prefab = prefabName;
+                ++m_embeddedBatches;
+            }
+            else
+                ++m_notEmbedded;
+        }
         MaterialNamesOf( meshPath, resolved, OverrideMaterialsOf( props ), batch.overrideMaterials );
         batch.cullStart = (Float32) props.GetDouble( "InstanceStartCullDistance", 0.0 );
         batch.cullEnd = (Float32) props.GetDouble( "InstanceEndCullDistance", 0.0 );
@@ -2128,6 +2541,7 @@ class CLevelBuilder
     CUnrealSceneAssetCache m_cache;
     CUnrealExportPropertyCache m_properties;    /**< the properties of foliage types and components */
     UInt32 m_landscapeActors;
+    CUnrealLandscapeConverter::TTerrainLinkVector m_terrainLinks;     /**< the terrains of all placements with their virtual textures, for the world height volumes */
     UInt32 m_foliageActors;
     UInt32 m_foliageBatches;
     UInt32 m_proceduralVolumes;
@@ -2148,6 +2562,11 @@ class CLevelBuilder
     GUCEF::set< CORE::CString > m_reportedErrors;
     UInt32 m_editorOnlyActors;
     UInt32 m_absoluteTransforms;
+    UInt32 m_skyMeshes;                          /**< the static mesh components marked as sky mesh */
+    bool m_embedMeshes;                          /**< the pack rule levelMeshes is "embedded": the meshes of the level are in its scene */
+    UInt32 m_embeddedPlaced;                     /**< the static mesh components that got an embedded mesh */
+    UInt32 m_embeddedBatches;                    /**< the instance batches that name an embedded mesh template */
+    UInt32 m_notEmbedded;                        /**< the meshes that stay references although the level is embedded: not in the pack or cannot be converted */
     UInt32 m_socketAttachments;
     UInt32 m_unattached;
     UInt32 m_cycles;
@@ -2172,7 +2591,20 @@ class CLevelBuilder
     CORE::CString m_skySphereSun;                               /**< the directional light actor that the sky sphere names */
     UInt32 m_skySpheres;
     UInt32 m_decals;
+    UInt32 m_windSources;
+    UInt32 m_windDefaulted;     /**< wind sources of which a stored value is missing and the class default of the engine is used */
+    UInt32 m_splineComponents;
+    UInt32 m_splineWithoutMesh;
+    UInt32 m_landscapeSplineMeshes;
+    UInt32 m_unresolvedSplineMeshes;
+    UInt32 m_splineBodySetups;
+    CUnrealLevelSequenceBinder m_binder;
+    GUCEF::vector< SPendingSequence > m_pendingSequences;
+    UInt32 m_sequences;
+    UInt32 m_sequencesBound;
+    UInt32 m_sequencesUnbound;
     bool m_ue5;
+    Int32 m_ue4;
 };
 
 }; /* anonymous namespace */
@@ -2193,6 +2625,7 @@ CUnrealLevelConverter::AddToScene( CUnrealPackage& worldPackage, UInt32 worldExp
     const Int32 node = builder.AddTopLevel( worldPackage, worldExport );
     if ( node < 0 )
         return false;
+    builder.ConvertSequences();
     builder.Finish();
     if ( emptyScene )
         scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();

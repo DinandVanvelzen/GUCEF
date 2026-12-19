@@ -95,6 +95,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
+#include "assetpluginUNREAL_CUnrealStaticMeshConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSTATICMESHCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
 #include "assetpluginUNREAL_CUnrealTextureConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
@@ -580,6 +585,13 @@ BuildUe4TexturePackage( const GUCEF::vector< UInt8 >& png, UInt32 width, UInt32 
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether two floats are equal to 1e-5 */
+static bool
+Near( Float32 a, Float32 b )
+{
+    return fabsf( a - b ) <= 1.0e-5f;
+}
+
 /** A package of UE5 file version 'ue5' with a StaticMesh whose source model refers to a StaticMeshDescriptionBulkData object holding an editor bulk data record */
 static void
 BuildUe5StaticMeshPackage( Int32 legacy, Int32 ue5, const GUCEF::vector< UInt8 >& description, GUCEF::vector< UInt8 >& bytes )
@@ -606,6 +618,82 @@ BuildUe5StaticMeshPackage( Int32 legacy, Int32 ue5, const GUCEF::vector< UInt8 >
     p.End( o );
     p.None();
     writer.AddExport( -2, 0, "SM_Quad5", mesh );
+
+    CTestByteWriter holder;
+    writer.BeginBody( holder );
+    CTestPropertyWriter h( holder, writer.names, writer.ue4, writer.ue5 );
+    h.None();
+    const Int64 scriptEnd = (Int64) holder.Size();
+    holder.Bool32( false );
+    writer.WriteEditorBulkData( holder, payload );
+    holder.Guid( CUnrealGuid( 1, 2, 3, 4 ) );
+    holder.U32( 1 );
+    writer.AddExport( -3, 1, "StaticMeshDescriptionBulkData_0", holder, scriptEnd );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A UE5 static mesh with four source models: model 0 refers to a mesh description, models 1 to 3 have none and state reduction
+ *  settings (PercentTriangles 0.5, 0.5, 0.25; model 2 is based on model 1; model 3 reduces by a maximum deviation alone); the mesh states
+ *  bAutoComputeLODScreenSize false, the LODGroup name 'groupName' and Nanite settings with bEnabled
+ */
+static void
+BuildUe5GeneratedLodPackage( const GUCEF::vector< UInt8 >& description, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Meshes/SM_Lods";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "StaticMesh" );
+    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "StaticMeshDescriptionBulkData" );
+    const UInt32 payload = writer.AddPayload( description, true );
+
+    CTestByteWriter mesh;
+    writer.BeginBody( mesh );
+    CTestPropertyWriter p( mesh, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "SourceModels", T( "ArrayProperty", StructType( "StaticMeshSourceModel" ) ) );
+    mesh.I32( 4 );
+    CTestPropertyWriter::SOpen inner;
+    if ( !p.IsNewLayout() ) inner = p.BeginInnerStructTag( "SourceModels", "StaticMeshSourceModel" );
+    {
+        CTestPropertyWriter::SOpen a = p.Begin( "StaticMeshDescriptionBulkData", T( "ObjectProperty" ) ); mesh.I32( 2 ); p.End( a );
+        p.None();
+    }
+    for ( UInt32 m=1; m<4; ++m )
+    {
+        CTestPropertyWriter::SOpen reduction = p.Begin( "ReductionSettings", StructType( "MeshReductionSettings" ) );
+        CTestPropertyWriter::SOpen a;
+        if ( 3 != m )
+        {
+            a = p.Begin( "PercentTriangles", T( "FloatProperty" ) ); mesh.F32( 2 == m ? 0.5f : ( 1 == m ? 0.5f : 0.25f ) ); p.End( a );
+        }
+        else
+        {
+            a = p.Begin( "MaxDeviation", T( "FloatProperty" ) ); mesh.F32( 3.0f ); p.End( a );
+        }
+        if ( 2 == m )
+        {
+            a = p.Begin( "BaseLODModel", T( "IntProperty" ) ); mesh.I32( 1 ); p.End( a );
+        }
+        if ( 3 == m )
+        {
+            a = p.Begin( "PixelError", T( "FloatProperty" ) ); mesh.F32( 10.0f ); p.End( a );
+        }
+        p.None();
+        p.End( reduction );
+        p.None();
+    }
+    if ( !p.IsNewLayout() ) p.End( inner );
+    p.End( o );
+    CTestPropertyWriter::SOpen flag = p.Begin( "bAutoComputeLODScreenSize", T( "BoolProperty" ), false ); p.End( flag );
+    CTestPropertyWriter::SOpen nanite = p.Begin( "NaniteSettings", StructType( "MeshNaniteSettings" ) );
+    CTestPropertyWriter::SOpen enabled = p.Begin( "bEnabled", T( "BoolProperty" ), true ); p.End( enabled );
+    CTestPropertyWriter::SOpen error = p.Begin( "FallbackRelativeError", T( "FloatProperty" ) ); mesh.F32( 0.25f ); p.End( error );
+    p.None();
+    p.End( nanite );
+    p.None();
+    writer.AddExport( -2, 0, "SM_Lods", mesh );
 
     CTestByteWriter holder;
     writer.BeginBody( holder );
@@ -1089,6 +1177,54 @@ PerformUnrealLegacyFormTests( void )
                 ASSERT_TRUE( 1 == mesh.lods.size() && 2 == mesh.lods[ 0 ].triangleCount );
             else
                 ASSERT_TRUE( reader.GetError().HasSubstr( "before 1002" ) >= 0 );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Static mesh LOD settings: source models without a description become generated levels with their reduction settings, bAutoComputeLODScreenSize and the Nanite settings are read, the converter fills the LOD group" )
+    try
+    {
+        GUCEF::vector< UInt8 > description;
+        BuildQuadDescription( "Mat_A", description );
+        GUCEF::vector< UInt8 > bytes;
+        BuildUe5GeneratedLodPackage( description, bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "SM_Lods.uasset" ) );
+        CUnrealStaticMeshReader reader;
+        CUnrealStaticMesh mesh;
+        const bool read = reader.Read( package, 0, GUCEF_NULL, GUCEF_NULL, mesh );
+        if ( !read )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "generated levels: " << reader.GetError() );
+        ASSERT_TRUE( read );
+        ASSERT_TRUE( 4 == mesh.lods.size() && !mesh.autoScreenSize && mesh.nanite );
+        if ( read && 4 == mesh.lods.size() )
+        {
+            ASSERT_TRUE( !mesh.lods[ 0 ].generated && 2 == mesh.lods[ 0 ].triangleCount && 0 == mesh.lods[ 0 ].sourceIndex );
+            ASSERT_TRUE( mesh.lods[ 1 ].generated && 1 == mesh.lods[ 1 ].sourceIndex && Near( 0.5f, mesh.lods[ 1 ].percentTriangles ) && 0 == mesh.lods[ 1 ].baseLodModel && Near( 8.0f, mesh.lods[ 1 ].pixelError ) && "triangles" == mesh.lods[ 1 ].criterion );
+            ASSERT_TRUE( mesh.lods[ 2 ].generated && Near( 0.5f, mesh.lods[ 2 ].percentTriangles ) && 1 == mesh.lods[ 2 ].baseLodModel );
+            ASSERT_TRUE( mesh.lods[ 3 ].generated && Near( 1.0f, mesh.lods[ 3 ].percentTriangles ) && Near( 3.0f, mesh.lods[ 3 ].maxDeviation ) && Near( 10.0f, mesh.lods[ 3 ].pixelError ) );
+            ASSERT_TRUE( !mesh.naniteSettings.IsEmpty() );
+
+            ASSETCONVERTER::CAssetScene scene;
+            ASSETCONVERTER::CConversionReport report;
+            UInt32 root = 0;
+            ASSERT_TRUE( CUnrealStaticMeshConverter::AddToScene( mesh, GUCEF::vector< Int32 >(), scene, report, root ) );
+            ASSERT_TRUE( 1 == scene.meshes.size() && 1 == scene.lodGroups.size() );
+            if ( 1 == scene.lodGroups.size() )
+            {
+                const ASSETCONVERTER::CAssetLodGroup& group = scene.lodGroups[ 0 ];
+                ASSERT_TRUE( 1 == group.levels.size() && 3 == group.generated.size() && group.nanite && !group.autoScreenSize );
+                if ( 3 == group.generated.size() )
+                {
+                    ASSERT_TRUE( 1 == group.generated[ 0 ].lodIndex && 0 == group.generated[ 0 ].baseLevel && Near( 0.5f, group.generated[ 0 ].percentTriangles ) );
+                    ASSERT_TRUE( 2 == group.generated[ 1 ].lodIndex && 1 == group.generated[ 1 ].baseLevel );
+                    ASSERT_TRUE( 3 == group.generated[ 2 ].lodIndex && Near( 3.0f, group.generated[ 2 ].maxDeviation ) );
+                }
+            }
         }
     }
     catch ( ... )

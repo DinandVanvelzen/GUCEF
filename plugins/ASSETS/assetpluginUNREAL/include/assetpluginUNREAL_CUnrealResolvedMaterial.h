@@ -79,6 +79,21 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     typedef GUCEF::map< CORE::CString, CORE::CString > TTextureMap;     /**< parameter name to object path */
     typedef GUCEF::map< CORE::CString, bool > TSwitchMap;
 
+    /**
+     *  A material layer stack (FMaterialLayersFunctions): the layer functions and the blend functions between them as
+     *  object paths; blends[ i - 1 ] blends layer i over the stack below it. 'visible' tells per layer whether it is part of
+     *  the stack (the first layer always is); layers without a state are visible.
+     */
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLayerStack
+    {
+        CORE::CString::StringVector layers;
+        CORE::CString::StringVector blends;
+        GUCEF::vector< bool > visible;
+
+        bool IsEmpty( void ) const;
+        bool IsVisible( UInt32 layer ) const;
+    };
+
     CUnrealResolvedMaterial( void );
 
     CORE::CString name;                         /**< object name of the material the chain started with */
@@ -109,6 +124,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     CUnrealMaterialGraph graph;                 /**< the expressions of the master material, empty when the chain ends before it */
     TTextureMap atlasPaths;                     /**< the parameter key of a curve atlas row parameter to the object path of the atlas texture its value selects a row of */
     TScalarMap atlasRows;                       /**< the same keys to the texture coordinate v of the centre of the row: (row + 0.5) / TextureHeight */
+    SLayerStack layerStack;                     /**< the stack of the instance nearest to the material that sets one, empty: the stack of the MaterialAttributeLayers expression */
 
     bool HasScalar( const CORE::CString& parameter ) const;
     bool HasColour( const CORE::CString& parameter ) const;
@@ -121,6 +137,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
      *  the blend of that layer. 'association' is the EMaterialParameterAssociation value with or without the enum prefix.
      */
     static CORE::CString ParameterKey( const CORE::CString& name, const CORE::CString& association, Int32 index );
+
+    /**
+     *  Reads a layer stack from the decoded properties of an FMaterialLayersFunctions (or its runtime part): the arrays
+     *  Layers and Blends of object references, and LayerStates when it is there, directly or in EditorOnly / EditorOnlyData.
+     *  False when the properties hold no layers.
+     */
+    static bool ReadLayerStack( const CORE::CDataNode& layers, SLayerStack& stack );
 
     /** The key of a parameter of a collection in collectionScalars and collectionColours */
     static CORE::CString CollectionKey( const CORE::CString& collectionPath, const CORE::CString& parameter );

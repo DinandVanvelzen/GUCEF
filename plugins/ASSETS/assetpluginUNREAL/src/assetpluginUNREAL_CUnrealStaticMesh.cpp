@@ -65,8 +65,25 @@ CUnrealStaticMesh::SLod::SLod( void )
     , vertexCount( 0 )
     , triangleCount( 0 )
     , windingAgreement( 0.0f )
+    , sourceIndex( 0 )
+    , generated( false )
+    , percentTriangles( 1.0f )
+    , percentVertices( 1.0f )
+    , maxDeviation( 0.0f )
+    , pixelError( 8.0f )
+    , baseLodModel( 0 )
+    , criterion( "triangles" )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealStaticMesh::SLod::IsReductionActive( void ) const
+{GUCEF_TRACE;
+
+    return percentTriangles < 1.0f || percentVertices < 1.0f || maxDeviation > 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -75,6 +92,10 @@ CUnrealStaticMesh::CUnrealStaticMesh( void )
     : name()
     , materialSlots()
     , lods()
+    , autoScreenSize( true )
+    , lodGroup()
+    , nanite( false )
+    , naniteSettings( "NaniteSettings" )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<3; ++i )

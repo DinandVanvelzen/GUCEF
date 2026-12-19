@@ -88,6 +88,17 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeLayerBaker
         SBaked( void );
     };
 
+    /** The height of a layer for the height blend: a texture (the height in R, G and B) or one value */
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SHeightBaked
+    {
+        Int32 texture;                      /**< index into the textures of the scene, -1 when the height is the same over the whole tile */
+        Float32 constant;                   /**< the height when 'texture' is -1 */
+        UInt32 size;
+        CORE::CString::StringSet approximations;
+
+        SHeightBaked( void );
+    };
+
     /**
      *  @param sampler reads the textures of the pack
      *  @param size the side of the baked pictures in texels, 0 for 128
@@ -104,6 +115,26 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeLayerBaker
                       ASSETCONVERTER::CConversionReport& report                               ,
                       SBaked& out                                                             ,
                       CORE::CString& error                                                    );
+
+    /**
+     *  Evaluates the HeightInput of one layer of the layer blend node 'blendNode' (an export of the graph of 'material') over one
+     *  repeat of the layer texture, with the same coordinates as Bake(). The height stays in the range 0..1 of the picture; values
+     *  outside it are clamped and noted in 'approximations'.
+     *  @return false with 'error' when the input cannot be evaluated
+     */
+    static bool BakeHeight( const CUnrealResolvedMaterial& material                           ,
+                            Int32 blendNode                                                   ,
+                            UInt32 layerIndex                                                 ,
+                            const CORE::CString& layerName                                    ,
+                            const Float32 uvPerQuad[ 2 ]                                      ,
+                            CUnrealMaterialGraphEvaluator::CITextureSampler& sampler          ,
+                            UInt32 size                                                       ,
+                            const CORE::CString& folder                                       ,
+                            const CORE::CString& baseName                                     ,
+                            ASSETCONVERTER::CAssetScene& scene                                ,
+                            ASSETCONVERTER::CConversionReport& report                         ,
+                            SHeightBaked& out                                                 ,
+                            CORE::CString& error                                              );
 
     private:
 

@@ -45,6 +45,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealBlueprintReader.cpp \
   src/assetpluginUNREAL_CUnrealBodySetup.cpp \
   src/assetpluginUNREAL_CUnrealBodySetupReader.cpp \
+  src/assetpluginUNREAL_CUnrealCameraConverter.cpp \
   src/assetpluginUNREAL_CUnrealCapabilities.cpp \
   src/assetpluginUNREAL_CUnrealCascade.cpp \
   src/assetpluginUNREAL_CUnrealCascadeConverter.cpp \
@@ -62,6 +63,8 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealDecalConverter.cpp \
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp \
   src/assetpluginUNREAL_CUnrealDistribution.cpp \
+  src/assetpluginUNREAL_CUnrealDnaConverter.cpp \
+  src/assetpluginUNREAL_CUnrealDnaReader.cpp \
   src/assetpluginUNREAL_CUnrealEdGraphPins.cpp \
   src/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.cpp \
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp \
@@ -76,6 +79,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealGraphReporter.cpp \
   src/assetpluginUNREAL_CUnrealGroomBinding.cpp \
   src/assetpluginUNREAL_CUnrealGroomConverter.cpp \
+  src/assetpluginUNREAL_CUnrealGroomMeshImporter.cpp \
   src/assetpluginUNREAL_CUnrealGroomReader.cpp \
   src/assetpluginUNREAL_CUnrealGuid.cpp \
   src/assetpluginUNREAL_CUnrealHiddenFaceMap.cpp \
@@ -107,6 +111,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealMaterialImporter.cpp \
   src/assetpluginUNREAL_CUnrealMaterialInstanceReader.cpp \
   src/assetpluginUNREAL_CUnrealMaterialLowering.cpp \
+  src/assetpluginUNREAL_CUnrealMaterialLoweringLandscape.cpp \
   src/assetpluginUNREAL_CUnrealMaterialMapper.cpp \
   src/assetpluginUNREAL_CUnrealMeshDescription.cpp \
   src/assetpluginUNREAL_CUnrealMetaHumanCharacter.cpp \
@@ -130,6 +135,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealObjectPathResolver.cpp \
   src/assetpluginUNREAL_CUnrealObjectProperties.cpp \
   src/assetpluginUNREAL_CUnrealOutfitConverter.cpp \
+  src/assetpluginUNREAL_CUnrealOutfitResizer.cpp \
   src/assetpluginUNREAL_CUnrealOutfitSelection.cpp \
   src/assetpluginUNREAL_CUnrealPackRecogniser.cpp \
   src/assetpluginUNREAL_CUnrealPackage.cpp \
@@ -162,6 +168,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealRigVMLinkReader.cpp \
   src/assetpluginUNREAL_CUnrealRigVMModel.cpp \
   src/assetpluginUNREAL_CUnrealRigVMModelReader.cpp \
+  src/assetpluginUNREAL_CUnrealRuntimeVirtualTextureConverter.cpp \
   src/assetpluginUNREAL_CUnrealSceneAssetCache.cpp \
   src/assetpluginUNREAL_CUnrealSkeletalMesh.cpp \
   src/assetpluginUNREAL_CUnrealSkeletalMeshConverter.cpp \

@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESH_H
 #include "assetpluginUNREAL_CUnrealSkeletalMesh.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESH_H
@@ -51,6 +56,11 @@ namespace UNREAL {
  *  polygon group, with the material slot of the group) with the vertex streams in the source system (centimetres, Z up, left
  *  handed) and the triangles in the order the source stores them. A vertex is a vertex instance of the mesh description: position,
  *  normal, tangent and colour, up to four UV sets.
+ *
+ *  The levels are in the order of the source models. A source model without a mesh description whose reduction settings
+ *  remove geometry (PercentTriangles or PercentVertices below 1, MaxDeviation above 0) is a generated level: 'generated' is
+ *  set, it has no sections, and the reduction members hold the settings of the source model. 'screenSize' is the stored
+ *  screen size (0 when it states none).
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMesh
 {
@@ -79,8 +89,19 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMesh
         UInt32 vertexCount;
         UInt32 triangleCount;
         Float32 windingAgreement;                   /**< the share of triangles whose geometric normal ( b - a ) x ( c - a ) points the way of the vertex normals */
+        UInt32 sourceIndex;                         /**< the index of the source model of the level */
+        bool generated;                             /**< the engine generates the level by reduction of the level baseLodModel: no sections */
+        Float32 percentTriangles;                   /**< ReductionSettings.PercentTriangles (1 when the source model states none) */
+        Float32 percentVertices;                    /**< ReductionSettings.PercentVertices (1) */
+        Float32 maxDeviation;                       /**< ReductionSettings.MaxDeviation in centimetres (0) */
+        Float32 pixelError;                         /**< ReductionSettings.PixelError (8) */
+        UInt32 baseLodModel;                        /**< ReductionSettings.BaseLODModel (0) */
+        CORE::CString criterion;                    /**< ReductionSettings.TerminationCriterion: "triangles", "vertices" or "any" */
 
         SLod( void );
+
+        /** Whether the reduction settings remove geometry */
+        bool IsReductionActive( void ) const;
     };
 
     CORE::CString name;
@@ -88,6 +109,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMesh
     GUCEF::vector< SLod > lods;
     Float64 boundsOrigin[ 3 ];
     Float64 boundsExtent[ 3 ];
+    bool autoScreenSize;                            /**< bAutoComputeLODScreenSize (true when the mesh states none): the engine computes the screen sizes of the levels */
+    CORE::CString lodGroup;                         /**< LODGroup, empty for none */
+    bool nanite;                                    /**< NaniteSettings.bEnabled */
+    CORE::CDataNode naniteSettings;                 /**< the NaniteSettings struct as the package holds it (empty without one) */
 
     CUnrealStaticMesh( void );
 

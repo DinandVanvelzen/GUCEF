@@ -30,6 +30,7 @@
 #include "AssetConverterLib.h"
 
 #include "assetpluginUNREAL_CUnrealOutfitConverter.h"
+#include "assetpluginUNREAL_CUnrealOutfitResizer.h"
 #include "assetpluginUNREAL_CUnrealOutfitSelection.h"
 #include "assetpluginUNREAL_UnrealVersions.h"
 
@@ -893,6 +894,108 @@ PerformUnrealChaosClothTests( void )
             ASSERT_FALSE( CUnrealOutfitConverter::ResizeToBody( reader.GetOutfitCollection(), 0, same, positions, error ) );
             ASSERT_TRUE( error.HasSubstr( "another topology" ) >= 0 );
             ASSERT_FALSE( CUnrealOutfitConverter::ResizeToBody( reader.GetOutfitCollection(), 1, target, positions, error ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Outfit resizer: a body that is the body of the outfit leaves the garment, another body moves it with its normals and tangents; custom resizing and missing resizing data are refused" )
+        try
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildOutfitAssetPackage( bytes );
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "OA_Test.uasset" ) );
+            CUnrealChaosClothReader reader;
+            CORE::CString error;
+            ASSERT_TRUE( reader.ReadOutfitAsset( package, 0, error ) );
+
+            // bodies of one section and one bone: the body of the outfit, and the body made by the affine map
+            CUnrealReferenceSkeleton::TBoneVector bones( 1 );
+            memset( &bones[ 0 ].rotation, 0, sizeof( bones[ 0 ].rotation ) );
+            memset( &bones[ 0 ].translation, 0, sizeof( bones[ 0 ].translation ) );
+            bones[ 0 ].name = "root";
+            bones[ 0 ].parent = -1;
+            bones[ 0 ].rotation[ 3 ] = 1.0;
+            bones[ 0 ].scale[ 0 ] = bones[ 0 ].scale[ 1 ] = bones[ 0 ].scale[ 2 ] = 1.0;
+            CUnrealSkeletalMesh same, other;
+            same.name = other.name = "SKM_Body";
+            same.skeleton.SetBones( bones );
+            other.skeleton.SetBones( bones );
+            CUnrealSkeletalMesh::SLod lod;
+            lod.sections.resize( 1 );
+            lod.sections[ 0 ].boneMap.push_back( 0 );
+            CUnrealSkeletalMesh::SLod lodOther = lod;
+            for ( UInt32 v=0; v<BodyVertexCount; ++v )
+            {
+                CUnrealSkeletalMesh::SVertex vertex;
+                memset( &vertex, 0, sizeof( vertex ) );
+                vertex.weights[ 0 ] = 65535;
+                Float64 p[ 3 ], t[ 3 ];
+                BodyVertex( v, p );
+                TargetOf( p, t );
+                for ( UInt32 c=0; c<3; ++c )
+                    vertex.position[ c ] = (Float32) p[ c ];
+                lod.sections[ 0 ].vertices.push_back( vertex );
+                for ( UInt32 c=0; c<3; ++c )
+                    vertex.position[ c ] = (Float32) t[ c ];
+                lodOther.sections[ 0 ].vertices.push_back( vertex );
+            }
+            same.lods.push_back( lod );
+            other.lods.push_back( lodOther );
+
+            CUnrealOutfitConverter::CResizeField field;
+            CUnrealOutfitResizer::SPlan plan;
+            CORE::CString refusal;
+            ASSERT_TRUE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, same, same.skeleton, field, plan, refusal ) );
+            ASSERT_TRUE( !plan.resize && 6 == plan.sampleCount && plan.largestDisplacement < 1e-4 && 0 == plan.bodyPart );
+            ASSERT_TRUE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, other, other.skeleton, field, plan, refusal ) );
+            ASSERT_TRUE( plan.resize && plan.largestDisplacement > 1.0 );
+
+            // a garment vertex at a corner of the body with the normal up and tangents along x and y
+            CUnrealSkeletalMesh garment;
+            garment.name = "G";
+            garment.skeleton.SetBones( bones );
+            CUnrealSkeletalMesh::SLod garmentLod;
+            garmentLod.sections.resize( 1 );
+            CUnrealSkeletalMesh::SVertex vertex;
+            memset( &vertex, 0, sizeof( vertex ) );
+            vertex.position[ 0 ] = 5.0f; vertex.position[ 1 ] = 5.0f; vertex.position[ 2 ] = 105.0f;
+            vertex.tangentX[ 0 ] = 1.0f;
+            vertex.tangentY[ 1 ] = 1.0f;
+            vertex.tangentZ[ 2 ] = 1.0f;
+            vertex.tangentZ[ 3 ] = 1.0f;
+            garmentLod.sections[ 0 ].vertices.push_back( vertex );
+            garment.lods.push_back( garmentLod );
+            CUnrealOutfitResizer::ResizeGarment( field, garment );
+            const CUnrealSkeletalMesh::SVertex& moved = garment.lods[ 0 ].sections[ 0 ].vertices[ 0 ];
+            Float64 expected[ 3 ], at[ 3 ] = { 5.0, 5.0, 105.0 };
+            TargetOf( at, expected );
+            for ( UInt32 c=0; c<3; ++c )
+                ASSERT_TRUE( Near( moved.position[ c ], expected[ c ], 1e-3 ) );
+            // the tangents are the columns of the Jacobian of the map, the normal is perpendicular to both: ( -0.09, 0, 0.99 ) of unit length
+            const Float64 length = sqrt( 1.1 * 1.1 + 0.1 * 0.1 );
+            ASSERT_TRUE( Near( moved.tangentX[ 0 ], 1.1 / length, 1e-3 ) && Near( moved.tangentX[ 2 ], 0.1 / length, 1e-3 ) && Near( moved.tangentY[ 1 ], 1.0, 1e-3 ) );
+            const Float64 normalLength = sqrt( 0.09 * 0.09 + 0.99 * 0.99 );
+            ASSERT_TRUE( Near( moved.tangentZ[ 0 ], -0.09 / normalLength, 1e-3 ) && Near( moved.tangentZ[ 1 ], 0.0, 1e-3 ) && Near( moved.tangentZ[ 2 ], 0.99 / normalLength, 1e-3 ) && Near( moved.tangentZ[ 3 ], 1.0, 1e-6 ) );
+
+            // refusals by name
+            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), true, other, other.skeleton, field, plan, refusal ) );
+            ASSERT_TRUE( refusal.HasSubstr( "custom resizing" ) >= 0 );
+            CUnrealManagedArrayCollection empty;
+            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( empty, false, other, other.skeleton, field, plan, refusal ) );
+            ASSERT_TRUE( refusal.HasSubstr( "no body part" ) >= 0 );
+            CUnrealSkeletalMesh smaller = other;
+            smaller.lods[ 0 ].sections[ 0 ].vertices.resize( 4 );
+            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, smaller, smaller.skeleton, field, plan, refusal ) );
+            ASSERT_TRUE( refusal.HasSubstr( "another topology" ) >= 0 );
+
+            // the part is the one whose skeletal mesh names the body, else the first
+            CORE::CString source;
+            bool names = true;
+            ASSERT_TRUE( 0 == CUnrealOutfitResizer::ChoosePart( reader.GetOutfitCollection(), "SKM_Body", source, names ) && !names );
         }
         catch ( ... )
         {

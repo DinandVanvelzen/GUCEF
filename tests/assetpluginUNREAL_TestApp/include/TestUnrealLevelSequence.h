@@ -25,7 +25,19 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_H
+#include "gucefCORE.h"
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
+
 void PerformUnrealLevelSequenceTests( void );
+
+/**
+ *  A sequence package (UE4 517 layout) at packageName with the possessable "CameraActor": it is bound through BindingReferences to
+ *  objectPath, a transform track moves it from X 0 to X 100 over the second, a float track sets CurrentFocalLength 35 and a camera cut
+ *  shows it
+ */
+void BuildSyntheticBoundSequencePackage( const char* packageName, const char* objectPath, GUCEF::vector< GUCEF::UInt8 >& bytes );
 
 /*-------------------------------------------------------------------------*/
 
