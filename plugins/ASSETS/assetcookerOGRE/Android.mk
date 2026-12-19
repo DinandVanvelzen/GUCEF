@@ -29,6 +29,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CBehaveCook.cpp \
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp \
   src/assetcookerOGRE_CBufferDataStream.cpp \
+  src/assetcookerOGRE_CClothCook.cpp \
   src/assetcookerOGRE_CCollisionWriter.cpp \
   src/assetcookerOGRE_CCookedAssetNames.cpp \
   src/assetcookerOGRE_CDataObjectCook.cpp \
@@ -36,6 +37,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CDataObjectCookStepRegistry.cpp \
   src/assetcookerOGRE_CDotSceneWriter.cpp \
   src/assetcookerOGRE_CFoliageCook.cpp \
+  src/assetcookerOGRE_CHairCook.cpp \
   src/assetcookerOGRE_CIDataObjectCookStep.cpp \
   src/assetcookerOGRE_CImpostorBaker.cpp \
   src/assetcookerOGRE_CImpostorCook.cpp \
@@ -61,6 +63,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CRuntimeVirtualTextureCook.cpp \
   src/assetcookerOGRE_CSceneLookCook.cpp \
   src/assetcookerOGRE_CSceneMath.cpp \
+  src/assetcookerOGRE_CSceneNodeFinder.cpp \
   src/assetcookerOGRE_CSequenceCook.cpp \
   src/assetcookerOGRE_CSkeletonCooker.cpp \
   src/assetcookerOGRE_CTerrainCooker.cpp \

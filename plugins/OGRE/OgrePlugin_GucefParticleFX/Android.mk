@@ -24,6 +24,10 @@ LOCAL_MODULE_FILENAME := libOgrePlugin_GucefParticleFX
 LOCAL_SRC_FILES := \
   src/OgrePlugin_GucefParticleFX.cpp \
   src/OgrePlugin_GucefParticleFX_CGucefParticleFxPlugin.cpp \
+  src/OgrePlugin_GucefParticleFX_CMeshParticleBatch.cpp \
+  src/OgrePlugin_GucefParticleFX_CMeshParticleRenderer.cpp \
+  src/OgrePlugin_GucefParticleFX_CMeshParticleRendererFactory.cpp \
+  src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp \
   src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp \
   src/OgrePlugin_GucefParticleFX_CRibbonRenderer.cpp \
   src/OgrePlugin_GucefParticleFX_CTrailRenderer.cpp

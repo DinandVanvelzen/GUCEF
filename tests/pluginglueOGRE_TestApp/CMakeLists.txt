@@ -26,7 +26,10 @@ if (LINUX32)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGasSolver.h
+    include/TestGasVolume.h
     include/TestGrassField.h
+    include/TestGucefSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -37,15 +40,21 @@ if (LINUX32)
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
+    include/TestMeshParticles.h
+    include/TestParticleColour.h
     include/TestPluginLoading.h
     include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
+    include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
+    include/TestSceneTexture.h
+    include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
+    include/TestSubsurface.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
@@ -73,7 +82,10 @@ if (LINUX32)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGasSolver.cpp
+    src/TestGasVolume.cpp
     src/TestGrassField.cpp
+    src/TestGucefSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -84,15 +96,21 @@ if (LINUX32)
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
+    src/TestMeshParticles.cpp
+    src/TestParticleColour.cpp
     src/TestPluginLoading.cpp
     src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
+    src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
+    src/TestSceneTexture.cpp
+    src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
+    src/TestSubsurface.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
@@ -123,7 +141,10 @@ elseif (LINUX64)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGasSolver.h
+    include/TestGasVolume.h
     include/TestGrassField.h
+    include/TestGucefSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -134,15 +155,21 @@ elseif (LINUX64)
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
+    include/TestMeshParticles.h
+    include/TestParticleColour.h
     include/TestPluginLoading.h
     include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
+    include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
+    include/TestSceneTexture.h
+    include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
+    include/TestSubsurface.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
@@ -170,7 +197,10 @@ elseif (LINUX64)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGasSolver.cpp
+    src/TestGasVolume.cpp
     src/TestGrassField.cpp
+    src/TestGucefSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -181,15 +211,21 @@ elseif (LINUX64)
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
+    src/TestMeshParticles.cpp
+    src/TestParticleColour.cpp
     src/TestPluginLoading.cpp
     src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
+    src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
+    src/TestSceneTexture.cpp
+    src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
+    src/TestSubsurface.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
@@ -220,7 +256,10 @@ elseif (WIN32)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGasSolver.h
+    include/TestGasVolume.h
     include/TestGrassField.h
+    include/TestGucefSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -231,15 +270,21 @@ elseif (WIN32)
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
+    include/TestMeshParticles.h
+    include/TestParticleColour.h
     include/TestPluginLoading.h
     include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
+    include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
+    include/TestSceneTexture.h
+    include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
+    include/TestSubsurface.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
@@ -267,7 +312,10 @@ elseif (WIN32)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGasSolver.cpp
+    src/TestGasVolume.cpp
     src/TestGrassField.cpp
+    src/TestGucefSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -278,15 +326,21 @@ elseif (WIN32)
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
+    src/TestMeshParticles.cpp
+    src/TestParticleColour.cpp
     src/TestPluginLoading.cpp
     src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
+    src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
+    src/TestSceneTexture.cpp
+    src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
+    src/TestSubsurface.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
@@ -317,7 +371,10 @@ elseif (WIN64)
     include/TestEffects.h
     include/TestFoliageFormats.h
     include/TestFutureBridge.h
+    include/TestGasSolver.h
+    include/TestGasVolume.h
     include/TestGrassField.h
+    include/TestGucefSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -328,15 +385,21 @@ elseif (WIN64)
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
     include/TestMaterialGraphRuntime.h
+    include/TestMeshParticles.h
+    include/TestParticleColour.h
     include/TestPluginLoading.h
     include/TestRenderContextScope.h
     include/TestRenderScene.h
     include/TestRootWithoutFiles.h
     include/TestSceneLook.h
+    include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
+    include/TestSceneTexture.h
+    include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
+    include/TestSubsurface.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
@@ -364,7 +427,10 @@ elseif (WIN64)
     src/TestEffects.cpp
     src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
+    src/TestGasSolver.cpp
+    src/TestGasVolume.cpp
     src/TestGrassField.cpp
+    src/TestGucefSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -375,15 +441,21 @@ elseif (WIN64)
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
     src/TestMaterialGraphRuntime.cpp
+    src/TestMeshParticles.cpp
+    src/TestParticleColour.cpp
     src/TestPluginLoading.cpp
     src/TestRenderContextScope.cpp
     src/TestRenderScene.cpp
     src/TestRootWithoutFiles.cpp
     src/TestSceneLook.cpp
+    src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
+    src/TestSceneTexture.cpp
+    src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
+    src/TestSubsurface.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
@@ -446,29 +518,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -488,6 +560,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   include_directories( include include/common )
@@ -508,6 +581,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   include_directories( include include/common )
@@ -528,6 +602,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   include_directories( include include/common )
@@ -548,6 +623,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   include_directories( include include/common )

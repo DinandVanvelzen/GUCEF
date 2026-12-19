@@ -12,16 +12,16 @@
 # Packages of the modules animpluginOGRE_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN64 )
 
 # The minimum C++ standard of animpluginOGRE_TestApp and the modules it depends on

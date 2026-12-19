@@ -68,7 +68,6 @@ set( HEADER_FILES
   include/gucefANIMATION_CBreathingModifier.h
   include/gucefANIMATION_CChainResampler.h
   include/gucefANIMATION_CChainRetargetProcessor.h
-  include/gucefANIMATION_CChunkListIo.h
   include/gucefANIMATION_CClipBaker.h
   include/gucefANIMATION_CClipBinding.h
   include/gucefANIMATION_CClipNode.h
@@ -76,12 +75,14 @@ set( HEADER_FILES
   include/gucefANIMATION_CClothColliderSet.h
   include/gucefANIMATION_CClothDefinition.h
   include/gucefANIMATION_CClothSolver.h
+  include/gucefANIMATION_CDataNodeArrays.h
   include/gucefANIMATION_CExternalPoseNode.h
   include/gucefANIMATION_CFullBodyIkModifier.h
   include/gucefANIMATION_CFullBodyIkSolver.h
   include/gucefANIMATION_CGucAnimBinaryCodec.h
   include/gucefANIMATION_CGucAnimJsonCodec.h
   include/gucefANIMATION_CGucSkelJsonCodec.h
+  include/gucefANIMATION_CHairStrandsDefinition.h
   include/gucefANIMATION_CHumanoidFootIk.h
   include/gucefANIMATION_CHumanoidPlaceholderClips.h
   include/gucefANIMATION_CIAnimationCodec.h
@@ -126,6 +127,8 @@ set( HEADER_FILES
   include/gucefANIMATION_CRigLiteralParser.h
   include/gucefANIMATION_CRigLogicDefinition.h
   include/gucefANIMATION_CRigLogicInstance.h
+  include/gucefANIMATION_CRigLogicMlEvaluator.h
+  include/gucefANIMATION_CRigLogicMlJoints.h
   include/gucefANIMATION_CRigLogicPoseModifier.h
   include/gucefANIMATION_CRigLogicRbfSolver.h
   include/gucefANIMATION_CRigLogicRotation.h
@@ -256,7 +259,6 @@ set( SOURCE_FILES
   src/gucefANIMATION_CBreathingModifier.cpp
   src/gucefANIMATION_CChainResampler.cpp
   src/gucefANIMATION_CChainRetargetProcessor.cpp
-  src/gucefANIMATION_CChunkListIo.cpp
   src/gucefANIMATION_CClipBaker.cpp
   src/gucefANIMATION_CClipBinding.cpp
   src/gucefANIMATION_CClipNode.cpp
@@ -264,12 +266,14 @@ set( SOURCE_FILES
   src/gucefANIMATION_CClothColliderSet.cpp
   src/gucefANIMATION_CClothDefinition.cpp
   src/gucefANIMATION_CClothSolver.cpp
+  src/gucefANIMATION_CDataNodeArrays.cpp
   src/gucefANIMATION_CExternalPoseNode.cpp
   src/gucefANIMATION_CFullBodyIkModifier.cpp
   src/gucefANIMATION_CFullBodyIkSolver.cpp
   src/gucefANIMATION_CGucAnimBinaryCodec.cpp
   src/gucefANIMATION_CGucAnimJsonCodec.cpp
   src/gucefANIMATION_CGucSkelJsonCodec.cpp
+  src/gucefANIMATION_CHairStrandsDefinition.cpp
   src/gucefANIMATION_CHumanoidFootIk.cpp
   src/gucefANIMATION_CHumanoidPlaceholderClips.cpp
   src/gucefANIMATION_CIAnimationCodec.cpp
@@ -314,6 +318,8 @@ set( SOURCE_FILES
   src/gucefANIMATION_CRigLiteralParser.cpp
   src/gucefANIMATION_CRigLogicDefinition.cpp
   src/gucefANIMATION_CRigLogicInstance.cpp
+  src/gucefANIMATION_CRigLogicMlEvaluator.cpp
+  src/gucefANIMATION_CRigLogicMlJoints.cpp
   src/gucefANIMATION_CRigLogicPoseModifier.cpp
   src/gucefANIMATION_CRigLogicRbfSolver.cpp
   src/gucefANIMATION_CRigLogicRotation.cpp

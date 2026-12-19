@@ -48,6 +48,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetEnvironment.cpp \
   src/AssetConverterLib_CAssetFileKind.cpp \
   src/AssetConverterLib_CAssetFoliageType.cpp \
+  src/AssetConverterLib_CAssetGasSimulation.cpp \
   src/AssetConverterLib_CAssetGrassType.cpp \
   src/AssetConverterLib_CAssetGroom.cpp \
   src/AssetConverterLib_CAssetGroomGroup.cpp \
@@ -125,6 +126,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CCanonicalJson.cpp \
   src/AssetConverterLib_CCatmullClarkSubdivider.cpp \
   src/AssetConverterLib_CClipHarvester.cpp \
+  src/AssetConverterLib_CClothConverter.cpp \
   src/AssetConverterLib_CContentHash.cpp \
   src/AssetConverterLib_CConversionReport.cpp \
   src/AssetConverterLib_CConversionReportEntry.cpp \
@@ -138,6 +140,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp \
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp \
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
+  src/AssetConverterLib_CHairConverter.cpp \
   src/AssetConverterLib_CHairRootBinder.cpp \
   src/AssetConverterLib_CIAssetCooker.cpp \
   src/AssetConverterLib_CIAssetExporter.cpp \

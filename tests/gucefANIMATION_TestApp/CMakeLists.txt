@@ -30,6 +30,7 @@ set( HEADER_FILES
   include/TestDeterminism.h
   include/TestFullBodyIk.h
   include/TestGraph.h
+  include/TestHairStrands.h
   include/TestHarvestSupport.h
   include/TestHumanoidFootIk.h
   include/TestIkRig.h
@@ -74,6 +75,7 @@ set( SOURCE_FILES
   src/TestDeterminism.cpp
   src/TestFullBodyIk.cpp
   src/TestGraph.cpp
+  src/TestHairStrands.cpp
   src/TestHarvestSupport.cpp
   src/TestHumanoidFootIk.cpp
   src/TestIkRig.cpp

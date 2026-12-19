@@ -78,7 +78,6 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CBreathingModifier.cpp \
   src/gucefANIMATION_CChainResampler.cpp \
   src/gucefANIMATION_CChainRetargetProcessor.cpp \
-  src/gucefANIMATION_CChunkListIo.cpp \
   src/gucefANIMATION_CClipBaker.cpp \
   src/gucefANIMATION_CClipBinding.cpp \
   src/gucefANIMATION_CClipNode.cpp \
@@ -86,12 +85,14 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CClothColliderSet.cpp \
   src/gucefANIMATION_CClothDefinition.cpp \
   src/gucefANIMATION_CClothSolver.cpp \
+  src/gucefANIMATION_CDataNodeArrays.cpp \
   src/gucefANIMATION_CExternalPoseNode.cpp \
   src/gucefANIMATION_CFullBodyIkModifier.cpp \
   src/gucefANIMATION_CFullBodyIkSolver.cpp \
   src/gucefANIMATION_CGucAnimBinaryCodec.cpp \
   src/gucefANIMATION_CGucAnimJsonCodec.cpp \
   src/gucefANIMATION_CGucSkelJsonCodec.cpp \
+  src/gucefANIMATION_CHairStrandsDefinition.cpp \
   src/gucefANIMATION_CHumanoidFootIk.cpp \
   src/gucefANIMATION_CHumanoidPlaceholderClips.cpp \
   src/gucefANIMATION_CIAnimationCodec.cpp \
@@ -136,6 +137,8 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CRigLiteralParser.cpp \
   src/gucefANIMATION_CRigLogicDefinition.cpp \
   src/gucefANIMATION_CRigLogicInstance.cpp \
+  src/gucefANIMATION_CRigLogicMlEvaluator.cpp \
+  src/gucefANIMATION_CRigLogicMlJoints.cpp \
   src/gucefANIMATION_CRigLogicPoseModifier.cpp \
   src/gucefANIMATION_CRigLogicRbfSolver.cpp \
   src/gucefANIMATION_CRigLogicRotation.cpp \

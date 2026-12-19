@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=animpluginOGRE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=animpluginOGRE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=animpluginOGRE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -111,26 +111,38 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestAttachmentData.h",
+      "include/TestClothDeformer.h",
+      "include/TestHairAttacher.h",
+      "include/TestHairRenderer.h",
       "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
       "include/TestRigLogicChain.h",
+      "include/TestRigLogicDriver.h",
       "include/TestSkeletonInstance.h",
+      "include/TestSkinningPaletteUpdater.h",
       "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestAttachmentData.cpp",
+      "src/TestClothDeformer.cpp",
+      "src/TestHairAttacher.cpp",
+      "src/TestHairRenderer.cpp",
       "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestRigLogicChain.cpp",
+      "src/TestRigLogicDriver.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSkinningPaletteUpdater.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )
@@ -141,26 +153,38 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestAttachmentData.h",
+      "include/TestClothDeformer.h",
+      "include/TestHairAttacher.h",
+      "include/TestHairRenderer.h",
       "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
       "include/TestRigLogicChain.h",
+      "include/TestRigLogicDriver.h",
       "include/TestSkeletonInstance.h",
+      "include/TestSkinningPaletteUpdater.h",
       "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestAttachmentData.cpp",
+      "src/TestClothDeformer.cpp",
+      "src/TestHairAttacher.cpp",
+      "src/TestHairRenderer.cpp",
       "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestRigLogicChain.cpp",
+      "src/TestRigLogicDriver.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSkinningPaletteUpdater.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )
@@ -171,26 +195,38 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestAttachmentData.h",
+      "include/TestClothDeformer.h",
+      "include/TestHairAttacher.h",
+      "include/TestHairRenderer.h",
       "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
       "include/TestRigLogicChain.h",
+      "include/TestRigLogicDriver.h",
       "include/TestSkeletonInstance.h",
+      "include/TestSkinningPaletteUpdater.h",
       "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestAttachmentData.cpp",
+      "src/TestClothDeformer.cpp",
+      "src/TestHairAttacher.cpp",
+      "src/TestHairRenderer.cpp",
       "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestRigLogicChain.cpp",
+      "src/TestRigLogicDriver.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSkinningPaletteUpdater.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )
@@ -201,26 +237,38 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestAttachmentData.h",
+      "include/TestClothDeformer.h",
+      "include/TestHairAttacher.h",
+      "include/TestHairRenderer.h",
       "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
       "include/TestRigLogicChain.h",
+      "include/TestRigLogicDriver.h",
       "include/TestSkeletonInstance.h",
+      "include/TestSkinningPaletteUpdater.h",
       "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestAttachmentData.cpp",
+      "src/TestClothDeformer.cpp",
+      "src/TestHairAttacher.cpp",
+      "src/TestHairRenderer.cpp",
       "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestRigLogicChain.cpp",
+      "src/TestRigLogicDriver.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSkinningPaletteUpdater.cpp",
       "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )

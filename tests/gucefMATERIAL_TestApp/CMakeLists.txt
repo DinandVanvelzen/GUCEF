@@ -12,6 +12,7 @@
 # Configuration for module: gucefMATERIAL_TestApp
 
 set( HEADER_FILES 
+  include/TestLtcAreaLight.h
   include/TestMaterialGraphAxes.h
   include/TestMaterialGraphDocument.h
   include/TestMaterialGraphOps.h
@@ -21,9 +22,11 @@ set( HEADER_FILES
   include/TestMaterialParameterCollection.h
   include/TestMaterialSampler.h
   include/TestMaterialSupport.h
+  include/TestSubsurfaceProfile.h
 )
 
 set( SOURCE_FILES 
+  src/TestLtcAreaLight.cpp
   src/TestMaterialGraphAxes.cpp
   src/TestMaterialGraphDocument.cpp
   src/TestMaterialGraphOps.cpp
@@ -32,6 +35,7 @@ set( SOURCE_FILES
   src/TestMaterialModule.cpp
   src/TestMaterialParameterCollection.cpp
   src/TestMaterialSupport.cpp
+  src/TestSubsurfaceProfile.cpp
   src/gucefMATERIAL_TestApp.cpp
 )
 

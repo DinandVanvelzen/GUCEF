@@ -53,6 +53,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealCustomVersionIds.h
   include/assetpluginUNREAL_CUnrealDataExporter.h
   include/assetpluginUNREAL_CUnrealDecalConverter.h
+  include/assetpluginUNREAL_CUnrealDeferredPackages.h
   include/assetpluginUNREAL_CUnrealDeltaTextureDecoder.h
   include/assetpluginUNREAL_CUnrealDistribution.h
   include/assetpluginUNREAL_CUnrealDnaConverter.h
@@ -61,6 +62,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.h
   include/assetpluginUNREAL_CUnrealEditorBulkData.h
   include/assetpluginUNREAL_CUnrealEngineFunctionLibrary.h
+  include/assetpluginUNREAL_CUnrealEngineMeshes.h
   include/assetpluginUNREAL_CUnrealEnvQueryReader.h
   include/assetpluginUNREAL_CUnrealEnvironmentConverter.h
   include/assetpluginUNREAL_CUnrealExportPropertyCache.h
@@ -117,7 +119,10 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealNameTable.h
   include/assetpluginUNREAL_CUnrealNativeStructs.h
   include/assetpluginUNREAL_CUnrealNiagaraEmitterReader.h
+  include/assetpluginUNREAL_CUnrealNiagaraFluidsMaterials.h
+  include/assetpluginUNREAL_CUnrealNiagaraGasConverter.h
   include/assetpluginUNREAL_CUnrealNiagaraGraph.h
+  include/assetpluginUNREAL_CUnrealNiagaraMeshRenderer.h
   include/assetpluginUNREAL_CUnrealNiagaraParameterStore.h
   include/assetpluginUNREAL_CUnrealNiagaraSystemConverter.h
   include/assetpluginUNREAL_CUnrealNiagaraValue.h
@@ -137,6 +142,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealPackageTrailer.h
   include/assetpluginUNREAL_CUnrealParameterCollectionConverter.h
   include/assetpluginUNREAL_CUnrealParticleMaterialBaker.h
+  include/assetpluginUNREAL_CUnrealParticleMeshCache.h
   include/assetpluginUNREAL_CUnrealPayloadReference.h
   include/assetpluginUNREAL_CUnrealPayloadTocEntry.h
   include/assetpluginUNREAL_CUnrealPhysicalMaterialConverter.h
@@ -180,6 +186,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealStaticMeshConverter.h
   include/assetpluginUNREAL_CUnrealStaticMeshReader.h
   include/assetpluginUNREAL_CUnrealStripDataFlags.h
+  include/assetpluginUNREAL_CUnrealSubsurfaceProfileConverter.h
   include/assetpluginUNREAL_CUnrealTextureConverter.h
   include/assetpluginUNREAL_CUnrealTextureCubeConverter.h
   include/assetpluginUNREAL_CUnrealTextureReader.h
@@ -234,6 +241,7 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp
   src/assetpluginUNREAL_CUnrealDataExporter.cpp
   src/assetpluginUNREAL_CUnrealDecalConverter.cpp
+  src/assetpluginUNREAL_CUnrealDeferredPackages.cpp
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp
   src/assetpluginUNREAL_CUnrealDistribution.cpp
   src/assetpluginUNREAL_CUnrealDnaConverter.cpp
@@ -242,6 +250,7 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.cpp
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp
   src/assetpluginUNREAL_CUnrealEngineFunctionLibrary.cpp
+  src/assetpluginUNREAL_CUnrealEngineMeshes.cpp
   src/assetpluginUNREAL_CUnrealEnvQueryReader.cpp
   src/assetpluginUNREAL_CUnrealEnvironmentConverter.cpp
   src/assetpluginUNREAL_CUnrealExportPropertyCache.cpp
@@ -299,7 +308,10 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealNameTable.cpp
   src/assetpluginUNREAL_CUnrealNativeStructs.cpp
   src/assetpluginUNREAL_CUnrealNiagaraEmitterReader.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraFluidsMaterials.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraGasConverter.cpp
   src/assetpluginUNREAL_CUnrealNiagaraGraph.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraMeshRenderer.cpp
   src/assetpluginUNREAL_CUnrealNiagaraParameterStore.cpp
   src/assetpluginUNREAL_CUnrealNiagaraSystemConverter.cpp
   src/assetpluginUNREAL_CUnrealNiagaraValue.cpp
@@ -318,6 +330,7 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealPackageTrailer.cpp
   src/assetpluginUNREAL_CUnrealParameterCollectionConverter.cpp
   src/assetpluginUNREAL_CUnrealParticleMaterialBaker.cpp
+  src/assetpluginUNREAL_CUnrealParticleMeshCache.cpp
   src/assetpluginUNREAL_CUnrealPayloadReference.cpp
   src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp
   src/assetpluginUNREAL_CUnrealPhysicalMaterialConverter.cpp
@@ -361,6 +374,7 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealStaticMeshConverter.cpp
   src/assetpluginUNREAL_CUnrealStaticMeshReader.cpp
   src/assetpluginUNREAL_CUnrealStripDataFlags.cpp
+  src/assetpluginUNREAL_CUnrealSubsurfaceProfileConverter.cpp
   src/assetpluginUNREAL_CUnrealTextureConverter.cpp
   src/assetpluginUNREAL_CUnrealTextureCubeConverter.cpp
   src/assetpluginUNREAL_CUnrealTextureReader.cpp

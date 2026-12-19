@@ -39,6 +39,7 @@ LOCAL_SRC_FILES := \
   src/TestDeterminism.cpp \
   src/TestFullBodyIk.cpp \
   src/TestGraph.cpp \
+  src/TestHairStrands.cpp \
   src/TestHarvestSupport.cpp \
   src/TestHumanoidFootIk.cpp \
   src/TestIkRig.cpp \

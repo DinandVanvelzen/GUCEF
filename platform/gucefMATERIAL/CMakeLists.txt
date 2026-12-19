@@ -13,11 +13,14 @@
 
 set( HEADER_FILES 
   include/gucefMATERIAL.h
+  include/gucefMATERIAL_CLtcAreaLight.h
+  include/gucefMATERIAL_CLtcTable.h
   include/gucefMATERIAL_CMaterialGraph.h
   include/gucefMATERIAL_CMaterialGraphEvaluator.h
   include/gucefMATERIAL_CMaterialGraphIntrinsics.h
   include/gucefMATERIAL_CMaterialParameterCollection.h
   include/gucefMATERIAL_CModule.h
+  include/gucefMATERIAL_CSubsurfaceProfile.h
   include/gucefMATERIAL_ETypes.h
   include/gucefMATERIAL_config.h
   include/gucefMATERIAL_macros.h
@@ -25,11 +28,14 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/gucefMATERIAL.cpp
+  src/gucefMATERIAL_CLtcAreaLight.cpp
+  src/gucefMATERIAL_CLtcTable.cpp
   src/gucefMATERIAL_CMaterialGraph.cpp
   src/gucefMATERIAL_CMaterialGraphEvaluator.cpp
   src/gucefMATERIAL_CMaterialGraphIntrinsics.cpp
   src/gucefMATERIAL_CMaterialParameterCollection.cpp
   src/gucefMATERIAL_CModule.cpp
+  src/gucefMATERIAL_CSubsurfaceProfile.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined

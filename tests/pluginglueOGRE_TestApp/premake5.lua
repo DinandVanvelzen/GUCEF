@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -121,7 +121,10 @@ configuration( { "LINUX32" } )
       "include/TestEffects.h",
       "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
+      "include/TestGasSolver.h",
+      "include/TestGasVolume.h",
       "include/TestGrassField.h",
+      "include/TestGucefSkinning.h",
       "include/TestHeightFog.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
@@ -132,15 +135,21 @@ configuration( { "LINUX32" } )
       "include/TestLogAdapter.h",
       "include/TestMaterialGraphPixelStage.h",
       "include/TestMaterialGraphRuntime.h",
+      "include/TestMeshParticles.h",
+      "include/TestParticleColour.h",
       "include/TestPluginLoading.h",
       "include/TestRenderContextScope.h",
       "include/TestRenderScene.h",
       "include/TestRootWithoutFiles.h",
       "include/TestSceneLook.h",
+      "include/TestSceneLookBloom.h",
       "include/TestSceneLookRender.h",
+      "include/TestSceneTexture.h",
+      "include/TestScreenSpace.h",
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
+      "include/TestSubsurface.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
@@ -166,7 +175,10 @@ configuration( { "LINUX32" } )
       "src/TestEffects.cpp",
       "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
+      "src/TestGasSolver.cpp",
+      "src/TestGasVolume.cpp",
       "src/TestGrassField.cpp",
+      "src/TestGucefSkinning.cpp",
       "src/TestHeightFog.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
@@ -177,15 +189,21 @@ configuration( { "LINUX32" } )
       "src/TestLogAdapter.cpp",
       "src/TestMaterialGraphPixelStage.cpp",
       "src/TestMaterialGraphRuntime.cpp",
+      "src/TestMeshParticles.cpp",
+      "src/TestParticleColour.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRenderContextScope.cpp",
       "src/TestRenderScene.cpp",
       "src/TestRootWithoutFiles.cpp",
       "src/TestSceneLook.cpp",
+      "src/TestSceneLookBloom.cpp",
       "src/TestSceneLookRender.cpp",
+      "src/TestSceneTexture.cpp",
+      "src/TestScreenSpace.cpp",
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
+      "src/TestSubsurface.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
@@ -216,7 +234,10 @@ configuration( { "LINUX64" } )
       "include/TestEffects.h",
       "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
+      "include/TestGasSolver.h",
+      "include/TestGasVolume.h",
       "include/TestGrassField.h",
+      "include/TestGucefSkinning.h",
       "include/TestHeightFog.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
@@ -227,15 +248,21 @@ configuration( { "LINUX64" } )
       "include/TestLogAdapter.h",
       "include/TestMaterialGraphPixelStage.h",
       "include/TestMaterialGraphRuntime.h",
+      "include/TestMeshParticles.h",
+      "include/TestParticleColour.h",
       "include/TestPluginLoading.h",
       "include/TestRenderContextScope.h",
       "include/TestRenderScene.h",
       "include/TestRootWithoutFiles.h",
       "include/TestSceneLook.h",
+      "include/TestSceneLookBloom.h",
       "include/TestSceneLookRender.h",
+      "include/TestSceneTexture.h",
+      "include/TestScreenSpace.h",
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
+      "include/TestSubsurface.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
@@ -261,7 +288,10 @@ configuration( { "LINUX64" } )
       "src/TestEffects.cpp",
       "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
+      "src/TestGasSolver.cpp",
+      "src/TestGasVolume.cpp",
       "src/TestGrassField.cpp",
+      "src/TestGucefSkinning.cpp",
       "src/TestHeightFog.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
@@ -272,15 +302,21 @@ configuration( { "LINUX64" } )
       "src/TestLogAdapter.cpp",
       "src/TestMaterialGraphPixelStage.cpp",
       "src/TestMaterialGraphRuntime.cpp",
+      "src/TestMeshParticles.cpp",
+      "src/TestParticleColour.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRenderContextScope.cpp",
       "src/TestRenderScene.cpp",
       "src/TestRootWithoutFiles.cpp",
       "src/TestSceneLook.cpp",
+      "src/TestSceneLookBloom.cpp",
       "src/TestSceneLookRender.cpp",
+      "src/TestSceneTexture.cpp",
+      "src/TestScreenSpace.cpp",
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
+      "src/TestSubsurface.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
@@ -311,7 +347,10 @@ configuration( { "WIN32" } )
       "include/TestEffects.h",
       "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
+      "include/TestGasSolver.h",
+      "include/TestGasVolume.h",
       "include/TestGrassField.h",
+      "include/TestGucefSkinning.h",
       "include/TestHeightFog.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
@@ -322,15 +361,21 @@ configuration( { "WIN32" } )
       "include/TestLogAdapter.h",
       "include/TestMaterialGraphPixelStage.h",
       "include/TestMaterialGraphRuntime.h",
+      "include/TestMeshParticles.h",
+      "include/TestParticleColour.h",
       "include/TestPluginLoading.h",
       "include/TestRenderContextScope.h",
       "include/TestRenderScene.h",
       "include/TestRootWithoutFiles.h",
       "include/TestSceneLook.h",
+      "include/TestSceneLookBloom.h",
       "include/TestSceneLookRender.h",
+      "include/TestSceneTexture.h",
+      "include/TestScreenSpace.h",
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
+      "include/TestSubsurface.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
@@ -356,7 +401,10 @@ configuration( { "WIN32" } )
       "src/TestEffects.cpp",
       "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
+      "src/TestGasSolver.cpp",
+      "src/TestGasVolume.cpp",
       "src/TestGrassField.cpp",
+      "src/TestGucefSkinning.cpp",
       "src/TestHeightFog.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
@@ -367,15 +415,21 @@ configuration( { "WIN32" } )
       "src/TestLogAdapter.cpp",
       "src/TestMaterialGraphPixelStage.cpp",
       "src/TestMaterialGraphRuntime.cpp",
+      "src/TestMeshParticles.cpp",
+      "src/TestParticleColour.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRenderContextScope.cpp",
       "src/TestRenderScene.cpp",
       "src/TestRootWithoutFiles.cpp",
       "src/TestSceneLook.cpp",
+      "src/TestSceneLookBloom.cpp",
       "src/TestSceneLookRender.cpp",
+      "src/TestSceneTexture.cpp",
+      "src/TestScreenSpace.cpp",
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
+      "src/TestSubsurface.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
@@ -406,7 +460,10 @@ configuration( { "WIN64" } )
       "include/TestEffects.h",
       "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
+      "include/TestGasSolver.h",
+      "include/TestGasVolume.h",
       "include/TestGrassField.h",
+      "include/TestGucefSkinning.h",
       "include/TestHeightFog.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
@@ -417,15 +474,21 @@ configuration( { "WIN64" } )
       "include/TestLogAdapter.h",
       "include/TestMaterialGraphPixelStage.h",
       "include/TestMaterialGraphRuntime.h",
+      "include/TestMeshParticles.h",
+      "include/TestParticleColour.h",
       "include/TestPluginLoading.h",
       "include/TestRenderContextScope.h",
       "include/TestRenderScene.h",
       "include/TestRootWithoutFiles.h",
       "include/TestSceneLook.h",
+      "include/TestSceneLookBloom.h",
       "include/TestSceneLookRender.h",
+      "include/TestSceneTexture.h",
+      "include/TestScreenSpace.h",
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
+      "include/TestSubsurface.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
@@ -451,7 +514,10 @@ configuration( { "WIN64" } )
       "src/TestEffects.cpp",
       "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
+      "src/TestGasSolver.cpp",
+      "src/TestGasVolume.cpp",
       "src/TestGrassField.cpp",
+      "src/TestGucefSkinning.cpp",
       "src/TestHeightFog.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
@@ -462,15 +528,21 @@ configuration( { "WIN64" } )
       "src/TestLogAdapter.cpp",
       "src/TestMaterialGraphPixelStage.cpp",
       "src/TestMaterialGraphRuntime.cpp",
+      "src/TestMeshParticles.cpp",
+      "src/TestParticleColour.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRenderContextScope.cpp",
       "src/TestRenderScene.cpp",
       "src/TestRootWithoutFiles.cpp",
       "src/TestSceneLook.cpp",
+      "src/TestSceneLookBloom.cpp",
       "src/TestSceneLookRender.cpp",
+      "src/TestSceneTexture.cpp",
+      "src/TestScreenSpace.cpp",
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
+      "src/TestSubsurface.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
@@ -487,7 +559,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVFS/include", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include", "include/common" } )

@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
   src/gucefSFX.cpp \
   src/gucefSFX_CEffectDefinition.cpp \
   src/gucefSFX_CEffectLibrary.cpp \
+  src/gucefSFX_CGasDefinition.cpp \
   src/gucefSFX_CIEffectGroundProbe.cpp \
   src/gucefSFX_CIEffectSocketSource.cpp \
   src/gucefSFX_CModule.cpp \

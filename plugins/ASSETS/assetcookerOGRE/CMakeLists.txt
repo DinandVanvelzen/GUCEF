@@ -19,6 +19,7 @@ set( HEADER_FILES
   include/assetcookerOGRE_CBehaveCook.h
   include/assetcookerOGRE_CBoneSubsetSplitter.h
   include/assetcookerOGRE_CBufferDataStream.h
+  include/assetcookerOGRE_CClothCook.h
   include/assetcookerOGRE_CCollisionWriter.h
   include/assetcookerOGRE_CCookedAssetNames.h
   include/assetcookerOGRE_CDataObjectCook.h
@@ -26,6 +27,7 @@ set( HEADER_FILES
   include/assetcookerOGRE_CDataObjectCookStepRegistry.h
   include/assetcookerOGRE_CDotSceneWriter.h
   include/assetcookerOGRE_CFoliageCook.h
+  include/assetcookerOGRE_CHairCook.h
   include/assetcookerOGRE_CIDataObjectCookStep.h
   include/assetcookerOGRE_CImpostorBaker.h
   include/assetcookerOGRE_CImpostorCook.h
@@ -51,6 +53,7 @@ set( HEADER_FILES
   include/assetcookerOGRE_CRuntimeVirtualTextureCook.h
   include/assetcookerOGRE_CSceneLookCook.h
   include/assetcookerOGRE_CSceneMath.h
+  include/assetcookerOGRE_CSceneNodeFinder.h
   include/assetcookerOGRE_CSequenceCook.h
   include/assetcookerOGRE_CSkeletonCooker.h
   include/assetcookerOGRE_CTerrainCooker.h
@@ -69,6 +72,7 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CBehaveCook.cpp
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp
   src/assetcookerOGRE_CBufferDataStream.cpp
+  src/assetcookerOGRE_CClothCook.cpp
   src/assetcookerOGRE_CCollisionWriter.cpp
   src/assetcookerOGRE_CCookedAssetNames.cpp
   src/assetcookerOGRE_CDataObjectCook.cpp
@@ -76,6 +80,7 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CDataObjectCookStepRegistry.cpp
   src/assetcookerOGRE_CDotSceneWriter.cpp
   src/assetcookerOGRE_CFoliageCook.cpp
+  src/assetcookerOGRE_CHairCook.cpp
   src/assetcookerOGRE_CIDataObjectCookStep.cpp
   src/assetcookerOGRE_CImpostorBaker.cpp
   src/assetcookerOGRE_CImpostorCook.cpp
@@ -101,6 +106,7 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CRuntimeVirtualTextureCook.cpp
   src/assetcookerOGRE_CSceneLookCook.cpp
   src/assetcookerOGRE_CSceneMath.cpp
+  src/assetcookerOGRE_CSceneNodeFinder.cpp
   src/assetcookerOGRE_CSequenceCook.cpp
   src/assetcookerOGRE_CSkeletonCooker.cpp
   src/assetcookerOGRE_CTerrainCooker.cpp

@@ -38,6 +38,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CDecalClipper.cpp \
   src/pluginglueOGRE_CDecalObject.cpp \
   src/pluginglueOGRE_CEffectLayerBeam.cpp \
+  src/pluginglueOGRE_CEffectLayerGas.cpp \
   src/pluginglueOGRE_CEffectLayerGroundDecal.cpp \
   src/pluginglueOGRE_CEffectLayerIcon.cpp \
   src/pluginglueOGRE_CEffectLayerLight.cpp \
@@ -54,15 +55,29 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CFoliageDefinition.cpp \
   src/pluginglueOGRE_CFullscreenTriangle.cpp \
+  src/pluginglueOGRE_CGasGrid.cpp \
+  src/pluginglueOGRE_CGasGridSolver.cpp \
+  src/pluginglueOGRE_CGasVolumeRenderable.cpp \
   src/pluginglueOGRE_CGrassCellJob.cpp \
   src/pluginglueOGRE_CGrassCellTaskConsumer.cpp \
   src/pluginglueOGRE_CGrassCellTaskData.cpp \
   src/pluginglueOGRE_CGrassField.cpp \
   src/pluginglueOGRE_CGrassScatter.cpp \
+  src/pluginglueOGRE_CGucefSkinningSubRenderState.cpp \
+  src/pluginglueOGRE_CGucefSkinningSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CGupTerrainLayerArrays.cpp \
   src/pluginglueOGRE_CGupTerrainMaterialGenerator.cpp \
   src/pluginglueOGRE_CGupTerrainSurface.cpp \
   src/pluginglueOGRE_CGupTerrainSurfaceFactory.cpp \
+  src/pluginglueOGRE_CHairBakedSubRenderState.cpp \
+  src/pluginglueOGRE_CHairBakedSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CHairLightingSubRenderState.cpp \
+  src/pluginglueOGRE_CHairLightingSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CHairRibbonSubRenderState.cpp \
+  src/pluginglueOGRE_CHairRibbonSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CHdrColourSubRenderState.cpp \
+  src/pluginglueOGRE_CHdrColourSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CHdrRenderPath.cpp \
   src/pluginglueOGRE_CHeightFogSubRenderState.cpp \
   src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CImpostorDefinition.cpp \
@@ -87,6 +102,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CLightProfileLibrary.cpp \
   src/pluginglueOGRE_CLodHysteresisListener.cpp \
   src/pluginglueOGRE_CLookSettings.cpp \
+  src/pluginglueOGRE_CLtcTextures.cpp \
   src/pluginglueOGRE_CMaterialGraphCompiler.cpp \
   src/pluginglueOGRE_CMaterialGraphLibrary.cpp \
   src/pluginglueOGRE_CMaterialGraphSubRenderState.cpp \
@@ -114,13 +130,21 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_COgreWorkQueueCore.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp \
+  src/pluginglueOGRE_CParticleInstanceSubRenderState.cpp \
+  src/pluginglueOGRE_CParticleInstanceSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CPbrLightingSubRenderState.cpp \
   src/pluginglueOGRE_CPbrLightingSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CReflectionProbeSelector.cpp \
   src/pluginglueOGRE_CRuntimeVirtualTexture.cpp \
   src/pluginglueOGRE_CSceneLoaderHooks.cpp \
   src/pluginglueOGRE_CSceneLook.cpp \
+  src/pluginglueOGRE_CSceneLookBloom.cpp \
   src/pluginglueOGRE_CSceneLookDefinition.cpp \
+  src/pluginglueOGRE_CSceneTextureCompositor.cpp \
+  src/pluginglueOGRE_CScreenSpaceCompositor.cpp \
+  src/pluginglueOGRE_CScreenSpaceSettings.cpp \
+  src/pluginglueOGRE_CSkinningLayout.cpp \
+  src/pluginglueOGRE_CSkinningPaletteTexture.cpp \
   src/pluginglueOGRE_CSkyAmbientSubRenderState.cpp \
   src/pluginglueOGRE_CSkyAmbientSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CSkyLightCapture.cpp \
@@ -128,6 +152,10 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CSkyRenderable.cpp \
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
+  src/pluginglueOGRE_CSubsurfaceCompositor.cpp \
+  src/pluginglueOGRE_CSubsurfaceProfileLibrary.cpp \
+  src/pluginglueOGRE_CSubsurfaceSchemeSubRenderState.cpp \
+  src/pluginglueOGRE_CSubsurfaceSchemeSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CTerrainBuilder.cpp \
   src/pluginglueOGRE_CTerrainDefinition.cpp \
   src/pluginglueOGRE_CTerrainHeightSampler.cpp \
@@ -136,6 +164,8 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CTransformSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp \
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CVolumetricFogCompositor.cpp \
+  src/pluginglueOGRE_CVolumetricFogSettings.cpp \
   src/pluginglueOGRE_CWindSettings.cpp \
   src/pluginglueOGRE_UserDataFunctions.cpp \
   src/pluginglueOGRE_pluginAPI.cpp

@@ -18,10 +18,12 @@ if (LINUX32)
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
+    include/TestAssetClothHairConversion.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterCubeTexture.h
+    include/TestAssetConverterGas.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
@@ -56,10 +58,12 @@ if (LINUX32)
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
+    src/TestAssetClothHairConversion.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterCubeTexture.cpp
+    src/TestAssetConverterGas.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
@@ -94,10 +98,12 @@ elseif (LINUX64)
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
+    include/TestAssetClothHairConversion.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterCubeTexture.h
+    include/TestAssetConverterGas.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
@@ -132,10 +138,12 @@ elseif (LINUX64)
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
+    src/TestAssetClothHairConversion.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterCubeTexture.cpp
+    src/TestAssetConverterGas.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
@@ -170,10 +178,12 @@ elseif (WIN32)
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
+    include/TestAssetClothHairConversion.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterCubeTexture.h
+    include/TestAssetConverterGas.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
@@ -208,10 +218,12 @@ elseif (WIN32)
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
+    src/TestAssetClothHairConversion.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterCubeTexture.cpp
+    src/TestAssetConverterGas.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
@@ -246,10 +258,12 @@ elseif (WIN64)
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
+    include/TestAssetClothHairConversion.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterCubeTexture.h
+    include/TestAssetConverterGas.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
@@ -284,10 +298,12 @@ elseif (WIN64)
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
+    src/TestAssetClothHairConversion.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterCubeTexture.cpp
+    src/TestAssetConverterGas.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp

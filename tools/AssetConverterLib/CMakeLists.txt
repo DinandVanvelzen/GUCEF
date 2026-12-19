@@ -38,6 +38,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetEnvironment.h
   include/AssetConverterLib_CAssetFileKind.h
   include/AssetConverterLib_CAssetFoliageType.h
+  include/AssetConverterLib_CAssetGasSimulation.h
   include/AssetConverterLib_CAssetGrassType.h
   include/AssetConverterLib_CAssetGroom.h
   include/AssetConverterLib_CAssetGroomGroup.h
@@ -115,6 +116,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CCanonicalJson.h
   include/AssetConverterLib_CCatmullClarkSubdivider.h
   include/AssetConverterLib_CClipHarvester.h
+  include/AssetConverterLib_CClothConverter.h
   include/AssetConverterLib_CContentHash.h
   include/AssetConverterLib_CConversionReport.h
   include/AssetConverterLib_CConversionReportEntry.h
@@ -128,6 +130,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.h
   include/AssetConverterLib_CGenerateTangentsPostProcessor.h
   include/AssetConverterLib_CGeodesicSkinWeightMethod.h
+  include/AssetConverterLib_CHairConverter.h
   include/AssetConverterLib_CHairRootBinder.h
   include/AssetConverterLib_CIAssetCooker.h
   include/AssetConverterLib_CIAssetExporter.h
@@ -245,6 +248,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetEnvironment.cpp
   src/AssetConverterLib_CAssetFileKind.cpp
   src/AssetConverterLib_CAssetFoliageType.cpp
+  src/AssetConverterLib_CAssetGasSimulation.cpp
   src/AssetConverterLib_CAssetGrassType.cpp
   src/AssetConverterLib_CAssetGroom.cpp
   src/AssetConverterLib_CAssetGroomGroup.cpp
@@ -322,6 +326,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CCanonicalJson.cpp
   src/AssetConverterLib_CCatmullClarkSubdivider.cpp
   src/AssetConverterLib_CClipHarvester.cpp
+  src/AssetConverterLib_CClothConverter.cpp
   src/AssetConverterLib_CContentHash.cpp
   src/AssetConverterLib_CConversionReport.cpp
   src/AssetConverterLib_CConversionReportEntry.cpp
@@ -335,6 +340,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp
+  src/AssetConverterLib_CHairConverter.cpp
   src/AssetConverterLib_CHairRootBinder.cpp
   src/AssetConverterLib_CIAssetCooker.cpp
   src/AssetConverterLib_CIAssetExporter.cpp

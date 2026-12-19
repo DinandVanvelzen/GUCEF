@@ -16,13 +16,19 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestAttachmentData.h
+    include/TestClothDeformer.h
+    include/TestHairAttacher.h
+    include/TestHairRenderer.h
     include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestRigLogicChain.h
+    include/TestRigLogicDriver.h
     include/TestSkeletonInstance.h
+    include/TestSkinningPaletteUpdater.h
     include/TestSocketEffects.h
   )
 
@@ -31,13 +37,19 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestAttachmentData.cpp
+    src/TestClothDeformer.cpp
+    src/TestHairAttacher.cpp
+    src/TestHairRenderer.cpp
     src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestRigLogicChain.cpp
+    src/TestRigLogicDriver.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSkinningPaletteUpdater.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
@@ -48,13 +60,19 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestAttachmentData.h
+    include/TestClothDeformer.h
+    include/TestHairAttacher.h
+    include/TestHairRenderer.h
     include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestRigLogicChain.h
+    include/TestRigLogicDriver.h
     include/TestSkeletonInstance.h
+    include/TestSkinningPaletteUpdater.h
     include/TestSocketEffects.h
   )
 
@@ -63,13 +81,19 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestAttachmentData.cpp
+    src/TestClothDeformer.cpp
+    src/TestHairAttacher.cpp
+    src/TestHairRenderer.cpp
     src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestRigLogicChain.cpp
+    src/TestRigLogicDriver.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSkinningPaletteUpdater.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
@@ -80,13 +104,19 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestAttachmentData.h
+    include/TestClothDeformer.h
+    include/TestHairAttacher.h
+    include/TestHairRenderer.h
     include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestRigLogicChain.h
+    include/TestRigLogicDriver.h
     include/TestSkeletonInstance.h
+    include/TestSkinningPaletteUpdater.h
     include/TestSocketEffects.h
   )
 
@@ -95,13 +125,19 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestAttachmentData.cpp
+    src/TestClothDeformer.cpp
+    src/TestHairAttacher.cpp
+    src/TestHairRenderer.cpp
     src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestRigLogicChain.cpp
+    src/TestRigLogicDriver.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSkinningPaletteUpdater.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
@@ -112,13 +148,19 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestAttachmentData.h
+    include/TestClothDeformer.h
+    include/TestHairAttacher.h
+    include/TestHairRenderer.h
     include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestRigLogicChain.h
+    include/TestRigLogicDriver.h
     include/TestSkeletonInstance.h
+    include/TestSkinningPaletteUpdater.h
     include/TestSocketEffects.h
   )
 
@@ -127,13 +169,19 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestAttachmentData.cpp
+    src/TestClothDeformer.cpp
+    src/TestHairAttacher.cpp
+    src/TestHairRenderer.cpp
     src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestRigLogicChain.cpp
+    src/TestRigLogicDriver.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSkinningPaletteUpdater.cpp
     src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
@@ -186,29 +234,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )

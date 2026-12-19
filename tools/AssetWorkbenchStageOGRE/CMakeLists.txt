@@ -20,6 +20,7 @@ if (LINUX32)
     include/AssetWorkbenchStageOGRE_COgreMeshInspector.h
     include/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.h
     include/AssetWorkbenchStageOGRE_COgreStageBackend.h
+    include/AssetWorkbenchStageOGRE_COgreStageBloom.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
@@ -51,6 +52,7 @@ if (LINUX32)
     src/AssetWorkbenchStageOGRE_COgreMeshInspector.cpp
     src/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.cpp
     src/AssetWorkbenchStageOGRE_COgreStageBackend.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageBloom.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp
@@ -81,6 +83,7 @@ elseif (LINUX64)
     include/AssetWorkbenchStageOGRE_COgreMeshInspector.h
     include/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.h
     include/AssetWorkbenchStageOGRE_COgreStageBackend.h
+    include/AssetWorkbenchStageOGRE_COgreStageBloom.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
@@ -112,6 +115,7 @@ elseif (LINUX64)
     src/AssetWorkbenchStageOGRE_COgreMeshInspector.cpp
     src/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.cpp
     src/AssetWorkbenchStageOGRE_COgreStageBackend.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageBloom.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp
@@ -142,6 +146,7 @@ elseif (WIN32)
     include/AssetWorkbenchStageOGRE_COgreMeshInspector.h
     include/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.h
     include/AssetWorkbenchStageOGRE_COgreStageBackend.h
+    include/AssetWorkbenchStageOGRE_COgreStageBloom.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
@@ -173,6 +178,7 @@ elseif (WIN32)
     src/AssetWorkbenchStageOGRE_COgreMeshInspector.cpp
     src/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.cpp
     src/AssetWorkbenchStageOGRE_COgreStageBackend.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageBloom.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp
@@ -203,6 +209,7 @@ elseif (WIN64)
     include/AssetWorkbenchStageOGRE_COgreMeshInspector.h
     include/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.h
     include/AssetWorkbenchStageOGRE_COgreStageBackend.h
+    include/AssetWorkbenchStageOGRE_COgreStageBloom.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.h
     include/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.h
     include/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.h
@@ -234,6 +241,7 @@ elseif (WIN64)
     src/AssetWorkbenchStageOGRE_COgreMeshInspector.cpp
     src/AssetWorkbenchStageOGRE_COgreSkinWeightDisplay.cpp
     src/AssetWorkbenchStageOGRE_COgreStageBackend.cpp
+    src/AssetWorkbenchStageOGRE_COgreStageBloom.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureEffects.cpp
     src/AssetWorkbenchStageOGRE_COgreStageCaptureTarget.cpp
     src/AssetWorkbenchStageOGRE_COgreStageDebugOverlay.cpp

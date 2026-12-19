@@ -16,6 +16,7 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestCookBakedLighting.h
+    include/TestCookClothHair.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
@@ -36,6 +37,7 @@ if (LINUX32)
     include/TestCookerParticles.h
     include/TestCookerPipeline.h
     include/TestCookerScenes.h
+    include/TestCookerSkinning.h
     include/TestCookerSupport.h
     include/TestCookerTerrain.h
   )
@@ -45,6 +47,7 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestCookBakedLighting.cpp
+    src/TestCookClothHair.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
@@ -65,6 +68,7 @@ if (LINUX32)
     src/TestCookerParticles.cpp
     src/TestCookerPipeline.cpp
     src/TestCookerScenes.cpp
+    src/TestCookerSkinning.cpp
     src/TestCookerSupport.cpp
     src/TestCookerTerrain.cpp
     src/assetcookerOGRE_TestApp.cpp
@@ -76,6 +80,7 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestCookBakedLighting.h
+    include/TestCookClothHair.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
@@ -96,6 +101,7 @@ elseif (LINUX64)
     include/TestCookerParticles.h
     include/TestCookerPipeline.h
     include/TestCookerScenes.h
+    include/TestCookerSkinning.h
     include/TestCookerSupport.h
     include/TestCookerTerrain.h
   )
@@ -105,6 +111,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestCookBakedLighting.cpp
+    src/TestCookClothHair.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
@@ -125,6 +132,7 @@ elseif (LINUX64)
     src/TestCookerParticles.cpp
     src/TestCookerPipeline.cpp
     src/TestCookerScenes.cpp
+    src/TestCookerSkinning.cpp
     src/TestCookerSupport.cpp
     src/TestCookerTerrain.cpp
     src/assetcookerOGRE_TestApp.cpp
@@ -136,6 +144,7 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestCookBakedLighting.h
+    include/TestCookClothHair.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
@@ -156,6 +165,7 @@ elseif (WIN32)
     include/TestCookerParticles.h
     include/TestCookerPipeline.h
     include/TestCookerScenes.h
+    include/TestCookerSkinning.h
     include/TestCookerSupport.h
     include/TestCookerTerrain.h
   )
@@ -165,6 +175,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestCookBakedLighting.cpp
+    src/TestCookClothHair.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
@@ -185,6 +196,7 @@ elseif (WIN32)
     src/TestCookerParticles.cpp
     src/TestCookerPipeline.cpp
     src/TestCookerScenes.cpp
+    src/TestCookerSkinning.cpp
     src/TestCookerSupport.cpp
     src/TestCookerTerrain.cpp
     src/assetcookerOGRE_TestApp.cpp
@@ -196,6 +208,7 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestCookBakedLighting.h
+    include/TestCookClothHair.h
     include/TestCookDataObject.h
     include/TestCookExpansion.h
     include/TestCookFoliage.h
@@ -216,6 +229,7 @@ elseif (WIN64)
     include/TestCookerParticles.h
     include/TestCookerPipeline.h
     include/TestCookerScenes.h
+    include/TestCookerSkinning.h
     include/TestCookerSupport.h
     include/TestCookerTerrain.h
   )
@@ -225,6 +239,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestCookBakedLighting.cpp
+    src/TestCookClothHair.cpp
     src/TestCookDataObject.cpp
     src/TestCookExpansion.cpp
     src/TestCookFoliage.cpp
@@ -245,6 +260,7 @@ elseif (WIN64)
     src/TestCookerParticles.cpp
     src/TestCookerPipeline.cpp
     src/TestCookerScenes.cpp
+    src/TestCookerSkinning.cpp
     src/TestCookerSupport.cpp
     src/TestCookerTerrain.cpp
     src/assetcookerOGRE_TestApp.cpp

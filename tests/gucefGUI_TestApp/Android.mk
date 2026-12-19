@@ -25,7 +25,9 @@ LOCAL_SRC_FILES := \
   ../gucefWEB_TestApp/src/TestFakeWebView.cpp \
   ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp \
   src/TestAudioSettingsForm.cpp \
+  src/TestGuiActionAdapter.cpp \
   src/TestGuiActivityService.cpp \
+  src/TestGuiAllocationCounter.cpp \
   src/TestGuiArbitration.cpp \
   src/TestGuiAssetFormRender.cpp \
   src/TestGuiAssetSearchForm.cpp \
@@ -51,17 +53,24 @@ LOCAL_SRC_FILES := \
   src/TestGuiGridUx.cpp \
   src/TestGuiImageViewForm.cpp \
   src/TestGuiInput.cpp \
+  src/TestGuiInputBindingPage.cpp \
   src/TestGuiInstallSettings.cpp \
   src/TestGuiLayout.cpp \
   src/TestGuiLayoutAdditions.cpp \
   src/TestGuiLayoutLint.cpp \
   src/TestGuiLightRigForm.cpp \
+  src/TestGuiListMenu.cpp \
   src/TestGuiLocalizedStrings.cpp \
   src/TestGuiMedia.cpp \
+  src/TestGuiMenuModel.cpp \
+  src/TestGuiMenuRender.cpp \
   src/TestGuiNavigationUx.cpp \
   src/TestGuiOnScreenKeyboard.cpp \
   src/TestGuiProperties.cpp \
   src/TestGuiPropertyInspectorForm.cpp \
+  src/TestGuiRadialLayout.cpp \
+  src/TestGuiRadialMenu.cpp \
+  src/TestGuiRadialSelector.cpp \
   src/TestGuiRender.cpp \
   src/TestGuiReportViewForm.cpp \
   src/TestGuiRichTextView.cpp \

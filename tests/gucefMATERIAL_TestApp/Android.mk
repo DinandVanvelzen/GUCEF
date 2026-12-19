@@ -21,6 +21,7 @@ LOCAL_MODULE := gucefMATERIAL_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/TestLtcAreaLight.cpp \
   src/TestMaterialGraphAxes.cpp \
   src/TestMaterialGraphDocument.cpp \
   src/TestMaterialGraphOps.cpp \
@@ -29,6 +30,7 @@ LOCAL_SRC_FILES := \
   src/TestMaterialModule.cpp \
   src/TestMaterialParameterCollection.cpp \
   src/TestMaterialSupport.cpp \
+  src/TestSubsurfaceProfile.cpp \
   src/gucefMATERIAL_TestApp.cpp
 
 LOCAL_C_INCLUDES := \

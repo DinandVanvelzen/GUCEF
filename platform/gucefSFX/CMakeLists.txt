@@ -15,6 +15,7 @@ set( HEADER_FILES
   include/gucefSFX.h
   include/gucefSFX_CEffectDefinition.h
   include/gucefSFX_CEffectLibrary.h
+  include/gucefSFX_CGasDefinition.h
   include/gucefSFX_CIEffectGroundProbe.h
   include/gucefSFX_CIEffectSocketSource.h
   include/gucefSFX_CModule.h
@@ -29,6 +30,7 @@ set( SOURCE_FILES
   src/gucefSFX.cpp
   src/gucefSFX_CEffectDefinition.cpp
   src/gucefSFX_CEffectLibrary.cpp
+  src/gucefSFX_CGasDefinition.cpp
   src/gucefSFX_CIEffectGroundProbe.cpp
   src/gucefSFX_CIEffectSocketSource.cpp
   src/gucefSFX_CModule.cpp

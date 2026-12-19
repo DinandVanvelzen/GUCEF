@@ -26,11 +26,21 @@ LOCAL_SRC_FILES := \
   src/animpluginOGRE_CAnimationEffectBridge.cpp \
   src/animpluginOGRE_COgreAnimatedEntity.cpp \
   src/animpluginOGRE_COgreClipImporter.cpp \
+  src/animpluginOGRE_COgreClothDeformer.cpp \
+  src/animpluginOGRE_COgreClothRenderable.cpp \
+  src/animpluginOGRE_COgreDataNodeFile.cpp \
   src/animpluginOGRE_COgreDebugSkeletonData.cpp \
+  src/animpluginOGRE_COgreHairAttacher.cpp \
+  src/animpluginOGRE_COgreHairGroupRenderable.cpp \
+  src/animpluginOGRE_COgreHairRenderer.cpp \
+  src/animpluginOGRE_COgreHairRibbonGeometry.cpp \
   src/animpluginOGRE_COgreMorphWeightApplier.cpp \
   src/animpluginOGRE_COgrePoseApplier.cpp \
+  src/animpluginOGRE_COgreRigLogicDriver.cpp \
   src/animpluginOGRE_COgreSkeletonCodec.cpp \
   src/animpluginOGRE_COgreSkeletonImporter.cpp \
+  src/animpluginOGRE_COgreSkinnedSubMesh.cpp \
+  src/animpluginOGRE_COgreSkinningPaletteUpdater.cpp \
   src/animpluginOGRE_COgreSocketAttacher.cpp \
   src/animpluginOGRE_CPluginGlobal.cpp \
   src/animpluginOGRE_CRigLogicFile.cpp \

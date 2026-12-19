@@ -61,6 +61,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp \
   src/assetpluginUNREAL_CUnrealDataExporter.cpp \
   src/assetpluginUNREAL_CUnrealDecalConverter.cpp \
+  src/assetpluginUNREAL_CUnrealDeferredPackages.cpp \
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp \
   src/assetpluginUNREAL_CUnrealDistribution.cpp \
   src/assetpluginUNREAL_CUnrealDnaConverter.cpp \
@@ -69,6 +70,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.cpp \
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp \
   src/assetpluginUNREAL_CUnrealEngineFunctionLibrary.cpp \
+  src/assetpluginUNREAL_CUnrealEngineMeshes.cpp \
   src/assetpluginUNREAL_CUnrealEnvQueryReader.cpp \
   src/assetpluginUNREAL_CUnrealEnvironmentConverter.cpp \
   src/assetpluginUNREAL_CUnrealExportPropertyCache.cpp \
@@ -126,7 +128,10 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealNameTable.cpp \
   src/assetpluginUNREAL_CUnrealNativeStructs.cpp \
   src/assetpluginUNREAL_CUnrealNiagaraEmitterReader.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraFluidsMaterials.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraGasConverter.cpp \
   src/assetpluginUNREAL_CUnrealNiagaraGraph.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraMeshRenderer.cpp \
   src/assetpluginUNREAL_CUnrealNiagaraParameterStore.cpp \
   src/assetpluginUNREAL_CUnrealNiagaraSystemConverter.cpp \
   src/assetpluginUNREAL_CUnrealNiagaraValue.cpp \
@@ -145,6 +150,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealPackageTrailer.cpp \
   src/assetpluginUNREAL_CUnrealParameterCollectionConverter.cpp \
   src/assetpluginUNREAL_CUnrealParticleMaterialBaker.cpp \
+  src/assetpluginUNREAL_CUnrealParticleMeshCache.cpp \
   src/assetpluginUNREAL_CUnrealPayloadReference.cpp \
   src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp \
   src/assetpluginUNREAL_CUnrealPhysicalMaterialConverter.cpp \
@@ -188,6 +194,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealStaticMeshConverter.cpp \
   src/assetpluginUNREAL_CUnrealStaticMeshReader.cpp \
   src/assetpluginUNREAL_CUnrealStripDataFlags.cpp \
+  src/assetpluginUNREAL_CUnrealSubsurfaceProfileConverter.cpp \
   src/assetpluginUNREAL_CUnrealTextureConverter.cpp \
   src/assetpluginUNREAL_CUnrealTextureCubeConverter.cpp \
   src/assetpluginUNREAL_CUnrealTextureReader.cpp \

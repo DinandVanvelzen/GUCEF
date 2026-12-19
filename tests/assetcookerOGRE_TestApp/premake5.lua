@@ -111,6 +111,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestCookBakedLighting.h",
+      "include/TestCookClothHair.h",
       "include/TestCookDataObject.h",
       "include/TestCookExpansion.h",
       "include/TestCookFoliage.h",
@@ -131,6 +132,7 @@ configuration( { "LINUX32" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
+      "include/TestCookerSkinning.h",
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h"
     } )
@@ -138,6 +140,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestCookBakedLighting.cpp",
+      "src/TestCookClothHair.cpp",
       "src/TestCookDataObject.cpp",
       "src/TestCookExpansion.cpp",
       "src/TestCookFoliage.cpp",
@@ -158,6 +161,7 @@ configuration( { "LINUX32" } )
       "src/TestCookerParticles.cpp",
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
+      "src/TestCookerSkinning.cpp",
       "src/TestCookerSupport.cpp",
       "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"
@@ -169,6 +173,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestCookBakedLighting.h",
+      "include/TestCookClothHair.h",
       "include/TestCookDataObject.h",
       "include/TestCookExpansion.h",
       "include/TestCookFoliage.h",
@@ -189,6 +194,7 @@ configuration( { "LINUX64" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
+      "include/TestCookerSkinning.h",
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h"
     } )
@@ -196,6 +202,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestCookBakedLighting.cpp",
+      "src/TestCookClothHair.cpp",
       "src/TestCookDataObject.cpp",
       "src/TestCookExpansion.cpp",
       "src/TestCookFoliage.cpp",
@@ -216,6 +223,7 @@ configuration( { "LINUX64" } )
       "src/TestCookerParticles.cpp",
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
+      "src/TestCookerSkinning.cpp",
       "src/TestCookerSupport.cpp",
       "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"
@@ -227,6 +235,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestCookBakedLighting.h",
+      "include/TestCookClothHair.h",
       "include/TestCookDataObject.h",
       "include/TestCookExpansion.h",
       "include/TestCookFoliage.h",
@@ -247,6 +256,7 @@ configuration( { "WIN32" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
+      "include/TestCookerSkinning.h",
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h"
     } )
@@ -254,6 +264,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestCookBakedLighting.cpp",
+      "src/TestCookClothHair.cpp",
       "src/TestCookDataObject.cpp",
       "src/TestCookExpansion.cpp",
       "src/TestCookFoliage.cpp",
@@ -274,6 +285,7 @@ configuration( { "WIN32" } )
       "src/TestCookerParticles.cpp",
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
+      "src/TestCookerSkinning.cpp",
       "src/TestCookerSupport.cpp",
       "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"
@@ -285,6 +297,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestCookBakedLighting.h",
+      "include/TestCookClothHair.h",
       "include/TestCookDataObject.h",
       "include/TestCookExpansion.h",
       "include/TestCookFoliage.h",
@@ -305,6 +318,7 @@ configuration( { "WIN64" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
+      "include/TestCookerSkinning.h",
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h"
     } )
@@ -312,6 +326,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestCookBakedLighting.cpp",
+      "src/TestCookClothHair.cpp",
       "src/TestCookDataObject.cpp",
       "src/TestCookExpansion.cpp",
       "src/TestCookFoliage.cpp",
@@ -332,6 +347,7 @@ configuration( { "WIN64" } )
       "src/TestCookerParticles.cpp",
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
+      "src/TestCookerSkinning.cpp",
       "src/TestCookerSupport.cpp",
       "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"

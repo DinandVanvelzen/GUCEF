@@ -48,6 +48,7 @@ defines( { "GUCEF_MATERIAL_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTE
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/TestLtcAreaLight.h",
   "include/TestMaterialGraphAxes.h",
   "include/TestMaterialGraphDocument.h",
   "include/TestMaterialGraphOps.h",
@@ -56,7 +57,8 @@ files( {
   "include/TestMaterialModule.h",
   "include/TestMaterialParameterCollection.h",
   "include/TestMaterialSampler.h",
-  "include/TestMaterialSupport.h"
+  "include/TestMaterialSupport.h",
+  "include/TestSubsurfaceProfile.h"
  } )
 
 
@@ -64,6 +66,7 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestLtcAreaLight.cpp",
   "src/TestMaterialGraphAxes.cpp",
   "src/TestMaterialGraphDocument.cpp",
   "src/TestMaterialGraphOps.cpp",
@@ -72,6 +75,7 @@ files( {
   "src/TestMaterialModule.cpp",
   "src/TestMaterialParameterCollection.cpp",
   "src/TestMaterialSupport.cpp",
+  "src/TestSubsurfaceProfile.cpp",
   "src/gucefMATERIAL_TestApp.cpp"
  } )
 
