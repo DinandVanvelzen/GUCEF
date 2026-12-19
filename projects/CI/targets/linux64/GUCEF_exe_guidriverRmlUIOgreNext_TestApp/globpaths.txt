@@ -27,8 +27,10 @@ platform/gucefGEOMETRY/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefSFX/*
 platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
@@ -42,6 +44,7 @@ plugins/GUI/guidriverXWinGL/*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/include//*
+plugins/SHARED/pluginglueOGRE/src//*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 tests/guidriverRmlUIOgreNext_TestApp/*

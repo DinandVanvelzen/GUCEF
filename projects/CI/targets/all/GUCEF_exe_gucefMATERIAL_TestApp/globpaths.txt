@@ -1,7 +1,9 @@
 common/include/*
 common/test/include/*
 platform/gucefCORE/*
+platform/gucefGEOMETRY/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefVFS/*
 tests/gucefMATERIAL_TestApp/*

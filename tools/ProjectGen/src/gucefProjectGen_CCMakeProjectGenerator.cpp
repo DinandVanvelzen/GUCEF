@@ -1439,6 +1439,8 @@ GenerateCMakeModuleLinkerLine( const CProjectInfo& projectInfo   ,
  *  Compile options which a module asks for per compiler, as given with CompilerFlags in the Compiler section of the
  *  module info. The compilers GCC (C code) and G++ (C++ code) are supported, the options are passed to the GNU and
  *  Clang compilers, which is what the names stand for.
+ *  A -std option of G++ also becomes the CXX_STANDARD of the target: CMake can place the option that it makes of
+ *  CMAKE_CXX_STANDARD after the options of the target, and the last one counts.
  */
 CORE::CString
 GenerateCMakeModuleCompilerFlagsLine( const CModuleInfoPtr& moduleInfo  ,
@@ -1472,10 +1474,21 @@ GenerateCMakeModuleCompilerFlagsLine( const CModuleInfoPtr& moduleInfo  ,
 
             CORE::CString::StringVector flags = (*i).second.ParseElements( ' ', false );
             CORE::CString flagList;
+            CORE::CString cppStandardLine;
             for ( CORE::CString::StringVector::iterator f = flags.begin(); f != flags.end(); ++f )
             {
                 if ( !(*f).IsNULLOrEmpty() )
                     flagList += ( flagList.IsNULLOrEmpty() ? "" : ";" ) + ConvertEnvVarStrings( (*f) );
+
+                if ( isCxx && 0 == (*f).HasSubstr( "-std=", true ) )
+                {
+                    // CMake has no C++03: that is 98 there
+                    UInt32 cppStandardYear = CppStandardToYear( (*f).CutChars( 5, true ) );
+                    if ( 2003 == cppStandardYear )
+                        cppStandardYear = 1998;
+                    if ( cppStandardYear > 0 )
+                        cppStandardLine = "  set_target_properties( ${MODULE_NAME} PROPERTIES CXX_STANDARD " + CppStandardYearToName( cppStandardYear ) + " )\n";
+                }
             }
 
             if ( !flagList.IsNULLOrEmpty() && isMsvc )
@@ -1490,6 +1503,7 @@ GenerateCMakeModuleCompilerFlagsLine( const CModuleInfoPtr& moduleInfo  ,
                 CORE::CString language = isCxx ? "CXX" : "C";
                 sectionContent += "if ( CMAKE_" + language + "_COMPILER_ID STREQUAL \"GNU\" OR CMAKE_" + language + "_COMPILER_ID MATCHES \"Clang\" )\n" +
                                   "  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:" + language + ">:" + flagList + "> )\n" +
+                                  cppStandardLine +
                                   "endif()\n";
             }
         }

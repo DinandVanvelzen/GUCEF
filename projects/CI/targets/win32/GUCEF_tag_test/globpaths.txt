@@ -51,6 +51,7 @@ dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
 dependencies/Vulkan-Headers/include/*
 dependencies/assimp/*
+dependencies/astc-encoder/*
 dependencies/aws-cpp-sdk-core/include/*
 dependencies/aws-cpp-sdk-sns/*
 dependencies/aws-cpp-sdk-sqs/*
@@ -67,10 +68,12 @@ dependencies/aws-crt-cpp/crt/aws-c-s3/include/*
 dependencies/aws-crt-cpp/crt/aws-c-sdkutils/include/*
 dependencies/aws-crt-cpp/crt/aws-checksums/include/*
 dependencies/aws-crt-cpp/include/*
+dependencies/bc7enc_rdo/*
 dependencies/cegui/cegui/*
 dependencies/cgltf/*
 dependencies/curl/include/*
 dependencies/curl/lib/*
+dependencies/etcpak/*
 dependencies/external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include/*
 dependencies/flic/*
 dependencies/freetype/*
@@ -139,6 +142,8 @@ platform/gucefWEB/include/*
 plugins/ANIMATION/animpluginOGRE/*
 plugins/ANIMATION/animpluginOGRENEXT/*
 plugins/ASSETS/assetcookerOGRE/*
+plugins/ASSETS/assetcookerOGRECOMMON/*
+plugins/ASSETS/assetcookerOGRENEXT/*
 plugins/ASSETS/assetpluginABC/*
 plugins/ASSETS/assetpluginASSIMP/*
 plugins/ASSETS/assetpluginBLEND/*
@@ -174,6 +179,10 @@ plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/GUI/guidriverWin32/*
 plugins/GUI/guidriverWin32D3D9/*
 plugins/GUI/guidriverWin32GL/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginFreeImage/*
@@ -210,6 +219,7 @@ tests/OgreNext_TestApp/*
 tests/OgreTools_TestApp/*
 tests/animpluginOGRENEXT_TestApp/*
 tests/animpluginOGRE_TestApp/*
+tests/assetcookerOGRENEXT_TestApp/*
 tests/assetcookerOGRE_TestApp/*
 tests/assetpluginABC_TestApp/*
 tests/assetpluginASSIMP_TestApp/*

@@ -11,7 +11,8 @@ FROM ${BASE_IMAGE}
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         apt-utils build-essential git-all clang clang-tools clang-tidy llvm cppcheck libssl-dev rpm libx11-dev \
-        libegl-dev libgl-dev libgles-dev graphviz doxygen cmake ninja-build ccache patchelf dpkg-dev python3 \
+        libx11-xcb-dev libxrandr-dev libxcb-randr0-dev libwayland-dev \
+        libegl-dev libgl-dev libglu1-mesa-dev libgles-dev graphviz doxygen cmake ninja-build ccache patchelf dpkg-dev python3 \
         python3-venv ssh gdb gdbserver openssh-server netcat-traditional supervisor vim grep rsync gh \
  && rm -rf /var/lib/apt/lists/*
 

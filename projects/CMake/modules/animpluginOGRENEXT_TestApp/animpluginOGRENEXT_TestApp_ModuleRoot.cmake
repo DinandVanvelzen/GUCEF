@@ -12,16 +12,16 @@
 # Packages of the modules animpluginOGRENEXT_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefTestHeaders gucefVFS pluginglueOGRECOMMON pluginglueOGRENEXT )
 endif( WIN64 )
 
 # The minimum C++ standard of animpluginOGRENEXT_TestApp and the modules it depends on

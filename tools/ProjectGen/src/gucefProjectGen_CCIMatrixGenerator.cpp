@@ -508,7 +508,7 @@ GenerateFeedPackagesJob( const CORE::CValueList& params      ,
 /**
  *  The job that runs the tests of the package provider plugins of ProjectGenerator against local package servers
  *  (projects/CI/packages/test_all_providers.sh: Debian, Conan, RPM, NuGet and Cargo). It is a job of its own: it needs
- *  no plan and no matrix cell, publishes nothing and gets no secret. It runs on every push and on a manual run.
+ *  no plan and no matrix cell, publishes no package and uploads a report like those of the cells. It runs on every push and on a manual run.
  *  Emitted only when cihelpergen:Matrix:PackageProviderTests is true. The script is
  *  cihelpergen:Matrix:PackageProviderTestScript.
  */
@@ -518,6 +518,7 @@ GeneratePackageProviderTestsJob( const CORE::CValueList& params, const CORE::CSt
 
     CORE::CString runner = params.GetValueAlways( "cihelpergen:Matrix:PackageRunnerLabel" ).AsString( "gucef-linux", true );
     CORE::CString script = params.GetValueAlways( "cihelpergen:Matrix:PackageProviderTestScript" ).AsString( "projects/CI/packages/test_all_providers.sh", true );
+    CORE::CString reportOwner = params.GetValueAlways( "cihelpergen:Matrix:ReportPackageOwner" ).AsString( "ci-bot", true );
 
     return
         "\n"
@@ -527,6 +528,10 @@ GeneratePackageProviderTestsJob( const CORE::CValueList& params, const CORE::CSt
         "    steps:\n"
         "      - uses: " + checkout + "\n"
         "      - name: Test the package providers against local package servers\n"
+        "        env:\n"
+        "          CI_RUN_ID: ${{ github.run_id }}\n"
+        "          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/" + reportOwner + "/generic\n"
+        "          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}\n"
         "        run: bash " + script + "\n";
 }
 

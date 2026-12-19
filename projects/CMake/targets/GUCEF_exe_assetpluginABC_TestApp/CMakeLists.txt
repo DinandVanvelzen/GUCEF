@@ -21,6 +21,12 @@ cmake_policy(SET CMP0003 NEW)
 # GUCEF_SOURCE_DIR is the GUCEF checkout, or the build files of a GUCEF package. It is taken from, in order:
 #   -DGUCEF_SOURCE_DIR=<dir> or -DGUCEF_HOME=<dir>, the GUCEF_SOURCE_DIR or GUCEF_HOME environment variable, and only
 #   then from the location of this file. GUCEF_HOME is set for the configure run when it was not.
+# project( GUCEF ) leaves the directory of this file in the cache as GUCEF_SOURCE_DIR, which a later configure run finds: it
+# is not a setting, the sources above decide again
+if ( DEFINED GUCEF_SOURCE_DIR AND "${GUCEF_SOURCE_DIR}" STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}" )
+  unset( GUCEF_SOURCE_DIR CACHE )
+  unset( GUCEF_SOURCE_DIR )
+endif()
 if ( NOT DEFINED GUCEF_SOURCE_DIR )
   if ( DEFINED GUCEF_HOME )
     set( GUCEF_SOURCE_DIR "${GUCEF_HOME}" )

@@ -10,11 +10,14 @@ dependencies/OgreNext/RenderSystems/NULL/*
 dependencies/OgreNext/include/*
 dependencies/rapidjson/include/*
 platform/gucefANIMATION/*
+platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefSFX/*
 platform/gucefVFS/*
 plugins/ANIMATION/animpluginOGRENEXT/*
 plugins/ANIMATION/animpluginOGRE/include//*
@@ -22,4 +25,5 @@ plugins/ANIMATION/animpluginOGRE/src//*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include//*
+plugins/SHARED/pluginglueOGRE/src//*
 tests/animpluginOGRENEXT_TestApp/*

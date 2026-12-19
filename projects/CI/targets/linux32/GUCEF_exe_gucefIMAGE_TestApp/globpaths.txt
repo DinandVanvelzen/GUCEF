@@ -3,6 +3,9 @@ common/test/include/*
 dependencies/DevIL/DevIL/*
 dependencies/FreeImage/*
 dependencies/Little-CMS/*
+dependencies/astc-encoder/*
+dependencies/bc7enc_rdo/*
+dependencies/etcpak/*
 dependencies/facebook/zstd/*
 dependencies/flic/*
 dependencies/jasper/src/libjasper/*
@@ -26,6 +29,10 @@ plugins/CORE/codecspluginZLIB/*
 plugins/CORE/codecspluginZSTD/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/dstorepluginPARSIFALXML/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginFreeImage/*

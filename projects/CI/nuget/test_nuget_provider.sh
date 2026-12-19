@@ -15,6 +15,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PACKAGES_SCRIPT="${HERE}/../scripts/gucef_packages.sh"
 TOOLS="${HERE}/../scripts/ci_nuget_tools.py"
 : "${PROJECTGENERATOR_DIR:?set PROJECTGENERATOR_DIR}"
+for tool in unzip curl python3; do
+    command -v "${tool}" >/dev/null || { echo "test_nuget_provider: ${tool} is not installed, the test cannot run"; exit 2; }
+done
 
 WORK="$(mktemp -d)"
 SERVER_PID=""

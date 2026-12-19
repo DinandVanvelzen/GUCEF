@@ -11,7 +11,7 @@
 #                        a device
 #   GUCEF_TEST_SELECT    the test cases that run (common/test/include/gucef_test_framework.h); default functional,short:
 #                        the performance and long running cases do not run in the matrix
-#   CELL_BUILD_JOBS      parallel build jobs (default: the build tool's default)
+#   CELL_BUILD_JOBS      parallel build jobs (default: that of ninja, and with make the number of processors)
 #   CELL_CCACHE          0: compile without ccache. Else ccache is the compiler launcher when it is on the PATH (not with
 #                        the msvc compiler, nor when CELL_CMAKE_ARGS names a launcher): a source file compiled before with
 #                        the same flags comes from the cache of the runner (CCACHE_DIR, CCACHE_MAXSIZE default 10G)
@@ -94,6 +94,21 @@ if [ -n "${need}" ]; then
     SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
     ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${need} >/dev/null || { echo "Could not install${need}"; exit 1; }
 fi
+# the system headers and libraries that modules of a Linux cell build against, each looked up by a header of the package
+if [ "${CELL_PLATFORM}" = "linux64" ] && command -v dpkg >/dev/null; then
+    missing=""
+    for entry in X11/Xlib.h=libx11-dev X11/Xlib-xcb.h=libx11-xcb-dev X11/extensions/Xrandr.h=libxrandr-dev \
+                 xcb/randr.h=libxcb-randr0-dev wayland-client.h=libwayland-dev EGL/egl.h=libegl-dev GL/gl.h=libgl-dev \
+                 GL/glu.h=libglu1-mesa-dev GLES3/gl3.h=libgles-dev openssl/ssl.h=libssl-dev; do
+        [ -e "/usr/include/${entry%%=*}" ] || missing="${missing} ${entry#*=}"
+    done
+    if [ -n "${missing}" ]; then
+        echo "Installing:${missing}"
+        SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+        ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${missing} >/dev/null \
+            || echo "WARNING: could not install${missing}: what builds against them fails"
+    fi
+fi
 HAVE_PYTHON=false; command -v python3 >/dev/null && HAVE_PYTHON=true
 HAVE_TIMEOUT=false; { command -v timeout >/dev/null || [ "$(type -t timeout)" = "function" ]; } && HAVE_TIMEOUT=true
 ${HAVE_PYTHON} || echo "python3 is missing: the report holds exit codes only, no failed test case names"
@@ -128,7 +143,16 @@ if [ "${CELL_CCACHE:-1}" != "0" ] && [ "${CELL_COMPILER}" != "msvc" ] && command
     ccache --zero-stats >/dev/null 2>&1
 fi
 GENERATOR=""; command -v ninja >/dev/null && GENERATOR="-G Ninja"
-PARALLEL="--parallel"; [ -n "${CELL_BUILD_JOBS:-}" ] && PARALLEL="--parallel ${CELL_BUILD_JOBS}"
+# without a number make starts every job at once and runs into the process limit of the user, ninja picks one itself
+PARALLEL="--parallel"
+if [ -n "${CELL_BUILD_JOBS:-}" ]; then
+    PARALLEL="--parallel ${CELL_BUILD_JOBS}"
+elif [ -z "${GENERATOR}" ]; then
+    PARALLEL="--parallel $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+fi
+# the build goes on past a failed target: one run reports the errors of all of them
+KEEP_GOING=( -- -k ); [ -n "${GENERATOR}" ] && KEEP_GOING=( -- -k 0 )
+[ -z "${GENERATOR}" ] && [ "${CELL_COMPILER}" = "msvc" ] && KEEP_GOING=( -- )   # msbuild does so by itself
 BUILD_ROOT="${CELL_BUILD_ROOT:-common/bin}"
 case "${BUILD_ROOT}" in /*) ;; *) BUILD_ROOT="${REPO_ROOT}/${BUILD_ROOT}" ;; esac
 
@@ -159,6 +183,47 @@ targets_of()
             return
         fi
     done
+}
+
+# explain_crash <exit code> <application> <directory> <build directory>: the end of the log files of a test application
+# that a fault or the timeout ended goes to the end of its output: it names the test case. The application runs once more
+# under gdb and the stacks of its threads follow, that of the fault last with its registers and instructions; one that
+# timed out is interrupted for them after the timeout.
+explain_crash()
+{
+    local hung=false gdb_pid waited
+    case "$1" in 124|137) hung=true ;; 132|134|135|136|139) ;; *) return 0 ;; esac
+    ( cd "$3" && for entry in *Log.txt; do
+          [ -f "${entry}" ] && echo "=== the end of ${entry}" && tail -n 25 "${entry}" | cut -c1-300
+      done ) >> "$3/output.log"
+    if ! command -v gdb >/dev/null && command -v dpkg >/dev/null; then
+        local sudo=""; [ "$(id -u)" -ne 0 ] && sudo="sudo"
+        { ${sudo} apt-get update -qq && ${sudo} apt-get install -y -qq gdb; } >/dev/null 2>&1
+    fi
+    command -v gdb >/dev/null || return 0
+    mkdir -p "$3/crash"
+    if ${hung}; then
+        echo "=== the stacks under gdb after ${TEST_TIMEOUT} s" >> "$3/output.log"
+        ( cd "$3/crash" && export GUCEF_CONSOLE_LOGGER=none LD_LIBRARY_PATH="$4/lib:$4/bin${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+          gdb -batch -nx -ex "set pagination off" -ex "handle SIGPIPE nostop noprint" -ex run -ex "thread apply all bt 25" -ex kill "$2" > stacks.txt 2>&1 < /dev/null &
+          gdb_pid=$!
+          waited=0
+          while [ ${waited} -lt "${TEST_TIMEOUT}" ] && kill -0 ${gdb_pid} 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
+          pkill -INT -P ${gdb_pid} 2>/dev/null       # stops the application, gdb goes on with the stacks
+          waited=0
+          while [ ${waited} -lt 60 ] && kill -0 ${gdb_pid} 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
+          pkill -KILL -P ${gdb_pid} 2>/dev/null; kill -KILL ${gdb_pid} 2>/dev/null
+          awk '/received signal/{found=1} found' stacks.txt | cut -c1-300 | tail -n 400 ) >> "$3/output.log" 2>/dev/null
+        rm -rf "$3/crash"
+        return 0
+    fi
+    echo "=== the crash again under gdb" >> "$3/output.log"
+    ( cd "$3/crash" && GUCEF_CONSOLE_LOGGER=none LD_LIBRARY_PATH="$4/lib:$4/bin${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
+          timeout --kill-after=10 "${TEST_TIMEOUT}" gdb -batch -nx -ex "set pagination off" -ex "handle SIGPIPE nostop noprint" \
+          -ex run -ex "info sharedlibrary" -ex "thread apply all bt 12" -ex "bt 40" -ex "info registers" -ex "x/24i \$pc-48" "$2" ) < /dev/null 2>&1 \
+        | grep -v "^\[New Thread\|^\[Thread .* exited" | awk '/received signal/{found=1} found' | cut -c1-300 | tail -n 400 >> "$3/output.log"
+    rm -rf "$3/crash"
+    return 0
 }
 
 # Runs the test applications of one product build, or when a list of targets is given only the test applications in
@@ -208,6 +273,7 @@ run_tests()
                   "${exe}" ) > "${dir}/output.log" 2>&1 < /dev/null
         fi
         rc=$?
+        [ -z "${DEVICE_ABI}" ] && explain_crash ${rc} "${exe}" "${dir}" "${build_abs}"
         cat "${dir}/output.log" >> "${log}"
         tail -n 20 "${dir}/output.log"
         status="ok"
@@ -251,10 +317,9 @@ for product in ${CELL_PRODUCTS}; do
         if [ ${rc} -eq 0 ]; then
             phase="build"
             if [ -n "${build_targets}" ]; then
-                keep_going=( -- -k ); [ -n "${GENERATOR}" ] && keep_going=( -- -k 0 )
-                run_logged "${log}" cmake --build "${build_dir}" ${PARALLEL} --target ${build_targets} "${keep_going[@]}"
+                run_logged "${log}" cmake --build "${build_dir}" ${PARALLEL} --target ${build_targets} "${KEEP_GOING[@]}"
             else
-                run_logged "${log}" cmake --build "${build_dir}" ${PARALLEL}
+                run_logged "${log}" cmake --build "${build_dir}" ${PARALLEL} "${KEEP_GOING[@]}"
             fi
             rc=$?
         fi

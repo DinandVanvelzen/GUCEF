@@ -22,6 +22,7 @@ tests/OgreTools_TestApp/*
 tests/ProjectGen_TestApp/*
 tests/animpluginOGRENEXT_TestApp/*
 tests/animpluginOGRE_TestApp/*
+tests/assetcookerOGRENEXT_TestApp/*
 tests/assetcookerOGRE_TestApp/*
 tests/assetpluginABC_TestApp/*
 tests/assetpluginASSIMP_TestApp/*

@@ -68,7 +68,7 @@
     #define GUCEF_IMPORT __declspec( dllimport )
     #define GUCEF_HIDDEN
 #else
-    #if ( GUCEF_COMPILER == GUCEF_COMPILER_GNUC ) && ( __GNUC__ >= 4 )
+    #if ( ( GUCEF_COMPILER == GUCEF_COMPILER_GNUC ) && ( __GNUC__ >= 4 ) ) || ( GUCEF_COMPILER == GUCEF_COMPILER_CLANG )
         #define GUCEF_EXPORT __attribute__ ((__visibility__("default")))
         #define GUCEF_IMPORT __attribute__ ((__visibility__("default")))
         #define GUCEF_HIDDEN __attribute__ ((__visibility__("hidden")))

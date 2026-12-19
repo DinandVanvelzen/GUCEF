@@ -1,1 +1,10 @@
+dependencies/astc-encoder/*
+dependencies/bc7enc_rdo/*
+dependencies/etcpak/*
+dependencies/libsquish/*
 dependencies/zlib/*
+platform/gucefIMAGE/include/*
+plugins/IMAGE/imgcompresspluginASTCENC/*
+plugins/IMAGE/imgcompresspluginBC7ENC/*
+plugins/IMAGE/imgcompresspluginETCPAK/*
+plugins/IMAGE/imgcompresspluginSQUISH/*
