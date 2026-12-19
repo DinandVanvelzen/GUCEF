@@ -946,10 +946,10 @@ CMeshTessellator::Emit( const TPolygons& polygons, const CPaint& paint, Float64 
         if ( shrink < 0.0 )
             shrink = 0.0;
 
-        // the points of the rings, shifted inward by 'shrink' (the shape) and outward by the rest of the band (the fringe)
-        m_points.clear();
+        // the corners of the rings, and the smallest distance the edges can be moved inward before they cross at a corner
+        m_corners.clear();
         m_holeCounts.clear();
-        m_fringePoints.clear();
+        Float64 smallestInset = 1e30;
         for ( UInt32 r=0; r<ringCount; ++r )
         {
             const GEOMETRY::CTPolygon2D< Float64 >& ring = *rings[ r ];
@@ -960,15 +960,42 @@ CMeshTessellator::Emit( const TPolygons& polygons, const CPaint& paint, Float64 
             {
                 SCorner corner;
                 MeasureCorner( ring.points[ ( i + n - 1 ) % n ], ring.points[ i ], ring.points[ ( i + 1 ) % n ], corner );
-                const TPoint& current = ring.points[ i ];
-                m_points.push_back( TPoint( current.x - corner.miterX * shrink, current.y - corner.miterY * shrink ) );
-                m_fringePoints.push_back( TPoint( current.x + corner.miterX * ( m_options.fringe - shrink ), current.y + corner.miterY * ( m_options.fringe - shrink ) ) );
+                m_corners.push_back( corner );
+                if ( corner.inset < smallestInset )
+                    smallestInset = corner.inset;
             }
         }
 
+        // the points of the rings, shifted inward by the shrink (the shape) and outward by the rest of the band (the fringe), then the
+        // triangles. Moved rings that are no longer simple (the short edges where the pieces of a thin stroke meet cross each other)
+        // give triangles across the holes: the shape is made again with the shrink below the inset of every corner, last without a shrink.
+        const Float64 shrinks[ 3 ] = { shrink, smallestInset * 0.9 < shrink ? smallestInset * 0.9 : shrink, 0.0 };
         const UInt32 outerCount = (UInt32) polygon.outer.points.size();
-        m_triangles.clear();
-        m_triangulator.Triangulate( &m_points[ 0 ], outerCount, m_holeCounts.empty() ? GUCEF_NULL : &m_holeCounts[ 0 ], (UInt32) m_holeCounts.size(), m_triangles );
+        for ( UInt32 attempt=0; attempt<3; ++attempt )
+        {
+            if ( attempt > 0 && !( shrinks[ attempt ] < shrinks[ attempt - 1 ] ) )
+                continue;
+            const Float64 inward = shrinks[ attempt ];
+            m_points.clear();
+            m_fringePoints.clear();
+            UInt32 cornerIndex = 0;
+            for ( UInt32 r=0; r<ringCount; ++r )
+            {
+                const GEOMETRY::CTPolygon2D< Float64 >& ring = *rings[ r ];
+                const UInt32 n = (UInt32) ring.points.size();
+                for ( UInt32 i=0; i<n; ++i, ++cornerIndex )
+                {
+                    const SCorner& corner = m_corners[ cornerIndex ];
+                    const TPoint& current = ring.points[ i ];
+                    m_points.push_back( TPoint( current.x - corner.miterX * inward, current.y - corner.miterY * inward ) );
+                    m_fringePoints.push_back( TPoint( current.x + corner.miterX * ( m_options.fringe - inward ), current.y + corner.miterY * ( m_options.fringe - inward ) ) );
+                }
+            }
+            m_triangles.clear();
+            const GEOMETRY::TTriangulationStatus status = m_triangulator.Triangulate( &m_points[ 0 ], outerCount, m_holeCounts.empty() ? GUCEF_NULL : &m_holeCounts[ 0 ], (UInt32) m_holeCounts.size(), m_triangles );
+            if ( GEOMETRY::TRIANGULATION_NOT_SIMPLE != status )
+                break;
+        }
         if ( m_triangles.empty() )
             continue;
 
