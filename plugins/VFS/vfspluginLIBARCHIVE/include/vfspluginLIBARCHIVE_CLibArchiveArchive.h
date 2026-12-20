@@ -148,6 +148,8 @@ class CLibArchiveArchive : public VFS::CArchive
 
     virtual bool UnloadArchive( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool GetRawArchiveEntries( TArchiveEntryInfoVector& outEntries ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual const VFS::CString& GetType( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void DestroyObject( VFS::CVFSHandle* objectToBeDestroyed ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -200,6 +202,7 @@ class CLibArchiveArchive : public VFS::CArchive
 
     TEntryMap m_files;
     TDirSet m_dirs;
+    VFS::CArchive::TArchiveEntryInfoVector m_rawEntries;
     VFS::CString m_archiveName;
     VFS::CString m_archivePath;
     CORE::CString m_actualArchivePath;

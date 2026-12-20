@@ -104,6 +104,7 @@ CLibArchiveArchive::CLibArchiveArchive( void )
     : VFS::CArchive()
     , m_files()
     , m_dirs()
+    , m_rawEntries()
     , m_archiveName()
     , m_archivePath()
     , m_actualArchivePath()
@@ -224,21 +225,59 @@ CLibArchiveArchive::IndexArchive( struct archive* reader       ,
             break;
         }
 
-        CORE::CString path = NormalizePath( GetEntryPath( entry ) );
+        CORE::CString rawPath = GetEntryPath( entry );
+        CORE::CString path = NormalizePath( rawPath );
+        const __LA_MODE_T fileType = archive_entry_filetype( entry );
+
+        VFS::CArchive::SArchiveEntryInfo entryInfo;
+        entryInfo.rawPath = rawPath;
+        entryInfo.normalizedPath = path;
+        entryInfo.size = archive_entry_size_is_set( entry ) ? (UInt64) archive_entry_size( entry ) : 0;
+        entryInfo.isDirectory = ( AE_IFDIR == fileType );
+        entryInfo.isRegularFile = ( AE_IFREG == fileType );
+        entryInfo.isSymlink = ( AE_IFLNK == fileType );
+        bool entryDataConsumed = false;
+
+        if ( entryInfo.isSymlink )
+        {
+            const char* utf8Target = archive_entry_symlink_utf8( entry );
+            const char* target = GUCEF_NULL != utf8Target ? utf8Target : archive_entry_symlink( entry );
+            if ( GUCEF_NULL != target )
+            {
+                entryInfo.symlinkTarget = CORE::CString( target );
+            }
+            else if ( entryInfo.size > 0 && entryInfo.size <= 4096 )
+            {
+                std::vector< char > targetBytes( (size_t) entryInfo.size );
+                la_ssize_t totalRead = 0;
+                while ( (UInt64) totalRead < entryInfo.size )
+                {
+                    la_ssize_t got = archive_read_data( reader, &targetBytes[ (size_t) totalRead ], (size_t) ( entryInfo.size - (UInt64) totalRead ) );
+                    if ( got <= 0 )
+                        break;
+                    totalRead += got;
+                }
+                if ( totalRead > 0 )
+                    entryInfo.symlinkTarget.Set( &targetBytes[ 0 ], (UInt32) totalRead );
+                entryDataConsumed = true;
+            }
+        }
+        m_rawEntries.push_back( entryInfo );
+
         if ( !path.IsNULLOrEmpty() )
         {
-            if ( AE_IFDIR == archive_entry_filetype( entry ) )
+            if ( entryInfo.isDirectory )
             {
                 m_dirs.insert( path );
             }
             else
-            if ( AE_IFREG == archive_entry_filetype( entry ) )
+            if ( entryInfo.isRegularFile )
             {
                 SEntry fileEntry;
                 fileEntry.index = index;
                 fileEntry.isStored = false;
                 fileEntry.dataOffset = 0;
-                fileEntry.size = archive_entry_size_is_set( entry ) ? (UInt64) archive_entry_size( entry ) : 0;
+                fileEntry.size = entryInfo.size;
                 fileEntry.hasModificationTime = 0 != archive_entry_mtime_is_set( entry );
                 if ( fileEntry.hasModificationTime )
                 {
@@ -250,7 +289,8 @@ CLibArchiveArchive::IndexArchive( struct archive* reader       ,
             AddParentDirs( path );
         }
 
-        archive_read_data_skip( reader );
+        if ( !entryDataConsumed )
+            archive_read_data_skip( reader );
         ++index;
     }
     isZip = ARCHIVE_FORMAT_ZIP == ( archive_format( reader ) & ARCHIVE_FORMAT_BASE_MASK );
@@ -418,9 +458,20 @@ CLibArchiveArchive::UnloadArchive( void )
 
     m_files.clear();
     m_dirs.clear();
+    m_rawEntries.clear();
     m_resource.Unlink();
     m_loaded = false;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLibArchiveArchive::GetRawArchiveEntries( TArchiveEntryInfoVector& outEntries ) const
+{GUCEF_TRACE;
+
+    outEntries = m_rawEntries;
+    return m_loaded;
 }
 
 /*-------------------------------------------------------------------------*/

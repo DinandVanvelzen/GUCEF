@@ -332,6 +332,16 @@ CArchive::DeleteLink( const CString& linkPath )
     return false;
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CArchive::GetRawArchiveEntries( TArchiveEntryInfoVector& outEntries ) const
+{GUCEF_TRACE;
+
+    outEntries.clear();
+    return false;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

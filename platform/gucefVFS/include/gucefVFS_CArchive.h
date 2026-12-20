@@ -26,6 +26,7 @@
 
 #include <map>
 #include <set>
+#include <vector>
 
 #ifndef GUCEF_MT_CMUTEX_H
 #include "gucefMT_CMutex.h"
@@ -118,6 +119,19 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
     
     typedef CString::StringVector                               TStringVector;
     typedef CString::StringSet                                  TStringSet;
+
+    /** Raw metadata of an archive entry captured before path normalization */
+    struct SArchiveEntryInfo
+    {
+        CORE::CString rawPath;        /**< entry path as stored in the archive, before normalization */
+        CORE::CString normalizedPath; /**< normalized archive-relative path used for GetFile() */
+        CORE::CString symlinkTarget;  /**< target path when isSymlink is true */
+        CORE::UInt64 size;
+        bool isDirectory;
+        bool isSymlink;
+        bool isRegularFile;
+    };
+    typedef std::vector< SArchiveEntryInfo >                    TArchiveEntryInfoVector;
     
     CArchive( void );
     
@@ -343,6 +357,14 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
      *  archive that has no links does not offer it.
      */
     virtual bool DeleteLink( const CString& linkPath );
+
+    /**
+     *  Returns the raw archive entry listing captured during LoadArchive(), including entry paths
+     *  prior to normalization, entry kinds and symbolic link targets. Callers can validate untrusted
+     *  archives with this metadata before reading or extracting entries.
+     *  Default implementation returns false when the archive type does not expose raw entries.
+     */
+    virtual bool GetRawArchiveEntries( TArchiveEntryInfoVector& outEntries ) const;
 
     /**
      *  The interface of an archive of a remote or slow place (state of what it holds locally, digest hints, offline files, whole
