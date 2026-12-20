@@ -1,5 +1,5 @@
 /*
- *  imgpluginFreeImage: GUCEF image codec plugin using FreeImage as the backend
+ *  imgpluginITV: GUCEF image codec plugin providing support for ITV images
  *  Copyright (C) 2002 - 2012.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

@@ -244,6 +244,8 @@ CPixelMapChannelAccess::GetAlphaChannelIndex( TPixelStorageFormat format )
     {
         case PSF_RGBA : case PSF_BGRA : case PSF_HSVA : case PSF_HSLA :
             return 3;
+        case PSF_LUMINANCE_ALPHA :
+            return 1;
         case PSF_SINGLE_CHANNEL_ALPHA :
             return 0;
         default :

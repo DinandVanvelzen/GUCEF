@@ -69,12 +69,13 @@ class GUCEF_IMAGE_EXPORT_CPP CImageCompressor
 
     /**
      *  Block format names: "BC1", "BC3", "BC4", "BC5", "BC6H", "BC7", "ETC2_RGB", "ETC2_RGBA", "EAC_R11",
-     *  "EAC_RG11", "ASTC_4x4" ... "ASTC_12x12"
+     *  "EAC_RG11", "ASTC_4x4" ... "ASTC_12x12" and the high dynamic range variants "ASTC_4x4_HDR" ... "ASTC_12x12_HDR"
      */
     virtual TFormatVector GetFormats( void ) const = 0;
 
     /**
-     *  Compresses one level
+     *  Compresses one level. "BC6H" (the unsigned variant) and the "_HDR" formats hold values beyond 1: they are made from
+     *  the floats of the level. The other formats are made from 8 bits per channel, floats are cut off at 0 and 1 for them.
      *
      *  @param quality 0 .. 1
      *  @param blocks receives the blocks in row order
@@ -92,7 +93,8 @@ class GUCEF_IMAGE_EXPORT_CPP CImageCompressor
      *  Decodes the blocks of one level, for formats that CBlockCompression does not decode. The default decodes nothing.
      *  May be called from several threads at once.
      *
-     *  @param level receives a new picture of width x height pixels, PSF_RGBA with 8 bit channels
+     *  @param level receives a new picture of width x height pixels, PSF_RGBA with 8 bit channels, or with floats for a high
+     *         dynamic range format
      *  @return false when the compressor does not decode the format, for a size of 0 and for too few or damaged blocks
      */
     virtual bool Decompress( const CORE::CString& format  ,

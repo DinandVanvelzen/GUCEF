@@ -55,6 +55,8 @@ namespace IMGCOMPRESSPLUGINBC7ENC {
  *
  *  The quality sets how many partitions of a block are tried and how far the endpoints are refined. For sRGB content the
  *  errors are measured in luminance and chrominance, for linear content every channel weighs the same.
+ *
+ *  BC6H, for high dynamic range colour, with CBc6hBlockEncoder of gucefIMAGE: the unsigned variant of the format.
  */
 class IMGCOMPRESSPLUGINBC7ENC_PUBLIC_CPP CBc7encImageCompressor : public IMAGE::CBlockImageCompressor
 {

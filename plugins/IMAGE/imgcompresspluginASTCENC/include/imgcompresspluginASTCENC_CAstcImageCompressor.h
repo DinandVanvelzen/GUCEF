@@ -51,7 +51,8 @@ namespace IMGCOMPRESSPLUGINASTCENC {
 //-------------------------------------------------------------------------*/
 
 /**
- *  ASTC with the Arm ASTC encoder: the 14 two dimensional block sizes, low dynamic range, RGBA.
+ *  ASTC with the Arm ASTC encoder: the 14 two dimensional block sizes, RGBA, in low dynamic range and, with "_HDR" behind the
+ *  name of the format, in high dynamic range with a low dynamic range alpha.
  *
  *  The quality times 100 is the quality of the encoder, whose presets are 10 (fast), 60 (medium), 98 (thorough) and
  *  100 (exhaustive, many times slower than thorough). The colour space selects the sRGB or the linear profile of the
@@ -70,7 +71,7 @@ class IMGCOMPRESSPLUGINASTCENC_PUBLIC_CPP CAstcImageCompressor : public IMAGE::C
 
     virtual TFormatVector GetFormats( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Decodes a level with DecompressLevel() */
+    /** Decodes a level of any of GetFormats(): floats for the high dynamic range formats, 8 bits per channel for the others */
     virtual bool Decompress( const CORE::CString& format      ,
                              IMAGE::TColourSpace colourSpace  ,
                              const void* blocks               ,
@@ -82,7 +83,7 @@ class IMGCOMPRESSPLUGINASTCENC_PUBLIC_CPP CAstcImageCompressor : public IMAGE::C
     /**
      *  Decodes a level into 8 bit RGBA pixels with the decoder of the ASTC encoder, to look at a result or to check it
      *
-     *  @param format one of GetFormats()
+     *  @param format one of GetFormats() that is not a high dynamic range format
      *  @param blocks the blocks in row order
      *  @param blocksSize the number of bytes at 'blocks', more than the level takes is not an error
      *  @param pixels receives width x height x 4 bytes

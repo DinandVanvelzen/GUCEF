@@ -73,14 +73,15 @@ class CSquishRowEncoder : public IMAGE::CBlockRowEncoder
 
     virtual UInt32 GetBlockSize( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_blockSize; }
 
-    virtual bool EncodeRow( const UInt8* pixels, UInt32 blockCount, UInt8* blocks ) GUCEF_VIRTUAL_OVERRIDE
+    virtual bool EncodeRow( const void* pixels, UInt32 blockCount, UInt8* blocks ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
+        const UInt8* source = static_cast< const UInt8* >( pixels );
         UInt8 texels[ 64 ];
         for ( UInt32 i=0; i<blockCount; ++i )
         {
             for ( UInt32 y=0; y<4; ++y )
-                memcpy( texels + y * 16, pixels + ( (size_t) y * blockCount + i ) * 16, 16 );
+                memcpy( texels + y * 16, source + ( (size_t) y * blockCount + i ) * 16, 16 );
             squish::Compress( texels, blocks + (size_t) i * m_blockSize, m_flags, m_metric );
         }
         return true;

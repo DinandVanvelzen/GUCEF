@@ -22,6 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
 #include <string.h>
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
@@ -33,6 +34,11 @@
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
+
+#ifndef GUCEF_IMAGE_CBC6HFORMAT_H
+#include "gucefIMAGE_CBc6hFormat.h"
+#define GUCEF_IMAGE_CBC6HFORMAT_H
+#endif /* GUCEF_IMAGE_CBC6HFORMAT_H ? */
 
 #ifndef GUCEFIMAGE_H
 #include "gucefIMAGE.h"
@@ -1166,6 +1172,117 @@ TestBlockLevels( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The largest difference of a channel of a block to what is decoded of it, in steps of a 16 bit float */
+static Int32
+GetBc6hDifference( const Float32* texels, Float32 quality )
+{
+    const IMAGE::CBc6hBlockEncoder encoder( quality );
+    UInt8 block[ 16 ];
+    Float32 decoded[ 64 ];
+    encoder.EncodeBlock( texels, block );
+    IMAGE::CBcBlockDecoder::DecodeBc6h( block, false, decoded );
+    Int32 largest = 0;
+    for ( UInt32 i=0; i<64; ++i )
+    {
+        if ( 3 == i % 4 )
+            continue;
+        const Int32 difference = (Int32) MATH::CFloat16::FromFloat32( texels[ i ] ).GetBits() - (Int32) MATH::CFloat16::FromFloat32( decoded[ i ] ).GetBits();
+        largest = difference > largest ? difference : ( -difference > largest ? -difference : largest );
+    }
+    return largest;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestBc6hEncoder( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Block compression: the BC6H encoder makes blocks that decode to their texels" )
+        try
+        {
+            const Float32 qualities[ 3 ] = { 0.0f, 0.5f, 1.0f };
+            for ( UInt32 q=0; q<3; ++q )
+            {
+                Float32 texels[ 64 ];
+                UInt32 i = 0;
+
+                // flat blocks, black and the largest value among them
+                const Float32 levels[ 8 ] = { 0.0f, 0.0001f, 0.02f, 0.5f, 1.0f, 37.0f, 5000.0f, 65504.0f };
+                for ( UInt32 n=0; n<8*8*8; ++n )
+                {
+                    for ( i=0; i<16; ++i )
+                    {
+                        texels[ i * 4 ] = levels[ n % 8 ];
+                        texels[ i * 4 + 1 ] = levels[ n / 8 % 8 ];
+                        texels[ i * 4 + 2 ] = levels[ n / 64 ];
+                        texels[ i * 4 + 3 ] = 0.25f;
+                    }
+                    ASSERT_TRUE( GetBc6hDifference( texels, qualities[ q ] ) <= 2 );
+                }
+
+                // two colours in the shape of every partition, far apart: the modes with two subsets hold them
+                for ( UInt32 p=0; p<32; ++p )
+                {
+                    for ( i=0; i<16; ++i )
+                    {
+                        const bool isSecond = 0 != ( ( IMAGE::CBc6hFormat::Partitions[ p ] >> i ) & 1 );
+                        const Float32 shade = 1.0f + 0.02f * (Float32) ( i % 4 );
+                        texels[ i * 4 ] = ( isSecond ? 900.0f : 0.05f ) * shade;
+                        texels[ i * 4 + 1 ] = ( isSecond ? 0.3f : 2.0f ) * shade;
+                        texels[ i * 4 + 2 ] = ( isSecond ? 40.0f : 11.0f ) * shade;
+                        texels[ i * 4 + 3 ] = 1.0f;
+                    }
+                    // the modes for ends far apart have 6 bits per end: steps of 496 of the 31744 of a 16 bit float
+                    ASSERT_TRUE( GetBc6hDifference( texels, qualities[ q ] ) <= ( q > 0 ? 300 : 700 ) );
+                }
+
+                // values the format does not have become the nearest one it has
+                const Float32 zero = 0.0f;
+                for ( i=0; i<16; ++i )
+                {
+                    texels[ i * 4 ] = -5.0f;
+                    texels[ i * 4 + 1 ] = 1e20f;
+                    texels[ i * 4 + 2 ] = zero / zero;
+                    texels[ i * 4 + 3 ] = 1.0f;
+                }
+                const IMAGE::CBc6hBlockEncoder encoder( qualities[ q ] );
+                UInt8 block[ 16 ];
+                Float32 decoded[ 64 ];
+                encoder.EncodeBlock( texels, block );
+                IMAGE::CBcBlockDecoder::DecodeBc6h( block, false, decoded );
+                for ( i=0; i<16; ++i )
+                    ASSERT_TRUE( 0.0f == decoded[ i * 4 ] && 65504.0f == decoded[ i * 4 + 1 ] && 0.0f == decoded[ i * 4 + 2 ] );
+            }
+
+            // noise of all kinds of ranges: a higher quality is never worse by much, and a block is always a valid one
+            CORE::UInt32 seed = 12345;
+            Float64 sums[ 3 ] = { 0.0, 0.0, 0.0 };
+            for ( UInt32 n=0; n<400; ++n )
+            {
+                Float32 texels[ 64 ];
+                const Float32 scale = powf( 2.0f, (Float32) ( n % 20 ) - 8.0f );
+                for ( UInt32 i=0; i<64; ++i )
+                {
+                    seed = seed * 1664525U + 1013904223U;
+                    const Float32 noise = (Float32) ( seed >> 16 ) / 65535.0f;
+                    texels[ i ] = scale * ( 1.0f + noise * (Float32) ( n % 7 ) );
+                }
+                for ( UInt32 q=0; q<3; ++q )
+                    sums[ q ] += GetBc6hDifference( texels, qualities[ q ] );
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "BC6H encoder: mean largest difference of blocks with noise: " << sums[ 0 ] / 400.0 << ", " << sums[ 1 ] / 400.0 << ", " << sums[ 2 ] / 400.0 );
+            ASSERT_TRUE( sums[ 1 ] < sums[ 0 ] && sums[ 2 ] <= sums[ 1 ] * 1.02 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformBlockCompressionTests( void )
 {GUCEF_TRACE;
@@ -1175,6 +1292,7 @@ PerformBlockCompressionTests( void )
     TestBlockVectors();
     TestBlockWorkedExamples();
     TestBlockLevels();
+    TestBc6hEncoder();
 }
 
 /*-------------------------------------------------------------------------*/

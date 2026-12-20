@@ -708,6 +708,7 @@ CPixelMap::ApplyPalette( TPixelMapPtr palette )
         m_heightInPixels = resultImage->m_heightInPixels;
         m_pixelStorageFormat = resultImage->m_pixelStorageFormat;
         m_pixelComponentDataType = resultImage->m_pixelComponentDataType;
+        m_isNormalizedAsPercentage = resultImage->m_isNormalizedAsPercentage;
         m_pixelMapData = resultImage->m_pixelMapData;
         resultImage->m_pixelMapData = GUCEF_NULL;
         return true;
@@ -1021,12 +1022,22 @@ OpaqueAlpha( void )
 
 /*--------------------------------------------------------------------------*/
 
+/** A luminance as a component: the nearest value for integer components, the value itself for floating point ones */
+template < typename T >
+inline T
+LuminanceValue( Float64 luminance )
+{
+    return std::numeric_limits< T >::is_integer ? (T) round( luminance ) : (T) luminance;
+}
+
+/*--------------------------------------------------------------------------*/
+
 template< typename T >
 bool
 CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                                const TPixelStorageFormat pixelStorageFormat  , 
                                const TBuildinDataType pixelComponentDataType ,
-                               TPixelMapPtr& newMap                          )
+                               TPixelMapPtr& newMap                          ) const
 {
     // create new pixelmap with enough space
     newMap = TPixelMapPtr( new CPixelMap( GUCEF_NULL, m_widthInPixels, m_heightInPixels, pixelStorageFormat, pixelComponentDataType ) );
@@ -1049,10 +1060,63 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
 
     switch ( m_pixelStorageFormat )
     {   
+        case PSF_LUMINANCE_ALPHA:
+        {
+            switch ( pixelStorageFormat )
+            {
+                case PSF_RGB:
+                case PSF_BGR:
+                case PSF_RGBA:
+                case PSF_BGRA:
+                {
+                    // the alpha is left out when the target has no room for it
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                    {
+                        const T* orgPixelData = pixelMapData+(i*channelCount);
+                        T pixelData[ 4 ] = { orgPixelData[ 0 ], orgPixelData[ 0 ], orgPixelData[ 0 ], orgPixelData[ 1 ] };
+                        newMap->AssignToPixel< T >( i, pixelData );
+                    }
+                    return true;
+                }
+                case PSF_SINGLE_CHANNEL_GRAYSCALE:
+                case PSF_SINGLE_CHANNEL_RED:
+                case PSF_SINGLE_CHANNEL_GREEN:
+                case PSF_SINGLE_CHANNEL_BLUE:
+                case PSF_SINGLE_CHANNEL_STD_LUMINANCE:
+                {
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                        newMap->AssignToPixel< T >( i, pixelMapData+(i*channelCount) );
+                    return true;
+                }
+                case PSF_SINGLE_CHANNEL_ALPHA:
+                {
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                        newMap->AssignToPixel< T >( i, pixelMapData+(i*channelCount)+1 );
+                    return true;
+                }
+                default:
+                {
+                    break;
+                }
+            }
+            break;
+        }
         case PSF_BGR:
         {
             switch ( pixelStorageFormat )
             {
+                case PSF_LUMINANCE_ALPHA:
+                {
+                    // the same luminance as PSF_SINGLE_CHANNEL_STD_LUMINANCE
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                    {
+                        const T* orgPixelData = pixelMapData+(i*channelCount);
+                        const CORE::Float64 luminance = ( 0.2126f * orgPixelData[ 2 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.0722f * orgPixelData[ 0 ] );
+                        T pixelData[ 2 ] = { LuminanceValue< T >( luminance ), OpaqueAlpha< T >() };
+                        newMap->AssignToPixel< T >( i, pixelData );
+                    }
+                    return true;
+                }
                 case PSF_RGB:
                 {
                     // copy segments and alter/supplement
@@ -1140,7 +1204,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (standard for certain colour spaces): (0.2126*R + 0.7152*G + 0.0722*B) 
                         CORE::Float64 luminance = ( 0.0722f * orgPixelData[ 0 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.2126f * orgPixelData[ 2 ] );                      
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1157,7 +1221,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         // Luminance (perceived option 1): (0.299*R + 0.587*G + 0.114*B)
                         // Note that both of these emphasize the physiological aspects: the human eyeball is most sensitive to green light, less to red and least to blue.                       
                         CORE::Float64 luminance = ( 0.114f * orgPixelData[ 0 ] ) + ( 0.587f * orgPixelData[ 1 ] ) + ( 0.299f * orgPixelData[ 2 ] );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1174,7 +1238,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         // Luminance (perceived option 2): sqrt( 0.299*R^2 + 0.587*G^2 + 0.114*B^2 )                      
                         // Note that both of these emphasize the physiological aspects: the human eyeball is most sensitive to green light, less to red and least to blue.
                         CORE::Float64 luminance = sqrt( ( 0.114f * pow( orgPixelData[ 0 ], 2 ) ) + ( 0.587f * pow( orgPixelData[ 1 ], 2 ) ) + ( 0.299f * pow( orgPixelData[ 2 ], 2 ) ) );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1188,6 +1252,18 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
         {
             switch ( pixelStorageFormat )
             {
+                case PSF_LUMINANCE_ALPHA:
+                {
+                    // the same luminance as PSF_SINGLE_CHANNEL_STD_LUMINANCE
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                    {
+                        const T* orgPixelData = pixelMapData+(i*channelCount);
+                        const CORE::Float64 luminance = ( 0.2126f * orgPixelData[ 2 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.0722f * orgPixelData[ 0 ] );
+                        T pixelData[ 2 ] = { LuminanceValue< T >( luminance ), orgPixelData[ 3 ] };
+                        newMap->AssignToPixel< T >( i, pixelData );
+                    }
+                    return true;
+                }
                 case PSF_RGB:
                 {
                     // copy segments and alter/supplement
@@ -1288,7 +1364,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (standard for certain colour spaces): (0.2126*R + 0.7152*G + 0.0722*B)                        
                         CORE::Float64 luminance = ( 0.0722f * orgPixelData[ 0 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.2126f * orgPixelData[ 2 ] );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1304,7 +1380,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (perceived option 1): (0.299*R + 0.587*G + 0.114*B)                       
                         CORE::Float64 luminance = ( 0.114f * orgPixelData[ 0 ] ) + ( 0.587f * orgPixelData[ 1 ] ) + ( 0.299f * orgPixelData[ 2 ] );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1320,7 +1396,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (perceived option 1): sqrt( 0.299*R^2 + 0.587*G^2 + 0.114*B^2 )                      
                         CORE::Float64 luminance = sqrt( ( 0.114f * pow( orgPixelData[ 0 ], 2 ) ) + ( 0.587f * pow( orgPixelData[ 1 ], 2 ) ) + ( 0.299f * pow( orgPixelData[ 2 ], 2 ) ) );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1334,6 +1410,18 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
         {
             switch ( pixelStorageFormat )
             {
+                case PSF_LUMINANCE_ALPHA:
+                {
+                    // the same luminance as PSF_SINGLE_CHANNEL_STD_LUMINANCE
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                    {
+                        const T* orgPixelData = pixelMapData+(i*channelCount);
+                        const CORE::Float64 luminance = ( 0.2126f * orgPixelData[ 0 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.0722f * orgPixelData[ 2 ] );
+                        T pixelData[ 2 ] = { LuminanceValue< T >( luminance ), OpaqueAlpha< T >() };
+                        newMap->AssignToPixel< T >( i, pixelData );
+                    }
+                    return true;
+                }
                 case PSF_BGR:
                 {
                     // copy segments and alter/supplement
@@ -1493,7 +1581,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (standard for certain colour spaces): (0.2126*R + 0.7152*G + 0.0722*B)                        
                         CORE::Float64 luminance = ( 0.0722f * orgPixelData[ 2 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.2126f * orgPixelData[ 0 ] );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1509,7 +1597,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (perceived option 1): (0.299*R + 0.587*G + 0.114*B)                       
                         CORE::Float64 luminance = ( 0.114f * orgPixelData[ 2 ] ) + ( 0.587f * orgPixelData[ 1 ] ) + ( 0.299f * orgPixelData[ 0 ] );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1525,7 +1613,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (perceived option 1): sqrt( 0.299*R^2 + 0.587*G^2 + 0.114*B^2 )                      
                         CORE::Float64 luminance = sqrt( ( 0.114f * pow( orgPixelData[ 2 ], 2 ) ) + ( 0.587f * pow( orgPixelData[ 1 ], 2 ) ) + ( 0.299f * pow( orgPixelData[ 0 ], 2 ) ) );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1539,6 +1627,18 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
         {
             switch ( pixelStorageFormat )
             {
+                case PSF_LUMINANCE_ALPHA:
+                {
+                    // the same luminance as PSF_SINGLE_CHANNEL_STD_LUMINANCE
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                    {
+                        const T* orgPixelData = pixelMapData+(i*channelCount);
+                        const CORE::Float64 luminance = ( 0.2126f * orgPixelData[ 0 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.0722f * orgPixelData[ 2 ] );
+                        T pixelData[ 2 ] = { LuminanceValue< T >( luminance ), orgPixelData[ 3 ] };
+                        newMap->AssignToPixel< T >( i, pixelData );
+                    }
+                    return true;
+                }
                 case PSF_BGR:
                 {
                     // copy segments and alter/supplement
@@ -1711,7 +1811,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (standard for certain colour spaces): (0.2126*R + 0.7152*G + 0.0722*B)
                         CORE::Float64 luminance = ( 0.0722f * orgPixelData[ 2 ] ) + ( 0.7152f * orgPixelData[ 1 ] ) + ( 0.2126f * orgPixelData[ 0 ] );                        
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1727,7 +1827,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (perceived option 1): (0.299*R + 0.587*G + 0.114*B)                       
                         CORE::Float64 luminance = ( 0.114f * orgPixelData[ 2 ] ) + ( 0.587f * orgPixelData[ 1 ] ) + ( 0.299f * orgPixelData[ 0 ] );
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1743,7 +1843,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                         
                         // Luminance (perceived option 1): sqrt( 0.299*R^2 + 0.587*G^2 + 0.114*B^2 )                      
                         CORE::Float64 luminance = sqrt( ( 0.114f * pow( orgPixelData[ 2 ], 2 ) ) + ( 0.587f * pow( orgPixelData[ 1 ], 2 ) ) + ( 0.299f * pow( orgPixelData[ 0 ], 2 ) ) ); 
-                        T pixelData[ 1 ] = { (T) round( luminance ) };
+                        T pixelData[ 1 ] = { LuminanceValue< T >( luminance ) };
 
                         // Assign new pixel value and convert data type from T to its type
                         newMap->AssignToPixel< T >( i, pixelData );
@@ -1834,9 +1934,19 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
         //    break;
         //}
         case PSF_SINGLE_CHANNEL_GRAYSCALE:
+        case PSF_SINGLE_CHANNEL_STD_LUMINANCE:
         {
             switch ( pixelStorageFormat )
             {
+                case PSF_LUMINANCE_ALPHA:
+                {
+                    for ( UInt32 i=0; i<pixelCount; ++i )
+                    {
+                        T pixelData[ 2 ] = { pixelMapData[ i*channelCount ], OpaqueAlpha< T >() };
+                        newMap->AssignToPixel< T >( i, pixelData );
+                    }
+                    return true;
+                }
                 case PSF_BGR:
                 {
                     // copy segments and alter/supplement
@@ -1877,6 +1987,8 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
                     }
                     return true;
                 }
+                case PSF_SINGLE_CHANNEL_GRAYSCALE:
+                case PSF_SINGLE_CHANNEL_STD_LUMINANCE:
                 case PSF_SINGLE_CHANNEL_RED:
                 case PSF_SINGLE_CHANNEL_GREEN:
                 case PSF_SINGLE_CHANNEL_BLUE:
@@ -1957,7 +2069,7 @@ CPixelMap::ConvertFormatToImp( T* pixelMapData                               ,
 
 bool 
 CPixelMap::ConvertFormatTo( const TBuildinDataType pixelComponentDataType , 
-                            TPixelMapPtr& newMap                          )
+                            TPixelMapPtr& newMap                          ) const
 {GUCEF_TRACE;
 
     return ConvertFormatTo( m_pixelStorageFormat, pixelComponentDataType, newMap );
@@ -1976,7 +2088,7 @@ CPixelMap::ConvertFormatTo( const TBuildinDataType pixelComponentDataType )
 
 bool
 CPixelMap::ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat  , 
-                            TPixelMapPtr& newMap                          )
+                            TPixelMapPtr& newMap                          ) const
 {GUCEF_TRACE;
 
     return ConvertFormatTo( pixelStorageFormat, m_pixelComponentDataType, newMap );
@@ -2012,6 +2124,7 @@ CPixelMap::ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat  ,
         m_heightInPixels = resultImage->m_heightInPixels;
         m_pixelStorageFormat = resultImage->m_pixelStorageFormat;
         m_pixelComponentDataType = resultImage->m_pixelComponentDataType;
+        m_isNormalizedAsPercentage = resultImage->m_isNormalizedAsPercentage;
         m_pixelMapData = resultImage->m_pixelMapData;
         resultImage->m_pixelMapData = GUCEF_NULL;
         return true;
@@ -2024,7 +2137,7 @@ CPixelMap::ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat  ,
 bool
 CPixelMap::ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat  , 
                             const TBuildinDataType pixelComponentDataType ,
-                            TPixelMapPtr& newMap                          )
+                            TPixelMapPtr& newMap                          ) const
 {GUCEF_TRACE;
 
     // Only do conversions if needed
@@ -2127,10 +2240,13 @@ CPixelMap::GetChannelCountForFormat( const TPixelStorageFormat pixelStorageForma
         case PSF_SINGLE_CHANNEL_STD_LUMINANCE :
         case PSF_SINGLE_CHANNEL_P1_LUMINANCE :
         case PSF_SINGLE_CHANNEL_P2_LUMINANCE :
-        case PSF_LUMINANCE_ALPHA :
         case PSF_PALETTE_INDICES :
         {
             return 1;
+        }
+        case PSF_LUMINANCE_ALPHA :
+        {
+            return 2;
         }
         case PSF_COUNT :
         default :

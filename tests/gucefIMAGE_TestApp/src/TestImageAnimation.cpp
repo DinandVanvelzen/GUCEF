@@ -302,6 +302,7 @@ TestFlicDecoding( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "FLIC codec plugin decodes animation with ITV style quirks" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             GUCEF_TESTFW_ASSERT_TRUE( LoadImagePlugin( "imgpluginFLIC" ) );

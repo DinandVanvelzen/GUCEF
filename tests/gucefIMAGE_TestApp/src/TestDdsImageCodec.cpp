@@ -575,6 +575,7 @@ TestDdsRegistration( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "DDS codec: CImage saves and loads dds through the built-in codec, which the plugin of FreeImage leaves alone" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             CORE::CCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetCodecRegistry();

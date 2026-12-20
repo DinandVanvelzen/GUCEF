@@ -95,6 +95,12 @@ ResolveSwizzleLetter( TPixelStorageFormat format, char letter )
         {
             return 'A' == letter ? 0 : CHANNEL_INVALID;
         }
+        case PSF_LUMINANCE_ALPHA :
+        {
+            if ( 'A' == letter )
+                return 1;
+            return 'R' == letter || 'G' == letter || 'B' == letter ? 0 : CHANNEL_INVALID;
+        }
         default :
         {
             return 'R' == letter || 'G' == letter || 'B' == letter ? 0 : CHANNEL_INVALID;

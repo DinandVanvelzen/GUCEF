@@ -29,6 +29,11 @@
 #define GUCEF_MATH_CFLOAT16_H
 #endif /* GUCEF_MATH_CFLOAT16_H ? */
 
+#ifndef GUCEF_IMAGE_CBC6HFORMAT_H
+#include "gucefIMAGE_CBc6hFormat.h"
+#define GUCEF_IMAGE_CBC6HFORMAT_H
+#endif /* GUCEF_IMAGE_CBC6HFORMAT_H ? */
+
 #include "gucefIMAGE_CBcBlockDecoder.h"
 
 /*-------------------------------------------------------------------------//
@@ -59,19 +64,6 @@ const UInt32 CBcBlockDecoder::BlockOutputFloatCount = 64;
 
 namespace {
 
-/** The shapes of the partitions: bit i of an entry tells the subset of texel i. The first 32 entries are those of BC6H as well */
-const UInt16 Bc7Partition2[ 64 ] =
-{
-    0xCCCC, 0x8888, 0xEEEE, 0xECC8, 0xC880, 0xFEEC, 0xFEC8, 0xEC80,
-    0xC800, 0xFFEC, 0xFE80, 0xE800, 0xFFE8, 0xFF00, 0xFFF0, 0xF000,
-    0xF710, 0x008E, 0x7100, 0x08CE, 0x008C, 0x7310, 0x3100, 0x8CCE,
-    0x088C, 0x3110, 0x6666, 0x366C, 0x17E8, 0x0FF0, 0x718E, 0x399C,
-    0xAAAA, 0xF0F0, 0x5A5A, 0x33CC, 0x3C3C, 0x55AA, 0x9696, 0xA55A,
-    0x73CE, 0x13C8, 0x324C, 0x3BDC, 0x6996, 0xC33C, 0x9966, 0x0660,
-    0x0272, 0x04E4, 0x4E40, 0x2720, 0xC936, 0x936C, 0x39C6, 0x639C,
-    0x9336, 0x9CC6, 0x817E, 0xE718, 0xCCF0, 0x0FCC, 0x7744, 0xEE22
-};
-
 const UInt32 Bc7Partition3[ 64 ] =
 {
     0xAA685050U, 0x6A5A5040U, 0x5A5A4200U, 0x5450A0A8U, 0xA5A50000U, 0xA0A05050U, 0x5555A0A0U, 0x5A5A5050U,
@@ -82,18 +74,6 @@ const UInt32 Bc7Partition3[ 64 ] =
     0x500AA550U, 0xAAAA4444U, 0x66660000U, 0xA5A0A5A0U, 0x50A050A0U, 0x69286928U, 0x44AAAA44U, 0x66666600U,
     0xAA444444U, 0x54A854A8U, 0x95809580U, 0x96969600U, 0xA85454A8U, 0x80959580U, 0xAA141414U, 0x96960000U,
     0xAAAA1414U, 0xA05050A0U, 0xA0A5A5A0U, 0x96000000U, 0x40804080U, 0xA9A8A9A8U, 0xAAAAAA44U, 0x2A4A5254U
-};
-
-const UInt8 Bc7Anchor2[ 64 ] =
-{
-    15, 15, 15, 15, 15, 15, 15, 15,
-    15, 15, 15, 15, 15, 15, 15, 15,
-    15, 2, 8, 2, 2, 8, 8, 15,
-    2, 8, 2, 2, 8, 8, 2, 2,
-    15, 15, 6, 8, 2, 8, 15, 15,
-    2, 8, 2, 2, 2, 15, 15, 6,
-    6, 2, 6, 8, 15, 15, 2, 2,
-    15, 15, 15, 15, 15, 2, 2, 15
 };
 
 const UInt8 Bc7Anchor3Second[ 64 ] =
@@ -123,10 +103,8 @@ const UInt8 Bc7Anchor3Third[ 64 ] =
 
 /*-------------------------------------------------------------------------*/
 
-/** Interpolation weights of the index widths 2, 3 and 4 bits, out of 64 */
+/** Interpolation weights of the indices of 2 bits, out of 64 */
 const UInt8 Weights2[ 4 ] = { 0, 21, 43, 64 };
-const UInt8 Weights3[ 8 ] = { 0, 9, 18, 27, 37, 46, 55, 64 };
-const UInt8 Weights4[ 16 ] = { 0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64 };
 
 /*-------------------------------------------------------------------------*/
 
@@ -374,8 +352,8 @@ GetBc7Weight( UInt32 indexBits, UInt32 index )
     switch ( indexBits )
     {
         case 2 : return Weights2[ index & 3 ];
-        case 3 : return Weights3[ index & 7 ];
-        default : return Weights4[ index & 15 ];
+        case 3 : return CBc6hFormat::Weights3[ index & 7 ];
+        default : return CBc6hFormat::Weights4[ index & 15 ];
     }
 }
 
@@ -396,7 +374,7 @@ GetBc7Subset( UInt32 subsetCount, UInt32 partition, UInt32 i )
     if ( 1 == subsetCount )
         return 0;
     if ( 2 == subsetCount )
-        return ( Bc7Partition2[ partition ] >> i ) & 1;
+        return ( CBc6hFormat::Partitions[ partition ] >> i ) & 1;
     return ( Bc7Partition3[ partition ] >> ( 2 * i ) ) & 3;
 }
 
@@ -409,7 +387,7 @@ IsBc7AnchorTexel( UInt32 subsetCount, UInt32 partition, UInt32 i )
     if ( 0 == i )
         return true;
     if ( 2 == subsetCount )
-        return i == Bc7Anchor2[ partition ];
+        return i == CBc6hFormat::Anchors[ partition ];
     if ( 3 == subsetCount )
         return i == Bc7Anchor3Second[ partition ] || i == Bc7Anchor3Third[ partition ];
     return false;
@@ -417,148 +395,12 @@ IsBc7AnchorTexel( UInt32 subsetCount, UInt32 partition, UInt32 i )
 
 /*-------------------------------------------------------------------------*/
 
-/** The fields of the BC6H endpoints: the first letter is the colour channel, the second the endpoint of the format description */
-enum EBc6hField
-{
-    F_RW = 0, F_RX, F_RY, F_RZ,
-    F_GW, F_GX, F_GY, F_GZ,
-    F_BW, F_BX, F_BY, F_BZ,
-    F_D,
-    F_END
-};
-
-/** Bits of one field of a BC6H mode: 'first' receives the first bit read, the bits go on to 'last', up or down. A struct as the rows of a constant table that the compiler initialises as an aggregate */
-struct SBc6hBits
-{
-    UInt8 field;
-    UInt8 first;
-    UInt8 last;
-};
-
-#define BC6H_BITS( field, first, last ) { F_##field, first, last }
-#define BC6H_END { F_END, 0, 0 }
-
-const SBc6hBits Bc6hMode0[] = { BC6H_BITS( GY, 4, 4 ), BC6H_BITS( BY, 4, 4 ), BC6H_BITS( BZ, 4, 4 ), BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ),
-                                BC6H_BITS( RX, 0, 4 ), BC6H_BITS( GZ, 4, 4 ), BC6H_BITS( GY, 0, 3 ), BC6H_BITS( GX, 0, 4 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( GZ, 0, 3 ),
-                                BC6H_BITS( BX, 0, 4 ), BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 4 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( RZ, 0, 4 ),
-                                BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode1[] = { BC6H_BITS( GY, 5, 5 ), BC6H_BITS( GZ, 4, 4 ), BC6H_BITS( GZ, 5, 5 ), BC6H_BITS( RW, 0, 6 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( BZ, 1, 1 ),
-                                BC6H_BITS( BY, 4, 4 ), BC6H_BITS( GW, 0, 6 ), BC6H_BITS( BY, 5, 5 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( GY, 4, 4 ), BC6H_BITS( BW, 0, 6 ),
-                                BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( BZ, 5, 5 ), BC6H_BITS( BZ, 4, 4 ), BC6H_BITS( RX, 0, 5 ), BC6H_BITS( GY, 0, 3 ), BC6H_BITS( GX, 0, 5 ),
-                                BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 5 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 5 ), BC6H_BITS( RZ, 0, 5 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode2[] = { BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ), BC6H_BITS( RX, 0, 4 ), BC6H_BITS( RW, 10, 10 ), BC6H_BITS( GY, 0, 3 ),
-                                BC6H_BITS( GX, 0, 3 ), BC6H_BITS( GW, 10, 10 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 3 ), BC6H_BITS( BW, 10, 10 ),
-                                BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 4 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( RZ, 0, 4 ), BC6H_BITS( BZ, 3, 3 ),
-                                BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode3[] = { BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ), BC6H_BITS( RX, 0, 3 ), BC6H_BITS( RW, 10, 10 ), BC6H_BITS( GZ, 4, 4 ),
-                                BC6H_BITS( GY, 0, 3 ), BC6H_BITS( GX, 0, 4 ), BC6H_BITS( GW, 10, 10 ), BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 3 ), BC6H_BITS( BW, 10, 10 ),
-                                BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 3 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( RZ, 0, 3 ),
-                                BC6H_BITS( GY, 4, 4 ), BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode4[] = { BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ), BC6H_BITS( RX, 0, 3 ), BC6H_BITS( RW, 10, 10 ), BC6H_BITS( BY, 4, 4 ),
-                                BC6H_BITS( GY, 0, 3 ), BC6H_BITS( GX, 0, 3 ), BC6H_BITS( GW, 10, 10 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 4 ),
-                                BC6H_BITS( BW, 10, 10 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 3 ), BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( RZ, 0, 3 ),
-                                BC6H_BITS( BZ, 4, 4 ), BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode5[] = { BC6H_BITS( RW, 0, 8 ), BC6H_BITS( BY, 4, 4 ), BC6H_BITS( GW, 0, 8 ), BC6H_BITS( GY, 4, 4 ), BC6H_BITS( BW, 0, 8 ), BC6H_BITS( BZ, 4, 4 ),
-                                BC6H_BITS( RX, 0, 4 ), BC6H_BITS( GZ, 4, 4 ), BC6H_BITS( GY, 0, 3 ), BC6H_BITS( GX, 0, 4 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( GZ, 0, 3 ),
-                                BC6H_BITS( BX, 0, 4 ), BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 4 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( RZ, 0, 4 ),
-                                BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode6[] = { BC6H_BITS( RW, 0, 7 ), BC6H_BITS( GZ, 4, 4 ), BC6H_BITS( BY, 4, 4 ), BC6H_BITS( GW, 0, 7 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( GY, 4, 4 ),
-                                BC6H_BITS( BW, 0, 7 ), BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( BZ, 4, 4 ), BC6H_BITS( RX, 0, 5 ), BC6H_BITS( GY, 0, 3 ), BC6H_BITS( GX, 0, 4 ),
-                                BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 4 ), BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 5 ),
-                                BC6H_BITS( RZ, 0, 5 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode7[] = { BC6H_BITS( RW, 0, 7 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( BY, 4, 4 ), BC6H_BITS( GW, 0, 7 ), BC6H_BITS( GY, 5, 5 ), BC6H_BITS( GY, 4, 4 ),
-                                BC6H_BITS( BW, 0, 7 ), BC6H_BITS( GZ, 5, 5 ), BC6H_BITS( BZ, 4, 4 ), BC6H_BITS( RX, 0, 4 ), BC6H_BITS( GZ, 4, 4 ), BC6H_BITS( GY, 0, 3 ),
-                                BC6H_BITS( GX, 0, 5 ), BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 4 ), BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 4 ),
-                                BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( RZ, 0, 4 ), BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode8[] = { BC6H_BITS( RW, 0, 7 ), BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 4, 4 ), BC6H_BITS( GW, 0, 7 ), BC6H_BITS( BY, 5, 5 ), BC6H_BITS( GY, 4, 4 ),
-                                BC6H_BITS( BW, 0, 7 ), BC6H_BITS( BZ, 5, 5 ), BC6H_BITS( BZ, 4, 4 ), BC6H_BITS( RX, 0, 4 ), BC6H_BITS( GZ, 4, 4 ), BC6H_BITS( GY, 0, 3 ),
-                                BC6H_BITS( GX, 0, 4 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 5 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 4 ),
-                                BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( RZ, 0, 4 ), BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode9[] = { BC6H_BITS( RW, 0, 5 ), BC6H_BITS( GZ, 4, 4 ), BC6H_BITS( BZ, 0, 0 ), BC6H_BITS( BZ, 1, 1 ), BC6H_BITS( BY, 4, 4 ), BC6H_BITS( GW, 0, 5 ),
-                                BC6H_BITS( GY, 5, 5 ), BC6H_BITS( BY, 5, 5 ), BC6H_BITS( BZ, 2, 2 ), BC6H_BITS( GY, 4, 4 ), BC6H_BITS( BW, 0, 5 ), BC6H_BITS( GZ, 5, 5 ),
-                                BC6H_BITS( BZ, 3, 3 ), BC6H_BITS( BZ, 5, 5 ), BC6H_BITS( BZ, 4, 4 ), BC6H_BITS( RX, 0, 5 ), BC6H_BITS( GY, 0, 3 ), BC6H_BITS( GX, 0, 5 ),
-                                BC6H_BITS( GZ, 0, 3 ), BC6H_BITS( BX, 0, 5 ), BC6H_BITS( BY, 0, 3 ), BC6H_BITS( RY, 0, 5 ), BC6H_BITS( RZ, 0, 5 ), BC6H_BITS( D, 0, 4 ), BC6H_END };
-const SBc6hBits Bc6hMode10[] = { BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ), BC6H_BITS( RX, 0, 9 ), BC6H_BITS( GX, 0, 9 ), BC6H_BITS( BX, 0, 9 ), BC6H_END };
-const SBc6hBits Bc6hMode11[] = { BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ), BC6H_BITS( RX, 0, 8 ), BC6H_BITS( RW, 10, 10 ), BC6H_BITS( GX, 0, 8 ),
-                                 BC6H_BITS( GW, 10, 10 ), BC6H_BITS( BX, 0, 8 ), BC6H_BITS( BW, 10, 10 ), BC6H_END };
-const SBc6hBits Bc6hMode12[] = { BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ), BC6H_BITS( RX, 0, 7 ), BC6H_BITS( RW, 11, 10 ),
-                                 BC6H_BITS( GX, 0, 7 ), BC6H_BITS( GW, 11, 10 ), BC6H_BITS( BX, 0, 7 ), BC6H_BITS( BW, 11, 10 ), BC6H_END };
-const SBc6hBits Bc6hMode13[] = { BC6H_BITS( RW, 0, 9 ), BC6H_BITS( GW, 0, 9 ), BC6H_BITS( BW, 0, 9 ), BC6H_BITS( RX, 0, 3 ), BC6H_BITS( RW, 15, 10 ), BC6H_BITS( GX, 0, 3 ),
-                                 BC6H_BITS( GW, 15, 10 ), BC6H_BITS( BX, 0, 3 ), BC6H_BITS( BW, 15, 10 ), BC6H_END };
-
-/** What a BC6H mode holds. A struct as the rows of a constant table that the compiler initialises as an aggregate */
-struct SBc6hMode
-{
-    UInt8 modeBits;             /**< the value of the mode bits */
-    UInt8 modeBitCount;         /**< 2 or 5 */
-    UInt8 subsetCount;
-    UInt8 isTransformed;        /**< the endpoints after the first are deltas of the first */
-    UInt8 endpointBits;         /**< the precision of the endpoints */
-    UInt8 deltaBits[ 3 ];       /**< the width of the deltas of the red, green and blue channels */
-    const SBc6hBits* layout;
-};
-
-const SBc6hMode Bc6hModes[ 14 ] =
-{
-    { 0x00, 2, 2, 1, 10, { 5, 5, 5 }, Bc6hMode0 },
-    { 0x01, 2, 2, 1, 7, { 6, 6, 6 }, Bc6hMode1 },
-    { 0x02, 5, 2, 1, 11, { 5, 4, 4 }, Bc6hMode2 },
-    { 0x06, 5, 2, 1, 11, { 4, 5, 4 }, Bc6hMode3 },
-    { 0x0A, 5, 2, 1, 11, { 4, 4, 5 }, Bc6hMode4 },
-    { 0x0E, 5, 2, 1, 9, { 5, 5, 5 }, Bc6hMode5 },
-    { 0x12, 5, 2, 1, 8, { 6, 5, 5 }, Bc6hMode6 },
-    { 0x16, 5, 2, 1, 8, { 5, 6, 5 }, Bc6hMode7 },
-    { 0x1A, 5, 2, 1, 8, { 5, 5, 6 }, Bc6hMode8 },
-    { 0x1E, 5, 2, 0, 6, { 6, 6, 6 }, Bc6hMode9 },
-    { 0x03, 5, 1, 0, 10, { 10, 10, 10 }, Bc6hMode10 },
-    { 0x07, 5, 1, 1, 11, { 9, 9, 9 }, Bc6hMode11 },
-    { 0x0B, 5, 1, 1, 12, { 8, 8, 8 }, Bc6hMode12 },
-    { 0x0F, 5, 1, 1, 16, { 4, 4, 4 }, Bc6hMode13 }
-};
-
-/*-------------------------------------------------------------------------*/
 
 inline Int32
 SignExtend( Int32 value, UInt32 bitCount )
 {
     const Int32 shift = (Int32) ( 32 - bitCount );
     return (Int32) ( (UInt32) value << shift ) >> shift;
-}
-
-/*-------------------------------------------------------------------------*/
-
-Int32
-UnquantizeBc6h( Int32 value, UInt32 bitCount, bool isSigned )
-{GUCEF_TRACE;
-
-    if ( !isSigned )
-    {
-        if ( bitCount >= 15 )
-            return value;
-        if ( 0 == value )
-            return 0;
-        if ( value == (Int32) ( ( 1 << bitCount ) - 1 ) )
-            return 0xFFFF;
-        return ( ( value << 15 ) + 0x4000 ) >> ( bitCount - 1 );
-    }
-
-    if ( bitCount >= 16 )
-        return value;
-    bool isNegative = false;
-    if ( value < 0 )
-    {
-        isNegative = true;
-        value = -value;
-    }
-    Int32 result = 0;
-    if ( 0 == value )
-        result = 0;
-    else
-    if ( value >= (Int32) ( ( 1 << ( bitCount - 1 ) ) - 1 ) )
-        result = 0x7FFF;
-    else
-        result = ( ( value << 15 ) + 0x4000 ) >> ( bitCount - 1 );
-    return isNegative ? -result : result;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -815,10 +657,10 @@ CBcBlockDecoder::DecodeBc6h( const UInt8* block, bool isSigned, Float32* texels 
     // the mode takes the first 2 or 5 bits
     const UInt32 first2 = block[ 0 ] & 3;
     const UInt32 first5 = block[ 0 ] & 31;
-    const SBc6hMode* mode = GUCEF_NULL;
-    for ( UInt32 i=0; i<14 && GUCEF_NULL == mode; ++i )
+    const CBc6hFormat::SMode* mode = GUCEF_NULL;
+    for ( UInt32 i=0; i<CBc6hFormat::ModeCount && GUCEF_NULL == mode; ++i )
     {
-        const SBc6hMode& candidate = Bc6hModes[ i ];
+        const CBc6hFormat::SMode& candidate = CBc6hFormat::Modes[ i ];
         if ( 2 == candidate.modeBitCount ? first2 == candidate.modeBits : first5 == candidate.modeBits )
             mode = &candidate;
     }
@@ -840,7 +682,7 @@ CBcBlockDecoder::DecodeBc6h( const UInt8* block, bool isSigned, Float32* texels 
     UInt32 partition = 0;
     CBlockBitReader bits( block );
     bits.Take( mode->modeBitCount );
-    for ( const SBc6hBits* entry = mode->layout; F_END != entry->field; ++entry )
+    for ( const CBc6hFormat::SBits* entry = mode->layout; CBc6hFormat::FIELD_END != entry->field; ++entry )
     {
         const Int32 step = entry->last >= entry->first ? 1 : -1;
         Int32 position = entry->first;
@@ -848,7 +690,7 @@ CBcBlockDecoder::DecodeBc6h( const UInt8* block, bool isSigned, Float32* texels 
         for ( UInt32 i=0; i<count; ++i, position += step )
         {
             const UInt32 bit = bits.Take( 1 );
-            if ( F_D == entry->field )
+            if ( CBc6hFormat::FIELD_PARTITION == entry->field )
                 partition |= bit << position;
             else
                 fields[ entry->field / 4 ][ entry->field % 4 ] |= (Int32) ( bit << position );
@@ -884,7 +726,7 @@ CBcBlockDecoder::DecodeBc6h( const UInt8* block, bool isSigned, Float32* texels 
     }
     for ( UInt32 i=0; i<endpointCount; ++i )
         for ( UInt32 channel=0; channel<3; ++channel )
-            endpoints[ i ][ channel ] = UnquantizeBc6h( endpoints[ i ][ channel ], mode->endpointBits, isSigned );
+            endpoints[ i ][ channel ] = CBc6hFormat::Unquantize( endpoints[ i ][ channel ], mode->endpointBits, isSigned );
 
     // the indices follow the endpoints and the partition: 3 bits per texel with two subsets, 4 with one
     const UInt32 indexBits = 1 == mode->subsetCount ? 4 : 3;
@@ -895,11 +737,11 @@ CBcBlockDecoder::DecodeBc6h( const UInt8* block, bool isSigned, Float32* texels 
         bool isAnchor = 0 == i;
         if ( 2 == mode->subsetCount )
         {
-            subset = ( Bc7Partition2[ partition ] >> i ) & 1;
-            isAnchor = 0 == i || i == Bc7Anchor2[ partition ];
+            subset = ( CBc6hFormat::Partitions[ partition ] >> i ) & 1;
+            isAnchor = 0 == i || i == CBc6hFormat::Anchors[ partition ];
         }
         const UInt32 index = bits.Take( indexBits - ( isAnchor ? 1 : 0 ) );
-        const UInt32 weight = 4 == indexBits ? Weights4[ index & 15 ] : Weights3[ index & 7 ];
+        const UInt32 weight = 4 == indexBits ? CBc6hFormat::Weights4[ index & 15 ] : CBc6hFormat::Weights3[ index & 7 ];
         const Int32* e0 = endpoints[ subset * 2 ];
         const Int32* e1 = endpoints[ subset * 2 + 1 ];
         for ( UInt32 channel=0; channel<3; ++channel )

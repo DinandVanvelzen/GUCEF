@@ -324,6 +324,58 @@ TestFlatColours( IMAGE::CImageCompressor& compressor, const char* format, IMAGE:
 
 /*-------------------------------------------------------------------------*/
 
+/** Compresses a picture with values from 0.01 to 60000 and compares what comes back: 'maxError' is the root mean square of the relative errors */
+void
+TestHdrFormat( IMAGE::CImageCompressor& compressor, const CORE::CString& format, UInt32 width, UInt32 height, Float32 quality, Float64 maxError, bool isOwnDecoder )
+{
+    IMAGE::CPixelMap picture( GUCEF_NULL, width, height, IMAGE::PSF_RGBA, (GUCEF::TBuildinDataType) GUCEF_DATATYPE_FLOAT32 );
+    Float32* data = static_cast< Float32* >( picture.GetDataPtr() );
+    for ( UInt32 y=0; y<height; ++y )
+        for ( UInt32 x=0; x<width; ++x )
+        {
+            // a sky from dark to bright with a lamp of up to 60000 in it
+            Float32* pixel = data + ( (size_t) y * width + x ) * 4;
+            const Float64 dx = x - 30.0, dy = y - 20.0;
+            const Float64 light = 0.01 * pow( 2.0, ( x + y ) * 0.1 ) + 60000.0 * exp( -( dx * dx + dy * dy ) / 90.0 );
+            pixel[ 0 ] = (Float32) light;
+            pixel[ 1 ] = (Float32) ( light * ( 0.7 + 0.1 * sin( x * 0.2 ) ) );
+            pixel[ 2 ] = (Float32) ( light * ( 0.5 + 0.1 * cos( y * 0.2 ) ) );
+            pixel[ 3 ] = 1.0f;
+        }
+    CORE::CDynamicBuffer blocks;
+    ASSERT_TRUE( compressor.Compress( picture, format, quality, IMAGE::COLOURSPACE_LINEAR, blocks, GUCEF_NULL ) );
+    IMAGE::TPixelMapPtr decoded;
+    CORE::CString problem;
+    if ( isOwnDecoder )
+    {
+        ASSERT_TRUE( compressor.Decompress( format, IMAGE::COLOURSPACE_LINEAR, blocks.GetConstBufferPtr(), blocks.GetDataSize(), width, height, decoded ) );
+    }
+    else
+    {
+        ASSERT_TRUE( IMAGE::CBlockCompression::DecodeLevel( IMAGE::CBlockCompression::FORMAT_BC6H_UFLOAT, blocks.GetConstBufferPtr(), blocks.GetDataSize(), width, height, decoded, problem ) );
+    }
+    ASSERT_FALSE( decoded.IsNULL() );
+    if ( decoded.IsNULL() )
+        return;
+    ASSERT_TRUE( GUCEF_DATATYPE_FLOAT32 == decoded->GetPixelComponentDataType() && IMAGE::PSF_RGBA == decoded->GetPixelStorageFormat() );
+    const Float32* result = static_cast< const Float32* >( decoded->GetDataPtr() );
+    Float64 sum = 0.0;
+    for ( UInt32 i=0; i<width*height; ++i )
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const Float64 difference = ( (Float64) result[ i * 4 + c ] - data[ i * 4 + c ] ) / data[ i * 4 + c ];
+            sum += difference * difference;
+        }
+    const Float64 error = sqrt( sum / ( width * height * 3.0 ) );
+    if ( ( 64 == width && 48 == height ) || error > maxError )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, compressor.GetName() << " " << format << " " << width << "x" << height << " quality " << quality << ": relative error " << error );
+    }
+    ASSERT_TRUE( error <= maxError );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** What a compressor does whatever its format: progress, stopping, refusing, converting */
 void
 TestCompressorBehaviour( IMAGE::CImageCompressor& compressor, const CORE::CString& format )
@@ -346,7 +398,7 @@ TestCompressorBehaviour( IMAGE::CImageCompressor& compressor, const CORE::CStrin
     ASSERT_TRUE( 0 == other.GetDataSize() && stopper.fractions.back() >= 0.5f && stopper.fractions.back() < 1.0f );
 
     // formats it does not have
-    ASSERT_FALSE( compressor.Compress( *picture, "BC6H", 0.5f, IMAGE::COLOURSPACE_SRGB, other, GUCEF_NULL ) );
+    ASSERT_FALSE( compressor.Compress( *picture, "BC2", 0.5f, IMAGE::COLOURSPACE_SRGB, other, GUCEF_NULL ) );
     ASSERT_FALSE( compressor.Compress( *picture, "", 0.5f, IMAGE::COLOURSPACE_SRGB, other, GUCEF_NULL ) );
     ASSERT_TRUE( 0 == other.GetDataSize() );
 
@@ -531,12 +583,36 @@ PerformImageCompressorPluginTests( void )
         GUCEF_TESTFW_SKIP( "the bc7enc compressor plugin is not there" );
     try
     {
+        const IMAGE::CImageCompressor::TFormatVector formats = bc7enc->GetFormats();
+        ASSERT_TRUE( 2 == formats.size() && "BC7" == formats[ 0 ] && "BC6H" == formats[ 1 ] );
+        ASSERT_TRUE( bc7enc == IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( "BC7" ) );
         const SFormatTest withAlpha = { "BC7", IMAGE::CBlockCompression::FORMAT_BC7, ChannelsRGBA, 2.5, 2.4, 2.0 };
-        TestFormats( *bc7enc, &withAlpha, 1 );
+        TestFormat( *bc7enc, withAlpha );
         const SFormatTest withoutAlpha = { "BC7", IMAGE::CBlockCompression::FORMAT_BC7, ChannelsRGB, 2.5, 2.4, 2.0 };
         TestFormat( *bc7enc, withoutAlpha );
         TestCompressorBehaviour( *bc7enc, "BC7" );
         TestConcurrentCompression( *bc7enc, "BC7" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CompressorPlugins: bc7enc encodes BC6H that keeps the high dynamic range" )
+    IMAGE::CImageCompressor* bc7enc = LoadCompressorPlugin( "imgcompresspluginBC7ENC", "bc7enc" );
+    if ( GUCEF_NULL == bc7enc )
+        GUCEF_TESTFW_SKIP( "the bc7enc compressor plugin is not there" );
+    try
+    {
+        ASSERT_TRUE( bc7enc == IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( "BC6H" ) );
+        const Float32 qualities[ 3 ] = { 0.0f, 0.6f, 1.0f };
+        const Float64 maxErrors[ 3 ] = { 0.040, 0.040, 0.040 };
+        for ( UInt32 q=0; q<3; ++q )
+            for ( UInt32 s=0; s<PictureSizeCount; ++s )
+                TestHdrFormat( *bc7enc, "BC6H", PictureSizes[ s ].width, PictureSizes[ s ].height, qualities[ q ], maxErrors[ q ], false );
+        TestCompressorBehaviour( *bc7enc, "BC6H" );
+        TestConcurrentCompression( *bc7enc, "BC6H" );
     }
     catch ( ... )
     {
@@ -580,8 +656,16 @@ PerformImageCompressorPluginTests( void )
         ASSERT_TRUE( GUCEF_NULL != decompress );
 
         const IMAGE::CImageCompressor::TFormatVector formats = astcenc->GetFormats();
-        ASSERT_TRUE( 14 == formats.size() );
-        for ( UInt32 f=0; f<(UInt32)formats.size() && GUCEF_NULL != decompress; ++f )
+        ASSERT_TRUE( 28 == formats.size() );
+        for ( UInt32 f=14; f<(UInt32)formats.size(); ++f )
+        {
+            ASSERT_TRUE( formats[ f ] == formats[ f - 14 ] + "_HDR" );
+            const CORE::CString blockSize = formats[ f ].CutChars( 5, true );
+            const UInt32 blockArea = CORE::StringToUInt32( blockSize.SubstrToChar( 'x', true ) ) * CORE::StringToUInt32( blockSize.SubstrToChar( 'x', false ).SubstrToChar( '_', true ) );
+            TestHdrFormat( *astcenc, formats[ f ], 64, 48, 0.6f, 0.02 + 0.0012 * blockArea, true );
+            TestHdrFormat( *astcenc, formats[ f ], 5, 9, 0.1f, 0.05 + 0.0012 * blockArea, true );
+        }
+        for ( UInt32 f=0; f<14 && f<(UInt32)formats.size() && GUCEF_NULL != decompress; ++f )
         {
             // the name tells the size of the block
             const CORE::CString blockSize = formats[ f ].CutChars( 5, true );
@@ -627,6 +711,7 @@ PerformImageCompressorPluginTests( void )
             memset( block, 0, sizeof( block ) );
             ASSERT_TRUE( 0 == decompress( "ASTC_4x4", 0, block, 16, 5, 4, pixels ) );
             ASSERT_TRUE( 0 == decompress( "BC7", 0, block, 16, 4, 4, pixels ) );
+            ASSERT_TRUE( 0 == decompress( "ASTC_4x4_HDR", 0, block, 16, 4, 4, pixels ) );
             ASSERT_TRUE( 0 == decompress( "ASTC_4x4", 0, block, 16, 0, 4, pixels ) );
         }
         CORE::UnloadModuleDynamicly( module );
@@ -643,7 +728,7 @@ PerformImageCompressorPluginTests( void )
     GUCEF_TESTFW_LONG_PERF_TESTCASE( "CompressorPlugins: The speed of the encoders on one thread" )
     try
     {
-        const char* const formats[] = { "BC1", "BC3", "BC5", "BC7", "ETC2_RGB", "ETC2_RGBA", "EAC_RG11", "ASTC_4x4", "ASTC_6x6", "ASTC_8x8" };
+        const char* const formats[] = { "BC1", "BC3", "BC5", "BC7", "BC6H", "ETC2_RGB", "ETC2_RGBA", "EAC_RG11", "ASTC_4x4", "ASTC_6x6", "ASTC_8x8", "ASTC_6x6_HDR" };
         IMAGE::TPixelMapPtr picture = MakePicture( 512, 512, false );
         for ( UInt32 f=0; f<sizeof( formats ) / sizeof( formats[ 0 ] ); ++f )
         {

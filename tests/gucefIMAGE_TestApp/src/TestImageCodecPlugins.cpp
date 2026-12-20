@@ -132,6 +132,7 @@ TestImageCodecPluginsOnTheCodecInterface( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Image codec plugins load on the codec plugin interface and round trip an image" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             IMAGE::CImageGlobal::Instance();
@@ -309,6 +310,7 @@ TestImageLoadWithMetaDataAndSavePng( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "CImage loads with meta-data and saves PNG through imgpluginFreeImage loaded as an image codec plugin" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             IMAGE::CImageGlobal::Instance();
@@ -324,6 +326,7 @@ TestImageLoadWithMetaDataAndSavePng( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "CImage loads with meta-data and saves PNG through imgpluginFreeImage loaded without a plugin type" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             // the plugin control finds the plugin manager by trial and error, as for plugins from a directory
@@ -383,6 +386,7 @@ TestImageCodecEncodeCapabilities( void )
 
     // The FLIC and ITV plugins only decode
     GUCEF_TESTFW_TESTCASE( "Image codec plugins advertise encoding only when they can encode" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             IMAGE::CImageGlobal::Instance();
@@ -418,6 +422,7 @@ TestFreeImageWritesByFileExtension( void )
 
     // The writer looked the format up by the names FreeImage gives its formats, which are not the extensions of jpg, tga and tif files
     GUCEF_TESTFW_TESTCASE( "imgpluginFreeImage writes the formats whose file extension differs from their name in FreeImage" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             IMAGE::CImageGlobal::Instance();
@@ -466,6 +471,7 @@ TestFreeImageGifFramesAndCapabilities( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "imgpluginFreeImage reads the frames of an animated GIF with their durations, and advertises writing only for the formats FreeImage can write" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             IMAGE::CImageGlobal::Instance();
@@ -567,6 +573,7 @@ TestFreeImageWritesPaletteFloatAndAnimation( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "imgpluginFreeImage writes palette, black and white, floating point and 16 bit pictures, animated GIFs and the icon sizes of ICO" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             IMAGE::CImageGlobal::Instance();

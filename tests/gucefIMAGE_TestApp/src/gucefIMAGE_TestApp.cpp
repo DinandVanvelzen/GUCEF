@@ -1,5 +1,5 @@
 /*
- *  gucefIMAGE: GUCEF module providing image utilities
+ *  gucefIMAGE_TestApp: Test application for the gucefIMAGE module
  *  Copyright (C) 2002 - 2007.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

@@ -3,7 +3,7 @@
         <ModuleMetaData>
             <License>APACHEv2</License>
             <SemVer>1.0.0.0</SemVer>
-            <DescriptionHeadline>Image compressor "bc7enc": BC7 with bc7enc</DescriptionHeadline>
+            <DescriptionHeadline>Image compressor "bc7enc": BC7 with bc7enc, BC6H with the encoder of gucefIMAGE</DescriptionHeadline>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>

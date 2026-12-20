@@ -1,5 +1,5 @@
 /*
- *  imgcompresspluginBC7ENC: Image compressor "bc7enc": BC7 with bc7enc
+ *  imgcompresspluginBC7ENC: Image compressor "bc7enc": BC7 with bc7enc, BC6H with the encoder of gucefIMAGE
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -25,6 +25,11 @@
 #include <string.h>
 
 #include "bc7enc.h"
+
+#ifndef GUCEF_IMAGE_CBC6HBLOCKENCODER_H
+#include "gucefIMAGE_CBc6hBlockEncoder.h"
+#define GUCEF_IMAGE_CBC6HBLOCKENCODER_H
+#endif /* GUCEF_IMAGE_CBC6HBLOCKENCODER_H ? */
 
 #include "imgcompresspluginBC7ENC_CBc7encImageCompressor.h"
 
@@ -75,14 +80,15 @@ class CBc7encRowEncoder : public IMAGE::CBlockRowEncoder
 
     virtual UInt32 GetBlockSize( void ) const GUCEF_VIRTUAL_OVERRIDE { return BC7ENC_BLOCK_SIZE; }
 
-    virtual bool EncodeRow( const UInt8* pixels, UInt32 blockCount, UInt8* blocks ) GUCEF_VIRTUAL_OVERRIDE
+    virtual bool EncodeRow( const void* pixels, UInt32 blockCount, UInt8* blocks ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
+        const UInt8* source = static_cast< const UInt8* >( pixels );
         UInt8 texels[ 64 ];
         for ( UInt32 i=0; i<blockCount; ++i )
         {
             for ( UInt32 y=0; y<4; ++y )
-                memcpy( texels + y * 16, pixels + ( (size_t) y * blockCount + i ) * 16, 16 );
+                memcpy( texels + y * 16, source + ( (size_t) y * blockCount + i ) * 16, 16 );
             // the result tells whether the block has alpha, there is no failure
             bc7enc_compress_block( blocks + (size_t) i * BC7ENC_BLOCK_SIZE, texels, &m_params );
         }
@@ -134,6 +140,7 @@ CBc7encImageCompressor::GetFormats( void ) const
 
     TFormatVector formats;
     formats.push_back( "BC7" );
+    formats.push_back( "BC6H" );
     return formats;
 }
 
@@ -147,6 +154,8 @@ CBc7encImageCompressor::CreateRowEncoder( const CORE::CString& format      ,
 
     if ( "BC7" == format )
         return GUCEF_NEW CBc7encRowEncoder( quality, colourSpace );
+    if ( "BC6H" == format )
+        return GUCEF_NEW IMAGE::CBc6hBlockEncoder( quality );
     return GUCEF_NULL;
 }
 

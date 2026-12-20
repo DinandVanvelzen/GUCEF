@@ -116,6 +116,92 @@ PerformPixelMapConversionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "PixelMap: luminance with alpha has two channels per pixel and converts to and from colour and grey" )
+    try
+    {
+        ASSERT_TRUE( 2 == IMAGE::CPixelMap::GetChannelCountForFormat( IMAGE::PSF_LUMINANCE_ALPHA ) );
+        ASSERT_TRUE( 2 == IMAGE::CPixelMap::GetPixelSize( IMAGE::PSF_LUMINANCE_ALPHA, GUCEF::DATATYPE_UINT8 ) );
+        ASSERT_TRUE( 1 == IMAGE::CPixelMapChannelAccess::GetAlphaChannelIndex( IMAGE::PSF_LUMINANCE_ALPHA ) );
+
+        const UInt8 stored[ 6 ] = { 10, 200, 90, 0, 255, 128 };
+        const IMAGE::CPixelMap pixels( stored, 3, 1, IMAGE::PSF_LUMINANCE_ALPHA, GUCEF::DATATYPE_UINT8 );
+        ASSERT_TRUE( 6 == pixels.GetTotalSizeInBytes() && 6 == pixels.GetWidthInBytes() && pixels.GetHasAlpha() );
+        ASSERT_TRUE( 0 == memcmp( stored, pixels.GetDataPtr(), sizeof( stored ) ) );
+
+        const IMAGE::TPixelStorageFormat withAlpha[] = { IMAGE::PSF_RGBA, IMAGE::PSF_BGRA };
+        const IMAGE::TPixelStorageFormat withoutAlpha[] = { IMAGE::PSF_RGB, IMAGE::PSF_BGR };
+        for ( UInt32 f=0; f<2; ++f )
+        {
+            IMAGE::TPixelMapPtr colour;
+            ASSERT_TRUE( pixels.ConvertFormatTo( withAlpha[ f ], GUCEF::DATATYPE_UINT8, colour ) && !colour.IsNULL() && 12 == colour->GetTotalSizeInBytes() );
+            const UInt8* out = static_cast< const UInt8* >( colour->GetDataPtr() );
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( stored[ i*2 ] == out[ i*4 ] && stored[ i*2 ] == out[ i*4+1 ] && stored[ i*2 ] == out[ i*4+2 ] && stored[ i*2+1 ] == out[ i*4+3 ] );
+
+            // and back: grey keeps its value
+            ASSERT_TRUE( colour->ConvertFormatTo( IMAGE::PSF_LUMINANCE_ALPHA ) && 6 == colour->GetTotalSizeInBytes() );
+            ASSERT_TRUE( 0 == memcmp( stored, colour->GetDataPtr(), sizeof( stored ) ) );
+
+            ASSERT_TRUE( pixels.ConvertFormatTo( withoutAlpha[ f ], GUCEF::DATATYPE_UINT8, colour ) && 9 == colour->GetTotalSizeInBytes() );
+            out = static_cast< const UInt8* >( colour->GetDataPtr() );
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( stored[ i*2 ] == out[ i*3 ] && stored[ i*2 ] == out[ i*3+1 ] && stored[ i*2 ] == out[ i*3+2 ] );
+            ASSERT_TRUE( colour->ConvertFormatTo( IMAGE::PSF_LUMINANCE_ALPHA ) );
+            out = static_cast< const UInt8* >( colour->GetDataPtr() );
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( stored[ i*2 ] == out[ i*2 ] && 255 == out[ i*2+1 ] );
+        }
+
+        IMAGE::TPixelMapPtr single;
+        ASSERT_TRUE( pixels.ConvertFormatTo( IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE, GUCEF::DATATYPE_UINT8, single ) && 3 == single->GetTotalSizeInBytes() );
+        ASSERT_TRUE( 10 == static_cast< const UInt8* >( single->GetDataPtr() )[ 0 ] && 255 == static_cast< const UInt8* >( single->GetDataPtr() )[ 2 ] );
+        ASSERT_TRUE( single->ConvertFormatTo( IMAGE::PSF_LUMINANCE_ALPHA ) && 6 == single->GetTotalSizeInBytes() );
+        ASSERT_TRUE( 90 == static_cast< const UInt8* >( single->GetDataPtr() )[ 2 ] && 255 == static_cast< const UInt8* >( single->GetDataPtr() )[ 3 ] );
+        ASSERT_TRUE( pixels.ConvertFormatTo( IMAGE::PSF_SINGLE_CHANNEL_ALPHA, GUCEF::DATATYPE_UINT8, single ) );
+        ASSERT_TRUE( 200 == static_cast< const UInt8* >( single->GetDataPtr() )[ 0 ] && 128 == static_cast< const UInt8* >( single->GetDataPtr() )[ 2 ] );
+
+        // the channel mapping knows both channels
+        IMAGE::TPixelMapPtr swizzled;
+        ASSERT_TRUE( IMAGE::CChannelOperations::Swizzle( pixels, "AR01", swizzled ) );
+        const UInt8* mapped = static_cast< const UInt8* >( swizzled->GetDataPtr() );
+        ASSERT_TRUE( 200 == mapped[ 0 ] && 10 == mapped[ 1 ] && 0 == mapped[ 2 ] && 255 == mapped[ 3 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "PixelMap: the luminance of floating point channels is not rounded, and a map that is converted in place is still known as normalized" )
+    try
+    {
+        const IMAGE::TPixelStorageFormat targets[] = { IMAGE::PSF_SINGLE_CHANNEL_STD_LUMINANCE, IMAGE::PSF_SINGLE_CHANNEL_P1_LUMINANCE, IMAGE::PSF_SINGLE_CHANNEL_P2_LUMINANCE, IMAGE::PSF_LUMINANCE_ALPHA };
+        const IMAGE::TPixelStorageFormat sources[] = { IMAGE::PSF_RGB, IMAGE::PSF_BGR, IMAGE::PSF_RGBA, IMAGE::PSF_BGRA };
+        const Float32 grey[ 4 ] = { 0.4f, 0.4f, 0.4f, 1.0f };
+        for ( UInt32 s=0; s<4; ++s )
+        {
+            for ( UInt32 t=0; t<4; ++t )
+            {
+                const IMAGE::CPixelMap floats( grey, 1, 1, sources[ s ], GUCEF::DATATYPE_LE_FLOAT32 );
+                IMAGE::TPixelMapPtr luminance;
+                ASSERT_TRUE( floats.ConvertFormatTo( targets[ t ], GUCEF::DATATYPE_LE_FLOAT32, luminance ) );
+                const Float32 value = static_cast< const Float32* >( luminance->GetDataPtr() )[ 0 ];
+                ASSERT_TRUE( value > 0.399f && value < 0.401f );
+            }
+        }
+
+        const UInt8 bytes[ 3 ] = { 0, 128, 255 };
+        IMAGE::CPixelMap pixels( bytes, 1, 1, IMAGE::PSF_RGB, GUCEF::DATATYPE_UINT8 );
+        IMAGE::TPixelMapPtr copy;
+        ASSERT_TRUE( pixels.ConvertFormatTo( GUCEF::DATATYPE_LE_FLOAT32, copy ) && copy->IsNormalizedAsPercentage() );
+        ASSERT_TRUE( pixels.ConvertFormatTo( GUCEF::DATATYPE_LE_FLOAT32 ) && pixels.IsNormalizedAsPercentage() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "PixelMap: converting only the component type keeps the picture, scaled by the range of the types" )
         try
         {

@@ -1,5 +1,5 @@
 /*
- *  imgpluginITV: GUCEF image codec plugin providing support for ITV images
+ *  imgpluginFLIC: GUCEF image codec plugin providing support for FLIC animations
  *
  *  Copyright (C) 1998 - 2024.  Dinand Vanvelzen
  *

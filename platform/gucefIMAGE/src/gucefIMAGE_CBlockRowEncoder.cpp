@@ -51,6 +51,15 @@ CBlockRowEncoder::~CBlockRowEncoder()
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CBlockRowEncoder::IsHighDynamicRange( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

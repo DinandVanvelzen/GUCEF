@@ -507,6 +507,7 @@ TestTga( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: TGA files of 16, 24 and 32 bits, raw and run length coded, either row order" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             ASSERT_TRUE( LoadImagePlugin( "imgpluginFreeImage" ) );
@@ -617,6 +618,7 @@ TestHdr( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: Radiance HDR files, flat and run length coded, read as float pictures" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             ASSERT_TRUE( LoadImagePlugin( "imgpluginFreeImage" ) );
@@ -866,6 +868,7 @@ TestExr( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: OpenEXR files with half and float channels, scanlines, tiles and ZIP compression, read as float pictures" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             ASSERT_TRUE( LoadImagePlugin( "imgpluginFreeImage" ) );
@@ -978,6 +981,7 @@ TestPsd( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: Photoshop files of 8 and 16 bits a channel, raw and PackBits coded, grey, RGB and RGB with alpha" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             ASSERT_TRUE( LoadImagePlugin( "imgpluginFreeImage" ) );
@@ -1146,6 +1150,7 @@ TestTiff( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: TIFF files of both byte orders in 8 and 16 bits, uncompressed, PackBits, LZW with and without predictor and deflate" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
         try
         {
             ASSERT_TRUE( LoadImagePlugin( "imgpluginFreeImage" ) );

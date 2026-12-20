@@ -71,15 +71,18 @@ class GUCEF_IMAGE_EXPORT_CPP CBlockRowEncoder
     /** The size of an encoded block in bytes */
     virtual UInt32 GetBlockSize( void ) const = 0;
 
+    /** Whether the rows have 32 bit floats, which keep what lies beyond 0 .. 1, instead of 8 bits per channel. The default is 8 bits. */
+    virtual bool IsHighDynamicRange( void ) const;
+
     /**
      *  Encodes one row of blocks
      *
-     *  @param pixels RGBA pixels with 8 bits per channel, 'blockCount' blocks wide and one block high, without padding between the rows
+     *  @param pixels RGBA pixels with 8 bits per channel, or Float32 channels when IsHighDynamicRange(), 'blockCount' blocks wide and one block high, without padding between the rows
      *  @param blockCount the number of blocks in the row, at least 1
      *  @param blocks receives 'blockCount' blocks
      *  @return false when the encoder failed, which ends the compression of the level
      */
-    virtual bool EncodeRow( const UInt8* pixels, UInt32 blockCount, UInt8* blocks ) = 0;
+    virtual bool EncodeRow( const void* pixels, UInt32 blockCount, UInt8* blocks ) = 0;
 
     private:
 

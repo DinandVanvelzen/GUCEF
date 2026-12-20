@@ -174,17 +174,17 @@ class GUCEF_IMAGE_EXPORT_CPP CPixelMap
      */
     bool ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat  ,
                           const TBuildinDataType pixelComponentDataType ,
-                          TPixelMapPtr& newMap                          );
+                          TPixelMapPtr& newMap                          ) const;
 
     bool ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat );
 
     bool ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat  ,
-                          TPixelMapPtr& newMap                          );
+                          TPixelMapPtr& newMap                          ) const;
 
     bool ConvertFormatTo( const TBuildinDataType pixelComponentDataType );
 
     bool ConvertFormatTo( const TBuildinDataType pixelComponentDataType ,
-                          TPixelMapPtr& newMap                          );
+                          TPixelMapPtr& newMap                          ) const;
 
     /**
      *      Check if the image data has an alpha channel
@@ -312,7 +312,7 @@ class GUCEF_IMAGE_EXPORT_CPP CPixelMap
     bool ConvertFormatToImp( T* pixelMapData                               ,
                              const TPixelStorageFormat pixelStorageFormat  ,
                              const TBuildinDataType pixelComponentDataType ,
-                             TPixelMapPtr& newMap                          );
+                             TPixelMapPtr& newMap                          ) const;
 
     template < typename T >
     bool ApplyContrastImp( Float32 adjustmentPercentage );

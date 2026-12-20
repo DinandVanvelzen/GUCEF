@@ -158,7 +158,7 @@ class CEtcpakRowEncoder : public IMAGE::CBlockRowEncoder
 
     virtual UInt32 GetBlockSize( void ) const GUCEF_VIRTUAL_OVERRIDE { return ETCPAKFORMAT_ETC2_RGB == m_format || ETCPAKFORMAT_EAC_R11 == m_format ? 8 : 16; }
 
-    virtual bool EncodeRow( const UInt8* pixels, UInt32 blockCount, UInt8* blocks ) GUCEF_VIRTUAL_OVERRIDE
+    virtual bool EncodeRow( const void* pixels, UInt32 blockCount, UInt8* blocks ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
         const UInt32 blockSize = GetBlockSize();
@@ -168,7 +168,7 @@ class CEtcpakRowEncoder : public IMAGE::CBlockRowEncoder
             uint32_t texels[ 16 ];
             for ( UInt32 y=0; y<4; ++y )
             {
-                const UInt8* source = pixels + ( (size_t) y * blockCount + i ) * 16;
+                const UInt8* source = static_cast< const UInt8* >( pixels ) + ( (size_t) y * blockCount + i ) * 16;
                 for ( UInt32 x=0; x<4; ++x, source+=4 )
                     texels[ y * 4 + x ] = (uint32_t) source[ 2 ] | ( (uint32_t) source[ 1 ] << 8 ) | ( (uint32_t) source[ 0 ] << 16 ) | ( (uint32_t) source[ 3 ] << 24 );
             }
