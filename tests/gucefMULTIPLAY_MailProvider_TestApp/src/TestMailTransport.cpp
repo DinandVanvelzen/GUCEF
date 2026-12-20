@@ -134,7 +134,7 @@ bool
 IsMatchMail( const TESTFW::CTestImapServer::TMessage& message )
 {GUCEF_TRACE;
 
-    return message.data.HasSubstr( "X-Redux-Match:" ) >= 0;
+    return message.data.HasSubstr( "X-GUCEF-Match:" ) >= 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -175,7 +175,7 @@ RunActionScenario( SActionRun& run, const char* name, MAIL::TMailProcessedAction
     deleted.push_back( "\\Deleted" );
     imap.AddMessage( PlainMail( "friend@mail.test", "bob@mail.test", "Old letter the player marked", "old1" ), deleted );
     imap.AddMessage( PlainMail( "friend@mail.test", "bob@mail.test", "Lunch?", "keep1" ) );
-    imap.AddMessage( PlainMail( "list@news.test", "bob@mail.test", "[Redux 12345678 r1 t1] looks like a game but is not", "keep2" ) );
+    imap.AddMessage( PlainMail( "list@news.test", "bob@mail.test", "[Match 12345678 r1 t1] looks like a game but is not", "keep2" ) );
     if ( !table.StartAll() )
         return;
     MULTIPLAY::CMatchRecord record = table.MakeRecord( "Action game", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
@@ -260,7 +260,7 @@ PerformMailTransportTests( void )
         ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.matchId, 3000 ) );
         GUCEF::vector< CORE::CString > commands = table.P( 1 ).box->imap.GetCommands();
         ASSERT_TRUE( CountCommands( commands, "IDLE" ) >= 1 && CountCommands( commands, "DONE" ) >= 1 );
-        ASSERT_TRUE( CountCommands( commands, "SEARCH" ) >= 1 && CountCommands( commands, "X-Redux-Match" ) >= 1 );
+        ASSERT_TRUE( CountCommands( commands, "SEARCH" ) >= 1 && CountCommands( commands, "X-GUCEF-Match" ) >= 1 );
         ASSERT_TRUE( 0 == CountCommands( commands, "EXPUNGE" ) && 0 == CountCommands( commands, "\\Deleted" ) );
         ASSERT_TRUE( table.P( 1 ).provider->GetInbox().GetHandledCount() >= 1 && table.P( 1 ).provider->GetInbox().GetLastUid() >= 1 );
     }
@@ -355,7 +355,7 @@ PerformMailTransportTests( void )
         ASSERT_TRUE( table.Setup( 2, "transport-pop3", options ) && table.StartAll() );
         // three letters that are not about a game
         ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "Lunch?", "l1" ) ) );
-        ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "[Redux 12345678 r1 t1] looks like it but is not", "l2" ) ) );
+        ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "[Match 12345678 r1 t1] looks like it but is not", "l2" ) ) );
         ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "Photos", "l3" ) ) );
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Pop game", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
         MULTIPLAY::CMatchOperationResult result;
@@ -454,7 +454,7 @@ PerformMailTransportTests( void )
         CEMailTable table;
         ASSERT_TRUE( table.Setup( 2, "transport-unrelated" ) );
         for ( int i=0; i<120; ++i )
-            ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "list@news.test", "bob@mail.test", i % 7 == 0 ? "[Redux 12345678 r1 t1] a subject that only looks like a game" : "Newsletter", ( "n" + CORE::UInt32ToString( i ) ).C_String() ) ) );
+            ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "list@news.test", "bob@mail.test", i % 7 == 0 ? "[Match 12345678 r1 t1] a subject that only looks like a game" : "Newsletter", ( "n" + CORE::UInt32ToString( i ) ).C_String() ) ) );
         ASSERT_TRUE( table.StartAll() );
         const CORE::CString id = table.StartMatch( MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL, 1 );
         ASSERT_FALSE( id.IsNULLOrEmpty() );
@@ -466,7 +466,7 @@ PerformMailTransportTests( void )
         UInt32 unrelated = 0;
         for ( size_t i=0; i<mails.size(); ++i )
         {
-            if ( mails[ i ].data.HasSubstr( "X-Redux-Match:" ) >= 0 )
+            if ( mails[ i ].data.HasSubstr( "X-GUCEF-Match:" ) >= 0 )
                 continue;
             ++unrelated;
             const CORE::CString uid = CORE::UInt32ToString( mails[ i ].uid );
@@ -476,7 +476,7 @@ PerformMailTransportTests( void )
             ASSERT_TRUE( mails[ i ].flags.empty() );
         }
         ASSERT_TRUE( 120 == unrelated );
-        ASSERT_TRUE( CountCommands( commands, "FETCH" ) < 30 && CountCommands( commands, "X-Redux-Match" ) >= 1 );
+        ASSERT_TRUE( CountCommands( commands, "FETCH" ) < 30 && CountCommands( commands, "X-GUCEF-Match" ) >= 1 );
     }
     catch ( ... )
     {
@@ -560,7 +560,7 @@ PerformMailTransportTests( void )
                 bool isSeen = false;
                 for ( size_t f=0; f<mails[ i ].flags.size(); ++f )
                     isSeen = isSeen || mails[ i ].flags[ f ].Equals( "\\Seen", false );
-                if ( mails[ i ].data.HasSubstr( "X-Redux-Match:" ) >= 0 )
+                if ( mails[ i ].data.HasSubstr( "X-GUCEF-Match:" ) >= 0 )
                 {
                     ++ours;
                     ASSERT_TRUE( isSeen );
@@ -577,7 +577,7 @@ PerformMailTransportTests( void )
             ASSERT_TRUE( 0 == CountCommands( commands, "EXPUNGE" ) && 0 == CountCommands( commands, "Deleted" ) );
             // a copy of the processed mail is in the folder
             GUCEF::vector< TESTFW::CTestImapServer::TMessage > appended = table.P( 1 ).box->imap.GetAppended();
-            ASSERT_TRUE( appended.size() >= 1 && appended[ 0 ].data.HasSubstr( "X-Redux-Match:" ) >= 0 );
+            ASSERT_TRUE( appended.size() >= 1 && appended[ 0 ].data.HasSubstr( "X-GUCEF-Match:" ) >= 0 );
         }
         {
             SOptions options;
@@ -755,7 +755,7 @@ PerformMailTransportTests( void )
         table.P( 1 ).settings.pop3DeleteAfterProcessing = true;
         ASSERT_TRUE( table.P( 1 ).provider->SetSettings( table.P( 1 ).settings ) && table.StartAll() );
         ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "Lunch?", "l1" ) ) );
-        ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "[Redux 12345678 r1 t1] looks like it but is not", "l2" ) ) );
+        ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "[Match 12345678 r1 t1] looks like it but is not", "l2" ) ) );
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Pop delete", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
         MULTIPLAY::CMatchOperationResult result;
         ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) );

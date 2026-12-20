@@ -233,7 +233,7 @@ PerformMailAccountGuideTests( void )
         ASSERT_TRUE( data.outgoingHost == "smtp.gmail.com" && 587 == data.outgoingPort && 1 == data.outgoingSecurity && data.useImap );
 
         // another provider by another address: capitals and a plus tag do not matter
-        address->SetProperty( GUI::EWidgetProperty_Text, "Me+redux@Yahoo.COM" );
+        address->SetProperty( GUI::EWidgetProperty_Text, "Me+games@Yahoo.COM" );
         ASSERT_TRUE( form.GetProviderId() == "yahoo" && TextOf( form, "IncomingHost" ) == "imap.mail.yahoo.com" && TextOf( form, "OutgoingHost" ) == "smtp.mail.yahoo.com" );
         address->SetProperty( GUI::EWidgetProperty_Text, "x@outlook.com" );
         ASSERT_TRUE( form.GetProviderId() == "microsoft" && TextOf( form, "IncomingHost" ) == "outlook.office365.com" && TextOf( form, "OutgoingHost" ) == "smtp.office365.com" && 1 == SelectedOf( form, "OutgoingSecurity" ) );

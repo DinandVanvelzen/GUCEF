@@ -459,8 +459,9 @@ class CEMailTable
         s.reconnectInitialMs = 200;
         s.reconnectMaxMs = 2000;
         s.stateDirectory = p.dir;
-        s.customScheme = "redux";
+        s.customScheme = "testgame";
         s.httpsHost = "games.example.invalid";
+        s.gameName = "Example Game";
     }
 
     bool Setup( UInt32 count, const char* name, const SOptions& opts = SOptions() )
@@ -786,7 +787,7 @@ class CEMailTable
         UInt32 count = 0;
         GUCEF::vector< TESTFW::CTestImapServer::TMessage > messages = players[ player ]->box->imap.GetMessages();
         for ( size_t i=0; i<messages.size(); ++i )
-            if ( messages[ i ].data.HasSubstr( "X-Redux-Match:" ) >= 0 && ( GUCEF_NULL == kind || messages[ i ].data.HasSubstr( CORE::CString( "X-Redux-Kind: " ) + kind + "\r\n" ) >= 0 ) )
+            if ( messages[ i ].data.HasSubstr( "X-GUCEF-Match:" ) >= 0 && ( GUCEF_NULL == kind || messages[ i ].data.HasSubstr( CORE::CString( "X-GUCEF-Kind: " ) + kind + "\r\n" ) >= 0 ) )
                 ++count;
         return count;
     }

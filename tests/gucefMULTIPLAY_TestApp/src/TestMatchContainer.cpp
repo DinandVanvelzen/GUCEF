@@ -98,7 +98,7 @@ struct SContainerSample
         return true;
     }
 
-    /** A payload like the saved game of a galaxy, of the size, from the seed: records of 32 bytes of which about one field in seven holds a number, the rest is zero; it compresses about nine times */
+    /** A payload like the saved game of a large map, of the size, from the seed: records of 32 bytes of which about one field in seven holds a number, the rest is zero; it compresses about nine times */
     void SetRecordPayload( UInt32 payloadSize, UInt32 seed )
     {
         CORE::CDynamicBuffer payload;
@@ -350,7 +350,7 @@ PerformMatchContainerTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_LONG_TESTCASE( "Test: Containers of many sizes like the saved game of a galaxy read back exactly after gzip, whatever the size" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Containers of many sizes like the saved game of a large map read back exactly after gzip, whatever the size" )
         GUCEF_TESTFW_SKIP_IF( !MULTIPLAY::CPlayerIdentity::IsKeyPairAvailable(), "There is no ed25519 signature codec" );
         try
         {

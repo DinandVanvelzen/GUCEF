@@ -436,7 +436,7 @@ CEosLobbyService::Connect( const MULTIPLAY::CPlayerIdentity& identity, CORE::CFu
     m_connected = true;
 
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "EosLobbyService: Connected as a product user of Epic Online Services" );
-    source.Complete( m_identity.Clone(), true );
+    source.Complete( m_identity );
     NotifyObservers( ServiceConnectedEvent );
     return true;
 }
@@ -1028,7 +1028,8 @@ CEosLobbyService::OnBrowseEnd( SOp& op, const SEosLobbyEvent& event )
     }
     if ( dropped > 0 )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "EosLobbyService: " << dropped << " lobby(s) of the search are not listed" );
-    op.source.Complete( list, true );
+    if ( !op.source.Complete( list, true ) )
+        GUCEF_DELETE list;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1133,7 +1134,7 @@ CEosLobbyService::EndOp( UInt32 requestId, bool succeeded, const CORE::CString& 
 
     if ( succeeded )
     {
-        op.source.Complete( GUCEF_NEW MULTIPLAY::CLobbyResultData( op.lobby ), true );
+        op.source.Complete( MULTIPLAY::CLobbyResultData( op.lobby ) );
         MULTIPLAY::CLobbyResultData joined( op.lobby );
         NotifyObservers( LobbyJoinedEvent, &joined );
         return;

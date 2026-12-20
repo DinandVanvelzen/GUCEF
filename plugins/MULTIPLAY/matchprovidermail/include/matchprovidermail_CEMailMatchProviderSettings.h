@@ -132,6 +132,7 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailMatchProviderSettings : public
     CORE::CString stateDirectory;           /**< where the provider keeps its files: matches, outbox, mailbox state */
     CORE::CString customScheme;             /**< the scheme of the application link in the mail text, empty for none */
     CORE::CString httpsHost;                /**< the game domain of the https link in the mail text, empty for none */
+    CORE::CString gameName;                 /**< the name of the game for a person who has never seen it, used in the text of an introduction; empty for a text without a name */
 
     CEMailMatchProviderSettings( void );
 

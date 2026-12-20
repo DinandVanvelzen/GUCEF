@@ -278,7 +278,7 @@ PerformMailIntroductionTests( void )
         const CORE::CString matchId = MULTIPLAY::CMatchId::Generate();
         GUCEF::map< CORE::CString, CORE::CString > settings;
         settings[ "scenario" ] = "custom";
-        settings[ "galaxySize" ] = "125";
+        settings[ "mapSize" ] = "125";
         settings[ "seed" ] = "4242";
         settings[ "mailTransfer" ] = "ATTACHMENT";
         CORE::CString reason;
@@ -294,7 +294,7 @@ PerformMailIntroductionTests( void )
         ASSERT_FALSE( changed.Verify( why ) );
         changed = request; changed.settings[ "extra" ] = "x";
         ASSERT_FALSE( changed.Verify( why ) );
-        changed = request; changed.settings.erase( "galaxySize" );
+        changed = request; changed.settings.erase( "mapSize" );
         ASSERT_FALSE( changed.Verify( why ) );
         changed = request; changed.settings.clear();
         ASSERT_FALSE( changed.Verify( why ) );

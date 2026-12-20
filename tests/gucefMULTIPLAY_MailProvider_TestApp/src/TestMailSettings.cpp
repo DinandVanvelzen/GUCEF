@@ -128,8 +128,9 @@ MakeFullSettings( void )
     s.draftApplyGraceMs = 7000;
     s.applyDraftDecisions = false;
     s.stateDirectory = "/var/games/state";
-    s.customScheme = "redux";
+    s.customScheme = "testgame";
     s.httpsHost = "games.example.invalid";
+    s.gameName = "Example Game";
     return s;
 }
 
@@ -192,7 +193,7 @@ PerformMailSettingsTests( void )
         ASSERT_TRUE( loaded.resendRequestIntervalMs == s.resendRequestIntervalMs && loaded.maxPendingPackages == s.maxPendingPackages && loaded.tickMs == s.tickMs );
         ASSERT_TRUE( loaded.introExpiryMs == s.introExpiryMs && loaded.introResendIntervalMs == s.introResendIntervalMs && !loaded.autoJoinIntroduced && "seats" == loaded.seatsSettingKey );
         ASSERT_TRUE( 5000 == loaded.draftDecisionMs && 7000 == loaded.draftApplyGraceMs && !loaded.applyDraftDecisions && "policy" == loaded.decisionPolicySettingKey );
-        ASSERT_TRUE( loaded.stateDirectory == s.stateDirectory && loaded.customScheme == s.customScheme && loaded.httpsHost == s.httpsHost );
+        ASSERT_TRUE( loaded.stateDirectory == s.stateDirectory && loaded.customScheme == s.customScheme && loaded.httpsHost == s.httpsHost && loaded.gameName == s.gameName );
         ASSERT_TRUE( loaded.smtp.host == s.smtp.host && loaded.smtp.port == s.smtp.port && COM::MAILTLS_IMPLICIT == loaded.smtp.tlsMode && loaded.smtp.userName == s.smtp.userName );
         ASSERT_TRUE( loaded.imap.host == s.imap.host && COM::MAILTLS_STARTTLS == loaded.imap.tlsMode && loaded.imap.idleRenewInMs == s.imap.idleRenewInMs );
         ASSERT_TRUE( loaded.pop3.host == s.pop3.host && loaded.pop3.userName == s.pop3.userName );

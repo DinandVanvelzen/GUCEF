@@ -265,7 +265,7 @@ RevisionFileName( UInt32 revision )
     CORE::CString number = CORE::UInt32ToString( revision );
     while ( number.Length() < 6 )
         number = "0" + number;
-    return "r" + number + ".rdxturn";
+    return "r" + number + ".gupturn";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -658,7 +658,7 @@ CEMailMatchProvider::CompleteFuture( CORE::CFutureResult& future, const MULTIPLA
 
     CORE::CFutureResultSource source;
     future = source.GetFuture();
-    source.Complete( result.Clone(), true );
+    source.Complete( result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2305,7 +2305,7 @@ CEMailMatchProvider::Refuse( SMatch& match, const MULTIPLAY::CMatchPreview& prev
     refusal.at = GetNowMs();
     if ( GUCEF_NULL != container && containerSize > 0 )
     {
-        refusal.file = "refused-" + CORE::UInt32ToString( ++match.refusedCounter ) + ".rdxturn";
+        refusal.file = "refused-" + CORE::UInt32ToString( ++match.refusedCounter ) + ".gupturn";
         if ( !CEMailFiles::WriteAtomic( CORE::CombinePath( match.directory, refusal.file ), container, containerSize ) )
             refusal.file.Clear();
     }
@@ -2550,7 +2550,7 @@ CEMailMatchProvider::KeepPending( SMatch& match, UInt32 revision, const CORE::CS
     for ( size_t i=0; i<names.size(); ++i )
         if ( names[ i ].StartsWith( "pending-" ) )
             ++pending;
-    const CORE::CString name = "pending-" + CORE::UInt32ToString( revision ) + "-" + sha256.SubstrToIndex( 8, true ) + ".rdxturn";
+    const CORE::CString name = "pending-" + CORE::UInt32ToString( revision ) + "-" + sha256.SubstrToIndex( 8, true ) + ".gupturn";
     if ( CORE::FileExists( CORE::CombinePath( match.directory, name ) ) )
         return;
     if ( pending >= m_settings.maxPendingPackages )
@@ -2642,7 +2642,7 @@ CEMailMatchProvider::ApplyIncoming( SMatch& match, const MULTIPLAY::CMatchContai
                 seen = seen || ( match.state.equivocations[ i ].revision == revision && match.state.equivocations[ i ].secondSha256 == proof.secondSha256 );
             if ( !seen )
             {
-                proof.file = "refused-" + CORE::UInt32ToString( ++match.refusedCounter ) + ".rdxturn";
+                proof.file = "refused-" + CORE::UInt32ToString( ++match.refusedCounter ) + ".gupturn";
                 CEMailFiles::WriteAtomic( CORE::CombinePath( match.directory, proof.file ), raw.GetConstBufferPtr(), raw.GetDataSize() );
                 match.state.equivocations.push_back( proof );
                 reason = "The same participant signed two different turns for one revision";
@@ -3363,9 +3363,10 @@ CEMailMatchProvider::MailIntroRequest( const CEMailIntroDraft& draft, const CEMa
         text += "  " + request.parties[ i ].name + " <" + request.parties[ i ].address + ">\n";
     text += "The players of this game see each other's mail address: the addresses above are the ones that all of them will see.\n";
     text += "\n";
-    text += "Redux is a turn-based game that is played by e-mail. You need the game on your computer to take part";
+    text += m_settings.gameName.IsNULLOrEmpty() ? CORE::CString( "This" ) : m_settings.gameName;
+    text += " is a turn-based game that is played by e-mail. You need the game on your computer to take part";
     text += m_settings.httpsHost.IsNULLOrEmpty() ? ".\n" : ": see the link below.\n";
-    text += "When you have it, open Redux and look at the invitations: this introduction is listed there. Accept it to introduce yourself to " + creator + ", or decline it.\n";
+    text += "When you have it, open the game and look at the invitations: this introduction is listed there. Accept it to introduce yourself to " + creator + ", or decline it.\n";
     text += "When you accept, " + creator + " and the other players get your name, your mail address and the short fingerprint of your key. Your answer is signed by your key.\n";
     text += "If you do nothing, nothing happens and nothing is lost. The introduction is good for " + CORE::UInt32ToString( (UInt32)( ( request.expiresAt - request.createdAt ) / ( 24 * 60 * 60 * 1000 ) ) ) + " days.\n";
     text += "\n";

@@ -247,7 +247,7 @@ FirstMail( CEMailTable& table, UInt32 player, const char* kind )
 {
     GUCEF::vector< TESTFW::CTestImapServer::TMessage > messages = table.P( player ).box->imap.GetMessages();
     for ( size_t i=0; i<messages.size(); ++i )
-        if ( messages[ i ].data.HasSubstr( CORE::CString( "X-Redux-Kind: " ) + kind + "\r\n" ) >= 0 )
+        if ( messages[ i ].data.HasSubstr( CORE::CString( "X-GUCEF-Kind: " ) + kind + "\r\n" ) >= 0 )
             return messages[ i ].data;
     return CORE::CString::Empty;
 }
@@ -290,9 +290,9 @@ PerformMailHandshakeTests( void )
 
         // the mail is for a person: who invites to which game, with whom, how to get the game, no game contents
         const CORE::CString text = FirstMail( table, 1, "INTRO_REQUEST" );
-        ASSERT_TRUE( text.HasSubstr( "X-Redux-Match: " + id ) >= 0 && text.HasSubstr( "X-Redux-Protocol: 1" ) >= 0 && text.HasSubstr( "invites you" ) >= 0 && text.HasSubstr( "Friday game" ) >= 0 );
+        ASSERT_TRUE( text.HasSubstr( "X-GUCEF-Match: " + id ) >= 0 && text.HasSubstr( "X-GUCEF-Protocol: 1" ) >= 0 && text.HasSubstr( "invites you" ) >= 0 && text.HasSubstr( "Friday game" ) >= 0 );
         ASSERT_TRUE( text.HasSubstr( "Alice" ) >= 0 && text.HasSubstr( "Carol" ) >= 0 && text.HasSubstr( table.P( 2 ).address ) >= 0 );
-        ASSERT_TRUE( text.HasSubstr( "see each other's mail address" ) >= 0 && text.HasSubstr( "Redux" ) >= 0 && text.HasSubstr( "games.example.invalid" ) >= 0 );
+        ASSERT_TRUE( text.HasSubstr( "see each other's mail address" ) >= 0 && text.HasSubstr( "Example Game is a turn-based game" ) >= 0 && text.HasSubstr( "games.example.invalid" ) >= 0 );
         ASSERT_TRUE( text.HasSubstr( MAIL::CEMailIntroFingerprint::Of( table.P( 0 ).identity.publicKey ) ) >= 0 );
         MAIL::CEMailInboundIntro seenByBob;
         ASSERT_TRUE( HasPending( table, 1, id, &seenByBob ) && seenByBob.request.title == "Friday game" && seenByBob.request.creatorName == "Alice" && seenByBob.request.parties.size() == 3 );

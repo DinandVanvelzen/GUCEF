@@ -82,7 +82,7 @@ FindTurnMail( CEMailTable& table, UInt32 player, const char* revision )
 
     GUCEF::vector< TESTFW::CTestImapServer::TMessage > messages = table.players[ player ]->box->imap.GetMessages();
     for ( size_t i=0; i<messages.size(); ++i )
-        if ( messages[ i ].data.HasSubstr( "X-Redux-Kind: TURN\r\n" ) >= 0 && messages[ i ].data.HasSubstr( CORE::CString( "X-Redux-Revision: " ) + revision + "\r\n" ) >= 0 )
+        if ( messages[ i ].data.HasSubstr( "X-GUCEF-Kind: TURN\r\n" ) >= 0 && messages[ i ].data.HasSubstr( CORE::CString( "X-GUCEF-Revision: " ) + revision + "\r\n" ) >= 0 )
             return messages[ i ].data;
     return CORE::CString::Empty;
 }
@@ -111,7 +111,7 @@ PerformMailChainTests( void )
         const CORE::CString id = table.StartMatch( MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL, 1 );
         ASSERT_FALSE( id.IsNULLOrEmpty() );
 
-        table.world.DropNext( 1, "X-Redux-Kind: TURN" );
+        table.world.DropNext( 1, "X-GUCEF-Kind: TURN" );
         MULTIPLAY::CMatchOperationResult result;
         ASSERT_TRUE( table.PlayTurn( 1, id, 2, "b1", result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
         bool sent = false;
@@ -504,7 +504,7 @@ PerformMailChainTests( void )
         GUCEF::vector< TESTFW::CTestImapServer::TMessage > mails = table.P( 1 ).box->imap.GetMessages();
         bool asked = false;
         for ( size_t i=0; i<mails.size(); ++i )
-            asked = asked || ( mails[ i ].data.HasSubstr( "X-Redux-Kind: RESEND" ) >= 0 && mails[ i ].data.HasSubstr( "X-Redux-Transfer: BODY_TEXT" ) >= 0 );
+            asked = asked || ( mails[ i ].data.HasSubstr( "X-GUCEF-Kind: RESEND" ) >= 0 && mails[ i ].data.HasSubstr( "X-GUCEF-Transfer: BODY_TEXT" ) >= 0 );
         ASSERT_TRUE( asked );
         // the answer is text in the body
         mails = table.P( 2 ).box->imap.GetMessages();
@@ -554,17 +554,17 @@ PerformMailChainTests( void )
         // damaged, then too large, then a file that is no turn, then of nobody's match
         CORE::CDynamicBuffer damaged = fileBytes;
         static_cast< UInt8* >( damaged.GetBufferPtr() )[ damaged.GetDataSize() - 2 ] ^= 1;
-        const CORE::CString damagedPath = CORE::CombinePath( dir, "damaged.rdxturn" );
+        const CORE::CString damagedPath = CORE::CombinePath( dir, "damaged.gupturn" );
         ASSERT_TRUE( MAIL::CEMailFiles::WriteAtomic( damagedPath, damaged.GetConstBufferPtr(), damaged.GetDataSize() ) );
         ASSERT_FALSE( table.P( 0 ).provider->ImportFile( damagedPath, reason ) || reason.IsNULLOrEmpty() );
-        ASSERT_TRUE( MAIL::CEMailFiles::WriteAtomic( CORE::CombinePath( dir, "text.rdxturn" ), "hello", 5 ) );
-        ASSERT_FALSE( table.P( 0 ).provider->ImportFile( CORE::CombinePath( dir, "text.rdxturn" ), reason ) );
-        ASSERT_FALSE( table.P( 0 ).provider->ImportFile( CORE::CombinePath( dir, "missing.rdxturn" ), reason ) );
+        ASSERT_TRUE( MAIL::CEMailFiles::WriteAtomic( CORE::CombinePath( dir, "text.gupturn" ), "hello", 5 ) );
+        ASSERT_FALSE( table.P( 0 ).provider->ImportFile( CORE::CombinePath( dir, "text.gupturn" ), reason ) );
+        ASSERT_FALSE( table.P( 0 ).provider->ImportFile( CORE::CombinePath( dir, "missing.gupturn" ), reason ) );
         ASSERT_FALSE( table.P( 0 ).provider->ImportText( "no block in here", reason ) );
         CORE::CDynamicBuffer huge;
         huge.SetDataSize( 3 * 1024 * 1024 );
-        ASSERT_TRUE( MAIL::CEMailFiles::WriteAtomic( CORE::CombinePath( dir, "huge.rdxturn" ), huge.GetConstBufferPtr(), huge.GetDataSize() ) );
-        ASSERT_FALSE( table.P( 0 ).provider->ImportFile( CORE::CombinePath( dir, "huge.rdxturn" ), reason ) );
+        ASSERT_TRUE( MAIL::CEMailFiles::WriteAtomic( CORE::CombinePath( dir, "huge.gupturn" ), huge.GetConstBufferPtr(), huge.GetDataSize() ) );
+        ASSERT_FALSE( table.P( 0 ).provider->ImportFile( CORE::CombinePath( dir, "huge.gupturn" ), reason ) );
         ASSERT_TRUE( 1 == table.P( 0 ).provider->GetTrustedRevision( id ) );
 
         // the good file: Alice never got the mail and takes the file
@@ -576,12 +576,12 @@ PerformMailChainTests( void )
         MULTIPLAY::CMatchPackage strangerPackage;
         MULTIPLAY::CMatchPreview strangerPreview;
         ASSERT_TRUE( table.CraftTurn( mallory, 2, id, 0, "m", strangerPackage, strangerPreview ) );
-        const CORE::CString strangerPath = CORE::CombinePath( dir, "stranger.rdxturn" );
+        const CORE::CString strangerPath = CORE::CombinePath( dir, "stranger.gupturn" );
         ASSERT_TRUE( MAIL::CEMailMatchProvider::ExportToFile( strangerPreview, strangerPackage, strangerPath, reason ) );
         ASSERT_FALSE( table.P( 2 ).provider->ImportFile( strangerPath, reason ) || reason.IsNULLOrEmpty() );
         ASSERT_TRUE( 1 == table.P( 2 ).recorder.CountRefused( "UNKNOWN_SIGNER" ) );
         // a bad target of an export
-        ASSERT_FALSE( MAIL::CEMailMatchProvider::ExportToFile( preview, package, CORE::CombinePath( CORE::CombinePath( dir, "no-such-dir" ), "x/y.rdxturn" ), reason ) && !CORE::FileExists( CORE::CombinePath( CORE::CombinePath( dir, "no-such-dir" ), "x/y.rdxturn" ) ) );
+        ASSERT_FALSE( MAIL::CEMailMatchProvider::ExportToFile( preview, package, CORE::CombinePath( CORE::CombinePath( dir, "no-such-dir" ), "x/y.gupturn" ), reason ) && !CORE::FileExists( CORE::CombinePath( CORE::CombinePath( dir, "no-such-dir" ), "x/y.gupturn" ) ) );
     }
     catch ( ... )
     {

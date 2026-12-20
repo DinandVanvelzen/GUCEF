@@ -81,7 +81,7 @@ namespace MAIL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Watches the mailbox of the player for the mail of matches. Only mail that has the header X-Redux-Match is ever asked for
+ *  Watches the mailbox of the player for the mail of matches. Only mail that has the header X-GUCEF-Match is ever asked for
  *  (the search is done by the server); of that mail the headers are read first, and only a mail of a known protocol that is
  *  not our own, not automatic and not read before, and not above the size cap, is read completely. Nothing is deleted.
  *

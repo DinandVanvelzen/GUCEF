@@ -452,7 +452,7 @@ CIrcChatService::OnRegistered( void )
     {
         m_connectPending = false;
         CORE::TCloneableString nick( m_client.GetNick() );
-        m_connectResult.Complete( nick.Clone(), true );
+        m_connectResult.Complete( nick );
     }
     return true;
 }

@@ -50,7 +50,7 @@ namespace MAIL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** What a mail of a match is, the value of the header X-Redux-Kind */
+/** What a mail of a match is, the value of the header X-GUCEF-Kind */
 enum EMailMatchKind
 {
     MAILKIND_INVITE   = 0 ,     /**< the signed match record to an invitee, with the first turn when there is one */

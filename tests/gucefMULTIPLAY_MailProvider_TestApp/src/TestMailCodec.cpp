@@ -238,7 +238,7 @@ PerformMailCodecTests( void )
             MAIL::CEMailIncoming incoming;
             MAIL::CEMailMatchCodec::ReadHeaders( received.headers, incoming );
             ASSERT_TRUE( incoming.valid && MAIL::MAILKIND_INTRO_REQUEST == incoming.kind && incoming.matchId == id && 0 == incoming.revision );
-            ASSERT_TRUE( wire.HasSubstr( "X-Redux-Kind: INTRO_REQUEST\r\n" ) >= 0 && wire.HasSubstr( "invites you" ) >= 0 );
+            ASSERT_TRUE( wire.HasSubstr( "X-GUCEF-Kind: INTRO_REQUEST\r\n" ) >= 0 && wire.HasSubstr( "invites you" ) >= 0 );
             // several lines come through as lines of the body, and nothing in them is a header or a recipient
             ASSERT_TRUE( received.textBody.HasSubstr( "First line of the explanation." ) >= 0 && received.textBody.HasSubstr( "Second line." ) >= 0 );
             ASSERT_TRUE( !received.headers.Has( "X-Injected" ) && !received.headers.Has( "Bcc" ) && 1 == received.to.size() && received.cc.empty() );
@@ -316,11 +316,11 @@ PerformMailCodecTests( void )
     try
     {
         const CORE::CString id = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
-        ASSERT_TRUE( CORE::CString( "[Redux 3f2504e0 r3 t4] Friday game" ) == MAIL::CEMailMatchCodec::MakeSubject( id, 3, 4, "Friday game" ) );
-        ASSERT_TRUE( CORE::CString( "[Redux 3f2504e0 r1 t0]" ) == MAIL::CEMailMatchCodec::MakeSubject( id, 1, 0, "" ).Trim( false ) );
+        ASSERT_TRUE( CORE::CString( "[Match 3f2504e0 r3 t4] Friday game" ) == MAIL::CEMailMatchCodec::MakeSubject( id, 3, 4, "Friday game" ) );
+        ASSERT_TRUE( CORE::CString( "[Match 3f2504e0 r1 t0]" ) == MAIL::CEMailMatchCodec::MakeSubject( id, 1, 0, "" ).Trim( false ) );
         ASSERT_TRUE( MAIL::CEMailMatchCodec::MakeSubject( id, 3, 4, "x\r\nBcc: a@b" ).HasChar( '\n' ) < 0 );
-        ASSERT_TRUE( CORE::CString( "redux-3f2504e0-r3.rdxturn" ) == MAIL::CEMailMatchCodec::MakeAttachmentName( id, "r3" ) );
-        ASSERT_TRUE( CORE::CString( "redux-3f2504e0-record.rdxdata" ) == MAIL::CEMailMatchCodec::MakeAttachmentName( id, "record" ) );
+        ASSERT_TRUE( CORE::CString( "match-3f2504e0-r3.gupturn" ) == MAIL::CEMailMatchCodec::MakeAttachmentName( id, "r3" ) );
+        ASSERT_TRUE( CORE::CString( "match-3f2504e0-record.gupdata" ) == MAIL::CEMailMatchCodec::MakeAttachmentName( id, "record" ) );
         ASSERT_TRUE( MAIL::CEMailMatchCodec::MakeAttachmentName( "../../etc/passwd", "r3" ).IsNULLOrEmpty() );
         ASSERT_TRUE( MAIL::CEMailMatchCodec::MakeAttachmentName( id, "../x" ).IsNULLOrEmpty() );
     }
@@ -455,7 +455,7 @@ PerformMailCodecTests( void )
         ASSERT_TRUE( MAIL::MAILPAYLOAD_OK == MAIL::CEMailMatchCodec::ExtractData( big, id, 0, MAIL::CEMailMatchCodec::ArmorLabelTurn, 8192, 512 * 1024, extracted, used ) && SameBytes( bigData, extracted ) );
         // an empty attachment is no data
         COM::CEMailMessage empty;
-        empty.attachments.push_back( COM::CEMailAttachment( "x.rdxturn", "application/octet-stream", "", 0 ) );
+        empty.attachments.push_back( COM::CEMailAttachment( "x.gupturn", "application/octet-stream", "", 0 ) );
         ASSERT_TRUE( MAIL::MAILPAYLOAD_NONE == MAIL::CEMailMatchCodec::ExtractData( empty, id, 0, MAIL::CEMailMatchCodec::ArmorLabelTurn, 8192, 512 * 1024, extracted, used ) );
     }
     catch ( ... )
@@ -549,17 +549,17 @@ PerformMailCodecTests( void )
         MAIL::CEMailMatchCodec::ReadHeaders( headers, incoming );
         ASSERT_FALSE( incoming.valid );
 
-        headers.Add( "X-Redux-Match", id );
-        headers.Add( "X-Redux-Kind", "TURN" );
-        headers.Add( "X-Redux-Revision", "7" );
-        headers.Add( "X-Redux-Protocol", "1" );
+        headers.Add( "X-GUCEF-Match", id );
+        headers.Add( "X-GUCEF-Kind", "TURN" );
+        headers.Add( "X-GUCEF-Revision", "7" );
+        headers.Add( "X-GUCEF-Protocol", "1" );
         headers.Add( "Message-ID", "<abc@mail.test>" );
         headers.Add( "From", "Alice <Alice@Mail.Test>" );
         MAIL::CEMailMatchCodec::ReadHeaders( headers, incoming );
         ASSERT_TRUE( incoming.valid && 7 == incoming.revision && incoming.messageId == "<abc@mail.test>" && incoming.fromAddress.Lowercase() == "alice@mail.test" );
 
-        const char* badValues[][2] = { { "X-Redux-Protocol", "2" }, { "X-Redux-Protocol", "x" }, { "X-Redux-Protocol", "" }, { "X-Redux-Match", "3f2504e0" }, { "X-Redux-Match", "../../x" },
-                                       { "X-Redux-Kind", "SHUTDOWN" }, { "X-Redux-Revision", "-1" }, { "X-Redux-Revision", "99999999999999" }, { "X-Redux-Revision", "1e3" } };
+        const char* badValues[][2] = { { "X-GUCEF-Protocol", "2" }, { "X-GUCEF-Protocol", "x" }, { "X-GUCEF-Protocol", "" }, { "X-GUCEF-Match", "3f2504e0" }, { "X-GUCEF-Match", "../../x" },
+                                       { "X-GUCEF-Kind", "SHUTDOWN" }, { "X-GUCEF-Revision", "-1" }, { "X-GUCEF-Revision", "99999999999999" }, { "X-GUCEF-Revision", "1e3" } };
         for ( int i=0; i<9; ++i )
         {
             COM::CEMailHeaders changed = headers;
@@ -570,7 +570,7 @@ PerformMailCodecTests( void )
         }
         // the match id is read in the one form it is used in
         COM::CEMailHeaders upper = headers;
-        upper.Set( "X-Redux-Match", id.Uppercase() );
+        upper.Set( "X-GUCEF-Match", id.Uppercase() );
         MAIL::CEMailMatchCodec::ReadHeaders( upper, incoming );
         ASSERT_TRUE( !incoming.valid || incoming.matchId == id );
     }

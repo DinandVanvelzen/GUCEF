@@ -75,13 +75,13 @@ namespace MAIL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const char* CEMailMatchCodec::HeaderMatch = "X-Redux-Match";
-const char* CEMailMatchCodec::HeaderRevision = "X-Redux-Revision";
-const char* CEMailMatchCodec::HeaderKind = "X-Redux-Kind";
-const char* CEMailMatchCodec::HeaderProtocol = "X-Redux-Protocol";
-const char* CEMailMatchCodec::HeaderPackage = "X-Redux-Package";
-const char* CEMailMatchCodec::HeaderTransfer = "X-Redux-Transfer";
-const char* CEMailMatchCodec::HeaderRematchOf = "X-Redux-Rematch-Of";
+const char* CEMailMatchCodec::HeaderMatch = "X-GUCEF-Match";
+const char* CEMailMatchCodec::HeaderRevision = "X-GUCEF-Revision";
+const char* CEMailMatchCodec::HeaderKind = "X-GUCEF-Kind";
+const char* CEMailMatchCodec::HeaderProtocol = "X-GUCEF-Protocol";
+const char* CEMailMatchCodec::HeaderPackage = "X-GUCEF-Package";
+const char* CEMailMatchCodec::HeaderTransfer = "X-GUCEF-Transfer";
+const char* CEMailMatchCodec::HeaderRematchOf = "X-GUCEF-Rematch-Of";
 const char* CEMailMatchCodec::ArmorLabelTurn = "MATCH TURN";
 const char* CEMailMatchCodec::ArmorLabelData = "MATCH DATA";
 const char* CEMailSignedStatement::KindNudge = "nudge";
@@ -153,7 +153,7 @@ CORE::CString
 CEMailMatchCodec::MakeSubject( const CORE::CString& matchId, UInt32 revision, UInt32 turn, const CORE::CString& title )
 {GUCEF_TRACE;
 
-    CORE::CString subject = "[Redux " + MULTIPLAY::CMatchId::Short( matchId ) + " r" + CORE::UInt32ToString( revision ) + " t" + CORE::UInt32ToString( turn ) + "]";
+    CORE::CString subject = "[Match " + MULTIPLAY::CMatchId::Short( matchId ) + " r" + CORE::UInt32ToString( revision ) + " t" + CORE::UInt32ToString( turn ) + "]";
     const CORE::CString clean = SanitizeTitle( title );
     if ( !clean.IsNULLOrEmpty() )
         subject += " " + clean;
@@ -177,7 +177,7 @@ CEMailMatchCodec::MakeAttachmentName( const CORE::CString& matchId, const CORE::
         if ( i > 0 && !( c >= '0' && c <= '9' ) )
             allDigitsAfterR = false;
     }
-    return "redux-" + MULTIPLAY::CMatchId::Short( matchId ) + "-" + part + ( allDigitsAfterR ? ".rdxturn" : ".rdxdata" );
+    return "match-" + MULTIPLAY::CMatchId::Short( matchId ) + "-" + part + ( allDigitsAfterR ? ".gupturn" : ".gupdata" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -195,7 +195,7 @@ CEMailMatchCodec::MakeMessageId( const CORE::CString& fromAddress )
         hex += digits[ random[ i ] >> 4 ];
         hex += digits[ random[ i ] & 0x0F ];
     }
-    CORE::CString domain = "redux.invalid";
+    CORE::CString domain = "match.invalid";
     const Int32 at = fromAddress.HasChar( '@', false );
     if ( at >= 0 && (UInt32) at + 1 < fromAddress.Length() )
     {
@@ -522,8 +522,8 @@ CEMailMatchCodec::ExtractData( const COM::CEMailMessage& message  ,
 
     // an attachment, whatever it is called: the name is only a hint to tell the two kinds of data apart
     const bool wantsTurn = label == ArmorLabelTurn;
-    const char* wantedSuffix = wantsTurn ? ".rdxturn" : ".rdxdata";
-    const char* otherSuffix = wantsTurn ? ".rdxdata" : ".rdxturn";
+    const char* wantedSuffix = wantsTurn ? ".gupturn" : ".gupdata";
+    const char* otherSuffix = wantsTurn ? ".gupdata" : ".gupturn";
     const COM::CEMailAttachment* chosen = GUCEF_NULL;
     const COM::CEMailAttachment* firstUnnamed = GUCEF_NULL;
     for ( size_t i=0; i<message.attachments.size(); ++i )

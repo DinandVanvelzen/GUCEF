@@ -63,7 +63,7 @@ MailsOfKind( CEMailTable& table, UInt32 player, const char* kind )
     for ( size_t i=0; i<messages.size(); ++i )
     {
         COM::CEMailMessage message;
-        if ( parser.ParseMessage( messages[ i ].data.C_String(), messages[ i ].data.ByteSize() - 1, message ) && message.headers.Get( "X-Redux-Kind" ) == kind )
+        if ( parser.ParseMessage( messages[ i ].data.C_String(), messages[ i ].data.ByteSize() - 1, message ) && message.headers.Get( "X-GUCEF-Kind" ) == kind )
             found.push_back( message );
     }
     return found;
@@ -87,7 +87,7 @@ CORE::CString
 RevisionOf( const COM::CEMailMessage& message )
 {GUCEF_TRACE;
 
-    return message.headers.Get( "X-Redux-Revision" );
+    return message.headers.Get( "X-GUCEF-Revision" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -208,13 +208,13 @@ PerformMailLifecycleTests( void )
         // the mail: subject format, readable text with the link, headers
         GUCEF::vector< COM::CEMailMessage > invites = MailsOfKind( table, 1, "INVITE" );
         ASSERT_TRUE( 1 == invites.size() );
-        ASSERT_TRUE( invites[ 0 ].subject == "[Redux " + id.SubstrToIndex( 8, true ) + " r1 t1] Friday game" || invites[ 0 ].subject.StartsWith( "[Redux " + id.SubstrToIndex( 8, true ) + " r1 t" ) );
-        ASSERT_TRUE( invites[ 0 ].subject.HasSubstr( "] Friday game" ) >= 0 && invites[ 0 ].headers.Get( "X-Redux-Match" ) == id && invites[ 0 ].headers.Get( "X-Redux-Protocol" ) == "1" );
+        ASSERT_TRUE( invites[ 0 ].subject == "[Match " + id.SubstrToIndex( 8, true ) + " r1 t1] Friday game" || invites[ 0 ].subject.StartsWith( "[Match " + id.SubstrToIndex( 8, true ) + " r1 t" ) );
+        ASSERT_TRUE( invites[ 0 ].subject.HasSubstr( "] Friday game" ) >= 0 && invites[ 0 ].headers.Get( "X-GUCEF-Match" ) == id && invites[ 0 ].headers.Get( "X-GUCEF-Protocol" ) == "1" );
         ASSERT_TRUE( invites[ 0 ].textBody.HasSubstr( "https://games.example.invalid/match/" + id ) >= 0 && invites[ 0 ].textBody.HasSubstr( "Friday game" ) >= 0 && invites[ 0 ].textBody.HasSubstr( "Alice" ) >= 0 );
         ASSERT_TRUE( HasAddress( invites[ 0 ].to, "bob@mail.test" ) && invites[ 0 ].to.size() == 1 );
         ASSERT_TRUE( invites[ 0 ].attachments.size() >= 1 );
         for ( size_t i=0; i<invites[ 0 ].attachments.size(); ++i )
-            ASSERT_TRUE( invites[ 0 ].attachments[ i ].fileName.StartsWith( "redux-" + id.SubstrToIndex( 8, true ) + "-" ) );
+            ASSERT_TRUE( invites[ 0 ].attachments[ i ].fileName.StartsWith( "match-" + id.SubstrToIndex( 8, true ) + "-" ) );
 
         // acceptances by signed mail to the creator and, so that everybody sees them, to the others
         ASSERT_TRUE( table.Respond( 1, id, true, result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
@@ -336,7 +336,7 @@ PerformMailLifecycleTests( void )
             {
                 ASSERT_TRUE( 1 == turnsAtAlice[ i ].to.size() && HasAddress( turnsAtAlice[ i ].to, "carol@mail.test" ) );
                 ASSERT_TRUE( 1 == turnsAtAlice[ i ].cc.size() && HasAddress( turnsAtAlice[ i ].cc, "alice@mail.test" ) );
-                ASSERT_TRUE( turnsAtAlice[ i ].subject.StartsWith( "[Redux " + id.SubstrToIndex( 8, true ) + " r2 t2] Friday game" ) );
+                ASSERT_TRUE( turnsAtAlice[ i ].subject.StartsWith( "[Match " + id.SubstrToIndex( 8, true ) + " r2 t2] Friday game" ) );
                 ASSERT_TRUE( 1 == turnsAtAlice[ i ].attachments.size() && turnsAtAlice[ i ].textBody.HasSubstr( "BEGIN" ) < 0 );
                 ASSERT_TRUE( turnsAtAlice[ i ].textBody.HasSubstr( "Bob" ) >= 0 && turnsAtAlice[ i ].textBody.HasSubstr( "Carol" ) >= 0 );
             }
@@ -765,7 +765,7 @@ PerformMailLifecycleTests( void )
         ASSERT_TRUE( 2 == invites.size() );
         bool rematchHeader = false;
         for ( size_t i=0; i<invites.size(); ++i )
-            rematchHeader = rematchHeader || invites[ i ].headers.Get( "X-Redux-Rematch-Of" ) == id;
+            rematchHeader = rematchHeader || invites[ i ].headers.Get( "X-GUCEF-Rematch-Of" ) == id;
         ASSERT_TRUE( rematchHeader );
 
         // the first turn of the new match is the creator's, expecting revision 0

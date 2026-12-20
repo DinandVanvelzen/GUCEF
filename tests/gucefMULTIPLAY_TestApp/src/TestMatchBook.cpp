@@ -26,6 +26,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #ifndef GUCEF_MULTIPLAY_TESTAPP_TESTMATCHSUPPORT_H
 #include "TestMatchSupport.h"
 #define GUCEF_MULTIPLAY_TESTAPP_TESTMATCHSUPPORT_H
@@ -1135,7 +1140,7 @@ PerformMatchBookTests( void )
             MULTIPLAY::CMatchInfo watching = TESTFW::MakeTestMatchInfo( f.ids, "Watching", true );
             watching.participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
             watching.participants[ 0 ].statusCode = "SEED";
-            watching.participants[ 0 ].statusReason = "The galaxy of the first turn is not the one of the settings";
+            watching.participants[ 0 ].statusReason = "The map of the first turn is not the one of the settings";
             MULTIPLAY::CMatchPackage w1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "Watching" );
             MULTIPLAY::CMatchPreview wp = TESTFW::MakeTestPreview( watching, f.ids[ 1 ], w1, &f.ids[ 0 ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
             f.provider->InjectMatch( watching, wp, w1 );
@@ -1179,8 +1184,7 @@ PerformMatchBookTests( void )
         {
             ASSERT_TRUE( CORE::CString( "INITIALIZING" ) == MULTIPLAY::MatchStatusToString( MULTIPLAY::MATCHSTATUS_INITIALIZING ) && MULTIPLAY::MATCHSTATUS_INITIALIZING == MULTIPLAY::StringToMatchStatus( "initializing" ) );
             ASSERT_TRUE( CORE::CString( "INITIALIZING" ) == MULTIPLAY::MatchEntryStateToString( MULTIPLAY::MATCHENTRYSTATE_INITIALIZING ) );
-            const CORE::CString dir = CORE::RelativePath( "$TEMPDIR$/gucefMULTIPLAY_TestApp_initializing" );
-            CORE::DeleteDir( dir.C_String(), true );
+            const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefMULTIPLAY_TestApp_initializing" ) );
             SBookFixture f;
             REQUIRE_TRUE( f.Setup( GUCEF_NULL ) );
             f.book.SetStoreDirectory( dir );

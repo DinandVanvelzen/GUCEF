@@ -434,7 +434,7 @@ AddManySettings( MULTIPLAY::CLobbySettingsSchema& schema )
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "expand"; def.label = "Computer players settle free planets"; def.group = "Computer players"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
+    def.key = "expand"; def.label = "Computer players take free places"; def.group = "Computer players"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
     def.defaultValue = "false"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 

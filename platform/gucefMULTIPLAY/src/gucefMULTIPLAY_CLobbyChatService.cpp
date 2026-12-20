@@ -177,7 +177,7 @@ CLobbyChatService::Connect( const CPlayerIdentity& identity, CORE::CFutureResult
     if ( service->IsConnected() )
     {
         CORE::CFutureResultSource done;
-        done.Complete( service->GetIdentity().Clone(), true );
+        done.Complete( service->GetIdentity() );
         future = done.GetFuture();
         return true;
     }

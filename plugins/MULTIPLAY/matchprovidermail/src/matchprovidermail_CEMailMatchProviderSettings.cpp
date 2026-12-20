@@ -128,6 +128,7 @@ CEMailMatchProviderSettings::CEMailMatchProviderSettings( void )
     , stateDirectory()
     , customScheme()
     , httpsHost()
+    , gameName()
 {GUCEF_TRACE;
 
 }
@@ -176,6 +177,7 @@ CEMailMatchProviderSettings::CEMailMatchProviderSettings( const CEMailMatchProvi
     , stateDirectory( src.stateDirectory )
     , customScheme( src.customScheme )
     , httpsHost( src.httpsHost )
+    , gameName( src.gameName )
 {GUCEF_TRACE;
 
 }
@@ -235,6 +237,7 @@ CEMailMatchProviderSettings::operator=( const CEMailMatchProviderSettings& src )
         stateDirectory = src.stateDirectory;
         customScheme = src.customScheme;
         httpsHost = src.httpsHost;
+        gameName = src.gameName;
     }
     return *this;
 }
@@ -282,6 +285,7 @@ CEMailMatchProviderSettings::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "stateDirectory", stateDirectory );
     config.SetAttribute( "customScheme", customScheme );
     config.SetAttribute( "httpsHost", httpsHost );
+    config.SetAttribute( "gameName", gameName );
 
     // the passwords and tokens are never written, whatever the settings of the clients say
     COM::CSmtpClientSettings smtpCopy( smtp );
@@ -345,6 +349,7 @@ CEMailMatchProviderSettings::LoadConfig( const CORE::CDataNode& config )
     loaded.stateDirectory = config.GetAttributeValueOrChildValueByName( "stateDirectory" ).AsString( stateDirectory, true );
     loaded.customScheme = config.GetAttributeValueOrChildValueByName( "customScheme" ).AsString( customScheme, true );
     loaded.httpsHost = config.GetAttributeValueOrChildValueByName( "httpsHost" ).AsString( httpsHost, true );
+    loaded.gameName = config.GetAttributeValueOrChildValueByName( "gameName" ).AsString( gameName, true );
 
     const CORE::CDataNode* smtpNode = config.FindChild( "Smtp" );
     const CORE::CDataNode* imapNode = config.FindChild( "Imap" );

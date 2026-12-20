@@ -57,7 +57,7 @@ namespace MAIL {
 
 /**
  *  What the provider remembers of one match, written to the file state.json in the directory of the match (the turns are
- *  files of their own, r<revision>.rdxturn). Everything in it was verified when it was put in; the file is not trusted
+ *  files of their own, r<revision>.gupturn). Everything in it was verified when it was put in; the file is not trusted
  *  more than the mail was: it is read with the same limits.
  */
 class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailMatchState : public CORE::CIDataNodeSerializable

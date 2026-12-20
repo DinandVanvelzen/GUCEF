@@ -340,7 +340,7 @@ CEMailAccountForm::BuildLayout( CORE::CDataNode& layout )
     AddField( *window, "Editbox", "ProcessedFolder", "Folder for handled game mail (empty: none)", rightX, ServersTop, 3, "0.5,-30" );
     CORE::CDataNode* note = GUI::CFormLayout::AddWidgetNode( *window, "Label", "ProcessedNote", CORE::CString( rightX ) + " 0," + CORE::Int32ToString( ServersTop + 4 * RowHeight ), "0.5,-30 0,96" );
     GUI::CFormLayout::SetWidgetNodeProperty( *note, GUI::EWidgetProperty_WordWrap, "true" );
-    GUI::CFormLayout::SetWidgetNodeProperty( *note, GUI::EWidgetProperty_Text, "Only mail of Redux games is touched. Move removes it from your inbox into the folder; Copy keeps it in your inbox too. If your server cannot move mail safely, the game copies it and says so." );
+    GUI::CFormLayout::SetWidgetNodeProperty( *note, GUI::EWidgetProperty_Text, "Only mail of games is touched. Move removes it from your inbox into the folder; Copy keeps it in your inbox too. If your server cannot move mail safely, the game copies it and says so." );
     CORE::CDataNode* pop3Delete = GUI::CFormLayout::AddWidgetNode( *window, "Checkbox", "Pop3Delete", CORE::CString( leftX ) + " 0," + CORE::Int32ToString( ServersTop + 5 * RowHeight + 6 ), "0.5,-30 0," + CORE::Int32ToString( ControlHeight ) );
     GUI::CFormLayout::SetWidgetNodeProperty( *pop3Delete, GUI::EWidgetProperty_Text, "POP3: delete handled game mail from the server" );
 

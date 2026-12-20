@@ -829,7 +829,7 @@ PerformMailDraftVoteTests( void )
         ASSERT_TRUE( IntroduceAll( table, id, first, 1 ) );
         ASSERT_TRUE( WaitVoters( table, 0, id, 2 ) && WaitVoters( table, 1, id, 2 ) && WaitPending( table, 2, id ) );
         // the table that follows Carol's answer is lost on its way
-        table.world.DropNext( 1, "X-Redux-Kind: ROSTER" );
+        table.world.DropNext( 1, "X-GUCEF-Kind: ROSTER" );
         const UInt32 second[] = { 2 };
         ASSERT_TRUE( IntroduceAll( table, id, second, 1 ) );
         ASSERT_TRUE( WaitVoters( table, 0, id, 3 ) );

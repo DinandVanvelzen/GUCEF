@@ -87,7 +87,7 @@ CAsyncLobbyService::Connect( const CPlayerIdentity& identity, CORE::CFutureResul
         return false;
     }
     m_connected = true;
-    source.Complete( identity.Clone(), true );
+    source.Complete( identity );
     NotifyObservers( ServiceConnectedEvent );
     return true;
 }
@@ -133,7 +133,7 @@ CAsyncLobbyService::Browse( const CGameListingFilter& filter, CORE::CFutureResul
     for ( size_t i=0; i<rows.size(); ++i )
         if ( filter.Matches( rows[ i ] ) )
             list.listings.push_back( rows[ i ] );
-    source.Complete( list.Clone(), true );
+    source.Complete( list );
     return true;
 }
 
@@ -190,8 +190,7 @@ CAsyncLobbyService::CreateLobby( const CLobbyCreateParams& params, CORE::CFuture
         source.Fail( CORE::TASKSTATUS_STARTUP_FAILED, "The lobby was made but is not in the list." );
         return false;
     }
-    CLobbyResultData* result = GUCEF_NEW CLobbyResultData( lobby );
-    source.Complete( result, true );
+    source.Complete( CLobbyResultData( lobby ) );
     TLobbyJoinedEventData joined( lobby );
     NotifyObservers( LobbyJoinedEvent, &joined );
     return true;
@@ -234,7 +233,7 @@ CAsyncLobbyService::JoinLobby( const CORE::CString& lobbyId    ,
         source.Fail( CORE::TASKSTATUS_STARTUP_FAILED, "That game is not in your list." );
         return false;
     }
-    source.Complete( GUCEF_NEW CLobbyResultData( lobby ), true );
+    source.Complete( CLobbyResultData( lobby ) );
     TLobbyJoinedEventData joined( lobby );
     NotifyObservers( LobbyJoinedEvent, &joined );
     return true;

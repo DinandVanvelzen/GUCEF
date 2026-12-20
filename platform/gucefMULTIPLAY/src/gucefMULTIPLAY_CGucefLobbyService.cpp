@@ -499,7 +499,7 @@ CGucefLobbyService::CompleteBrowses( void )
         for ( size_t i=0; i<all.size(); ++i )
             if ( filters[ b ].Matches( all[ i ] ) )
                 list.listings.push_back( all[ i ] );
-        browses[ b ].Complete( list.Clone(), true );
+        browses[ b ].Complete( list );
     }
 }
 
@@ -666,7 +666,7 @@ CGucefLobbyService::OnReply( UInt32 requestId, bool ok, const CORE::CString& rea
                 m_identity.userId = userId;
             m_connected = true;
             CPlayerIdentity identity( m_identity.GetPublicIdentity() );
-            m_connectResult.Complete( identity.Clone(), true );
+            m_connectResult.Complete( identity );
             NotifyObservers( ServiceConnectedEvent );
             return;
         }
@@ -969,7 +969,7 @@ CGucefLobbyService::OnPendingLobbyEnded( CORE::CNotifier* notifier, bool ready, 
         if ( ready )
         {
             CLobbyResultData result( pending.lobby );
-            pending.result.Complete( result.Clone(), true );
+            pending.result.Complete( result );
             NotifyObservers( LobbyJoinedEvent, &result );
         }
         else

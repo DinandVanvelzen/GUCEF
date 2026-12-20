@@ -57,8 +57,8 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailIncoming
     UInt32 protocolVersion;
     CORE::CString messageId;        /**< with angle brackets, empty when the mail has none */
     CORE::CString fromAddress;      /**< the address of the first From, as written, empty when there is none */
-    CORE::CString packageSha256;    /**< X-Redux-Package, empty when absent */
-    CORE::CString wantTransfer;     /**< X-Redux-Transfer of a resend request: the form the answer should have, empty for the match's own */
+    CORE::CString packageSha256;    /**< X-GUCEF-Package, empty when absent */
+    CORE::CString wantTransfer;     /**< X-GUCEF-Transfer of a resend request: the form the answer should have, empty for the match's own */
     bool automatic;                 /**< a bounce, an automatic reply or a bulk message: never answered, never read */
 
     CEMailIncoming( void );

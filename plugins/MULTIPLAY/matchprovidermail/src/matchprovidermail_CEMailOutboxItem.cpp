@@ -49,7 +49,7 @@ static const UInt32 g_maxRecipients = 64;
 static const UInt32 g_maxAddressBytes = 320;
 static const char g_itemMagic[ 4 ] = { 'G', 'M', 'O', 'B' };
 static const UInt8 g_itemVersion = 1;
-static const char* const g_itemExtension = ".rdxout";
+static const char* const g_itemExtension = ".gupout";
 
 static void
 WriteStrings( MULTIPLAY::CMatchBinaryWriter& writer, const CORE::CString::StringVector& list )

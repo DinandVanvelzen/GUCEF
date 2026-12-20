@@ -187,7 +187,7 @@ PerformMailFormTests( void )
         data.pollSeconds = 90;
         data.useIdle = false;
         data.processedAction = 2;
-        data.processedFolder = "Redux Games";
+        data.processedFolder = "Match Mail";
         data.pop3Delete = true;
         data.autoAccept = false;
         form.SetData( data );
@@ -196,7 +196,7 @@ PerformMailFormTests( void )
         ASSERT_TRUE( read.address == data.address && read.displayName == data.displayName && read.userName == data.userName && read.password == data.password );
         ASSERT_TRUE( !read.useImap && read.incomingHost == data.incomingHost && 995 == read.incomingPort && 0 == read.incomingSecurity );
         ASSERT_TRUE( read.outgoingHost == data.outgoingHost && 587 == read.outgoingPort && 1 == read.outgoingSecurity && read.mailbox == "Games" && 90 == read.pollSeconds && !read.useIdle );
-        ASSERT_TRUE( 2 == read.processedAction && read.processedFolder == "Redux Games" && read.pop3Delete && !read.autoAccept );
+        ASSERT_TRUE( 2 == read.processedAction && read.processedFolder == "Match Mail" && read.pop3Delete && !read.autoAccept );
         ASSERT_TRUE( "ab12" == form.GetPlayerCode() && form.GetWidget( "PlayerCode" )->GetBoolProperty( GUI::EWidgetProperty_ReadOnly ) );
 
         // the defaults of a mailbox: IMAP, the folder INBOX, every minute, the usual ports
@@ -369,10 +369,10 @@ PerformMailFormTests( void )
         ASSERT_TRUE( form.GetSummary().IsNULLOrEmpty() );
         CORE::CString::StringVector summary;
         summary.push_back( "Scenario: Custom" );
-        summary.push_back( "Galaxy: 125 systems, star density low" );
+        summary.push_back( "Map: 125 regions, density low" );
         summary.push_back( "Time for a turn: 7 days" );
         form.SetSummary( summary );
-        ASSERT_TRUE( form.GetSummary().HasSubstr( "Scenario: Custom" ) >= 0 && form.GetSummary().HasSubstr( "125 systems" ) >= 0 && form.GetSummary().HasSubstr( "7 days" ) >= 0 );
+        ASSERT_TRUE( form.GetSummary().HasSubstr( "Scenario: Custom" ) >= 0 && form.GetSummary().HasSubstr( "125 regions" ) >= 0 && form.GetSummary().HasSubstr( "7 days" ) >= 0 );
         ASSERT_TRUE( form.GetWidget( "Summary" )->IsVisible() && form.GetWidget( "SummaryLabel" )->IsVisible() );
         ASSERT_TRUE( form.GetWidget( "Summary" )->IsEffectivelyVisible() );
         form.SetSummary( CORE::CString::StringVector() );
@@ -422,11 +422,11 @@ PerformMailFormTests( void )
         ASSERT_TRUE( 1 == recorder.Count( "yes" ) && "p-2" == recorder.LastText( "yes" ) && 1 == recorder.Count( "no" ) && "p-2" == recorder.LastText( "no" ) );
 
         // files and text
-        form.SetPath( "/tmp/turn.rdxturn" );
-        ASSERT_TRUE( "/tmp/turn.rdxturn" == form.GetPath() );
+        form.SetPath( "/tmp/turn.gupturn" );
+        ASSERT_TRUE( "/tmp/turn.gupturn" == form.GetPath() );
         ClickWidget( context, form.GetWidget( "ExportFile" ) );
         ClickWidget( context, form.GetWidget( "ImportFile" ) );
-        ASSERT_TRUE( 1 == recorder.Count( "exportfile" ) && "/tmp/turn.rdxturn" == recorder.LastText( "exportfile" ) && 1 == recorder.Count( "importfile" ) && "/tmp/turn.rdxturn" == recorder.LastText( "importfile" ) );
+        ASSERT_TRUE( 1 == recorder.Count( "exportfile" ) && "/tmp/turn.gupturn" == recorder.LastText( "exportfile" ) && 1 == recorder.Count( "importfile" ) && "/tmp/turn.gupturn" == recorder.LastText( "importfile" ) );
         form.GetWidget( "ImportTextField" )->SetProperty( GUI::EWidgetProperty_Text, "-----BEGIN TURN-----" );
         ClickWidget( context, form.GetWidget( "ImportText" ) );
         ASSERT_TRUE( 1 == recorder.Count( "importtext" ) && "-----BEGIN TURN-----" == recorder.LastText( "importtext" ) );
@@ -465,7 +465,7 @@ PerformMailFormTests( void )
             form.SetTable( "A game with a name that is quite long to see how it fits in the title line of the window", lines );
             CORE::CString::StringVector summary;
             summary.push_back( "Scenario: Custom" );
-            summary.push_back( "Galaxy: 125 systems, star density low" );
+            summary.push_back( "Map: 125 regions, density low" );
             summary.push_back( "Rules: Gold CD release" );
             summary.push_back( "Time for a turn: 7 days" );
             form.SetSummary( summary );

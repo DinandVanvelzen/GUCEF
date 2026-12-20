@@ -92,9 +92,9 @@ namespace MAIL {
 
 /**
  *  Writes and reads the mails of the mail match provider; no network and no state. A mail of a match has the headers
- *  X-Redux-Match, X-Redux-Revision, X-Redux-Kind and X-Redux-Protocol (1), the subject
- *  "[Redux <first 8 of the match id> r<revision> t<turn>] <title>", a plain text body that a person can read without
- *  the game, and the data either as the attachment redux-<id8>-<name>.rdxturn or as armored text in the body between
+ *  X-GUCEF-Match, X-GUCEF-Revision, X-GUCEF-Kind and X-GUCEF-Protocol (1), the subject
+ *  "[Match <first 8 of the match id> r<revision> t<turn>] <title>", a plain text body that a person can read without
+ *  the game, and the data either as the attachment match-<id8>-<name>.gupturn or as armored text in the body between
  *  marker lines. Everything read from a mail is hostile: sizes are checked before anything is copied, attachment names are
  *  never used.
  */
@@ -102,7 +102,7 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailMatchCodec
 {
     public:
 
-    static const char* HeaderMatch;             /**< "X-Redux-Match" */
+    static const char* HeaderMatch;             /**< "X-GUCEF-Match" */
     static const char* HeaderRevision;
     static const char* HeaderKind;
     static const char* HeaderProtocol;
@@ -117,10 +117,10 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailMatchCodec
     /** The title without anything that could end a header or confuse a list: control characters become spaces, at most MaxSubjectTitleBytes bytes on a character boundary */
     static CORE::CString SanitizeTitle( const CORE::CString& title );
 
-    /** "[Redux 3f2504e0 r3 t3] title" */
+    /** "[Match 3f2504e0 r3 t3] title" */
     static CORE::CString MakeSubject( const CORE::CString& matchId, UInt32 revision, UInt32 turn, const CORE::CString& title );
 
-    /** "redux-3f2504e0-r3.rdxturn": a name made here, from the match id only */
+    /** "match-3f2504e0-r3.gupturn": a name made here, from the match id only */
     static CORE::CString MakeAttachmentName( const CORE::CString& matchId, const CORE::CString& part );
 
     /** A new Message-ID with angle brackets, for a mail from the address: unique and unguessable */

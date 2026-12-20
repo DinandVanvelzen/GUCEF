@@ -148,7 +148,7 @@ MakeMailBrowserCapabilities( void )
     caps.showNote = true;
     caps.title = "E-mail games";
     caps.kindColumnTitle = "Status";
-    caps.mapColumnTitle = "Galaxy";
+    caps.mapColumnTitle = "Board";
     caps.modeColumnTitle = "Decisions";
     caps.sourceColumnTitle = "Host";
     caps.detailColumnTitle = "Turn";
@@ -173,7 +173,7 @@ MakeMailRow( const char* id, const char* name, MULTIPLAY::CGameListingEntry::TKi
     row.kind = kind;
     row.players = players;
     row.maxPlayers = maxPlayers;
-    row.mapName = "Medium galaxy";
+    row.mapName = "Medium board";
     row.modeName = "Vote";
     row.hostName = "Alice";
     row.backendName = "mail";
@@ -329,7 +329,7 @@ PerformAsyncLobbyFormTests( void )
         // seven columns, no ping, no lock
         CORE::CString::StringVector titles = grid->GetStringListProperty( GUI::EWidgetProperty_Columns );
         ASSERT_TRUE( 7 == titles.size() && 7 == grid->GetColumnCount() );
-        ASSERT_TRUE( 7 == titles.size() && "Name" == titles[ 0 ] && "Status" == titles[ 1 ] && "Players" == titles[ 2 ] && "Galaxy" == titles[ 3 ] && "Decisions" == titles[ 4 ] && "Host" == titles[ 5 ] && "Turn" == titles[ 6 ] );
+        ASSERT_TRUE( 7 == titles.size() && "Name" == titles[ 0 ] && "Status" == titles[ 1 ] && "Players" == titles[ 2 ] && "Board" == titles[ 3 ] && "Decisions" == titles[ 4 ] && "Host" == titles[ 5 ] && "Turn" == titles[ 6 ] );
         GUCEF::vector< Int32 > shown;
         form.GetShownColumns( shown );
         ASSERT_TRUE( 7 == shown.size() && !form.IsColumnShown( GAMEGUI::CServerBrowserForm::COLUMN_PING ) && !form.IsColumnShown( GAMEGUI::CServerBrowserForm::COLUMN_LOCK ) );
@@ -350,7 +350,7 @@ PerformAsyncLobbyFormTests( void )
 
         // the cells: the status is the words of the listing, the detail its detail (by name to begin with: Long game, Old game, Round one)
         ASSERT_TRUE( 3 == grid->GetRowCount() );
-        ASSERT_TRUE( "Round one" == grid->GetText( 0, 2 ) && "Invited" == grid->GetText( 1, 2 ) && "2/3" == grid->GetText( 2, 2 ) && "Medium galaxy" == grid->GetText( 3, 2 ) && "Vote" == grid->GetText( 4, 2 ) && "Alice" == grid->GetText( 5, 2 ) && "2 answers missing" == grid->GetText( 6, 2 ) );
+        ASSERT_TRUE( "Round one" == grid->GetText( 0, 2 ) && "Invited" == grid->GetText( 1, 2 ) && "2/3" == grid->GetText( 2, 2 ) && "Medium board" == grid->GetText( 3, 2 ) && "Vote" == grid->GetText( 4, 2 ) && "Alice" == grid->GetText( 5, 2 ) && "2 answers missing" == grid->GetText( 6, 2 ) );
         ASSERT_TRUE( "Long game" == grid->GetText( 0, 0 ) && "Your turn" == grid->GetText( 1, 0 ) && "11 h 40 min left" == grid->GetText( 6, 0 ) );
         ASSERT_TRUE( "Old game" == grid->GetText( 0, 1 ) && "Cancelled" == grid->GetText( 1, 1 ) );
 
@@ -414,9 +414,8 @@ PerformAsyncLobbyFormTests( void )
         for ( UInt32 i=0; i<60; ++i )
         {
             const UInt32 g = i % 5;
-            char name[ 32 ];
-            sprintf( name, "Game %02u", (unsigned) i );
-            MULTIPLAY::CGameListingEntry row = MakeMailRow( ( CORE::CString( "g" ) + CORE::UInt32ToString( i ) ).C_String(), name, 0 == g || 1 == g ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY, 3, 3,
+            const CORE::CString name = CORE::CString( i < 10 ? "Game 0" : "Game " ) + CORE::UInt32ToString( i );
+            MULTIPLAY::CGameListingEntry row = MakeMailRow( ( CORE::CString( "g" ) + CORE::UInt32ToString( i ) ).C_String(), name.C_String(), 0 == g || 1 == g ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY, 3, 3,
                                                            0 == g ? "Your turn" : ( 1 == g ? "Their turn" : "Forming" ), "", "Open", true, false );
             row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ g ] );
             if ( 0 == g )

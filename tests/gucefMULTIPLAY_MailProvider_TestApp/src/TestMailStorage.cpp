@@ -442,10 +442,10 @@ PerformMailStorageTests( void )
         state.shaByRevision[ 3 ] = "aa";
         state.shaByRevision[ 4 ] = "bb";
         MAIL::CEMailRefusal refusal;
-        refusal.revision = 4; refusal.sha256 = "cc"; refusal.code = "NOT_ON_TURN"; refusal.reason = "The signer was not on turn"; refusal.at = 55; refusal.file = "refused-1.rdxturn";
+        refusal.revision = 4; refusal.sha256 = "cc"; refusal.code = "NOT_ON_TURN"; refusal.reason = "The signer was not on turn"; refusal.at = 55; refusal.file = "refused-1.gupturn";
         state.refusals.push_back( refusal );
         MAIL::CEMailEquivocation equivocation;
-        equivocation.revision = 3; equivocation.issuerKey = ids[ 1 ].publicKey; equivocation.issuerUserId = ids[ 1 ].userId; equivocation.firstSha256 = "aa"; equivocation.secondSha256 = "dd"; equivocation.file = "refused-2.rdxturn";
+        equivocation.revision = 3; equivocation.issuerKey = ids[ 1 ].publicKey; equivocation.issuerUserId = ids[ 1 ].userId; equivocation.firstSha256 = "aa"; equivocation.secondSha256 = "dd"; equivocation.file = "refused-2.gupturn";
         state.equivocations.push_back( equivocation );
         state.lastMessageId = "<last@mail.test>";
         state.references.push_back( "<first@mail.test>" );
@@ -470,7 +470,7 @@ PerformMailStorageTests( void )
         ASSERT_TRUE( 1 == read.proposals.size() && read.proposals[ 0 ].VerifySignature( read.info ) && 1 == read.votes.size() && read.votes[ 0 ].VerifySignature( read.info ) );
         ASSERT_TRUE( 1 == read.appliedDecisions.size() && read.appliedDecisions[ 0 ] == proposal.GetDigest() );
         ASSERT_TRUE( 4 == read.trustedRevision && 2 == read.shaByRevision.size() && read.shaByRevision[ 4 ] == "bb" );
-        ASSERT_TRUE( 1 == read.refusals.size() && read.refusals[ 0 ].code == "NOT_ON_TURN" && read.refusals[ 0 ].file == "refused-1.rdxturn" && 55 == read.refusals[ 0 ].at );
+        ASSERT_TRUE( 1 == read.refusals.size() && read.refusals[ 0 ].code == "NOT_ON_TURN" && read.refusals[ 0 ].file == "refused-1.gupturn" && 55 == read.refusals[ 0 ].at );
         ASSERT_TRUE( 1 == read.equivocations.size() && read.equivocations[ 0 ].secondSha256 == "dd" && read.equivocations[ 0 ].issuerUserId == ids[ 1 ].userId );
         ASSERT_TRUE( read.lastMessageId == "<last@mail.test>" && 2 == read.references.size() && read.cursor == "1000:7" && read.lastActivity == state.lastActivity );
         ASSERT_TRUE( read.nudgesSent[ ids[ 1 ].userId ] == 1700000002000LL && read.nudgesReceived[ ids[ 0 ].userId ] == 1700000003000LL );
@@ -695,7 +695,7 @@ PerformMailStorageTests( void )
         f.outbox.Shutdown();
         const CORE::CString outDir = CORE::CombinePath( f.dir, "outbox" );
         ASSERT_TRUE( 2 == CountFiles( outDir ) );
-        ASSERT_TRUE( MAIL::CEMailFiles::WriteAtomic( CORE::CombinePath( outDir, "garbage.rdxout" ), "this is not an item", 19 ) );
+        ASSERT_TRUE( MAIL::CEMailFiles::WriteAtomic( CORE::CombinePath( outDir, "garbage.gupout" ), "this is not an item", 19 ) );
 
         MAIL::CEMailOutbox second;
         second.Configure( &f.settings, GUCEF_NULL, outDir );
