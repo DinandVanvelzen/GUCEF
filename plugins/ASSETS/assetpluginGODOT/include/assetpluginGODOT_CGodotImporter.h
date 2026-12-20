@@ -70,6 +70,8 @@ class GUCEF_ASSETPLUGIN_GODOT_EXPORT_CPP CGodotImporter : public ASSETCONVERTER:
 
     virtual UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual void GetDefaultSettings( CORE::CDataNode& settings ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void GetFileKinds( ASSETCONVERTER::TAssetFileKindVector& kinds ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool RecognisePack( const ASSETCONVERTER::CAssetPackListing& listing, ASSETCONVERTER::CAssetPackProfile& profile ) const GUCEF_VIRTUAL_OVERRIDE;

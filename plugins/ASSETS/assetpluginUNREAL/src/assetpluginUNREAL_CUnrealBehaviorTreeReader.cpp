@@ -32,6 +32,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLACKBOARDREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLACKBOARDREADER_H ? */
 
+#ifndef GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H
+#include "gucefBEHAVETREE_CBehaveBuiltInTasks.h"
+#define GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEENVQUERYTASK_H
+#include "gucefBEHAVETREE_CBehaveEnvQueryTask.h"
+#define GUCEF_BEHAVETREE_CBEHAVEENVQUERYTASK_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEENVQUERYTASK_H ? */
+
 #include "assetpluginUNREAL_CUnrealBehaviorTreeReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -60,9 +70,9 @@ const Float32 ServiceDefaultInterval = 0.5f;
 const Float32 ServiceDefaultDeviation = 0.1f;
 
 /** The properties of the nodes that are no parameters of an external node */
-const char* const NodeProperties[] = { "NodeName", "Services", "Children", "BTGraph", "bCreateNodeInstance", GUCEF_NULL };
-const char* const DecoratorProperties[] = { "NodeName", "FlowAbortMode", "bInverseCondition", "NotifyObserver", "CachedDescription", "bCreateNodeInstance", GUCEF_NULL };
-const char* const ServiceProperties[] = { "NodeName", "Interval", "RandomDeviation", "bCreateNodeInstance", GUCEF_NULL };
+const char* const NodeProperties[] = { "NodeName", "Services", "Children", "BTGraph", "bCreateNodeInstance", "TreeAsset", "ParentNode", GUCEF_NULL };
+const char* const DecoratorProperties[] = { "NodeName", "FlowAbortMode", "bInverseCondition", "NotifyObserver", "CachedDescription", "bCreateNodeInstance", "TreeAsset", "ParentNode", GUCEF_NULL };
+const char* const ServiceProperties[] = { "NodeName", "Interval", "RandomDeviation", "bCreateNodeInstance", "TreeAsset", "ParentNode", GUCEF_NULL };
 
 /*-------------------------------------------------------------------------*/
 
@@ -124,6 +134,59 @@ GetKeyTypeOfSelector( const CORE::CDataNode& properties, BEHAVETREE::TBlackboard
     return CUnrealBlackboardReader::GetKeyTypeOfClass( CUnrealAiAssetReader::GetNameOfPath( path ), keyType );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The number of a property that is a plain value or a value that a blackboard key can give ("DefaultValue" and "Key") */
+Float64
+GetNumber( const CUnrealObjectProperties& props, const char* name, Float64 defaultValue, CORE::CString& keyName )
+{GUCEF_TRACE;
+
+    const CORE::CString path( name );
+    keyName = props.GetString( path + "/Key" );
+    if ( "None" == keyName )
+        keyName = CORE::CString::Empty;
+    if ( props.Has( path + "/DefaultValue" ) )
+        return props.GetDouble( path + "/DefaultValue", defaultValue );
+    return props.GetDouble( path, defaultValue );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetFlag( const CUnrealObjectProperties& props, const char* name, bool defaultValue )
+{GUCEF_TRACE;
+
+    const CORE::CString path( name );
+    if ( props.Has( path + "/DefaultValue" ) )
+        return props.GetBool( path + "/DefaultValue", defaultValue );
+    return props.GetBool( path, defaultValue );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Sets the parameter of a node or a decorator to a number, and the parameter "<name>Key" when a blackboard key gives it */
+template < class T >
+void
+SetNumber( T& target, const char* parameter, const CUnrealObjectProperties& props, const char* property, Float64 defaultValue )
+{GUCEF_TRACE;
+
+    CORE::CString keyName;
+    target.SetParameter( parameter, (Float32) GetNumber( props, property, defaultValue, keyName ) );
+    if ( !keyName.IsNULLOrEmpty() )
+        target.SetParameter( CORE::CString( parameter ) + "Key", keyName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The name of a gameplay tag */
+CORE::CString
+GetTagName( const CUnrealObjectProperties& props, const char* name )
+{GUCEF_TRACE;
+
+    const CORE::CString tag = props.GetString( CORE::CString( name ) + "/TagName" );
+    return "None" == tag ? CORE::CString::Empty : tag;
+}
+
 } /* anonymous namespace */
 
 /*-------------------------------------------------------------------------//
@@ -142,6 +205,9 @@ CUnrealBehaviorTreeReader::CUnrealBehaviorTreeReader( CUnrealPackage& package, c
     , m_nodeCount( 0 )
     , m_decoratorCount( 0 )
     , m_serviceCount( 0 )
+    , m_viewData()
+    , m_blueprintClassPaths()
+    , m_nodesByExport()
     , m_path()
 {GUCEF_TRACE;
 
@@ -210,11 +276,36 @@ CUnrealBehaviorTreeReader::GetBlackboard( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+const BEHAVETREE::CBehaveViewData&
+CUnrealBehaviorTreeReader::GetViewData( void ) const
+{GUCEF_TRACE;
+
+    return m_viewData;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringMap&
+CUnrealBehaviorTreeReader::GetBlueprintClassPaths( void ) const
+{GUCEF_TRACE;
+
+    return m_blueprintClassPaths;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
-CUnrealBehaviorTreeReader::CountExternal( const CORE::CString& className )
+CUnrealBehaviorTreeReader::CountExternal( const CORE::CString& className, UInt32 exportIndex )
 {GUCEF_TRACE;
 
     ++m_externalClassCounts[ className ];
+    const CUnrealPackageIndex& classIndex = GetPackage().GetExports()[ exportIndex ].classIndex;
+    if ( classIndex.IsImport() )
+    {
+        const CORE::CString path = GetPackage().GetImportPath( classIndex.ToImportIndex() );
+        if ( 0 != path.HasSubstr( "/Script/" ) )
+            m_blueprintClassPaths[ className ] = path;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -300,6 +391,7 @@ CUnrealBehaviorTreeReader::Read( UInt32 exportIndex, BEHAVETREE::CBehaviorTreeDe
         return false;
     }
     tree.SetRoot( rootNode );
+    ReadGraph( root.FindChild( "BTGraph" ), tree );
 
     for ( size_t n=0; n<m_exporter.GetNotes().size(); ++n )
         AddNote( m_exporter.GetNotes()[ n ] );
@@ -353,11 +445,43 @@ CUnrealBehaviorTreeReader::ReadNode( const CORE::CDataNode* reference, const COR
         node->SetParameter( "finishMode", "WaitForBackground" == StripEnum( props.GetString( "FinishMode" ) ) ? "delayed" : "immediate" );
     }
     else
+        node = ConvertTask( className, name, properties );
+
+    if ( node.IsNULL() )
+    {
+        const bool isComposite = GUCEF_NULL != properties.FindChild( "Children" ) || 0 == className.HasSubstr( "BTComposite_" );
+        node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( isComposite ? BEHAVETREE::BTNODETYPE_EXTERNAL_COMPOSITE : BEHAVETREE::BTNODETYPE_EXTERNAL, name );
+        node->SetClassName( className );
+        CountExternal( className, nodeExport );
+
+        CORE::CDataNode parameters( "parameters" );
+        ReadExternalParameters( properties, NodeProperties, parameters );
+        node->SetParameters( parameters );
+    }
+
+    m_nodesByExport[ nodeExport ] = node.GetPointer();
+    ReadDecorators( *node, decorators, decoratorOps );
+    ReadServices( *node, properties.FindChild( "Services" ) );
+    if ( node->IsComposite() )
+        ReadComposite( *node, properties, depth );
+
+    m_path.pop_back();
+    return node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnrealBehaviorTreeReader::TNodePtr
+CUnrealBehaviorTreeReader::ConvertTask( const CORE::CString& className, const CORE::CString& name, const CORE::CDataNode& properties )
+{GUCEF_TRACE;
+
+    const CUnrealObjectProperties props( properties );
+    TNodePtr node;
     if ( "BTTask_Wait" == className )
     {
         node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_WAIT, name );
-        node->SetParameter( "waitTime", (Float32) props.GetDouble( "WaitTime", 5.0 ) );
-        node->SetParameter( "randomDeviation", (Float32) props.GetDouble( "RandomDeviation", 0.0 ) );
+        SetNumber( *node, "waitTime", props, "WaitTime", 5.0 );
+        SetNumber( *node, "randomDeviation", props, "RandomDeviation", 0.0 );
     }
     else
     if ( "BTTask_MoveTo" == className || "BTTask_MoveDirectlyToward" == className )
@@ -368,15 +492,15 @@ CUnrealBehaviorTreeReader::ReadNode( const CORE::CDataNode* reference, const COR
         {
             node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( isDirect ? BEHAVETREE::BTNODETYPE_MOVE_DIRECTLY_TOWARD : BEHAVETREE::BTNODETYPE_MOVE_TO, name );
             node->SetParameter( "key", key );
-            node->SetParameter( "acceptableRadius", (Float32) props.GetDouble( "AcceptableRadius", 5.0 ) );
-            node->SetParameter( "allowStrafe", props.GetBool( "bAllowStrafe", false ) );
-            node->SetParameter( "reachTestIncludesAgentRadius", props.GetBool( "bReachTestIncludesAgentRadius", true ) );
-            node->SetParameter( "reachTestIncludesGoalRadius", props.GetBool( "bReachTestIncludesGoalRadius", true ) );
-            node->SetParameter( "trackMovingGoal", props.GetBool( "bTrackMovingGoal", true ) );
-            node->SetParameter( "projectGoalLocation", props.GetBool( "bProjectGoalLocation", !isDirect ) );
-            node->SetParameter( "usePathfinding", props.GetBool( "bUsePathfinding", !isDirect ) );
-            node->SetParameter( "allowPartialPath", props.GetBool( "bAllowPartialPath", true ) );
-            node->SetParameter( "observeBlackboardValue", props.GetBool( "bObserveBlackboardValue", false ) );
+            SetNumber( *node, "acceptableRadius", props, "AcceptableRadius", 5.0 );
+            node->SetParameter( "allowStrafe", GetFlag( props, "bAllowStrafe", false ) );
+            node->SetParameter( "reachTestIncludesAgentRadius", GetFlag( props, "bReachTestIncludesAgentRadius", true ) );
+            node->SetParameter( "reachTestIncludesGoalRadius", GetFlag( props, "bReachTestIncludesGoalRadius", true ) );
+            node->SetParameter( "trackMovingGoal", GetFlag( props, "bTrackMovingGoal", true ) );
+            node->SetParameter( "projectGoalLocation", GetFlag( props, "bProjectGoalLocation", !isDirect ) );
+            node->SetParameter( "usePathfinding", GetFlag( props, "bUsePathfinding", !isDirect ) );
+            node->SetParameter( "allowPartialPath", GetFlag( props, "bAllowPartialPath", true ) );
+            node->SetParameter( "observeBlackboardValue", GetFlag( props, "bObserveBlackboardValue", false ) );
             if ( props.Has( "ObservedBlackboardValueTolerance" ) )
                 node->SetParameter( "observedValueTolerance", (Float32) props.GetDouble( "ObservedBlackboardValueTolerance", 0.0 ) );
             const CORE::CString filterClass = GetNameOfReference( properties.FindChild( "FilterClass" ) );
@@ -387,14 +511,21 @@ CUnrealBehaviorTreeReader::ReadNode( const CORE::CDataNode* reference, const COR
             AddNote( "The task " + name + " of the class " + className + " names no blackboard key: it is kept as an external task" );
     }
     else
-    if ( "BTTask_RunBehavior" == className )
+    if ( "BTTask_RunBehavior" == className || "BTTask_RunBehaviorDynamic" == className )
     {
-        const CORE::CDataNode* asset = properties.FindChild( "BehaviorAsset" );
+        const bool isDynamic = "BTTask_RunBehaviorDynamic" == className;
+        const CORE::CDataNode* asset = properties.FindChild( isDynamic ? "DefaultBehaviorAsset" : "BehaviorAsset" );
         const CORE::CString treeName = GetNameOfReference( asset );
         if ( !treeName.IsNULLOrEmpty() )
         {
             node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_RUN_BEHAVIOR, name );
             node->SetParameter( "tree", treeName );
+            const CORE::CString injectionTag = isDynamic ? GetTagName( props, "InjectionTag" ) : CORE::CString::Empty;
+            if ( !injectionTag.IsNULLOrEmpty() )
+            {
+                node->SetParameter( "injectionTag", injectionTag );
+                AddNote( "The task " + name + " runs the tree that the product sets for the tag " + injectionTag + ": the default tree " + treeName + " is used until it does" );
+            }
             CORE::CString vfsPath;
             if ( !ResolvePackageOfReference( asset, vfsPath ) )
             {
@@ -406,27 +537,123 @@ CUnrealBehaviorTreeReader::ReadNode( const CORE::CDataNode* reference, const COR
         else
             AddNote( "The task " + name + " of the class " + className + " names no behavior tree: it is kept as an external task" );
     }
-
-    if ( node.IsNULL() )
+    else
+    if ( "BTTask_WaitBlackboardTime" == className )
     {
-        node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_EXTERNAL, name );
-        node->SetClassName( className );
-        CountExternal( className );
-        if ( properties.FindChild( "Children" ) != GUCEF_NULL )
-            AddNote( "The class " + className + " is a composite that is not converted: it is kept as an external node without its children" );
-
-        CORE::CDataNode parameters( "parameters" );
-        ReadExternalParameters( properties, NodeProperties, parameters );
-        node->SetParameters( parameters );
+        const CORE::CString key = props.GetString( "BlackboardKey/SelectedKeyName" );
+        if ( !key.IsNULLOrEmpty() && "None" != key )
+        {
+            // a key that is not set waits no time
+            node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_WAIT, name );
+            node->SetParameter( "waitTime", 0.0f );
+            node->SetParameter( "waitTimeKey", key );
+            SetNumber( *node, "randomDeviation", props, "RandomDeviation", 0.0 );
+        }
+        else
+            AddNote( "The task " + name + " of the class " + className + " names no blackboard key: it is kept as an external task" );
     }
-
-    ReadDecorators( *node, decorators, decoratorOps );
-    ReadServices( *node, properties.FindChild( "Services" ) );
-    if ( node->IsComposite() )
-        ReadComposite( *node, properties, depth );
-
-    m_path.pop_back();
+    else
+    if ( "BTTask_FinishWithResult" == className )
+    {
+        const CORE::CString result = StripEnum( props.GetString( "Result" ) );
+        if ( result.IsNULLOrEmpty() || "Succeeded" == result || "Failed" == result || "Aborted" == result )
+        {
+            node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_EXTERNAL, name );
+            node->SetClassName( BEHAVETREE::CBehaveBuiltInTasks::FinishClass );
+            node->SetParameter( "result", result.IsNULLOrEmpty() || "Succeeded" == result ? "succeeded" : "failed" );
+        }
+    }
+    else
+    if ( "BTTask_SetTagCooldown" == className )
+    {
+        const CORE::CString tag = GetTagName( props, "CooldownTag" );
+        if ( !tag.IsNULLOrEmpty() )
+        {
+            node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_START_COOLDOWN, name );
+            node->SetParameter( "tag", tag );
+            SetNumber( *node, "seconds", props, "CooldownDuration", 5.0 );
+            node->SetParameter( "addToExisting", GetFlag( props, "bAddToExistingDuration", false ) );
+        }
+    }
+    else
+    if ( "BTTask_RunEQSQuery" == className )
+    {
+        CORE::CDataNode parameters( "parameters" );
+        if ( ReadQueryRequest( properties, parameters ) )
+        {
+            node = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_EXTERNAL, name );
+            node->SetClassName( BEHAVETREE::CBehaveEnvQueryTask::QueryClass );
+            node->SetParameters( parameters );
+        }
+        else
+            AddNote( "The task " + name + " of the class " + className + " names no environment query: it is kept as an external task" );
+    }
     return node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealBehaviorTreeReader::ReadQueryRequest( const CORE::CDataNode& properties, CORE::CDataNode& parameters )
+{GUCEF_TRACE;
+
+    static const char* const runModes[][ 2 ] =
+    {
+        { "SingleResult", "singleBestItem" },
+        { "RandomBest5Pct", "randomBest5Percent" },
+        { "RandomBest25Pct", "randomBest25Percent" },
+        { "AllMatching", "allMatching" }
+    };
+
+    // the packages of the first versions hold the query and its run mode in the node itself
+    const CORE::CDataNode* request = properties.FindChild( "EQSRequest" );
+    if ( GUCEF_NULL == request || GUCEF_NULL == request->FindChild( "QueryTemplate" ) )
+        request = &properties;
+    const CORE::CDataNode* reference = request->FindChild( "QueryTemplate" );
+    const CORE::CString queryName = GetNameOfReference( reference );
+    const CUnrealObjectProperties props( properties );
+    const CUnrealObjectProperties requestProps( *request );
+    if ( queryName.IsNULLOrEmpty() || requestProps.GetBool( "bUseBBKeyForQueryTemplate", false ) )
+        return false;
+
+    parameters.SetAttribute( "query", queryName );
+    const CORE::CString keyName = props.GetString( "BlackboardKey/SelectedKeyName" );
+    if ( !keyName.IsNULLOrEmpty() && "None" != keyName )
+        parameters.SetAttribute( "key", keyName );
+    CORE::CString runMode = StripEnum( requestProps.GetString( "RunMode" ) );
+    if ( runMode.IsNULLOrEmpty() )
+        runMode = runModes[ 0 ][ 0 ];
+    for ( UInt32 i=0; i<4; ++i )
+        if ( runMode == runModes[ i ][ 0 ] )
+            parameters.SetAttribute( "runMode", CORE::CString( runModes[ i ][ 1 ] ) );
+    if ( props.GetBool( "bUpdateBBOnFail", false ) )
+        parameters.SetAttribute( "clearOnFailure", true );
+
+    CORE::CDataNode numbers( "queryParameters" );
+    CORE::CDataNode keys( "queryParameterKeys" );
+    const CORE::CDataNode* config = request->FindChild( "QueryConfig" );
+    if ( GUCEF_NULL != config )
+        for ( const CORE::CDataNode* element = config->GetFirstChild(); GUCEF_NULL != element; element = element->GetNext() )
+        {
+            const CUnrealObjectProperties parameter( *element );
+            const CORE::CString name = parameter.GetString( "ParamName" );
+            if ( name.IsNULLOrEmpty() || "None" == name )
+                continue;
+            numbers.SetAttribute( name, (Float32) parameter.GetDouble( "Value", 0.0 ) );
+            const CORE::CString valueKey = parameter.GetString( "BBKey/SelectedKeyName" );
+            if ( !valueKey.IsNULLOrEmpty() && "None" != valueKey )
+                keys.SetAttribute( name, valueKey );
+        }
+    if ( numbers.AttributeBegin() != numbers.AttributeEnd() )
+        parameters.AddChild( numbers );
+    if ( keys.AttributeBegin() != keys.AttributeEnd() )
+        parameters.AddChild( keys );
+
+    CORE::CString vfsPath;
+    UInt32 localExport = 0;
+    if ( !ResolvePackageOfReference( reference, vfsPath ) && !GetExportOfReference( reference, localExport ) )
+        AddNote( "The environment query " + queryName + " that the tree runs is not in the pack" );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -582,6 +809,91 @@ CUnrealBehaviorTreeReader::ReadBlackboardCondition( const CORE::CString& /* clas
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealBehaviorTreeReader::ConvertDecorator( const CORE::CString& className, const CORE::CDataNode& properties, BEHAVETREE::CBehaviorTreeDecoratorDefinition& decorator )
+{GUCEF_TRACE;
+
+    const CUnrealObjectProperties props( properties );
+    if ( "BTDecorator_CompareBBEntries" == className )
+    {
+        const CORE::CString first = props.GetString( "BlackboardKeyA/SelectedKeyName" );
+        const CORE::CString second = props.GetString( "BlackboardKeyB/SelectedKeyName" );
+        if ( first.IsNULLOrEmpty() || second.IsNULLOrEmpty() || "None" == first || "None" == second )
+            return false;
+        decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_EXTERNAL );
+        decorator.SetClassName( BEHAVETREE::CBehaveBuiltInTasks::CompareKeysClass );
+        decorator.SetParameter( "key", first );
+        decorator.SetParameter( "otherKey", second );
+        decorator.SetParameter( "operation", "NotEqual" == StripEnum( props.GetString( "Operator" ) ) ? "notEqual" : "equal" );
+        return true;
+    }
+    if ( "BTDecorator_Cooldown" == className )
+    {
+        decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_COOLDOWN );
+        SetNumber( decorator, "seconds", props, "CoolDownTime", 5.0 );
+        return true;
+    }
+    if ( "BTDecorator_TagCooldown" == className )
+    {
+        const CORE::CString tag = GetTagName( props, "CooldownTag" );
+        if ( tag.IsNULLOrEmpty() )
+            return false;
+        decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_COOLDOWN );
+        decorator.SetParameter( "tag", tag );
+        SetNumber( decorator, "seconds", props, "CooldownDuration", 5.0 );
+        decorator.SetParameter( "addToExisting", GetFlag( props, "bAddToExistingDuration", false ) );
+        decorator.SetParameter( "startsCooldown", GetFlag( props, "bActivatesCooldown", true ) );
+        return true;
+    }
+
+    // the classes below are no conditions: they observe nothing
+    if ( "BTDecorator_Loop" == className )
+    {
+        decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_REPEAT );
+        if ( GetFlag( props, "bInfiniteLoop", false ) )
+        {
+            CORE::CString keyName;
+            const Float32 timeout = (Float32) GetNumber( props, "InfiniteLoopTimeoutTime", -1.0, keyName );
+            if ( timeout > 0.0f )
+                decorator.SetParameter( "timeLimit", timeout );
+            if ( !keyName.IsNULLOrEmpty() )
+                decorator.SetParameter( "timeLimitKey", keyName );
+        }
+        else
+            SetNumber( decorator, "count", props, "NumLoops", 3.0 );
+    }
+    else
+    if ( "BTDecorator_ConditionalLoop" == className )
+    {
+        ReadBlackboardCondition( className, properties, decorator );
+        if ( decorator.GetCondition().GetKeyName().IsNULLOrEmpty() )
+        {
+            decorator.SetCondition( BEHAVETREE::CBlackboardCondition() );
+            return false;
+        }
+        decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_REPEAT );
+    }
+    else
+    if ( "BTDecorator_TimeLimit" == className )
+    {
+        decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_TIME_LIMIT );
+        SetNumber( decorator, "seconds", props, "TimeLimit", 5.0 );
+    }
+    else
+    if ( "BTDecorator_ForceSuccess" == className )
+    {
+        decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_FORCE_RESULT );
+        decorator.SetParameter( "result", "succeeded" );
+    }
+    else
+        return false;
+    decorator.SetFlowAbortMode( BEHAVETREE::BTFLOWABORT_NONE );
+    decorator.SetObserverNotify( BEHAVETREE::BTOBSERVERNOTIFY_ON_RESULT_CHANGE );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealBehaviorTreeReader::ReadDecorator( const CORE::CDataNode* reference, BEHAVETREE::CBehaviorTreeDecoratorDefinition& decorator )
 {GUCEF_TRACE;
 
@@ -626,17 +938,142 @@ CUnrealBehaviorTreeReader::ReadDecorator( const CORE::CDataNode* reference, BEHA
         }
     }
     else
+    if ( ConvertDecorator( className, properties, decorator ) )
+        return true;
+    else
         decorator.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_EXTERNAL );
 
     if ( BEHAVETREE::BTDECORATORTYPE_EXTERNAL == decorator.GetDecoratorType() )
     {
         decorator.SetClassName( className );
-        CountExternal( className );
+        CountExternal( className, decoratorExport );
         CORE::CDataNode parameters( "parameters" );
         ReadExternalParameters( properties, DecoratorProperties, parameters );
         decorator.SetParameters( parameters );
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CUnrealBehaviorTreeReader::ReadGraphComments( const CORE::CDataNode& graphNode, UInt32 depth )
+{GUCEF_TRACE;
+
+    static const char* const attached[] = { "Decorators", "Services", GUCEF_NULL };
+
+    CORE::CString text = CUnrealObjectProperties( graphNode ).GetString( "NodeComment" );
+    for ( UInt32 a=0; depth < 4 && GUCEF_NULL != attached[ a ]; ++a )
+    {
+        const CORE::CDataNode* list = graphNode.FindChild( attached[ a ] );
+        if ( GUCEF_NULL == list )
+            continue;
+        for ( const CORE::CDataNode* reference = list->GetFirstChild(); GUCEF_NULL != reference; reference = reference->GetNext() )
+        {
+            UInt32 subExport = 0;
+            CORE::CString className;
+            CORE::CDataNode subNode( "root" );
+            if ( !ReadReferencedExport( reference, subExport, className, subNode ) )
+                continue;
+            const CORE::CString subText = ReadGraphComments( subNode, depth + 1 );
+            if ( subText.IsNULLOrEmpty() )
+                continue;
+            UInt32 instanceExport = 0;
+            const CORE::CString instanceClass = GetExportOfReference( subNode.FindChild( "NodeInstance" ), instanceExport ) ? GetPackage().GetClassName( GetPackage().GetExports()[ instanceExport ] ) : className;
+            text += ( text.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( "\n" ) ) + instanceClass + ": " + subText;
+        }
+    }
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealBehaviorTreeReader::ReadGraph( const CORE::CDataNode* reference, const BEHAVETREE::CBehaviorTreeDefinition& tree )
+{GUCEF_TRACE;
+
+    m_viewData = BEHAVETREE::CBehaveViewData();
+    m_viewData.SetTreeName( tree.GetName() );
+    UInt32 graphExport = 0;
+    CORE::CString graphClass;
+    CORE::CDataNode graph( "root" );
+    if ( !ReadReferencedExport( reference, graphExport, graphClass, graph ) )
+        return;
+    const CORE::CDataNode* graphNodes = graph.FindChild( "Nodes" );
+    if ( GUCEF_NULL == graphNodes )
+        return;
+
+    BEHAVETREE::CBehaveViewData::TPlaceMap places;
+    BEHAVETREE::CBehaveViewData::TTextMap texts;
+    typedef GUCEF::map< UInt32, BEHAVETREE::CBehaveViewNode > TPlaceByExportMap;
+    TPlaceByExportMap unconnected;
+    for ( const CORE::CDataNode* nodeReference = graphNodes->GetFirstChild(); GUCEF_NULL != nodeReference; nodeReference = nodeReference->GetNext() )
+    {
+        UInt32 graphNodeExport = 0;
+        CORE::CString graphNodeClass;
+        CORE::CDataNode graphNode( "root" );
+        if ( !ReadReferencedExport( nodeReference, graphNodeExport, graphNodeClass, graphNode ) )
+            continue;
+        const CUnrealObjectProperties props( graphNode );
+        const Float32 x = (Float32) props.GetInt32( "NodePosX", 0 );
+        const Float32 y = (Float32) props.GetInt32( "NodePosY", 0 );
+        if ( "EdGraphNode_Comment" == graphNodeClass )
+        {
+            BEHAVETREE::CBehaveViewNote note;
+            note.SetText( props.GetString( "NodeComment" ) );
+            note.SetX( x );
+            note.SetY( y );
+            note.SetWidth( (Float32) props.GetInt32( "NodeWidth", 400 ) );
+            note.SetHeight( (Float32) props.GetInt32( "NodeHeight", 100 ) );
+            m_viewData.AddNote( note );
+            continue;
+        }
+        UInt32 instanceExport = 0;
+        if ( !GetExportOfReference( graphNode.FindChild( "NodeInstance" ), instanceExport ) )
+            continue;
+        BEHAVETREE::CBehaveViewNode place;
+        place.SetX( x );
+        place.SetY( y );
+        TNodeByExportMap::const_iterator node = m_nodesByExport.find( instanceExport );
+        if ( node == m_nodesByExport.end() )
+        {
+            unconnected[ instanceExport ] = place;
+            continue;
+        }
+        places[ (*node).second ] = place;
+        const CORE::CString text = ReadGraphComments( graphNode, 0 );
+        if ( !text.IsNULLOrEmpty() )
+            texts[ (*node).second ] = text;
+    }
+    m_viewData.AddFromTree( tree.GetRoot(), places, texts );
+
+    // the nodes that are not connected do not count as nodes of the tree
+    const TClassCountMap classCounts = m_classCounts;
+    const TClassCountMap externalClassCounts = m_externalClassCounts;
+    const UInt32 nodeCount = m_nodeCount;
+    const UInt32 decoratorCount = m_decoratorCount;
+    const UInt32 serviceCount = m_serviceCount;
+    for ( UInt32 pass=0; pass<2; ++pass )
+        for ( TPlaceByExportMap::const_iterator i = unconnected.begin(); i != unconnected.end(); ++i )
+        {
+            // the ones with children first: they bring the nodes below them along
+            CORE::CDataNode properties( "root" );
+            if ( m_nodesByExport.find( (*i).first ) != m_nodesByExport.end() ||
+                 !ReadProperties( (*i).first, GetPackage().GetClassName( GetPackage().GetExports()[ (*i).first ] ), properties ) ||
+                 ( 0 == pass && GUCEF_NULL == properties.FindChild( "Children" ) ) )
+                continue;
+            CORE::CDataNode instance( "NodeInstance" );
+            instance.SetValue( (Int32) (*i).first + 1 );
+            TNodePtr node = ReadNode( &instance, GUCEF_NULL, GUCEF_NULL, 0 );
+            CORE::CString problem;
+            if ( !node.IsNULL() && node->Validate( problem ) )
+                m_viewData.AddParkedNode( BEHAVETREE::CBehaveViewParkedNode( node, (*i).second.GetX(), (*i).second.GetY() ) );
+        }
+    m_classCounts = classCounts;
+    m_externalClassCounts = externalClassCounts;
+    m_nodeCount = nodeCount;
+    m_decoratorCount = decoratorCount;
+    m_serviceCount = serviceCount;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -659,18 +1096,22 @@ CUnrealBehaviorTreeReader::ReadServices( BEHAVETREE::CBehaviorTreeNodeDefinition
         }
         ++m_serviceCount;
         ++m_classCounts[ className ];
-        CountExternal( className );
 
         const CUnrealObjectProperties props( properties );
         BEHAVETREE::CBehaviorTreeServiceDefinition service;
-        service.SetClassName( className );
+        CORE::CDataNode parameters( "parameters" );
+        if ( "BTService_RunEQS" == className && ReadQueryRequest( properties, parameters ) )
+            service.SetClassName( BEHAVETREE::CBehaveEnvQueryTask::QueryClass );
+        else
+        {
+            service.SetClassName( className );
+            CountExternal( className, serviceExport );
+            ReadExternalParameters( properties, ServiceProperties, parameters );
+        }
         CORE::CString name = props.GetString( "NodeName" );
         service.SetName( "None" == name ? CORE::CString::Empty : name );
         service.SetInterval( (Float32) props.GetDouble( "Interval", ServiceDefaultInterval ) );
         service.SetRandomDeviation( (Float32) props.GetDouble( "RandomDeviation", ServiceDefaultDeviation ) );
-
-        CORE::CDataNode parameters( "parameters" );
-        ReadExternalParameters( properties, ServiceProperties, parameters );
         service.SetParameters( parameters );
         node.AddService( service );
     }

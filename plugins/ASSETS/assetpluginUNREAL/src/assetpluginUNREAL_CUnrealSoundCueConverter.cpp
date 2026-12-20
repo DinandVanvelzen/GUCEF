@@ -1387,6 +1387,17 @@ class CMetaSoundGraphBuilder
 
 const Float32 CMetaSoundGraphBuilder::Unbounded = 1.0e30f;
 
+/** A key of a curve as the engine stores it */
+class SRichCurveKey
+{
+    public:
+    Float32 time;
+    Float32 value;
+    Float32 arrive;
+    Float32 leave;
+    UInt32 mode;
+};
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -1725,12 +1736,11 @@ CUnrealSoundConverter::ReadRichCurve( const CORE::CDataNode* curve, AUDIO::TAudi
     out = AUDIO::TAudioFxCurve();
     if ( GUCEF_NULL == curve )
         return;
-    struct SKey { Float32 time, value, arrive, leave; UInt32 mode; };
-    GUCEF::vector< SKey > keys;
+    GUCEF::vector< SRichCurveKey > keys;
     const CORE::CDataNode* list = curve->FindChild( "Keys" );
     for ( const CORE::CDataNode* key = GUCEF_NULL != list ? list->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != key; key = key->GetNext() )
     {
-        SKey k;
+        SRichCurveKey k;
         k.time = key->GetAttributeValue( "time" ).AsFloat32( 0.0f, true );
         k.value = key->GetAttributeValue( "value" ).AsFloat32( 0.0f, true );
         k.arrive = key->GetAttributeValue( "arriveTangent" ).AsFloat32( 0.0f, true );
@@ -1752,7 +1762,7 @@ CUnrealSoundConverter::ReadRichCurve( const CORE::CDataNode* curve, AUDIO::TAudi
     for ( size_t i=0; i<keys.size(); ++i )
     {
         // the mode of a key decides the segment after it; the in tangent comes from the mode of the key before
-        const SKey& k = keys[ i ];
+        const SRichCurveKey& k = keys[ i ];
         Float32 in = k.arrive;
         Float32 outTangent = k.leave;
         if ( i > 0 && 0 == keys[ i - 1 ].mode )

@@ -337,7 +337,7 @@ PerformUnrealLookTests( void )
             ASSERT_TRUE( "atmosphere" == scene.environment.skyKind );
             const CAssetSky& sky = scene.environment.sky;
             ASSERT_TRUE( Near( 3.31e-5, sky.rayleighScattering[ 2 ], 1e-8 ) );
-            ASSERT_TRUE( Near( 6360000.0, sky.planetRadius, 1.0 ) && Near( 60000.0, sky.atmosphereHeight, 1.0 ) );
+            ASSERT_TRUE( Near( 6360000.0, sky.groundSphereRadius, 1.0 ) && Near( 60000.0, sky.atmosphereHeight, 1.0 ) );
         }
         {
             CAssetScene scene;

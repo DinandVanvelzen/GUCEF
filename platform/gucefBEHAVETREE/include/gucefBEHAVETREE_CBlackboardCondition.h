@@ -58,8 +58,8 @@ namespace BEHAVETREE {
  *    int value (int, enum, bool: false is 0, true is 1) or the float value. For string, name and class keys only equal and
  *    notEqual, compared with the string value.
  *  - contains, notContains: for string, name and class keys, whether the string value is part of the value.
- *  A key that does not exist, is not set or has a type that the operation does not apply to does not meet any
- *  operation but notSet.
+ *  A key that does not exist does not meet any operation. A key that is not set or has a type that the operation does
+ *  not apply to does not meet any operation but notSet.
  */
 class GUCEF_BEHAVETREE_PUBLIC_CPP CBlackboardCondition
 {

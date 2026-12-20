@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestUnrealSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -79,7 +84,7 @@ SetUpUnrealTests( void )
     // some tests write packages of tens of megabytes; the name can be set (GUCEF_TEST_UNREAL_WORK) so that several runs at
     // the same time do not share the work folder
     const char* workName = getenv( "GUCEF_TEST_UNREAL_WORK" );
-    g_workRoot = CORE::CombinePath( CORE::CombinePath( CORE::TempDir(), "gucef_unreal_test" ), CORE::CString( GUCEF_NULL != workName ? workName : "work" ) );
+    g_workRoot = CORE::CombinePath( CORE::CombinePath( CORE::TempDir(), "gucef_unreal_test" ), GUCEF_NULL != workName ? CORE::CString( workName ) : TESTFW::ProcessTestName( "work" ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
     CORE::CreateDirs( g_workRoot );

@@ -103,6 +103,15 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBlackboardValue
     const TRotator& GetRotator( void ) const;
     void SetRotator( const TRotator& value );
 
+    /**
+     *  Sets the value from its text form: a number, "true" or "false", or for a vector or rotator three numbers with commas or
+     *  spaces between them, for a rotator the yaw, pitch and roll in degrees. @return false when the text is not a value of the type, the value then stays as it was
+     */
+    bool SetFromText( const CString& text );
+
+    /** The text form that SetFromText() reads, empty when the value is not set */
+    CString ToText( void ) const;
+
     /** True when both have the same type, the same set state and, when set, the same value */
     bool operator==( const CBlackboardValue& other ) const;
 

@@ -171,6 +171,53 @@ PerformBehaveBlackboardTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefBEHAVETREE.Blackboard" );
 
+    GUCEF_TESTFW_TESTCASE( "Blackboard: a key starts with its initial value" )
+    try
+    {
+        BEHAVETREE::CBlackboardDefinition definition( "initial" );
+        const BEHAVETREE::TBlackboardKeyType types[] = { BEHAVETREE::BLACKBOARDKEYTYPE_INT, BEHAVETREE::BLACKBOARDKEYTYPE_FLOAT, BEHAVETREE::BLACKBOARDKEYTYPE_BOOL, BEHAVETREE::BLACKBOARDKEYTYPE_STRING, BEHAVETREE::BLACKBOARDKEYTYPE_VECTOR, BEHAVETREE::BLACKBOARDKEYTYPE_ROTATOR, BEHAVETREE::BLACKBOARDKEYTYPE_OBJECT };
+        const char* const names[] = { "i", "f", "b", "s", "v", "r", "o" };
+        const char* const values[] = { "-7", "2.5", "true", " text ", "1 2 3", "90,0,0", "12" };
+        for ( UInt32 i=0; i<7; ++i )
+        {
+            BEHAVETREE::CBlackboardKeyDefinition key( names[ i ], types[ i ] );
+            key.SetInitialValue( values[ i ] );
+            definition.AddKey( key );
+        }
+        BEHAVETREE::CBlackboardKeyDefinition wrong( "wrong", BEHAVETREE::BLACKBOARDKEYTYPE_INT );
+        wrong.SetInitialValue( "many" );
+        definition.AddKey( wrong );
+        CORE::CDataNode document;
+        ASSERT_TRUE( definition.SaveConfig( document ) );
+        BEHAVETREE::CBlackboardDefinition loaded;
+        ASSERT_TRUE( loaded.LoadConfig( document ) );
+        ASSERT_TRUE( loaded == definition );
+        BEHAVETREE::CBlackboard blackboard( loaded );
+        Int32 intValue = 0;
+        Float32 floatValue = 0.0f;
+        bool boolValue = false;
+        CORE::CString text;
+        UInt64 objectId = 0;
+        MATH::TFloat32Vector3D vector;
+        ASSERT_TRUE( blackboard.GetInt( "i", intValue ) && -7 == intValue );
+        ASSERT_TRUE( blackboard.GetFloat( "f", floatValue ) && IsNear( 2.5f, floatValue ) );
+        ASSERT_TRUE( blackboard.GetBool( "b", boolValue ) && boolValue );
+        ASSERT_TRUE( blackboard.GetString( "s", text ) && text == " text " );
+        ASSERT_TRUE( blackboard.GetVector( "v", vector ) && IsNear( 3.0f, vector.z ) );
+        ASSERT_TRUE( blackboard.GetObject( "o", objectId ) && 12 == objectId );
+        ASSERT_TRUE( IsNear( 90.0f, blackboard.GetValue( "r" )->GetRotator().first.GetDegrees() ) );
+        ASSERT_FALSE( blackboard.IsSet( "wrong" ) );
+        BEHAVETREE::CBlackboardValue copy( BEHAVETREE::BLACKBOARDKEYTYPE_VECTOR );
+        ASSERT_TRUE( copy.SetFromText( blackboard.GetValue( "v" )->ToText() ) );
+        ASSERT_TRUE( copy == *blackboard.GetValue( "v" ) );
+        ASSERT_FALSE( copy.SetFromText( "1,2" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Definition: keys are added, replaced by name and found" )
     try
     {

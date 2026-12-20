@@ -70,6 +70,32 @@ CBehaviorTreeDecoratorDefinition::CBehaviorTreeDecoratorDefinition( void )
 
 /*-------------------------------------------------------------------------*/
 
+CBehaviorTreeDecoratorDefinition::CBehaviorTreeDecoratorDefinition( const TBehaviorTreeDecoratorType decoratorType )
+    : m_decoratorType( decoratorType )
+    , m_name()
+    , m_className()
+    , m_flowAbortMode( BTFLOWABORT_NONE )
+    , m_conditionInverted( false )
+    , m_observerNotify( BTOBSERVERNOTIFY_ON_RESULT_CHANGE )
+    , m_condition()
+    , m_parameters( CString( "parameters" ) )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBehaviorTreeDecoratorDefinition::IsCondition( void ) const
+{GUCEF_TRACE;
+
+    return BTDECORATORTYPE_BLACKBOARD == m_decoratorType || BTDECORATORTYPE_EXTERNAL == m_decoratorType ||
+           BTDECORATORTYPE_COOLDOWN == m_decoratorType || BTDECORATORTYPE_CHANCE == m_decoratorType ||
+           BTDECORATORTYPE_RUN_LIMIT == m_decoratorType;
+}
+
+/*-------------------------------------------------------------------------*/
+
 TBehaviorTreeDecoratorType
 CBehaviorTreeDecoratorDefinition::GetDecoratorType( void ) const
 {GUCEF_TRACE;
@@ -210,10 +236,85 @@ CBehaviorTreeDecoratorDefinition::SetParameters( const CORE::CDataNode& value )
 {GUCEF_TRACE;
 
     m_parameters = value;
+    m_parameters.SetName( "parameters" );
 }
 
 /*-------------------------------------------------------------------------*/
 
+void
+CBehaviorTreeDecoratorDefinition::SetParameter( const CString& name, const CString& value )
+{GUCEF_TRACE;
+
+    m_parameters.SetAttribute( name, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBehaviorTreeDecoratorDefinition::SetParameter( const CString& name, const char* value )
+{GUCEF_TRACE;
+
+    m_parameters.SetAttribute( name, CString( value ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBehaviorTreeDecoratorDefinition::SetParameter( const CString& name, const Float32 value )
+{GUCEF_TRACE;
+
+    m_parameters.SetAttribute( name, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBehaviorTreeDecoratorDefinition::SetParameter( const CString& name, const bool value )
+{GUCEF_TRACE;
+
+    m_parameters.SetAttribute( name, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBehaviorTreeDecoratorDefinition::Validate( CString& problem ) const
+{GUCEF_TRACE;
+
+    const CString typeName = CBehaveEnumNames::ToString( m_decoratorType );
+    if ( BTDECORATORTYPE_EXTERNAL == m_decoratorType && m_className.IsNULLOrEmpty() )
+    {
+        problem = "an external decorator without a class name";
+        return false;
+    }
+    if ( BTDECORATORTYPE_BLACKBOARD == m_decoratorType && m_condition.GetKeyName().IsNULLOrEmpty() )
+    {
+        problem = "a blackboard decorator without a key";
+        return false;
+    }
+    if ( BTDECORATORTYPE_FORCE_RESULT == m_decoratorType )
+    {
+        const CString result = CBehaveConfigSupport::ReadString( m_parameters, "result", "succeeded" );
+        if ( result != "succeeded" && result != "failed" )
+        {
+            problem = "a " + typeName + " decorator with the unknown result \"" + result + "\"";
+            return false;
+        }
+    }
+    if ( BTDECORATORTYPE_RUN_LIMIT == m_decoratorType )
+    {
+        TBehaviorTreeRunCountMode countMode = BTRUNCOUNT_ALL;
+        const CString countModeName = CBehaveConfigSupport::ReadString( m_parameters, "counts", "all" );
+        if ( !CBehaveEnumNames::FromString( countModeName, countMode ) )
+        {
+            problem = "a " + typeName + " decorator that counts the unknown runs \"" + countModeName + "\"";
+            return false;
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
 
 bool
 CBehaviorTreeDecoratorDefinition::Serialize( CORE::CDataNode& node ) const
@@ -231,6 +332,12 @@ CBehaviorTreeDecoratorDefinition::Serialize( CORE::CDataNode& node ) const
     {
         CORE::CDataNode* parameters = node.AddChild( "parameters", GUCEF_DATATYPE_OBJECT );
         return GUCEF_NULL != parameters && m_condition.Serialize( *parameters );
+    }
+    if ( BTDECORATORTYPE_REPEAT == m_decoratorType && !m_condition.GetKeyName().IsNULLOrEmpty() )
+    {
+        CORE::CDataNode* condition = node.AddChild( "condition", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == condition || !m_condition.Serialize( *condition ) )
+            return false;
     }
     return CBehaveConfigSupport::WriteTree( node, "parameters", m_parameters );
 }
@@ -258,6 +365,9 @@ CBehaviorTreeDecoratorDefinition::Deserialize( const CORE::CDataNode& node )
     CORE::CDataNode parameters( "parameters" );
     CBehaveConfigSupport::ReadTree( node, "parameters", parameters );
     if ( BTDECORATORTYPE_BLACKBOARD == decoratorType && !condition.Deserialize( parameters ) )
+        return false;
+    const CORE::CDataNode* conditionNode = BTDECORATORTYPE_REPEAT == decoratorType ? node.FindChild( "condition" ) : GUCEF_NULL;
+    if ( GUCEF_NULL != conditionNode && !condition.Deserialize( *conditionNode ) )
         return false;
 
     m_decoratorType = decoratorType;

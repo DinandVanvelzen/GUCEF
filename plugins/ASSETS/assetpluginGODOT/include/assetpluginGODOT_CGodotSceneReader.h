@@ -106,6 +106,7 @@ namespace GODOT {
  *  - OmniLight3D, SpotLight3D and DirectionalLight3D become lights;
  *  - GPUParticles3D and CPUParticles3D become particle systems of their nodes (CGodotParticleReader); a sub-emitter
  *    (a node path) is resolved once all nodes are read;
+ *  - behavior trees that are part of the scene become data objects (CGodotBehaviorConverter);
  *  - other node types keep their node (with the type in the extras) and are reported when Godot nodes of that type
  *    have no counterpart (cameras, audio, navigation, ...).
  *
@@ -115,7 +116,7 @@ class GUCEF_ASSETPLUGIN_GODOT_EXPORT_CPP CGodotSceneReader : private CIGodotReso
 {
     public:
 
-    CGodotSceneReader( const CORE::CString& assetPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
+    CGodotSceneReader( const CORE::CString& assetPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, const bool isBehaviorRead = true );
 
     ~CGodotSceneReader();
 
@@ -223,6 +224,7 @@ class GUCEF_ASSETPLUGIN_GODOT_EXPORT_CPP CGodotSceneReader : private CIGodotReso
     CORE::CString::StringSet m_active;
     ASSETCONVERTER::CAssetScene::TUInt32Set m_carriers;
     bool m_scriptReported;
+    bool m_isBehaviorRead;
     CGodotParticleReader m_particles;
     TSubEmitterLinkVector m_subEmitterLinks;
 };

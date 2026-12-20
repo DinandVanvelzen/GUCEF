@@ -89,6 +89,11 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBlackboardKeyDefinition
 
     void SetInstanceSynced( const bool isInstanceSynced );
 
+    /** The text form of the value that a new blackboard starts with, see CBlackboardValue::SetFromText(), empty for a value that is not set */
+    const CString& GetInitialValue( void ) const;
+
+    void SetInitialValue( const CString& initialValue );
+
     /** Writes the members that differ from their default as attributes of the node */
     bool Serialize( CORE::CDataNode& node ) const;
 
@@ -106,6 +111,7 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBlackboardKeyDefinition
     CString m_baseClass;
     CString m_enumName;
     bool m_isInstanceSynced;
+    CString m_initialValue;
 };
 
 /*-------------------------------------------------------------------------//

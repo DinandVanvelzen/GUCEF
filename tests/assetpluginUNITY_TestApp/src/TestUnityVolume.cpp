@@ -511,7 +511,7 @@ PerformUnityVolumeTests( void )
         ASSERT_TRUE( CAssetEnvironment::FOGMODE_EXP == environment.fogMode && IsClose( 0.005f, environment.fogDensity ) && IsClose( 10.0f, environment.fogHeight ) );
         ASSERT_TRUE( IsClose( 6.907755f / 100.0f, environment.fogHeightFalloff ) );
         ASSERT_TRUE( environment.fogColour[ 0 ] > 0.2f && environment.fogColour[ 0 ] < 0.23f );    // 0.5 as the colour picker shows it
-        ASSERT_TRUE( "atmosphere" == environment.skyKind && IsClose( 6000000.0f, environment.sky.planetRadius ) && IsClose( 9000.0f, environment.sky.rayleighScaleHeight ) );
+        ASSERT_TRUE( "atmosphere" == environment.skyKind && IsClose( 6000000.0f, environment.sky.groundSphereRadius ) && IsClose( 9000.0f, environment.sky.rayleighScaleHeight ) );
         ASSERT_TRUE( IsClose( 1500.0f, environment.sky.mieScaleHeight ) && IsClose( 0.7f, environment.sky.mieAnisotropy ) );
         ASSERT_TRUE( IsClose( 30000.0f, environment.sky.ozoneTipAltitude ) && IsClose( 10000.0f, environment.sky.ozoneWidth ) );
         ASSERT_TRUE( CAssetCloudLayer::CLOUDS_VOLUMETRIC == environment.sky.clouds.kind && IsClose( 2000.0f, environment.sky.clouds.bottomAltitude ) && IsClose( 3000.0f, environment.sky.clouds.thickness ) );

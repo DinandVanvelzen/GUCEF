@@ -463,7 +463,10 @@ CUnrealImporter::GetVersion( void ) const
     // 13: behavior trees, blackboards and environment queries as data objects of the documents of gucefBEHAVETREE
     // 14: the graph logic of Blueprints, widget Blueprints and animation Blueprints as graphReport data objects
     // 15: the world position offset of materials as a material graph (extension GUCEF_material_graph)
-    return 15;
+    // 16: repeats, cooldowns, time limits, forced results and environment queries of behavior trees as runtime types, composites
+    //     without a counterpart with their children, the places and comments of the editor graph and the descriptions of the
+    //     Blueprint tasks, decorators and services as data objects
+    return 16;
 }
 
 /*-------------------------------------------------------------------------*/

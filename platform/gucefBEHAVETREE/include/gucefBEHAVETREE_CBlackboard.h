@@ -68,7 +68,7 @@ namespace BEHAVETREE {
 /**
  *  The values of the keys of a blackboard definition: the memory of one agent that a behavior tree reads and writes.
  *
- *  The value of a key is not set until it is written. Every change of a value counts up the change counter of the key
+ *  The value of a key is its initial value, or not set until it is written when the definition gives it none. Every change of a value counts up the change counter of the key
  *  and sends KeyChangedEvent with a CBlackboardKeyChangedEventData; writing the value a key already holds changes nothing.
  *  The notification is delivered to the observers in the thread that writes the value.
  */

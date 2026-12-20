@@ -73,7 +73,7 @@ namespace UNITY {
  *   - HDRISky: the cubemap as an equirectangular sky texture, rotation, intensity from the intensity mode (exposure,
  *     multiplier, lux).
  *   - GradientSky: top, middle and bottom colour.
- *   - PhysicallyBasedSky: planet radius, scale heights of the air and aerosols, aerosol anisotropy, ground tint, the ozone layer. The
+ *   - PhysicallyBasedSky: ground sphere radius, scale heights of the air and aerosols, aerosol anisotropy, ground tint, the ozone layer. The
  *     scattering coefficients of the Earth stay: HDRP's air density, aerosol density and tint parameters are artistic scales
  *     whose relation to the coefficients is not measured, and are reported.
  *   - VolumetricClouds: bottom altitude, altitude range as thickness, density, shape and erosion factors, shadows; the cloud

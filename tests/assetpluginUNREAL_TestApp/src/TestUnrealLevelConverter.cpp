@@ -949,6 +949,8 @@ BuildRvtPackage( const char* packageName, const char* assetName, const char* mat
         WriteInt( p, body, "TileCount", 8 );
         WriteInt( p, body, "TileSize", 5 );
         WriteBool( p, "bContinuousUpdate", true );
+        if ( GUCEF_NULL != materialType )
+            WriteBool( p, "bCompressTextures", false );
         p.None();
     }
     writer.AddExport( imports.Class( "RuntimeVirtualTexture" ), 0, assetName, body );
@@ -2458,6 +2460,7 @@ PerformUnrealLevelConverterTests( void )
         ASSERT_TRUE( "BaseColor_Normal_Specular" == unsaved->extras.GetAttributeValueOrChildValueByName( "materialType" ).AsString() );
         ASSERT_TRUE( 8 == surface->extras.GetAttributeValueOrChildValueByName( "TileCount" ).AsInt32( 0 ) && 5 == surface->extras.GetAttributeValueOrChildValueByName( "TileSize" ).AsInt32( 0 ) );
         ASSERT_TRUE( surface->extras.GetAttributeValueOrChildValueByName( "bContinuousUpdate" ).AsBool( false ) );
+        ASSERT_TRUE( !surface->isCompressed && unsaved->isCompressed && 0 == surface->mipCount );
         ASSERT_TRUE( 0 == surface->levels && 0 == surface->resolution && Near( 0.0, surface->firstLevelSide ) && -1 == height->terrainNode );
 
         // the box is the unit cube of the actor, scaled by it: the node of the volume sits at the centre of the cube, in the local space of the actor

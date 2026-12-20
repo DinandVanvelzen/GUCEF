@@ -61,6 +61,7 @@ CBlackboardKeyDefinition::CBlackboardKeyDefinition( void )
     , m_baseClass()
     , m_enumName()
     , m_isInstanceSynced( false )
+    , m_initialValue()
 {GUCEF_TRACE;
 
 }
@@ -73,6 +74,7 @@ CBlackboardKeyDefinition::CBlackboardKeyDefinition( const CString& name, const T
     , m_baseClass()
     , m_enumName()
     , m_isInstanceSynced( false )
+    , m_initialValue()
 {GUCEF_TRACE;
 
 }
@@ -169,6 +171,24 @@ CBlackboardKeyDefinition::SetInstanceSynced( const bool isInstanceSynced )
 
 /*-------------------------------------------------------------------------*/
 
+const CString&
+CBlackboardKeyDefinition::GetInitialValue( void ) const
+{GUCEF_TRACE;
+
+    return m_initialValue;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBlackboardKeyDefinition::SetInitialValue( const CString& initialValue )
+{GUCEF_TRACE;
+
+    m_initialValue = initialValue;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CBlackboardKeyDefinition::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
@@ -177,7 +197,8 @@ CBlackboardKeyDefinition::Serialize( CORE::CDataNode& node ) const
            node.SetAttribute( "type", CBehaveEnumNames::ToString( m_keyType ) ) &&
            CBehaveConfigSupport::WriteString( node, "baseClass", m_baseClass ) &&
            CBehaveConfigSupport::WriteString( node, "enumName", m_enumName ) &&
-           CBehaveConfigSupport::WriteBool( node, "instanceSynced", m_isInstanceSynced, false );
+           CBehaveConfigSupport::WriteBool( node, "instanceSynced", m_isInstanceSynced, false ) &&
+           CBehaveConfigSupport::WriteString( node, "initialValue", m_initialValue );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -205,6 +226,7 @@ CBlackboardKeyDefinition::Deserialize( const CORE::CDataNode& node )
     m_baseClass = CBehaveConfigSupport::ReadString( node, "baseClass" );
     m_enumName = CBehaveConfigSupport::ReadString( node, "enumName" );
     m_isInstanceSynced = CBehaveConfigSupport::ReadBool( node, "instanceSynced", false );
+    m_initialValue = CBehaveConfigSupport::ReadString( node, "initialValue" );
     return true;
 }
 
@@ -215,7 +237,8 @@ CBlackboardKeyDefinition::operator==( const CBlackboardKeyDefinition& other ) co
 {GUCEF_TRACE;
 
     return m_name == other.m_name && m_keyType == other.m_keyType && m_baseClass == other.m_baseClass &&
-           m_enumName == other.m_enumName && m_isInstanceSynced == other.m_isInstanceSynced;
+           m_enumName == other.m_enumName && m_isInstanceSynced == other.m_isInstanceSynced &&
+           m_initialValue == other.m_initialValue;
 }
 
 /*-------------------------------------------------------------------------*/

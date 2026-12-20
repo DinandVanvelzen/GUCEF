@@ -117,6 +117,7 @@ CBehaviorTreeNodeDefinition::CBehaviorTreeNodeDefinition( void )
     , m_name()
     , m_className()
     , m_parameters( CString( "parameters" ) )
+    , m_weight( 1.0f )
     , m_children()
     , m_decorators()
     , m_decoratorOps()
@@ -132,6 +133,7 @@ CBehaviorTreeNodeDefinition::CBehaviorTreeNodeDefinition( const TBehaviorTreeNod
     , m_name( name )
     , m_className()
     , m_parameters( CString( "parameters" ) )
+    , m_weight( 1.0f )
     , m_children()
     , m_decorators()
     , m_decoratorOps()
@@ -147,6 +149,7 @@ CBehaviorTreeNodeDefinition::CBehaviorTreeNodeDefinition( const CBehaviorTreeNod
     , m_name()
     , m_className()
     , m_parameters( CString( "parameters" ) )
+    , m_weight( 1.0f )
     , m_children()
     , m_decorators()
     , m_decoratorOps()
@@ -193,6 +196,7 @@ CBehaviorTreeNodeDefinition::CopyFrom( const CBehaviorTreeNodeDefinition& src )
     m_name = src.m_name;
     m_className = src.m_className;
     m_parameters = src.m_parameters;
+    m_weight = src.m_weight;
     m_children = children;
     m_decorators = src.m_decorators;
     m_decoratorOps = src.m_decoratorOps;
@@ -329,6 +333,24 @@ CBehaviorTreeNodeDefinition::ClearParameters( void )
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CBehaviorTreeNodeDefinition::GetWeight( void ) const
+{GUCEF_TRACE;
+
+    return m_weight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBehaviorTreeNodeDefinition::SetWeight( const Float32 weight )
+{GUCEF_TRACE;
+
+    m_weight = weight;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CBehaviorTreeNodeDefinition::AddChild( const TBehaviorTreeNodeDefinitionNoLockPtr& child )
 {GUCEF_TRACE;
@@ -361,6 +383,39 @@ CBehaviorTreeNodeDefinition::GetDecorators( void ) const
 {GUCEF_TRACE;
 
     return m_decorators;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TBehaviorTreeNodeDefinitionNoLockPtr
+CBehaviorTreeNodeDefinition::Decorate( const TBehaviorTreeNodeDefinitionNoLockPtr& node, const CBehaviorTreeDecoratorDefinition& decorator )
+{GUCEF_TRACE;
+
+    if ( node.IsNULL() )
+        return node;
+
+    TBehaviorTreeNodeDefinitionNoLockPtr inner( node );
+    // a repeat, a forced and an inverted result have to act on a refusal by the conditions inside of them as well, and
+    // a test outside of a repeat is made once
+    const TBehaviorTreeDecoratorType decoratorType = decorator.GetDecoratorType();
+    const bool isResultChange = BTDECORATORTYPE_REPEAT == decoratorType || BTDECORATORTYPE_FORCE_RESULT == decoratorType || BTDECORATORTYPE_INVERT == decoratorType;
+    const bool isTest = BTDECORATORTYPE_BLACKBOARD == decoratorType || BTDECORATORTYPE_EXTERNAL == decoratorType;
+    bool isWrapped = !inner->m_decoratorOps.empty();
+    for ( size_t i=0; i<inner->m_decorators.size(); ++i )
+        if ( ( isResultChange && inner->m_decorators[ i ].IsCondition() ) || ( isTest && BTDECORATORTYPE_REPEAT == inner->m_decorators[ i ].GetDecoratorType() ) )
+            isWrapped = true;
+
+    if ( isWrapped )
+    {
+        TBehaviorTreeNodeDefinitionNoLockPtr wrapper = Make( BTNODETYPE_SEQUENCE, inner->m_name );
+        wrapper->m_weight = inner->m_weight;
+        inner->m_weight = 1.0f;
+        wrapper->AddChild( inner );
+        wrapper->AddDecorator( decorator );
+        return wrapper;
+    }
+    inner->m_decorators.insert( inner->m_decorators.begin(), decorator );
+    return inner;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -405,7 +460,8 @@ bool
 CBehaviorTreeNodeDefinition::IsComposite( void ) const
 {GUCEF_TRACE;
 
-    return BTNODETYPE_SELECTOR == m_nodeType || BTNODETYPE_SEQUENCE == m_nodeType || BTNODETYPE_SIMPLE_PARALLEL == m_nodeType;
+    return BTNODETYPE_SELECTOR == m_nodeType || BTNODETYPE_SEQUENCE == m_nodeType || BTNODETYPE_SIMPLE_PARALLEL == m_nodeType ||
+           BTNODETYPE_PARALLEL == m_nodeType || BTNODETYPE_EXTERNAL_COMPOSITE == m_nodeType;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -445,7 +501,7 @@ CBehaviorTreeNodeDefinition::Validate( CString& problem ) const
         problem = label + " is a task and has children";
         return false;
     }
-    if ( BTNODETYPE_EXTERNAL == m_nodeType && m_className.IsNULLOrEmpty() )
+    if ( ( BTNODETYPE_EXTERNAL == m_nodeType || BTNODETYPE_EXTERNAL_COMPOSITE == m_nodeType ) && m_className.IsNULLOrEmpty() )
     {
         problem = label + " has no class name";
         return false;
@@ -460,17 +516,28 @@ CBehaviorTreeNodeDefinition::Validate( CString& problem ) const
         problem = label + " has no tree name";
         return false;
     }
+    if ( BTNODETYPE_START_COOLDOWN == m_nodeType && CBehaveConfigSupport::ReadString( m_parameters, "tag" ).IsNULLOrEmpty() )
+    {
+        problem = label + " has no cooldown tag";
+        return false;
+    }
+    if ( BTNODETYPE_SELECTOR == m_nodeType || BTNODETYPE_SEQUENCE == m_nodeType )
+    {
+        TBehaviorTreeChildOrder childOrder = BTCHILDORDER_LISTED;
+        const CString childOrderName = CBehaveConfigSupport::ReadString( m_parameters, "childOrder", "listed" );
+        if ( !CBehaveEnumNames::FromString( childOrderName, childOrder ) )
+        {
+            problem = label + " has the unknown child order \"" + childOrderName + "\"";
+            return false;
+        }
+    }
 
     for ( size_t i=0; i<m_decorators.size(); ++i )
     {
-        if ( BTDECORATORTYPE_EXTERNAL == m_decorators[ i ].GetDecoratorType() && m_decorators[ i ].GetClassName().IsNULLOrEmpty() )
+        CString decoratorProblem;
+        if ( !m_decorators[ i ].Validate( decoratorProblem ) )
         {
-            problem = label + " has an external decorator without a class name";
-            return false;
-        }
-        if ( BTDECORATORTYPE_BLACKBOARD == m_decorators[ i ].GetDecoratorType() && m_decorators[ i ].GetCondition().GetKeyName().IsNULLOrEmpty() )
-        {
-            problem = label + " has a blackboard decorator without a key";
+            problem = label + " has " + decoratorProblem;
             return false;
         }
     }
@@ -518,6 +585,7 @@ CBehaviorTreeNodeDefinition::Serialize( CORE::CDataNode& node ) const
     if ( !node.SetAttribute( "type", CBehaveEnumNames::ToString( m_nodeType ) ) ||
          !CBehaveConfigSupport::WriteString( node, "name", m_name ) ||
          !CBehaveConfigSupport::WriteString( node, "class", m_className ) ||
+         !CBehaveConfigSupport::WriteFloat( node, "weight", m_weight, 1.0f ) ||
          !CBehaveConfigSupport::WriteTree( node, "parameters", m_parameters ) )
         return false;
 
@@ -587,6 +655,7 @@ CBehaviorTreeNodeDefinition::Deserialize( const CORE::CDataNode& node )
     }
     parsed.m_name = CBehaveConfigSupport::ReadString( node, "name" );
     parsed.m_className = CBehaveConfigSupport::ReadString( node, "class" );
+    parsed.m_weight = CBehaveConfigSupport::ReadFloat( node, "weight", 1.0f );
     CBehaveConfigSupport::ReadTree( node, "parameters", parsed.m_parameters );
 
     const CORE::CDataNode* childrenNode = node.FindChild( "children" );
@@ -644,7 +713,7 @@ bool
 CBehaviorTreeNodeDefinition::operator==( const CBehaviorTreeNodeDefinition& other ) const
 {GUCEF_TRACE;
 
-    if ( m_nodeType != other.m_nodeType || m_name != other.m_name || m_className != other.m_className ||
+    if ( m_nodeType != other.m_nodeType || m_name != other.m_name || m_className != other.m_className || m_weight != other.m_weight ||
          !( m_parameters == other.m_parameters ) || m_children.size() != other.m_children.size() ||
          m_decorators.size() != other.m_decorators.size() || m_decoratorOps.size() != other.m_decoratorOps.size() ||
          m_services.size() != other.m_services.size() )

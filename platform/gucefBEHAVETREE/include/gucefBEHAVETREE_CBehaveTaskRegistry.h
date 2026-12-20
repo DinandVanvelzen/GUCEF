@@ -40,6 +40,16 @@
 #define GUCEF_BEHAVETREE_CIEXTERNALSERVICEHANDLER_H
 #endif /* GUCEF_BEHAVETREE_CIEXTERNALSERVICEHANDLER_H ? */
 
+#ifndef GUCEF_BEHAVETREE_CIEXTERNALCOMPOSITEHANDLER_H
+#include "gucefBEHAVETREE_CIExternalCompositeHandler.h"
+#define GUCEF_BEHAVETREE_CIEXTERNALCOMPOSITEHANDLER_H
+#endif /* GUCEF_BEHAVETREE_CIEXTERNALCOMPOSITEHANDLER_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H
+#include "gucefBEHAVETREE_CBehaveBuiltInTasks.h"
+#define GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -56,7 +66,8 @@ namespace BEHAVETREE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The handlers that the game registers for the external tasks, decorators and services of behavior trees, by class name.
+ *  The handlers that the game registers for the external tasks, decorators, services and composites of behavior trees, by class
+ *  name. The class names of CBehaveBuiltInTasks have a handler already, one that is registered for them replaces it.
  *  The registry does not own the handlers: a handler stays alive while it is registered.
  */
 class GUCEF_BEHAVETREE_PUBLIC_CPP CBehaveTaskRegistry
@@ -86,8 +97,14 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBehaveTaskRegistry
 
     CIExternalServiceHandler* FindService( const CString& className ) const;
 
+    bool RegisterComposite( const CString& className, CIExternalCompositeHandler* handler );
+
+    bool UnregisterComposite( const CString& className );
+
+    CIExternalCompositeHandler* FindComposite( const CString& className ) const;
+
     /**
-     *  Remembers that a missing handler of the kind ( "task", "decorator" or "service" ) and class name was reported.
+     *  Remembers that a missing handler of the kind ( "task", "decorator", "service" or "composite" ) and class name was reported.
      *  @return true the first time for a kind and class name, so that a missing handler is logged once
      */
     bool MarkMissingReported( const CString& kind, const CString& className );
@@ -100,11 +117,14 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBehaveTaskRegistry
     typedef GUCEF::map< CString, CIExternalTaskHandler* >       TTaskHandlerMap;
     typedef GUCEF::map< CString, CIExternalDecoratorHandler* >  TDecoratorHandlerMap;
     typedef GUCEF::map< CString, CIExternalServiceHandler* >    TServiceHandlerMap;
+    typedef GUCEF::map< CString, CIExternalCompositeHandler* >  TCompositeHandlerMap;
     typedef GUCEF::set< CString >                               TStringSet;
 
     TTaskHandlerMap m_tasks;
     TDecoratorHandlerMap m_decorators;
     TServiceHandlerMap m_services;
+    TCompositeHandlerMap m_composites;
+    mutable CBehaveBuiltInTasks m_builtInTasks;    /**< holds no state */
     TStringSet m_reportedMissing;
 };
 

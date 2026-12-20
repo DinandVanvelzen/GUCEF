@@ -6,6 +6,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefBEHAVETREE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
@@ -17,6 +18,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefBEHAVETREE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />

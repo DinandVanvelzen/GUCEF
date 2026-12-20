@@ -60,6 +60,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_GODOT_CGODOTBEHAVIORCONVERTER_H
+#include "assetpluginGODOT_CGodotBehaviorConverter.h"
+#define GUCEF_ASSETPLUGIN_GODOT_CGODOTBEHAVIORCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_GODOT_CGODOTBEHAVIORCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_GODOT_CGODOTVARIANT_H
 #include "assetpluginGODOT_CGodotVariant.h"
 #define GUCEF_ASSETPLUGIN_GODOT_CGODOTVARIANT_H
@@ -203,7 +208,7 @@ Stem( const CORE::CString& path )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CGodotSceneReader::CGodotSceneReader( const CORE::CString& assetPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+CGodotSceneReader::CGodotSceneReader( const CORE::CString& assetPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, const bool isBehaviorRead )
     : m_assetPath( assetPath )
     , m_context( context )
     , m_scene( scene )
@@ -221,6 +226,7 @@ CGodotSceneReader::CGodotSceneReader( const CORE::CString& assetPath, ASSETCONVE
     , m_active()
     , m_carriers()
     , m_scriptReported( false )
+    , m_isBehaviorRead( isBehaviorRead )
     , m_particles( *this, scene, report )
     , m_subEmitterLinks()
 {GUCEF_TRACE;
@@ -331,6 +337,8 @@ CGodotSceneReader::Read( void )
         }
         m_active.insert( m_assetPath );
         ReadScene( *document, -1, ".", 0 );
+        if ( m_isBehaviorRead )
+            CGodotBehaviorConverter::ImportSceneTrees( *document, m_context, m_scene, m_report );
     }
     else
     if ( "gd_resource" == kind )

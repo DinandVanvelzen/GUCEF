@@ -23,6 +23,11 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTDATACONVERTER_H
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H
+#include "assetpluginUNREAL_CUnrealBehaviorConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H ? */
+
 #include "assetpluginUNREAL_CUnrealBlueprintDataConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTDATACONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTDATACONVERTER_H ? */
@@ -86,6 +91,7 @@ CUnrealBlueprintDataConverter::AddToScene( CUnrealPackage& package              
     const CORE::CDataNode* newVariables = blueprintProperties.FindChild( "NewVariables" );
     if ( GUCEF_NULL != newVariables )
         types.ReadVariables( *newVariables, true, *variables );
+    CUnrealBehaviorConverter::AddBlueprintType( blueprint, blueprintProperties, *variables, sourcePath, scene, report );
     CORE::CDataNode* defaults = object.payload.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
     exporter.ExportProperties( blueprint.defaults, *defaults );
     if ( GUCEF_NULL == variables->GetFirstChild() && GUCEF_NULL == defaults->GetFirstChild() )

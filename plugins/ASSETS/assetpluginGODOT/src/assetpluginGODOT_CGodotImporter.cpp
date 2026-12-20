@@ -37,6 +37,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_GODOT_CGODOTBEHAVIORCONVERTER_H
+#include "assetpluginGODOT_CGodotBehaviorConverter.h"
+#define GUCEF_ASSETPLUGIN_GODOT_CGODOTBEHAVIORCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_GODOT_CGODOTBEHAVIORCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_GODOT_CGODOTPATHS_H
 #include "assetpluginGODOT_CGodotPaths.h"
 #define GUCEF_ASSETPLUGIN_GODOT_CGODOTPATHS_H
@@ -73,6 +78,24 @@ namespace GODOT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace {
+
+/** Whether the settings of an asset or the rules of a pack leave the import of behavior trees on */
+bool
+IsBehaviorTreeWanted( const CORE::CDataNode& settings )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* own = settings.FindChild( "godot" );
+    if ( GUCEF_NULL == own )
+        return true;
+    const CORE::CVariant value = own->GetAttributeValueOrChildValueByName( CGodotBehaviorConverter::SettingName );
+    return value.IsNULLOrEmpty() || value.AsBool( true, true );
+}
+
+} /* anonymous namespace */
+
+/*-------------------------------------------------------------------------*/
+
 CGodotImporter::CGodotImporter( void )
     : ASSETCONVERTER::CIAssetImporter()
 {GUCEF_TRACE;
@@ -97,19 +120,29 @@ CGodotImporter::GetName( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CGodotImporter::GetDefaultSettings( CORE::CDataNode& settings ) const
+{GUCEF_TRACE;
+
+    settings.FindOrAddChild( GetName(), GUCEF_DATATYPE_OBJECT )->SetAttribute( CGodotBehaviorConverter::SettingName, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CGodotImporter::GetVersion( void ) const
 {GUCEF_TRACE;
 
     // 3: records the normalized relations of the res:// and uid:// references it resolves, those that are not in the pack kept unresolved
     // 4: marks the vertex colours that a material uses as albedo as those of the base colour
-    return 4;
+    // 5: reads behavior trees
+    return 5;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CGodotImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& /* context */ ) const
+CGodotImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context ) const
 {GUCEF_TRACE;
 
     const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath );
@@ -117,10 +150,12 @@ CGodotImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetP
         return true;
     if ( "tres" == extension )
     {
-        // a resource file is an asset when it is a mesh
+        // a resource file is an asset when it is a mesh or a behavior tree
         const CORE::CString header = CGodotPaths::ReadHeaderLine( vfsPath );
         if ( header.HasSubstr( "gd_resource" ) < 0 )
             return false;
+        if ( CGodotBehaviorConverter::IsTreeHeader( header ) )
+            return IsBehaviorTreeWanted( context.GetManifest().rules );
         return header.HasSubstr( "type=\"ArrayMesh\"" ) >= 0 || header.HasSubstr( "Mesh\"" ) >= 0;
     }
     return false;
@@ -140,7 +175,9 @@ CGodotImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
     }
     out.provenance.importerName = GetName();
     out.provenance.importerVersion = GetVersion();
-    CGodotSceneReader reader( assetPath, context, out, report );
+    if ( "tres" == ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath ) && CGodotBehaviorConverter::IsTreeHeader( CGodotPaths::ReadHeaderLine( vfsPath ) ) )
+        return CGodotBehaviorConverter::ImportTreeResource( assetPath, context, out, report );
+    CGodotSceneReader reader( assetPath, context, out, report, IsBehaviorTreeWanted( out.settings ) );
     return reader.Read();
 }
 

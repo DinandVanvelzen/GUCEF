@@ -89,6 +89,31 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H
+#include "assetpluginUNREAL_CUnrealBehaviorConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H
+#include "gucefBEHAVETREE_CBehaveBuiltInTasks.h"
+#define GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEBUILTINTASKS_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEENVQUERYTASK_H
+#include "gucefBEHAVETREE_CBehaveEnvQueryTask.h"
+#define GUCEF_BEHAVETREE_CBEHAVEENVQUERYTASK_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEENVQUERYTASK_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVETYPECATALOGUE_H
+#include "gucefBEHAVETREE_CBehaveTypeCatalogue.h"
+#define GUCEF_BEHAVETREE_CBEHAVETYPECATALOGUE_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVETYPECATALOGUE_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVEVIEWDATA_H
+#include "gucefBEHAVETREE_CBehaveViewData.h"
+#define GUCEF_BEHAVETREE_CBEHAVEVIEWDATA_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEVIEWDATA_H ? */
+
 #include "TestUnrealBehave.h"
 
 /*-------------------------------------------------------------------------//
@@ -585,6 +610,139 @@ BuildTreePackage( GUCEF::vector< UInt8 >& bytes )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Writes the properties of a list "<kind>:<name>=<value>;...": f a float, i an integer, b a bool, e an enumeration entry
+ *  "Enum::Entry", k the selector of a blackboard key, g a gameplay tag, s a text, r the reference to an export or import
+ */
+void
+WriteProperties( CTestPropertyWriter& p, CTestPackageWriter& package, CTestByteWriter& b, const CORE::CString& list )
+{
+    const CORE::CString::StringVector entries = list.ParseElements( ';', false );
+    for ( size_t i=0; i<entries.size(); ++i )
+    {
+        const char kind = entries[ i ][ 0 ];
+        const CORE::CString entry = entries[ i ].CutChars( 2, true );
+        const CORE::CString name = entry.SubstrToChar( '=', true );
+        const CORE::CString value = entry.SubstrToChar( '=', false );
+        switch ( kind )
+        {
+            case 'f': FloatProperty( p, b, name.C_String(), CORE::StringToFloat( value ) ); break;
+            case 'i': IntProperty( p, b, name.C_String(), CORE::StringToInt32( value ) ); break;
+            case 'b': BoolProperty( p, name.C_String(), "1" == value ); break;
+            case 'e': EnumProperty( p, package, b, name.C_String(), value.SubstrToChar( ':', true ).C_String(), value.C_String() ); break;
+            case 'k': BlackboardKeyProperty( p, package, b, name.C_String(), value.C_String() ); break;
+            case 'r': ReferenceProperty( p, b, name.C_String(), CORE::StringToInt32( value ) ); break;
+            case 'g':
+            {
+                CTestPropertyWriter::SOpen tag = p.Begin( name.C_String(), StructType( "GameplayTag" ) );
+                NameValueProperty( p, package, b, "TagName", value.C_String() );
+                p.None();
+                p.End( tag );
+                break;
+            }
+            default:
+            {
+                CTestPropertyWriter::SOpen text = p.Begin( name.C_String(), T( "StrProperty" ) );
+                b.Str( value );
+                p.End( text );
+                break;
+            }
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A tree with the tasks and decorators that change results and times, a composite of the game and the graph of the editor */
+void
+BuildFlowTreePackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( Versions[ 0 ].legacy, Versions[ 0 ].ue4, Versions[ 0 ].ue5 );
+    writer.packageName = "/Game/AI/BT_Flow";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/AIModule" );
+    const Int32 treeClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "BehaviorTree" );
+    const Int32 queryPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/AI/EQ_Test" );
+    const Int32 query = writer.AddImport( "/Script/AIModule", "EnvQuery", queryPackage, "EQ_Test" );
+
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    WriteProperties( p, writer, body, "r:RootNode=2;r:BTGraph=20" );
+    p.None();
+    writer.AddExport( treeClass, 0, "BT_Flow", body );
+
+    // the references are the export numbers plus one
+    const SLinkSpec rootLinks[ 5 ] =
+    {
+        { true, 3, { 9, 10 }, 2, false },
+        { false, 4, { 11, 12 }, 2, false },
+        { false, 5, { 13, 14 }, 2, false },
+        { false, 6, { 15, 16 }, 2, false },
+        { false, 7, { 0, 0 }, 0, false }
+    };
+    const SLinkSpec gameLinks[ 2 ] = { { false, 18, { 0, 0 }, 0, false }, { false, 19, { 0, 0 }, 0, false } };
+    // a struct: a table set up with aggregate initialisation
+    struct SNode { const char* className; const char* objectName; const char* properties; const SLinkSpec* links; UInt32 linkCount; };
+    const SNode nodes[] =
+    {
+        { "BTComposite_Selector", "Root", "", rootLinks, 5 },                                                                                       // 1
+        { "BTComposite_Priority", "Priority", "f:Bias=0.25;r:TreeAsset=1;r:ParentNode=2", gameLinks, 2 },                                           // 2
+        { "BTTask_WaitBlackboardTime", "WaitKey", "k:BlackboardKey=Count", GUCEF_NULL, 0 },                                                         // 3
+        { "BTTask_FinishWithResult", "Finish", "e:Result=EBTNodeResult::Failed", GUCEF_NULL, 0 },                                                   // 4
+        { "BTTask_SetTagCooldown", "SetTag", "g:CooldownTag=Tag.A;f:CooldownDuration=7;b:bAddToExistingDuration=1", GUCEF_NULL, 0 },                // 5
+        { "BTTask_RunEQSQuery", "Query", "q", GUCEF_NULL, 0 },                                                                                      // 6
+        { "BTTask_Wait", "Unused", "f:WaitTime=1", GUCEF_NULL, 0 },                                                                                 // 7
+        { "BTTask_Wait", "Unused2", "f:WaitTime=1", GUCEF_NULL, 0 },                                                                                // 8
+        { "BTDecorator_Cooldown", "D0", "f:CoolDownTime=2;b:bInverseCondition=1", GUCEF_NULL, 0 },                                                  // 9
+        { "BTDecorator_Loop", "D1", "i:NumLoops=4", GUCEF_NULL, 0 },                                                                                // 10
+        { "BTDecorator_TagCooldown", "D2", "g:CooldownTag=Tag.A;f:CooldownDuration=3;b:bActivatesCooldown=0", GUCEF_NULL, 0 },                      // 11
+        { "BTDecorator_TimeLimit", "D3", "f:TimeLimit=8", GUCEF_NULL, 0 },                                                                          // 12
+        { "BTDecorator_ForceSuccess", "D4", "", GUCEF_NULL, 0 },                                                                                    // 13
+        { "BTDecorator_Loop", "D5", "b:bInfiniteLoop=1;f:InfiniteLoopTimeoutTime=30", GUCEF_NULL, 0 },                                              // 14
+        { "BTDecorator_CompareBBEntries", "D6", "e:Operator=EBlackBoardEntryComparison::NotEqual;k:BlackboardKeyA=Goal;k:BlackboardKeyB=Home", GUCEF_NULL, 0 },  // 15
+        { "BTDecorator_ConditionalLoop", "D7", "k:BlackboardKey=Count;e:ArithmeticOperation=EArithmeticKeyOperation::Less;i:IntValue=3", GUCEF_NULL, 0 },        // 16
+        { "BTTask_Wait", "First", "f:WaitTime=1", GUCEF_NULL, 0 },                                                                                  // 17
+        { "BTTask_Wait", "Second", "f:WaitTime=2", GUCEF_NULL, 0 },                                                                                 // 18
+        { "BehaviorTreeGraph", "Graph", "n", GUCEF_NULL, 0 },                                                                                       // 19
+        { "BehaviorTreeGraphNode_Task", "G0", "r:NodeInstance=18;i:NodePosX=400;i:NodePosY=300;s:NodeComment=Runs first", GUCEF_NULL, 0 },          // 20
+        { "BehaviorTreeGraphNode_Task", "G1", "r:NodeInstance=19;i:NodePosX=-400;i:NodePosY=300", GUCEF_NULL, 0 },                                  // 21
+        { "EdGraphNode_Comment", "G2", "s:NodeComment=Check this;i:NodePosX=10;i:NodePosY=20;i:NodeWidth=300;i:NodeHeight=150", GUCEF_NULL, 0 },    // 22
+        { "BehaviorTreeGraphNode_Task", "G3", "r:NodeInstance=8;i:NodePosX=900;i:NodePosY=50", GUCEF_NULL, 0 }                                      // 23
+    };
+    CSubObjectWriter subs( writer, scriptPackage, 1 );
+    for ( UInt32 n=0; n<sizeof( nodes ) / sizeof( nodes[ 0 ] ); ++n )
+    {
+        CTestByteWriter b; subs.Begin( b );
+        CTestPropertyWriter q( b, writer.names, writer.ue4, writer.ue5 );
+        const CORE::CString properties = nodes[ n ].properties;
+        if ( "q" == properties )
+        {
+            BlackboardKeyProperty( q, writer, b, "BlackboardKey", "Goal" );
+            BoolProperty( q, "bUpdateBBOnFail", true );
+            CTestPropertyWriter::SOpen request = q.Begin( "EQSRequest", StructType( "EQSParametrizedQueryExecutionRequest" ) );
+            ReferenceProperty( q, b, "QueryTemplate", query );
+            EnumProperty( q, writer, b, "RunMode", "EEnvQueryRunMode", "EEnvQueryRunMode::RandomBest25Pct" );
+            q.None();
+            q.End( request );
+        }
+        else
+        if ( "n" == properties )
+        {
+            const Int32 graphNodes[ 4 ] = { 20, 21, 22, 23 };
+            SubObjectList( q, b, "Nodes", graphNodes, 4 );
+        }
+        else
+            WriteProperties( q, writer, b, properties );
+        if ( GUCEF_NULL != nodes[ n ].links )
+            WriteChildren( q, writer, b, nodes[ n ].links, nodes[ n ].linkCount );
+        q.None();
+        subs.End( nodes[ n ].className, nodes[ n ].objectName, b );
+    }
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A query of two options: a donut with a query parameter and two tests, and a generator that the definition cannot hold */
 void
 BuildQueryPackage( GUCEF::vector< UInt8 >& bytes )
@@ -715,6 +873,15 @@ class CCountingTask : public BEHAVETREE::CIExternalTaskHandler
 
 /*-------------------------------------------------------------------------*/
 
+/** Adds a property with a value to the raw properties of an object */
+void
+SetSource( CORE::CDataNode& parent, const char* name, const char* value )
+{
+    parent.AddChild( name )->SetValue( CORE::CString( value ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Imports the three packages of the tests; the objects are the data objects of the import of the asset named by 'relativePath' */
 bool
 ImportAsset( const char* relativePath, CAssetScene& scene, CConversionReport& report )
@@ -734,6 +901,9 @@ WritePackages( void )
     BuildTreePackage( bytes );
     if ( !WriteWorkFile( "behave/Content/AI/BT_Test.uasset", bytes ) )
         return false;
+    BuildFlowTreePackage( bytes );
+    if ( !WriteWorkFile( "behave/Content/AI/BT_Flow.uasset", bytes ) )
+        return false;
     BuildQueryPackage( bytes );
     return WriteWorkFile( "behave/Content/AI/EQ_Test.uasset", bytes );
 }
@@ -752,7 +922,7 @@ PerformUnrealBehaveTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "assetpluginUNREAL.Behave" );
 
-    GUCEF_TESTFW_TESTCASE( "Blackboard: the keys with their types, base class, enumeration and synchronisation; a key type that is not converted is counted by class" )
+    GUCEF_TESTFW_TESTCASE( "Blackboard: the keys with their types, base class, enumeration and synchronisation; a key type without a counterpart is kept as an object of its class" )
     try
     {
         ASSERT_TRUE( WritePackages() );
@@ -767,7 +937,7 @@ PerformUnrealBehaveTests( void )
         ASSERT_TRUE( definition.LoadConfig( object.payload ) );
         CORE::CString problem;
         ASSERT_TRUE( definition.Validate( problem ) );
-        ASSERT_TRUE( 5 == definition.GetKeys().size() );
+        ASSERT_TRUE( 6 == definition.GetKeys().size() );
         const BEHAVETREE::CBlackboardKeyDefinition* target = definition.FindKey( "Target" );
         ASSERT_TRUE( GUCEF_NULL != target && BEHAVETREE::BLACKBOARDKEYTYPE_OBJECT == target->GetKeyType() && "BP_Wolf_C" == target->GetBaseClass() && target->IsInstanceSynced() );
         ASSERT_TRUE( GUCEF_NULL != definition.FindKey( "Goal" ) && BEHAVETREE::BLACKBOARDKEYTYPE_VECTOR == definition.FindKey( "Goal" )->GetKeyType() && !definition.FindKey( "Goal" )->IsInstanceSynced() );
@@ -775,10 +945,11 @@ PerformUnrealBehaveTests( void )
         ASSERT_TRUE( GUCEF_NULL != definition.FindKey( "Count" ) && BEHAVETREE::BLACKBOARDKEYTYPE_INT == definition.FindKey( "Count" )->GetKeyType() );
         const BEHAVETREE::CBlackboardKeyDefinition* state = definition.FindKey( "State" );
         ASSERT_TRUE( GUCEF_NULL != state && BEHAVETREE::BLACKBOARDKEYTYPE_ENUM == state->GetKeyType() && "E_MoveState" == state->GetEnumName() );
-        ASSERT_TRUE( GUCEF_NULL == definition.FindKey( "Odd" ) );
+        const BEHAVETREE::CBlackboardKeyDefinition* odd = definition.FindKey( "Odd" );
+        ASSERT_TRUE( GUCEF_NULL != odd && BEHAVETREE::BLACKBOARDKEYTYPE_OBJECT == odd->GetKeyType() && "BlackboardKeyType_Custom" == odd->GetBaseClass() );
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_ERROR, "" ) );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_WARNING, "Class BlackboardKeyType_Custom: 1 objects" ) );
-        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "Blackboard with 5 keys" ) );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "Blackboard with 6 keys" ) );
         // the key types and the sub objects are no assets of their own
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_SKIPPED, "BlackboardKeyType" ) );
     }
@@ -906,6 +1077,134 @@ PerformUnrealBehaveTests( void )
             agent.status = BEHAVETREE::BEHAVEMOVESTATUS_SUCCEEDED;
             ASSERT_TRUE( BEHAVETREE::BEHAVENODESTATUS_SUCCEEDED == instance.Update( 0.1f ) );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BehaviorTree: tasks and decorators that change results and times become runtime types, a composite of the game keeps its children, places and comments of the graph are view data" )
+    try
+    {
+        ASSERT_TRUE( WritePackages() );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportAsset( "Content/AI/BT_Flow.uasset", scene, report ) );
+        ASSERT_TRUE( 2 == scene.dataObjects.size() );
+        ASSERT_TRUE( CAssetDataObject::KindBehaviorTree == scene.dataObjects[ 0 ].kind && CAssetDataObject::KindBehaviorTreeView == scene.dataObjects[ 1 ].kind && "BT_Flow" == scene.dataObjects[ 1 ].name );
+        BEHAVETREE::CBehaviorTreeDefinition tree;
+        ASSERT_TRUE( tree.LoadConfig( scene.dataObjects[ 0 ].payload ) );
+        CORE::CString problem;
+        ASSERT_TRUE( tree.Validate( problem ) );
+        const BEHAVETREE::CBehaviorTreeNodeDefinition& root = *tree.GetRoot();
+        ASSERT_TRUE( 5 == root.GetChildren().size() );
+
+        // the composite of the game: its class, its own property and its children in the stored order, against the places in the graph
+        const BEHAVETREE::CBehaviorTreeNodeDefinition& priority = *root.GetChildren()[ 0 ];
+        ASSERT_TRUE( BEHAVETREE::BTNODETYPE_EXTERNAL_COMPOSITE == priority.GetNodeType() && "BTComposite_Priority" == priority.GetClassName() );
+        ASSERT_TRUE( Near( 0.25, BEHAVETREE::CBehaveConfigSupport::ReadFloat( priority.GetParameters(), "Bias", 0.0f ) ) );
+        ASSERT_TRUE( GUCEF_NULL == priority.GetParameters().FindChild( "TreeAsset" ) && GUCEF_NULL == priority.GetParameters().FindChild( "ParentNode" ) );
+        ASSERT_TRUE( 2 == priority.GetChildren().size() && "First" == priority.GetChildren()[ 0 ]->GetName() && "Second" == priority.GetChildren()[ 1 ]->GetName() );
+        ASSERT_TRUE( 2 == priority.GetDecorators().size() );
+        ASSERT_TRUE( BEHAVETREE::BTDECORATORTYPE_COOLDOWN == priority.GetDecorators()[ 0 ].GetDecoratorType() && priority.GetDecorators()[ 0 ].IsConditionInverted() );
+        ASSERT_TRUE( Near( 2.0, BEHAVETREE::CBehaveConfigSupport::ReadFloat( priority.GetDecorators()[ 0 ].GetParameters(), "seconds", 0.0f ) ) );
+        ASSERT_TRUE( BEHAVETREE::BTDECORATORTYPE_REPEAT == priority.GetDecorators()[ 1 ].GetDecoratorType() && 4 == BEHAVETREE::CBehaveConfigSupport::ReadUInt32( priority.GetDecorators()[ 1 ].GetParameters(), "count", 0 ) );
+
+        const BEHAVETREE::CBehaviorTreeNodeDefinition& wait = *root.GetChildren()[ 1 ];
+        ASSERT_TRUE( BEHAVETREE::BTNODETYPE_WAIT == wait.GetNodeType() && "Count" == BEHAVETREE::CBehaveConfigSupport::ReadString( wait.GetParameters(), "waitTimeKey" ) && 2 == wait.GetDecorators().size() );
+        const BEHAVETREE::CBehaviorTreeDecoratorDefinition& tagCooldown = wait.GetDecorators()[ 0 ];
+        ASSERT_TRUE( BEHAVETREE::BTDECORATORTYPE_COOLDOWN == tagCooldown.GetDecoratorType() && "Tag.A" == BEHAVETREE::CBehaveConfigSupport::ReadString( tagCooldown.GetParameters(), "tag" ) );
+        ASSERT_TRUE( !BEHAVETREE::CBehaveConfigSupport::ReadBool( tagCooldown.GetParameters(), "startsCooldown", true ) && Near( 3.0, BEHAVETREE::CBehaveConfigSupport::ReadFloat( tagCooldown.GetParameters(), "seconds", 0.0f ) ) );
+        ASSERT_TRUE( BEHAVETREE::BTDECORATORTYPE_TIME_LIMIT == wait.GetDecorators()[ 1 ].GetDecoratorType() && Near( 8.0, BEHAVETREE::CBehaveConfigSupport::ReadFloat( wait.GetDecorators()[ 1 ].GetParameters(), "seconds", 0.0f ) ) );
+
+        const BEHAVETREE::CBehaviorTreeNodeDefinition& finish = *root.GetChildren()[ 2 ];
+        ASSERT_TRUE( BEHAVETREE::CBehaveBuiltInTasks::FinishClass == finish.GetClassName() && "failed" == BEHAVETREE::CBehaveConfigSupport::ReadString( finish.GetParameters(), "result" ) && 2 == finish.GetDecorators().size() );
+        ASSERT_TRUE( BEHAVETREE::BTDECORATORTYPE_FORCE_RESULT == finish.GetDecorators()[ 0 ].GetDecoratorType() );
+        ASSERT_TRUE( BEHAVETREE::BTDECORATORTYPE_REPEAT == finish.GetDecorators()[ 1 ].GetDecoratorType() && 0 == BEHAVETREE::CBehaveConfigSupport::ReadUInt32( finish.GetDecorators()[ 1 ].GetParameters(), "count", 0 ) );
+        ASSERT_TRUE( Near( 30.0, BEHAVETREE::CBehaveConfigSupport::ReadFloat( finish.GetDecorators()[ 1 ].GetParameters(), "timeLimit", 0.0f ) ) );
+
+        const BEHAVETREE::CBehaviorTreeNodeDefinition& setTag = *root.GetChildren()[ 3 ];
+        ASSERT_TRUE( BEHAVETREE::BTNODETYPE_START_COOLDOWN == setTag.GetNodeType() && "Tag.A" == BEHAVETREE::CBehaveConfigSupport::ReadString( setTag.GetParameters(), "tag" ) && BEHAVETREE::CBehaveConfigSupport::ReadBool( setTag.GetParameters(), "addToExisting", false ) );
+        ASSERT_TRUE( 2 == setTag.GetDecorators().size() && BEHAVETREE::CBehaveBuiltInTasks::CompareKeysClass == setTag.GetDecorators()[ 0 ].GetClassName() );
+        ASSERT_TRUE( "Goal" == BEHAVETREE::CBehaveConfigSupport::ReadString( setTag.GetDecorators()[ 0 ].GetParameters(), "key" ) && "Home" == BEHAVETREE::CBehaveConfigSupport::ReadString( setTag.GetDecorators()[ 0 ].GetParameters(), "otherKey" ) );
+        ASSERT_TRUE( "notEqual" == BEHAVETREE::CBehaveConfigSupport::ReadString( setTag.GetDecorators()[ 0 ].GetParameters(), "operation" ) );
+        const BEHAVETREE::CBehaviorTreeDecoratorDefinition& conditionalLoop = setTag.GetDecorators()[ 1 ];
+        ASSERT_TRUE( BEHAVETREE::BTDECORATORTYPE_REPEAT == conditionalLoop.GetDecoratorType() && "Count" == conditionalLoop.GetCondition().GetKeyName() );
+        ASSERT_TRUE( BEHAVETREE::BLACKBOARDOPERATION_LESS == conditionalLoop.GetCondition().GetOperation() && 3 == conditionalLoop.GetCondition().GetIntValue() );
+
+        const BEHAVETREE::CBehaviorTreeNodeDefinition& query = *root.GetChildren()[ 4 ];
+        ASSERT_TRUE( BEHAVETREE::CBehaveEnvQueryTask::QueryClass == query.GetClassName() && "EQ_Test" == BEHAVETREE::CBehaveConfigSupport::ReadString( query.GetParameters(), "query" ) );
+        ASSERT_TRUE( "Goal" == BEHAVETREE::CBehaveConfigSupport::ReadString( query.GetParameters(), "key" ) && "randomBest25Percent" == BEHAVETREE::CBehaveConfigSupport::ReadString( query.GetParameters(), "runMode" ) && BEHAVETREE::CBehaveConfigSupport::ReadBool( query.GetParameters(), "clearOnFailure", false ) );
+
+        BEHAVETREE::CBehaveViewData view;
+        ASSERT_TRUE( view.LoadConfig( scene.dataObjects[ 1 ].payload ) );
+        ASSERT_TRUE( 2 == view.GetNodes().size() && "0/0/0" == view.GetNodes()[ 0 ].GetPath() && Near( 400.0, view.GetNodes()[ 0 ].GetX() ) && Near( -400.0, view.GetNodes()[ 1 ].GetX() ) );
+        ASSERT_TRUE( 2 == view.GetNotes().size() );
+        bool isBoxFound = false;
+        bool isCommentFound = false;
+        for ( size_t n=0; n<view.GetNotes().size(); ++n )
+        {
+            isBoxFound = isBoxFound || ( view.GetNotes()[ n ].GetPath().IsNULLOrEmpty() && "Check this" == view.GetNotes()[ n ].GetText() && Near( 300.0, view.GetNotes()[ n ].GetWidth() ) );
+            isCommentFound = isCommentFound || ( "0/0/0" == view.GetNotes()[ n ].GetPath() && "Runs first" == view.GetNotes()[ n ].GetText() );
+        }
+        ASSERT_TRUE( isBoxFound && isCommentFound );
+        ASSERT_TRUE( 1 == view.GetParkedNodes().size() && "Unused" == view.GetParkedNodes()[ 0 ].GetNode()->GetName() && Near( 900.0, view.GetParkedNodes()[ 0 ].GetX() ) );
+
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_ERROR, "" ) );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_WARNING, "kept as external" ) );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_WARNING, "Class BTComposite_Priority: 1 objects" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BehaviorTree: a Blueprint task gives the description of its type: the properties that instances show with type, default and tool tip, other Blueprints give none" )
+    try
+    {
+        CORE::CDataNode properties( "root" );
+        SetSource( properties, "BlueprintDescription", "Walks to the target" );
+        CORE::CDataNode* variables = properties.AddChild( "NewVariables" );
+        CORE::CDataNode* variable = variables->AddChild( "0" );
+        SetSource( *variable, "VarName", "Target" );
+        CORE::CDataNode* entry = variable->AddChild( "MetaDataArray" )->AddChild( "0" );
+        SetSource( *entry, "DataKey", "tooltip" );
+        SetSource( *entry, "DataValue", "Whom to follow" );
+        variable = variables->AddChild( "1" );
+        SetSource( *variable, "VarName", "Speed" );
+        variable = variables->AddChild( "2" );
+        SetSource( *variable, "VarName", "Hidden" );
+        SetSource( *variable, "PropertyFlags", "2053" );
+        CORE::CDataNode forms( "variables", GUCEF_DATATYPE_ARRAY );
+        CORE::CDataNode* form = forms.AddChild( "0" );
+        form->SetAttribute( "type", CORE::CString( "struct" ) );
+        form->SetAttribute( "struct", CORE::CString( "BlackboardKeySelector" ) );
+        forms.AddChild( "1" )->SetAttribute( "type", CORE::CString( "double" ) );
+        forms.AddChild( "2" )->SetAttribute( "type", CORE::CString( "bool" ) );
+
+        CUnrealBlueprint blueprint;
+        blueprint.name = "BTT_Follow";
+        blueprint.generatedClassName = "BTT_Follow_C";
+        blueprint.parentClassPath = "/Script/AIModule.BTTask_BlueprintBase";
+        SetSource( *blueprint.defaults.AddChild( "Target" ), "SelectedKeyName", "Enemy" );
+        SetSource( blueprint.defaults, "Speed", "2.5" );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( CUnrealBehaviorConverter::AddBlueprintType( blueprint, properties, forms, "AI/BTT_Follow.uasset", scene, report ) );
+        ASSERT_TRUE( 1 == scene.dataObjects.size() && CAssetDataObject::KindBehaviorTypes == scene.dataObjects[ 0 ].kind );
+        BEHAVETREE::CBehaveTypeCatalogue catalogue;
+        ASSERT_TRUE( catalogue.LoadConfig( scene.dataObjects[ 0 ].payload ) );
+        const BEHAVETREE::CBehaveTypeDescriptor* type = catalogue.FindType( "task", "external", "BTT_Follow_C" );
+        ASSERT_TRUE( GUCEF_NULL != type && "Walks to the target" == type->GetHelp() && 2 == type->GetProperties().size() );
+        const BEHAVETREE::CBehavePropertyDescriptor* target = type->FindProperty( "Target" );
+        ASSERT_TRUE( GUCEF_NULL != target && "key" == target->GetValueType() && "Enemy" == target->GetDefaultValue() && "Whom to follow" == target->GetHelp() );
+        const BEHAVETREE::CBehavePropertyDescriptor* speed = type->FindProperty( "Speed" );
+        ASSERT_TRUE( GUCEF_NULL != speed && "float" == speed->GetValueType() && "2.5" == speed->GetDefaultValue() );
+
+        blueprint.parentClassPath = "/Script/Engine.Actor";
+        ASSERT_FALSE( CUnrealBehaviorConverter::AddBlueprintType( blueprint, properties, forms, "AI/BTT_Follow.uasset", scene, report ) );
     }
     catch ( ... )
     {

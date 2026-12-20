@@ -60,7 +60,12 @@ CBlackboard::CBlackboard( const CBlackboardDefinition& definition )
     const CBlackboardDefinition::TKeyVector& keys = m_definition.GetKeys();
     for ( size_t i=0; i<keys.size(); ++i )
     {
-        m_values.push_back( CBlackboardValue( keys[ i ].GetKeyType() ) );
+        CBlackboardValue value( keys[ i ].GetKeyType() );
+        if ( !keys[ i ].GetInitialValue().IsNULLOrEmpty() && !value.SetFromText( keys[ i ].GetInitialValue() ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Blackboard: the initial value \"" << keys[ i ].GetInitialValue() << "\" of the key \"" << keys[ i ].GetName() << "\" is not a value of its type" );
+        }
+        m_values.push_back( value );
         m_changeCounters.push_back( 0 );
         m_keyIndex[ keys[ i ].GetName() ] = (UInt32) i;
     }

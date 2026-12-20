@@ -57,7 +57,7 @@ namespace BEHAVETREE {
  *  store codec of the CORE codec registry that reads and writes the file ("json", "dnc" for the binary data node
  *  form, "xml", ...). The contents are a data tree, shown here in its JSON form:
  *    { "format": "gupbb", "version": 1, "name": "wolf", "parent": "creature",
- *      "keys": [ { "name", "type", "baseClass", "enumName", "instanceSynced" } ] }
+ *      "keys": [ { "name", "type", "baseClass", "enumName", "instanceSynced", "initialValue" } ] }
  *  Members that equal their default are left out. Members this version does not know are ignored.
  *  The keys of the parent are not part of the file: MergeParent() adds them.
  */

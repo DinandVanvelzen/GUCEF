@@ -70,6 +70,16 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBehaveEnumNames
     /** Reads the text of a value, upper and lower case do not matter. The value is left as it was when the text is not one of the names */
     static bool FromString( const CString& text, TBehaviorTreeDecoratorType& value );
 
+    /** "listed", "random", "weighted" */
+    static CString ToString( const TBehaviorTreeChildOrder value );
+
+    static bool FromString( const CString& text, TBehaviorTreeChildOrder& value );
+
+    /** "all", "succeeded", "failed" */
+    static CString ToString( const TBehaviorTreeRunCountMode value );
+
+    static bool FromString( const CString& text, TBehaviorTreeRunCountMode& value );
+
     /** The text of the value in documents: none, lowerPriority, self, both */
     static CString ToString( const TBehaviorTreeFlowAbortMode value );
 

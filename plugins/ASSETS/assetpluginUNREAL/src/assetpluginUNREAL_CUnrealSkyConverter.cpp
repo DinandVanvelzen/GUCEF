@@ -117,7 +117,7 @@ CUnrealSkyConverter::ConvertAtmosphere( const CUnrealObjectProperties& component
     sky.rayleighScaleHeight = (Float32) ( component.GetDouble( "RayleighExponentialDistribution", 8.0 ) * 1000.0 );
     sky.mieScaleHeight = (Float32) ( component.GetDouble( "MieExponentialDistribution", 1.2 ) * 1000.0 );
     sky.mieAnisotropy = (Float32) component.GetDouble( "MieAnisotropy", 0.8 );
-    sky.planetRadius = (Float32) ( component.GetDouble( "BottomRadius", 6360.0 ) * 1000.0 );
+    sky.groundSphereRadius = (Float32) ( component.GetDouble( "BottomRadius", 6360.0 ) * 1000.0 );
     sky.atmosphereHeight = (Float32) ( component.GetDouble( "AtmosphereHeight", 60.0 ) * 1000.0 );
     sky.multiScattering = (Float32) component.GetDouble( "MultiScatteringFactor", 1.0 );
     if ( component.Has( "GroundAlbedo" ) )
@@ -135,7 +135,7 @@ CUnrealSkyConverter::ConvertAtmosphere( const CUnrealObjectProperties& component
     sky.aerialPerspectiveScale = (Float32) component.GetDouble( "AerialPespectiveViewDistanceScale", component.GetDouble( "AerialPerspectiveViewDistanceScale", 1.0 ) );
     sky.aerialPerspectiveStart = (Float32) ( component.GetDouble( "AerialPerspectiveStartDepth", 0.1 ) * 1000.0 );
     sky.heightFogContribution = (Float32) component.GetDouble( "HeightFogContribution", 1.0 );
-    sky.planetTopAtOrigin = component.GetString( "TransformMode", "PlanetTopAtAbsoluteWorldOrigin" ).HasSubstr( "AbsoluteWorldOrigin" ) >= 0;
+    sky.groundSphereTopAtOrigin = component.GetString( "TransformMode", "PlanetTopAtAbsoluteWorldOrigin" ).HasSubstr( "AbsoluteWorldOrigin" ) >= 0;
 
     if ( legacy )
     {

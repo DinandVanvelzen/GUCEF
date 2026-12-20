@@ -171,6 +171,24 @@ struct SType
     TTypeTree tree;
 };
 
+/** The places of the two names of a node of a type tree in its text, as they are in the file */
+class SRawNodeNames
+{
+    public:
+    UInt32 typeOffset;
+    UInt32 nameOffset;
+};
+
+/** An entry of the table of the objects */
+class SObject
+{
+    public:
+    Int64 pathId;
+    UInt64 start;
+    UInt32 size;
+    Int32 type;
+};
+
 struct SExternal
 {
     CORE::CString guid;
@@ -481,8 +499,7 @@ ReadTypeTree( CCursor& cursor, UInt32 version, TTypeTree& tree )
     const UInt32 nodeBytes = version >= 19 ? 32 : 24;
     if ( cursor.failed || (UInt64) nodeCount * nodeBytes + stringSize > cursor.Remaining() )
         return false;
-    struct SRaw { UInt32 typeOffset; UInt32 nameOffset; };
-    GUCEF::vector< SRaw > raw( nodeCount );
+    GUCEF::vector< SRawNodeNames > raw( nodeCount );
     tree.resize( nodeCount );
     for ( UInt32 n=0; n<nodeCount; ++n )
     {
@@ -692,7 +709,6 @@ CUnitySerializedFileReader::Parse( const char* data, UInt32 byteSize, CUnityYaml
         }
     }
 
-    struct SObject { Int64 pathId; UInt64 start; UInt32 size; Int32 type; };
     if ( version >= 7 && version < 14 )
         cursor.I32();                       // big IDs
     const UInt32 objectCount = cursor.U32();

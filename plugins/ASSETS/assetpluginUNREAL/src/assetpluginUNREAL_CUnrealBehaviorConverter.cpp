@@ -37,6 +37,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALENVQUERYREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALENVQUERYREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
+#include "assetpluginUNREAL_CUnrealObjectProperties.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H ? */
+
+#ifndef GUCEF_BEHAVETREE_CBEHAVETYPECATALOGUE_H
+#include "gucefBEHAVETREE_CBehaveTypeCatalogue.h"
+#define GUCEF_BEHAVETREE_CBEHAVETYPECATALOGUE_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVETYPECATALOGUE_H ? */
+
 #include "assetpluginUNREAL_CUnrealBehaviorConverter.h"
 
 /*-------------------------------------------------------------------------//
@@ -76,6 +86,42 @@ ReportReader( const CUnrealAiAssetReader& reader, const CORE::CString& name, ASS
 
     for ( size_t n=0; n<reader.GetNotes().size(); ++n )
         report.AddInfo( "unreal", name, reader.GetNotes()[ n ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The role of the Blueprints that descend from a class, empty when it is none of behavior trees */
+CORE::CString
+GetRoleOfParent( const CORE::CString& parentClassPath )
+{GUCEF_TRACE;
+
+    static const char* const roles[][ 2 ] = { { "BTTask_", "task" }, { "BTDecorator_", "decorator" }, { "BTService_", "service" }, { "BTT_", "task" }, { "BTD_", "decorator" }, { "BTS_", "service" } };
+    for ( UInt32 i=0; i<6; ++i )
+        if ( parentClassPath.HasSubstr( CORE::CString( "." ) + roles[ i ][ 0 ] ) >= 0 )
+            return roles[ i ][ 1 ];
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The value type of a descriptor for a variable in the GUCEF data form */
+CORE::CString
+GetValueTypeOfVariable( const CORE::CDataNode& variable )
+{GUCEF_TRACE;
+
+    static const char* const types[][ 2 ] =
+    {
+        { "bool", "bool" }, { "int", "int" }, { "int64", "int" }, { "float", "float" }, { "double", "float" }, { "string", "text" },
+        { "name", "text" }, { "text", "text" }, { "enum", "choice" }, { "vector3", "vector" }
+    };
+    const CORE::CString type = variable.GetAttributeValue( "type" ).AsString();
+    if ( "BlackboardKeySelector" == variable.GetAttributeValue( "struct" ).AsString() )
+        return "key";
+    for ( UInt32 i=0; i<10; ++i )
+        if ( type == types[ i ][ 0 ] )
+            return types[ i ][ 1 ];
+    const CORE::CString className = variable.GetAttributeValue( "baseClass" ).AsString();
+    return "BehaviorTree" == className ? "tree" : ( "EnvQuery" == className ? "query" : "object" );
 }
 
 } /* anonymous namespace */
@@ -140,7 +186,7 @@ CUnrealBehaviorConverter::AddToScene( CUnrealPackage& package                   
         }
         object.references = reader.GetReferences();
         ReportReader( reader, name, report );
-        ReportClassCounts( reader.GetUnsupportedKeyTypes(), name, "are keys of a type that is not converted: the keys are left out", report );
+        ReportClassCounts( reader.GetUnsupportedKeyTypes(), name, "are keys of a type that has no counterpart: the keys are kept as objects of that class", report );
         report.AddInfo( "unreal", name, "Blackboard with " + CORE::UInt32ToString( (UInt32) definition.GetKeys().size() ) + " keys" );
         scene.dataObjects.push_back( object );
         return true;
@@ -201,6 +247,98 @@ CUnrealBehaviorConverter::AddToScene( CUnrealPackage& package                   
     object.references = reader.GetReferences();
     report.AddInfo( "unreal", name, "Behavior tree with " + CORE::UInt32ToString( reader.GetNodeCount() ) + " nodes, " + CORE::UInt32ToString( reader.GetDecoratorCount() ) + " decorators and " +
                     CORE::UInt32ToString( reader.GetServiceCount() ) + " services" );
+    scene.dataObjects.push_back( object );
+
+    if ( !reader.GetViewData().IsEmpty() )
+    {
+        ASSETCONVERTER::CAssetDataObject view( name, ASSETCONVERTER::CAssetDataObject::KindBehaviorTreeView );
+        view.sourcePath = sourcePath;
+        if ( reader.GetViewData().SaveConfig( view.payload ) )
+            scene.dataObjects.push_back( view );
+        else
+            report.AddWarning( "unreal", name, "The places and comments of the editor graph cannot be written" );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealBehaviorConverter::AddBlueprintType( const CUnrealBlueprint& blueprint               ,
+                                            const CORE::CDataNode& blueprintProperties      ,
+                                            const CORE::CDataNode& variables                ,
+                                            const CORE::CString& sourcePath                 ,
+                                            ASSETCONVERTER::CAssetScene& scene              ,
+                                            ASSETCONVERTER::CConversionReport& report       )
+{GUCEF_TRACE;
+
+    // the flag of a variable that is not shown for instances: CPF_DisableEditOnInstance
+    const Int64 hiddenFlag = 0x800;
+
+    const CORE::CString role = GetRoleOfParent( blueprint.parentClassPath );
+    if ( role.IsNULLOrEmpty() )
+        return false;
+
+    BEHAVETREE::CBehaveTypeDescriptor type;
+    type.SetRole( role );
+    type.SetTypeName( "external" );
+    type.SetClassName( blueprint.generatedClassName );
+    type.SetTitle( blueprint.name );
+    type.SetOrigin( sourcePath );
+    const CUnrealObjectProperties props( blueprintProperties );
+    type.SetHelp( props.GetString( "BlueprintDescription" ) );
+    type.SetCategory( props.GetString( "BlueprintCategory" ) );
+
+    const CUnrealObjectProperties defaults( blueprint.defaults );
+    const CORE::CDataNode* descriptions = blueprintProperties.FindChild( "NewVariables" );
+    const CORE::CDataNode* form = variables.GetFirstChild();
+    for ( const CORE::CDataNode* description = GUCEF_NULL != descriptions ? descriptions->GetFirstChild() : GUCEF_NULL;
+          GUCEF_NULL != description && GUCEF_NULL != form; description = description->GetNext(), form = form->GetNext() )
+    {
+        const CUnrealObjectProperties variable( *description );
+        const CORE::CString name = variable.GetString( "VarName" );
+        if ( name.IsNULLOrEmpty() || 0 != ( variable.GetInt64( "PropertyFlags", 0 ) & hiddenFlag ) )
+            continue;
+        BEHAVETREE::CBehavePropertyDescriptor property;
+        property.SetName( name );
+        property.SetValueType( GetValueTypeOfVariable( *form ) );
+        CORE::CString sourceType = form->GetAttributeValue( "struct" ).AsString();
+        if ( sourceType.IsNULLOrEmpty() )
+            sourceType = form->GetAttributeValue( "enum" ).AsString();
+        if ( sourceType.IsNULLOrEmpty() )
+            sourceType = form->GetAttributeValue( "baseClass" ).AsString();
+        property.SetSourceType( sourceType.IsNULLOrEmpty() ? form->GetAttributeValue( "type" ).AsString() : sourceType );
+        if ( "key" == property.GetValueType() )
+        {
+            const CORE::CString keyName = defaults.GetString( name + "/SelectedKeyName" );
+            property.SetDefaultValue( "None" == keyName ? CORE::CString::Empty : keyName );
+        }
+        else
+        if ( "object" != property.GetValueType() )
+            property.SetDefaultValue( defaults.GetString( name ) );
+        const CORE::CDataNode* metaData = description->FindChild( "MetaDataArray" );
+        if ( GUCEF_NULL != metaData )
+            for ( const CORE::CDataNode* entry = metaData->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+            {
+                const CUnrealObjectProperties entryProps( *entry );
+                if ( "tooltip" == entryProps.GetString( "DataKey" ).Lowercase() )
+                    property.SetHelp( entryProps.GetString( "DataValue" ) );
+            }
+        type.SetProperty( property );
+    }
+
+    BEHAVETREE::CBehaveTypeCatalogue catalogue;
+    catalogue.SetName( blueprint.name );
+    catalogue.SetType( type );
+    ASSETCONVERTER::CAssetDataObject object( blueprint.name, ASSETCONVERTER::CAssetDataObject::KindBehaviorTypes );
+    object.className = blueprint.generatedClassName;
+    object.sourcePath = sourcePath;
+    if ( !catalogue.SaveConfig( object.payload ) )
+    {
+        report.AddWarning( "unreal", blueprint.name, "The description of the behavior tree " + role + " cannot be written" );
+        return false;
+    }
+    report.AddInfo( "unreal", blueprint.name, "Description of a behavior tree " + role + " with " + CORE::UInt32ToString( (UInt32) type.GetProperties().size() ) + " properties" );
     scene.dataObjects.push_back( object );
     return true;
 }

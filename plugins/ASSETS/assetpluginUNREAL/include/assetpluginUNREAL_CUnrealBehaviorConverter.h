@@ -40,6 +40,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPACKAGE_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPACKAGE_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINT_H
+#include "assetpluginUNREAL_CUnrealBlueprint.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINT_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINT_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
@@ -93,6 +98,20 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBehaviorConverter
      *  key types, options, generators and tests): the converter of the asset reads them, they are no assets of their own.
      */
     static bool IsPartOfAiAsset( const CUnrealPackage& package, UInt32 exportIndex );
+
+    /**
+     *  Adds the description of a Blueprint that is a task, a decorator or a service of behavior trees as a data object of the
+     *  kind behaviorTypes: its properties with their types, defaults, categories and tool tips.
+     *  @param blueprintProperties the properties of the Blueprint export
+     *  @param variables the variables in the GUCEF data form, one per element of NewVariables
+     *  @return false when the Blueprint is none of these
+     */
+    static bool AddBlueprintType( const CUnrealBlueprint& blueprint               ,
+                                  const CORE::CDataNode& blueprintProperties      ,
+                                  const CORE::CDataNode& variables                ,
+                                  const CORE::CString& sourcePath                 ,
+                                  ASSETCONVERTER::CAssetScene& scene              ,
+                                  ASSETCONVERTER::CConversionReport& report       );
 
     private:
 

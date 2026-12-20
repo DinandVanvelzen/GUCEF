@@ -193,6 +193,102 @@ class CTestTaskHandler : public BEHAVETREE::CIExternalTaskHandler
 
 /*-------------------------------------------------------------------------*/
 
+/** An external task that keeps the ticks of every node by the id of the node */
+class CTestNodeStateTaskHandler : public BEHAVETREE::CIExternalTaskHandler
+{
+    public:
+
+    typedef GUCEF::map< UInt32, UInt32 >    TTicksByNodeMap;
+    typedef GUCEF::vector< UInt32 >         TNodeIdVector;
+
+    TTicksByNodeMap ticksByNode;    /**< the ticks of each node since its start */
+    TNodeIdVector startedNodeIds;   /**< the id of every start, in order */
+    TNodeIdVector abortedNodeIds;   /**< the id of every abort, in order */
+    UInt32 unknownNodeCount;        /**< ticks and aborts with an id that did not start */
+    UInt32 ticksUntilDone;          /**< zero: the task succeeds when it starts */
+    UInt32 startLimit;              /**< the task fails from this number of starts, which ends a recursion of trees */
+
+    CTestNodeStateTaskHandler( void )
+        : BEHAVETREE::CIExternalTaskHandler()
+        , ticksByNode()
+        , startedNodeIds()
+        , abortedNodeIds()
+        , unknownNodeCount( 0 )
+        , ticksUntilDone( 0 )
+        , startLimit( 0xFFFFFFFF )
+    {
+    }
+
+    virtual BEHAVETREE::TBehaveNodeStatus Start( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        startedNodeIds.push_back( nodeId );
+        if ( startedNodeIds.size() >= startLimit )
+            return BEHAVETREE::BEHAVENODESTATUS_FAILED;
+        if ( 0 == ticksUntilDone )
+            return BEHAVETREE::BEHAVENODESTATUS_SUCCEEDED;
+        ticksByNode[ nodeId ] = 0;
+        return BEHAVETREE::BEHAVENODESTATUS_RUNNING;
+    }
+
+    virtual BEHAVETREE::TBehaveNodeStatus Tick( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId, const Float32 deltaSeconds ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        TTicksByNodeMap::iterator i = ticksByNode.find( nodeId );
+        if ( i == ticksByNode.end() )
+        {
+            ++unknownNodeCount;
+            return BEHAVETREE::BEHAVENODESTATUS_FAILED;
+        }
+        ++(*i).second;
+        if ( (*i).second < ticksUntilDone )
+            return BEHAVETREE::BEHAVENODESTATUS_RUNNING;
+        ticksByNode.erase( i );
+        return BEHAVETREE::BEHAVENODESTATUS_SUCCEEDED;
+    }
+
+    virtual void Abort( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        abortedNodeIds.push_back( nodeId );
+        if ( 0 == ticksByNode.erase( nodeId ) )
+            ++unknownNodeCount;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** An external composite that runs its children from the last to the first and succeeds */
+class CTestCompositeHandler : public BEHAVETREE::CIExternalCompositeHandler
+{
+    public:
+
+    bool isEndless;     /**< the first child is selected again and again */
+    UInt32 selectCount;
+    UInt32 abortCount;
+    BEHAVETREE::TBehaveNodeStatus lastResult;
+
+    CTestCompositeHandler( void ) : BEHAVETREE::CIExternalCompositeHandler(), isEndless( false ), selectCount( 0 ), abortCount( 0 ), lastResult( BEHAVETREE::BEHAVENODESTATUS_INACTIVE ) {}
+
+    virtual UInt32 SelectNextChild( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId, const UInt32 childCount, const UInt32 previousChild, const BEHAVETREE::TBehaveNodeStatus previousResult, BEHAVETREE::TBehaveNodeStatus& result ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++selectCount;
+        lastResult = previousResult;
+        if ( isEndless )
+            return 0;
+        if ( NoChild == previousChild )
+            return childCount - 1;
+        if ( 0 != previousChild )
+            return previousChild - 1;
+        result = BEHAVETREE::BEHAVENODESTATUS_SUCCEEDED;
+        return NoChild;
+    }
+
+    virtual void Abort( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++abortCount;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** An external decorator with a result that the test sets */
 class CTestDecoratorHandler : public BEHAVETREE::CIExternalDecoratorHandler
 {
@@ -200,12 +296,14 @@ class CTestDecoratorHandler : public BEHAVETREE::CIExternalDecoratorHandler
 
     bool result;
     UInt32 callCount;
+    UInt32 lastNodeId;
 
-    CTestDecoratorHandler( void ) : BEHAVETREE::CIExternalDecoratorHandler(), result( true ), callCount( 0 ) {}
+    CTestDecoratorHandler( void ) : BEHAVETREE::CIExternalDecoratorHandler(), result( true ), callCount( 0 ), lastNodeId( 0xFFFFFFFF ) {}
 
     virtual bool Evaluate( const CORE::CString& className, const CORE::CDataNode& parameters, const BEHAVETREE::CBlackboard& blackboard, const BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE
     {
         ++callCount;
+        lastNodeId = nodeId;
         return result;
     }
 };
@@ -221,23 +319,29 @@ class CTestServiceHandler : public BEHAVETREE::CIExternalServiceHandler
     UInt32 tickCount;
     UInt32 deactivateCount;
     Float32 elapsedSeconds;
+    UInt32 activatedNodeId;
+    UInt32 tickedNodeId;
+    UInt32 deactivatedNodeId;
 
-    CTestServiceHandler( void ) : BEHAVETREE::CIExternalServiceHandler(), activateCount( 0 ), tickCount( 0 ), deactivateCount( 0 ), elapsedSeconds( 0.0f ) {}
+    CTestServiceHandler( void ) : BEHAVETREE::CIExternalServiceHandler(), activateCount( 0 ), tickCount( 0 ), deactivateCount( 0 ), elapsedSeconds( 0.0f ), activatedNodeId( 0xFFFFFFFF ), tickedNodeId( 0xFFFFFFFF ), deactivatedNodeId( 0xFFFFFFFF ) {}
 
     virtual void Activate( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE
     {
         ++activateCount;
+        activatedNodeId = nodeId;
     }
 
     virtual void Tick( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId, const Float32 deltaSeconds ) GUCEF_VIRTUAL_OVERRIDE
     {
         ++tickCount;
         elapsedSeconds += deltaSeconds;
+        tickedNodeId = nodeId;
     }
 
     virtual void Deactivate( const CORE::CString& className, const CORE::CDataNode& parameters, BEHAVETREE::CBlackboard& blackboard, BEHAVETREE::CIBehaveAgent& agent, const UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE
     {
         ++deactivateCount;
+        deactivatedNodeId = nodeId;
     }
 };
 

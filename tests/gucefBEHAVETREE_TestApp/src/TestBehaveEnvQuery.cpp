@@ -1009,11 +1009,74 @@ PerformBehaveEnvQueryTests( void )
         ASSERT_TRUE( first.Run() && second.Run() );
         ASSERT_TRUE( 8 == first.GetResults().size() );
         ASSERT_TRUE( first.GetResults().size() == second.GetResults().size() );
-        for ( size_t i=0; i<first.GetResults().size(); ++i )
+        for ( size_t i=0; i<first.GetResults().size() && i<second.GetResults().size(); ++i )
         {
             ASSERT_TRUE( first.GetResults()[ i ].GetLocation() == second.GetResults()[ i ].GetLocation() );
             ASSERT_TRUE( IsNear( first.GetResults()[ i ].GetScore(), second.GetResults()[ i ].GetScore() ) );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Environment query task and service: a tree stores the best item in its key, a query that finds nothing fails and clears the key" )
+    try
+    {
+        CTestEnvQueryWorld world;
+        BEHAVETREE::CBehaveEnvQueryTask queries( world, 1 );
+        BEHAVETREE::CBehaveEnvQueryService service( queries );
+        BEHAVETREE::CEnvQueryDefinition ring = BuildQuery();
+        ASSERT_TRUE( queries.RegisterQuery( ring ) );
+        ASSERT_FALSE( queries.RegisterQuery( BEHAVETREE::CEnvQueryDefinition() ) );
+
+        BEHAVETREE::CBlackboardDefinition keys( "keys" );
+        keys.AddKey( BEHAVETREE::CBlackboardKeyDefinition( "Goal", BEHAVETREE::BLACKBOARDKEYTYPE_VECTOR ) );
+        keys.AddKey( BEHAVETREE::CBlackboardKeyDefinition( "Reach", BEHAVETREE::BLACKBOARDKEYTYPE_FLOAT ) );
+        CTestTreeRig rig( keys );
+        ASSERT_TRUE( rig.tasks.RegisterTask( BEHAVETREE::CBehaveEnvQueryTask::QueryClass, &queries ) );
+        ASSERT_TRUE( rig.tasks.RegisterService( BEHAVETREE::CBehaveEnvQueryTask::QueryClass, &service ) );
+
+        BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr task = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_EXTERNAL, "query" );
+        task->SetClassName( BEHAVETREE::CBehaveEnvQueryTask::QueryClass );
+        CORE::CDataNode parameters( "parameters" );
+        parameters.SetAttribute( "query", CORE::CString( "flank" ) );
+        parameters.SetAttribute( "key", CORE::CString( "Goal" ) );
+        parameters.SetAttribute( "clearOnFailure", true );
+        parameters.AddChild( "queryParameters" )->SetAttribute( "reach", 300.0f );
+        parameters.AddChild( "queryParameterKeys" )->SetAttribute( "reach", CORE::CString( "Reach" ) );
+        task->SetParameters( parameters );
+        BEHAVETREE::TBehaviorTreeDefinitionNoLockPtr tree( GUCEF_NEW BEHAVETREE::CBehaviorTreeDefinition( "query" ) );
+        tree->SetRoot( task );
+        BEHAVETREE::CBehaviorTreeInstance instance( tree, rig.blackboard, rig.agent, rig.tasks, &rig.trees, 1 );
+        ASSERT_TRUE( BEHAVETREE::BEHAVENODESTATUS_SUCCEEDED == instance.Update( 0.1f ) );
+        ASSERT_TRUE( rig.blackboard.GetValue( "Goal" )->IsSet() );
+        const Float32 distance = rig.blackboard.GetValue( "Goal" )->GetVector().GetLength();
+        ASSERT_TRUE( distance <= 301.0f );
+
+        // the value of the key replaces the number: no item lies within the reach
+        ASSERT_TRUE( rig.blackboard.SetFloat( "Reach", 1.0f ) );
+        BEHAVETREE::CBehaviorTreeInstance second( tree, rig.blackboard, rig.agent, rig.tasks, &rig.trees, 1 );
+        ASSERT_TRUE( BEHAVETREE::BEHAVENODESTATUS_FAILED == second.Update( 0.1f ) );
+        ASSERT_FALSE( rig.blackboard.GetValue( "Goal" )->IsSet() );
+
+        // the service runs the query when its node starts
+        ASSERT_TRUE( rig.blackboard.SetFloat( "Reach", 300.0f ) );
+        BEHAVETREE::CBehaviorTreeServiceDefinition definition;
+        definition.SetClassName( BEHAVETREE::CBehaveEnvQueryTask::QueryClass );
+        definition.SetInterval( 1.0f );
+        definition.SetParameters( parameters );
+        BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr wait = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_WAIT, "wait" );
+        wait->SetParameter( "waitTime", 5.0f );
+        wait->AddService( definition );
+        BEHAVETREE::TBehaviorTreeDefinitionNoLockPtr serviceTree( GUCEF_NEW BEHAVETREE::CBehaviorTreeDefinition( "service" ) );
+        serviceTree->SetRoot( wait );
+        BEHAVETREE::CBehaviorTreeInstance third( serviceTree, rig.blackboard, rig.agent, rig.tasks, &rig.trees, 1 );
+        ASSERT_TRUE( BEHAVETREE::BEHAVENODESTATUS_RUNNING == third.Update( 0.1f ) );
+        ASSERT_TRUE( rig.blackboard.GetValue( "Goal" )->IsSet() );
+        ASSERT_TRUE( queries.UnregisterQuery( "flank" ) );
+        ASSERT_FALSE( queries.UnregisterQuery( "flank" ) );
     }
     catch ( ... )
     {

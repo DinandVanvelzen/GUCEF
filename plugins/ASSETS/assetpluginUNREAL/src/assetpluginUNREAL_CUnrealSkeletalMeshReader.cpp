@@ -766,6 +766,22 @@ CUnrealSkeletalMeshReader::ReadChunkedLods( CUnrealArchiveReader& reader, const 
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** A chunk of a level of detail: plain data of the function below */
+class SChunk
+{
+    public:
+    UInt32 baseVertexIndex;
+    CUnrealSkeletalMesh::TVertexVector vertices;
+    CUnrealSkeletalMesh::TUInt16Vector boneMap;
+    UInt32 maxInfluences;
+};
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealSkeletalMeshReader::ReadChunkedLod( CUnrealArchiveReader& reader, const SVariant& variant, bool hasVertexColors, bool last, CUnrealSkeletalMesh::SLod& lod )
 {GUCEF_TRACE;
@@ -827,13 +843,6 @@ CUnrealSkeletalMeshReader::ReadChunkedLod( CUnrealArchiveReader& reader, const S
         lod.activeBones[ (size_t) i ] = reader.ReadUInt16();
 
     // the chunks: the first vertex, the rigid and the soft vertices, the bone map, the counts and the cloth data
-    struct SChunk
-    {
-        UInt32 baseVertexIndex;
-        CUnrealSkeletalMesh::TVertexVector vertices;
-        CUnrealSkeletalMesh::TUInt16Vector boneMap;
-        UInt32 maxInfluences;
-    };
     const Int32 chunkCount = reader.ReadInt32();
     if ( reader.HasError() || chunkCount < 1 || chunkCount > MaxSections )
         return Fail( reader, __LINE__ );

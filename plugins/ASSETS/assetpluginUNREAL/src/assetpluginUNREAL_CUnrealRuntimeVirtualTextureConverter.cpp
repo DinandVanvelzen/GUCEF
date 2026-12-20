@@ -235,6 +235,7 @@ CUnrealRuntimeVirtualTextureConverter::AddToScene( const CUnrealObjectProperties
         volume.extras.SetAttribute( "materialTypeIsDefault", true );
     for ( CORE::CDataNode::TAttributeMap::const_iterator a = asset.settings.AttributeBegin(); a != asset.settings.AttributeEnd(); ++a )
         volume.extras.SetAttribute( (*a).first, (*a).second );
+    volume.isCompressed = asset.settings.GetAttributeValueOrChildValueByName( "bCompressTextures" ).AsBool( true );
     scene.runtimeVirtualTextureVolumes.push_back( volume );
 
     report.AddInfo( SourceName, subject, "runtime virtual texture volume " + asset.name + ": " + ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::GetKindName( volume.kind ) + " from the material type " + asset.materialType +

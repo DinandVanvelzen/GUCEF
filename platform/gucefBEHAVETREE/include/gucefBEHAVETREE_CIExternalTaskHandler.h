@@ -62,8 +62,10 @@ namespace BEHAVETREE {
 
 /**
  *  Runs the tasks of a behavior tree that the game implements, the tasks of the type external with the class name
- *  that the handler is registered for in the CBehaveTaskRegistry. The node id identifies the node of the tree
- *  instance so that a handler that serves more than one node can keep the state of each.
+ *  that the handler is registered for in the CBehaveTaskRegistry. The node id identifies the node among those of the tree
+ *  instance that the application updates and of its sub trees, so that a handler that serves more than one node can keep
+ *  the state of each. Instances of their own use the same ids: a handler that serves several agents keeps the state by agent
+ *  and node id.
  */
 class GUCEF_BEHAVETREE_PUBLIC_CPP CIExternalTaskHandler
 {

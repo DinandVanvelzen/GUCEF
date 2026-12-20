@@ -27,6 +27,11 @@
 
 #include "cgltf.h"
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestGodotSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -84,7 +89,7 @@ SetUpGodotTests( void )
     if ( !loaded )
         return false;
 
-    g_workRoot = CORE::CombinePath( CORE::TempDir(), "assetpluginGODOT_TestApp" );
+    g_workRoot = CORE::CombinePath( CORE::TempDir(), TESTFW::ProcessTestName( "assetpluginGODOT_TestApp" ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
     CORE::CreateDirs( g_workRoot );
@@ -103,6 +108,8 @@ TearDownGodotTests( void )
 {GUCEF_TRACE;
 
     VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( WorkArchiveName );
+    if ( !g_workRoot.IsNULLOrEmpty() && CORE::DirExists( g_workRoot ) )
+        CORE::DeleteDir( g_workRoot, true );
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( TestPluginGroup );
 }
 

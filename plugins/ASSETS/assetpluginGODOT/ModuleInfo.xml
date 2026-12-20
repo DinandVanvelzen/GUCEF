@@ -4,7 +4,7 @@
             <License>Apache 2.0</License>
             <SemVer>0.1.0.0</SemVer>
             <DescriptionHeadline>GUCEF asset converter plugin: Godot 4 project import</DescriptionHeadline>
-            <DescriptionDetails>The importer "godot" reads Godot 4 scenes (.tscn) and mesh resources (.tres) of a project through the VFS into the model of the asset converter: the text format with every variant literal, node hierarchies and transforms, meshes (ArrayMesh surfaces and the primitive meshes), surface materials (StandardMaterial3D and ORMMaterial3D mapped to glTF), instanced scenes as prefab instances with their overrides, glTF and FBX sources through the importers of their plugins, collision shapes and bodies as OMI physics, lights as KHR_lights_punctual, and the import settings of the .import files that change geometry.</DescriptionDetails>
+            <DescriptionDetails>The importer "godot" reads Godot 4 scenes (.tscn), mesh resources and behavior trees (.tres) of a project through the VFS into the model of the asset converter: the text format with every variant literal, node hierarchies and transforms, meshes (ArrayMesh surfaces and the primitive meshes), surface materials (StandardMaterial3D and ORMMaterial3D mapped to glTF), instanced scenes as prefab instances with their overrides, glTF and FBX sources through the importers of their plugins, collision shapes and bodies as OMI physics, lights as KHR_lights_punctual, the import settings of the .import files that change geometry, and the behavior trees of the addons that Godot projects use, as resources and as nodes of a scene.</DescriptionDetails>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>
@@ -17,6 +17,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefBEHAVETREE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
@@ -26,6 +27,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefBEHAVETREE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />

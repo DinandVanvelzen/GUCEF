@@ -120,6 +120,9 @@ enum EBehaviorTreeNodeType
     BTNODETYPE_MOVE_DIRECTLY_TOWARD ,
     BTNODETYPE_RUN_BEHAVIOR       ,
     BTNODETYPE_EXTERNAL           ,
+    BTNODETYPE_PARALLEL           ,
+    BTNODETYPE_EXTERNAL_COMPOSITE ,
+    BTNODETYPE_START_COOLDOWN     ,
     BTNODETYPE_COUNT
 };
 typedef enum EBehaviorTreeNodeType TBehaviorTreeNodeType;
@@ -128,9 +131,40 @@ enum EBehaviorTreeDecoratorType
 {
     BTDECORATORTYPE_BLACKBOARD = 0 ,
     BTDECORATORTYPE_EXTERNAL       ,
+    BTDECORATORTYPE_REPEAT         ,  /**< runs the node again when it finished */
+    BTDECORATORTYPE_COOLDOWN       ,  /**< holds when enough time passed since the node ran */
+    BTDECORATORTYPE_TIME_LIMIT     ,  /**< aborts the node when it runs too long */
+    BTDECORATORTYPE_FORCE_RESULT   ,  /**< replaces the result of the node */
+    BTDECORATORTYPE_INVERT         ,  /**< turns the result of the node around */
+    BTDECORATORTYPE_CHANCE         ,  /**< holds with a probability */
+    BTDECORATORTYPE_RUN_LIMIT      ,  /**< holds until the node finished a number of times */
     BTDECORATORTYPE_COUNT
 };
 typedef enum EBehaviorTreeDecoratorType TBehaviorTreeDecoratorType;
+
+/**
+ *  The order in which a selector or a sequence runs its children.
+ */
+enum EBehaviorTreeChildOrder
+{
+    BTCHILDORDER_LISTED = 0 ,     /**< the order of the list of children */
+    BTCHILDORDER_RANDOM     ,     /**< a new random order each time the node starts */
+    BTCHILDORDER_WEIGHTED   ,     /**< a new random order each time the node starts, a child of a higher weight tends to come earlier, a child of weight zero does not run */
+    BTCHILDORDER_COUNT
+};
+typedef enum EBehaviorTreeChildOrder TBehaviorTreeChildOrder;
+
+/**
+ *  Which runs of a node a run limit decorator counts.
+ */
+enum EBehaviorTreeRunCountMode
+{
+    BTRUNCOUNT_ALL = 0   ,
+    BTRUNCOUNT_SUCCEEDED ,
+    BTRUNCOUNT_FAILED    ,
+    BTRUNCOUNT_COUNT
+};
+typedef enum EBehaviorTreeRunCountMode TBehaviorTreeRunCountMode;
 
 /**
  *  What a decorator does when its condition changes while the tree runs.

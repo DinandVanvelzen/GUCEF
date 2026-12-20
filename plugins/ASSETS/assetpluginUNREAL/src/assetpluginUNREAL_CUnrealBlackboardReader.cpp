@@ -166,7 +166,11 @@ CUnrealBlackboardReader::Read( UInt32 exportIndex, BEHAVETREE::CBlackboardDefini
         if ( !GetKeyTypeOfClass( typeClass, keyType ) )
         {
             ++m_unsupportedKeyTypes[ typeClass ];
-            AddNote( "The key " + name + " has the key type class " + typeClass + ", which is not converted: the key is left out" );
+            AddNote( "The key " + name + " has the key type class " + typeClass + ", which has no counterpart: the key is kept as an object of that class" );
+            BEHAVETREE::CBlackboardKeyDefinition kept( name, BEHAVETREE::BLACKBOARDKEYTYPE_OBJECT );
+            kept.SetInstanceSynced( entryProps.GetBool( "bInstanceSynced", false ) );
+            kept.SetBaseClass( typeClass );
+            definition.AddKey( kept );
             continue;
         }
         ++m_keyTypeCounts[ typeClass ];

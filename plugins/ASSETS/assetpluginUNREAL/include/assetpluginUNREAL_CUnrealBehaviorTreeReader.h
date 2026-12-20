@@ -30,6 +30,11 @@
 #define GUCEF_BEHAVETREE_CBEHAVIORTREEDEFINITION_H
 #endif /* GUCEF_BEHAVETREE_CBEHAVIORTREEDEFINITION_H ? */
 
+#ifndef GUCEF_BEHAVETREE_CBEHAVEVIEWDATA_H
+#include "gucefBEHAVETREE_CBehaveViewData.h"
+#define GUCEF_BEHAVETREE_CBEHAVEVIEWDATA_H
+#endif /* GUCEF_BEHAVETREE_CBEHAVEVIEWDATA_H ? */
+
 #ifndef GUCEF_BEHAVETREE_CBLACKBOARDDEFINITION_H
 #include "gucefBEHAVETREE_CBlackboardDefinition.h"
 #define GUCEF_BEHAVETREE_CBLACKBOARDDEFINITION_H
@@ -69,16 +74,25 @@ namespace UNREAL {
  *  each a BTCompositeChild with a ChildComposite or a ChildTask, the Decorators and DecoratorOps of that link and the Services
  *  of the composite itself.
  *
- *  Converted with the semantics of the runtime: BTComposite_Selector, _Sequence, _SimpleParallel (FinishMode), BTTask_Wait,
- *  BTTask_MoveTo, BTTask_MoveDirectlyToward, BTTask_RunBehavior (BehaviorAsset, a reference), BTDecorator_Blackboard (key,
- *  operation of the key type, IntValue, FloatValue, StringValue, FlowAbortMode, bInverseCondition, NotifyObserver).
- *  The defaults of the properties that the editor does not store are the defaults of the classes of the engine.
+ *  Converted with the semantics of the runtime:
+ *  - BTComposite_Selector, _Sequence, _SimpleParallel (FinishMode).
+ *  - BTTask_Wait, BTTask_WaitBlackboardTime, BTTask_MoveTo, BTTask_MoveDirectlyToward, BTTask_RunBehavior (BehaviorAsset, a
+ *    reference), BTTask_RunBehaviorDynamic (the default asset, the tag is the parameter "injectionTag"), BTTask_FinishWithResult,
+ *    BTTask_SetTagCooldown.
+ *  - BTDecorator_Blackboard (key, operation of the key type, IntValue, FloatValue, StringValue, FlowAbortMode, bInverseCondition,
+ *    NotifyObserver), BTDecorator_ConditionalLoop (a repeat with that condition), BTDecorator_CompareBBEntries, BTDecorator_Loop,
+ *    BTDecorator_Cooldown, BTDecorator_TagCooldown, BTDecorator_TimeLimit, BTDecorator_ForceSuccess.
+ *  The defaults of the properties that the editor does not store are the defaults of the classes of the engine. A number that is
+ *  bound to a blackboard key is converted with the key.
  *
- *  Every other class becomes an external node, decorator or service of the same class name whose parameters are the properties
- *  of the object (values as attributes, enumerations by their entry with the enumeration name as "<name>Enum", structures and
- *  arrays as child nodes of the data form of CUnrealDataExporter). That covers the Blueprint classes (BTT_*_C, BTD_*_C, BTS_*_C),
- *  whose logic the game provides through the task registry of gucefBEHAVETREE, and the native classes that the runtime has no
- *  implementation for. GetExternalClassCounts() lists them by class name with the number of objects.
+ *  Every other class becomes an external node, composite, decorator or service of the same class name whose parameters are the
+ *  properties of the object (values as attributes, enumerations by their entry with the enumeration name as "<name>Enum", structures
+ *  and arrays as child nodes of the data form of CUnrealDataExporter). A composite keeps its children. That covers the Blueprint
+ *  classes (BTT_*_C, BTD_*_C, BTS_*_C), whose logic the game provides through the task registry of gucefBEHAVETREE, and the native
+ *  classes that the runtime has no implementation for. GetExternalClassCounts() lists them by class name with the number of objects.
+ *
+ *  The order of the children is that of the Children list. The editor graph (BTGraph), when the package has it, gives the places of
+ *  the nodes, the comments and the nodes that are not connected as view data, see GetViewData().
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBehaviorTreeReader : public CUnrealAiAssetReader
 {
@@ -108,9 +122,16 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBehaviorTreeReader : public CUn
     /** The blackboard definition that the tree named, when its package was found and read; NULL otherwise */
     const BEHAVETREE::CBlackboardDefinition* GetBlackboard( void ) const;
 
+    /** The places, comments and nodes that are not connected, from the editor graph; empty when the package has none */
+    const BEHAVETREE::CBehaveViewData& GetViewData( void ) const;
+
+    /** The object paths of the Blueprint classes of the external nodes, decorators and services, by class name */
+    const CORE::CString::StringMap& GetBlueprintClassPaths( void ) const;
+
     private:
 
     typedef BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr TNodePtr;
+    typedef GUCEF::map< UInt32, const BEHAVETREE::CBehaviorTreeNodeDefinition* > TNodeByExportMap;
 
     TNodePtr ReadNode( const CORE::CDataNode* reference, const CORE::CDataNode* decorators, const CORE::CDataNode* decoratorOps, UInt32 depth );
 
@@ -128,7 +149,19 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBehaviorTreeReader : public CUn
 
     void ReadBlackboard( const CORE::CDataNode& properties, BEHAVETREE::CBehaviorTreeDefinition& tree );
 
-    void CountExternal( const CORE::CString& className );
+    /** The runtime task of a class of the engine, NULL for a class that has none */
+    TNodePtr ConvertTask( const CORE::CString& className, const CORE::CString& name, const CORE::CDataNode& properties );
+    bool ReadQueryRequest( const CORE::CDataNode& properties, CORE::CDataNode& parameters );
+
+    /** False for a class that has no decorator of the runtime */
+    bool ConvertDecorator( const CORE::CString& className, const CORE::CDataNode& properties, BEHAVETREE::CBehaviorTreeDecoratorDefinition& decorator );
+
+    void ReadGraph( const CORE::CDataNode* reference, const BEHAVETREE::CBehaviorTreeDefinition& tree );
+
+    /** The comments of a graph node and of the decorators and services attached to it */
+    CORE::CString ReadGraphComments( const CORE::CDataNode& graphNode, UInt32 depth );
+
+    void CountExternal( const CORE::CString& className, UInt32 exportIndex );
 
     /** The type of the blackboard key; false when the blackboard is not known or has no such key */
     bool FindKeyType( const CORE::CString& keyName, BEHAVETREE::TBlackboardKeyType& keyType ) const;
@@ -143,6 +176,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBehaviorTreeReader : public CUn
     UInt32 m_nodeCount;
     UInt32 m_decoratorCount;
     UInt32 m_serviceCount;
+    BEHAVETREE::CBehaveViewData m_viewData;
+    CORE::CString::StringMap m_blueprintClassPaths;
+    TNodeByExportMap m_nodesByExport;   /**< the nodes of the tree by their export */
     GUCEF::vector< UInt32 > m_path;     /**< the exports of the nodes that are being read, from the root */
 };
 

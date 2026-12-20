@@ -69,6 +69,27 @@ namespace BEHAVETREE {
  *  priority makes the parent run the decorated node when the condition starts to hold while a lower priority
  *  sibling runs. The observer notification says whether a change of the result of the condition or any change of
  *  the observed value counts as a change.
+ *
+ *  The other types change how often the node runs or what it returns. In the list of decorators of a node the first one is the
+ *  outermost: it acts on the result that the ones after it give. They act on a node that ran, a node that was refused by a
+ *  condition fails.
+ *  - repeat: runs the node again, at the update after the one it finished in. Parameters count (0, the number of runs, 0 for
+ *    no limit), stopOnFailure (false), stopOnSuccess (false), timeLimit (0, seconds after which the node is not run again, 0
+ *    for no limit). With a condition the node is run again only while the condition holds. The result is that of the last run.
+ *    The conditions of the node are tested before every run, the node fails when they do not hold.
+ *  - cooldown: a condition that holds when the time passed since the node finished or was aborted. Parameters seconds (5),
+ *    onSuccessOnly (false, true starts the time only when the node succeeded), startOnAbort (true), startCooled (false, true
+ *    starts the time when the tree instance is made). With the parameter tag the time belongs to the tag, which all the nodes
+ *    of the outermost tree share: startsCooldown (true), addToExisting (false, true adds the seconds to the time that is left).
+ *  - timeLimit: aborts the node when it ran for the parameter seconds (5), the node then fails.
+ *  - forceResult: the parameter result is "succeeded" (default) or "failed".
+ *  - invert: a node that succeeded fails, a node that failed succeeds.
+ *  - chance: a condition that holds with the parameter probability (0.5), drawn when the node starts.
+ *  - runLimit: a condition that holds until the node finished the parameter count (1) times; the parameter counts is "all"
+ *    (default), "succeeded" or "failed". The count is kept as long as the tree instance exists.
+ *  The numbers seconds, timeLimit, probability and the counts of repeat and runLimit can come from the blackboard: a parameter of the
+ *  same name with "Key" behind it, for example secondsKey, names an int or float key whose value is used while it is set.
+ *  Inverting the condition applies to the types that are conditions.
  */
 class GUCEF_BEHAVETREE_PUBLIC_CPP CBehaviorTreeDecoratorDefinition
 {
@@ -76,7 +97,8 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBehaviorTreeDecoratorDefinition
 
     CBehaviorTreeDecoratorDefinition( void );
 
-    /** blackboard or external */
+    explicit CBehaviorTreeDecoratorDefinition( const TBehaviorTreeDecoratorType decoratorType );
+
     TBehaviorTreeDecoratorType GetDecoratorType( void ) const;
 
     void SetDecoratorType( const TBehaviorTreeDecoratorType value );
@@ -106,16 +128,30 @@ class GUCEF_BEHAVETREE_PUBLIC_CPP CBehaviorTreeDecoratorDefinition
 
     void SetObserverNotify( const TBehaviorTreeObserverNotify value );
 
-    /** The condition of a blackboard decorator */
+    /** True for the types that decide whether the node may run */
+    bool IsCondition( void ) const;
+
+    /** The condition of a blackboard decorator, or the condition under which a repeat decorator goes on */
     const CBlackboardCondition& GetCondition( void ) const;
 
     void SetCondition( const CBlackboardCondition& value );
 
-    /** The values that the handler of an external decorator gets */
+    /** The values that the handler of an external decorator gets, or the parameters of the other types */
     const CORE::CDataNode& GetParameters( void ) const;
 
     void SetParameters( const CORE::CDataNode& value );
 
+    void SetParameter( const CString& name, const CString& value );
+
+    /** A text literal is a text: without this overload it would select the bool overload */
+    void SetParameter( const CString& name, const char* value );
+
+    void SetParameter( const CString& name, const Float32 value );
+
+    void SetParameter( const CString& name, const bool value );
+
+    /** The problem of the first member that cannot be used, false when there is one */
+    bool Validate( CString& problem ) const;
 
     /**
      *  Writes the members that differ from their default. The parameters of a blackboard decorator are the members of

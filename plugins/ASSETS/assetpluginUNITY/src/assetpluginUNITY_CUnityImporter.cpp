@@ -117,6 +117,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERSETTINGSREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYRENDERSETTINGSREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYBEHAVIORCONVERTER_H
+#include "assetpluginUNITY_CUnityBehaviorConverter.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYBEHAVIORCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYBEHAVIORCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYCANVASCONVERTER_H
 #include "assetpluginUNITY_CUnityCanvasConverter.h"
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYCANVASCONVERTER_H
@@ -221,7 +226,8 @@ CUnityImporter::GetVersion( void ) const
     // 5: converts AnimatorControllers and AnimatorOverrideControllers into animation graphs
     // 6: converts Terrain components and TerrainData assets into terrains, grass types, detail layers and tree batches
     // 7: converts uGUI canvases into GUILayout data objects
-    return 7;
+    // 8: converts the behavior trees of the packages that projects use into behavior tree data objects
+    return 8;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -234,6 +240,7 @@ CUnityImporter::GetDefaultSettings( CORE::CDataNode& settings ) const
     own->SetAttribute( "importScenes", true );
     own->SetAttribute( "importModels", true );
     own->SetAttribute( "skipInactive", false );
+    own->SetAttribute( "importBehaviorTrees", true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -251,11 +258,11 @@ CUnityImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetP
         return GetPackRule( context, "importModels", true ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath + ".meta" );
     if ( "asset" == extension )
     {
-        // a TerrainData is the only .asset with a converter: the .meta names its main object
+        // a TerrainData, which the .meta names as the main object, or a behavior tree
         ASSETCONVERTER::CAssetScene scene;
         ASSETCONVERTER::CConversionReport report;
         CUnityProject project( context, scene, report, vfsPath );
-        return CUnityTerrainConverter::IsTerrainDataAsset( project, vfsPath );
+        return CUnityTerrainConverter::IsTerrainDataAsset( project, vfsPath ) || ( GetPackRule( context, "importBehaviorTrees", true ) && CUnityBehaviorConverter::IsTreeAsset( project, vfsPath ) );
     }
     return false;
 }
@@ -742,6 +749,8 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
             CUnityCanvasConverter canvases( project );
             canvases.Convert();
         }
+        if ( ok && project.GetSettingBool( "importBehaviorTrees", true ) )
+            CUnityBehaviorConverter::ImportComponentTrees( project, vfsPath );
     }
     else
     if ( "anim" == extension )
@@ -762,8 +771,9 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
     else
     if ( "asset" == extension )
     {
-        ok = CUnityTerrainConverter::IsTerrainDataAsset( project, vfsPath ) &&
-             CUnityTerrainConverter::ImportTerrainDataAsset( project, materials, vfsPath, CUnityTerrainConverter::GetFolder( context, vfsPath ) );
+        ok = CUnityTerrainConverter::IsTerrainDataAsset( project, vfsPath ) ?
+             CUnityTerrainConverter::ImportTerrainDataAsset( project, materials, vfsPath, CUnityTerrainConverter::GetFolder( context, vfsPath ) ) :
+             CUnityBehaviorConverter::IsTreeAsset( project, vfsPath ) && CUnityBehaviorConverter::ImportTreeAsset( project, vfsPath );
     }
     else
     if ( CUnityModel::IsModelExtension( extension ) )

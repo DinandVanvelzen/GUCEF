@@ -234,7 +234,7 @@ CUnityVolumeEnvironmentConverter::ConvertPhysicallyBasedSky( const CORE::CDataNo
     environment.skyKind = "atmosphere";
     const Float32 radius = P::GetFloat( sky, "planetaryRadius", 0.0f );
     if ( radius > 0.0f )
-        environment.sky.planetRadius = radius;
+        environment.sky.groundSphereRadius = radius;
     const Float32 airHeight = P::GetFloat( sky, "airMaximumAltitude", 0.0f );
     if ( airHeight > 0.0f )
         environment.sky.rayleighScaleHeight = airHeight;

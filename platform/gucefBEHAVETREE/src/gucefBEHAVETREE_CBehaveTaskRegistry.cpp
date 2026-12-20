@@ -43,6 +43,8 @@ CBehaveTaskRegistry::CBehaveTaskRegistry( void )
     : m_tasks()
     , m_decorators()
     , m_services()
+    , m_composites()
+    , m_builtInTasks()
     , m_reportedMissing()
 {GUCEF_TRACE;
 
@@ -92,7 +94,9 @@ CBehaveTaskRegistry::FindTask( const CString& className ) const
 {GUCEF_TRACE;
 
     TTaskHandlerMap::const_iterator i = m_tasks.find( className );
-    return i == m_tasks.end() ? GUCEF_NULL : (*i).second;
+    if ( i != m_tasks.end() )
+        return (*i).second;
+    return CBehaveBuiltInTasks::IsTaskClass( className ) ? &m_builtInTasks : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -123,7 +127,9 @@ CBehaveTaskRegistry::FindDecorator( const CString& className ) const
 {GUCEF_TRACE;
 
     TDecoratorHandlerMap::const_iterator i = m_decorators.find( className );
-    return i == m_decorators.end() ? GUCEF_NULL : (*i).second;
+    if ( i != m_decorators.end() )
+        return (*i).second;
+    return CBehaveBuiltInTasks::IsDecoratorClass( className ) ? &m_builtInTasks : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -155,6 +161,37 @@ CBehaveTaskRegistry::FindService( const CString& className ) const
 
     TServiceHandlerMap::const_iterator i = m_services.find( className );
     return i == m_services.end() ? GUCEF_NULL : (*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBehaveTaskRegistry::RegisterComposite( const CString& className, CIExternalCompositeHandler* handler )
+{GUCEF_TRACE;
+
+    if ( className.IsNULLOrEmpty() || GUCEF_NULL == handler )
+        return false;
+    m_composites[ className ] = handler;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBehaveTaskRegistry::UnregisterComposite( const CString& className )
+{GUCEF_TRACE;
+
+    return 0 != m_composites.erase( className );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIExternalCompositeHandler*
+CBehaveTaskRegistry::FindComposite( const CString& className ) const
+{GUCEF_TRACE;
+
+    TCompositeHandlerMap::const_iterator i = m_composites.find( className );
+    return i == m_composites.end() ? GUCEF_NULL : (*i).second;
 }
 
 /*-------------------------------------------------------------------------//

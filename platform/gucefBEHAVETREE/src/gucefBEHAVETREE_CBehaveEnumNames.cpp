@@ -96,7 +96,7 @@ CBehaveEnumNames::FromString( const CString& text, TBlackboardKeyType& value )
 
 /*-------------------------------------------------------------------------*/
 
-static const char* const g_behaviorTreeNodeTypeNames[] = { "selector", "sequence", "simpleParallel", "wait", "moveTo", "moveDirectlyToward", "runBehavior", "external" };
+static const char* const g_behaviorTreeNodeTypeNames[] = { "selector", "sequence", "simpleParallel", "wait", "moveTo", "moveDirectlyToward", "runBehavior", "external", "parallel", "externalComposite", "startCooldown" };
 
 CString
 CBehaveEnumNames::ToString( const TBehaviorTreeNodeType value )
@@ -120,7 +120,7 @@ CBehaveEnumNames::FromString( const CString& text, TBehaviorTreeNodeType& value 
 
 /*-------------------------------------------------------------------------*/
 
-static const char* const g_behaviorTreeDecoratorTypeNames[] = { "blackboard", "external" };
+static const char* const g_behaviorTreeDecoratorTypeNames[] = { "blackboard", "external", "repeat", "cooldown", "timeLimit", "forceResult", "invert", "chance", "runLimit" };
 
 CString
 CBehaveEnumNames::ToString( const TBehaviorTreeDecoratorType value )
@@ -139,6 +139,54 @@ CBehaveEnumNames::FromString( const CString& text, TBehaviorTreeDecoratorType& v
     if ( !IndexOf( g_behaviorTreeDecoratorTypeNames, BTDECORATORTYPE_COUNT, text, index ) )
         return false;
     value = (TBehaviorTreeDecoratorType) index;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static const char* const g_behaviorTreeChildOrderNames[] = { "listed", "random", "weighted" };
+
+CString
+CBehaveEnumNames::ToString( const TBehaviorTreeChildOrder value )
+{GUCEF_TRACE;
+
+    return NameOf( g_behaviorTreeChildOrderNames, BTCHILDORDER_COUNT, (UInt32) value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBehaveEnumNames::FromString( const CString& text, TBehaviorTreeChildOrder& value )
+{GUCEF_TRACE;
+
+    UInt32 index = 0;
+    if ( !IndexOf( g_behaviorTreeChildOrderNames, BTCHILDORDER_COUNT, text, index ) )
+        return false;
+    value = (TBehaviorTreeChildOrder) index;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static const char* const g_behaviorTreeRunCountModeNames[] = { "all", "succeeded", "failed" };
+
+CString
+CBehaveEnumNames::ToString( const TBehaviorTreeRunCountMode value )
+{GUCEF_TRACE;
+
+    return NameOf( g_behaviorTreeRunCountModeNames, BTRUNCOUNT_COUNT, (UInt32) value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBehaveEnumNames::FromString( const CString& text, TBehaviorTreeRunCountMode& value )
+{GUCEF_TRACE;
+
+    UInt32 index = 0;
+    if ( !IndexOf( g_behaviorTreeRunCountModeNames, BTRUNCOUNT_COUNT, text, index ) )
+        return false;
+    value = (TBehaviorTreeRunCountMode) index;
     return true;
 }
 

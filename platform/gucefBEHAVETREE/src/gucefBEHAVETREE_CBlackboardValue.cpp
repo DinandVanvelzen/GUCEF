@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefBEHAVETREE_CBlackboardValue.h"
 
 /*-------------------------------------------------------------------------//
@@ -234,6 +239,122 @@ CBlackboardValue::SetRotator( const TRotator& value )
 
     m_rotator = value;
     m_isSet = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+IsNumber( const CString& text, const bool isFractionAllowed )
+{GUCEF_TRACE;
+
+    bool hasDigit = false;
+    const char* data = text.C_String();
+    const UInt32 length = text.ByteSize() - 1;
+    for ( UInt32 i=0; i<length; ++i )
+    {
+        const char c = data[ i ];
+        if ( c >= '0' && c <= '9' )
+        {
+            hasDigit = true;
+            continue;
+        }
+        const bool isSign = '-' == c || '+' == c;
+        if ( isSign && ( 0 == i || 'e' == data[ i-1 ] || 'E' == data[ i-1 ] ) )
+            continue;
+        if ( isFractionAllowed && ( '.' == c || ( hasDigit && ( 'e' == c || 'E' == c ) ) ) )
+            continue;
+        return false;
+    }
+    return hasDigit;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBlackboardValue::SetFromText( const CString& text )
+{GUCEF_TRACE;
+
+    const CString trimmed = text.CompactRepeatingChar( ' ' ).Trim( true ).Trim( false );
+    switch ( m_keyType )
+    {
+        case BLACKBOARDKEYTYPE_INT:
+        case BLACKBOARDKEYTYPE_ENUM:
+        {
+            if ( !IsNumber( trimmed, false ) )
+                return false;
+            SetInt( CORE::StringToInt32( trimmed ) );
+            return true;
+        }
+        case BLACKBOARDKEYTYPE_FLOAT:
+        {
+            if ( !IsNumber( trimmed, true ) )
+                return false;
+            SetFloat( CORE::StringToFloat( trimmed ) );
+            return true;
+        }
+        case BLACKBOARDKEYTYPE_BOOL:
+        {
+            const CString lowerText = trimmed.Lowercase();
+            if ( lowerText != "true" && lowerText != "false" && lowerText != "1" && lowerText != "0" )
+                return false;
+            SetBool( lowerText == "true" || lowerText == "1" );
+            return true;
+        }
+        case BLACKBOARDKEYTYPE_STRING:
+        case BLACKBOARDKEYTYPE_NAME:
+        case BLACKBOARDKEYTYPE_CLASS:
+        {
+            SetString( text );
+            return true;
+        }
+        case BLACKBOARDKEYTYPE_OBJECT:
+        {
+            if ( !IsNumber( trimmed, false ) || trimmed.HasSubstr( "-" ) >= 0 )
+                return false;
+            SetObjectId( CORE::StringToUInt64( trimmed ) );
+            return true;
+        }
+        case BLACKBOARDKEYTYPE_VECTOR:
+        case BLACKBOARDKEYTYPE_ROTATOR:
+        {
+            const CString::StringVector parts = trimmed.ReplaceChar( ',', ' ' ).CompactRepeatingChar( ' ' ).ParseElements( ' ', false );
+            if ( 3 != parts.size() || !IsNumber( parts[ 0 ], true ) || !IsNumber( parts[ 1 ], true ) || !IsNumber( parts[ 2 ], true ) )
+                return false;
+            const Float32 x = CORE::StringToFloat( parts[ 0 ] );
+            const Float32 y = CORE::StringToFloat( parts[ 1 ] );
+            const Float32 z = CORE::StringToFloat( parts[ 2 ] );
+            if ( BLACKBOARDKEYTYPE_VECTOR == m_keyType )
+                SetVector( MATH::TFloat32Vector3D( x, y, z ) );
+            else
+                SetRotator( TRotator::YawPitchRoll( MATH::CTRadian< Float32 >( MATH::CTDegree< Float32 >( x ) ), MATH::CTRadian< Float32 >( MATH::CTDegree< Float32 >( y ) ), MATH::CTRadian< Float32 >( MATH::CTDegree< Float32 >( z ) ) ) );
+            return true;
+        }
+        default:
+        {
+            return false;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CBlackboardValue::ToText( void ) const
+{GUCEF_TRACE;
+
+    if ( !m_isSet )
+        return CString();
+    switch ( m_keyType )
+    {
+        case BLACKBOARDKEYTYPE_INT:
+        case BLACKBOARDKEYTYPE_ENUM: return CORE::Int32ToString( m_int );
+        case BLACKBOARDKEYTYPE_FLOAT: return CORE::FloatToString( m_float );
+        case BLACKBOARDKEYTYPE_BOOL: return CORE::BoolToString( m_bool );
+        case BLACKBOARDKEYTYPE_OBJECT: return CORE::UInt64ToString( m_objectId );
+        case BLACKBOARDKEYTYPE_VECTOR: return CORE::FloatToString( m_vector.x ) + "," + CORE::FloatToString( m_vector.y ) + "," + CORE::FloatToString( m_vector.z );
+        case BLACKBOARDKEYTYPE_ROTATOR: return CORE::FloatToString( m_rotator.first.GetDegrees() ) + "," + CORE::FloatToString( m_rotator.second.GetDegrees() ) + "," + CORE::FloatToString( m_rotator.third.GetDegrees() );
+        default: return m_string;
+    }
 }
 
 /*-------------------------------------------------------------------------*/

@@ -61,9 +61,9 @@ typedef CORE::CTSharedPtr< CBehaviorTreeDefinition, MT::CNoLock >   TBehaviorTre
  *  data store codec of the CORE codec registry that reads and writes the file ("json", "dnc" for the binary data node
  *  form, "xml", ...). The contents are a data tree, shown here in its JSON form:
  *    { "format": "gupbt", "version": 1, "name": "wolf", "blackboard": "wolf",
- *      "root": { "type", "name", "class", "parameters": { ... },
+ *      "root": { "type", "name", "class", "weight", "parameters": { ... },
  *                "children": [ { node } ],
- *                "decorators": [ { "type", "name", "class", "flowAbortMode", "inverse", "notify", "parameters": { ... } } ],
+ *                "decorators": [ { "type", "name", "class", "flowAbortMode", "inverse", "notify", "parameters": { ... }, "condition": { ... } } ],
  *                "decoratorOps": [ { "operation", "number" } ],
  *                "services": [ { "class", "name", "interval", "randomDeviation", "parameters": { ... } } ] } }
  *  Members that equal their default are left out. Members this version does not know are ignored.
