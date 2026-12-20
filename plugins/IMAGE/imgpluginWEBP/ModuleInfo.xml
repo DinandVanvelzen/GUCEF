@@ -1,0 +1,30 @@
+<ModuleInfoEntry>
+    <Module Name="imgpluginWEBP" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefIMAGE codec plugin for WebP images</DescriptionHeadline>
+            <DescriptionDetails>Reads and writes single-frame and animated WebP images using libwebp (decode, encode, demux, mux). Supports lossy and lossless encoding via optional quality and lossless codec parameters.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="libwebp" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="libwebp" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_CODECPLUGIN_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+    <Module Type="StaticLibrary" Platform="Emscripten">
+    </Module>
+</ModuleInfoEntry>

@@ -1,0 +1,21 @@
+<ModuleInfoEntry>
+    <Module Name="libwebp" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>BSD-3-Clause</License>
+            <SemVer>0.4.1.0</SemVer>
+            <DescriptionHeadline>libwebp: WebP image codec library (decode, encode, demux, mux)</DescriptionHeadline>
+            <DescriptionDetails>Standalone build of libwebp containing the VP8/VP8L decoder, encoder, WebPDemux, WebPMux, WebPAnimEncoder, DSP routines, and utility sources. Architecture-specific DSP files are guarded by preprocessor checks and fall back to portable C when no SIMD target is active. Threading is left disabled by default so there is no dependency on pthreads.</DescriptionDetails>
+        </ModuleMetaData>
+        <Includes Source="Self">
+            <Include Path="src" />
+        </Includes>
+        <Compiler>
+            <CompilerFlags CompilerName="GCC" Flags="-O2" />
+        </Compiler>
+    </Module>
+    <Module Platform="linux;android;osx">
+        <Linker>
+            <Dependency Name="m" />
+        </Linker>
+    </Module>
+</ModuleInfoEntry>
