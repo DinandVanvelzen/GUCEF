@@ -314,6 +314,12 @@ public:
      */
     void RecordSkip( const char* reason, const char* file, Int32 line );
 
+    /**
+     *  RecordSkip() and the request to throw, for GUCEF_TESTFW_SKIP. The skip stands from here on, also when a
+     *  catch of the test case body takes the exception: what is recorded for the case after it does not count.
+     */
+    STestSkipRequest RequestSkip( const char* reason, const char* file, Int32 line );
+
     /** @return the number of test cases that were skipped so far. */
     UInt32 GetSkippedCount() const;
 
@@ -553,7 +559,7 @@ private:
  *    otherwise that catch takes the skip request for an error.
  */
 #define GUCEF_TESTFW_SKIP( reason ) \
-    throw ::GUCEF::TESTFW::STestSkipRequest( reason )
+    throw ::GUCEF::TESTFW::CTestContext::Instance().RequestSkip( reason, __FILE__, __LINE__ )
 
 /*
  *  GUCEF_TESTFW_SKIP_IF( cond, reason )
@@ -1055,6 +1061,8 @@ void CTestContext::EndTestCase()
 void CTestContext::RecordFailure( const char* expr, const char* file, Int32 line )
 {
     STestCase* currentCase = CaseForFailure();
+    if ( currentCase->skipped )
+        return;
 
     SFailure f;
     f.expr = ( expr != GUCEF_NULL ) ? expr : "";
@@ -1070,6 +1078,8 @@ void CTestContext::RecordFailure( const char* expr, const char* file, Int32 line
 void CTestContext::RecordException( const char* message, const char* file, Int32 line )
 {
     STestCase* currentCase = CaseForFailure();
+    if ( currentCase->skipped )
+        return;
 
     SFailure f;
     f.expr = ( message != GUCEF_NULL ) ? message : "";
@@ -1085,13 +1095,21 @@ void CTestContext::RecordException( const char* message, const char* file, Int32
 void CTestContext::RecordSkip( const char* reason, const char* file, Int32 line )
 {
     STestCase* currentCase = CurrentCase();
-    if ( currentCase == GUCEF_NULL )
+    if ( currentCase == GUCEF_NULL || currentCase->skipped )
         return;
 
     currentCase->skipped = true;
     currentCase->skipReason = ( reason != GUCEF_NULL ) ? reason : "";
 
     FireEvent( GUCEF_TESTFW_EVENT_SKIPPED, reason, file, line, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+STestSkipRequest CTestContext::RequestSkip( const char* reason, const char* file, Int32 line )
+{
+    RecordSkip( reason, file, line );
+    return STestSkipRequest( reason );
 }
 
 /*-------------------------------------------------------------------------*/

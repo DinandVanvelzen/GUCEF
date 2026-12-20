@@ -43,6 +43,12 @@
 
 #include "TestCode_PingTest.h"
 
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+  #include <sys/socket.h>
+  #include <netinet/in.h>
+  #include <unistd.h>
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      MACROS                                                             //
@@ -140,6 +146,24 @@ class CPingRecorder : public CORE::CObserver
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** Linux gives ICMP sockets only to the groups of net.ipv4.ping_group_range and to processes with CAP_NET_RAW */
+static bool
+MayPing( void )
+{GUCEF_TRACE;
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+    int fd = socket( AF_INET, SOCK_DGRAM, IPPROTO_ICMP );
+    if ( fd < 0 )
+        fd = socket( AF_INET, SOCK_RAW, IPPROTO_ICMP );
+    if ( fd < 0 )
+        return false;
+    close( fd );
+    #endif
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformPingTests( void )
 {GUCEF_TRACE;
@@ -149,6 +173,7 @@ PerformPingTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: The loopback address answers a ping" )
         try
         {
+            GUCEF_TESTFW_SKIP_IF( !MayPing(), "the operating system gives this process no ICMP socket" );
             CPingRecorder recorder;
             ASSERT_TRUE( recorder.m_ping.Start( "127.0.0.1", 1, 32, 1000 ) );
 

@@ -72,8 +72,21 @@ PerformTestFrameworkSkipTests( void )
         ASSERT_TRUE( value.empty() );
     GUCEF_TESTFW_TESTCASE_END
 
+    // as above, with the catch every test case body has: a failure here shows in the results and the exit code
+    GUCEF_TESTFW_TESTCASE( "Test: a skip that a catch of the test case body takes is still a skip" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( true, "intentional skip inside try, verifies that catch( ... ) cannot make it a failure" );
+            ERRORHERE; // never reached
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: skipped cases are counted" )
-        ASSERT_TRUE( TESTFW::CTestContext::Instance().GetSkippedCount() == skippedAtStart + 2 );
+        ASSERT_TRUE( TESTFW::CTestContext::Instance().GetSkippedCount() == skippedAtStart + 3 );
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Test: environment variable helper" )

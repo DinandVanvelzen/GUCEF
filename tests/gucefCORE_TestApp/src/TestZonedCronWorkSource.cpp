@@ -112,6 +112,17 @@ LoadRules( CORE::CTimeZoneRules& rules, Int32 lastYear )
 
 /*-------------------------------------------------------------------------*/
 
+/** The instant at an index; -1 past the end, so that a case with fewer occurrences than it expects fails its assertions and does not crash the run */
+template < class TVector >
+static Int64
+InstantAt( const TVector& instants, size_t index )
+{GUCEF_TRACE;
+
+    return index < instants.size() ? instants[ index ] : -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The work item sink of a source without a scheduler: records the occurrence of every item (UTC seconds), takes or refuses them */
 class CRecordingSink : public CORE::CIJobWorkItemSink
 {
@@ -226,7 +237,7 @@ PerformWeekdayTests( void )
         ASSERT_TRUE( 6 == expected.size() );
         ASSERT_TRUE( sink.instants == expected );
         // 20:30 EST is 01:30 UTC the next day, 20:30 EDT is 00:30 UTC: the change fell on the weekend between the two
-        ASSERT_TRUE( Utc( 2026, 3, 7, 1, 30 ) == sink.instants[ 2 ] && Utc( 2026, 3, 10, 0, 30 ) == sink.instants[ 3 ] );
+        ASSERT_TRUE( Utc( 2026, 3, 7, 1, 30 ) == InstantAt( sink.instants, 2 ) && Utc( 2026, 3, 10, 0, 30 ) == InstantAt( sink.instants, 3 ) );
         // one evaluation to learn the first due instant, one per occurrence: the source is not evaluated in between
         ASSERT_TRUE( evaluations == expected.size() + 1 );
         GUCEF_DELETE source;
@@ -245,7 +256,7 @@ PerformWeekdayTests( void )
         const TInstantVector expected = ExpectedNewYork( start / 1000, end / 1000, 20, 30, true );
         ASSERT_TRUE( 7 == expected.size() );
         ASSERT_TRUE( sink.instants == expected );
-        ASSERT_TRUE( Utc( 2026, 10, 31, 0, 30 ) == sink.instants[ 2 ] && Utc( 2026, 11, 3, 1, 30 ) == sink.instants[ 3 ] );
+        ASSERT_TRUE( Utc( 2026, 10, 31, 0, 30 ) == InstantAt( sink.instants, 2 ) && Utc( 2026, 11, 3, 1, 30 ) == InstantAt( sink.instants, 3 ) );
         GUCEF_DELETE source;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -285,10 +296,10 @@ PerformGapAndRepeatTests( void )
         CRecordingSink sink;
         Drive( *source, sink, UtcMs( 2026, 3, 6, 12, 0 ), UtcMs( 2026, 3, 10, 12, 0 ) );
         ASSERT_TRUE( 4 == sink.instants.size() );
-        ASSERT_TRUE( Utc( 2026, 3, 7, 7, 30 ) == sink.instants[ 0 ] );      // 02:30 EST
-        ASSERT_TRUE( Utc( 2026, 3, 8, 7, 0 ) == sink.instants[ 1 ] );       // 03:00 EDT, the first minute after the gap
-        ASSERT_TRUE( Utc( 2026, 3, 9, 6, 30 ) == sink.instants[ 2 ] );      // 02:30 EDT
-        ASSERT_TRUE( Utc( 2026, 3, 10, 6, 30 ) == sink.instants[ 3 ] );
+        ASSERT_TRUE( Utc( 2026, 3, 7, 7, 30 ) == InstantAt( sink.instants, 0 ) );      // 02:30 EST
+        ASSERT_TRUE( Utc( 2026, 3, 8, 7, 0 ) == InstantAt( sink.instants, 1 ) );       // 03:00 EDT, the first minute after the gap
+        ASSERT_TRUE( Utc( 2026, 3, 9, 6, 30 ) == InstantAt( sink.instants, 2 ) );      // 02:30 EDT
+        ASSERT_TRUE( Utc( 2026, 3, 10, 6, 30 ) == InstantAt( sink.instants, 3 ) );
         GUCEF_DELETE source;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -301,7 +312,7 @@ PerformGapAndRepeatTests( void )
         CRecordingSink sink;
         Drive( *source, sink, UtcMs( 2026, 3, 8, 0, 0 ), UtcMs( 2026, 3, 8, 12, 0 ) );
         ASSERT_TRUE( 2 == sink.instants.size() );
-        ASSERT_TRUE( Utc( 2026, 3, 8, 7, 0 ) == sink.instants[ 0 ] && Utc( 2026, 3, 8, 7, 30 ) == sink.instants[ 1 ] );
+        ASSERT_TRUE( Utc( 2026, 3, 8, 7, 0 ) == InstantAt( sink.instants, 0 ) && Utc( 2026, 3, 8, 7, 30 ) == InstantAt( sink.instants, 1 ) );
         GUCEF_DELETE source;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -314,9 +325,9 @@ PerformGapAndRepeatTests( void )
         CRecordingSink sink;
         Drive( *source, sink, UtcMs( 2026, 10, 31, 12, 0 ), UtcMs( 2026, 11, 3, 12, 0 ) );
         ASSERT_TRUE( 3 == sink.instants.size() );
-        ASSERT_TRUE( Utc( 2026, 11, 1, 5, 30 ) == sink.instants[ 0 ] );     // 01:30 EDT; 01:30 EST (06:30 UTC) is not run
-        ASSERT_TRUE( Utc( 2026, 11, 2, 6, 30 ) == sink.instants[ 1 ] );     // 01:30 EST
-        ASSERT_TRUE( Utc( 2026, 11, 3, 6, 30 ) == sink.instants[ 2 ] );
+        ASSERT_TRUE( Utc( 2026, 11, 1, 5, 30 ) == InstantAt( sink.instants, 0 ) );     // 01:30 EDT; 01:30 EST (06:30 UTC) is not run
+        ASSERT_TRUE( Utc( 2026, 11, 2, 6, 30 ) == InstantAt( sink.instants, 1 ) );     // 01:30 EST
+        ASSERT_TRUE( Utc( 2026, 11, 3, 6, 30 ) == InstantAt( sink.instants, 2 ) );
         GUCEF_DELETE source;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -329,8 +340,8 @@ PerformGapAndRepeatTests( void )
         CRecordingSink sink;
         Drive( *source, sink, UtcMs( 2026, 10, 31, 12, 0 ), UtcMs( 2026, 11, 2, 12, 0 ) );
         ASSERT_TRUE( 2 == sink.instants.size() );
-        ASSERT_TRUE( Utc( 2026, 11, 1, 7, 30 ) == sink.instants[ 0 ] );     // 02:30 EST
-        ASSERT_TRUE( Utc( 2026, 11, 2, 7, 30 ) == sink.instants[ 1 ] );
+        ASSERT_TRUE( Utc( 2026, 11, 1, 7, 30 ) == InstantAt( sink.instants, 0 ) );     // 02:30 EST
+        ASSERT_TRUE( Utc( 2026, 11, 2, 7, 30 ) == InstantAt( sink.instants, 1 ) );
         GUCEF_DELETE source;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -345,7 +356,7 @@ PerformGapAndRepeatTests( void )
         Drive( *spring, springSink, UtcMs( 2026, 3, 8, 5, 0 ), UtcMs( 2026, 3, 9, 3, 59, 59 ) );
         ASSERT_TRUE( 46 == springSink.instants.size() );
         for ( size_t i=1; i<springSink.instants.size(); ++i )
-            ASSERT_TRUE( springSink.instants[ i ] > springSink.instants[ i - 1 ] );
+            ASSERT_TRUE( InstantAt( springSink.instants, i ) > InstantAt( springSink.instants, i - 1 ) );
         GUCEF_DELETE spring;
 
         CORE::CZonedCronWorkSource* fall = NewSource( "*/30 * * * *", NewYork, rules );
@@ -353,9 +364,9 @@ PerformGapAndRepeatTests( void )
         Drive( *fall, fallSink, UtcMs( 2026, 11, 1, 4, 0 ), UtcMs( 2026, 11, 2, 4, 59, 59 ) );
         ASSERT_TRUE( 48 == fallSink.instants.size() );
         for ( size_t i=1; i<fallSink.instants.size(); ++i )
-            ASSERT_TRUE( fallSink.instants[ i ] > fallSink.instants[ i - 1 ] );
+            ASSERT_TRUE( InstantAt( fallSink.instants, i ) > InstantAt( fallSink.instants, i - 1 ) );
         // the repeated hour passes without a run: 01:30 EDT, then 02:00 EST
-        ASSERT_TRUE( Utc( 2026, 11, 1, 5, 30 ) == fallSink.instants[ 3 ] && Utc( 2026, 11, 1, 7, 0 ) == fallSink.instants[ 4 ] );
+        ASSERT_TRUE( Utc( 2026, 11, 1, 5, 30 ) == InstantAt( fallSink.instants, 3 ) && Utc( 2026, 11, 1, 7, 0 ) == InstantAt( fallSink.instants, 4 ) );
         GUCEF_DELETE fall;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -396,7 +407,7 @@ PerformStateTests( void )
         ASSERT_TRUE( sink.instants.empty() );
         // and it runs the next one
         Drive( *source, sink, UtcMs( 2026, 3, 7, 0, 0 ), UtcMs( 2026, 3, 7, 12, 0 ) );
-        ASSERT_TRUE( 1 == sink.instants.size() && Utc( 2026, 3, 7, 1, 30 ) == sink.instants[ 0 ] );
+        ASSERT_TRUE( 1 == sink.instants.size() && Utc( 2026, 3, 7, 1, 30 ) == InstantAt( sink.instants, 0 ) );
         GUCEF_DELETE source;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -416,7 +427,7 @@ PerformStateTests( void )
         CRecordingSink sink;
         Int64 wake = 0;
         source->Evaluate( restartMs, 0, sink, wake );
-        ASSERT_TRUE( 1 == sink.instants.size() && tuesday == sink.instants[ 0 ] );
+        ASSERT_TRUE( 1 == sink.instants.size() && tuesday == InstantAt( sink.instants, 0 ) );
         ASSERT_TRUE( UtcMs( 2026, 3, 12, 0, 30 ) == wake );
         // handled: a second evaluation does not run it again
         source->Evaluate( restartMs + 1000, 0, sink, wake );
@@ -455,7 +466,7 @@ PerformStateTests( void )
         Int64 wake = 0;
         all->Evaluate( restartMs, 0, allSink, wake );
         ASSERT_TRUE( 3 == allSink.instants.size() );
-        ASSERT_TRUE( friday == allSink.instants[ 0 ] && monday == allSink.instants[ 1 ] && tuesday == allSink.instants[ 2 ] );
+        ASSERT_TRUE( friday == InstantAt( allSink.instants, 0 ) && monday == InstantAt( allSink.instants, 1 ) && tuesday == InstantAt( allSink.instants, 2 ) );
         GUCEF_DELETE all;
 
         CORE::CZonedCronWorkSource* two = NewSource( "30 20 * * 1-5", NewYork, rules );
@@ -463,7 +474,7 @@ PerformStateTests( void )
         ASSERT_TRUE( two->LoadState( state, error ) );
         CRecordingSink twoSink;
         two->Evaluate( restartMs, 0, twoSink, wake );
-        ASSERT_TRUE( 2 == twoSink.instants.size() && monday == twoSink.instants[ 0 ] && tuesday == twoSink.instants[ 1 ] );
+        ASSERT_TRUE( 2 == twoSink.instants.size() && monday == InstantAt( twoSink.instants, 0 ) && tuesday == InstantAt( twoSink.instants, 1 ) );
         GUCEF_DELETE two;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -484,7 +495,7 @@ PerformStateTests( void )
         punctual->SetMissedRunPolicy( CORE::JOBMISSEDRUNPOLICY_SKIP, 3, 10 * 60 * 1000 );
         punctual->Evaluate( UtcMs( 2026, 3, 10, 23, 0 ), 0, sink, wake );
         punctual->Evaluate( UtcMs( 2026, 3, 11, 0, 35 ), 0, sink, wake );
-        ASSERT_TRUE( 1 == sink.instants.size() && tuesday == sink.instants[ 0 ] );
+        ASSERT_TRUE( 1 == sink.instants.size() && tuesday == InstantAt( sink.instants, 0 ) );
         GUCEF_DELETE punctual;
     }
     GUCEF_TESTFW_TESTCASE_END;
@@ -563,7 +574,7 @@ PerformStateTests( void )
         ASSERT_TRUE( 1 == sink.offered && due + 5000 == wake );
         sink.accept = true;
         source->Evaluate( due + 5000, 0, sink, wake );
-        ASSERT_TRUE( 2 == sink.offered && 1 == sink.instants.size() && Utc( 2026, 3, 5, 1, 30 ) == sink.instants[ 0 ] );
+        ASSERT_TRUE( 2 == sink.offered && 1 == sink.instants.size() && Utc( 2026, 3, 5, 1, 30 ) == InstantAt( sink.instants, 0 ) );
         ASSERT_TRUE( UtcMs( 2026, 3, 6, 1, 30 ) == wake );
         GUCEF_DELETE source;
     }
@@ -617,7 +628,7 @@ PerformUnavailableTests( void )
         Drive( *source, sink, UtcMs( 2030, 12, 20, 12, 0 ), UtcMs( 2031, 1, 10, 12, 0 ) );
         ASSERT_TRUE( !sink.instants.empty() );
         for ( size_t i=0; i<sink.instants.size(); ++i )
-            ASSERT_TRUE( sink.instants[ i ] < Utc( 2031, 1, 1, 5, 0 ) );
+            ASSERT_TRUE( InstantAt( sink.instants, i ) < Utc( 2031, 1, 1, 5, 0 ) );
         CORE::CString reason;
         ASSERT_FALSE( source->IsAvailable( reason ) );
         ASSERT_TRUE( Contains( reason, "2031" ) );
@@ -668,7 +679,7 @@ PerformReplacementTests( void )
         source->Evaluate( UtcMs( 2026, 3, 5, 22, 0 ), 0, sink, wake );
         ASSERT_TRUE( sink.instants.empty() && UtcMs( 2026, 3, 5, 23, 0 ) == wake );
         source->Evaluate( UtcMs( 2026, 3, 5, 23, 0 ), 0, sink, wake );
-        ASSERT_TRUE( 1 == sink.instants.size() && Utc( 2026, 3, 5, 23, 0 ) == sink.instants[ 0 ] );
+        ASSERT_TRUE( 1 == sink.instants.size() && Utc( 2026, 3, 5, 23, 0 ) == InstantAt( sink.instants, 0 ) );
         ASSERT_TRUE( UtcMs( 2026, 3, 6, 23, 0 ) == wake );
 
         // the zone changes: 18:00 in Tokyo is 09:00 UTC
