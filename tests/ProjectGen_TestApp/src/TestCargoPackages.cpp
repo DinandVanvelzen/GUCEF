@@ -606,6 +606,13 @@ PerformCargoPackageTests( void )
         ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( CORE::CombinePath( zipOutDir, "sub" ), "hello.txt" ), extracted, true, "\n" ) );
         ASSERT_TRUE( extracted == payload.c_str() );
 
+        // packages unpack into one prefix: what an earlier archive put there stays
+        CORE::CString secondZipPath = CORE::CombinePath( rootDir, "second.zip" );
+        ASSERT_TRUE( WriteDeflatedZip( secondZipPath, "sub/second.txt", payload ) );
+        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::ExtractArchive( secondZipPath, "zip", zipOutDir ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( CORE::CombinePath( zipOutDir, "sub" ), "hello.txt" ) ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( CORE::CombinePath( zipOutDir, "sub" ), "second.txt" ) ) );
+
         // Build a minimal ustar tar containing "../escape.txt" and verify ExtractArchive rejects it
         unsigned char header[ 512 ];
         memset( header, 0, sizeof( header ) );

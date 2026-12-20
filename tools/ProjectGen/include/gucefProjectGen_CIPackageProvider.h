@@ -360,7 +360,8 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIPackageProvider
      *  Lists, validates and extracts an archive into destDir through the registered GUCEF VFS archive plugin.
      *  Validates all entries before creating or writing any output file. When onlyBelow is non-empty only entries
      *  under that directory prefix are extracted and at least one match is required. Optional stripComponents removes
-     *  leading path segments. Removes destDir and returns false on any validation or extraction failure.
+     *  leading path segments. Adds to what destDir holds, an entry replaces a file of the same path. An archive that
+     *  fails validation leaves destDir untouched, a failure while unpacking removes it. Both return false.
      */
     static bool ExtractArchive( const CORE::CString& archivePath                     ,
                                 const CORE::CString& archiveType                     ,

@@ -1305,7 +1305,7 @@ CIPackageProvider::ExtractArchive( const CORE::CString& archivePath  ,
         return false;
     }
 
-    CORE::DeleteDir( destDir, true );
+    // the packages of a feed unpack into one prefix, so what destDir holds stays
     if ( !CORE::CreateDirs( destDir ) )
     {
         archive->UnloadArchive();
@@ -1395,6 +1395,8 @@ CIPackageProvider::ExtractArchive( const CORE::CString& archivePath  ,
                 break;
             }
 
+            // a file or link of an archive unpacked before is replaced, not written through
+            CORE::DeleteFile( targetPath );
             CORE::CFileAccess out( targetPath, "wb" );
             if ( !out.Opened() )
             {

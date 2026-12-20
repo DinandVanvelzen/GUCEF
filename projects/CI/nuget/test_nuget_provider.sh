@@ -261,7 +261,7 @@ new_packages_dir evil ""
 sed -i 's#<Require Module="gucefCORE" />#<Require Package="evil" />#' "${PACKAGES_DIR}/PackageFeeds.xml"
 bash "${PACKAGES_SCRIPT}" update > "${WORK}/evil.log" 2>&1
 check "a package with an entry outside its dir is refused" "[ \$? -ne 0 ] && [ ! -e '${PACKAGES_DIR}/escaped.txt' ] && [ ! -e '${PACKAGES_DIR}/../escaped.txt' ] && [ ! -e '${PACKAGES_DIR}/../../escaped.txt' ]"
-check "and it says why" "grep -aq 'leaves the dir it is unpacked into' '${PACKAGES_DIR}/.tool/log/ProjectGenerator_Log.txt'"
+check "and it says why" "grep -aq 'escapes the destination directory' '${PACKAGES_DIR}/.tool/log/ProjectGenerator_Log.txt'"
 
 # ---------------------------------------------------------------------------
 # 6. The push of ci_nuget.sh: the token travels in a header file, a version is pushed once

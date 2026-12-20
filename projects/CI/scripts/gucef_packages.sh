@@ -192,6 +192,18 @@ cat > "${INI}" <<'EOF'
 [Bootstrap\Main\AppArgs]
 "MinimalLogLevel"="25000"
 EOF
+# the providers list and unpack archives through these plugins
+IFS=':' read -r -a lib_dirs <<< "${PG_LIBS}"
+for entry in codecspluginZLIB:GucefStandardCodecPlugin codecspluginZSTD:GucefStandardCodecPlugin vfspluginLIBARCHIVE:GucefGenericPlugin; do
+    for dir in "${lib_dirs[@]}"; do
+        for name in "${entry%%:*}" "${entry%%:*}_d"; do
+            [ -e "${dir}/lib${name}.so" ] || continue
+            printf '\n[Bootstrap\\PluginGroup\\PluginMetaData]\n"Description"="Archive support"\n"Path"="%s"\n"Filename"="%s"\n"Type"="%s"\n' \
+                "${dir}" "${name}" "${entry#*:}" >> "${INI}"
+            break 2
+        done
+    done
+done
 # one entry per package provider plugin there is: a new provider needs no change here
 for plugin in "${PG_PLUGIN_DIR}"/libProjectGen*Packages*.so; do
     [ -e "${plugin}" ] || continue

@@ -1411,7 +1411,7 @@ CCargoPackageProvider::Unpack( const CPackageFeed& feed      ,
     if ( !CORE::CreateDirs( crateDir ) )
         return false;
 
-    if ( !ExtractArchive( filePath, "tgz", crateDir, CORE::CString::Empty, 1, SYMLINK_POLICY_FORBID ) )
+    if ( !ExtractArchive( filePath, "tgz", crateDir, CORE::CString::Empty, 1, SYMLINK_POLICY_SHARED_LIB_ONLY ) )
         return false;
 
     if ( !CORE::FileExists( CORE::CombinePath( crateDir, "Cargo.toml" ) ) )
