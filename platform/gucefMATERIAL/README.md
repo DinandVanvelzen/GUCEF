@@ -7,7 +7,8 @@ an engine draws them. No third party dependency.
 |---|---|
 | `CMaterialGraph` | the material graph: nodes of one to four floats, parameters, textures, collections, outputs, with the axes and the unit of its source. Reads, writes and checks the file `.gupmatgraph` |
 | `CMaterialGraphEvaluator` | the value of an output of a graph at one point of a surface, without a GPU |
-| `CMaterialGraphIntrinsics` | noise, dither, colour spaces and black body on the CPU, as the shaders have them |
+| `CMaterialGraphIntrinsics` | noise, dither, colour spaces, black body and the wind in trees on the CPU, as the shaders have them |
+| `CMaterialGraphCustomCode` | reads the code of `custom` nodes (declarations, assignments, arithmetic, the functions that are ops) and puts nodes in its place, so the CPU and every compiler run it |
 | `CMaterialGraphStagePlan` | what a compiler to shader text needs of a graph, see below |
 | `CMaterialParameterCollection` | parameters that many materials share: the file `.gupmpc` |
 | `CSubsurfaceProfile` | the scattering of light in skin and wax: the file `.gupsss` |
@@ -23,6 +24,12 @@ an engine draws them. No third party dependency.
 
 The files are written by any codec of the data store of gucefCORE, for example as `stone.gupmatgraph.json`, except `.gupprobes`, which is binary. Files are read and
 written through gucefVFS.
+
+## Wind in trees
+
+The op `speedTreeWind` gives the offset of a vertex of a tree in the wind. The model is one of its own, defined in `CMaterialGraphIntrinsics::TreeWind()` with its
+formulas and the blocks of settings it takes; the data of other wind models does not fit it. The tests of the evaluator and of both engine lines
+compare their results.
 
 ## The stage plan
 

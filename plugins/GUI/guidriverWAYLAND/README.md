@@ -2,6 +2,12 @@
 
 GUCEF window backend `Wayland`: xdg-shell toplevel windows with EGL rendering, frame callbacks, scales and cursor shapes. Linux only.
 
+## The current OpenGL context
+
+A window with an OpenGL context is an owner of the arbiter of the thread-current contexts of gucefCORE (`CThreadCurrentContextArbiter`), like the rendering engines, so
+several windows and engines draw on one thread. The context is current in the events of the window (redraw, size, activation). Code that uses
+OpenGL at another moment calls `CWindowContext::MakeGraphicsContextCurrent()` first.
+
 ## Operating system packages
 
 Package names are those of Debian and Ubuntu (apt).

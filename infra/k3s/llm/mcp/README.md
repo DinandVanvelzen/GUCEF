@@ -267,13 +267,13 @@ the `service` (a Service of the same namespace), its `port` and the `path` of th
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: gucef-mcp-profile-investment-research
-  namespace: investment
+  name: gucef-mcp-profile-document-research
+  namespace: documents
   labels:
     gucef.org/mcp-profile: "true"
 data:
   profile.json: |
-    { "name": "investment-research", "service": "investment-research-mcp", "port": 47204, "path": "/mcp",
+    { "name": "document-research", "service": "document-research-mcp", "port": 47204, "path": "/mcp",
       "tools": { "get_status": { "maxCalls": 3 }, "add_note": { "maxCalls": 10 } },
       "maxCalls": 80, "timeLimitSeconds": 2400, "maxTurns": 80 }
 ```

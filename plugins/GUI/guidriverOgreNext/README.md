@@ -9,8 +9,16 @@ GUCEF window backend `OgreNext`: OgreNext windows on the platform window drivers
 | `XWinGL` (Linux) | GL3Plus, Vulkan | GL3Plus: `parentWindowHandle`; Vulkan: `SDL2x11` (display and X11 window of the platform window) |
 | `Win32` | D3D11, GL3Plus, Vulkan | `externalWindowHandle` |
 | `AndroidGLES` | Vulkan | `ANativeWindow` |
-| `Offscreen` | GL3Plus (headless EGL), Vulkan (null window) | none |
-| `Wayland`, `Emscripten`, macOS windows | none | refused with a logged reason; under a Wayland session use `XWinGL` on XWayland |
+| `Cocoa` (macOS) | Metal | `externalWindowHandle` (NSView or NSWindow), `gamma` = false |
+| `Offscreen` | GL3Plus (headless EGL), Vulkan (null window), Metal (a layer in no window) | GL3Plus: none; Vulkan: `windowType` = null; Metal: `hidden` = true, `gamma` = false |
+| `Wayland`, `Emscripten` | none | refused with a logged reason; under a Wayland session use `XWinGL` on XWayland |
+
+gucefGUI has no window backend for macOS: an application that wants a window on the screen there registers one under the name `Cocoa`.
+
+## Captures
+
+`COgreNextWindowContext::RenderFrame()` with a pixel map gives the picture of the window: the workspaces of the application with the GUI over them.
+`CaptureOverlay()` draws one overlay alone into a render texture of any size, on opaque or transparent black, without a frame of the window.
 
 ## Colours
 

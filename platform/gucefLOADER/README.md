@@ -16,4 +16,18 @@ The tree has these paths:
     <LoadRoot>/libs/<GroupName>/<Major>.<Minor>/<ModuleName>/<Patch>.<Release>/<ModuleFileName>
     <LoadRoot>/apps/<AppName>/<Major>.<Minor>/<Patch>.<Release>/<AppModuleFileName>
 
-`gucefLOADER_TestApp` needs such a tree and is left out of the test runs of the CI.
+The app directory also has `LoaderConfig.txt`, with one command per line:
+
+| Command | Meaning |
+|---|---|
+| `APPMODULE <name>` | the module of the application |
+| `LOADMODULES <GroupName> <Major>.<Minor> <Module> <Module>(<Patch>.<Release>) ...` | libraries to load, in this order; the group `GUCEF` with `gucefCORE` is needed |
+| `APPCONFIG <file> <codec>` | the config that gucefCORE loads: looked for as named, in the root, in the resource root and beside the app module |
+| `GUCEFMAIN <true or false> <param> ...` | runs the main of the application object, with or without its loop |
+
+The application gets the platform arguments, then the parameters of `GUCEFMAIN`, then `LOADERAPPDIR=`, `LOADERLIBDIR=`, `LOADERRESDIR=` and `LOADERROOTDIR=`.
+
+`firstrun.txt` in the resource root holds `MOVEFILE <from> <to>` and `COPYFILE <from> <to>` commands with paths relative to the root. They are carried out
+before the first launch; the file is then renamed to `firstrun.completed.txt`.
+
+`gucefLOADER_TestApp` makes such a tree out of the modules of its own build.

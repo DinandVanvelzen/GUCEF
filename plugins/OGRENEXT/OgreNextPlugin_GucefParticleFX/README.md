@@ -4,15 +4,24 @@ A plugin of OgreNext with particle affectors and particle system renderers. The 
 `.particle` scripts of assets. The emitters come from the ParticleFX plugin of OgreNext. It needs no operating system packages of its own.
 
 The affectors `GucefColourCurve`, `GucefSizeCurve`, `GucefDrag`, `GucefVortex`, `GucefWind` and `GucefOrbit` are the sources of
-`OgrePlugin_GucefParticleFX`, compiled for this line; its README describes them. Both plugins load in one process.
+`OgrePlugin_GucefParticleFX`, compiled for this line; its README describes them. The positions of the trails (`CParticleTrails`) are kept
+by the same source in both plugins. Both plugins load in one process.
 
 | Renderer | Draws |
 |---|---|
 | `gucef_ribbon` | one strip through the particles in the order of their age |
 | `gucef_trail` | a strip behind every particle |
 | `gucef_sprite_sheet` | a billboard per particle with a cell of a sprite sheet |
+| `gucef_mesh` | a mesh per particle |
 
 The ribbon and the trail draw with `v1::BillboardChain`, the sprite sheet with `v1::BillboardSet`.
+
+## gucef_mesh
+
+The parameters are those of the renderer of that name of `OgrePlugin_GucefParticleFX`; its README lists them. The materials are names of datablocks. The
+particles are in one vertex buffer per submesh of a mesh, with their colours as those of the vertices, which the HLMS of `pluginglueOGRENEXT`
+multiplies into the surface. The particles of OgreNext have no texture coordinate index: without `sub_uv_frames_per_life` the frame of a sheet
+comes from the parameters of `gucef_sprite_sheet`. A sheet that blends its frames shows the nearest one.
 
 ## gucef_sprite_sheet
 

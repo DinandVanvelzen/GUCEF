@@ -12,7 +12,7 @@ The GUI driver `RmlUiOgreNext` (`CRmlUIOgreNextGuiDriver`, the plugin `guidriver
 | `RenderToClipMask` | stencil modes of the material; a quad over the target writes the cleared value for `Set` and `SetInverse`, `Intersect` increments |
 | `CompileShader`, `RenderShader` | `COgreNextGuiEffects` |
 
-`CaptureFrame()` of a context gives the picture of the window, read back before it is presented; the size is the size of the window. GUI effects are prepared before the render pass of a frame (`PrepareCompiledEffects()`): an effect that RmlUi compiles during the pass is drawn from the next frame on.
+`CaptureFrame()` of a context gives the picture of the context alone at its render size (`COgreNextWindowContext::CaptureOverlay()`), `CapturePresentedFrame()` the picture of the window, read back before it is presented. GUI effects are prepared before the render pass of a frame (`PrepareCompiledEffects()`); one that RmlUi compiles during the pass is prepared at once and drawn in the same frame.
 
 Creating buffers and uploading textures while the render pass is open ends the pass on Vulkan; the render interface begins it again (`COgreNextGuiMaterial::RestartRenderPass()`).
 

@@ -41,8 +41,10 @@ the one that has its name, the one that `preset` names, or `desktop`. It replace
 | `web-etc2` | ETC2, KTX | 1024 | 60 | 4 | reduced |
 
 All settings are in `include/AssetConverterLib_CCookProfile.h`. The materials of `reduced` are those of `full`. Only the cooker for Ogre 1.x
-reads `materialTier` and `alphaToCoverage`. Light (lightmaps, reflection cubes) is RGBA16F with the desktop presets and
-R11G11B10F, half the size, with the others that compress; light with alpha or negative values stays RGBA16F.
+reads `materialTier` and `alphaToCoverage`. Light (lightmaps, reflection cubes, sky cubes of EXR or HDR faces) is BC6H with
+`desktop`, one byte per texel, RGBA16F with `desktop-legacy`, eight bytes, and R11G11B10F, four bytes, with the others that compress. Light
+with alpha or negative values stays RGBA16F, and for BC6H also light whose size is no multiple of 4. No preset has ASTC in high dynamic range, which
+`imgcompresspluginASTCENC` can encode: many phones cannot sample it, and neither Ogre line has pixel formats for it.
 
 Generated tangents follow the rules of MikkTSpace (`CMeshPreparation::GenerateTangents`): vertices are split where the texture is mirrored.
 
@@ -55,7 +57,10 @@ material graphs read them.
 - `CTextureCooker` writes a texture in the block format of the profile, with all its mipmaps, when the cooker says how the texture
   is read (`TReader`). Without that it writes a picture: look-up tables and terrain are read by the CPU.
 - The reader decides which formats fit. One that reads every channel gets BC7 or the colour format where the profile has BC4 or BC5.
-- The encoders are the plugins `imgcompresspluginSQUISH` (BC1, BC3, BC4, BC5), `imgcompresspluginBC7ENC`, `imgcompresspluginETCPAK`
+- A cube is one `.cube.dds` file when the format is one of DDS. A DDS or KTX source whose blocks have the format that the profile asks for is written with its
+  own blocks when nothing changes its texels; other sources are decoded and encoded.
+- The rows of blocks of a level are encoded in parallel on the thread pool of the process. The result does not depend on the number of threads.
+- The encoders are the plugins `imgcompresspluginSQUISH` (BC1, BC3, BC4, BC5), `imgcompresspluginBC7ENC` (BC7, BC6H), `imgcompresspluginETCPAK`
   (ETC2) and `imgcompresspluginASTCENC`. A program that cooks loads them. Without the one that a format needs the texture
   becomes a PNG, and the report has an info entry with the name of the plugin.
 - The set of loaded encoders is part of the version of a cooker in the cache: a pack that was cooked without them is cooked again

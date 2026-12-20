@@ -19,6 +19,7 @@ What the asset cookers of the Ogre lines share. A cooker turns the engine-neutra
 | `CIDataObjectCookStep`, `CBehaveCook`, `CInputCook`, `CPhysicalMaterialCook` | the cook steps: behaviour trees, blackboards and environment queries, input bindings, physical materials |
 | `CLightProfileCook`, `CRigLogicCook`, `CClothCook`, `CHairCook`, `CSceneNodeFinder` | the light profile, rig logic, cloth and hair files and the node each belongs to |
 | `CMaterialGraphCook`, `CIMaterialGraphChecker` | the material graphs with their collections and subsurface profiles; the checker says what the runtime of a line draws |
+| `CMaterialFactors` | the plain values of materials that the cooked ones keep as values a sequence can move |
 | `CSceneLookCook` | the look and the look volumes of a scene |
 | `CBakedLightingCook`, `CIBakedLightingPageCook`, `CReflectionCubeCook` | the baked light of a scene, the lightmap pages of a line with another encoding, the cubes of the reflection probes |
 | `CSequenceCook` | the level sequences |
@@ -29,7 +30,7 @@ What the asset cookers of the Ogre lines share. A cooker turns the engine-neutra
 | `CAssetEffectBuilder` | the particle systems and gas simulations of an asset as the layers of one effect definition of `gucefSFX` |
 | `CSkeletonPlan`, `CSkeletonPlanBone`, `CSkeletonPlanClip`, `CSkeletonPlanTrack` | the bones, binding poses and keys of a skeleton, with the keys that linear playback needs within the `animationTolerance` of the profile |
 | `CLodTable`, `CLodLevel` | the levels of detail of a mesh by screen relative height, and the values of the screen ratio pixel count strategy |
-| `CAssetLodPlan` | where the levels of detail of each mesh of an asset come from, by the LOD policy of the pack |
+| `CAssetLodPlan` | where the levels of detail of each mesh of an asset come from, by the LOD policy of the pack; `BakeLevelTransforms()` puts authored levels in the space of the first one |
 | `CLodReductionPlan`, `CLodReductionLevel` | the search for the reductions and heights that meet the LOD settings of an asset |
 | `CIReducibleMesh` | the mesh of an engine that the search reduces |
 | `CLodGeneratorSettings` | the options of the mesh LOD generators and the least that a level has to save |

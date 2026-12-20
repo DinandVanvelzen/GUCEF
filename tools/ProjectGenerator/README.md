@@ -422,7 +422,7 @@ project is generated on its own, with the `xml` generator among its `generators`
 `outputDir`. A project that depends on others names them in `projectDependencies`:
 
 ```
-"projectName"="Investment"
+"projectName"="MyProduct"
 "generators"="cmake;xml"
 "projectDependencies"="GUCEF"
 ```

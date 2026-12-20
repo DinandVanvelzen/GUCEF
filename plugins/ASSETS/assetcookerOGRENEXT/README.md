@@ -15,7 +15,7 @@ For an asset it writes, in the folder of the asset:
 | `<stem>.scene.gucef.json` | what SceneFormat cannot express: node clips, particle systems, morph targets, levels that are meshes of their own, user data, cameras, the surface values of decals, sockets, environment, runtime virtual texture volumes, and the names of the files below |
 | `<material>.gupmatgraph.<codec>`, `<collection>.gupmpc.<codec>`, `<profile>.gupsss.<codec>` | material graphs with their parameter collections and subsurface profiles |
 | `<stem>.guplook.<codec>` | the look, the sky and the look volumes |
-| `<stem>.gupbake.<codec>`, `<stem>.gupprobes`, `<stem>.lightmap<n>.dds`, `.lightmapdirection<n>.dds`, `.shadowmask<n>.dds`, `<stem>.probe<n>.dds` | the baked light: bindings and probes, lightmap pages, reflection probes |
+| `<stem>.gupbake.<codec>`, `<stem>.gupprobes`, `<stem>.lightmap<n>.dds`, `.lightmapdirection<n>.dds`, `.shadowmask<n>.dds`, `.skyocclusion<n>.dds`, `.aomask<n>.dds`, `<stem>.probe<n>.dds` | the baked light: bindings and probes, lightmap pages, reflection probes |
 | `<stem>.<sequence>.gupseq.<codec>` | level sequences |
 | `<mesh>_impostor.gupimpostor.<codec>`, `<mesh>_impostor.mesh`, `<mesh>_impostor.material.json`, `<mesh>_impostor_albedo.dds`, `<mesh>_impostor_normal.dds` | the impostor of a mesh, by the rules `impostor` of the `lod` settings (off by default) |
 | `<stem>.gupfoliage.<codec>`, `<stem>.gupinst` | foliage and grass types with the wind of the materials, instance batches |
@@ -38,7 +38,7 @@ loads the scene; its README has the calls. The user data of the scene names the 
 Scripts, meshes and scenes name each other by resource names below the folder above the folder of the pack, which is the root of
 the resource location that loads them.
 
-Not cooked, and reported as skipped: terrain and mesh particles. The hysteresis of LOD levels and the distance from
+Not cooked, and reported as skipped: terrain, and particles whose mesh has morph targets. The hysteresis of LOD levels and the distance from
 which instances are drawn are not made either.
 
 | Class | Role |
@@ -58,6 +58,7 @@ which instances are drawn are not made either.
 | `CMaterialGraphSet`, `CMaterialGraphFacts`, `CMaterialGraphChecker` | the cooked graphs of a scene, what they ask of the meshes, and which graphs the PBS draws |
 | `CLinearLightmapCook` | the lightmap pages as linear light of one size |
 | `CImpostorCook` | the impostor of a mesh with a material for `COgreNextImpostorMaterial`; the rules and the atlases are those of `assetcookerOGRECOMMON` |
+| `CDecalGraph` | the graph of the material of a decal, run on the CPU for the points of its picture |
 | `CDecalArrayCook` | the array textures of the decals and the slices and values of each decal |
 | `CMaterialDetailMaps` | the detail maps of the extension `GUCEF_materials_detail` |
 | `CHlmsMaterialWriter` | the materials of an asset as an HLMS document (`.material.json`) |
@@ -90,30 +91,33 @@ in the scene file, because it projects along its Y axis.
 |---|---|
 | base colour, opacity | a slice of `.decalcolours.oitd`, RGBA8 sRGB, with the opacity in the alpha |
 | normal | a slice of `.decalnormals.oitd`, RG8 with a sign |
-| emission | a slice of `.decalemission.oitd`, RGBA16F, or R11G11B10F when the profile has it |
+| emission | a slice of `.decalemission.oitd`, the format of the profile for light: BC6H, R11G11B10F or RGBA16F |
 | rectangle of the texture | resampled into the slice |
 | sort order | `decal` of `.scene.gucef.json`, and one of the five render queues 0 to 4 by rank, which is all that the stock HLMS has |
 | roughness, metalness, what the decal changes, whether it multiplies the colour below it, the fades by angle, distance, size and time, translucent surfaces | `decal` of `.scene.gucef.json`, for `COgreNextDecals` of `pluginglueOGRENEXT`. The stock HLMS shows the plain decal |
 | surfaces without decals | `receivesDecals` in the `userData` of the node |
-| layer masks, occlusion, material graphs | reported: the objects of a scene do not tell their layers, a graph gives its plain values |
+| a material graph | run when the scene is cooked, into the slices of the decal, once for each node when it reads the place of the decal: the world position is that of the middle of the box, and inputs that change while the application runs have one value, which is reported. The roughness and the metalness are their means. A graph that cannot be run is reported, and the plain values of the material are used |
+| layer masks, occlusion | reported: the objects of a scene do not tell their layers |
 
-- A slice has at most 1024 x 1024 texels, or the texture size of the profile. Decals that look the same share a slice. The arrays are not
-  block compressed.
+- A slice has at most 1024 x 1024 texels, or the texture size of the profile. Decals that look the same share a slice. The colours and
+  normals are not block compressed.
 - The files are in the format OITD of OgreNext: its DDS reader takes no arrays.
 - An application imports the scene with `Ogre::SceneFlags::Decals` and has a clustered Forward+ with room for decals
   (`SceneManager::setForwardClustered`).
 
 ## Baked light
 
-- `COgreNextBakedLighting` reads linear light. The pages are written so: RGBA16F, or R11G11B10F where the profile packs light, and RGBA8 for directions
-  and shadow masks. All pages of a kind have one size, as they are the slices of one array; smaller pages are extended.
+- `COgreNextBakedLighting` reads linear light. The pages are written so, in the format of the profile for light: BC6H with the desktop preset, else
+  R11G11B10F or RGBA16F, and RGBA8 for directions and shadow masks. BC6H pages are extended to a multiple of 4 texels. All pages of a kind have one size, as they are the slices of one array; smaller pages are extended.
 - The coefficient pages of Unreal are decoded with the coefficients of each binding, and its shadow maps with the penumbra of the binding.
-- The sky occlusion and the ambient occlusion mask of a page are left out with a report.
+- The sky occlusion map and the ambient occlusion mask of a page of light are RGBA8 with the size of the light.
 - Instances that are nodes of the scene have no place in a lightmap: `instanceBatchOutput` `batches` or `both` keeps their light.
 
 ## Sequences and node clips
 
 - An animation of a node has the name `<clip>/<node>`, which the sequences use. `COgreNextSceneExtras` makes these animations.
+- A track of a plain value of a material (base colour, emission, metalness, roughness) names the datablock that holds the value, with the strength
+  of the emission in it. A value that is in a texture or in a graph cannot be moved and is reported.
 - Tracks, cuts and events of a node that is not in the scene are left out with a report.
 
 ## Skeletons and meshes
@@ -143,10 +147,12 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
   use the strategy `screen_ratio_pixel_count`, so a level changes at the same height on the screen in both.
 - A v2 mesh has its levels as index buffers of its submeshes. Authored levels are merged into one mesh that way
   (`CAuthoredLodMesh`). Levels that cannot be merged stay meshes of their own, listed in `lodMeshes` of `.scene.gucef.json`.
-- The transform of the node of an authored level relative to the first level is not applied.
+- An authored level whose node stands elsewhere than that of the first level is moved, turned and scaled into its place. A skinned level stays, as
+  its bones place it.
 - The rules `generator` of the `lod` settings hold for the generator, except `preventHoles` and `preventBreakingLines`, which that of OgreNext
   does not have.
-- `minLod` of the profile leaves out authored levels. A mesh with generated levels keeps its full detail.
+- `minLod` of the profile leaves out the first levels. Of a mesh with generated levels the reduced level takes the place of the full detail, and the
+  vertices that no level uses are not written.
 - An application has the strategy as its default before it loads the meshes: `pluginglueOGRENEXT` sets it.
 
 ## Morph targets
@@ -163,7 +169,11 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 - `BuildInMemory()` makes the objects in the OgreNext of the process, in the buffers of its render system, and
   `ReleaseInMemory()` removes them. The entries of the meshes have `meshApi` `v2`: they are shown with an `Item`. The cooker
   for Ogre 1.x writes `v1`.
-- The meshes have their first level of detail only. A material without a name in the options gets a datablock without textures.
+- The meshes have their first level of detail only, or the authored levels of the source with the option `levels`. Levels that
+  cannot be in one mesh are left out, which the report says; none are generated.
+- A material without a name in the options gets a datablock. It has textures when the options have `textureRoot` (a VFS folder to
+  write to) and `textureGroup` (a resource group that has the folder as a location). The textures are pictures of at most 2048
+  pixels, not block compressed. Without the two options the datablock has the factors of the material only.
 
 ## Materials
 
@@ -187,8 +197,9 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 - A mesh gets the UV sets, the tangents and the colours that the graphs of its materials read.
 - The vertex colours that belong to the base colour (`CAssetSubMesh::coloursAreBaseColour`) are in the mesh, where the HLMS of GUCEF
   multiplies them in. Other colours are in it when a material graph reads them, and left out with an entry in the report when none does.
-- What a datablock does not carry is in the report: refraction, textures of the clear coat and
-  of the specular extension.
+- A material without a graph whose extensions the datablock cannot hold (textures of the clear coat, of the sheen and of the specular extension, refraction
+  of a transmission) gets a graph from `CMaterialGraphTemplateBuilder`, when the asset is converted. What neither has is in the report.
+- `alphaToCoverage`: masked materials spread their edge over the samples of a target with multisampling.
 - The members of a document are sorted by name, so the same materials give the same bytes.
 
 ## Textures
@@ -196,9 +207,10 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 - `desktop` writes BC7 for colours, BC5 for normals and BC4 for masks: the datablock reads one channel of a mask.
 - The PBS reads a BC3 normal map as one with x in alpha, and BC1 has too few bits for normals: a profile with these has BC5
   normals here, and BC4 for masks in BC1 (`CMaterialTextureDeriver::AdaptFormats()`).
-- Cube textures are six PNG files: OgreNext does not look for the faces of a DDS or KTX file.
+- A cube texture is one `.cube.dds` file with its six faces when the format is one of DDS, else six PNG files: OgreNext does not look for the faces of a
+  DDS or KTX file.
 - The sky texture of an environment is cooked like any texture and named by `environment.skyTextureFiles` of the scene's
-  `.scene.gucef.json` (one file, or the six faces of a cube). The application shows it, as it does the rest of the environment:
+  `.scene.gucef.json` (one file, also for a cube in one, or the six faces of a cube). The application shows it, as it does the rest of the environment:
   `SceneManager::setSky()` takes an equirectangular picture as it is and needs a cube texture assembled from the faces.
 - OgreNext samples the textures of the colour slots as sRGB, also those of KTX files, which name the linear format.
 - `tests/assetcookerOGRENEXT_TestApp` draws the textures of every preset with OpenGL and no display, and compares them with the

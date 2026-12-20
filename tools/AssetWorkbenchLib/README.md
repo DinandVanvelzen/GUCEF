@@ -19,6 +19,17 @@ applications and other tools share them. The library names no render engine: wha
 What a backend can do is in its `CStageCapabilities`. A backend without `directSourceImport` shows a source model through
 `CSourceModelReader` and `CIStageModel::LoadBuilt()`, for which the cooker of its cook target must be loaded.
 
+## Cook targets
+
+A model that was converted is shown from the cooked files of the cook target of the window. The setting "Convert for" of the page
+General (`cookTargets` of the preferences) names the engines that a conversion cooks for; without a choice it is every engine whose
+cooker plugin is loaded. `CWorkbenchTargetWindowSet` holds the windows that show an asset with the backend of another target next to
+the main window; the toggle "Target" of such a window changes its line. A model of several meshes is cooked into a scene, which target windows and
+captures show as a whole. The photobooth has the field "Engine" for the same choice of a photo.
+
+A large photo is drawn in tiles. The shadow maps are fitted to the whole picture for every tile
+(`CIStageCaptureTarget::SetPictureExtents()`), and with the bloom on the tiles overlap by its reach, so the tiles meet without a seam.
+
 ## Cloth, hair and rig logic
 
 `CModelRigFeatures` finds the documents that the asset converter writes beside a mesh, in the folder and the resource group of the

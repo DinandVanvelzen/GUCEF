@@ -13,12 +13,16 @@ The stage backend of the asset workbench for OgreNext: the plugin implements the
 | a source or intermediate model | read by the importer of the asset converter (`CSourceModelReader`) and built in memory by the cooker `assetcookerOGRENEXT` (`LoadBuilt()`) |
 
 OgreNext has no import of source formats at run time, so the capability `directSourceImport` is not set. A model that is built in
-memory is one mesh without its textures and its further levels of detail; its morph targets can be moved. When the cooker plugin is
+memory is one mesh with its textures and the authored levels of detail of the source; its morph targets can be moved. The textures
+and the pictures that are inside a model file are written to a temporary folder of the process (`CSourceModelFolder`). When the cooker plugin is
 not loaded the workbench asks for a conversion instead.
 
 OgreNext loads textures on a thread of its own and draws a plain colour in their place until they are there. A stage waits for them
 before it hands its workspace to a frame (`COgreNextStageBackend::WaitForTextures()`), so its first picture has them. A stage that no
 light rig was set on has the first of the seeded rigs, as the stage of the Ogre 1.x line has.
+
+A point or spot light without a shadow map is drawn by the clustered Forward+ of the scene manager only, so a light rig that has one
+turns it on (`COgreNextStageLightRig`).
 
 A level of detail can be forced: the model gives the engine values of its own for the levels, and restores them afterwards. The rest
 pose of the joints is one of the model, so an edit of it leaves the skeleton that other models share as it is.
@@ -37,8 +41,16 @@ of a prefab with textures of its own are left out with a warning in the log. The
 with `COgreNextSceneBinder`: the parameter collections and the wind of material graphs, the batches of instances, the baked light, the
 light profiles and the level sequences. The look of a scene (`sceneLook`) is not shown, because the light rig, the background and the
 views are those of the stage. The ambient light of the file is not used: the light rig
-of the stage has it. One scene is open at a time in the process, because the importer of OgreNext uses one
-resource group for all of them.
+of the stage has it. Several scenes can be open at the same time, on one stage or on several: each has a resource group of its own
+for the importer of OgreNext, so files of the same names in different folders do not meet. Datablocks have one name for the whole
+process, and the decals of a second scene on the same stage are left out. The static part of a scene hangs below the static root of the scene manager, and gets the transform
+of the content node every time the stage is given one.
+
+## Wireframe
+
+OgreNext has the polygon mode in the macroblock of a datablock. A stage in wireframe gives the datablocks of its content a macroblock
+that draws lines when one of its workspaces (the views or a photo) is about to draw, and the one they had when it has drawn: the
+datablocks are shared by the stages and the models of the process.
 
 ## Colours
 
@@ -75,6 +87,5 @@ Each of these environment variables turns its feature off when set to `0`, `fals
 
 ## Limits
 
-- The terrain of a scene, weight colours on the mesh itself (`SetWeightColours()`) and `AttachToJoint()` are refused, as by the
-  backend for Ogre 1.x.
+- The terrain of a scene is not shown: OgreNext has no terrain of its own.
 - The HLSL programs of the gas volume and the bloom are for Direct3D 11, which this plugin is not tested with.

@@ -67,6 +67,10 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
   covered area.
 - `colour_stage ffp linear` in unlit materials encodes the colour for the target, as the metal roughness stage does. It is an edit
   of the Ogre in `dependencies/Ogre`: another Ogre draws them too dark.
+- The colour factor of an unlit material and the emission, also above 1, are values of the pass (`gucef_surface_factor`), so a material track of a sequence
+  moves them. Metalness and roughness that are folded into a texture cannot be moved, which is reported.
+- A material without a graph gets one from `CMaterialGraphTemplateBuilder` for the clear coat, sheen and specular extensions of glTF, when the asset is
+  converted.
 - `materialTier` `basic` is for hardware of the OpenGL ES 2.0 class: the base colour, lit per vertex, without highlights, normal map,
   metal-roughness, occlusion, emissive texture or material graph. `reduced` has the materials of `full`.
 
@@ -89,7 +93,7 @@ are at least `staticInstanceMinimum` of them (cook setting, 8). 0 turns this off
 | normal map | BC5 | the normal map stage with `two_channel true` |
 | metal-roughness | BC7, because the stage reads two of its channels | the `metal_roughness` stage |
 
-- A cube texture is six files in the format of its usage.
+- A cube texture is one `.cube.dds` file with its six faces when the format is one of DDS, else six files in the format of its usage.
 - The other presets have the formats of the table in `tools/AssetConverterLib/README.md`. Names end in what the texture was made
   for, such as `.opacity.dds` or `.normal.dds`.
 - `tests/assetcookerOGRE_TestApp` draws the textures of every preset and compares them with the pictures. A desktop driver often
@@ -100,15 +104,16 @@ are at least `staticInstanceMinimum` of them (cook setting, 8). 0 turns this off
 ## Limits
 
 - Vertex colours tint the material only when the canonical mesh says that they belong to the base colour (`coloursAreBaseColour`, as for
-  glTF): the submesh uses the variant `<material>/vertexColour`. Other colours are in the mesh (`VES_DIFFUSE`) for material graphs. A
-  material that replaces the one of such a submesh in an instance or a prefab is drawn without the tint.
+  glTF): the submesh uses the variant `<material>/vertexColour`. Other colours are in the mesh (`VES_DIFFUSE`) for material graphs.
+  A material that replaces the one of such a submesh gets the tint from `CSubMeshMaterials` of `pluginglueOGRE`, unless it has a graph.
 - Morph targets carry positions and normals, no tangents.
 - A normal map in a format with two channels (BC5) needs `two_channel true` on its `normal_map` line, which is an edit of the Ogre in
-  `dependencies/Ogre`: another Ogre draws such a material without its relief. The `web` preset has normals in BC3, whose 5 and 6 bits
-  a channel show in smooth surfaces.
+  `dependencies/Ogre`: another Ogre draws such a material without its relief. The `web` preset has normals in BC3 with x
+  in the alpha channel, which has 8 bits.
 - The layers of a terrain are pictures with compressed copies of one size beside them (`terrainLayerSlices`, on), which the runtime
   prefers. The blend maps of a terrain and the textures of looks are pictures.
-- Lightmaps and reflection cubes are RGBA16F, or R11G11B10F when the `hdr` format of the profile says so and no colour is
-  negative. Lightmaps have no mipmaps.
+- Lightmaps, reflection cubes and sky cubes of floating point faces have the `hdr` format of the profile: BC6H with the desktop
+  preset, R11G11B10F or RGBA16F. Light with negative colours or an alpha is RGBA16F, and so is light whose size is no multiple of 4
+  where the profile has BC6H. Lightmaps have no mipmaps. Their direction, sky occlusion and ambient occlusion maps keep their size.
 - The atlases of impostors have the block formats of the profile and mipmaps down to frames of 16 texels.
-- The clear coat, sheen and specular extensions of glTF are left out, and emission above 1 is clamped in a derived texture.
+- A tinted submesh has no clear coat, sheen and specular extension: its material keeps the lighting stage that multiplies the vertex colours.

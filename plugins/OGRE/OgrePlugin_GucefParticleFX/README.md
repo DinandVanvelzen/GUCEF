@@ -1,6 +1,6 @@
 # OgrePlugin_GucefParticleFX
 
-A plugin of Ogre 1.x with particle affectors that the ParticleFX plugin of Ogre does not have. The cooker `assetcookerOGRE`
+A plugin of Ogre 1.x with particle affectors and particle system renderers that the ParticleFX plugin of Ogre does not have. The cooker `assetcookerOGRE`
 writes them in the `.particle` scripts of assets. It needs no operating system packages of its own.
 
 | Affector | Effect |
@@ -34,8 +34,24 @@ The system names its cells with `texture_sheet_size`. The affector `TextureAnima
 `CSpriteSheetAnimation` has the choice of the cell and `CTSpriteSheetParameters` its parameters. A particle keeps its random
 values for its life.
 
+## Renderers
+
+`gucef_ribbon` draws one strip through the particles in the order of their age, `gucef_trail` a strip behind every particle, `gucef_mesh` a mesh per particle.
+
+| Parameter of `gucef_mesh` | Meaning |
+|---|---|
+| `mesh` | `file [weight] [scale x y z] [rotation w x y z] [pivot x y z]`; one line per mesh, of which a particle gets one by weight |
+| `reference_size` | twice the largest distance from the origin of a mesh; the width of a particle is this times its size |
+| `material_override`, `material_override_per_submesh` | the material of every submesh, or one per submesh (`-` keeps that of the mesh) |
+| `facing`, `facing_axis`, `up_axis`, `locked_axis` | `default`, `velocity`, `camera_position` or `camera_plane`; the axes of the mesh that follow, and the axis that stays (`x y z local` or `world`) |
+| `scale_min`, `scale_max`, `scale_uniform` | the random scale per axis |
+| `start_rotation_min`, `start_rotation_max`, `rotation_rate_min`, `rotation_rate_max`, `rotation_order` | the random rotation at the start in degrees, and per second |
+| `sub_uv`, `sub_uv_frames_per_life`, `sub_uv_start`, `sub_uv_frame_count` | `columns rows [blend]` of a sheet and the frames that a particle shows |
+| `sort` | `none`, `view_depth`, `age_ascending` or `age_descending` |
+| `min_camera_distance`, `max_camera_distance`, `lod_level` | the distances between which particles are drawn, and the level of the meshes |
+
 ## Relation to the other modules
 
-`OgreNextPlugin_GucefParticleFX` compiles `CParticleAffectors` and `CSpriteSheetAnimation` of this module for OgreNext. Code in them compiles
+`OgreNextPlugin_GucefParticleFX` compiles `CParticleAffectors`, `CSpriteSheetAnimation`, `CParticleTrails` and `CMeshParticleTransform` of this module for OgreNext. Code in them compiles
 with both lines; the namespace comes from `OgrePlugin_GucefParticleFX_ogreline.h`. `CSpriteSheetAffector` is for Ogre 1.x only: the
 particles of OgreNext have no cell, its renderer `gucef_sprite_sheet` chooses it.

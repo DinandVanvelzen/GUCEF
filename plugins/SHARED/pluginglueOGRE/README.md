@@ -13,6 +13,10 @@ Support library of the Ogre 1.x plugin set (`OgrePlugin_GucefVFS`, `OgreCodec_Gu
 | `COgreShaderExtensions`, `C...SubRenderState` | the stages that this library adds to the shader generator |
 | `COgreShaderTechniqueResolver`, `COgreShaderGeneratorSceneTracker` | techniques with generated shaders for every material and scene |
 | `CVertexColourSubRenderState` | the colours of the vertices times the base colour, in linear light: the line `gucef_vertex_colour on` or `alpha` |
+| `CSurfaceFactorSubRenderState` | the diffuse colour of the pass times the colour of an unlit surface: the line `gucef_surface_factor on`. With `emissive <texture unit>` the emissive colour of the pass times that unit, also above 1 |
+| `CMaterialFactors` | the plain values of a material (base colour, emission, metalness, roughness) by name, for the tracks of a sequence |
+| `CSubMeshMaterials` | gives a material that replaces that of a submesh what belongs to its vertices: their colours and the skinning |
+| `CSceneWarmUp` | draws a scene once with all of its objects, so the programs are made while it loads |
 | `CHardwareSkinningSetup` | the bone limit and the shadow casters of the skinning of Ogre |
 | `CSkinningLayout`, `CSkinningPaletteTexture`, `CGucefSkinningSubRenderState` | skinning with 5 to 16 influences from a texture of bone matrices |
 | `CMaterialGraph...` | material graphs as shader code |
@@ -21,12 +25,30 @@ Support library of the Ogre 1.x plugin set (`OgrePlugin_GucefVFS`, `OgreCodec_Gu
 | `CBakedLighting...`, `CLightProfile...` | baked light, light profiles, reflection probes |
 | `CEffect...`, `CSpecialEffectPlayer`, `CGas...`, `CDecal...`, `CLevelSequence...` | effects, gas, decals and sequences |
 
+Lightmaps: a page with a dominant direction (Unreal, or a direction map) also gives specular light with the metal roughness lighting, that of a
+directional light with the light and the direction of the texel; `directionalSpecular` of the `.gupbake` file is its factor. A sky occlusion map adds the light
+of the sky along its bent normal, and an ambient occlusion mask lowers the reflections and that specular light.
+
 The sources of the effects (`CEffect...`, `CSpecialEffectPlayer`, `CGasGrid`, `CGasGridSolver`), of the level sequences (`CLevelSequencePlayer` and its events) are also compiled into
 `pluginglueOGRENEXT`, in its namespace. `pluginglueOGRE_ogreline.h` selects the namespace and the export macro, and the internal classes
 `CEffectLine` and `CLevelSequenceLine` hold what the two lines do differently: a change of these sources has to build and pass its tests for both.
 
 The definitions and the models that need no engine are in `gucefMATERIAL` (look, sky, clouds, exposure, baked light, light profiles) and
 `gucefSFX` (effects, foliage, impostors, instance batches, level sequences).
+
+Material graphs: `CMaterialGraphCompiler` says which nodes a program can have. The sun, the exposure and the light vector are those of the scene look
+(`CHeightFogSubRenderState::SetSharedSun()`); `dynamicParameter` is the custom parameter `CTransformSubRenderState::DynamicParameterIndex` + group of the
+renderable; array textures need `GucefMaterialGraphArray.glsl` and a render system that has them. A graph of the domain `decal` is the surface of a
+`CDecalObject`. The scene textures are the colour, the depth, the normal and the ambient occlusion of the opaque scene; those of the values of its materials are
+refused, because no pass keeps them. Passes that multiply what is behind them have no exposure and no fog.
+
+`CSceneLoaderHooks::ApplyScene()` can be called before the scene was drawn for the first time. Ogre keeps the templates of particle systems when a resource
+group is destroyed: `ParticleSystemManager::removeTemplatesByResourceGroup()` removes them, without it the scripts are refused when they are loaded again.
+
+Runtime virtual textures: `CRuntimeVirtualTexture` has mipmaps (`SetMipCount()`, 4 by default; `mips=` in the user data `rvt` of a scene), so a level
+that is finer than the pixels shows its mean and does not flicker. A level is then drawn into textures of its own and copied into the atlas. The Vulkan render
+system has no copy on the graphics card and gets no mipmaps. The atlases are not compressed on any render system of Ogre 1.x, as none copies a
+render target into compressed blocks; `pluginglueOGRENEXT` does that.
 
 ## Configuration
 
@@ -41,6 +63,13 @@ The definitions and the models that need no engine are in `gucefMATERIAL` (look,
 | `textureFiltering` | `Anisotropic` | the filter of texture units that set none: `Anisotropic`, `Trilinear`, `Bilinear` or `None` |
 | `textureAnisotropy` | `8`, `2` on phones | the samples of `Anisotropic` |
 | `programCache` | `true` | the compiled programs of the graphics driver are kept beside the shader cache and loaded at the next start; another driver, GPU or Ogre discards them |
+
+## Shaders of full screen passes
+
+A program file that has its own `main` starts with `OGRE_NATIVE_GLSL_VERSION_DIRECTIVE`, and what the vertex program hands over has the same
+name in the fragment program: OpenGL ES links the two by name and only when both have the same version, and version 1.00 of its language
+has no volume textures and no function that reads a level. The look of a scene therefore needs OpenGL ES 3. Fragment programs that calculate with
+distances ask for `precision highp float` there.
 
 ## Skinning
 

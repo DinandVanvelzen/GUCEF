@@ -2,6 +2,12 @@
 
 GUCEF window backend with EGL surfaces, including windows without a display server (offscreen, used for tests and headless rendering).
 
+## The current OpenGL context
+
+A window is an owner of the arbiter of the thread-current contexts of gucefCORE (`CThreadCurrentContextArbiter`), like the rendering engines, so
+several windows and engines draw on one thread. The context is current in the events of the window (redraw, size, activation). Code that uses
+OpenGL at another moment calls `CWindowContext::MakeGraphicsContextCurrent()` first.
+
 ## Operating system packages
 
 Package names are those of Debian and Ubuntu (apt).

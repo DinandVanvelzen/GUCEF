@@ -15,6 +15,7 @@ no operating system packages of its own; those of a render system are in the doc
 | `COgreNextRenderContextScope`, `COgreNextLineLockScope` | taken around work on OgreNext, see below |
 | `COgreNextHlmsSetup` | registers the Unlit and PBS HLMS with their templates from the VFS |
 | `COgreNextHlmsPbs` | the PBS of OgreNext with what GUCEF adds, see below |
+| `COgreNextHlmsUnlit`, `COgreNextUnlitPassData` | the Unlit of OgreNext with the fog and the air of a look |
 | `COgreNextMaterialExtension` | the properties and shader pieces that a datablock has besides those of OgreNext |
 | `COgreNextObjectDataBuffer`, `COgreNextObjectData` | a record per object for the shaders |
 | `COgreNextVectorBuffer` | ranges of float4 values in one read only buffer; the object records and the parameters of the materials are in one each |
@@ -35,6 +36,7 @@ no operating system packages of its own; those of a render system are in the doc
 | `COgreNextDecals` | the order, the opacity, the fades and the effect of decals |
 | `COgreNextRuntimeVirtualTexture`, `COgreNextVirtualTextureVolume` | the surface of the ground in textures that other materials read |
 | `COgreNextSceneBinder` | puts all files that the cooker writes beside a scene to use |
+| `COgreNextSceneWarmUp` | draws a scene once with all of its objects, so the shaders are made while it loads |
 | `COgreNextQuadPass` | a pass over the whole target with a fragment program of `data/shaders` |
 | `COgreNextQuadTargets` | such passes into textures, their faces and slices, outside of a workspace |
 | `COgreNextShaderCache` | the compiled shaders on disk, with a check of what is read |
@@ -42,11 +44,12 @@ no operating system packages of its own; those of a render system are in the doc
 | `COgreNextParticleStepping` | particle systems on the clock of the application, in fixed steps |
 | `COgreNextSceneExtras`, `CIOgreNextSceneImporter` | cooked scenes, see below |
 | `CLevelSequencePlayer`, `CLevelSequenceDefinition` | plays a sequence (`.gupseq`) in a scene, see below |
+| `CDatablockFactors` | the plain values of a datablock (base colour, emission, metalness, roughness) by name, for the tracks of a sequence |
 | `COgreNextMorphPlayer`, `COgreNextLevelMeshes` | the morph target weights and the levels of detail of a cooked scene |
 | `CEffectPlayer`, `CSpecialEffectPlayer`, `CEffectNodeSocketSource`, `CGasGrid`, `CGasGridSolver` | plays the effects of gucefSFX, see below |
 | `COgreNextGasVolume` | the ray marched volume of a gas layer |
 | `COgreNextBloom` | bloom and exposure as passes of a compositor node that the application defines; the look is that of `CSceneLookBloom` of `pluginglueOGRE` |
-| `COgreNextLowLevelProgram` | the GLSL and HLSL programs in `data/shaders` for the render system in use |
+| `COgreNextLowLevelProgram` | the GLSL, HLSL and Metal programs in `data/shaders` for the render system in use |
 
 ## Configuration
 
@@ -56,7 +59,8 @@ no operating system packages of its own; those of a render system are in the doc
 ## The PBS of GUCEF
 
 `COgreNextHlmsPbs` is registered as the HLMS of the type PBS. It adds the shader pieces in `data/Hlms/Gucef/Any` behind the
-libraries of the stock HLMS. Each replaces a piece of the stock HLMS only when a datablock uses it, so other datablocks have the stock
+libraries of the stock HLMS. Those of the air (fog, cloud shadow, aerial perspective) are in `data/Hlms/GucefAir/Any`, which `COgreNextHlmsUnlit`
+has as well, with its own in `data/Hlms/GucefUnlit/Any`. Each replaces a piece of the stock HLMS only when a datablock uses it, so other datablocks have the stock
 shaders.
 
 An **occlusion map** lowers the light of the environment and its reflections. A datablock has it in the slot of the fourth detail map,
@@ -113,11 +117,16 @@ It needs the data store codec for JSON. When the graph cannot be drawn, the mate
 | shading models | lit with metallic workflow, clear coat and anisotropy, unlit, subsurface, two sided foliage, cloth, subsurface profile, hair. The blur of a profile is that of `COgreNextSceneLook`. Other models are drawn as lit, and `GetIgnoredOutputs()` lists what is not drawn |
 | blend modes | opaque, masked (in shadow maps too), translucent, additive, modulate, alphaComposite, alphaHoldout |
 | vertex outputs | world position offset (in shadow maps too), position, UV sets |
-| textures | 2D, up to 14, of these 9 on a mesh without tangents and 6 in the opacity mask; one cube texture, in the slot of the environment map |
-| the opaque scene | its colour, its depth and `depthFade`, for objects in a render queue from 200 on, in the workspace of `COgreNextSceneLook`; refraction |
+| textures | 2D, arrays and cubes, up to 14, of these 9 on a mesh without tangents and 6 in the opacity mask, in the vertex shader too. The first cube has the slot of the environment map, a further one is an array with its six faces |
+| the opaque scene | its colour, depth, normal and ambient occlusion (`sceneTexture` 0 to 3), the values of its materials (4 to 6) and `depthFade`, for objects in a render queue from 200 on, in the workspace of `COgreNextSceneLook`; refraction |
 | object | the bounds and the radius, which are those of the mesh |
-| parameters, collections | in the parameter buffer; an object takes other values with `COgreNextObjectData::SetParameterOffset()`. Collection entries are set per material |
-| refused with the name of the node | particles, decal position, light vector, `custom`, `speedTreeWind`, scene textures other than colour and depth, more than one cube, array textures, textures in the vertex shader |
+| particles | the colour of the vertices of a billboard; the random value of a particle with `BillboardSet::setShadedVertices()`, which the renderer `gucef_sprite_sheet` sets; `dynamicParameter` of the groups 0 to 3 is `COgreNextObjectData::SetUserValue()` from 4 * group on |
+| light vector | the direction to the sun of `COgreNextGraphPassData` |
+| `custom` | the code that `MATERIAL::CMaterialGraphCustomCode` can read |
+| decals | a graph of the domain `decal` is drawn on an object that lies on another one, and `decalPosition` is the position of the object. The decals that OgreNext projects have no shader of their own: `assetcookerOGRENEXT` makes their pictures from the graph |
+| parameters, collections | in the parameter buffer; an object takes other values with `COgreNextObjectData::SetParameterOffset()`. `COgreNextGraphMaterials::SetCollectionValue()` sets a collection entry for all materials |
+| wind | `speedTreeWind` has the model of `MATERIAL::CMaterialGraphIntrinsics::TreeWind()`, see the README of gucefMATERIAL |
+| refused with the name of the node | `custom` with other code, `dynamicParameter` of a group above 3, scene textures with an id above 6 |
 
 The profile of a graph with the model `subsurfaceProfile` is the file `<name>.gupsss.json` that the graph names;
 `CGraphMaterialBinding::SetSubsurfaceProfile()` sets it in code. `CMaterialGraphPieceWriter::WriteLayer()` writes a graph as a layer of a terrain: a
@@ -166,11 +175,13 @@ look.Update( secondsSinceLastFrame );
   HLMS, the fog and the screen space effects.
 - The tables of the atmosphere, the clouds and the light of the sky are made by pixel shaders and need no compute.
 - A look whose sky texture is not in the resource group is drawn without the sky, with a warning in the log.
-- When no light casts a shadow, the shadow node of the look is left out of the frame: OgreNext throws for a shadow node that draws no map.
-  A shadow node with several atlases of which only some are drawn still throws.
-- The programs of the sky are written once in `data/shaders/*.any`, for GLSL and HLSL, with the words of `GucefLanguage_glsl.any` and
-  `GucefLanguage_hlsl.any`. They have no `#elif`: the preprocessor of the OpenGL render system also takes the `#else` after a false `#elif`.
-- The fog, the shadow of the clouds and the aerial perspective are on materials of the PBS only, not on unlit and low level materials.
+- When no light casts a shadow, the shadow node of the look is left out of the frame, and the materials take their variant without shadows.
+- The programs of the sky are written once in `data/shaders/*.any`, for GLSL, HLSL and Metal, with the words of
+  `GucefLanguage_glsl.any`, `GucefLanguage_hlsl.any` and `GucefLanguage_metal.any`. A `.metal` file has the entry point, which gets the
+  textures and parameters that such a text names.
+- The fog, the shadow of the clouds and the aerial perspective are on materials of the PBS and of the Unlit, also on those that blend: an additive
+  surface gets darker with the air, one that multiplies fades out. `COgreNextHlmsUnlit::SetIsInAir()` takes a datablock out. Low level materials have
+  programs of their own and no air.
 
 ### Light between the surfaces
 
@@ -185,12 +196,17 @@ The setting `indirectLighting` of the definition has these values:
 | `baked`, `none` | nothing: only the light of the bake, or none |
 
 - `COgreNextSceneBinder` tells the look whether the scene has baked light; other applications call `SetBakedLight()`.
-- The voxels are made of the opaque Items without a skeleton. An Item that moves does not change them: `InvalidateIndirectLight()` makes them
-  again. Items that come or go and lights that change are followed.
+- All materials of the PBS have the light: also skinned Items, the instances of a field and impostors.
+- The voxels are made of the opaque Items and instances. Items that come or go and lights that change are followed, and so are
+  Items that move: such an Item is taken out while it moves and is there again where it rests, one to two seconds later. `SetFollowItems( false )`
+  switches that off. Items of static nodes and changes of materials need `InvalidateIndirectLight()`, which makes the voxels again.
+- A skinned Item is in the voxels in the pose that it has when they are made. When it leaves its place it is taken out, until the voxels are
+  made again by `InvalidateIndirectLight()`. An impostor is a picture that turns with the camera: the voxels have the
+  body of its definition instead, a box of the mean size and colour of the mesh.
+- Of the instances of a field the largest 1024 that are not smaller than a voxel are in the voxels (`SetInstanceLimit()`).
 - `GetIndirectLight()` has the resolution (128 voxels and 16 probes along a side) and the range round the camera (64).
-- The test compares the light of a wall on a floor with the integral over the wall. The probes give 0.77 to 0.96 of it with cells of 7 cm. The
-  cones are wide and give 1.2 times the light near the wall and 2.6 times the little light at the far side: take `field` where the
-  amount of light matters.
+- The test compares the light of a wall on a floor with the integral over the wall. The probes give 0.77 to 0.96 of it with cells of 7 cm,
+  the cones 0.77 near the wall to 1.25 at the far side. A mirror shows the wall with 0.89 of its light.
 - What it needs is in the data of the module `OgreNextHlmsPbs`: the folders `VCT`, `Compute/Algorithms/IrradianceFields` and `Hlms/Pbs/Any`.
   Without them the look has a warning in the log and no such light.
 
@@ -206,6 +222,10 @@ profiles.Assign( light, "lamp.gupies.json" );
 - **Lightmaps** are linear: the pages of a kind have one size, and an object has its place in them in its object record, so objects with
   different pages stay in one draw. A lit object has the baked light instead of the ambient light. The mesh needs the texture coordinate set that
   the bake names (1 by default); the log has the objects without it. The encodings of Unreal are refused: their cook has to give linear pages.
+- **Specular light of lightmaps**: a page with a dominant direction gives the specular light of a directional light with the light and the direction of
+  the texel, the weaker and wider the less of the light comes from one side. `SetDirectionalSpecular()` is its factor, `directionalSpecular` in the file.
+- **Occlusion maps of lightmaps**: a sky occlusion map adds the light of the sky along its bent normal times its visibility, for a sky whose light is
+  not in the page. An ambient occlusion mask lowers the light that is not baked: ambient light, reflections and the specular light above.
 - **Shadow masks** apply to directional lights, the first 8 of a scene, and to spot and point lights. A light that is baked entirely is hidden.
 - **Light probes** are sampled into a volume of at most 65536 places, which each pixel without a lightmap reads. Only the first field of a scene is used.
 - **Reflection probes** have the projections and the order of `MATERIAL::CReflectionProbeSelector`. Their cubes have one size; a pass has the
@@ -234,8 +254,17 @@ file names it: `"gucef" : { "impostor" : "tree_impostor.gupimpostor.json" }`. It
 ## Runtime virtual textures
 
 `COgreNextRuntimeVirtualTexture` keeps the colour, normal, roughness, metalness and height of what lies in a box in texture arrays, seen from above, with
-8 levels round the camera. Only texels that come in are drawn. At most 2 boxes are there at once. A datablock reads one after `SetSampling()`. The textures have
-no mip levels and no compression.
+8 levels round the camera. Only texels that come in are drawn. At most 2 boxes are there at once. A datablock reads one after `SetSampling()`.
+
+- The textures have mipmaps (`SetMipCount()`, 4 by default, 1 for none), made for each part that is drawn. A pixel takes the finest level round the
+  camera that has a mipmap of its size, with an anisotropic filter.
+- The colour is in BC7 and the normal, roughness and metalness are in BC5 (`SetCompressed()`, on by default). The graphics card encodes the parts that
+  are drawn. This needs OpenGL 4.3 or Vulkan with those formats (`IsCompressionSupported()`); elsewhere, and for the height, the textures stay
+  uncompressed.
+- With mipmaps and blocks the levels move in steps of the texels of a block of the smallest mipmap, 32 with the defaults.
+- `GetTextureSize()` tells the memory: 4 levels of 1024 texels with height take 48 MB plain, 64 MB with mipmaps and 37 MB with mipmaps in blocks, and
+  16, 20 and 24 MB for the textures that the parts are drawn into. The test `TestVirtualTextureCost` logs the times with `GUCEF_TEST_SELECT=performance`.
+- A scene sets both per volume with `mips` and `compressed`.
 
 ## Threads
 
@@ -263,8 +292,8 @@ differently is in the internal class `CEffectLine`, with one source file per lin
 - The sky of OgreNext is in the render queue group 212 and covers what was drawn before it without depth. Items that blend are drawn
   in the group 214, gas in 216, particles, billboards, chains and trails in 230. The passes of the compositor workspace have to
   include these groups.
-- The gas volume and the bloom need GLSL (OpenGL), GLSL for Vulkan or HLSL (Direct3D 11) and the programs in `data/shaders`, which are the data
-  of this module. Without them the gas layer is left out with an error in the log. It is drawn for a perspective camera, and scene
+- The gas volume and the bloom need GLSL (OpenGL), GLSL for Vulkan, HLSL (Direct3D 11) or Metal and the programs in `data/shaders`, which are
+  the data of this module. Without them the gas layer is left out with an error in the log. It is drawn for a perspective camera, and scene
   geometry inside the volume does not cut it off softly.
 
 The definitions of the look, the sky, the baked light and the light profiles are in `gucefMATERIAL`, those of the instance batches and the level
@@ -286,7 +315,7 @@ player.Update( secondsSinceLastFrame );
 - Nodes are found by the name of the scene node, cameras also by their own name. `GetUnresolvedNames()` lists what is not in the scene.
 - A node that an animation or a transform moves has to be dynamic. A `NodeAnimationTrack` of OgreNext does not read the place of its node:
   whoever makes the animation calls its `setInitialState()`.
-- Parameters of datablocks and entries of material collections are not tracks of a sequence.
+- A material track changes a parameter of the graph of a material, an entry of a collection, or a plain value of a datablock (`CDatablockFactors`).
 
 ## Cooked scenes
 
@@ -319,8 +348,11 @@ User data, cameras, sockets and the environment of the document are left to the 
 `COgreNextBakedLighting` and `CLevelSequencePlayer`.
 
 `COgreNextSceneBinder` does all of this and applies those files too: `Load()` and `ImportMeshes()` before the import, `Apply()` after it, `Update()` every frame,
-`Clear()` before the scene goes. Parameter collections, wind, instance batches, baked light, light profiles, sequences, virtual textures and the look are features that
-are on at first and that `Enable()` switches off. `tools/AssetWorkbenchStageOGRENEXT` uses it.
+`Clear()` before the scene goes. Parameter collections, wind, instance batches, baked light, light profiles, sequences, virtual textures, the look and the warm up
+of the shaders are features that are on at first and that `Enable()` switches off. `tools/AssetWorkbenchStageOGRENEXT` uses it.
+
+`DestroyResourceGroup()` takes a resource group down with the datablocks and the templates of particle systems that its files made. OgreNext keeps those
+when a group goes, and refuses the files when they are loaded again.
 
 What cannot be done is listed in `GetProblems()`. The group must find the names in the document, which start at the folder above the
 folder of the pack, and the data store codec for JSON (`dstorepluginJSONPARSER`) must be loaded.
