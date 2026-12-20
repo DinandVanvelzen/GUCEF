@@ -60,6 +60,7 @@ const CString CVideoSettings::MovieUpscalingConverted = "converted";
 CVideoSettings::CVideoSettings( void )
     : CIConfigurable()                     ,
       m_isFullscreen( false )              ,
+      m_isMaximized( false )               ,
       m_hasVSync( false )                  ,
       m_antiAliasingFactor( 0 )            ,
       m_displayMode()                      ,
@@ -85,6 +86,7 @@ CVideoSettings::CVideoSettings( void )
 CVideoSettings::CVideoSettings( const CVideoSettings& src )
     : CIConfigurable()                                 ,
       m_isFullscreen( src.m_isFullscreen )             ,
+      m_isMaximized( src.m_isMaximized )               ,
       m_hasVSync( src.m_hasVSync )                     ,
       m_antiAliasingFactor( src.m_antiAliasingFactor ) ,
       m_displayMode( src.m_displayMode )               ,
@@ -117,6 +119,7 @@ CVideoSettings::operator=( const CVideoSettings& src )
     if ( &src != this )
     {
         m_isFullscreen = src.m_isFullscreen;
+        m_isMaximized = src.m_isMaximized;
         m_hasVSync = src.m_hasVSync;
         m_antiAliasingFactor = src.m_antiAliasingFactor;
         m_displayMode = src.m_displayMode;
@@ -149,6 +152,24 @@ CVideoSettings::GetFullscreenState( void ) const
 {GUCEF_TRACE;
 
     return m_isFullscreen;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVideoSettings::SetMaximizedState( const bool isMaximized )
+{GUCEF_TRACE;
+
+    m_isMaximized = isMaximized;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVideoSettings::GetMaximizedState( void ) const
+{GUCEF_TRACE;
+
+    return m_isMaximized;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -574,6 +595,7 @@ CVideoSettings::SaveConfig( GUCEF::CORE::CDataNode& tree ) const
         return false;
 
     section->SetAttribute( "fullscreen", m_isFullscreen );
+    section->SetAttribute( "maximized", m_isMaximized );
     section->SetAttribute( "vsync", m_hasVSync );
     section->SetAttribute( "width", m_displayMode.widthInPixels );
     section->SetAttribute( "height", m_displayMode.heightInPixels );
@@ -627,6 +649,7 @@ CVideoSettings::LoadConfig( const GUCEF::CORE::CDataNode& treeroot )
         return false;
 
     m_isFullscreen = section->GetAttributeValueOrChildValueByName( "fullscreen" ).AsBool( m_isFullscreen, true );
+    m_isMaximized = section->GetAttributeValueOrChildValueByName( "maximized" ).AsBool( m_isMaximized, true );
     m_hasVSync = section->GetAttributeValueOrChildValueByName( "vsync" ).AsBool( m_hasVSync, true );
     m_displayMode.widthInPixels = section->GetAttributeValueOrChildValueByName( "width" ).AsUInt32( m_displayMode.widthInPixels, true );
     m_displayMode.heightInPixels = section->GetAttributeValueOrChildValueByName( "height" ).AsUInt32( m_displayMode.heightInPixels, true );

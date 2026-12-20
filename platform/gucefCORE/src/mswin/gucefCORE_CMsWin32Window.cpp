@@ -68,7 +68,9 @@ CMsWin32Window::CMsWin32Window( void )
       m_orgWinProc( 0 ) ,
       m_isFullscreen( false ) ,
       m_windowedStyle( 0 ) ,
-      m_windowedRect()
+      m_windowedRect() ,
+      m_cursorVisible( true ) ,
+      m_cursor( GUCEF_NULL )
 {GUCEF_TRACE;
 
     memset( &m_windowedRect, 0, sizeof( m_windowedRect ) );
@@ -135,9 +137,13 @@ CMsWin32Window::WindowProc( const HWND hWnd     ,
         case WM_CLOSE:
         {
             NotifyObservers( WindowCloseEvent );
-            
-            DestroyWindow( m_hwnd );
+
+            HWND oldHwnd = m_hwnd;
             m_hwnd = 0;
+            if ( 0 != oldHwnd )
+            {
+                DestroyWindow( oldHwnd );
+            }
             break;
         }
         case WM_DESTROY:
@@ -164,6 +170,26 @@ CMsWin32Window::WindowProc( const HWND hWnd     ,
             NotifyObservers( WindowPaintEvent );
             return GetOriginalWinProc()( hWnd   ,
                                          nMsg   , 
+                                         wParam ,
+                                         lParam );
+        }
+        case WM_SETCURSOR:
+        {
+            if ( LOWORD( lParam ) == HTCLIENT )
+            {
+                if ( !m_cursorVisible )
+                {
+                    ::SetCursor( GUCEF_NULL );
+                    return TRUE;
+                }
+                if ( GUCEF_NULL != m_cursor )
+                {
+                    ::SetCursor( m_cursor );
+                    return TRUE;
+                }
+            }
+            return GetOriginalWinProc()( hWnd   ,
+                                         nMsg   ,
                                          wParam ,
                                          lParam );
         }
@@ -271,15 +297,66 @@ CMsWin32Window::Minimize( void )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CMsWin32Window::IsMaximized( void ) const
+{
+    return 0 != m_hwnd && FALSE != ::IsZoomed( m_hwnd );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMsWin32Window::Restore( void )
+{
+    return 0 != m_hwnd && ::ShowWindow( m_hwnd, SW_RESTORE ) == TRUE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMsWin32Window::SetCursorVisible( bool visible )
+{
+    m_cursorVisible = visible;
+    if ( 0 != m_hwnd )
+    {
+        POINT pt;
+        RECT rc;
+        if ( ::GetCursorPos( &pt ) && ::ScreenToClient( m_hwnd, &pt ) && ::GetClientRect( m_hwnd, &rc ) && ::PtInRect( &rc, pt ) )
+        {
+            ::SetCursor( visible ? ( GUCEF_NULL != m_cursor ? m_cursor : ::LoadCursor( GUCEF_NULL, IDC_ARROW ) ) : GUCEF_NULL );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMsWin32Window::SetCursorHandle( HCURSOR cursor )
+{
+    m_cursor = cursor;
+    if ( m_cursorVisible && 0 != m_hwnd )
+    {
+        POINT pt;
+        RECT rc;
+        if ( ::GetCursorPos( &pt ) && ::ScreenToClient( m_hwnd, &pt ) && ::GetClientRect( m_hwnd, &rc ) && ::PtInRect( &rc, pt ) )
+        {
+            ::SetCursor( cursor );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CMsWin32Window::SetHwnd( HWND hwnd )
 {GUCEF_TRACE;
 
-    if ( 0 != m_hwnd )
-    {
-        ::DestroyWindow( m_hwnd );
-    }
+    HWND oldHwnd = m_hwnd;
     m_hwnd = hwnd;
+    if ( 0 != oldHwnd )
+    {
+        ::DestroyWindow( oldHwnd );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

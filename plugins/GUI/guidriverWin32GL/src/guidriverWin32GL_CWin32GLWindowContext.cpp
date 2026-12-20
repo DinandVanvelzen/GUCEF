@@ -61,6 +61,11 @@
 #define GUCEF_GUI_CWINDOWMANAGERBACKEND_H
 #endif /* GUCEF_GUI_CWINDOWMANAGERBACKEND_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "guidriverWin32GL_CWin32GLWindowContext.h"
 
 /*-------------------------------------------------------------------------//
@@ -113,7 +118,9 @@ CWin32GLWindowContext::CWin32GLWindowContext( void )
       m_name()                 ,
       m_window()               ,
       m_renderContext( GUCEF_NULL )  ,
-      m_deviceContext( GUCEF_NULL )
+      m_deviceContext( GUCEF_NULL )  ,
+      m_normalWidth( 0 )       ,
+      m_normalHeight( 0 )
 {GUCEF_TRACE;
 
     SubscribeTo( &m_window );
@@ -265,7 +272,29 @@ CWin32GLWindowContext::GetProperty( const GUI::CString& propertyName ) const
     {
         return "3.3";
     }
+    if ( propertyName == "MAXIMIZED" )
+    {
+        return m_window.IsMaximized() ? "true" : "false";
+    }
+    if ( propertyName == "NORMAL_SIZE" )
+    {
+        if ( m_normalWidth > 0 && m_normalHeight > 0 )
+            return CORE::UInt32ToString( m_normalWidth ) + "x" + CORE::UInt32ToString( m_normalHeight );
+        return GUI::CString();
+    }
     return GUI::CString(); 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWin32GLWindowContext::SetSystemCursorVisible( bool visible )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_window.GetHwnd() )
+        return false;
+    m_window.SetCursorVisible( visible );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -300,7 +329,7 @@ CWin32GLWindowContext::SetSystemCursorShape( GUI::TCursorShape shape )
     if ( GUCEF_NULL == cursor )
         return false;
     ::SetClassLongPtr( window, GCLP_HCURSOR, (LONG_PTR) cursor );
-    ::SetCursor( cursor );
+    m_window.SetCursorHandle( cursor );
     return true;
 }
 
@@ -405,8 +434,25 @@ CWin32GLWindowContext::Initialize( const GUI::CString& title                ,
         glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
 
         ApplySwapInterval( videoSettings.GetVSyncState() );
+        m_normalWidth = videoSettings.GetResolutionWidthInPixels();
+        m_normalHeight = videoSettings.GetResolutionHeightInPixels();
         if ( videoSettings.GetFullscreenState() )
             m_window.SetFullscreenStatus( true );
+        else if ( videoSettings.GetMaximizedState() )
+        {
+            m_window.Maximize();
+            const GUI::UInt32 w = GetWidth();
+            const GUI::UInt32 h = GetHeight();
+            if ( w > 0 && h > 0 )
+            {
+                glViewport( 0, 0, w, h );
+                glMatrixMode( GL_PROJECTION );
+                glLoadIdentity();
+                glOrtho( 0, w, h, 0, -1, 1 );
+                glMatrixMode( GL_MODELVIEW );
+                glLoadIdentity();
+            }
+        }
 
         // Grab the main app pulse generator and set the update interval for the context to the desired refresh rate
         // (no frequency in the settings: the usual 60 frames a second)
@@ -513,9 +559,29 @@ CWin32GLWindowContext::ApplyVideoSettings( const GUI::CVideoSettings& videoSetti
     if ( !MakeGraphicsContextCurrent() )
         return false;
     ApplySwapInterval( videoSettings.GetVSyncState() );
-    m_window.SetFullscreenStatus( videoSettings.GetFullscreenState() );
-    if ( !videoSettings.GetFullscreenState() && videoSettings.GetResolutionWidthInPixels() > 0 && videoSettings.GetResolutionHeightInPixels() > 0 )
-        m_window.ClientAreaResize( (int) videoSettings.GetResolutionWidthInPixels(), (int) videoSettings.GetResolutionHeightInPixels() );
+    if ( videoSettings.GetFullscreenState() )
+    {
+        m_window.SetFullscreenStatus( true );
+    }
+    else
+    {
+        m_window.SetFullscreenStatus( false );
+        if ( videoSettings.GetMaximizedState() )
+        {
+            m_window.Maximize();
+        }
+        else
+        {
+            if ( m_window.IsMaximized() )
+                m_window.Restore();
+            if ( videoSettings.GetResolutionWidthInPixels() > 0 && videoSettings.GetResolutionHeightInPixels() > 0 )
+            {
+                m_window.ClientAreaResize( (int) videoSettings.GetResolutionWidthInPixels(), (int) videoSettings.GetResolutionHeightInPixels() );
+                m_normalWidth = videoSettings.GetResolutionWidthInPixels();
+                m_normalHeight = videoSettings.GetResolutionHeightInPixels();
+            }
+        }
+    }
     return true;
 }
 
@@ -558,8 +624,15 @@ CWin32GLWindowContext::OnNotify( CORE::CNotifier* notifier   ,
     if ( eventID == CORE::CMsWin32Window::WindowResizeEvent )
     {
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Window resize event received" );
+        const GUI::UInt32 w = GetWidth();
+        const GUI::UInt32 h = GetHeight();
+        if ( !m_window.GetFullscreenStatus() && !m_window.IsMaximized() && w > 0 && h > 0 )
+        {
+            m_normalWidth = w;
+            m_normalHeight = h;
+        }
         if ( MakeGraphicsContextCurrent() )
-            glViewport( 0, 0, GetWidth(), GetHeight() );
+            glViewport( 0, 0, w, h );
         NotifyObservers( WindowContextSizeEvent );
     }
     else
@@ -570,10 +643,17 @@ CWin32GLWindowContext::OnNotify( CORE::CNotifier* notifier   ,
         NotifyObservers( WindowContextActivateEvent );
     }
     else
-    if ( ( eventID == CORE::CMsWin32Window::WindowCloseEvent )    ||
-         ( eventID == CORE::CMsWin32Window::WindowDestroyEvent )  )
+    if ( eventID == CORE::CMsWin32Window::WindowCloseEvent )
     {
-        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Window close/destroy event received" );
+        // CMsWin32Window destroys the window right after this: notify observers before tearing down the context
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Window close event received" );
+        NotifyObservers( WindowContextCloseRequestEvent );
+        Shutdown();
+    }
+    else
+    if ( eventID == CORE::CMsWin32Window::WindowDestroyEvent )
+    {
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Window destroy event received" );
         Shutdown();
     }
 }

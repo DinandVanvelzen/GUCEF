@@ -103,8 +103,18 @@ class GUCEF_CORE_PUBLIC_CPP CMsWin32Window : public COSWindow
     bool Hide( void );
     
     bool Maximize( void );
-    
+
     bool Minimize( void );
+
+    bool IsMaximized( void ) const;
+
+    bool Restore( void );
+
+    /** Shows or hides the system cursor over the client area of the window */
+    void SetCursorVisible( bool visible );
+
+    /** Sets the cursor handle used over the client area when the system cursor is visible */
+    void SetCursorHandle( HCURSOR cursor );
     
     void Repaint( void );
 
@@ -195,6 +205,8 @@ class GUCEF_CORE_PUBLIC_CPP CMsWin32Window : public COSWindow
     bool m_isFullscreen;
     LONG_PTR m_windowedStyle;   /**< the style before going full screen */
     RECT m_windowedRect;        /**< the window area before going full screen */
+    bool m_cursorVisible;
+    HCURSOR m_cursor;
 };
 
 /*-------------------------------------------------------------------------//

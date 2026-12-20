@@ -92,6 +92,10 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettings : public CORE::CIConfigurable
     
     bool GetFullscreenState( void ) const;
 
+    void SetMaximizedState( const bool isMaximized );
+
+    bool GetMaximizedState( void ) const;
+
     void SetVSyncState( const bool hasVSync );
     
     bool GetVSyncState( void ) const;
@@ -222,6 +226,7 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettings : public CORE::CIConfigurable
     private:
     
     bool m_isFullscreen;
+    bool m_isMaximized;
     bool m_hasVSync;
     UInt32 m_antiAliasingFactor;
     TDisplayMode m_displayMode;

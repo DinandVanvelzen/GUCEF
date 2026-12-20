@@ -105,6 +105,9 @@ class GUIDRIVERWIN32GL_PUBLIC_CPP CWin32GLWindowContext : public GUI::CWindowCon
 
     virtual GUI::CString GetProperty( const GUI::CString& propertyName ) const;
 
+    /** Shows or hides the system cursor over the client area of the window */
+    virtual bool SetSystemCursorVisible( bool visible ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** A system cursor (LoadCursor) set as the cursor of the window class, so all windows of the class show it */
     virtual bool SetSystemCursorShape( GUI::TCursorShape shape );
 
@@ -157,6 +160,8 @@ class GUIDRIVERWIN32GL_PUBLIC_CPP CWin32GLWindowContext : public GUI::CWindowCon
     CORE::CMsWin32Window m_window;
     HGLRC m_renderContext;
     HDC m_deviceContext;
+    GUI::UInt32 m_normalWidth;
+    GUI::UInt32 m_normalHeight;
 };
 
 /*-------------------------------------------------------------------------*/
