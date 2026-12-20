@@ -33,6 +33,16 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_CORE_CCODECREGISTRY_H
+#include "CCodecRegistry.h"
+#define GUCEF_CORE_CCODECREGISTRY_H
+#endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
+
+#ifndef GUCEF_VFS_CARCHIVE_H
+#include "gucefVFS_CArchive.h"
+#define GUCEF_VFS_CARCHIVE_H
+#endif /* GUCEF_VFS_CARCHIVE_H ? */
+
 #ifndef GUCEF_PROJECTGEN_MACROS_H
 #include "gucefProjectGen_macros.h"
 #define GUCEF_PROJECTGEN_MACROS_H
@@ -297,6 +307,77 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIPackageProvider
 
     /** The SHA-256 of a file in lower case hex, empty when the file cannot be read */
     static CORE::CString Sha256OfFile( const CORE::CString& filePath );
+
+    /**
+     *  Returns the registered CompressionCodec with the given name (e.g. "gzip", "deflate", "zlib", "zstd", "lz4")
+     *  from CCodecRegistry. Plugins providing compression codecs are loaded through application configuration and
+     *  CPluginControl. Returns a null pointer when no provider for that codec is registered.
+     */
+    static CORE::CCodecRegistry::TICodecPtr GetCompressionCodec( const CORE::CString& codecName );
+
+    /**
+     *  Compresses sourcePath into destPath using the named GUCEF CompressionCodec plugin.
+     *  Logs a critical error and returns false if the codec is unavailable or encoding fails.
+     */
+    static bool CompressFileWithCodec( const CORE::CString& codecName  ,
+                                       const CORE::CString& sourcePath ,
+                                       const CORE::CString& destPath   );
+
+    /**
+     *  Decompresses sourcePath into destPath using the named GUCEF CompressionCodec plugin.
+     *  Logs a critical error and returns false if the codec is unavailable or decoding fails.
+     */
+    static bool DecompressFileWithCodec( const CORE::CString& codecName  ,
+                                         const CORE::CString& sourcePath ,
+                                         const CORE::CString& destPath   );
+
+    /** Policy controlling which symbolic link entries ValidateArchiveEntries() permits */
+    enum ESymlinkPolicy
+    {
+        SYMLINK_POLICY_FORBID = 0,         /**< reject every symbolic link entry */
+        SYMLINK_POLICY_SHARED_LIB_ONLY,    /**< allow symbolic links for shared library names targeting a plain filename in the same directory */
+        SYMLINK_POLICY_RELATIVE_IN_TREE    /**< allow relative symbolic links resolving inside the extracted directory tree */
+    };
+
+    /**
+     *  Lists the raw entries (including pre-normalization paths, entry kinds and symlink targets) of an archive
+     *  through the registered GUCEF VFS archive plugin for archiveType (e.g. "zip", "tar", "tgz", "cpio").
+     */
+    static bool ListArchiveEntries( const CORE::CString& archivePath                 ,
+                                    const CORE::CString& archiveType                 ,
+                                    VFS::CArchive::TArchiveEntryInfoVector& outEntries );
+
+    /**
+     *  Validates raw archive entries independent of container format: only regular files, directories and
+     *  permitted symbolic links; no control characters, absolute or drive paths, or parent traversal segments;
+     *  no entry beneath a symbolic link entry. Describes the failure in problem when false.
+     */
+    static bool ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInfoVector& entries ,
+                                        ESymlinkPolicy symlinkPolicy                          ,
+                                        CORE::CString& problem                                );
+
+    /**
+     *  Lists, validates and extracts an archive into destDir through the registered GUCEF VFS archive plugin.
+     *  Validates all entries before creating or writing any output file. When onlyBelow is non-empty only entries
+     *  under that directory prefix are extracted and at least one match is required. Optional stripComponents removes
+     *  leading path segments. Removes destDir and returns false on any validation or extraction failure.
+     */
+    static bool ExtractArchive( const CORE::CString& archivePath                     ,
+                                const CORE::CString& archiveType                     ,
+                                const CORE::CString& destDir                         ,
+                                const CORE::CString& onlyBelow = CORE::CString::Empty,
+                                CORE::UInt32 stripComponents = 0                     ,
+                                ESymlinkPolicy symlinkPolicy = SYMLINK_POLICY_FORBID );
+
+    /**
+     *  Creates an archive at destArchivePath from sourceDir/entryRootName (with archive entries rooted at
+     *  entryRootName) through the registered GUCEF VFS archive writer plugin for archiveType (e.g. "tgz", "zip").
+     *  Deletes destArchivePath and returns false on failure.
+     */
+    static bool CreateArchiveFromDir( const CORE::CString& sourceDir       ,
+                                      const CORE::CString& entryRootName   ,
+                                      const CORE::CString& destArchivePath ,
+                                      const CORE::CString& archiveType     );
 
     private:
 

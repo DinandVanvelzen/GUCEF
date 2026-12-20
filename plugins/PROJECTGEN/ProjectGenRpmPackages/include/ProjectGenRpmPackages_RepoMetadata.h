@@ -98,7 +98,7 @@ SelectNewest( const std::vector< CPackageRecord >& packages );
 
 /**
  *  Checks the payload of an rpm as a cpio archive (newc format, what rpm2cpio writes) before it is unpacked: only files,
- *  dirs and links; no absolute paths and no ".." that leads out (CIPackageProvider::ValidateArchiveMemberNames()); no
+ *  dirs and links; no absolute paths and no ".." that leads out (CIPackageProvider::ValidateArchiveEntries()); no
  *  member below a link; links relative and pointing into the tree. False with the problem otherwise
  */
 PROJECTGENRPMPACKAGES_EXPORT_CPP bool

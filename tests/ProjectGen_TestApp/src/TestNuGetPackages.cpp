@@ -47,11 +47,6 @@
 #define GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
 #endif /* GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H ? */
 
-#ifndef GUCEF_PROJECTGEN_CZIPARCHIVE_H
-#include "gucefProjectGen_CZipArchive.h"
-#define GUCEF_PROJECTGEN_CZIPARCHIVE_H
-#endif /* GUCEF_PROJECTGEN_CZIPARCHIVE_H ? */
-
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -291,8 +286,11 @@ PerformNuGetPackagesTests( void )
         CNuGetPackageProvider::CollectRegistrationEntries( registration, entries, pages );
         ASSERT_TRUE( entries.size() == 2 );
         ASSERT_TRUE( pages.size() == 1 && pages[ 0 ] == "http://h/reg/p/page1.json" );
-        ASSERT_TRUE( entries[ 0 ].dependencies.size() == 2 );
-        ASSERT_TRUE( entries[ 1 ].hashAlgorithm == "SHA512" );
+        if ( entries.size() >= 2 )
+        {
+            ASSERT_TRUE( entries[ 0 ].dependencies.size() == 2 );
+            ASSERT_TRUE( entries[ 1 ].hashAlgorithm == "SHA512" );
+        }
 
         SRegistrationEntry selected;
         ASSERT_TRUE( CNuGetPackageProvider::SelectNewest( entries, false, selected ) );
@@ -300,8 +298,11 @@ PerformNuGetPackagesTests( void )
         ASSERT_TRUE( CNuGetPackageProvider::SelectNewest( entries, true, selected ) );
         ASSERT_TRUE( selected.version == "2.0.0-beta" );
 
-        entries[ 0 ].listed = false;
-        ASSERT_FALSE( CNuGetPackageProvider::SelectNewest( entries, false, selected ) );
+        if ( !entries.empty() )
+        {
+            entries[ 0 ].listed = false;
+            ASSERT_FALSE( CNuGetPackageProvider::SelectNewest( entries, false, selected ) );
+        }
     }
     catch( ... )
     {
@@ -321,11 +322,11 @@ PerformNuGetPackagesTests( void )
         good.push_back( File( "runtimes/linux-x64/native/libx.so.1.2", "ELF" ) );
         good.push_back( Link( "runtimes/linux-x64/native/libx.so.1", "libx.so.1.2" ) );
         ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "good.nupkg" ), good ) );
-        PROJECTGEN::TZipEntryVector entries;
-        ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "good.nupkg" ), entries ) );
+        VFS::CArchive::TArchiveEntryInfoVector entries;
+        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::ListArchiveEntries( CORE::CombinePath( dir, "good.nupkg" ), "zip", entries ) );
         ASSERT_TRUE( entries.size() == 3 );
-        ASSERT_TRUE( entries[ 2 ].isSymbolicLink && !entries[ 1 ].isSymbolicLink );
-        ASSERT_TRUE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
+        ASSERT_TRUE( entries[ 2 ].isSymlink && !entries[ 1 ].isSymlink );
+        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::ValidateArchiveEntries( entries, PROJECTGEN::CIPackageProvider::SYMLINK_POLICY_SHARED_LIB_ONLY, problem ) );
 
         const char* badNames[] = { "../evil.txt", "a/../../evil.txt", "/etc/passwd", "C:/evil.txt", "a\\..\\..\\evil.txt", GUCEF_NULL };
         for ( int i=0; GUCEF_NULL != badNames[ i ]; ++i )
@@ -333,25 +334,25 @@ PerformNuGetPackagesTests( void )
             TFixtureFileVector bad;
             bad.push_back( File( badNames[ i ], "x" ) );
             ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "bad.nupkg" ), bad ) );
-            ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "bad.nupkg" ), entries ) );
-            ASSERT_FALSE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
+            ASSERT_TRUE( PROJECTGEN::CIPackageProvider::ListArchiveEntries( CORE::CombinePath( dir, "bad.nupkg" ), "zip", entries ) );
+            ASSERT_FALSE( PROJECTGEN::CIPackageProvider::ValidateArchiveEntries( entries, PROJECTGEN::CIPackageProvider::SYMLINK_POLICY_SHARED_LIB_ONLY, problem ) );
         }
 
         TFixtureFileVector links;
         links.push_back( Link( "evil", "/etc" ) );
         ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "link.nupkg" ), links ) );
-        ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "link.nupkg" ), entries ) );
-        ASSERT_FALSE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
+        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::ListArchiveEntries( CORE::CombinePath( dir, "link.nupkg" ), "zip", entries ) );
+        ASSERT_FALSE( PROJECTGEN::CIPackageProvider::ValidateArchiveEntries( entries, PROJECTGEN::CIPackageProvider::SYMLINK_POLICY_SHARED_LIB_ONLY, problem ) );
 
         links.clear();
         links.push_back( Link( "lib/libx.so", "libx.so.1" ) );
         links.push_back( File( "lib/libx.so/payload", "x" ) );
         ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "through.nupkg" ), links ) );
-        ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "through.nupkg" ), entries ) );
-        ASSERT_FALSE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
+        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::ListArchiveEntries( CORE::CombinePath( dir, "through.nupkg" ), "zip", entries ) );
+        ASSERT_FALSE( PROJECTGEN::CIPackageProvider::ValidateArchiveEntries( entries, PROJECTGEN::CIPackageProvider::SYMLINK_POLICY_SHARED_LIB_ONLY, problem ) );
 
         ASSERT_TRUE( WriteText( CORE::CombinePath( dir, "notzip.nupkg" ), "this is not a zip file at all, not even close" ) );
-        ASSERT_FALSE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "notzip.nupkg" ), entries ) );
+        ASSERT_FALSE( PROJECTGEN::CIPackageProvider::ListArchiveEntries( CORE::CombinePath( dir, "notzip.nupkg" ), "zip", entries ) );
 
         CORE::DeleteDir( dir, true );
     }
@@ -449,9 +450,12 @@ PerformNuGetPackagesTests( void )
             if ( snapshot.packages[ i ].name == "gucefcore.dev" )
                 devRecord = &snapshot.packages[ i ];
         ASSERT_TRUE( GUCEF_NULL != devRecord );
-        ASSERT_TRUE( devRecord->dependencies.size() == 1 && devRecord->dependencies.find( "gucefcore" ) != devRecord->dependencies.end() );
-        ASSERT_TRUE( devRecord->modules.find( "gucefCORE" ) != devRecord->modules.end() );
-        ASSERT_TRUE( devRecord->location == "gucefcore.dev/0.1.200/gucefcore.dev.0.1.200.nupkg" );
+        if ( GUCEF_NULL != devRecord )
+        {
+            ASSERT_TRUE( devRecord->dependencies.size() == 1 && devRecord->dependencies.find( "gucefcore" ) != devRecord->dependencies.end() );
+            ASSERT_TRUE( devRecord->modules.find( "gucefCORE" ) != devRecord->modules.end() );
+            ASSERT_TRUE( devRecord->location == "gucefcore.dev/0.1.200/gucefcore.dev.0.1.200.nupkg" );
+        }
 
         // with Prerelease the version with a label is a candidate, and loses against the higher stable one
         PROJECTGEN::CPackageFeed prereleaseFeed = MakeFeed( fixture, "true" );

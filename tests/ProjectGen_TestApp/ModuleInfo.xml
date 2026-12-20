@@ -27,6 +27,9 @@
         </Preprocessor>
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="codecspluginZSTD" />
+            <RuntimeDependency Name="vfspluginLIBARCHIVE" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

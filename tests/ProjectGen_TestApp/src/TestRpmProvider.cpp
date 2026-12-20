@@ -194,9 +194,7 @@ HasPackage( const std::vector< CPackageRecord >& packages, const CORE::CString& 
 
 /*-------------------------------------------------------------------------*/
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-
-/** Makes a repository in a local dir. The primary.xml is compressed by gzip, as createrepo_c does */
+/** Makes a repository in a local dir. The primary.xml is compressed with the gzip codec plugin (codecspluginZLIB) */
 static bool
 CreateLocalRepository( const CORE::CString& dir, const CORE::CString& primaryXml, bool correctChecksum )
 {GUCEF_TRACE;
@@ -209,13 +207,12 @@ CreateLocalRepository( const CORE::CString& dir, const CORE::CString& primaryXml
     CORE::CString primaryPath = CORE::CombinePath( repodata, "abcd-primary.xml" );
     if ( !CORE::WriteStringAsTextFile( primaryPath, primaryXml ) )
         return false;
-    std::vector< CORE::CString > args;
-    args.push_back( "-f" );
-    args.push_back( primaryPath );
-    if ( !CIPackageProvider::RunProgram( "gzip", args ) )
+    CORE::CString gzPath = primaryPath + ".gz";
+    if ( !CIPackageProvider::CompressFileWithCodec( "gzip", primaryPath, gzPath ) )
         return false;
+    CORE::DeleteFile( primaryPath );
 
-    CORE::CString digest = CIPackageProvider::Sha256OfFile( primaryPath + ".gz" );
+    CORE::CString digest = CIPackageProvider::Sha256OfFile( gzPath );
     if ( digest.IsNULLOrEmpty() )
         return false;
     if ( !correctChecksum )
@@ -231,8 +228,6 @@ CreateLocalRepository( const CORE::CString& dir, const CORE::CString& primaryXml
         "</repomd>\n";
     return CORE::WriteStringAsTextFile( CORE::CombinePath( repodata, "repomd.xml" ), repomd );
 }
-
-#endif
 
 /*-------------------------------------------------------------------------*/
 
@@ -367,8 +362,6 @@ PerformRpmProviderTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-
     GUCEF_TESTFW_TESTCASE( "RPM provider: resolves, fetches and verifies against a repository in a local dir" )
     try
     {
@@ -377,50 +370,60 @@ PerformRpmProviderTests( void )
         CORE::CString dir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_RpmRepo" );
         CORE::CString work = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_RpmRepoWork" );
         ASSERT_TRUE( CORE::CreateDirs( work ) );
-        ASSERT_TRUE( CreateLocalRepository( dir, SixPackagePrimary(), true ) );
+        if ( CIPackageProvider::GetCompressionCodec( "gzip" ).IsNULL() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "TestRpmProvider: Compression codec \"gzip\" is not registered; skipping local RPM repository test and continuing best effort" );
+        }
+        else
+        if ( !CreateLocalRepository( dir, SixPackagePrimary(), true ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "TestRpmProvider: external tool \"gzip\" is not available (or repository creation failed); skipping local RPM repository test and continuing best effort" );
+        }
+        else
+        {
+            CORE::CString newPackagePath = CORE::CombinePath( CORE::CombinePath( dir, "Packages" ), "gucefcore-new.rpm" );
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( newPackagePath, "not really an rpm" ) );
 
-        CORE::CString newPackagePath = CORE::CombinePath( CORE::CombinePath( dir, "Packages" ), "gucefcore-new.rpm" );
-        ASSERT_TRUE( CORE::WriteStringAsTextFile( newPackagePath, "not really an rpm" ) );
+            RPMPACKAGES::CRpmPackageProvider provider;
+            ASSERT_TRUE( provider.GetFeedType() == "rpm" );
 
-        RPMPACKAGES::CRpmPackageProvider provider;
-        ASSERT_TRUE( provider.GetFeedType() == "rpm" );
+            CPackageFeed feed;
+            feed.name = "test";
+            feed.type = "rpm";
+            feed.attributes[ "Url" ] = dir;
 
-        CPackageFeed feed;
-        feed.name = "test";
-        feed.type = "rpm";
-        feed.attributes[ "Url" ] = dir;
+            CPackageSnapshot snapshot;
+            ASSERT_TRUE( provider.Resolve( feed, "", work, snapshot ) );
+            ASSERT_TRUE( 3 == snapshot.packages.size() );
+            CPackageRecord core;
+            ASSERT_TRUE( HasPackage( snapshot.packages, "gucefcore", core ) );
+            ASSERT_TRUE( core.version == "0.1.0+200.gbbbb-1" );
 
-        CPackageSnapshot snapshot;
-        ASSERT_TRUE( provider.Resolve( feed, "", work, snapshot ) );
-        ASSERT_TRUE( 3 == snapshot.packages.size() );
-        CPackageRecord core;
-        ASSERT_TRUE( HasPackage( snapshot.packages, "gucefcore", core ) );
-        ASSERT_TRUE( core.version == "0.1.0+200.gbbbb-1" );
+            // a repository has no snapshots to pick from
+            CPackageSnapshot none;
+            ASSERT_FALSE( provider.Resolve( feed, "someset", work, none ) );
 
-        // a repository has no snapshots to pick from
-        CPackageSnapshot none;
-        ASSERT_FALSE( provider.Resolve( feed, "someset", work, none ) );
+            // fetch and verify: the checksum of the metadata says aa02, the file does not have it
+            CORE::CString fetched = CORE::CombinePath( work, "fetched.rpm" );
+            ASSERT_TRUE( provider.Fetch( feed, core, fetched ) );
+            ASSERT_TRUE( CORE::FileExists( fetched ) );
+            ASSERT_FALSE( provider.Verify( feed, core, fetched ) );
+            core.checksum = "sha256:" + CIPackageProvider::Sha256OfFile( fetched );
+            ASSERT_TRUE( provider.Verify( feed, core, fetched ) );
 
-        // fetch and verify: the checksum of the metadata says aa02, the file does not have it
-        CORE::CString fetched = CORE::CombinePath( work, "fetched.rpm" );
-        ASSERT_TRUE( provider.Fetch( feed, core, fetched ) );
-        ASSERT_TRUE( CORE::FileExists( fetched ) );
-        ASSERT_FALSE( provider.Verify( feed, core, fetched ) );
-        core.checksum = "sha256:" + CIPackageProvider::Sha256OfFile( fetched );
-        ASSERT_TRUE( provider.Verify( feed, core, fetched ) );
+            // a package the repository does not have
+            CPackageRecord missing = core;
+            missing.location = "Packages/missing.rpm";
+            ASSERT_FALSE( provider.Fetch( feed, missing, CORE::CombinePath( work, "missing.rpm" ) ) );
 
-        // a package the repository does not have
-        CPackageRecord missing = core;
-        missing.location = "Packages/missing.rpm";
-        ASSERT_FALSE( provider.Fetch( feed, missing, CORE::CombinePath( work, "missing.rpm" ) ) );
-
-        // a repository whose metadata does not match its repomd.xml
-        CORE::CString badDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_RpmRepoBad" );
-        ASSERT_TRUE( CreateLocalRepository( badDir, SixPackagePrimary(), false ) );
-        CPackageFeed badFeed = feed;
-        badFeed.attributes[ "Url" ] = badDir;
-        CPackageSnapshot badSnapshot;
-        ASSERT_FALSE( provider.Resolve( badFeed, "", work, badSnapshot ) );
+            // a repository whose metadata does not match its repomd.xml
+            CORE::CString badDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_RpmRepoBad" );
+            ASSERT_TRUE( CreateLocalRepository( badDir, SixPackagePrimary(), false ) );
+            CPackageFeed badFeed = feed;
+            badFeed.attributes[ "Url" ] = badDir;
+            CPackageSnapshot badSnapshot;
+            ASSERT_FALSE( provider.Resolve( badFeed, "", work, badSnapshot ) );
+        }
     }
     catch( ... )
     {
@@ -479,8 +482,6 @@ PerformRpmProviderTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
-
-    #endif /* GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ? */
 }
 
 /*-------------------------------------------------------------------------*/

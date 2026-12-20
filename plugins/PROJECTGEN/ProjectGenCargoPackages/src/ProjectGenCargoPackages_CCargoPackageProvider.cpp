@@ -1411,14 +1411,7 @@ CCargoPackageProvider::Unpack( const CPackageFeed& feed      ,
     if ( !CORE::CreateDirs( crateDir ) )
         return false;
 
-    std::vector< CORE::CString > args;
-    args.push_back( "-xzf" );
-    args.push_back( filePath );
-    args.push_back( "-C" );
-    args.push_back( crateDir );
-    args.push_back( "--strip-components=1" );
-    args.push_back( "--no-same-owner" );
-    if ( !RunProgram( "tar", args ) )
+    if ( !ExtractArchive( filePath, "tgz", crateDir, CORE::CString::Empty, 1, SYMLINK_POLICY_FORBID ) )
         return false;
 
     if ( !CORE::FileExists( CORE::CombinePath( crateDir, "Cargo.toml" ) ) )
@@ -1441,7 +1434,7 @@ JoinCrateDir( const CORE::CString& crateDir, const std::string& relativePath )
         path = path.substr( 2 );
     if ( path.empty() || path == "." )
         return crateDir;
-    return CORE::CombinePath( crateDir, FromStd( path ) );
+    return CORE::CombinePath( crateDir, FromStd( path ).ReplaceChar( '/', GUCEF_DIRSEPCHAR ) );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -52,11 +52,6 @@
 
 #ifndef GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
 #include "gucefProjectGen_CConanRecipeGenerator.h"
-
-#ifndef GUCEF_PROJECTGEN_CZIPARCHIVE_H
-#include "gucefProjectGen_CZipArchive.h"
-#define GUCEF_PROJECTGEN_CZIPARCHIVE_H
-#endif /* GUCEF_PROJECTGEN_CZIPARCHIVE_H ? */
 #define GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
 #endif /* GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H ? */
 
@@ -756,7 +751,7 @@ CNuGetPackageProvider::Unpack( const CPackageFeed& feed      ,
     }
 
     CORE::CString packageDir = CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( destDir, g_packagesDirName ), package.name.Lowercase() ), package.version );
-    if ( !CZipArchive::Extract( filePath, packageDir ) )
+    if ( !ExtractArchive( filePath, "zip", packageDir, CORE::CString::Empty, 0, SYMLINK_POLICY_SHARED_LIB_ONLY ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: Unable to unpack " + package.name + " " + package.version );
         return false;

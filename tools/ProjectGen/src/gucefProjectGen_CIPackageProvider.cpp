@@ -80,6 +80,40 @@
 #define GUCEF_CORE_CFILEACCESS_H
 #endif /* GUCEF_CORE_CFILEACCESS_H ? */
 
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CORECODECTYPES_H
+#include "gucefCORE_CoreCodecTypes.h"
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
+
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
+#ifndef GUCEF_VFS_CIARCHIVEWRITER_H
+#include "gucefVFS_CIArchiveWriter.h"
+#define GUCEF_VFS_CIARCHIVEWRITER_H
+#endif /* GUCEF_VFS_CIARCHIVEWRITER_H ? */
+
+#ifndef GUCEF_CORE_DVFILEUTILS_H
+#include "dvfileutils.h"
+#define GUCEF_CORE_DVFILEUTILS_H
+#endif /* GUCEF_CORE_DVFILEUTILS_H ? */
+
+#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+#include <unistd.h>
+#endif
+
 #include "gucefProjectGen_CIPackageProvider.h"
 
 /*-------------------------------------------------------------------------//
@@ -798,6 +832,644 @@ CIPackageProvider::FetchUrl( const CPackageFeed& feed          ,
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PackageProvider: Unable to download " + url );
         CORE::DeleteFile( partialFilePath );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CCodecRegistry::TICodecPtr
+CIPackageProvider::GetCompressionCodec( const CORE::CString& codecName )
+{GUCEF_TRACE;
+
+    return CORE::CCoreGlobal::Instance()->GetCodecRegistry().TryGetCodec(
+        CORE::CoreCodecTypes::CompressionCodec,
+        codecName.Lowercase() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackageProvider::CompressFileWithCodec( const CORE::CString& codecName  ,
+                                          const CORE::CString& sourcePath ,
+                                          const CORE::CString& destPath   )
+{GUCEF_TRACE;
+
+    CORE::CCodecRegistry::TICodecPtr codec = GetCompressionCodec( codecName );
+    if ( codec.IsNULL() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Compression codec \"" + codecName + "\" is not registered; ensure a plugin providing it is configured" );
+        return false;
+    }
+
+    CORE::CString destParent = CORE::StripFilename( destPath );
+    if ( !destParent.IsNULLOrEmpty() && !CORE::CreateDirs( destParent ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to create directory for \"" + destPath + "\"" );
+        return false;
+    }
+
+    CORE::CFileAccess src( sourcePath, "rb" );
+    if ( !src.Opened() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to open \"" + sourcePath + "\" for compression" );
+        return false;
+    }
+    CORE::CFileAccess dst( destPath, "wb" );
+    if ( !dst.Opened() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to open \"" + destPath + "\" for writing compressed data" );
+        return false;
+    }
+
+    bool success = codec->Encode( src, dst );
+    dst.Close();
+    src.Close();
+    if ( !success )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Failed to compress \"" + sourcePath + "\" with codec \"" + codecName + "\"" );
+        CORE::DeleteFile( destPath );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackageProvider::DecompressFileWithCodec( const CORE::CString& codecName  ,
+                                            const CORE::CString& sourcePath ,
+                                            const CORE::CString& destPath   )
+{GUCEF_TRACE;
+
+    CORE::CCodecRegistry::TICodecPtr codec = GetCompressionCodec( codecName );
+    if ( codec.IsNULL() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Compression codec \"" + codecName + "\" is not registered; ensure a plugin providing it is configured" );
+        return false;
+    }
+
+    CORE::CString destParent = CORE::StripFilename( destPath );
+    if ( !destParent.IsNULLOrEmpty() && !CORE::CreateDirs( destParent ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to create directory for \"" + destPath + "\"" );
+        return false;
+    }
+
+    CORE::CFileAccess src( sourcePath, "rb" );
+    if ( !src.Opened() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to open \"" + sourcePath + "\" for decompression" );
+        return false;
+    }
+    CORE::CFileAccess dst( destPath, "wb" );
+    if ( !dst.Opened() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to open \"" + destPath + "\" for writing decompressed data" );
+        return false;
+    }
+
+    bool success = codec->Decode( src, dst );
+    dst.Close();
+    src.Close();
+    if ( !success )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Failed to decompress \"" + sourcePath + "\" with codec \"" + codecName + "\"" );
+        CORE::DeleteFile( destPath );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+bool
+ArchiveHasControlChar( const std::string& text )
+{
+    for ( size_t i=0; i<text.size(); ++i )
+    {
+        const unsigned char c = (unsigned char) text[ i ];
+        if ( c < 0x20 || 0x7f == c )
+            return true;
+    }
+    return false;
+}
+
+bool
+ArchiveIsDrivePath( const std::string& text )
+{
+    return text.size() >= 2 &&
+           ( ( text[ 0 ] >= 'A' && text[ 0 ] <= 'Z' ) || ( text[ 0 ] >= 'a' && text[ 0 ] <= 'z' ) ) &&
+           ':' == text[ 1 ];
+}
+
+bool
+ArchiveIsSharedLibraryName( const std::string& name )
+{
+    if ( name.size() > 3 && 0 == name.compare( name.size() - 3, 3, ".so" ) )
+        return true;
+    if ( name.find( ".so." ) != std::string::npos )
+        return true;
+    if ( name.size() > 6 && 0 == name.compare( name.size() - 6, 6, ".dylib" ) )
+        return true;
+    if ( name.size() > 4 && 0 == name.compare( name.size() - 4, 4, ".dll" ) )
+        return true;
+    return false;
+}
+
+std::string
+ArchiveNormalizeSlashes( std::string text )
+{
+    for ( size_t i=0; i<text.size(); ++i )
+        if ( '\\' == text[ i ] )
+            text[ i ] = '/';
+    return text;
+}
+
+std::string
+ArchiveStripRelativeDecorators( std::string path )
+{
+    while ( path.size() >= 2 && '.' == path[ 0 ] && '/' == path[ 1 ] )
+        path = path.substr( 2 );
+    while ( !path.empty() && '/' == path[ path.size() - 1 ] )
+        path.erase( path.size() - 1 );
+    if ( "." == path )
+        path.clear();
+    return path;
+}
+
+bool
+ArchiveResolveParts( const std::string& path, std::vector< std::string >& parts )
+{
+    size_t start = 0;
+    while ( start <= path.size() )
+    {
+        size_t end = path.find( '/', start );
+        if ( std::string::npos == end )
+            end = path.size();
+        const std::string part = path.substr( start, end - start );
+        if ( ".." == part )
+        {
+            if ( parts.empty() )
+                return false;
+            parts.pop_back();
+        }
+        else if ( !part.empty() && "." != part )
+        {
+            parts.push_back( part );
+        }
+        start = end + 1;
+    }
+    return true;
+}
+
+bool
+ArchivePathHasParentSegment( const std::string& normalized )
+{
+    size_t start = 0;
+    while ( start <= normalized.size() )
+    {
+        size_t end = normalized.find( '/', start );
+        if ( std::string::npos == end )
+            end = normalized.size();
+        if ( 2 == end - start && 0 == normalized.compare( start, 2, ".." ) )
+            return true;
+        start = end + 1;
+    }
+    return false;
+}
+
+CORE::CString
+ArchiveJoinDestPath( const CORE::CString& destDir, const std::string& relPath )
+{
+    CORE::CString result = destDir;
+    size_t start = 0;
+    while ( start <= relPath.size() )
+    {
+        size_t end = relPath.find( '/', start );
+        if ( std::string::npos == end )
+            end = relPath.size();
+        const std::string part = relPath.substr( start, end - start );
+        if ( !part.empty() && "." != part )
+            result = CORE::CombinePath( result, CORE::CString( part.c_str() ) );
+        start = end + 1;
+    }
+    return result;
+}
+
+bool
+ArchiveAddDirRecursive( VFS::CIArchiveWriter& writer                  ,
+                        const CORE::CString& diskDir                  ,
+                        const CORE::CString& archiveDir               ,
+                        const VFS::CArchiveWriterEntrySettings& settings )
+{
+    bool addedAny = false;
+    bool ok = true;
+    CORE::SDI_Data* sdiData = CORE::DI_First_Dir_Entry( diskDir.C_String() );
+    if ( GUCEF_NULL != sdiData )
+    {
+        do
+        {
+            const CORE::CString entryName = CORE::DI_Name( sdiData );
+            if ( "." == entryName || ".." == entryName )
+                continue;
+            const CORE::CString fullDiskPath = CORE::CombinePath( diskDir, entryName );
+            const CORE::CString fullArchivePath = archiveDir.IsNULLOrEmpty() ? entryName : ( archiveDir + "/" + entryName );
+            if ( 0 != CORE::DI_Is_It_A_File( sdiData ) )
+            {
+                if ( !writer.AddFileFromPath( fullArchivePath, fullDiskPath, settings ) )
+                {
+                    ok = false;
+                    break;
+                }
+                addedAny = true;
+            }
+            else
+            {
+                if ( !ArchiveAddDirRecursive( writer, fullDiskPath, fullArchivePath, settings ) )
+                {
+                    ok = false;
+                    break;
+                }
+                addedAny = true;
+            }
+        }
+        while ( 0 != CORE::DI_Next_Dir_Entry( sdiData ) );
+        CORE::DI_Cleanup( sdiData );
+    }
+    if ( ok && !addedAny && !archiveDir.IsNULLOrEmpty() )
+    {
+        ok = writer.AddDirectory( archiveDir + "/", settings.modificationTime );
+    }
+    return ok;
+}
+
+} /* anonymous namespace */
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackageProvider::ListArchiveEntries( const CORE::CString& archivePath                 ,
+                                       const CORE::CString& archiveType                 ,
+                                       VFS::CArchive::TArchiveEntryInfoVector& outEntries )
+{GUCEF_TRACE;
+
+    outEntries.clear();
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    VFS::CVFS::TArchivePtr archive = vfs.CreateArchive( archiveType );
+    if ( archive.IsNULL() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: No VFS archive plugin registered for archive type \"" + archiveType + "\"" );
+        return false;
+    }
+
+    VFS::CArchiveSettings settings;
+    settings.SetArchiveName( archivePath );
+    settings.SetArchivePath( archivePath );
+    settings.SetActualArchivePath( archivePath );
+    settings.SetArchiveType( archiveType );
+    settings.SetWriteableRequested( false );
+
+    if ( !archive->LoadArchive( settings ) )
+        return false;
+
+    const bool ok = archive->GetRawArchiveEntries( outEntries );
+    archive->UnloadArchive();
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInfoVector& entries ,
+                                           ESymlinkPolicy symlinkPolicy                          ,
+                                           CORE::CString& problem                                )
+{GUCEF_TRACE;
+
+    problem.Clear();
+    std::set< std::string > symlinkPaths;
+    std::vector< std::string > cleanedPaths;
+    cleanedPaths.reserve( entries.size() );
+
+    for ( size_t i=0; i<entries.size(); ++i )
+    {
+        const VFS::CArchive::SArchiveEntryInfo& entry = entries[ i ];
+        if ( !entry.isRegularFile && !entry.isDirectory && !entry.isSymlink )
+        {
+            problem = "archive contains an unsupported entry type: \"" + entry.rawPath + "\"";
+            return false;
+        }
+
+        const std::string raw = entry.rawPath.STL_String();
+        if ( ArchiveHasControlChar( raw ) )
+        {
+            problem = "archive entry name contains control characters";
+            return false;
+        }
+        if ( raw.empty() )
+        {
+            problem = "archive contains an entry with an empty name";
+            return false;
+        }
+        if ( '/' == raw[ 0 ] || '\\' == raw[ 0 ] || ArchiveIsDrivePath( raw ) )
+        {
+            problem = "archive entry name is absolute: \"" + entry.rawPath + "\"";
+            return false;
+        }
+
+        const std::string slashed = ArchiveNormalizeSlashes( raw );
+        if ( ArchivePathHasParentSegment( slashed ) )
+        {
+            problem = "archive entry name escapes the destination directory: \"" + entry.rawPath + "\"";
+            return false;
+        }
+
+        const std::string clean = ArchiveStripRelativeDecorators( slashed );
+        if ( clean.empty() && !entry.isDirectory )
+        {
+            problem = "archive contains an invalid entry name: \"" + entry.rawPath + "\"";
+            return false;
+        }
+        cleanedPaths.push_back( clean );
+
+        if ( entry.isSymlink )
+        {
+            const std::string target = entry.symlinkTarget.STL_String();
+            if ( SYMLINK_POLICY_FORBID == symlinkPolicy )
+            {
+                problem = "archive contains a symbolic link: \"" + entry.rawPath + "\"";
+                return false;
+            }
+            if ( target.empty() || ArchiveHasControlChar( target ) )
+            {
+                problem = "symbolic link has an empty or invalid target: \"" + entry.rawPath + "\"";
+                return false;
+            }
+            if ( SYMLINK_POLICY_SHARED_LIB_ONLY == symlinkPolicy )
+            {
+                const size_t lastSlash = clean.rfind( '/' );
+                const std::string baseName = ( std::string::npos == lastSlash ) ? clean : clean.substr( lastSlash + 1 );
+                if ( !ArchiveIsSharedLibraryName( baseName ) )
+                {
+                    problem = "symbolic link is not a shared library: \"" + entry.rawPath + "\"";
+                    return false;
+                }
+                if ( target.find( '/' ) != std::string::npos || target.find( '\\' ) != std::string::npos ||
+                     "." == target || ".." == target || ArchiveIsDrivePath( target ) )
+                {
+                    problem = "symbolic link target is not a plain filename: \"" + entry.rawPath + "\" -> \"" + entry.symlinkTarget + "\"";
+                    return false;
+                }
+            }
+            else if ( SYMLINK_POLICY_RELATIVE_IN_TREE == symlinkPolicy )
+            {
+                if ( '/' == target[ 0 ] || '\\' == target[ 0 ] || target.find( '\\' ) != std::string::npos || ArchiveIsDrivePath( target ) )
+                {
+                    problem = "symbolic link points outside the package: \"" + entry.rawPath + "\" -> \"" + entry.symlinkTarget + "\"";
+                    return false;
+                }
+                std::vector< std::string > parts;
+                const size_t lastSlash = clean.rfind( '/' );
+                const std::string parentDir = ( std::string::npos == lastSlash ) ? std::string() : clean.substr( 0, lastSlash );
+                if ( !ArchiveResolveParts( parentDir, parts ) || !ArchiveResolveParts( target, parts ) )
+                {
+                    problem = "symbolic link points outside the package: \"" + entry.rawPath + "\" -> \"" + entry.symlinkTarget + "\"";
+                    return false;
+                }
+            }
+            symlinkPaths.insert( clean );
+        }
+    }
+
+    if ( !symlinkPaths.empty() )
+    {
+        for ( size_t i=0; i<cleanedPaths.size(); ++i )
+        {
+            const std::string& p = cleanedPaths[ i ];
+            size_t slash = p.find( '/' );
+            while ( std::string::npos != slash )
+            {
+                if ( symlinkPaths.find( p.substr( 0, slash ) ) != symlinkPaths.end() )
+                {
+                    problem = "archive entry traverses through a symbolic link: \"" + entries[ i ].rawPath + "\"";
+                    return false;
+                }
+                slash = p.find( '/', slash + 1 );
+            }
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackageProvider::ExtractArchive( const CORE::CString& archivePath  ,
+                                   const CORE::CString& archiveType  ,
+                                   const CORE::CString& destDir      ,
+                                   const CORE::CString& onlyBelow    ,
+                                   CORE::UInt32 stripComponents      ,
+                                   ESymlinkPolicy symlinkPolicy      )
+{GUCEF_TRACE;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    VFS::CVFS::TArchivePtr archive = vfs.CreateArchive( archiveType );
+    if ( archive.IsNULL() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: No VFS archive plugin registered for archive type \"" + archiveType + "\"" );
+        return false;
+    }
+
+    VFS::CArchiveSettings settings;
+    settings.SetArchiveName( archivePath );
+    settings.SetArchivePath( archivePath );
+    settings.SetActualArchivePath( archivePath );
+    settings.SetArchiveType( archiveType );
+    settings.SetWriteableRequested( false );
+
+    if ( !archive->LoadArchive( settings ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to open archive \"" + archivePath + "\" as type \"" + archiveType + "\"" );
+        return false;
+    }
+
+    VFS::CArchive::TArchiveEntryInfoVector entries;
+    CORE::CString problem;
+    if ( !archive->GetRawArchiveEntries( entries ) || !ValidateArchiveEntries( entries, symlinkPolicy, problem ) )
+    {
+        archive->UnloadArchive();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Refusing archive \"" + archivePath + "\": " + problem );
+        return false;
+    }
+
+    CORE::DeleteDir( destDir, true );
+    if ( !CORE::CreateDirs( destDir ) )
+    {
+        archive->UnloadArchive();
+        return false;
+    }
+
+    const std::string filterDir = ArchiveStripRelativeDecorators( ArchiveNormalizeSlashes( onlyBelow.STL_String() ) );
+    const std::string filterPrefix = filterDir.empty() ? std::string() : ( filterDir + "/" );
+    size_t matched = 0;
+    bool ok = true;
+    static const CORE::UInt32 chunkSize = 64 * 1024;
+    std::vector< unsigned char > buffer( chunkSize );
+
+    for ( size_t i=0; i<entries.size() && ok; ++i )
+    {
+        const VFS::CArchive::SArchiveEntryInfo& entry = entries[ i ];
+        std::string relPath = ArchiveStripRelativeDecorators( ArchiveNormalizeSlashes( entry.rawPath.STL_String() ) );
+        if ( relPath.empty() )
+            continue;
+
+        if ( !filterDir.empty() )
+        {
+            if ( relPath != filterDir && 0 != relPath.compare( 0, filterPrefix.size(), filterPrefix ) )
+                continue;
+        }
+
+        if ( stripComponents > 0 )
+        {
+            CORE::UInt32 remaining = stripComponents;
+            size_t pos = 0;
+            while ( remaining > 0 )
+            {
+                const size_t slash = relPath.find( '/', pos );
+                if ( std::string::npos == slash )
+                {
+                    relPath.clear();
+                    break;
+                }
+                pos = slash + 1;
+                --remaining;
+            }
+            if ( remaining > 0 || relPath.empty() )
+                continue;
+            relPath = relPath.substr( pos );
+            if ( relPath.empty() )
+                continue;
+        }
+
+        ++matched;
+        const CORE::CString targetPath = ArchiveJoinDestPath( destDir, relPath );
+
+        if ( entry.isDirectory )
+        {
+            ok = CORE::CreateDirs( targetPath );
+        }
+        else if ( entry.isSymlink )
+        {
+            const CORE::CString parentDir = CORE::StripFilename( targetPath );
+            if ( !parentDir.IsNULLOrEmpty() && !CORE::CreateDirs( parentDir ) )
+            {
+                ok = false;
+                break;
+            }
+            #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+            CORE::DeleteFile( targetPath );
+            ok = ( 0 == symlink( entry.symlinkTarget.C_String(), targetPath.C_String() ) );
+            #else
+            const std::string linkTarget = entry.symlinkTarget.STL_String();
+            ok = CORE::WriteFileAtomically( targetPath, linkTarget.data(), (CORE::UInt32) linkTarget.size(), true );
+            #endif
+        }
+        else if ( entry.isRegularFile )
+        {
+            const CORE::CString parentDir = CORE::StripFilename( targetPath );
+            if ( !parentDir.IsNULLOrEmpty() && !CORE::CreateDirs( parentDir ) )
+            {
+                ok = false;
+                break;
+            }
+
+            VFS::TBasicVfsResourcePtr resource = archive->GetFile( entry.normalizedPath, "rb" );
+            CORE::IOAccessPtr access = resource.IsNULL() ? CORE::IOAccessPtr() : resource->GetAccess();
+            if ( access.IsNULL() )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: Unable to read archive member \"" + entry.normalizedPath + "\" from \"" + archivePath + "\"" );
+                ok = false;
+                break;
+            }
+
+            CORE::CFileAccess out( targetPath, "wb" );
+            if ( !out.Opened() )
+            {
+                ok = false;
+                break;
+            }
+
+            CORE::UInt64 totalWritten = 0;
+            while ( ok )
+            {
+                const CORE::UInt32 got = access->Read( &buffer[ 0 ], 1, chunkSize );
+                if ( 0 == got )
+                    break;
+                if ( got != out.Write( &buffer[ 0 ], 1, got ) )
+                {
+                    ok = false;
+                    break;
+                }
+                totalWritten += got;
+            }
+            out.Close();
+            if ( ok && entry.size > 0 && totalWritten != entry.size )
+                ok = false;
+        }
+    }
+
+    archive->UnloadArchive();
+
+    if ( ok && !filterDir.empty() && 0 == matched )
+        ok = false;
+
+    if ( !ok )
+        CORE::DeleteDir( destDir, true );
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackageProvider::CreateArchiveFromDir( const CORE::CString& sourceDir       ,
+                                         const CORE::CString& entryRootName   ,
+                                         const CORE::CString& destArchivePath ,
+                                         const CORE::CString& archiveType     )
+{GUCEF_TRACE;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( archiveType );
+    if ( writer.IsNULL() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: No VFS archive writer plugin registered for archive type \"" + archiveType + "\"" );
+        return false;
+    }
+
+    const CORE::CString parentDir = CORE::StripFilename( destArchivePath );
+    if ( !parentDir.IsNULLOrEmpty() && !CORE::CreateDirs( parentDir ) )
+        return false;
+
+    CORE::DeleteFile( destArchivePath );
+    CORE::CFileAccess output( destArchivePath, "wb" );
+    if ( !output.Opened() || !writer->Open( output ) )
+    {
+        output.Close();
+        CORE::DeleteFile( destArchivePath );
+        return false;
+    }
+
+    VFS::CArchiveWriterEntrySettings settings;
+    settings.compression = VFS::CArchiveWriterEntrySettings::COMPRESSION_DEFLATE;
+    const CORE::CString diskRoot = entryRootName.IsNULLOrEmpty() ? sourceDir : CORE::CombinePath( sourceDir, entryRootName );
+    bool ok = ArchiveAddDirRecursive( *writer, diskRoot, entryRootName, settings );
+    const bool closed = writer->Close();
+    output.Close();
+    if ( !ok || !closed )
+    {
+        CORE::DeleteFile( destArchivePath );
         return false;
     }
     return true;

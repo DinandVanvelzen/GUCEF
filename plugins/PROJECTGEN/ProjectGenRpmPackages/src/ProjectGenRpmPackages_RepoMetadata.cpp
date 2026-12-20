@@ -43,11 +43,6 @@
 #define GUCEF_PROJECTGEN_DATATYPES_H
 #endif /* GUCEF_PROJECTGEN_DATATYPES_H ? */
 
-#ifndef GUCEF_CORE_CFILEACCESS_H
-#include "CFileAccess.h"
-#define GUCEF_CORE_CFILEACCESS_H
-#endif /* GUCEF_CORE_CFILEACCESS_H ? */
-
 #include "ProjectGenRpmPackages_RepoMetadata.h"
 
 /*-------------------------------------------------------------------------//
@@ -491,198 +486,22 @@ ReadPrimary( const CORE::CString& primaryPath        ,
 
 /*-------------------------------------------------------------------------*/
 
-/** A field of a cpio newc header: 8 hex digits */
-static bool
-ParseCpioHex( const char* text, CORE::UInt32& value )
-{GUCEF_TRACE;
-
-    value = 0;
-    for ( int i=0; i<8; ++i )
-    {
-        const char c = text[ i ];
-        CORE::UInt32 digit = 0;
-        if ( c >= '0' && c <= '9' )
-            digit = (CORE::UInt32) ( c - '0' );
-        else
-        if ( c >= 'a' && c <= 'f' )
-            digit = (CORE::UInt32) ( c - 'a' + 10 );
-        else
-        if ( c >= 'A' && c <= 'F' )
-            digit = (CORE::UInt32) ( c - 'A' + 10 );
-        else
-            return false;
-        value = ( value << 4 ) | digit;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The parts of a relative path, "." left out. False for a path that goes above where it starts */
-static bool
-ResolveRelativeParts( const std::string& path, std::vector< std::string >& parts )
-{GUCEF_TRACE;
-
-    size_t from = 0;
-    while ( from <= path.size() )
-    {
-        size_t slash = path.find( '/', from );
-        if ( slash == std::string::npos )
-            slash = path.size();
-        const std::string part = path.substr( from, slash - from );
-        if ( part == ".." )
-        {
-            if ( parts.empty() )
-                return false;
-            parts.pop_back();
-        }
-        else
-        if ( !part.empty() && part != "." )
-            parts.push_back( part );
-        from = slash + 1;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CheckCpioArchive( const CORE::CString& cpioPath, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    static const CORE::UInt32 maxPathBytes = 4096;
-    static const CORE::UInt32 typeMask = 0170000;
-    static const CORE::UInt32 typeDir = 0040000;
-    static const CORE::UInt32 typeFile = 0100000;
-    static const CORE::UInt32 typeLink = 0120000;
-
-    CORE::CFileAccess file( cpioPath, "rb" );
-    if ( !file.Opened() )
+    VFS::CArchive::TArchiveEntryInfoVector entries;
+    if ( !CIPackageProvider::ListArchiveEntries( cpioPath, "cpio", entries ) )
     {
-        problem = "the payload cannot be read";
+        problem = "the payload is not a readable cpio archive";
         return false;
     }
-    const CORE::UInt64 size = file.GetSize();
-
-    std::vector< CORE::CString > names;
-    std::vector< std::pair< std::string, std::string > > links;
-    CORE::UInt64 position = 0;
-    bool trailer = false;
-    while ( !trailer )
+    if ( entries.empty() )
     {
-        char header[ 110 ];
-        if ( 110 != file.Read( header, 1, 110 ) )
-        {
-            problem = "the payload ends before its last entry";
-            return false;
-        }
-        position += 110;
-        if ( 0 != memcmp( header, "070701", 6 ) && 0 != memcmp( header, "070702", 6 ) )
-        {
-            problem = "the payload is not a cpio archive of the newc format";
-            return false;
-        }
-        CORE::UInt32 mode = 0, fileSize = 0, nameSize = 0;
-        if ( !ParseCpioHex( header + 14, mode ) || !ParseCpioHex( header + 54, fileSize ) || !ParseCpioHex( header + 94, nameSize ) ||
-             0 == nameSize || nameSize > maxPathBytes )
-        {
-            problem = "the payload has an entry header that is not valid";
-            return false;
-        }
-        std::vector< char > nameBytes( nameSize );
-        if ( nameSize != file.Read( &nameBytes[ 0 ], 1, nameSize ) || '\0' != nameBytes[ nameSize-1 ] )
-        {
-            problem = "the payload has an entry name that is not valid";
-            return false;
-        }
-        const std::string name( &nameBytes[ 0 ], nameSize-1 );
-        if ( name.size() != strlen( name.c_str() ) )
-        {
-            problem = "the payload has an entry name with a zero byte";
-            return false;
-        }
-        position += nameSize;
-        position += ( 4 - ( position % 4 ) ) % 4;
-        if ( name == "TRAILER!!!" )
-        {
-            trailer = true;
-            break;
-        }
-
-        const CORE::UInt32 type = mode & typeMask;
-        std::string target;
-        if ( typeLink == type )
-        {
-            if ( 0 == fileSize || fileSize > maxPathBytes || 0 != file.Setpos( position ) )
-            {
-                problem = "the payload has a link that is not valid: \"" + CORE::CString( name ) + "\"";
-                return false;
-            }
-            std::vector< char > targetBytes( fileSize );
-            if ( fileSize != file.Read( &targetBytes[ 0 ], 1, fileSize ) )
-            {
-                problem = "the payload ends in the link \"" + CORE::CString( name ) + "\"";
-                return false;
-            }
-            target.assign( &targetBytes[ 0 ], fileSize );
-            if ( target.size() != strlen( target.c_str() ) )
-            {
-                problem = "the payload has a link with a zero byte in its target: \"" + CORE::CString( name ) + "\"";
-                return false;
-            }
-        }
-        else
-        if ( typeDir == type )
-        {
-            if ( 0 != fileSize )
-            {
-                problem = "the payload has a dir with content: \"" + CORE::CString( name ) + "\"";
-                return false;
-            }
-        }
-        else
-        if ( typeFile != type )
-        {
-            // devices, pipes and sockets are not what a package for a build holds
-            problem = "the payload has an entry that is not a file, dir or link: \"" + CORE::CString( name ) + "\"";
-            return false;
-        }
-        position += fileSize;
-        position += ( 4 - ( position % 4 ) ) % 4;
-        if ( position > size || 0 != file.Setpos( position ) )
-        {
-            problem = "the payload ends in the entry \"" + CORE::CString( name ) + "\"";
-            return false;
-        }
-
-        names.push_back( CORE::CString( typeDir == type ? name + "/" : name ) );
-        if ( typeLink == type )
-            links.push_back( std::make_pair( name, target ) );
-    }
-
-    if ( !CIPackageProvider::ValidateArchiveMemberNames( names, problem ) )
+        problem = "the payload is not a cpio archive of the newc format";
         return false;
-
-    // a link has to point into the tree it is unpacked in: relative, and not above its root
-    for ( size_t i=0; i<links.size(); ++i )
-    {
-        const std::string& linkName = links[ i ].first;
-        const std::string& target = links[ i ].second;
-        if ( target.empty() || '/' == target[ 0 ] || '\\' == target[ 0 ] || target.find( '\\' ) != std::string::npos )
-        {
-            problem = "the link \"" + CORE::CString( linkName ) + "\" points outside the package: \"" + CORE::CString( target ) + "\"";
-            return false;
-        }
-        std::vector< std::string > parts;
-        const size_t slash = linkName.rfind( '/' );
-        if ( !ResolveRelativeParts( slash == std::string::npos ? std::string() : linkName.substr( 0, slash ), parts ) ||
-             !ResolveRelativeParts( target, parts ) )
-        {
-            problem = "the link \"" + CORE::CString( linkName ) + "\" points outside the package: \"" + CORE::CString( target ) + "\"";
-            return false;
-        }
     }
-    return true;
+    return CIPackageProvider::ValidateArchiveEntries( entries, CIPackageProvider::SYMLINK_POLICY_RELATIVE_IN_TREE, problem );
 }
 
 /*-------------------------------------------------------------------------//

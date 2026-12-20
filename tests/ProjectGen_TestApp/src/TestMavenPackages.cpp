@@ -240,13 +240,19 @@ PerformMavenPackagesTests( void )
         PROJECTGEN::CPackageFeed feed;
         std::vector< CORE::CString > abis = CMavenPackageProvider::GetAbis( feed );
         ASSERT_TRUE( abis.size() == 2 );
-        ASSERT_TRUE( abis[ 0 ] == "arm64-v8a" );
-        ASSERT_TRUE( abis[ 1 ] == "x86_64" );
+        if ( abis.size() >= 2 )
+        {
+            ASSERT_TRUE( abis[ 0 ] == "arm64-v8a" );
+            ASSERT_TRUE( abis[ 1 ] == "x86_64" );
+        }
         feed.attributes[ "Abis" ] = "x86_64; armeabi-v7a";
         abis = CMavenPackageProvider::GetAbis( feed );
         ASSERT_TRUE( abis.size() == 2 );
-        ASSERT_TRUE( abis[ 0 ] == "x86_64" );
-        ASSERT_TRUE( abis[ 1 ] == "armeabi-v7a" );
+        if ( abis.size() >= 2 )
+        {
+            ASSERT_TRUE( abis[ 0 ] == "x86_64" );
+            ASSERT_TRUE( abis[ 1 ] == "armeabi-v7a" );
+        }
     }
     catch( ... )
     {

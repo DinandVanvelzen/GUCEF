@@ -49,11 +49,6 @@
 #define GUCEF_CORE_DVFILEUTILS_H
 #endif /* GUCEF_CORE_DVFILEUTILS_H ? */
 
-#ifndef GUCEF_PROJECTGEN_CZIPARCHIVE_H
-#include "gucefProjectGen_CZipArchive.h"
-#define GUCEF_PROJECTGEN_CZIPARCHIVE_H
-#endif /* GUCEF_PROJECTGEN_CZIPARCHIVE_H ? */
-
 #include "ProjectGenMavenPackages_CMavenPackageProvider.h"
 
 /*-------------------------------------------------------------------------//
@@ -370,7 +365,7 @@ CMavenPackageProvider::Unpack( const CPackageFeed& feed      ,
                                const CORE::CString& destDir  )
 {GUCEF_TRACE;
 
-    if ( !CZipArchive::Extract( filePath, destDir, PrefabDirName ) )
+    if ( !ExtractArchive( filePath, "zip", destDir, PrefabDirName, 0, SYMLINK_POLICY_SHARED_LIB_ONLY ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "MavenPackageProvider: " + package.name + " " + package.version + " has no prefab package to unpack. Only packages with native libraries are served" );
         return false;

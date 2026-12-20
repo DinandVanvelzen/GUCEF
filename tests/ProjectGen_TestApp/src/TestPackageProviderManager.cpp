@@ -267,21 +267,24 @@ PerformPackageProviderManagerTests( void )
         {
             PROJECTGEN::CPackageProviderLease lease = manager.GetPackageProvider( "LEASETEST" );
             ASSERT_TRUE( GUCEF_NULL != lease );
-            ASSERT_TRUE( &provider == lease.GetPointer() );
-            ASSERT_TRUE( lease->GetFeedType() == "leasetest" );
-            ASSERT_TRUE( 1 == manager.GetLeaseCount( &provider ) );
+            if ( GUCEF_NULL != lease )
+            {
+                ASSERT_TRUE( &provider == lease.GetPointer() );
+                ASSERT_TRUE( lease->GetFeedType() == "leasetest" );
+                ASSERT_TRUE( 1 == manager.GetLeaseCount( &provider ) );
 
-            PROJECTGEN::CPackageProviderLease copy( lease );
-            ASSERT_TRUE( 2 == manager.GetLeaseCount( &provider ) );
-            PROJECTGEN::CPackageProviderLease assigned;
-            assigned = copy;
-            ASSERT_TRUE( 3 == manager.GetLeaseCount( &provider ) );
-            const PROJECTGEN::CPackageProviderLease& same = assigned;
-            assigned = same;
-            ASSERT_TRUE( 3 == manager.GetLeaseCount( &provider ) );
-            copy.Release();
-            ASSERT_TRUE( copy.IsNULL() );
-            ASSERT_TRUE( 2 == manager.GetLeaseCount( &provider ) );
+                PROJECTGEN::CPackageProviderLease copy( lease );
+                ASSERT_TRUE( 2 == manager.GetLeaseCount( &provider ) );
+                PROJECTGEN::CPackageProviderLease assigned;
+                assigned = copy;
+                ASSERT_TRUE( 3 == manager.GetLeaseCount( &provider ) );
+                const PROJECTGEN::CPackageProviderLease& same = assigned;
+                assigned = same;
+                ASSERT_TRUE( 3 == manager.GetLeaseCount( &provider ) );
+                copy.Release();
+                ASSERT_TRUE( copy.IsNULL() );
+                ASSERT_TRUE( 2 == manager.GetLeaseCount( &provider ) );
+            }
         }
         ASSERT_TRUE( 0 == manager.GetLeaseCount( &provider ) );
 
@@ -303,35 +306,38 @@ PerformPackageProviderManagerTests( void )
 
         CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( "ProjectGen_TestApp.Leases", true );
         ASSERT_TRUE( !pool.IsNULL() );
-        pool->SetDesiredMaxTotalNrOfThreads( 2 );
-        pool->SetDesiredMinNrOfWorkerThreads( 2 );
+        if ( !pool.IsNULL() )
+        {
+            pool->SetDesiredMaxTotalNrOfThreads( 2 );
+            pool->SetDesiredMinNrOfWorkerThreads( 2 );
 
-        CStressState state;
-        state.manager = &manager;
-        state.provider = &provider;
-        PROJECTGEN::CPackageProviderLease lease = manager.GetPackageProvider( "leasetest" );
-        ASSERT_TRUE( !lease.IsNULL() );
+            CStressState state;
+            state.manager = &manager;
+            state.provider = &provider;
+            PROJECTGEN::CPackageProviderLease lease = manager.GetPackageProvider( "leasetest" );
+            ASSERT_TRUE( !lease.IsNULL() );
 
-        // the unregistering runs on another thread and has to wait for the lease held here
-        CORE::CASync async( pool );
-        CORE::CFutureResult future = async.QueueCallback( &UnregisterTask, &state );
-        ASSERT_FALSE( future.HasNoFuture() );
-        CORE::CFutureResultGroup group;
-        group.Add( future );
+            // the unregistering runs on another thread and has to wait for the lease held here
+            CORE::CASync async( pool );
+            CORE::CFutureResult future = async.QueueCallback( &UnregisterTask, &state );
+            ASSERT_FALSE( future.HasNoFuture() );
+            CORE::CFutureResultGroup group;
+            group.Add( future );
 
-        // once the unregistering started the provider is not handed out any more, yet it is not unloaded
-        const UInt64 end = NowInMs() + 30000;
-        while ( !manager.GetPackageProvider( "leasetest" ).IsNULL() && NowInMs() < end )
-            MT::PrecisionDelay( 5 );
-        ASSERT_TRUE( manager.GetPackageProvider( "leasetest" ).IsNULL() );
-        ASSERT_FALSE( group.AwaitAll( 300 ) );
-        ASSERT_TRUE( 0 == provider.unloaded.Load() );
-        ASSERT_TRUE( 1 == manager.GetLeaseCount( &provider ) );
+            // once the unregistering started the provider is not handed out any more, yet it is not unloaded
+            const UInt64 end = NowInMs() + 30000;
+            while ( !manager.GetPackageProvider( "leasetest" ).IsNULL() && NowInMs() < end )
+                MT::PrecisionDelay( 5 );
+            ASSERT_TRUE( manager.GetPackageProvider( "leasetest" ).IsNULL() );
+            ASSERT_FALSE( group.AwaitAll( 300 ) );
+            ASSERT_TRUE( 0 == provider.unloaded.Load() );
+            ASSERT_TRUE( 1 == manager.GetLeaseCount( &provider ) );
 
-        lease.Release();
-        ASSERT_TRUE( AwaitAll( group, 30000 ) );
-        ASSERT_TRUE( 1 == provider.unloaded.Load() );
-        ASSERT_TRUE( 0 == manager.GetLeaseCount( &provider ) );
+            lease.Release();
+            ASSERT_TRUE( AwaitAll( group, 30000 ) );
+            ASSERT_TRUE( 1 == provider.unloaded.Load() );
+            ASSERT_TRUE( 0 == manager.GetLeaseCount( &provider ) );
+        }
     }
     catch ( ... )
     {

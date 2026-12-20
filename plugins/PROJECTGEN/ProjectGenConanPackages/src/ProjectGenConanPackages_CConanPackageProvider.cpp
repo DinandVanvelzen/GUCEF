@@ -215,37 +215,20 @@ class CConanEnvironment
     bool Restore( const CORE::CString& archivePath ) const
     {GUCEF_TRACE;
 
-        std::vector< CORE::CString > args;
-        args.push_back( "-tzf" ); args.push_back( archivePath );
-        CORE::CStringMap environment;
-        environment[ "LC_ALL" ] = "C";
-        std::string listing;
-        if ( !CIPackageProvider::RunProgramForOutput( "tar", args, environment, listing ) )
+        VFS::CArchive::TArchiveEntryInfoVector entries;
+        if ( !CIPackageProvider::ListArchiveEntries( archivePath, "tgz", entries ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "ConanPackageProvider: Unable to list " + archivePath + ", it is not a Conan cache archive" );
             return false;
         }
-        std::vector< CORE::CString > names;
-        size_t from = 0;
-        while ( from < listing.size() )
-        {
-            size_t end = listing.find( '\n', from );
-            if ( end == std::string::npos )
-                end = listing.size();
-            std::string name = listing.substr( from, end - from );
-            if ( !name.empty() && '\r' == name[ name.size()-1 ] )
-                name.erase( name.size()-1 );
-            names.push_back( CORE::CString( name ) );
-            from = end + 1;
-        }
         CORE::CString problem;
-        if ( !CIPackageProvider::ValidateArchiveMemberNames( names, problem ) )
+        if ( !CIPackageProvider::ValidateArchiveEntries( entries, CIPackageProvider::SYMLINK_POLICY_FORBID, problem ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "ConanPackageProvider: Refusing " + archivePath + ": " + problem );
             return false;
         }
 
-        args.clear();
+        std::vector< CORE::CString > args;
         args.push_back( "cache" ); args.push_back( "restore" ); args.push_back( archivePath );
         return Run( args );
     }

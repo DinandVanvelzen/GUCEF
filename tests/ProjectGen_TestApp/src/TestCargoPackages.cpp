@@ -30,6 +30,13 @@
 #define GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
 #endif /* GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#include "TestZipFixture.h"
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -61,49 +68,18 @@ static bool
 EnsureXmlCodecIsAvailable( void )
 {GUCEF_TRACE;
 
-    CORE::CCoreGlobal* coreGlobal = CORE::CCoreGlobal::Instance();
     CORE::CDStoreCodecRegistry::TDStoreCodecPtr xmlCodec;
-    if ( coreGlobal->GetDStoreCodecRegistry().TryLookup( "xml", xmlCodec, false ) )
-        return true;
-
-    #ifdef GUCEF_DEBUG_MODE
-    CORE::CString firstPluginPath = "$MODULEDIR$/dstorepluginPARSIFALXML_d";
-    CORE::CString secondPluginPath = "$MODULEDIR$/dstorepluginPARSIFALXML";
-    #else
-    CORE::CString firstPluginPath = "$MODULEDIR$/dstorepluginPARSIFALXML";
-    CORE::CString secondPluginPath = "$MODULEDIR$/dstorepluginPARSIFALXML_d";
-    #endif
-
-    CORE::CPluginControl& pluginControl = coreGlobal->GetPluginControl();
-    if ( !pluginControl.AddPluginFromDir( firstPluginPath, "test", true ) )
-        pluginControl.AddPluginFromDir( secondPluginPath, "test", true );
-
-    return coreGlobal->GetDStoreCodecRegistry().TryLookup( "xml", xmlCodec, false );
+    return CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( "xml", xmlCodec, false );
 }
 
 /*-------------------------------------------------------------------------*/
 
-/** Loads the plugin if its provider is not registered yet and gives the provider */
+/** Returns the registered cargo package provider (loaded via bootstrap config / CPluginControl) */
 static PROJECTGEN::CPackageProviderLease
 GetCargoProvider( void )
 {GUCEF_TRACE;
 
     PROJECTGEN::CPackageProviderManager& manager = PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager();
-    PROJECTGEN::CPackageProviderLease provider = manager.GetPackageProvider( "cargo" );
-    if ( GUCEF_NULL != provider )
-        return provider;
-
-    #ifdef GUCEF_DEBUG_MODE
-    CORE::CString firstPluginPath = "$MODULEDIR$/ProjectGenCargoPackages_d";
-    CORE::CString secondPluginPath = "$MODULEDIR$/ProjectGenCargoPackages";
-    #else
-    CORE::CString firstPluginPath = "$MODULEDIR$/ProjectGenCargoPackages";
-    CORE::CString secondPluginPath = "$MODULEDIR$/ProjectGenCargoPackages_d";
-    #endif
-
-    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
-    if ( !pluginControl.AddPluginFromDir( firstPluginPath, "test", true ) )
-        pluginControl.AddPluginFromDir( secondPluginPath, "test", true );
     return manager.GetPackageProvider( "cargo" );
 }
 
@@ -149,9 +125,7 @@ MakeCrate( const CORE::CString& sourceDir   ,
     CORE::CString crateFile = CORE::CombinePath( CORE::CombinePath( registryDir, "crates" ), name + "-" + version + ".crate" );
     if ( !CORE::CreateDirs( CORE::StripFilename( crateFile ) ) )
         return false;
-    std::vector< CORE::CString > args;
-    args.push_back( "-czf" ); args.push_back( crateFile ); args.push_back( "-C" ); args.push_back( sourceDir ); args.push_back( name + "-" + version );
-    if ( !PROJECTGEN::CIPackageProvider::RunProgram( "tar", args ) )
+    if ( !PROJECTGEN::CIPackageProvider::CreateArchiveFromDir( sourceDir, name + "-" + version, crateFile, "tgz" ) )
         return false;
     CORE::CString checksum = PROJECTGEN::CIPackageProvider::Sha256OfFile( crateFile );
     indexLine = "{\"name\":\"" + name + "\",\"vers\":\"" + version + "\",\"deps\":[" + depsJson + "],\"cksum\":\"" + checksum +
@@ -258,7 +232,7 @@ CreateCargoTestRegistry( const CORE::CString& rootDir )
            WriteTestFile( IndexPathOf( registryDir, "hel" ), helIndex ) &&
            WriteTestFile( IndexPathOf( registryDir, "x" ), xIndex ) &&
            WriteTestFile( CORE::CombinePath( registryDir, "config.json" ),
-                          "{\"dl\":\"" + CORE::CombinePath( registryDir, "crates" ) + "/{crate}-{version}.crate\",\"api\":\"http://localhost/\"}\n" );
+                          "{\"dl\":\"" + CORE::CombinePath( registryDir, "crates" ).ReplaceChar( '\\', '/' ) + "/{crate}-{version}.crate\",\"api\":\"http://localhost/\"}\n" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -290,6 +264,79 @@ FindPackage( const PROJECTGEN::CPackageSnapshot& snapshot, const CORE::CString& 
 
 /*-------------------------------------------------------------------------*/
 
+static bool
+WriteDeflatedZip( const CORE::CString& path, const std::string& entryName, const std::string& data )
+{GUCEF_TRACE;
+
+    CORE::CCodecRegistry::TICodecPtr deflateCodec = PROJECTGEN::CIPackageProvider::GetCompressionCodec( "deflate" );
+    if ( deflateCodec.IsNULL() )
+        return false;
+
+    CORE::CDynamicBuffer rawBuf;
+    if ( !data.empty() )
+        rawBuf.CopyFrom( (CORE::UInt32) data.size(), data.data() );
+    CORE::CDynamicBufferAccess rawAccess( rawBuf );
+    CORE::CDynamicBuffer compBuf;
+    CORE::CDynamicBufferAccess compAccess( compBuf );
+    if ( !deflateCodec->Encode( rawAccess, compAccess ) )
+        return false;
+
+    const unsigned long crc = PROJECTGEN::TESTFIXTURE::Crc32( data );
+    const unsigned long compSize = (unsigned long) compBuf.GetDataSize();
+    const unsigned long rawSize = (unsigned long) data.size();
+
+    std::string body, directory;
+    PROJECTGEN::TESTFIXTURE::PutLe32( body, 0x04034b50UL );
+    PROJECTGEN::TESTFIXTURE::PutLe16( body, 20 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( body, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( body, 8 ); // deflate
+    PROJECTGEN::TESTFIXTURE::PutLe16( body, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( body, 0x21 );
+    PROJECTGEN::TESTFIXTURE::PutLe32( body, crc );
+    PROJECTGEN::TESTFIXTURE::PutLe32( body, compSize );
+    PROJECTGEN::TESTFIXTURE::PutLe32( body, rawSize );
+    PROJECTGEN::TESTFIXTURE::PutLe16( body, (unsigned long) entryName.size() );
+    PROJECTGEN::TESTFIXTURE::PutLe16( body, 0 );
+    body += entryName;
+    if ( compSize > 0 )
+        body.append( static_cast< const char* >( compBuf.GetConstBufferPtr() ), compSize );
+
+    PROJECTGEN::TESTFIXTURE::PutLe32( directory, 0x02014b50UL );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, ( 3 << 8 ) | 20 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 20 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 8 ); // deflate
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 0x21 );
+    PROJECTGEN::TESTFIXTURE::PutLe32( directory, crc );
+    PROJECTGEN::TESTFIXTURE::PutLe32( directory, compSize );
+    PROJECTGEN::TESTFIXTURE::PutLe32( directory, rawSize );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, (unsigned long) entryName.size() );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( directory, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe32( directory, 0100644UL << 16 );
+    PROJECTGEN::TESTFIXTURE::PutLe32( directory, 0 );
+    directory += entryName;
+
+    std::string zip = body + directory;
+    PROJECTGEN::TESTFIXTURE::PutLe32( zip, 0x06054b50UL );
+    PROJECTGEN::TESTFIXTURE::PutLe16( zip, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( zip, 0 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( zip, 1 );
+    PROJECTGEN::TESTFIXTURE::PutLe16( zip, 1 );
+    PROJECTGEN::TESTFIXTURE::PutLe32( zip, (unsigned long) directory.size() );
+    PROJECTGEN::TESTFIXTURE::PutLe32( zip, (unsigned long) body.size() );
+    PROJECTGEN::TESTFIXTURE::PutLe16( zip, 0 );
+
+    if ( !CORE::CreateDirs( CORE::StripFilename( path ) ) )
+        return false;
+    return CORE::WriteFileAtomically( path, zip.data(), (CORE::UInt32) zip.size(), true );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformCargoPackageTests( void )
 {GUCEF_TRACE;
@@ -300,14 +347,29 @@ PerformCargoPackageTests( void )
     CORE::CString registryDir = CORE::CombinePath( rootDir, "registry" );
     CORE::CString workDir = CORE::CombinePath( rootDir, "work" );
 
+    bool hasGzipCodec = false;
+    bool hasRegistry = false;
+
     GUCEF_TESTFW_TESTCASE( "Cargo packages: the plugin registers a provider for the cargo feed type" )
     try
     {
         PROJECTGEN::CPackageProviderLease provider = GetCargoProvider();
         ASSERT_TRUE( GUCEF_NULL != provider );
-        ASSERT_TRUE( provider->GetFeedType() == "cargo" );
-        ASSERT_TRUE( CreateCargoTestRegistry( rootDir ) );
-        ASSERT_TRUE( CORE::CreateDirs( workDir ) );
+        if ( GUCEF_NULL != provider )
+        {
+            ASSERT_TRUE( provider->GetFeedType() == "cargo" );
+        }
+        hasGzipCodec = !PROJECTGEN::CIPackageProvider::GetCompressionCodec( "gzip" ).IsNULL();
+        if ( !hasGzipCodec )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "TestCargoPackages: Compression codec \"gzip\" is not registered; skipping codec-dependent Cargo/archive tests and continuing best effort" );
+        }
+        else
+        {
+            hasRegistry = CreateCargoTestRegistry( rootDir );
+            ASSERT_TRUE( hasRegistry );
+            ASSERT_TRUE( CORE::CreateDirs( workDir ) );
+        }
     }
     catch( ... )
     {
@@ -316,8 +378,11 @@ PerformCargoPackageTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     PROJECTGEN::CPackageProviderLease provider = GetCargoProvider();
-    if ( GUCEF_NULL == provider )
+    if ( GUCEF_NULL == provider || !hasGzipCodec || !hasRegistry )
+    {
+        CORE::DeleteDir( rootDir, true );
         return;
+    }
 
     GUCEF_TESTFW_TESTCASE( "Cargo packages: the newest version that is not yanked is taken, with the newest dependencies that fit" )
     try
@@ -331,14 +396,17 @@ PerformCargoPackageTests( void )
         const PROJECTGEN::CPackageRecord* hel = FindPackage( snapshot, "hel" );
         const PROJECTGEN::CPackageRecord* x = FindPackage( snapshot, "x" );
         ASSERT_TRUE( GUCEF_NULL != demo && GUCEF_NULL != hel && GUCEF_NULL != x );
-        ASSERT_TRUE( demo->version == "1.3.0" );
-        ASSERT_TRUE( hel->version == "0.2.5" );
-        ASSERT_TRUE( x->version == "1.9.0" );
-        ASSERT_TRUE( demo->location == "gucefdemo/1.3.0" );
-        ASSERT_TRUE( demo->checksum.StartsWith( "sha256:" ) && demo->checksum.ByteSize() == 7+64+1 );
-        ASSERT_TRUE( demo->dependencies.size() == 1 && demo->dependencies.find( "hel" ) != demo->dependencies.end() );
-        ASSERT_TRUE( hel->dependencies.size() == 1 && hel->dependencies.find( "x" ) != hel->dependencies.end() );
-        ASSERT_TRUE( x->dependencies.empty() );
+        if ( GUCEF_NULL != demo && GUCEF_NULL != hel && GUCEF_NULL != x )
+        {
+            ASSERT_TRUE( demo->version == "1.3.0" );
+            ASSERT_TRUE( hel->version == "0.2.5" );
+            ASSERT_TRUE( x->version == "1.9.0" );
+            ASSERT_TRUE( demo->location == "gucefdemo/1.3.0" );
+            ASSERT_TRUE( demo->checksum.StartsWith( "sha256:" ) && demo->checksum.ByteSize() == 7+64+1 );
+            ASSERT_TRUE( demo->dependencies.size() == 1 && demo->dependencies.find( "hel" ) != demo->dependencies.end() );
+            ASSERT_TRUE( hel->dependencies.size() == 1 && hel->dependencies.find( "x" ) != hel->dependencies.end() );
+            ASSERT_TRUE( x->dependencies.empty() );
+        }
     }
     catch( ... )
     {
@@ -356,8 +424,11 @@ PerformCargoPackageTests( void )
         PROJECTGEN::CPackageSnapshot snapshot;
         ASSERT_TRUE( provider->Resolve( feed, "", workDir, snapshot ) );
         ASSERT_TRUE( snapshot.packages.size() == 1 );
-        ASSERT_TRUE( snapshot.packages[ 0 ].name == "x" );
-        ASSERT_TRUE( snapshot.packages[ 0 ].version == "2.0.0" );
+        if ( snapshot.packages.size() >= 1 )
+        {
+            ASSERT_TRUE( snapshot.packages[ 0 ].name == "x" );
+            ASSERT_TRUE( snapshot.packages[ 0 ].version == "2.0.0" );
+        }
     }
     catch( ... )
     {
@@ -403,9 +474,14 @@ PerformCargoPackageTests( void )
         }
 
         // a changed archive does not pass
-        PROJECTGEN::CPackageRecord tampered = *FindPackage( snapshot, "x" );
-        tampered.checksum = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
-        ASSERT_FALSE( provider->Verify( feed, tampered, CORE::CombinePath( downloadDir, provider->GetPackageFileName( tampered ) ) ) );
+        const PROJECTGEN::CPackageRecord* xPkg = FindPackage( snapshot, "x" );
+        ASSERT_TRUE( GUCEF_NULL != xPkg );
+        if ( GUCEF_NULL != xPkg )
+        {
+            PROJECTGEN::CPackageRecord tampered = *xPkg;
+            tampered.checksum = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
+            ASSERT_FALSE( provider->Verify( feed, tampered, CORE::CombinePath( downloadDir, provider->GetPackageFileName( tampered ) ) ) );
+        }
 
         PROJECTGEN::CPackageContent content;
         ASSERT_TRUE( provider->Describe( feed, packagesDir, content ) );
@@ -449,9 +525,7 @@ PerformCargoPackageTests( void )
         CORE::CString dir = CORE::CombinePath( CORE::CombinePath( rootDir, "bad" ), "bad-1.0.0" );
         ASSERT_TRUE( WriteTestFile( CORE::CombinePath( dir, "readme.txt" ), "no manifest\n" ) );
         CORE::CString archive = CORE::CombinePath( rootDir, "bad-1.0.0.crate" );
-        std::vector< CORE::CString > args;
-        args.push_back( "-czf" ); args.push_back( archive ); args.push_back( "-C" ); args.push_back( CORE::CombinePath( rootDir, "bad" ) ); args.push_back( "bad-1.0.0" );
-        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::RunProgram( "tar", args ) );
+        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::CreateArchiveFromDir( CORE::CombinePath( rootDir, "bad" ), "bad-1.0.0", archive, "tgz" ) );
 
         PROJECTGEN::CPackageRecord package;
         package.name = "bad";
@@ -487,14 +561,70 @@ PerformCargoPackageTests( void )
         ASSERT_TRUE( provider->Resolve( feed, "", workDir, snapshot ) );
         ASSERT_TRUE( snapshot.id == "42" );
         ASSERT_TRUE( snapshot.packages.size() == 1 );
-        ASSERT_TRUE( snapshot.packages[ 0 ].location == "gucefdemo/1.2.0" );
-        ASSERT_TRUE( snapshot.packages[ 0 ].modules.find( "gucefDemo" ) != snapshot.packages[ 0 ].modules.end() );
-        ASSERT_TRUE( snapshot.packages[ 0 ].dependencies.find( "hel" ) != snapshot.packages[ 0 ].dependencies.end() );
+        if ( snapshot.packages.size() >= 1 )
+        {
+            ASSERT_TRUE( snapshot.packages[ 0 ].location == "gucefdemo/1.2.0" );
+            ASSERT_TRUE( snapshot.packages[ 0 ].modules.find( "gucefDemo" ) != snapshot.packages[ 0 ].modules.end() );
+            ASSERT_TRUE( snapshot.packages[ 0 ].dependencies.find( "hel" ) != snapshot.packages[ 0 ].dependencies.end() );
 
-        // the download of a package of a set goes through the registry as well
-        CORE::CString file = CORE::CombinePath( CORE::CombinePath( rootDir, "download" ), "from-set.crate" );
-        ASSERT_TRUE( provider->Fetch( feed, snapshot.packages[ 0 ], file ) );
-        ASSERT_TRUE( CORE::FileExists( file ) );
+            // the download of a package of a set goes through the registry as well
+            CORE::CString file = CORE::CombinePath( CORE::CombinePath( rootDir, "download" ), "from-set.crate" );
+            ASSERT_TRUE( provider->Fetch( feed, snapshot.packages[ 0 ], file ) );
+            ASSERT_TRUE( CORE::FileExists( file ) );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Archives: deflated zip extracts via compression codec and tar rejects path traversal" )
+    try
+    {
+        const std::string payload = "hello deflated world! hello deflated world! hello deflated world! hello deflated world!\n";
+        CORE::CString zipPath = CORE::CombinePath( rootDir, "deflated.zip" );
+        CORE::CString zipOutDir = CORE::CombinePath( rootDir, "deflated-out" );
+        ASSERT_TRUE( WriteDeflatedZip( zipPath, "sub/hello.txt", payload ) );
+        ASSERT_TRUE( PROJECTGEN::CIPackageProvider::ExtractArchive( zipPath, "zip", zipOutDir ) );
+        CORE::CString extracted;
+        ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( CORE::CombinePath( zipOutDir, "sub" ), "hello.txt" ), extracted, true, "\n" ) );
+        ASSERT_TRUE( extracted == payload.c_str() );
+
+        // Build a minimal ustar tar containing "../escape.txt" and verify ExtractArchive rejects it
+        unsigned char header[ 512 ];
+        memset( header, 0, sizeof( header ) );
+        const char badName[] = "../escape.txt";
+        memcpy( header, badName, sizeof( badName ) - 1 );
+        memcpy( header + 100, "0000644", 7 );
+        memcpy( header + 108, "0000000", 7 );
+        memcpy( header + 116, "0000000", 7 );
+        memcpy( header + 124, "00000000005", 11 );
+        memcpy( header + 136, "00000000000", 11 );
+        header[ 156 ] = '0';
+        memcpy( header + 257, "ustar", 5 );
+        memcpy( header + 263, "00", 2 );
+        memset( header + 148, ' ', 8 );
+        unsigned int sum = 0;
+        for ( int i=0; i<512; ++i )
+            sum += (unsigned int) header[ i ];
+        char csum[ 9 ];
+        sprintf( csum, "%06o", sum );
+        memcpy( header + 148, csum, 6 );
+        header[ 154 ] = '\0';
+        header[ 155 ] = ' ';
+
+        std::string evilTar;
+        evilTar.append( reinterpret_cast< const char* >( header ), 512 );
+        evilTar.append( "hello", 5 );
+        evilTar.append( 512 - 5, '\0' );
+        evilTar.append( 1024, '\0' );
+
+        CORE::CString evilTarPath = CORE::CombinePath( rootDir, "evil.tar" );
+        CORE::CString evilOutDir = CORE::CombinePath( rootDir, "evil-out" );
+        ASSERT_TRUE( CORE::WriteFileAtomically( evilTarPath, evilTar.data(), (CORE::UInt32) evilTar.size(), true ) );
+        ASSERT_FALSE( PROJECTGEN::CIPackageProvider::ExtractArchive( evilTarPath, "tar", evilOutDir ) );
+        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( rootDir, "escape.txt" ) ) );
     }
     catch( ... )
     {

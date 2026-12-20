@@ -16,6 +16,9 @@
         </Preprocessor>
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="codecspluginZSTD" />
+            <RuntimeDependency Name="vfspluginLIBARCHIVE" />
 			<RuntimeDependency Name="ProjectGenVSImporter" />
 			<RuntimeDependency Name="ProjectGenDebianPackages" />
 			<RuntimeDependency Name="ProjectGenConanPackages" />

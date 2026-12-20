@@ -32,6 +32,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_PROJECTGEN_CDIRPREPROCESSORMANAGER_H
 #include "gucefProjectGen_CDirPreprocessorManager.h"
 #define GUCEF_PROJECTGEN_CDIRPREPROCESSORMANAGER_H
@@ -101,6 +106,7 @@ CProjectGenGlobal::Initialize( void )
 {GUCEF_TRACE;
 
     CORE::CCoreGlobal::Instance();
+    VFS::CVfsGlobal::Instance();
     
     /*
      *  Instantiate all the singletons

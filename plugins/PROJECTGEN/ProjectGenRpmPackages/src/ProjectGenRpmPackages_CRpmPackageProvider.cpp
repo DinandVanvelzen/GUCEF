@@ -52,6 +52,11 @@
 #define GUCEF_CORE_CPROCESS_H
 #endif /* GUCEF_CORE_CPROCESS_H ? */
 
+#ifndef GUCEF_CORE_CFILEACCESS_H
+#include "CFileAccess.h"
+#define GUCEF_CORE_CFILEACCESS_H
+#endif /* GUCEF_CORE_CFILEACCESS_H ? */
+
 #include "ProjectGenRpmPackages_RepoMetadata.h"
 #include "ProjectGenRpmPackages_CRpmPackageProvider.h"
 
@@ -117,7 +122,180 @@ ListSubDirs( const CORE::CString& dir )
 
 /*-------------------------------------------------------------------------*/
 
-/** The program that decompresses a metadata file by its file name extension, empty when it is not compressed */
+/** Read-only CIOAccess wrapper limited to a byte slice starting at startOffset */
+class CRpmPayloadSliceAccess : public CORE::CIOAccess
+{
+    public:
+
+    CRpmPayloadSliceAccess( CORE::CFileAccess& file, CORE::UInt64 startOffset, CORE::UInt64 length )
+        : CORE::CIOAccess()
+        , m_file( file )
+        , m_startOffset( startOffset )
+        , m_length( length )
+        , m_position( 0 )
+    {GUCEF_TRACE;
+
+        m_file.Setpos( m_startOffset );
+    }
+
+    virtual ~CRpmPayloadSliceAccess() GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual void Open( void ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void Close( void ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual bool Opened( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_file.Opened(); }
+
+    virtual CORE::UInt32 Read( void* dest, CORE::UInt32 esize, CORE::UInt32 elements ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( 0 == esize || 0 == elements || m_position >= m_length )
+            return 0;
+        const CORE::UInt64 remaining = m_length - m_position;
+        const CORE::UInt64 maxElements = remaining / esize;
+        const CORE::UInt32 toRead = (CORE::UInt32) ( (CORE::UInt64) elements < maxElements ? (CORE::UInt64) elements : maxElements );
+        if ( 0 == toRead )
+            return 0;
+        const CORE::UInt32 got = m_file.Read( dest, esize, toRead );
+        m_position += (CORE::UInt64) got * esize;
+        return got;
+    }
+
+    virtual CORE::UInt32 Write( const void* srcdata, CORE::UInt32 esize, CORE::UInt32 elements ) GUCEF_VIRTUAL_OVERRIDE { return 0; }
+    virtual CORE::UInt64 Tell( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_position; }
+
+    virtual CORE::Int32 Seek( CORE::Int64 offset, CORE::Int32 origin ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CORE::Int64 target = 0;
+        if ( SEEK_SET == origin )
+            target = offset;
+        else
+        if ( SEEK_CUR == origin )
+            target = (CORE::Int64) m_position + offset;
+        else
+        if ( SEEK_END == origin )
+            target = (CORE::Int64) m_length + offset;
+        else
+            return -1;
+        if ( target < 0 )
+            target = 0;
+        if ( (CORE::UInt64) target > m_length )
+            target = (CORE::Int64) m_length;
+        if ( 0 != m_file.Setpos( m_startOffset + (CORE::UInt64) target ) )
+            return -1;
+        m_position = (CORE::UInt64) target;
+        return 0;
+    }
+
+    virtual char GetChar( void ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        char ch = 0;
+        return 1 == Read( &ch, 1, 1 ) ? ch : (char) EOF;
+    }
+
+    virtual bool Eof( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_position >= m_length || m_file.Eof(); }
+    virtual bool IsReadable( void ) const GUCEF_VIRTUAL_OVERRIDE { return true; }
+    virtual bool IsWriteable( void ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
+    virtual bool IsValid( void ) GUCEF_VIRTUAL_OVERRIDE { return m_file.IsValid(); }
+    virtual void Flush( void ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual CORE::UInt64 GetSize( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_length; }
+    virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL; }
+
+    private:
+
+    CRpmPayloadSliceAccess( const CRpmPayloadSliceAccess& src );
+    CRpmPayloadSliceAccess& operator=( const CRpmPayloadSliceAccess& src );
+
+    CORE::CFileAccess& m_file;
+    CORE::UInt64 m_startOffset;
+    CORE::UInt64 m_length;
+    CORE::UInt64 m_position;
+};
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::UInt32
+ReadBe32( const unsigned char* p )
+{GUCEF_TRACE;
+
+    return ( (CORE::UInt32) p[ 0 ] << 24 ) | ( (CORE::UInt32) p[ 1 ] << 16 ) | ( (CORE::UInt32) p[ 2 ] << 8 ) | (CORE::UInt32) p[ 3 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Attempts to extract an RPM's payload directly into payloadPath (cpio) using GUCEF's bundled compression codec
+ *  plugins (gzip via codecspluginZLIB, zstd via codecspluginZSTD). Returns 1 on success, 0 if codec is unavailable
+ *  (caller should fall back to external tool), or -1 on hard error.
+ */
+static int
+ExtractRpmPayloadWithCodec( const CORE::CString& rpmPath, const CORE::CString& payloadPath )
+{GUCEF_TRACE;
+
+    CORE::CFileAccess rpmFile( rpmPath, "rb" );
+    if ( !rpmFile.Opened() )
+        return -1;
+    const CORE::UInt64 fileSize = rpmFile.GetSize();
+    if ( fileSize < 96 + 16 )
+        return -1;
+
+    unsigned char lead[ 96 ];
+    if ( 96 != rpmFile.Read( lead, 1, 96 ) || 0xED != lead[ 0 ] || 0xAB != lead[ 1 ] || 0xEE != lead[ 2 ] || 0xDB != lead[ 3 ] )
+        return -1;
+
+    // Signature header (8-byte aligned)
+    unsigned char hdr[ 16 ];
+    if ( 16 != rpmFile.Read( hdr, 1, 16 ) || 0x8E != hdr[ 0 ] || 0xAD != hdr[ 1 ] || 0xE8 != hdr[ 2 ] || 0x01 != hdr[ 3 ] )
+        return -1;
+    const CORE::UInt64 sigIndexCount = ReadBe32( hdr + 8 );
+    const CORE::UInt64 sigDataSize = ReadBe32( hdr + 12 );
+    CORE::UInt64 sigTotal = 16 + sigIndexCount * 16 + sigDataSize;
+    sigTotal += ( 8 - ( sigTotal % 8 ) ) % 8;
+
+    const CORE::UInt64 mainHeaderOffset = 96 + sigTotal;
+    if ( mainHeaderOffset + 16 > fileSize || 0 != rpmFile.Setpos( mainHeaderOffset ) )
+        return -1;
+    if ( 16 != rpmFile.Read( hdr, 1, 16 ) || 0x8E != hdr[ 0 ] || 0xAD != hdr[ 1 ] || 0xE8 != hdr[ 2 ] || 0x01 != hdr[ 3 ] )
+        return -1;
+    const CORE::UInt64 mainIndexCount = ReadBe32( hdr + 8 );
+    const CORE::UInt64 mainDataSize = ReadBe32( hdr + 12 );
+    const CORE::UInt64 payloadOffset = mainHeaderOffset + 16 + mainIndexCount * 16 + mainDataSize;
+    if ( payloadOffset + 4 > fileSize || 0 != rpmFile.Setpos( payloadOffset ) )
+        return -1;
+
+    unsigned char magic[ 4 ];
+    if ( 4 != rpmFile.Read( magic, 1, 4 ) )
+        return -1;
+
+    const char* codecName = GUCEF_NULL;
+    if ( 0x1F == magic[ 0 ] && 0x8B == magic[ 1 ] )
+        codecName = "gzip";
+    else
+    if ( 0x28 == magic[ 0 ] && 0xB5 == magic[ 1 ] && 0x2F == magic[ 2 ] && 0xFD == magic[ 3 ] )
+        codecName = "zstd";
+
+    if ( GUCEF_NULL == codecName )
+        return 0; // unsupported compression format; fall back to external tool
+
+    CORE::CCodecRegistry::TICodecPtr codec = CIPackageProvider::GetCompressionCodec( codecName );
+    if ( codec.IsNULL() )
+        return 0; // plugin not available; fall back to external tool
+
+    CORE::CFileAccess out( payloadPath, "wb" );
+    if ( !out.Opened() )
+        return -1;
+
+    CRpmPayloadSliceAccess slice( rpmFile, payloadOffset, fileSize - payloadOffset );
+    const bool decoded = codec->Decode( slice, out );
+    out.Close();
+    if ( !decoded )
+    {
+        CORE::DeleteFile( payloadPath );
+        return -1;
+    }
+    return 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The codec/program name that decompresses a metadata file by its file name extension, empty when it is not compressed */
 static CORE::CString
 DecompressorOf( const CORE::CString& fileName )
 {GUCEF_TRACE;
@@ -245,13 +423,22 @@ CRpmPackageProvider::ResolveFromRepoMetadata( const CPackageFeed& feed     ,
     CORE::CString decompressor = DecompressorOf( compressedName );
     if ( !decompressor.IsNULLOrEmpty() )
     {
-        std::vector< CORE::CString > args;
-        args.push_back( "-d" );
-        args.push_back( "-f" );
-        args.push_back( compressedPath );
-        if ( !RunProgram( decompressor, args ) )
-            return false;
         primaryPath = compressedPath.SubstrFromRange( 0, compressedPath.Length() - CORE::ExtractFileExtention( compressedName ).Length() - 1 );
+        CORE::CCodecRegistry::TICodecPtr codec = GetCompressionCodec( decompressor );
+        if ( !codec.IsNULL() )
+        {
+            if ( !DecompressFileWithCodec( decompressor, compressedPath, primaryPath ) )
+                return false;
+        }
+        else
+        {
+            std::vector< CORE::CString > args;
+            args.push_back( "-d" );
+            args.push_back( "-f" );
+            args.push_back( compressedPath );
+            if ( !RunProgram( decompressor, args ) )
+                return false;
+        }
     }
 
     std::vector< CPackageRecord > packages;
@@ -294,45 +481,38 @@ CRpmPackageProvider::Unpack( const CPackageFeed& feed      ,
     // members stay in the dir, and links point into it (CheckCpioArchive()), so that nothing is written through a link
     const CORE::CString payloadPath = filePath + ".cpio";
     CORE::DeleteFile( payloadPath );
-    std::vector< CORE::CString > args;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
-
-    // The tar of Windows and macOS is bsdtar (libarchive), which reads an rpm file and writes its payload as cpio
-    args.push_back( "-cf" ); args.push_back( payloadPath );
-    args.push_back( "--format" ); args.push_back( "newc" );
-    args.push_back( "@" + filePath );
-    bool success = RunProgram( "tar", args );
-
-    #else
-
-    // Paths reach the shell as arguments, never as part of the script
-    args.push_back( "-c" );
-    args.push_back( "rpm2cpio \"$1\" > \"$2\"" );
-    args.push_back( "unpack" );
-    args.push_back( filePath );
-    args.push_back( payloadPath );
-    bool success = RunProgram( "sh", args );
-
-    #endif
-
-    CORE::CString problem;
-    if ( success && !CheckCpioArchive( payloadPath, problem ) )
+    const int codecResult = ExtractRpmPayloadWithCodec( filePath, payloadPath );
+    bool success = ( 1 == codecResult );
+    if ( 0 == codecResult )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "RpmPackageProvider: Refusing " + package.name + " " + package.version + ": " + problem );
-        success = false;
-    }
-    if ( success )
-    {
-        args.clear();
+        std::vector< CORE::CString > args;
+
         #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
-        args.push_back( "-xf" ); args.push_back( payloadPath ); args.push_back( "-C" ); args.push_back( destDir );
+
+        // The tar of Windows and macOS is bsdtar (libarchive), which reads an rpm file and writes its payload as cpio
+        args.push_back( "-cf" ); args.push_back( payloadPath );
+        args.push_back( "--format" ); args.push_back( "newc" );
+        args.push_back( "@" + filePath );
         success = RunProgram( "tar", args );
+
         #else
-        args.push_back( "-idm" ); args.push_back( "--quiet" ); args.push_back( "--no-absolute-filenames" ); args.push_back( "--no-preserve-owner" );
-        args.push_back( "-D" ); args.push_back( destDir ); args.push_back( "-F" ); args.push_back( payloadPath );
-        success = RunProgram( "cpio", args );
+
+        // Paths reach the shell as arguments, never as part of the script
+        args.push_back( "-c" );
+        args.push_back( "rpm2cpio \"$1\" > \"$2\"" );
+        args.push_back( "unpack" );
+        args.push_back( filePath );
+        args.push_back( payloadPath );
+        success = RunProgram( "sh", args );
+
         #endif
+    }
+
+    if ( success && !ExtractArchive( payloadPath, "cpio", destDir, CORE::CString::Empty, 0, SYMLINK_POLICY_RELATIVE_IN_TREE ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "RpmPackageProvider: Refusing " + package.name + " " + package.version );
+        success = false;
     }
     CORE::DeleteFile( payloadPath );
     return success;
