@@ -64,7 +64,7 @@ for ACCT in ${NEW_PASSWORDS}; do
     [ -f "${SCRIPT_DIR}/secrets.env" ] && sed -i "/^MATRIX_PASSWORD_${ACCT}=/d" "${SCRIPT_DIR}/secrets.env"
 done
 bash "${SCRIPT_DIR}/create-sealed-secret.sh" || matrix_fail "Failed to create the sealed secret."
-${KC} apply -f "${SCRIPT_DIR}/sealed-secret.yaml" -n ${NAMESPACE}
+${KC} apply -f "${SCRIPT_DIR}/sealed-secret.yaml" -n ${NAMESPACE} || matrix_fail "Applying sealed-secret.yaml failed."
 
 # The sealed-secrets controller needs a moment to produce or update the Secret
 EXPECTED_STEWARD=$(matrix_local_secret MATRIX_STEWARD_PASSWORD)
@@ -210,6 +210,12 @@ LIVEKIT_STATUS="not used (../livekit/setup.sh installs it)"
 HAS_LIVEKIT_REGISTRATION=false
 read -r LK_SFU_URL LK_JWT_URL LK_SERVICE_URL LK_AS_TOKEN LK_HS_TOKEN <<< "$(matrix_livekit_settings)"
 if [ -n "${LK_SFU_URL}" ]; then
+    # lk-jwt-service asks this server who a caller is, and finds it the way other servers do: /.well-known/matrix/server,
+    # else port 8448, where nothing listens. A closed server needs that page too then; it stays closed, federation is
+    # refused by federation_domain_whitelist
+    if [ "${MATRIX_FEDERATION}" != "true" ]; then
+        MATRIX_FEDERATION_CONFIG+=$'\n# lk-jwt-service finds this server through /.well-known/matrix/server on port 443\nserve_server_wellknown: true'
+    fi
     MATRIX_LIVEKIT_CONFIG=$(cat <<EOT
 # MatrixRTC through LiveKit (../livekit)
 experimental_features:
@@ -281,6 +287,15 @@ ${KC} -n ${NAMESPACE} rollout status deployment/synapse --timeout=10m \
     || matrix_fail "Synapse did not become ready." "Check: ${KC} -n ${NAMESPACE} logs deploy/synapse"
 ${KC} -n ${NAMESPACE} rollout status deployment/element-web --timeout=5m \
     || matrix_fail "Element Web did not become ready." "Check: ${KC} -n ${NAMESPACE} logs deploy/element-web"
+# lk-jwt-service (../livekit) goes on using what it last found of this server, also a failed lookup. The configuration it
+# was last started against is noted on it, so it restarts when that changes, like Synapse above
+if [ "${HAS_LIVEKIT_REGISTRATION}" = "true" ] && ${KC} -n livekit get deployment lk-jwt-service >/dev/null 2>&1 \
+    && [ "$(${KC} -n livekit get deployment lk-jwt-service -o jsonpath='{.spec.template.metadata.annotations.matrix-config-sum}')" != "${CONFIG_SUM}" ]; then
+    ${KC} -n livekit patch deployment lk-jwt-service --type merge \
+        -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"matrix-config-sum\":\"${CONFIG_SUM}\"}}}}}" >/dev/null \
+        && ${KC} -n livekit rollout status deployment/lk-jwt-service --timeout=3m \
+        || echo "WARNING: lk-jwt-service did not restart; Element Call calls may fail until it has. Check: ${KC} -n livekit logs deploy/lk-jwt-service" >&2
+fi
 
 # ---------------------------------------------------------------------------
 # Provisioning through a port-forward to the Synapse service

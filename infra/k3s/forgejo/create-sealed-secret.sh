@@ -1,6 +1,7 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/../common/secrets-file.sh"
 SECRETS_FILE="${SCRIPT_DIR}/secrets.env"
 CONFIG_FILE="${SCRIPT_DIR}/config.env"
 OUTPUT_FILE="${SCRIPT_DIR}/sealed-secret.yaml"
@@ -23,6 +24,8 @@ random_password()
     openssl rand -base64 64 | tr -dc 'A-Za-z0-9' | head -c 32
 }
 
+secrets_file_check "${SECRETS_FILE}" || exit 1
+
 # Without secrets.env, random passwords are generated (alphanumeric, 32 characters).
 if [ ! -f "${SECRETS_FILE}" ]; then
     echo "${SECRETS_FILE} not found - generating random credentials..."
@@ -40,6 +43,7 @@ fi
 [ -f "${CONFIG_FILE}" ] && FORGEJO_ADMIN_USER=$(sed 's/\r//' "${CONFIG_FILE}" | grep -E '^FORGEJO_ADMIN_USER=' | tail -n 1 | cut -d= -f2-)
 FORGEJO_ADMIN_USER="${FORGEJO_ADMIN_USER:-forgejo-admin}"
 mkdir -p "${SECRETS_COPY_DIR}" && chmod 700 "${SECRETS_COPY_DIR}"
+secrets_copy_prepare "${SECRETS_COPY}"
 {
     echo "# Forgejo web login: user name below, password FORGEJO_ADMIN_PASSWORD."
     echo "FORGEJO_ADMIN_USER=${FORGEJO_ADMIN_USER}"

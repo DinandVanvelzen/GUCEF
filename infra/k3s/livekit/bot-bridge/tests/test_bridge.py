@@ -426,6 +426,29 @@ class BridgeFailureTest(unittest.TestCase):
             self.assertEqual([r for r in fake.requests if r[0] == "send"], [])
         self.scenario(body, start_gate=gate)
 
+    def test_a_join_cancelled_before_it_started_does_not_block_the_next_call(self):
+        async def body(bridge, fake, sessions):
+            # an ended call in the history: join and leave reach the bridge before the join has run at all
+            await bridge._on_event("!r:s", JOIN)
+            await bridge._on_event("!r:s", LEAVE)
+            self.assertTrue(await until(lambda: "!r:s" not in bridge._joining), "the room stays in the joining state")
+            self.assertEqual(sessions, [])
+            await bridge._on_event("!r:s", JOIN)
+            self.assertTrue(await until(lambda: "!r:s" in bridge._calls), "the next call is not answered")
+            await bridge._end_call("!r:s", "the test ends")
+            sessions[0].over.set()
+        self.scenario(body)
+
+    def test_a_call_in_the_same_batch_as_an_ended_one_is_answered(self):
+        async def body(bridge, fake, sessions):
+            for event in (JOIN, LEAVE, LEAVE, JOIN):
+                await bridge._on_event("!r:s", event)
+            self.assertTrue(await until(lambda: "!r:s" in bridge._calls and "!r:s" not in bridge._joining), "the call is not answered")
+            self.assertEqual(len(sessions), 1)
+            await bridge._end_call("!r:s", "the test ends")
+            sessions[0].over.set()
+        self.scenario(body)
+
     def test_a_failing_background_task_is_logged_and_released(self):
         async def body(bridge, fake, sessions):
             async def fails():

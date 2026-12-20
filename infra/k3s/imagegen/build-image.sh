@@ -4,14 +4,14 @@
 # exists is not built or imported again.
 #
 #   - gucef-mcp-image:<version>: gucefMcpImage, built from the checkout this
-#     script is in (Release, relocatable, in ~/.cache/gucef-mcp-image/build),
+#     script is in (Release, relocatable, in <BUILD_CACHE_DIR>/gucef-mcp-image/build),
 #     with its libraries and the JSON plugin, on the Ubuntu release of this
 #     machine (the libraries of the build need its C++ runtime). The version is
 #     a hash of the built files.
 #   - gucef-sd-server:<tag>-<target>: sd-server of stable-diffusion.cpp at the
 #     pinned tag SD_CPP_TAG, built with its own Dockerfile for CUDA (only the
 #     architecture of the GPU, which keeps the build short) or for the CPU. The
-#     source is fetched once into ~/.cache/gucef-mcp-image/sd.cpp.
+#     source is fetched once into <BUILD_CACHE_DIR>/gucef-mcp-image/sd.cpp.
 #   - k3s: there is no registry, so the images are imported into the containerd
 #     of k3s on this machine (sudo k3s ctr images import, only when k3s does not
 #     have the image). The pod runs on this node (nodeSelector).
@@ -28,8 +28,10 @@
 [ "$(id -u)" -ne 0 ] || { echo "ERROR: Run this as your own user, not as root or through sudo: it asks for sudo itself where it needs it." >&2; exit 1; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/../common/image-import.sh"
+source "${SCRIPT_DIR}/../common/build-cache.sh"
 GUCEF_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
-CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/gucef-mcp-image"
+CACHE_DIR="${BUILD_CACHE_ROOT}/gucef-mcp-image"
 BUILD_DIR="${CACHE_DIR}/build"
 CONTEXT_DIR="${CACHE_DIR}/image"
 SD_SOURCE_DIR="${CACHE_DIR}/sd.cpp"
@@ -104,8 +106,6 @@ MCP_IMAGE="gucef-mcp-image:${VERSION}"
 if ! docker image inspect "${MCP_IMAGE}" >/dev/null 2>&1; then
     echo "Building image ${MCP_IMAGE} (Ubuntu ${UBUNTU_VERSION})"
     docker build -q --build-arg UBUNTU_VERSION="${UBUNTU_VERSION}" -t "${MCP_IMAGE}" "${CONTEXT_DIR}" >/dev/null || fail "docker build failed."
-    # older versions of the image are of no use to docker; k3s keeps its own copies
-    docker images gucef-mcp-image --format '{{.Repository}}:{{.Tag}}' | grep -vx "${MCP_IMAGE}" | xargs -r docker rmi >/dev/null 2>&1
 fi
 
 # --- sd-server -------------------------------------------------------------
@@ -131,26 +131,14 @@ if ! docker image inspect "${SD_IMAGE}" >/dev/null 2>&1; then
     cp "${SCRIPT_DIR}/sd-server.dockerfile" "${SD_CONTEXT_DIR}/Dockerfile"
     docker build -q --build-arg BASE="${SD_IMAGE}-base" -t "${SD_IMAGE}" "${SD_CONTEXT_DIR}" >/dev/null || fail "docker build of ${SD_IMAGE} failed."
     docker rmi "${SD_IMAGE}-base" >/dev/null 2>&1
-    docker images gucef-sd-server --format '{{.Repository}}:{{.Tag}}' | grep -vx "${SD_IMAGE}" | xargs -r docker rmi >/dev/null 2>&1
 fi
 
 # --- import into k3s -------------------------------------------------------
-if [ "${IMPORT}" = "true" ]; then
-    # The import needs root, so it is done only when k3s lacks the image. The node lists its images without root; the
-    # list is capped, so the marker of an earlier import counts as well.
-    NODE_IMAGES="$(kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml get node "$(hostname | tr '[:upper:]' '[:lower:]')" \
-        -o jsonpath='{.status.images[*].names[*]}' 2>/dev/null | tr ' ' '\n')"
-    for image in "${MCP_IMAGE}" "${SD_IMAGE}"; do
-        marker="${CACHE_DIR}/imported-$(echo "${image}" | tr ':/' '__')"
-        if echo "${NODE_IMAGES}" | grep -qx "docker.io/library/${image}"; then
-            touch "${marker}"
-        fi
-        if [ ! -f "${marker}" ] || [ "${FORCE_IMPORT}" = "true" ]; then
-            echo "Importing ${image} into k3s (sudo k3s ctr images import)"
-            docker save "${image}" | sudo k3s ctr images import - >/dev/null || fail "Importing ${image} into k3s failed."
-            rm -f "${CACHE_DIR}/imported-${image%%:*}_"*
-            touch "${marker}"
-        fi
-    done
-fi
+for image in "${MCP_IMAGE}" "${SD_IMAGE}"; do
+    if [ "${IMPORT}" = "true" ]; then
+        k3s_import_image "${image}" "${FORCE_IMPORT}"
+    else
+        docker_remove_older_versions "${image}"
+    fi
+done
 echo "${MCP_IMAGE} ${SD_IMAGE}"

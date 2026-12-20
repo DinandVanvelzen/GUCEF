@@ -77,7 +77,7 @@ if [ "${DRY_RUN}" = "true" ]; then
 else
     ${KC} create namespace ${NAMESPACE} --dry-run=client -o yaml | ${KC} apply -f -
     bash "${SCRIPT_DIR}/create-sealed-secret.sh" || lk_fail "Failed to create the sealed secret."
-    ${KC} apply -f "${SCRIPT_DIR}/sealed-secret.yaml" -n ${NAMESPACE}
+    ${KC} apply -f "${SCRIPT_DIR}/sealed-secret.yaml" -n ${NAMESPACE} || lk_fail "Applying sealed-secret.yaml failed."
     EXPECTED_KEY=$(lk_local_secret LIVEKIT_API_KEY)
     EXPECTED_HS=$(lk_local_secret LIVEKIT_HS_TOKEN)
     echo "Waiting for secret livekit-credentials..."
@@ -114,12 +114,19 @@ LIVEKIT_CONFIG_HASH=$(sha256sum "${RENDER_DIR}/livekit.yaml" | cut -c1-16)
 LIVEKIT_JWT_TLS_ENV_YAML=""
 LIVEKIT_CA_VOLUMEMOUNT_YAML=""
 LIVEKIT_CA_VOLUME_YAML=""
+# the call bridge asks lk-jwt-service for its token over the same address as the clients, so it needs the certificate too
+LIVEKIT_BRIDGE_CA_ENV_YAML=""
+LIVEKIT_BRIDGE_CA_VOLUMEMOUNT_YAML=""
+LIVEKIT_BRIDGE_CA_VOLUME_YAML=""
 if [ "${LIVEKIT_SELF_SIGNED}" = "true" ]; then
     ${KC} -n ${MATRIX_NAMESPACE} get secret matrix-tls -o jsonpath='{.data.tls\.crt}' | base64 -d > "${RENDER_DIR}/matrix-ca.crt" 2>/dev/null
     [ -s "${RENDER_DIR}/matrix-ca.crt" ] || lk_fail "The certificate of the Matrix server (secret matrix-tls) cannot be read."
     LIVEKIT_JWT_TLS_ENV_YAML=$'            - name: SSL_CERT_FILE\n              value: /etc/matrix-ca/ca.crt'
     LIVEKIT_CA_VOLUMEMOUNT_YAML=$'          volumeMounts:\n            - name: matrix-ca\n              mountPath: /etc/matrix-ca\n              readOnly: true'
     LIVEKIT_CA_VOLUME_YAML=$'      volumes:\n        - name: matrix-ca\n          configMap:\n            name: livekit-matrix-ca'
+    LIVEKIT_BRIDGE_CA_ENV_YAML=$'          env:\n            - name: SSL_CERT_FILE\n              value: /etc/matrix-ca/ca.crt'
+    LIVEKIT_BRIDGE_CA_VOLUMEMOUNT_YAML=$'            - name: matrix-ca\n              mountPath: /etc/matrix-ca\n              readOnly: true'
+    LIVEKIT_BRIDGE_CA_VOLUME_YAML=$'        - name: matrix-ca\n          configMap:\n            name: livekit-matrix-ca'
 elif [ "${LIVEKIT_TLS_SKIP_VERIFY}" = "true" ]; then
     LIVEKIT_JWT_TLS_ENV_YAML=$'            - name: LIVEKIT_INSECURE_SKIP_VERIFY_TLS\n              value: YES_I_KNOW_WHAT_I_AM_DOING'
 fi
@@ -167,6 +174,19 @@ if [ "${DRY_RUN}" = "false" ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# The Matrix server learns about LiveKit: homeserver.yaml, the application service registration, /.well-known
+# Before the call bridge: this run also makes the token and opens the audio socket of the chat hub that the bridge uses
+# ---------------------------------------------------------------------------
+if [ "${DRY_RUN}" = "true" ]; then
+    echo "DRY RUN: ../matrix/setup.sh would be run now."
+elif [ "${RUN_MATRIX}" = "true" ]; then
+    echo "Configuring the Matrix server for LiveKit (../matrix/setup.sh)"
+    bash "${MATRIX_DIR}/setup.sh" || lk_fail "../matrix/setup.sh failed." "LiveKit is installed, the call bridge not yet; fix the problem and run ./setup.sh again."
+else
+    echo "NOTE: run ../matrix/setup.sh to make the Matrix server use LiveKit."
+fi
+
+# ---------------------------------------------------------------------------
 # The call bridge: a bot of the chat hub answers Element Call calls
 # ---------------------------------------------------------------------------
 BRIDGE_STATUS="none (LIVEKIT_BRIDGE=none)"
@@ -205,7 +225,7 @@ if [ "${LIVEKIT_BRIDGE}" != "none" ]; then
             || lk_fail "The secret of the bridge could not be rendered."
         ${KC} -n ${NAMESPACE} create configmap livekit-bridge-config --from-file=bridge.json="${RENDER_DIR}/bridge.json" \
             --dry-run=client -o yaml > "${RENDER_DIR}/bridge-config.yaml"
-        LIVEKIT_BRIDGE_CONFIG_HASH=$(cat "${RENDER_DIR}/bridge.json" "${RENDER_DIR}/bridge-secret.yaml" | sha256sum | cut -c1-16)
+        LIVEKIT_BRIDGE_CONFIG_HASH=$({ cat "${RENDER_DIR}/bridge.json" "${RENDER_DIR}/bridge-secret.yaml"; cat "${RENDER_DIR}/matrix-ca.crt" 2>/dev/null || true; } | sha256sum | cut -c1-16)
         [ -n "${LIVEKIT_BRIDGE_NODE}" ] || LIVEKIT_BRIDGE_NODE=$(hostname | tr '[:upper:]' '[:lower:]')
         if [ "${DRY_RUN}" = "true" ]; then
             LIVEKIT_BRIDGE_IMAGE="gucef-lk-bridge:dry-run"
@@ -220,7 +240,8 @@ if [ "${LIVEKIT_BRIDGE}" != "none" ]; then
             fi
         fi
         if [ -n "${LIVEKIT_BRIDGE_IMAGE}" ]; then
-            lk_render "${SCRIPT_DIR}/manifests/bridge.yaml.tmpl" LIVEKIT_BRIDGE_NODE LIVEKIT_BRIDGE_IMAGE LIVEKIT_BRIDGE_CONFIG_HASH > "${RENDER_DIR}/bridge.yaml"
+            lk_render "${SCRIPT_DIR}/manifests/bridge.yaml.tmpl" LIVEKIT_BRIDGE_NODE LIVEKIT_BRIDGE_IMAGE LIVEKIT_BRIDGE_CONFIG_HASH \
+                LIVEKIT_BRIDGE_CA_ENV_YAML LIVEKIT_BRIDGE_CA_VOLUMEMOUNT_YAML LIVEKIT_BRIDGE_CA_VOLUME_YAML > "${RENDER_DIR}/bridge.yaml"
             apply_file "${RENDER_DIR}/bridge-secret.yaml"
             apply_file "${RENDER_DIR}/bridge-config.yaml"
             apply_file "${RENDER_DIR}/bridge.yaml"
@@ -228,21 +249,13 @@ if [ "${LIVEKIT_BRIDGE}" != "none" ]; then
                 ${KC} -n ${NAMESPACE} rollout status deployment/lk-bridge --timeout=2m \
                     || echo "WARNING: the bridge did not start. Check: ${KC} -n ${NAMESPACE} logs deploy/lk-bridge" >&2
             fi
-            BRIDGE_STATUS="${LIVEKIT_BRIDGE_BOT} answers calls (${LIVEKIT_BRIDGE_IMAGE})"
+            if grep -q '"hub":' "${RENDER_DIR}/bridge.json"; then
+                BRIDGE_STATUS="${LIVEKIT_BRIDGE_BOT} answers calls through the chat hub (${LIVEKIT_BRIDGE_IMAGE})"
+            else
+                BRIDGE_STATUS="${LIVEKIT_BRIDGE_BOT} answers calls by itself, without the chat hub (${LIVEKIT_BRIDGE_IMAGE})"
+            fi
         fi
     fi
-fi
-
-# ---------------------------------------------------------------------------
-# The Matrix server learns about LiveKit: homeserver.yaml, the application service registration, /.well-known
-# ---------------------------------------------------------------------------
-if [ "${DRY_RUN}" = "true" ]; then
-    echo "DRY RUN: ../matrix/setup.sh would be run now."
-elif [ "${RUN_MATRIX}" = "true" ]; then
-    echo "Configuring the Matrix server for LiveKit (../matrix/setup.sh)"
-    bash "${MATRIX_DIR}/setup.sh" || lk_fail "../matrix/setup.sh failed." "LiveKit stays installed; run ../matrix/setup.sh again after fixing the problem."
-else
-    echo "NOTE: run ../matrix/setup.sh to make the Matrix server use LiveKit."
 fi
 
 echo

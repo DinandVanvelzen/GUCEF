@@ -148,7 +148,7 @@ a bridge that lets a bot of the hub answer such a call); see `../livekit/README.
   hub as a file), the ClusterIP Service `chat-hub-audio` and the NetworkPolicy `chat-hub`, which admits that port only from the
   `livekit` namespace (and the UDP port of calls from anywhere, as without a policy). The token `MATRIX_HUB_AUDIO_TOKEN` is
   generated once into `secrets.env` by `create-sealed-secret.sh` and kept on later runs; `../livekit/setup.sh` reads the same
-  value for the bridge (`LIVEKIT_BRIDGE_HUB_URL=ws://chat-hub-audio.matrix.svc.cluster.local:30511/call`). With `none`, or without
+  value for the bridge, which uses this socket unless `LIVEKIT_BRIDGE_HUB_URL` says otherwise. With `none`, or without
   LiveKit under `auto`, the next `./setup.sh` removes the block, the Secret, the Service and the policy; the token stays in
   `secrets.env`. The hub image carries `libcodecspluginSTBRUMMEHASH.so` (`../irc/hub/build-image.sh`).
 - Needs Synapse 1.166 or newer (the pinned image is).

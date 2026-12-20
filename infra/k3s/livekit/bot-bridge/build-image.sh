@@ -8,7 +8,9 @@
 # ---------------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/gucef-lk-bridge"
+source "${SCRIPT_DIR}/../../common/image-import.sh"
+source "${SCRIPT_DIR}/../../common/build-cache.sh"
+CACHE_DIR="${BUILD_CACHE_ROOT}/gucef-lk-bridge"
 FORCE_IMPORT=false
 [ "$1" = "--force-import" ] && FORCE_IMPORT=true
 
@@ -29,23 +31,7 @@ IMAGE="gucef-lk-bridge:${VERSION}"
 if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
     echo "Building image ${IMAGE}"
     docker build -q -t "${IMAGE}" "${SCRIPT_DIR}" >/dev/null || fail "docker build failed."
-    docker images gucef-lk-bridge --format '{{.Repository}}:{{.Tag}}' | grep -vx "${IMAGE}" | xargs -r docker rmi >/dev/null 2>&1
 fi
 
-MARKER="${CACHE_DIR}/imported-${VERSION}"
-node_has_image()
-{
-    kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml get node "$(hostname | tr '[:upper:]' '[:lower:]')" \
-        -o jsonpath='{.status.images[*].names[*]}' 2>/dev/null | tr ' ' '\n' | grep -qx "docker.io/library/${IMAGE}"
-}
-if node_has_image; then
-    rm -f "${CACHE_DIR}"/imported-*
-    touch "${MARKER}"
-fi
-if [ ! -f "${MARKER}" ] || [ "${FORCE_IMPORT}" = "true" ]; then
-    echo "Importing ${IMAGE} into k3s (sudo k3s ctr images import)"
-    docker save "${IMAGE}" | sudo k3s ctr images import - >/dev/null || fail "Importing the image into k3s failed."
-    rm -f "${CACHE_DIR}"/imported-*
-    touch "${MARKER}"
-fi
+k3s_import_image "${IMAGE}" "${FORCE_IMPORT}"
 echo "${IMAGE}"

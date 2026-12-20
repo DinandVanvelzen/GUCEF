@@ -63,7 +63,7 @@ for ACCT in ${NEW_PASSWORDS}; do
     [ -f "${SCRIPT_DIR}/secrets.env" ] && sed -i "/^IRC_PASSWORD_${ACCT}=/d" "${SCRIPT_DIR}/secrets.env"
 done
 bash "${SCRIPT_DIR}/create-sealed-secret.sh" || irc_fail "Failed to create the sealed secret."
-${KC} apply -f "${SCRIPT_DIR}/sealed-secret.yaml" -n ${NAMESPACE}
+${KC} apply -f "${SCRIPT_DIR}/sealed-secret.yaml" -n ${NAMESPACE} || irc_fail "Applying sealed-secret.yaml failed."
 
 # The sealed-secrets controller needs a moment to produce or update the Secret
 EXPECTED_TOKEN=$(irc_local_secret IRC_API_TOKEN)

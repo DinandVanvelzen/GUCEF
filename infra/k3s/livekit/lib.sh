@@ -1,6 +1,8 @@
 #!/bin/bash
 # Helper functions shared by the LiveKit scripts. Sourced, not executed. Expects SCRIPT_DIR to be set by the caller.
 
+source "$(dirname "${BASH_SOURCE[0]}")/../common/secrets-file.sh"
+
 KUBECONFIG_PATH="/etc/rancher/k3s/k3s.yaml"
 KC="kubectl --kubeconfig ${KUBECONFIG_PATH}"
 NAMESPACE="livekit"
@@ -73,14 +75,15 @@ lk_load_config()
         *) lk_fail "LIVEKIT_BRIDGE must be auto, enabled or none, not '${LIVEKIT_BRIDGE}'." ;;
     esac
     [[ "${LIVEKIT_BRIDGE_BOT}" =~ ^[a-z][a-z0-9_]{0,31}$ ]] || lk_fail "Invalid LIVEKIT_BRIDGE_BOT '${LIVEKIT_BRIDGE_BOT}'."
-    [ -z "${LIVEKIT_BRIDGE_HUB_URL}" ] || [[ "${LIVEKIT_BRIDGE_HUB_URL}" =~ ^wss?://[A-Za-z0-9._-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] \
-        || lk_fail "LIVEKIT_BRIDGE_HUB_URL must be a ws:// or wss:// address, not '${LIVEKIT_BRIDGE_HUB_URL}'."
+    [ -z "${LIVEKIT_BRIDGE_HUB_URL}" ] || [ "${LIVEKIT_BRIDGE_HUB_URL}" = "none" ] || [[ "${LIVEKIT_BRIDGE_HUB_URL}" =~ ^wss?://[A-Za-z0-9._-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] \
+        || lk_fail "LIVEKIT_BRIDGE_HUB_URL must be empty, none or a ws:// or wss:// address, not '${LIVEKIT_BRIDGE_HUB_URL}'."
     [[ "${LIVEKIT_BRIDGE_VAD_LEVEL}" =~ ^0?\.[0-9]+$ ]] || lk_fail "LIVEKIT_BRIDGE_VAD_LEVEL must be a fraction like 0.015, not '${LIVEKIT_BRIDGE_VAD_LEVEL}'."
     [[ "${LIVEKIT_BRIDGE_VAD_SILENCE_MS}" =~ ^[0-9]+$ ]] || lk_fail "LIVEKIT_BRIDGE_VAD_SILENCE_MS must be a number of milliseconds."
 }
 
 lk_preflight()
 {
+    secrets_file_check "${SCRIPT_DIR}/secrets.env" || exit 1
     ${KC} get nodes >/dev/null 2>&1 \
         || lk_fail "Cannot talk to the cluster with ${KUBECONFIG_PATH}." "Is k3s running, and is your user in the k3s-admin group? See ../setup.sh."
     ${KC} -n kube-system get deployment sealed-secrets >/dev/null 2>&1 \
@@ -206,6 +209,18 @@ lk_open_ports()
 # are one bot: its model, prompt for calls and voice. Writes the JSON configuration to the file and prints nothing; when
 # the bridge cannot be set up it prints the reason and returns 1.
 #   lk_write_bridge_config <bot> <output file>
+# Sets LIVEKIT_BRIDGE_HUB_URL to what the bridge uses; call it with the configuration of ../matrix loaded. Left empty it is
+# the audio socket of the chat hub, when ../matrix runs the hub and does not keep that socket shut, so that the bridge only
+# moves audio; "none" gives the standalone pipeline of the bridge.
+lk_resolve_hub_url()
+{
+    if [ "${LIVEKIT_BRIDGE_HUB_URL}" = "none" ]; then
+        LIVEKIT_BRIDGE_HUB_URL=""
+    elif [ -z "${LIVEKIT_BRIDGE_HUB_URL}" ] && [ "${MATRIX_HUB}" = "enabled" ] && [ "${MATRIX_HUB_AUDIO}" != "none" ]; then
+        LIVEKIT_BRIDGE_HUB_URL="ws://chat-hub-audio.${NAMESPACE}.svc.cluster.local:${MATRIX_HUB_AUDIO_PORT}/call"
+    fi
+}
+
 lk_write_bridge_config()
 {
     local bot="$1" out="$2"
@@ -215,6 +230,7 @@ lk_write_bridge_config()
         source "${MATRIX_DIR}/lib.sh"
         matrix_load_config
         KC="${KC}"
+        lk_resolve_hub_url
         local stt tts voice vendor key_env base_url model prompt url english users
         if [ -n "${LIVEKIT_BRIDGE_HUB_URL}" ]; then
             # the chat hub talks for the bot: tools, memory, rules and the voice are its settings, the bridge only moves audio
@@ -280,6 +296,7 @@ lk_write_bridge_secrets()
         # shellcheck disable=SC1091
         source "${MATRIX_DIR}/lib.sh"
         matrix_load_config
+        lk_resolve_hub_url
         local key_env
         printf '%s' "$(matrix_local_secret "MATRIX_BOT_PASSWORD_${bot}")" > "${dir}/BRIDGE_MATRIX_PASSWORD"
         if [ -n "${LIVEKIT_BRIDGE_HUB_URL}" ]; then

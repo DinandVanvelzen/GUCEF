@@ -2,6 +2,8 @@
 # Helper functions shared by the IRC scripts. Sourced, not executed.
 # Expects SCRIPT_DIR to be set by the caller.
 
+source "$(dirname "${BASH_SOURCE[0]}")/../common/secrets-file.sh"
+
 KUBECONFIG_PATH="/etc/rancher/k3s/k3s.yaml"
 KC="kubectl --kubeconfig ${KUBECONFIG_PATH}"
 NAMESPACE="irc"
@@ -120,6 +122,7 @@ irc_find_kubeseal()
 # Verifies everything the IRC server needs from the rest of the k3s setup.
 irc_preflight()
 {
+    secrets_file_check "${SCRIPT_DIR}/secrets.env" || exit 1
     ${KC} get nodes >/dev/null 2>&1 \
         || irc_fail "Cannot talk to the cluster with ${KUBECONFIG_PATH}." "Is k3s running, and is your user in the k3s-admin group? See ../setup.sh."
     ${KC} -n kube-system get deployment sealed-secrets >/dev/null 2>&1 \

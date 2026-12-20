@@ -10,7 +10,7 @@ the chat `Call Jarvis` is answered with the same speech to text, language model 
 - Optional and idempotent: `./setup.sh` after `../matrix/setup.sh`. `./uninstall.sh` removes it and takes the LiveKit
   settings out of the Matrix server again. Nothing here is used when it is not run.
 - Needs the Matrix server (the host, the certificate), Sealed Secrets and Traefik. The bridge also needs the chat hub of
-  `../matrix` with a bot that has a voice, `../stt` and `../tts`; without them the rest is installed and the bridge is
+  `../matrix` with a bot that has a voice, and `../stt` and `../tts` (which the hub uses; without the hub, the bridge); without them the rest is installed and the bridge is
   reported as not installed. Calls between people work without the bridge.
 
 ## Design
@@ -43,7 +43,7 @@ lk-bridge --ws://livekit-server:7880, Matrix over http://synapse:8008 (in the cl
   endpoint `/sfu/get` stays reachable at `/livekit/jwt` for clients that still use the `rtc_foci` of the well-known.
   Version 0.11 has no standalone mode and no remote publishing by default; moving to it only needs the image tag.
   `auto_create: false` on the SFU: only `lk-jwt-service` creates rooms. Nobody of another server may publish.
-- **A self-signed certificate** (no `MATRIX_TLS_ISSUER`) is handed to `lk-jwt-service` as `SSL_CERT_FILE`, so it trusts the
+- **A self-signed certificate** (no `MATRIX_TLS_ISSUER`) is handed to `lk-jwt-service` and the call bridge as `SSL_CERT_FILE`, so it trusts the
   Matrix server it calls by its public name; its pod resolves that name to `LIVEKIT_HOST_ADDRESS` (the node, where Traefik
   listens) with a `hostAlias`. Phones still have to trust that certificate, as for the rest of the Matrix server.
 - **Network policies** (`manifests/networkpolicy.yaml.tmpl`): nothing enters the namespace unless allowed. The SFU takes
@@ -82,23 +82,23 @@ one bot. Only models behind an OpenAI style API are reachable (`llamacpp`, `open
 is `anthropic` is refused with a message. The image is made by `bot-bridge/build-image.sh` on `LIVEKIT_BRIDGE_NODE` (default
 the machine `setup.sh` runs on) and imported into its containerd (sudo, only when the image is new), like the hub.
 
-**With the audio socket of the hub** (`LIVEKIT_BRIDGE_HUB_URL`, `hub` in `bridge.json`) the bridge only moves audio: it
+**With the audio socket of the hub** (the default when `../matrix` runs the chat hub; `hub` in `bridge.json`) the bridge only moves audio: it
 connects to the `CAudioCallServer` of the chat hub (`tools/gucefChatHub`, protocol `gucef-callaudio.1`: a web socket with
 `Authorization: Bearer`, JSON control messages, 16 kHz mono 16 bit PCM both ways), starts the call there naming the bot, the
 Matrix id of the caller and the room, and forwards the audio of the caller continuously. The hub does speech to text, the
 model, tools, memory, speech, interruption, `!stop` and the chat transcript; the call is a call of the bot like the ones of
 the hub's own WebRTC path (`privateResults`, `localModelOnly`, limits per account, session store; `needsVoice` opens for a turn
-only when the speaker check of that turn passes). Without `LIVEKIT_BRIDGE_HUB_URL` the bridge runs its standalone
+only when the speaker check of that turn passes). With `LIVEKIT_BRIDGE_HUB_URL=none`, or without the hub, the bridge runs its standalone
 pipeline (steps 4 above): no tools, its own short memory, no `!stop`. When the hub is configured and refuses or cannot be
 reached, or does not take the call within `hub.startTimeoutSecs` of `bridge.json` (default 10), the bridge does not join the
 call and does not fall back to the standalone pipeline. In hub mode the bot may use
 any vendor (the bridge needs no model) and `../stt` and `../tts` are not needed by the bridge. `bot-bridge/lk_bridge/hubclient.py`
 is the client of the socket, `hubcall.py` the call.
 
-The hub side is set up by `../matrix/setup.sh` (`MATRIX_HUB_AUDIO`, default `auto`: when LiveKit is installed, so run it after
-this setup): `audioCalls` in the hub configuration, the Service `chat-hub-audio` (set `LIVEKIT_BRIDGE_HUB_URL` to
-`ws://chat-hub-audio.matrix.svc.cluster.local:30511/call`), a NetworkPolicy that admits only this namespace, and the token
-`MATRIX_HUB_AUDIO_TOKEN` in `../matrix/secrets.env`, from where this setup puts it into the Secret of the bridge.
+The hub side is set up by `../matrix/setup.sh` (`MATRIX_HUB_AUDIO`, default `auto`: when LiveKit is installed; this setup
+runs it before it installs the bridge): `audioCalls` in the hub configuration, the Service `chat-hub-audio`, a NetworkPolicy
+that admits only this namespace, and the token `MATRIX_HUB_AUDIO_TOKEN` in `../matrix/secrets.env`, from where this setup
+puts it into the Secret of the bridge.
 The hub image needs `libcodecspluginSTBRUMMEHASH.so` (staged by `../irc/hub/build-image.sh`).
 
 Without the socket, the logic that the bridge repeats is the call loop itself (listening, speech to text, the model, speech,
@@ -109,13 +109,14 @@ interruption) in about 250 lines.
 1. `cp config.env.example config.env` and change what you need (optional).
 2. `./setup.sh --dry-run`: renders and checks everything, changes nothing, writes no secrets.
 3. `./setup.sh`: creates the namespace, generates and seals the keys, opens the media ports in ufw when it is on (sudo, only
-   when a rule is missing; on another node the ports are named), applies the SFU, `lk-jwt-service`, the ingress and the
-   bridge, then runs `../matrix/setup.sh`, which restarts Synapse with the new configuration. `--no-matrix` skips that.
+   when a rule is missing; on another node the ports are named), applies the SFU, `lk-jwt-service` and the ingress, runs
+   `../matrix/setup.sh`, which restarts Synapse with the new configuration and opens the audio socket of the chat hub, then
+   installs the bridge. `--no-matrix` skips the Matrix setup.
    When a part the bridge needs is missing (the chat hub, a setting or secret of `../matrix`), the bridge is skipped with
    the reason in the summary and the rest is installed.
 4. Open Element X, the chat `Call Jarvis`, start a call.
 
-`./uninstall.sh [--wipe-data] [--no-matrix]`. Tests: `bot-bridge/run-tests.sh` (docker, 30 unit tests) and
+`./uninstall.sh [--wipe-data] [--no-matrix]`. Tests: `bot-bridge/run-tests.sh` (docker, 32 unit tests) and
 `bot-bridge/run-e2e.sh` (a real `livekit-server` in docker, a person and the bridge: the standalone pipeline against fake speech
 services, and the hub mode against a fake audio socket).
 

@@ -5,7 +5,7 @@
 # the version is a hash of the built files, so unchanged files give the same
 # image, which is not built or imported again.
 #
-#   - build: Release, relocatable, in ~/.cache/gucef-irc-hub/build
+#   - build: Release, relocatable, in <BUILD_CACHE_DIR>/gucef-irc-hub/build
 #   - image: the program, its libraries and the plugins (JSON, Opus voice codec, speech engines, speaker verification) on the Ubuntu
 #     release of this machine (the libraries of the build need its C++ runtime)
 #   - k3s: there is no registry, so the image is imported into the containerd
@@ -20,8 +20,10 @@
 # ---------------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/../../common/image-import.sh"
+source "${SCRIPT_DIR}/../../common/build-cache.sh"
 GUCEF_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
-CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/gucef-irc-hub"
+CACHE_DIR="${BUILD_CACHE_ROOT}/gucef-irc-hub"
 BUILD_DIR="${CACHE_DIR}/build"
 CONTEXT_DIR="${CACHE_DIR}/image"
 TARGET_DIR="${GUCEF_ROOT}/projects/CMake/targets/GUCEF_exe_gucefChatHub"
@@ -77,26 +79,7 @@ IMAGE="gucef-irc-hub:${VERSION}"
 if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
     echo "Building image ${IMAGE} (Ubuntu ${UBUNTU_VERSION})"
     docker build -q --build-arg UBUNTU_VERSION="${UBUNTU_VERSION}" -t "${IMAGE}" "${CONTEXT_DIR}" >/dev/null || fail "docker build failed."
-    # older versions of the image are of no use to docker; k3s keeps its own copies
-    docker images gucef-irc-hub --format '{{.Repository}}:{{.Tag}}' | grep -vx "${IMAGE}" | xargs -r docker rmi >/dev/null 2>&1
 fi
 
-MARKER="${CACHE_DIR}/imported-${VERSION}"
-# The import needs root, so it is done only when k3s lacks the image. The node lists its images without root; the
-# list is capped, so the marker of an earlier import counts as well.
-node_has_image()
-{
-    kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml get node "$(hostname | tr '[:upper:]' '[:lower:]')" \
-        -o jsonpath='{.status.images[*].names[*]}' 2>/dev/null | tr ' ' '\n' | grep -qx "docker.io/library/${IMAGE}"
-}
-if node_has_image; then
-    rm -f "${CACHE_DIR}"/imported-*
-    touch "${MARKER}"
-fi
-if [ ! -f "${MARKER}" ] || [ "${FORCE_IMPORT}" = "true" ]; then
-    echo "Importing ${IMAGE} into k3s (sudo k3s ctr images import)"
-    docker save "${IMAGE}" | sudo k3s ctr images import - >/dev/null || fail "Importing the image into k3s failed."
-    rm -f "${CACHE_DIR}"/imported-*
-    touch "${MARKER}"
-fi
+k3s_import_image "${IMAGE}" "${FORCE_IMPORT}"
 echo "${IMAGE}"

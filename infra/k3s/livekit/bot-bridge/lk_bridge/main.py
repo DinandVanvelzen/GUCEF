@@ -82,10 +82,13 @@ class Bridge:
         active = self._calls.get(room_id)
         joining = self._joining.get(room_id)
         if member.joined:
-            if active is None and joining is None and self.allowed(member.sender):
+            # a join that was told to stop does not count
+            if active is None and (joining is None or joining[1].cancelling()) and self.allowed(member.sender):
                 task = self._spawn(self._join(room_id, member), f"joining the call in {room_id}")
+                # also for a join cancelled before its first step, which runs none of its own code
+                task.add_done_callback(lambda done: self._forget_join(room_id, done))
                 self._joining[room_id] = (member.sender, task)
-        elif joining is not None and joining[0] == member.sender:
+        elif joining is not None and joining[0] == member.sender and not joining[1].cancelling():
             # the caller left before the bot was in: the join stops and undoes what it did
             joining[1].cancel()
         elif active is not None and active.caller == member.sender:
@@ -136,7 +139,13 @@ class Bridge:
             LOG.exception("joining the call in %s failed", room_id)
             await self._undo_join(room_id, session, active)
         finally:
-            self._joining.pop(room_id, None)
+            self._forget_join(room_id, asyncio.current_task())
+
+    def _forget_join(self, room_id: str, task: asyncio.Task) -> None:
+        """Takes the room out of the joining state, unless a later join of it has taken over."""
+        joining = self._joining.get(room_id)
+        if joining is not None and joining[1] is task:
+            del self._joining[room_id]
 
     async def _undo_join(self, room_id: str, session, active: Optional[ActiveCall]) -> None:
         """A join that did not finish (the call is not in _calls yet): the member event, when it may have been sent, is
