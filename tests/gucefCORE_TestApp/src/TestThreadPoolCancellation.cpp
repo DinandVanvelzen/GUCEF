@@ -70,6 +70,11 @@
 #define GUCEF_MT_CACTIVEOBJECT_H
 #endif /* GUCEF_MT_CACTIVEOBJECT_H ? */
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -249,6 +254,69 @@ class CThrowingTestFactory : public CORE::CTaskManager::TTaskConsumerFactory
     virtual CORE::CString GetConcreteClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "CThrowingTestConsumer"; }
     virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NEW CThrowingTestFactory(); }
 };
+
+/*-------------------------------------------------------------------------*/
+
+/** A blocker with a type of its own, made by CCancellingTestFactory */
+class CCancelledTestBlocker : public CCancelTestBlocker
+{
+    public:
+
+    static const CORE::CString TaskType;
+
+    virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+};
+
+const CORE::CString CCancelledTestBlocker::TaskType = "CancelTestCancelledBlocker";
+
+/*-------------------------------------------------------------------------*/
+
+/** A factory that cancels a task while the thread that took it from the queue asks for its consumer: the task never starts */
+class CCancellingTestFactory : public CORE::CTaskManager::TTaskConsumerFactory
+{
+    public:
+
+    explicit CCancellingTestFactory( CORE::ThreadPoolPtr pool ) : m_pool( pool ), m_taskId( 0 ) {}
+
+    void SetTaskId( UInt32 taskId ) { m_taskId.Store( taskId ); }
+
+    virtual TProductPtr Create( void ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        for ( UInt32 waited=0; 0 == m_taskId.Load() && waited<5000; waited+=2 )
+            MT::ThreadDelay( 2 );
+        m_pool->RequestTaskCancellation( m_taskId.Load(), false, false );
+        return m_factory.Create();
+    }
+
+    virtual CORE::CString GetConcreteClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_factory.GetConcreteClassTypeName(); }
+    virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NEW CCancellingTestFactory( m_pool ); }
+
+    private:
+
+    CORE::CTFactory< CORE::CTaskConsumer, CCancelledTestBlocker, MT::CMutex > m_factory;
+    CORE::ThreadPoolPtr m_pool;
+    MT::CTAtomic< UInt32 > m_taskId;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Waits until the pool holds no task: neither one that waits or runs nor one that ended and was not released */
+static bool
+WaitUntilPoolHoldsNoTask( const CORE::ThreadPoolPtr& pool, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    for ( UInt32 waited=0; ; waited+=5 )
+    {
+        CORE::CThreadPool::TTaskIdVector taskIds;
+        pool->GetAllTaskIdsForTasksWithWork( taskIds, true );
+        if ( taskIds.empty() )
+            return true;
+        if ( waited >= timeoutInMs )
+            return false;
+        MT::ThreadDelay( 5 );
+    }
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -526,6 +594,138 @@ PerformThreadPoolCancellationTests( void )
             running.GetResult( 5000 );
             MT::ThreadDelay( 100 );
             ASSERT_TRUE( 0 == GetCounter( g_quickTasksRun ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        ReleaseBlockers();
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Cancelling a chain whose first task runs ends all its tasks and the pool lets go of them" )
+        try
+        {
+            ResetCounters();
+            CORE::ThreadPoolPtr pool = CreateSingleThreadPool( "CancelTestPoolRunningChain" );
+            CChainAccess chain( pool );
+            CORE::CFutureResult chainFuture = chain.Queue( CCancelTestBlocker::TaskType ).ThenCallback( QuickChainStepCallback );
+            CORE::CTaskPtr first = chain.GetFirstTaskPublic();
+            CORE::CTaskPtr last = chain.GetLastTaskPublic();
+            ASSERT_TRUE( chainFuture.HasAFuture() && !first.IsNULL() && !last.IsNULL() );
+            ASSERT_TRUE( WaitForCounter( g_blockersStarted, 1, 5000 ) );
+            if ( !first.IsNULL() && !last.IsNULL() )
+            {
+                ASSERT_TRUE( pool->RequestTaskCancellation( first->GetTaskId(), false, false ) );
+                ASSERT_TRUE( WaitUntilPoolHoldsNoTask( pool, 5000 ) );
+                ASSERT_TRUE( CORE::TASKSTATUS_CANCELLED == first->GetTaskStatus() );
+                ASSERT_TRUE( CORE::TASKSTATUS_CANCELLED == last->GetTaskStatus() );
+            }
+            ASSERT_TRUE( 0 == GetCounter( g_quickTasksRun ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        ReleaseBlockers();
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Cancelling a chain whose first task was taken from the queue and did not start ends all its tasks and the pool lets go of them" )
+        try
+        {
+            ResetCounters();
+            CORE::ThreadPoolPtr pool = CreateSingleThreadPool( "CancelTestPoolChainBeforeStart" );
+            CCancellingTestFactory cancellingFactory( pool );
+            pool->RegisterTaskConsumerFactory( CCancelledTestBlocker::TaskType, &cancellingFactory );
+            {
+                CChainAccess chain( pool );
+                CORE::CFutureResult chainFuture = chain.Queue( CCancelledTestBlocker::TaskType ).ThenCallback( QuickChainStepCallback );
+                CORE::CTaskPtr first = chain.GetFirstTaskPublic();
+                CORE::CTaskPtr last = chain.GetLastTaskPublic();
+                ASSERT_TRUE( chainFuture.HasAFuture() && !first.IsNULL() && !last.IsNULL() );
+                if ( !first.IsNULL() && !last.IsNULL() )
+                {
+                    cancellingFactory.SetTaskId( first->GetTaskId() );
+                    ASSERT_TRUE( WaitUntilPoolHoldsNoTask( pool, 5000 ) );
+                    ASSERT_TRUE( CORE::TASKSTATUS_CANCELLED == first->GetTaskStatus() );
+                    ASSERT_TRUE( CORE::TASKSTATUS_CANCELLED == last->GetTaskStatus() );
+                }
+            }
+            pool->UnregisterTaskConsumerFactory( CCancelledTestBlocker::TaskType );
+            ASSERT_TRUE( 0 == GetCounter( g_blockersStarted ) && 0 == GetCounter( g_quickTasksRun ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Cancelling a chain which waits in the queue ends all its tasks and the pool lets go of them" )
+        try
+        {
+            ResetCounters();
+            CORE::ThreadPoolPtr pool = CreateSingleThreadPool( "CancelTestPoolQueuedChain" );
+            CORE::CFutureResult blocker = pool->QueueTask( CCancelTestBlocker::TaskType );
+            ASSERT_TRUE( WaitForCounter( g_blockersStarted, 1, 5000 ) );
+
+            // the order the tasks of a chain are looked at in depends on their addresses: several chains cover both
+            for ( UInt32 i=0; i<25; ++i )
+            {
+                CChainAccess chain( pool );
+                CORE::CFutureResult chainFuture = chain.Queue( CCancelTestQuick::TaskType ).ThenCallback( QuickChainStepCallback );
+                CORE::CTaskPtr first = chain.GetFirstTaskPublic();
+                CORE::CTaskPtr last = chain.GetLastTaskPublic();
+                ASSERT_TRUE( chainFuture.HasAFuture() && !first.IsNULL() && !last.IsNULL() );
+                if ( !first.IsNULL() && !last.IsNULL() )
+                {
+                    ASSERT_TRUE( pool->RequestTaskCancellation( first->GetTaskId(), false, false ) );
+                    ASSERT_TRUE( CORE::TASKSTATUS_CANCELLED == first->GetTaskStatus() );
+                    ASSERT_TRUE( CORE::TASKSTATUS_CANCELLED == last->GetTaskStatus() );
+                }
+            }
+
+            // a task whose turn has not come: the one before it still runs, and releases the chain when it ends
+            for ( UInt32 i=0; i<25; ++i )
+            {
+                CChainAccess chain( pool );
+                CORE::CFutureResult chainFuture = chain.Queue( CCancelTestQuick::TaskType ).ThenCallback( QuickChainStepCallback );
+                CORE::CTaskPtr first = chain.GetFirstTaskPublic();
+                CORE::CTaskPtr last = chain.GetLastTaskPublic();
+                ASSERT_TRUE( chainFuture.HasAFuture() && !first.IsNULL() && !last.IsNULL() );
+                if ( !first.IsNULL() && !last.IsNULL() )
+                {
+                    ASSERT_TRUE( pool->RequestTaskCancellation( last->GetTaskId(), false, false ) );
+                    ASSERT_TRUE( CORE::TASKSTATUS_CANCELLED == last->GetTaskStatus() );
+                    ASSERT_FALSE( CORE::TaskStatusIsAnEndState( first->GetTaskStatus() ) );
+                    CORE::CTaskInfo firstInfo;
+                    ASSERT_TRUE( pool->GetTaskInfo( first->GetTaskId(), firstInfo, false, GUCEF_NULL ) );
+                }
+            }
+
+            ReleaseBlockers();
+            ASSERT_TRUE( WaitUntilPoolHoldsNoTask( pool, 5000 ) );
+            ASSERT_TRUE( 25 == GetCounter( g_quickTasksRun ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        ReleaseBlockers();
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A task which waits in the queue when all tasks are asked to stop is carried out if the pool accepts new work" )
+        try
+        {
+            ResetCounters();
+            CORE::ThreadPoolPtr pool = CreateSingleThreadPool( "CancelTestPoolStopAll" );
+            CORE::CFutureResult blocker = pool->QueueTask( CCancelTestBlocker::TaskType );
+            ASSERT_TRUE( WaitForCounter( g_blockersStarted, 1, 5000 ) );
+            CORE::CFutureResult quick = pool->QueueTask( CCancelTestQuick::TaskType );
+            ASSERT_TRUE( quick.HasAFuture() );
+
+            ASSERT_TRUE( pool->RequestAllTasksToStop( false, true, 0 ) );
+            ReleaseBlockers();
+            ASSERT_TRUE( WaitForCounter( g_quickTasksRun, 1, 5000 ) );
+            ASSERT_TRUE( WaitUntilPoolHoldsNoTask( pool, 5000 ) );
         }
         catch ( ... )
         {

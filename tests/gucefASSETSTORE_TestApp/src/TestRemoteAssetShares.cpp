@@ -1347,7 +1347,8 @@ PerformAssetStoreRemoteSharesTests( void )
             CVfsEvents events;
             CNoWaitScope noWait;
             const CString original = w.ClientPath( "bigpack/original" );
-            // nothing is pumped here: the service answers nothing, however long the thread looks at it
+            // nothing is pumped here, so no event arrives. The background threads can still have the listing of the folder
+            // before a slow run of this thread is through its calls: a call then answers instead of saying "not yet"
             UInt64 worstMs = 0;
             VFS::CVfsCallResult last;
             UInt64 started = MT::PrecisionTickCount();
@@ -1364,18 +1365,17 @@ PerformAssetStoreRemoteSharesTests( void )
             const bool listed = vfs.GetFileList( names, original, false, false, CString::Empty );
             worstMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - started ) > worstMs ? MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - started ) : worstMs;
             vfs.GetLastResult( last );
-            ASSERT_TRUE( !listed && names.empty() && FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE == last.result );
+            ASSERT_TRUE( ( !listed && names.empty() && FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE == last.result ) || w.shares->IsFolderKnown( w.ServerPath( "bigpack/original" ) ) );
             started = MT::PrecisionTickCount();
             VFS::TBasicVfsResourcePtr file = vfs.GetFile( w.ClientPath( "bigpack/original/big.bin" ), "rb", false );
             worstMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - started ) > worstMs ? MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - started ) : worstMs;
             ASSERT_TRUE( file.IsNULL() );
-            ASSERT_TRUE( !w.shares->IsFolderKnown( w.ServerPath( "bigpack/original" ) ) );
             started = MT::PrecisionTickCount();
             w.shares->RequestFolder( w.ServerPath( "bigpack/original" ) );
             CIRemoteFileSource::SFileInfo info;
             const bool known = w.shares->GetFileInfo( w.ServerPath( "bigpack/original/big.bin" ), info );
             worstMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - started ) > worstMs ? MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - started ) : worstMs;
-            ASSERT_TRUE( !known );
+            ASSERT_TRUE( !known || w.shares->IsFolderKnown( w.ServerPath( "bigpack/original" ) ) );
             ASSERT_TRUE( worstMs < 150 );
             VFS::CVfsRemoteStatistics statistics;
             ASSERT_TRUE( w.Statistics( statistics ) && statistics.policyMisses >= 1 );

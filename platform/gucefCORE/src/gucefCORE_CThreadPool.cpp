@@ -2382,7 +2382,8 @@ CThreadPool::PerformTaskFailureChainCleanup( CTaskPtr task )
                 for ( size_t j=i+1; j<chainTasks.size(); ++j )
                 {
                     CTaskPtr& subsequentTask = chainTasks[ j ];
-                    subsequentTask->SetTaskStatus( CORE::TASKSTATUS_CHAIN_PREREQ_FAILED );
+                    if ( !TaskStatusIsAnEndState( subsequentTask->GetTaskStatus() ) )     // cancelled together with the task
+                        subsequentTask->SetTaskStatus( CORE::TASKSTATUS_CHAIN_PREREQ_FAILED );
                 }
             }
         }
@@ -2491,6 +2492,18 @@ CThreadPool::OnTaskStopped( CTaskPtr task )
 /*-------------------------------------------------------------------------*/
 
 void
+CThreadPool::OnTaskStoppedBeforeStart( CTaskPtr task )
+{GUCEF_TRACE;
+
+    OnTaskStopped( task );
+
+    // Only the end of this task would have started the ones after it in a chain
+    PerformTaskFailureChainCleanup( task );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CThreadPool::OnTaskPaused( CTaskPtr task )
 {GUCEF_TRACE;
 
@@ -2536,11 +2549,21 @@ CThreadPool::OnTaskFinished( CTaskPtr task )
             CTaskPtr nextTask = task->GetNextTask();
             if ( !nextTask.IsNULL() )
             {
+                if ( TaskStatusIsAnEndState( nextTask->GetTaskStatus() ) )
+                {
+                    // The rest of the chain was cancelled while this task ran: the chain is done
+                    PerformTaskFailureChainCleanup( task );
+                    return;
+                }
+
                 CFutureResult future = QueueTask( nextTask );
                 if ( future.HasNoFuture() )
                 {
                     GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "):OnTaskFinished: Failed to queue next task in chain (id=" +
                         ToString( nextTask->GetTaskId() ) + ") for task with ID " + ToString( task->GetTaskId() ) );
+
+                    // The tasks after it can never start: whoever waits for them has to be told
+                    PerformTaskFailureChainCleanup( task );
                 }
                 else
                 {
@@ -2746,26 +2769,31 @@ CThreadPool::RequestTaskCancellation( const UInt32 taskId    ,
     // A task which is not running does not have a thread which can end it, so we do it here: it is not going to start.
     // This is the case for the tasks we just took out of the queue and for those waiting for a prerequisite task in a chain.
     // Anything else is already in the hands of a thread, which will end the task as cancelled when it stops it
-    bool mainTaskEndedHere = false;
+    // Which tasks these are is settled before the first status changes: a task passes the end state on to the next one.
+    // The tasks after a task which does not start do not start either
+    TTaskStatus taskStatus = task->GetTaskStatus();
+    const bool mainTaskEndedHere = idsRemovedFromQueue.find( taskId ) != idsRemovedFromQueue.end() || CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED == taskStatus;
     CTask::TTaskPtrSet endedHere;
     CTask::TTaskPtrSet toCancel = upcomingTasks;
     toCancel.insert( task );
     for ( CTask::TTaskPtrSet::const_iterator t = toCancel.begin(); t != toCancel.end(); ++t )
     {
         CTaskPtr candidate = (*t);
-        if ( TaskStatusIsAnEndState( candidate->GetTaskStatus() ) )
+        TTaskStatus candidateStatus = candidate->GetTaskStatus();
+        if ( TaskStatusIsAnEndState( candidateStatus ) )
             continue;
 
         candidate->SetCancellationRequested( true );
 
-        bool wasQueued = idsRemovedFromQueue.find( candidate->GetTaskId() ) != idsRemovedFromQueue.end();
-        if ( wasQueued || CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED == candidate->GetTaskStatus() )
-        {
-            candidate->SetTaskStatus( CORE::TASKSTATUS_CANCELLED );
+        if ( mainTaskEndedHere || CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED == candidateStatus ||
+             idsRemovedFromQueue.find( candidate->GetTaskId() ) != idsRemovedFromQueue.end() )
             endedHere.insert( candidate );
-            if ( candidate->GetTaskId() == taskId )
-                mainTaskEndedHere = true;
-        }
+    }
+
+    for ( CTask::TTaskPtrSet::const_iterator e = endedHere.begin(); e != endedHere.end(); ++e )
+    {
+        CTaskPtr endedTask = (*e);
+        endedTask->SetTaskStatus( CORE::TASKSTATUS_CANCELLED );
     }
 
     for ( CTask::TTaskPtrSet::const_iterator e = endedHere.begin(); e != endedHere.end(); ++e )
@@ -2776,10 +2804,22 @@ CThreadPool::RequestTaskCancellation( const UInt32 taskId    ,
 
     if ( mainTaskEndedHere )
     {
-        // The task was never given to a thread so the chain can be released as a whole,
-        // when the chain is still running the tasks which are part of it are released when it is done
+        // An earlier task of the chain can still have to run. The chain is then released when that task ends: it finds
+        // that the task after it has ended already (see OnTaskFinished())
+        CTask::TTaskPtrVector chainTasks;
+        task->GetAllTasksInChain( chainTasks );
+        for ( CTask::TTaskPtrVector::const_iterator c = chainTasks.begin(); c != chainTasks.end() && (*c) != task; ++c )
+        {
+            if ( !TaskStatusIsAnEndState( (*c)->GetTaskStatus() ) )
+                return true;
+        }
+
+        // The task was never given to a thread so the chain can be released as a whole
         for ( CTask::TTaskPtrSet::const_iterator e = endedHere.begin(); e != endedHere.end(); ++e )
             TaskCleanup( (*e) );
+
+        // The last task was not among them if another thread cancelled it at the same time
+        PerformTaskFailureChainCleanup( task );
         return true;
     }
 
@@ -3145,6 +3185,11 @@ CThreadPool::RequestAllTasksToStop( bool waitOnStop, bool acceptNewWork, Int32 t
     }
 
     readLock.EarlyReaderUnlock();
+
+    // The threads of the stopped tasks end. Tasks still in the queue need a thread which takes them, a task queued
+    // from now on looks after that itself (see QueueTask())
+    if ( acceptNewWork && m_taskQueue.HasMail() )
+        EnsureUsableWorkerThread();
 
     // Now comes step 2: Waiting for all tasks to finish
     if ( waitOnStop )

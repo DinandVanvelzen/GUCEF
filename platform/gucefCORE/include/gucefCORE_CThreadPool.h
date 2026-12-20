@@ -431,6 +431,7 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
      *  Requests all tasks to stop and optionally waits for them to finish up to the specified timeout
      *  Note that if you do not specify to no longer accept new work the thread pool will continue to accept new work potentially
      *  and as such the 'stop' would only apply to the tasks known at the time of the beginning of the call
+     *  Tasks which wait in the queue are not stopped: a new thread carries them out if new work is accepted, otherwise they stay queued
      *  Note that you cannot perform a waitOnStop if the calling thread is one of the threads being stopped, that is disallowed to prevent deadlocks
      *  Returns false if a timeout occurred
      */
@@ -583,6 +584,7 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     void OnTaskStartupFailed( CTaskPtr task );
     void OnTaskKilled( CTaskPtr task );
     void OnTaskStopped( CTaskPtr task );
+    void OnTaskStoppedBeforeStart( CTaskPtr task );
     void OnTaskPaused( CTaskPtr task );
     void OnTaskResumed( CTaskPtr task );
     void OnTaskFinished( CTaskPtr task );

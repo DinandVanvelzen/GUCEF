@@ -950,7 +950,10 @@ PerformRealBrowserTests( void )
             ASSERT_TRUE( client.TargetCreate( "about:blank", secondTab ) );
             WEB::CDevToolsPage page( client );
             ASSERT_TRUE( page.AttachToTarget( secondTab ) );
-            ASSERT_TRUE( page.GetUrl( url ) && url == "about:blank" );
+            // the browser commits the blank page of a new tab on its own: until then the tab has no address
+            for ( UInt32 i=0; i<100 && page.GetUrl( url ) && url.IsNULLOrEmpty(); ++i )
+                MT::ThreadDelay( 50 );
+            ASSERT_TRUE( url == "about:blank" );
             start = MT::PrecisionTickCount();
             ASSERT_TRUE( page.Navigate( address ) );
             ASSERT_TRUE( page.GetUrl( url ) );

@@ -1265,10 +1265,10 @@ PerformClientServerTests( void )
             const CORE::CString baseBefore = CORE::GetEnv( "GUCEF_TEST_PORT_BASE" );
             CORE::SetEnv( "GUCEF_TEST_PORT_BASE", "" );
 
-            // from the system: free, and not the same twice
+            // free, not the same twice, and not from the ports the system gives to others on its own
             const UInt16 first = TESTFW::FindFreeTcpPort();
             const UInt16 second = TESTFW::FindFreeTcpPort();
-            ASSERT_TRUE( 0 != first && 0 != second && first != second );
+            ASSERT_TRUE( first >= 20000 && first < 30000 && second >= 20000 && second < 30000 && first != second );
             {
                 CTCPServerSocket server( false );
                 ASSERT_TRUE( server.ListenOnPort( first ) );
@@ -1310,7 +1310,7 @@ PerformClientServerTests( void )
             const CORE::CString baseBefore = CORE::GetEnv( "GUCEF_TEST_PORT_BASE" );
             CORE::SetEnv( "GUCEF_TEST_PORT_BASE", "" );
 
-            // from the system: both protocols can have it
+            // both protocols can have it
             const UInt16 both = TESTFW::FindFreeTcpAndUdpPort();
             ASSERT_TRUE( 0 != both );
             {

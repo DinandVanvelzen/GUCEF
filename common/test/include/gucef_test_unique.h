@@ -241,9 +241,11 @@ TryBindTestPort( bool udp, UInt16 port )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Asks the system for a port that is free now for the protocols asked for (TCP, UDP or both), and does not hand out the
- *  same port twice in this process. With GUCEF_TEST_PORT_BASE set the candidates are that base and the ports above it,
- *  in order, instead of the ports the system picks. The fallback port when no free port is found.
+ *  Finds a port that is free now for the protocols asked for (TCP, UDP or both), and does not hand out the same port
+ *  twice in this process. The candidates are in 20000 to 29999, starting at a place that depends on the process id: the
+ *  systems do not give ports of that range to outgoing connections or to a socket bound to port 0, so another process does
+ *  not take the port before the test listens on it. If none of them is free the system picks. With GUCEF_TEST_PORT_BASE
+ *  set the candidates are that base and the ports above it, in order. The fallback port when no free port is found.
  */
 inline UInt16
 FindFreePortFor( bool tcp, bool udp, UInt16 fallbackPort )
@@ -252,6 +254,7 @@ FindFreePortFor( bool tcp, bool udp, UInt16 fallbackPort )
     static MT::CTAtomic< UInt32 > handedOutCount( 0 );
     static MT::CTAtomic< UInt32 > nextFromBase( 0 );
     static MT::CTAtomic< UInt32 > lastPortBase( 0 );
+    static MT::CTAtomic< UInt32 > nextOfProcess( 0 );
 
     if ( !tcp && !udp )
         return fallbackPort;
@@ -269,6 +272,11 @@ FindFreePortFor( bool tcp, bool udp, UInt16 fallbackPort )
             if ( (UInt32) portBase + offset > 65535 )
                 return fallbackPort;
             candidate = (UInt16) ( portBase + offset );
+        }
+        else if ( attempt < 48 )
+        {
+            // processes started one after the other are 61 ports apart
+            candidate = (UInt16) ( 20000 + ( ( TestProcessId() % 10000 ) * 61 + nextOfProcess.FetchAdd( 1 ) ) % 10000 );
         }
 
         // the first protocol gives the port (the candidate, or one the system picks), the second has to be free on it too

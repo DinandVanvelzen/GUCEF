@@ -836,7 +836,7 @@ CTaskDelegator::ProcessTask( CTaskPtr task )
         if ( !threadPool.IsNULL() )
         {
             // Notify the thread pool directly
-            threadPool->OnTaskStopped( task );
+            threadPool->OnTaskStoppedBeforeStart( task );
         }
         returnStatus = true;
     }

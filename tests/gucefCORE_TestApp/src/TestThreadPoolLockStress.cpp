@@ -826,6 +826,25 @@ PerformThreadPoolLockStressTests( void )
             // thousands of short tasks can be queued by then for a single worker thread, on a machine that is busy with a build
             ASSERT_TRUE( pool->WaitForAllTasksToFinish( 120000 ) );
             ASSERT_TRUE( GetStressTasksRun() > 0 );
+
+            // the pool let go of every task that ended, a thread does that shortly after the end of the task
+            CORE::CThreadPool::TTaskIdVector tasksLeft;
+            for ( UInt32 waited=0; waited<20000; waited+=5 )
+            {
+                tasksLeft.clear();
+                pool->GetAllTaskIdsForTasksWithWork( tasksLeft, true );
+                if ( tasksLeft.empty() )
+                    break;
+                MT::PrecisionDelay( 5 );
+            }
+            for ( UInt32 i=0; i<(UInt32) tasksLeft.size(); ++i )
+            {
+                CORE::CTaskInfo taskInfo;
+                pool->GetTaskInfo( tasksLeft[ i ], taskInfo, false, GUCEF_NULL );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ThreadPoolLockStress: the pool still holds task " << tasksLeft[ i ] << " of type " << taskInfo.GetTaskTypeName() <<
+                    " with status " << CORE::TaskStatusToTaskStatusString( taskInfo.GetTaskStatus() ) );
+            }
+            ASSERT_TRUE( tasksLeft.empty() );
             pool->UnregisterTaskDataFactory( CStressTaskData::TaskType );
             taskManager.UnregisterThreadPool( "LockStressPool" );
         }

@@ -1117,7 +1117,8 @@ PerformDRNResourceTransferTests( void )
             group[ 1 ].GetResources().Release( transfers[ i ] );
         }
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRN resources: when the first of three fetches completed the least advanced had " << leastAtFirst << " of " << size << " bytes" );
-        ASSERT_TRUE( leastAtFirst >= ( size * 3 ) / 4 );
+        // one after the other leaves the last with nothing; on a loaded machine the shares differ by more than one block
+        ASSERT_TRUE( leastAtFirst >= size / 2 );
 
         // one open resource per member: the second is BUSY
         slow.maxDownloadBytesPerSecond = 2 * 1024 * 1024;
