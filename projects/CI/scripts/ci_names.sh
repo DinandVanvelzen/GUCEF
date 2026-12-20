@@ -59,16 +59,18 @@ ci_is_foreign_module()
 # ci_name_with_prefix <name> <package prefix> <kept prefixes, comma separated>
 ci_name_with_prefix()
 {
-    local name="$1" keep
+    local name="$1" lower_name keep lower_keep
+    lower_name="$(echo "${name}" | tr 'A-Z' 'a-z')"
     for keep in $(echo "$3" | tr ',' ' '); do
-        case "${name}" in "${keep}"*) echo "${name}"; return ;; esac
+        lower_keep="$(echo "${keep}" | tr 'A-Z' 'a-z')"
+        case "${lower_name}" in "${lower_keep}"*) echo "${name}"; return ;; esac
     done
     echo "$2${name}"
 }
 
-# ci_package_name <exe target or module>: GUCEF_exe_gucefChatHub gives gucefchathub, GUCEF_exe_AssetStoreService
-# gucef-assetstoreservice, the module gucefCORE gucefcore, dstorepluginJSONPARSER gucef-dstorepluginjsonparser. A module
-# of a project this one depends on gets the GUCEF naming
+# ci_package_name <exe target or module>: lowercase, '_' -> '-' (for Debian and container images). GUCEF_exe_gucefChatHub
+# gives gucefchathub, GUCEF_exe_AssetStoreService gucef-assetstoreservice, the module gucefCORE gucefcore,
+# dstorepluginJSONPARSER gucef-dstorepluginjsonparser. A module of a project this one depends on gets the GUCEF naming
 ci_package_name()
 {
     local name
@@ -77,6 +79,21 @@ ci_package_name()
         return
     fi
     name="$(echo "${1#"${CI_TARGET_PREFIX}"}" | tr 'A-Z_' 'a-z-')"
+    ci_name_with_prefix "${name}" "${CI_PACKAGE_PREFIX:-gucef-}" "${CI_PACKAGE_KEEP_PREFIXES:-gucef,gup}"
+}
+
+# ci_cased_package_name <exe target or module>: preserves casing and '_' (for NuGet, RPM, Cargo and Android generic
+# packages). gucefVFS gives gucefVFS, GucefLogService GucefLogService, GUPPatchingService GUPPatchingService,
+# dstorepluginJSONPARSER gucef-dstorepluginJSONPARSER, OgreCodec_Assimp gucef-OgreCodec_Assimp,
+# GUCEF_exe_AssetStoreService gucef-AssetStoreService. A module of a project this one depends on gets the GUCEF naming
+ci_cased_package_name()
+{
+    local name
+    if ci_is_foreign_module "$1"; then
+        ci_name_with_prefix "$1" "gucef-" "gucef,gup"
+        return
+    fi
+    name="${1#"${CI_TARGET_PREFIX}"}"
     ci_name_with_prefix "${name}" "${CI_PACKAGE_PREFIX:-gucef-}" "${CI_PACKAGE_KEEP_PREFIXES:-gucef,gup}"
 }
 

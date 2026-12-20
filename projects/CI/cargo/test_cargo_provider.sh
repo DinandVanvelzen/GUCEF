@@ -53,18 +53,18 @@ echo '# build files' > "${WORK}/tree-files/share/gucef/projects/CMake/GUCEFBuild
 
 python3 -I "${TOOLS}" crate --tree "${WORK}/tree-files" --name gucef-cmake-dev --version 0.1.1700000000 --module gucef-cmake-dev \
     --kind files --out "${WORK}/crates" --revision abcdef0 > /dev/null
-python3 -I "${TOOLS}" crate --tree "${WORK}/tree-demo" --name gucefdemo --version 0.1.1700000001 --module gucefDemo --kind shared \
+python3 -I "${TOOLS}" crate --tree "${WORK}/tree-demo" --name gucefDemo --version 0.1.1700000001 --module gucefDemo --kind shared \
     --out "${WORK}/crates" --revision abcdef0 --lib-names gucefDemo --requires gucef-cmake-dev=0.1.1700000000 > /dev/null
-check "a crate is made" "[ -f '${WORK}/crates/gucefdemo-0.1.1700000001.crate' ]"
+check "a crate is made" "[ -f '${WORK}/crates/gucefDemo-0.1.1700000001.crate' ]"
 check "the crate has the layout of an install tree below name-version/" \
-    "tar -tzf '${WORK}/crates/gucefdemo-0.1.1700000001.crate' | grep -qx 'gucefdemo-0.1.1700000001/lib/cmake/gucefDemo/gucefDemoConfig.cmake' &&
-     tar -tzf '${WORK}/crates/gucefdemo-0.1.1700000001.crate' | grep -qx 'gucefdemo-0.1.1700000001/Cargo.toml'"
+    "tar -tzf '${WORK}/crates/gucefDemo-0.1.1700000001.crate' | grep -qx 'gucefDemo-0.1.1700000001/lib/cmake/gucefDemo/gucefDemoConfig.cmake' &&
+     tar -tzf '${WORK}/crates/gucefDemo-0.1.1700000001.crate' | grep -qx 'gucefDemo-0.1.1700000001/Cargo.toml'"
 check "the manifest lists the dirs it carries in include and has the gucef metadata" \
-    "tar -xzOf '${WORK}/crates/gucefdemo-0.1.1700000001.crate' gucefdemo-0.1.1700000001/Cargo.toml | grep -q 'include = .*\"lib/\*\*\"' &&
-     tar -xzOf '${WORK}/crates/gucefdemo-0.1.1700000001.crate' gucefdemo-0.1.1700000001/Cargo.toml | grep -q 'cmake-prefix = '"
-python3 -I "${TOOLS}" crate --tree "${WORK}/tree-demo" --name gucefdemo --version 0.1.1700000001 --module gucefDemo --kind shared \
+    "tar -xzOf '${WORK}/crates/gucefDemo-0.1.1700000001.crate' gucefDemo-0.1.1700000001/Cargo.toml | grep -q 'include = .*\"lib/\*\*\"' &&
+     tar -xzOf '${WORK}/crates/gucefDemo-0.1.1700000001.crate' gucefDemo-0.1.1700000001/Cargo.toml | grep -q 'cmake-prefix = '"
+python3 -I "${TOOLS}" crate --tree "${WORK}/tree-demo" --name gucefDemo --version 0.1.1700000001 --module gucefDemo --kind shared \
     --out "${WORK}/crates-again" --revision abcdef0 --lib-names gucefDemo --requires gucef-cmake-dev=0.1.1700000000 > /dev/null
-check "the same tree gives the same crate" "cmp -s '${WORK}/crates/gucefdemo-0.1.1700000001.crate' '${WORK}/crates-again/gucefdemo-0.1.1700000001.crate'"
+check "the same tree gives the same crate" "cmp -s '${WORK}/crates/gucefDemo-0.1.1700000001.crate' '${WORK}/crates-again/gucefDemo-0.1.1700000001.crate'"
 
 # ---------------------------------------------------------------------------
 # The publish request, against a server that checks the body
@@ -111,15 +111,15 @@ check "publishing without the token fails" "[ \$? -ne 0 ]"
 # ---------------------------------------------------------------------------
 python3 -I "${TOOLS}" registry --crates "${WORK}/crates" --out "${WORK}/registry" --dl "http://127.0.0.1:${PORT}"
 check "the registry has config.json, index files by prefix and the crates" \
-    "[ -f '${WORK}/registry/config.json' ] && [ -f '${WORK}/registry/gu/ce/gucefdemo' ] && [ -f '${WORK}/registry/gu/ce/gucef-cmake-dev' ] && [ -f '${WORK}/registry/crates/gucefdemo-0.1.1700000001.crate' ]"
+    "[ -f '${WORK}/registry/config.json' ] && [ -f '${WORK}/registry/gu/ce/gucefdemo' ] && [ -f '${WORK}/registry/gu/ce/gucef-cmake-dev' ] && [ -f '${WORK}/registry/crates/gucefDemo-0.1.1700000001.crate' ]"
 check "the index line has the checksum of the crate" \
-    "grep -q \"\$(sha256sum '${WORK}/registry/crates/gucefdemo-0.1.1700000001.crate' | cut -d' ' -f1)\" '${WORK}/registry/gu/ce/gucefdemo'"
+    "grep -q \"\$(sha256sum '${WORK}/registry/crates/gucefDemo-0.1.1700000001.crate' | cut -d' ' -f1)\" '${WORK}/registry/gu/ce/gucefdemo'"
 ( cd "${WORK}/registry" && exec python3 -I -m http.server "${PORT}" --bind 127.0.0.1 > "${WORK}/http.log" 2>&1 ) &
 SERVERS+=( $! )
 sleep 1
-python3 -I "${TOOLS}" have --index "http://127.0.0.1:${PORT}" --name gucefdemo --version 0.1.1700000001
+python3 -I "${TOOLS}" have --index "http://127.0.0.1:${PORT}" --name gucefDemo --version 0.1.1700000001
 check "the index of the registry has the version" "[ \$? -eq 0 ]"
-python3 -I "${TOOLS}" have --index "http://127.0.0.1:${PORT}" --name gucefdemo --version 0.1.1
+python3 -I "${TOOLS}" have --index "http://127.0.0.1:${PORT}" --name gucefDemo --version 0.1.1
 check "and not a version it lacks" "[ \$? -eq 1 ]"
 
 # ---------------------------------------------------------------------------
@@ -138,27 +138,27 @@ XML
 bash "${PACKAGES_SCRIPT}" update > "${WORK}/update.log" 2>&1
 check "update succeeds" "[ \$? -eq 0 ]"
 check "the lock file pins the crates with sha256 checksums and the module" \
-    "grep -q 'Name=\"gucefdemo\" Version=\"0.1.1700000001\".*Checksum=\"sha256:[0-9a-f]\{64\}\".*Modules=\"gucefDemo\"' '${PACKAGES_DIR}/Packages.lock.xml' &&
+    "grep -q 'Name=\"gucefDemo\" Version=\"0.1.1700000001\".*Checksum=\"sha256:[0-9a-f]\{64\}\".*Modules=\"gucefDemo\"' '${PACKAGES_DIR}/Packages.lock.xml' &&
      grep -q 'Name=\"gucef-cmake-dev\"' '${PACKAGES_DIR}/Packages.lock.xml'"
 check "the crates are unpacked, each in its own folder" \
-    "[ -f '${PACKAGES_DIR}/test/prefix/gucefdemo-0.1.1700000001/lib/cmake/gucefDemo/gucefDemoConfig.cmake' ] && [ -f '${PACKAGES_DIR}/test/prefix/gucef-cmake-dev-0.1.1700000000/Cargo.toml' ]"
+    "[ -f '${PACKAGES_DIR}/test/prefix/gucefDemo-0.1.1700000001/lib/cmake/gucefDemo/gucefDemoConfig.cmake' ] && [ -f '${PACKAGES_DIR}/test/prefix/gucef-cmake-dev-0.1.1700000000/Cargo.toml' ]"
 check "the module definition came along for the generator" "[ -f '${PACKAGES_DIR}/test/modules/gucefDemo/ModuleInfo.xml' ]"
-check "Packages.cmake points at the unpacked crate" "grep -q 'gucefdemo-0.1.1700000001' '${PACKAGES_DIR}/Packages.cmake'"
+check "Packages.cmake points at the unpacked crate" "grep -q 'gucefDemo-0.1.1700000001' '${PACKAGES_DIR}/Packages.cmake'"
 check "status reports it fetched" "bash '${PACKAGES_SCRIPT}' status 2>&1 | grep -q 'fetched'"
 check "the registry was read as the sparse protocol says" "grep -q 'GET /config.json' '${WORK}/http.log' && grep -q 'GET /gu/ce/gucefdemo' '${WORK}/http.log'"
 
 # fetch gets back what is removed
 rm -rf "${PACKAGES_DIR}/test" "${PACKAGES_DIR}/Packages.cmake"
 bash "${PACKAGES_SCRIPT}" fetch > "${WORK}/fetch.log" 2>&1
-check "fetch restores what the lock file pins" "[ \$? -eq 0 ] && [ -f '${PACKAGES_DIR}/test/prefix/gucefdemo-0.1.1700000001/Cargo.toml' ]"
+check "fetch restores what the lock file pins" "[ \$? -eq 0 ] && [ -f '${PACKAGES_DIR}/test/prefix/gucefDemo-0.1.1700000001/Cargo.toml' ]"
 
 # a crate that is not the one that was locked is refused
 rm -rf "${PACKAGES_DIR}/test" "${PACKAGES_DIR}/Packages.cmake"
-cp "${WORK}/registry/crates/gucefdemo-0.1.1700000001.crate" "${WORK}/original.crate"
-printf 'tampered' >> "${WORK}/registry/crates/gucefdemo-0.1.1700000001.crate"
+cp "${WORK}/registry/crates/gucefDemo-0.1.1700000001.crate" "${WORK}/original.crate"
+printf 'tampered' >> "${WORK}/registry/crates/gucefDemo-0.1.1700000001.crate"
 bash "${PACKAGES_SCRIPT}" fetch > "${WORK}/tampered.log" 2>&1
-check "fetch refuses a crate whose checksum is not the locked one" "[ \$? -ne 0 ] && [ ! -d '${PACKAGES_DIR}/test/prefix/gucefdemo-0.1.1700000001' ] && grep -qi 'checksum' '${WORK}/tampered.log'"
-cp "${WORK}/original.crate" "${WORK}/registry/crates/gucefdemo-0.1.1700000001.crate"
+check "fetch refuses a crate whose checksum is not the locked one" "[ \$? -ne 0 ] && [ ! -d '${PACKAGES_DIR}/test/prefix/gucefDemo-0.1.1700000001' ] && grep -qi 'checksum' '${WORK}/tampered.log'"
+cp "${WORK}/original.crate" "${WORK}/registry/crates/gucefDemo-0.1.1700000001.crate"
 
 # a lock file with another checksum is refused as well
 sed -i 's/sha256:[0-9a-f]\{6\}/sha256:ffffff/' "${PACKAGES_DIR}/Packages.lock.xml"

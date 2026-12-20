@@ -108,6 +108,19 @@ LowerCase( const std::string& text )
 
 /*-------------------------------------------------------------------------*/
 
+/** The NuGet package id a module is published as by projects/CI/scripts/ci_nuget.sh: preserves casing and '_', with gucef- before names that do not start with gucef or gup */
+static CORE::CString
+GetPackageIdOfModule( const CORE::CString& moduleName )
+{GUCEF_TRACE;
+
+    CORE::CString lower = moduleName.Lowercase();
+    if ( lower.StartsWith( "gucef" ) || lower.StartsWith( "gup" ) )
+        return moduleName;
+    return "gucef-" + moduleName;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static std::vector< CORE::CString >
 ListEntries( const CORE::CString& dir, bool dirs )
 {GUCEF_TRACE;
@@ -563,7 +576,7 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
         const bool byDefinition = !byModule && !(*r).definitionModule.IsNULLOrEmpty();
         if ( byModule )
         {
-            CORE::CString name = CConanRecipeGenerator::GetPackageName( (*r).moduleName );
+            CORE::CString name = GetPackageIdOfModule( (*r).moduleName );
             ids.push_back( LowerCase( ToStdString( name ) ) );
             ids.push_back( LowerCase( ToStdString( name ) ) + ".dev" );
         }

@@ -55,7 +55,7 @@ repository):
 
     dotnet nuget add source http://<forgejo>:32001/api/packages/<owner>/nuget/index.json --name gucef \
         --username <user> --password "$GUCEF_FEED_TOKEN" --store-password-in-clear-text
-    dotnet nuget push gucefcore.0.1.<time>.nupkg --source gucef --api-key "$GUCEF_FEED_TOKEN"
+    dotnet nuget push gucefCORE.0.1.<time>.nupkg --source gucef --api-key "$GUCEF_FEED_TOKEN"
 
 The registry takes the same version once. Forgejo reads the `.nuspec` of a pushed package and lists it under its package id
 and version; the registration resource it serves has no package hash, so ProjectGenerator records the sha256 of the file in

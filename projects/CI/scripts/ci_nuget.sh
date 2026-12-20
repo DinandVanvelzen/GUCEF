@@ -15,7 +15,7 @@
 #   <module>.<version>.snupkg  only when the build made .pdb files (a Windows build): the symbol package, pushed to the
 #                   symbol endpoint of the feed. A build with ELF binaries has none: a symbol package holds portable PDB
 #                   files, and the split ELF symbols are in the .dev package
-# Names are those of the Debian packages (gucefCORE: gucefcore), a package id is that name or that name with .dev. Programs
+# Names preserve module casing (gucefCORE: gucefCORE, non-gucef/gup modules get gucef-<module>), a package id is that name or that name with .dev. Programs
 # are no packages. A package version is 0.1.<commit time> of the last commit that changed what the package is made of
 # (NuGet drops build metadata from versions, so the commit time is the patch number); a scratch run gives every package the
 # version 0.0.0-scratch<run>.g<commit>. Only packages (by id and version) the feed lacks are made and uploaded.
@@ -194,7 +194,7 @@ read_plan()
         [ "${plan_target}" = "$1" ] || continue
         # programs are no packages
         [ "${kind}" = "program" ] && continue
-        package="$(ci_package_name "${module}")"
+        package="$(ci_cased_package_name "${module}")"
         KIND["${package}"]="${kind}"
         SOURCE_VERSION["${package}"]="0.1.${version%%.g*}"
         SOURCE_VERSION["${package}.dev"]="0.1.${version%%.g*}"
@@ -258,7 +258,7 @@ linked_packages()
     for file in "$@"; do
         for needed in $(readelf -d "${file}" 2>/dev/null | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p'); do
             [ -e "${stage}/lib/${needed}" ] || [ -e "${stage}/plugins/${needed}" ] || continue
-            package="$(ci_package_name "$(stem_of "${needed}")")"
+            package="$(ci_cased_package_name "$(stem_of "${needed}")")"
             [ "${package}" = "${own}" ] || echo "${package}"
         done
     done | sort -u
@@ -343,7 +343,7 @@ publish()
 make_dev()
 {
     local module="$1" runtime="$2" devstage="$3" debug="$4" plugin="${5:-}" package dev tree share config dependency dependencies=()
-    package="$(ci_package_name "${module}")"
+    package="$(ci_cased_package_name "${module}")"
     dev="${package}.dev"
     if have "${dev}"; then
         return 0
@@ -378,7 +378,7 @@ make_dev()
         python3 -I "${REPO_ROOT}/projects/CI/scripts/ci_package_plan.py" --repo "${REPO_ROOT}" --descriptor "${module}" \
             > "${share}/modules/${module}/ModuleInfo.xml" || return 1
         for dependency in $(cmake_dependencies "${config}" | sort -u); do
-            dependencies+=( "$(ci_package_name "${dependency}").dev=$(range_of "${dependency}")" )
+            dependencies+=( "$(ci_cased_package_name "${dependency}").dev=$(range_of "${dependency}")" )
         done
     elif [ -z "${runtime}" ]; then
         echo "${dev}: the build installed no CMake package for ${module}"
@@ -407,7 +407,7 @@ make_build_files()
 make_module()
 {
     local stage="$1" dir="$2" stem="$3" devstage="$4" package tree debug file files=() plugin="" target linked dependencies=() dependency
-    package="$(ci_package_name "${stem}")"
+    package="$(ci_cased_package_name "${stem}")"
     if have "${package}" && have "${package}.dev"; then
         return 0
     fi
@@ -465,7 +465,7 @@ make_target()
 {
     local target="$1" program package build stage devstage file dir planned
     program="${target#GUCEF_exe_}"
-    package="$(ci_package_name "${target}")"
+    package="$(ci_cased_package_name "${target}")"
     build="${BUILD_ROOT}/${target}"
     stage="${WORK}/stage-${package}"
     devstage="${WORK}/devstage-${package}"
@@ -586,8 +586,8 @@ if [ -n "${publish_list}" ] && ! { [ -n "${SKIP_TESTS}" ] && { [ -n "${DRY_RUN}"
     esac
     while IFS=$'\t' read -r module failed_tests; do
         [ -n "${module}" ] || continue
-        BLOCKED["$(ci_package_name "${module}")"]="${failed_tests}"
-        BLOCKED["$(ci_package_name "${module}").dev"]="${failed_tests}"
+        BLOCKED["$(ci_cased_package_name "${module}")"]="${failed_tests}"
+        BLOCKED["$(ci_cased_package_name "${module}").dev"]="${failed_tests}"
         TESTS_FAILED=true
     done <<< "${GATE}"
 fi
@@ -599,7 +599,7 @@ FAILED=""
 HELD=""
 : > "${WORK}/programs.tsv"
 while read -r target service; do
-    package="$(ci_package_name "${target}")"
+    package="$(ci_cased_package_name "${target}")"
     read_plan "${target}"
     if [ ${#PLANNED[@]} -eq 0 ]; then
         echo "${package}: its packages could not be determined"

@@ -47,33 +47,33 @@ ln -s libgucefdemo.so.0.1 "${RUNTIME}/opt/gucef/lib/libgucefdemo.so"
 rpm_split_debug "${RUNTIME}" "${WORK}/debug" || exit 1
 
 DEVEL="${WORK}/tree-devel"
-mkdir -p "${DEVEL}/opt/gucef/include/gucefdemo" "${DEVEL}/opt/gucef/lib/cmake/gucefdemo" "${DEVEL}/opt/gucef/share/gucef/modules/gucefdemo"
+mkdir -p "${DEVEL}/opt/gucef/include/gucefDemo" "${DEVEL}/opt/gucef/lib/cmake/gucefDemo" "${DEVEL}/opt/gucef/share/gucef/modules/gucefDemo"
 cp -a "${WORK}/debug/usr" "${DEVEL}/"
-echo 'int gucef_demo_value( void );' > "${DEVEL}/opt/gucef/include/gucefdemo/gucefdemo.h"
-echo '# CMake config of gucefdemo' > "${DEVEL}/opt/gucef/lib/cmake/gucefdemo/gucefdemoConfig.cmake"
-echo '<ModuleInfoEntry><Module Name="gucefdemo" Type="SharedLibrary" Platform="All" /></ModuleInfoEntry>' \
-    > "${DEVEL}/opt/gucef/share/gucef/modules/gucefdemo/ModuleInfo.xml"
+echo 'int gucef_demo_value( void );' > "${DEVEL}/opt/gucef/include/gucefDemo/gucefDemo.h"
+echo '# CMake config of gucefDemo' > "${DEVEL}/opt/gucef/lib/cmake/gucefDemo/gucefDemoConfig.cmake"
+echo '<ModuleInfoEntry><Module Name="gucefDemo" Type="SharedLibrary" Platform="All" /></ModuleInfoEntry>' \
+    > "${DEVEL}/opt/gucef/share/gucef/modules/gucefDemo/ModuleInfo.xml"
 
 FILES="${WORK}/tree-files"
 mkdir -p "${FILES}/opt/gucef/share/gucef/projects/CMake"
 echo '# build files' > "${FILES}/opt/gucef/share/gucef/projects/CMake/GUCEFBuildSetup.cmake"
 
-rpm_pack "${REPO}" gucefdemo "${VERSION}" "${RELEASE}" "$(uname -m)" "${RUNTIME}" "GUCEF module gucefdemo" "" \
-    $'gucefdemo-abi-1234abcd\ngucef-module(gucefdemo)' "${WORK}" || exit 1
-rpm_pack "${REPO}" gucefdemo-devel "${VERSION}" "${RELEASE}" "$(uname -m)" "${DEVEL}" "GUCEF gucefdemo: headers, CMake package and debug symbols" \
-    "gucefdemo = ${VERSION}-${RELEASE}"$'\n'"gucef-cmake-devel" 'gucef-module(gucefdemo)' "${WORK}" || exit 1
+rpm_pack "${REPO}" gucefDemo "${VERSION}" "${RELEASE}" "$(uname -m)" "${RUNTIME}" "GUCEF module gucefDemo" "" \
+    $'gucefDemo-abi-1234abcd\ngucef-module(gucefDemo)' "${WORK}" || exit 1
+rpm_pack "${REPO}" gucefDemo-devel "${VERSION}" "${RELEASE}" "$(uname -m)" "${DEVEL}" "GUCEF gucefDemo: headers, CMake package and debug symbols" \
+    "gucefDemo = ${VERSION}-${RELEASE}"$'\n'"gucef-cmake-devel" 'gucef-module(gucefDemo)' "${WORK}" || exit 1
 rpm_pack "${REPO}" gucef-cmake-devel "${VERSION}" "${RELEASE}" noarch "${FILES}" "GUCEF build files" "" "" "${WORK}" || exit 1
 python3 -I "${SCRIPTS}/ci_rpm_repo.py" make-repo "${REPO}" || exit 1
 
-check "the runtime package requires the soname of the libc by rpm" "rpm -qp --requires '${REPO}/gucefdemo-${VERSION}-${RELEASE}.$(uname -m).rpm' | grep -q 'libc.so.6'"
-check "the runtime package provides its soname and its module" "rpm -qp --provides '${REPO}/gucefdemo-${VERSION}-${RELEASE}.$(uname -m).rpm' | grep -q 'libgucefdemo.so.0' && rpm -qp --provides '${REPO}/gucefdemo-${VERSION}-${RELEASE}.$(uname -m).rpm' | grep -q 'gucef-module(gucefdemo)'"
-check "the library of the runtime package is stripped, the symbols are in the -devel package" "! readelf -S '${RUNTIME}/opt/gucef/lib/libgucefdemo.so.0.1' | grep -q debug_info && rpm2cpio '${REPO}/gucefdemo-devel-${VERSION}-${RELEASE}.$(uname -m).rpm' | cpio -t 2>/dev/null | grep -q 'usr/lib/debug/.build-id/.*\.debug'"
+check "the runtime package requires the soname of the libc by rpm" "rpm -qp --requires '${REPO}/gucefDemo-${VERSION}-${RELEASE}.$(uname -m).rpm' | grep -q 'libc.so.6'"
+check "the runtime package provides its soname and its module" "rpm -qp --provides '${REPO}/gucefDemo-${VERSION}-${RELEASE}.$(uname -m).rpm' | grep -q 'libgucefdemo.so.0' && rpm -qp --provides '${REPO}/gucefDemo-${VERSION}-${RELEASE}.$(uname -m).rpm' | grep -q 'gucef-module(gucefDemo)'"
+check "the library of the runtime package is stripped, the symbols are in the -devel package" "! readelf -S '${RUNTIME}/opt/gucef/lib/libgucefdemo.so.0.1' | grep -q debug_info && rpm2cpio '${REPO}/gucefDemo-devel-${VERSION}-${RELEASE}.$(uname -m).rpm' | cpio -t 2>/dev/null | grep -q 'usr/lib/debug/.build-id/.*\.debug'"
 check "the repository index lists the three packages" "[ \$(python3 -I '${SCRIPTS}/ci_rpm_repo.py' index '${REPO}' | wc -l) -eq 3 ]"
 
 # the set of what was made, as ci_rpm.sh writes it
 {
-    printf 'gucefdemo\t%s-%s\tgucefdemo\tfalse\n' "${VERSION}" "${RELEASE}"
-    printf 'gucefdemo-devel\t%s-%s\tgucefdemo\tfalse\n' "${VERSION}" "${RELEASE}"
+    printf 'gucefDemo\t%s-%s\tgucefDemo\tfalse\n' "${VERSION}" "${RELEASE}"
+    printf 'gucefDemo-devel\t%s-%s\tgucefDemo\tfalse\n' "${VERSION}" "${RELEASE}"
     printf 'gucef-cmake-devel\t%s-%s\t\tfalse\n' "${VERSION}" "${RELEASE}"
 } > "${WORK}/set.tsv"
 python3 -I "${SCRIPTS}/ci_rpm_repo.py" index "${REPO}" --save "${WORK}/primary.xml" > /dev/null
@@ -87,7 +87,7 @@ check "a package set of packages the repository lacks is refused" "! python3 -I 
 # ---------------------------------------------------------------------------
 # The provider: from a local dir, then over http, then from the package set
 # ---------------------------------------------------------------------------
-# run_feed <name> <feed attributes> <command> [set id]: a fresh packages dir with one feed requiring the module gucefdemo
+# run_feed <name> <feed attributes> <command> [set id]: a fresh packages dir with one feed requiring the module gucefDemo
 run_feed()
 {
     local name="$1" attributes="$2"
@@ -97,7 +97,7 @@ run_feed()
     cat > "${PACKAGES_DIR}/PackageFeeds.xml" <<XML
 <PackageFeeds>
   <Feed Name="test" Type="rpm" SourceRootVariable="GUCEF_SOURCE_DIR" ${attributes}>
-    <Require Module="gucefdemo" />
+    <Require Module="gucefDemo" />
   </Feed>
 </PackageFeeds>
 XML
@@ -110,12 +110,12 @@ check "update from a repository in a local dir succeeds" "[ \$? -eq 0 ]"
 unpacked_ok()
 {
     [ -e "$(find "${PACKAGES_DIR}/test" -name libgucefdemo.so.0.1 | head -n 1)" ] &&
-    [ -f "$(find "${PACKAGES_DIR}/test" -path '*include/gucefdemo/gucefdemo.h' | head -n 1)" ] &&
+    [ -f "$(find "${PACKAGES_DIR}/test" -path '*include/gucefDemo/gucefDemo.h' | head -n 1)" ] &&
     [ -n "$(find "${PACKAGES_DIR}/test" -name '*.debug' | head -n 1)" ] &&
     [ -f "$(find "${PACKAGES_DIR}/test" -name GUCEFBuildSetup.cmake | head -n 1)" ]
 }
 check "the packages the module needs are unpacked: library, headers, debug symbols and, as a dependency, the build files" "unpacked_ok"
-check "the lock file pins the packages with sha256 checksums" "grep -q 'sha256:' '${PACKAGES_DIR}/Packages.lock.xml' && grep -q 'gucefdemo-devel' '${PACKAGES_DIR}/Packages.lock.xml'"
+check "the lock file pins the packages with sha256 checksums" "grep -q 'sha256:' '${PACKAGES_DIR}/Packages.lock.xml' && grep -q 'gucefDemo-devel' '${PACKAGES_DIR}/Packages.lock.xml'"
 check "Packages.cmake is written" "[ -f '${PACKAGES_DIR}/Packages.cmake' ]"
 check "status reports it fetched" "bash '${SCRIPTS}/gucef_packages.sh' status 2>&1 | grep -q 'fetched'"
 
@@ -126,7 +126,7 @@ check "fetch restores what the lock file pins" "[ \$? -eq 0 ] && unpacked_ok"
 # a package that does not match the checksum in the lock file is refused
 rm -rf "${PACKAGES_DIR}/test" "${PACKAGES_DIR}/Packages.cmake"
 cp -a "${REPO}" "${WORK}/repo-good"
-printf 'tampered' >> "${REPO}/gucefdemo-${VERSION}-${RELEASE}.$(uname -m).rpm"
+printf 'tampered' >> "${REPO}/gucefDemo-${VERSION}-${RELEASE}.$(uname -m).rpm"
 bash "${SCRIPTS}/gucef_packages.sh" fetch > "${WORK}/tampered.log" 2>&1
 check "fetch refuses a package whose checksum does not match" "[ \$? -ne 0 ] && grep -qi 'checksum' '${WORK}/tampered.log' && [ -z \"\$(find '${PACKAGES_DIR}/test' -name libgucefdemo.so.0.1 2>/dev/null | head -n 1)\" ]"
 rm -rf "${REPO}" && mv "${WORK}/repo-good" "${REPO}"

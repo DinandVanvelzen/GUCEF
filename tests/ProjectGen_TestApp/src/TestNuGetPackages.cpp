@@ -370,10 +370,10 @@ PerformNuGetPackagesTests( void )
         CORE::DeleteDir( fixture.root, true );
         ASSERT_TRUE( CORE::CreateDirs( fixture.root ) );
 
-        // gucefcore: the runtime package; gucefcore.dev: headers, CMake package, module definition and symbols
+        // gucefCORE: the runtime package; gucefCORE.dev: headers, CMake package, module definition and symbols
         TFixtureFileVector runtime;
         runtime.push_back( File( "[Content_Types].xml", "<Types/>" ) );
-        runtime.push_back( File( "gucefcore.nuspec", "<package/>" ) );
+        runtime.push_back( File( "gucefCORE.nuspec", "<package/>" ) );
         runtime.push_back( File( "runtimes/linux-x64/native/libgucefCORE.so.0.1.0.0", "ELF-core" ) );
         runtime.push_back( File( "runtimes/linux-x64/native/plugins/libplugin.so", "ELF-plugin" ) );
         runtime.push_back( File( "runtimes/win-x64/native/gucefCORE.dll", "MZ" ) );
@@ -381,7 +381,7 @@ PerformNuGetPackagesTests( void )
         runtime.push_back( Link( "runtimes/linux-x64/native/libgucefCORE.so.0", "libgucefCORE.so.0.1.0.0" ) );
         #endif
         TFixtureFileVector dev;
-        dev.push_back( File( "gucefcore.dev.nuspec", "<package/>" ) );
+        dev.push_back( File( "gucefCORE.dev.nuspec", "<package/>" ) );
         dev.push_back( File( "build/native/include/gucefCORE/gucefCORE.h", "/* header */" ) );
         dev.push_back( File( "build/native/lib/cmake/gucefCORE/gucefCOREConfig.cmake", "# config" ) );
         dev.push_back( File( "build/native/share/gucef/modules/gucefCORE/ModuleInfo.xml", "<ModuleInfoEntry/>" ) );
@@ -395,6 +395,11 @@ PerformNuGetPackagesTests( void )
         ASSERT_TRUE( WriteZip( fixture.NupkgPath( "gucefcore", "0.1.200" ), runtime ) );
         ASSERT_TRUE( WriteZip( fixture.NupkgPath( "gucefcore", "0.0.0-scratch9.gabc" ), runtime ) );
         ASSERT_TRUE( WriteZip( fixture.NupkgPath( "gucefcore.dev", "0.1.200" ), dev ) );
+
+        // an underscored non-gucef module: gucef-OgreCodec_Assimp (stored lowercased in flat container)
+        TFixtureFileVector ogreCodec;
+        ogreCodec.push_back( File( "gucef-OgreCodec_Assimp.nuspec", "<package/>" ) );
+        ASSERT_TRUE( WriteZip( fixture.NupkgPath( "gucef-ogrecodec_assimp", "0.1.300" ), ogreCodec ) );
 
         const CORE::CString newestRuntime = fixture.NupkgPath( "gucefcore", "0.1.200" );
         const CORE::CString runtimeSha512 = CNuGetUtils::Sha512OfFile( newestRuntime );
@@ -411,16 +416,18 @@ PerformNuGetPackagesTests( void )
             "{\"@id\":\"" + flat + "\",\"@type\":\"PackageBaseAddress/3.0.0\"},"
             "{\"@id\":\"" + fixture.Dir( "registration/" ) + "\",\"@type\":\"RegistrationsBaseUrl/3.6.0\"}]}" ) );
 
-        // the registration of gucefcore has one page by reference, one inline; the first entry has a sha512 hash
+        // the registration of gucefCORE has one page by reference, one inline; the first entry has a sha512 hash
         const std::string gucefcorePage2 = "{\"count\":2,\"items\":[" +
-            std::string( "{\"catalogEntry\":{\"id\":\"gucefcore\",\"version\":\"0.1.200\",\"packageHash\":\"" ) + runtimeHash + "\",\"packageHashAlgorithm\":\"SHA512\"}}," +
-            "{\"catalogEntry\":{\"id\":\"gucefcore\",\"version\":\"0.0.0-scratch9.gabc\"}}]}";
+            std::string( "{\"catalogEntry\":{\"id\":\"gucefCORE\",\"version\":\"0.1.200\",\"packageHash\":\"" ) + runtimeHash + "\",\"packageHashAlgorithm\":\"SHA512\"}}," +
+            "{\"catalogEntry\":{\"id\":\"gucefCORE\",\"version\":\"0.0.0-scratch9.gabc\"}}]}";
         ASSERT_TRUE( WriteText( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( fixture.root, "registration" ), "gucefcore" ), "page2.json" ), gucefcorePage2 ) );
         ASSERT_TRUE( WriteText( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( fixture.root, "registration" ), "gucefcore" ), "index.json" ),
             "{\"count\":2,\"items\":[{\"@id\":\"" + fixture.Dir( "registration/gucefcore/page2.json" ) + "\",\"count\":2},"
-            "{\"count\":1,\"items\":[{\"catalogEntry\":{\"id\":\"gucefcore\",\"version\":\"0.1.100\"}}]}]}" ) );
+            "{\"count\":1,\"items\":[{\"catalogEntry\":{\"id\":\"gucefCORE\",\"version\":\"0.1.100\"}}]}]}" ) );
         ASSERT_TRUE( WriteText( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( fixture.root, "registration" ), "gucefcore.dev" ), "index.json" ),
-            RegistrationFor( "gucefcore.dev", "0.1.200", "{\"id\":\"gucefcore\",\"range\":\"[0.1.200]\"},{\"id\":\"not-in-this-feed\"}", "" ) ) );
+            RegistrationFor( "gucefCORE.dev", "0.1.200", "{\"id\":\"gucefCORE\",\"range\":\"[0.1.200]\"},{\"id\":\"not-in-this-feed\"}", "" ) ) );
+        ASSERT_TRUE( WriteText( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( fixture.root, "registration" ), "gucef-ogrecodec_assimp" ), "index.json" ),
+            RegistrationFor( "gucef-OgreCodec_Assimp", "0.1.300", "", "" ) ) );
 
         CORE::CString workDir = CORE::CombinePath( fixture.root, "work" );
         ASSERT_TRUE( CORE::CreateDirs( workDir ) );
@@ -439,30 +446,42 @@ PerformNuGetPackagesTests( void )
         ASSERT_TRUE( provider.Resolve( feed, "", workDir, snapshot ) );
         ASSERT_TRUE( snapshot.packages.size() == 2 );
         CORE::CString runtimeChecksum, devChecksum;
-        ASSERT_TRUE( HasPackage( snapshot, "gucefcore", "0.1.200", &runtimeChecksum ) );
-        ASSERT_TRUE( HasPackage( snapshot, "gucefcore.dev", "0.1.200", &devChecksum ) );
+        ASSERT_TRUE( HasPackage( snapshot, "gucefCORE", "0.1.200", &runtimeChecksum ) );
+        ASSERT_TRUE( HasPackage( snapshot, "gucefCORE.dev", "0.1.200", &devChecksum ) );
         ASSERT_FALSE( HasPackage( snapshot, "not-in-this-feed", "" ) );
         // the feed has the hash of the first, the second gets the sha256 of the file
         ASSERT_TRUE( runtimeChecksum == "sha512:" + runtimeSha512 );
         ASSERT_TRUE( devChecksum == "sha256:" + PROJECTGEN::CIPackageProvider::Sha256OfFile( fixture.NupkgPath( "gucefcore.dev", "0.1.200" ) ) );
         const PROJECTGEN::CPackageRecord* devRecord = GUCEF_NULL;
         for ( size_t i=0; i<snapshot.packages.size(); ++i )
-            if ( snapshot.packages[ i ].name == "gucefcore.dev" )
+            if ( snapshot.packages[ i ].name == "gucefCORE.dev" )
                 devRecord = &snapshot.packages[ i ];
         ASSERT_TRUE( GUCEF_NULL != devRecord );
         if ( GUCEF_NULL != devRecord )
         {
-            ASSERT_TRUE( devRecord->dependencies.size() == 1 && devRecord->dependencies.find( "gucefcore" ) != devRecord->dependencies.end() );
+            ASSERT_TRUE( devRecord->dependencies.size() == 1 && devRecord->dependencies.find( "gucefCORE" ) != devRecord->dependencies.end() );
             ASSERT_TRUE( devRecord->modules.find( "gucefCORE" ) != devRecord->modules.end() );
             ASSERT_TRUE( devRecord->location == "gucefcore.dev/0.1.200/gucefcore.dev.0.1.200.nupkg" );
         }
+
+        // non-gucef module with underscores preserves casing and underscores
+        PROJECTGEN::CPackageFeed ogreFeed = MakeFeed( fixture, "" );
+        PROJECTGEN::CPackageFeed::SRequirement ogreRequirement;
+        ogreRequirement.moduleName = "OgreCodec_Assimp";
+        ogreFeed.requirements.push_back( ogreRequirement );
+        PROJECTGEN::CPackageSnapshot ogreSnapshot;
+        ASSERT_TRUE( provider.Resolve( ogreFeed, "", workDir, ogreSnapshot ) );
+        ASSERT_TRUE( ogreSnapshot.packages.size() == 1 );
+        ASSERT_TRUE( HasPackage( ogreSnapshot, "gucef-OgreCodec_Assimp", "0.1.300" ) );
+        ASSERT_TRUE( ogreSnapshot.packages[ 0 ].modules.find( "OgreCodec_Assimp" ) != ogreSnapshot.packages[ 0 ].modules.end() );
+        ASSERT_TRUE( ogreSnapshot.packages[ 0 ].location == "gucef-ogrecodec_assimp/0.1.300/gucef-ogrecodec_assimp.0.1.300.nupkg" );
 
         // with Prerelease the version with a label is a candidate, and loses against the higher stable one
         PROJECTGEN::CPackageFeed prereleaseFeed = MakeFeed( fixture, "true" );
         prereleaseFeed.requirements.push_back( requirement );
         PROJECTGEN::CPackageSnapshot prereleaseSnapshot;
         ASSERT_TRUE( provider.Resolve( prereleaseFeed, "", workDir, prereleaseSnapshot ) );
-        ASSERT_TRUE( HasPackage( prereleaseSnapshot, "gucefcore", "0.1.200" ) );
+        ASSERT_TRUE( HasPackage( prereleaseSnapshot, "gucefCORE", "0.1.200" ) );
 
         // a module and a package the feed does not have
         PROJECTGEN::CPackageFeed missingFeed = MakeFeed( fixture, "" );
@@ -485,7 +504,7 @@ PerformNuGetPackagesTests( void )
         // a damaged download is refused, for both kinds of checksum
         CORE::CString damaged = CORE::CombinePath( workDir, "damaged.nupkg" );
         ASSERT_TRUE( CORE::CopyFile( newestRuntime, damaged, true ) );
-        ASSERT_TRUE( provider.Verify( feed, snapshot.packages[ 0 ].name == "gucefcore" ? snapshot.packages[ 0 ] : snapshot.packages[ 1 ], damaged ) );
+        ASSERT_TRUE( provider.Verify( feed, snapshot.packages[ 0 ].name == "gucefCORE" ? snapshot.packages[ 0 ] : snapshot.packages[ 1 ], damaged ) );
         ASSERT_TRUE( WriteText( damaged, "damaged" ) );
         for ( size_t i=0; i<snapshot.packages.size(); ++i )
             ASSERT_FALSE( provider.Verify( feed, snapshot.packages[ i ], damaged ) );
@@ -546,8 +565,8 @@ PerformNuGetPackagesTests( void )
         ASSERT_TRUE( WriteText( CORE::CombinePath( dir, "set-nuget.xml" ),
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
             "<PackageSet Snapshot=\"42\" SourceRevision=\"abc\" Feed=\"nuget\">\n"
-            "  <Package Name=\"gucefcore\" Version=\"0.1.200\" Location=\"gucefcore/0.1.200/gucefcore.0.1.200.nupkg\" Checksum=\"sha256:00\" Modules=\"gucefCORE\" Depends=\"\" Provides=\"\" />\n"
-            "  <Package Name=\"gucefcore.dev\" Version=\"0.1.200\" Location=\"gucefcore.dev/0.1.200/gucefcore.dev.0.1.200.nupkg\" Checksum=\"sha256:11\" Modules=\"gucefCORE\" Depends=\"gucefcore\" Provides=\"\" />\n"
+            "  <Package Name=\"gucefCORE\" Version=\"0.1.200\" Location=\"gucefcore/0.1.200/gucefcore.0.1.200.nupkg\" Checksum=\"sha256:00\" Modules=\"gucefCORE\" Depends=\"\" Provides=\"\" />\n"
+            "  <Package Name=\"gucefCORE.dev\" Version=\"0.1.200\" Location=\"gucefcore.dev/0.1.200/gucefcore.dev.0.1.200.nupkg\" Checksum=\"sha256:11\" Modules=\"gucefCORE\" Depends=\"gucefCORE\" Provides=\"\" />\n"
             "</PackageSet>\n" ) );
 
         PROJECTGEN::CPackageFeed feed;
@@ -558,8 +577,8 @@ PerformNuGetPackagesTests( void )
         PROJECTGEN::CPackageSnapshot snapshot;
         ASSERT_TRUE( provider.Resolve( feed, "nuget", dir, snapshot ) );
         ASSERT_TRUE( snapshot.id == "42" && snapshot.packages.size() == 2 );
-        ASSERT_TRUE( HasPackage( snapshot, "gucefcore.dev", "0.1.200" ) );
-        ASSERT_TRUE( snapshot.packages[ 1 ].dependencies.find( "gucefcore" ) != snapshot.packages[ 1 ].dependencies.end() );
+        ASSERT_TRUE( HasPackage( snapshot, "gucefCORE.dev", "0.1.200" ) );
+        ASSERT_TRUE( snapshot.packages[ 1 ].dependencies.find( "gucefCORE" ) != snapshot.packages[ 1 ].dependencies.end() );
         ASSERT_TRUE( snapshot.packages[ 0 ].modules.find( "gucefCORE" ) != snapshot.packages[ 0 ].modules.end() );
         ASSERT_TRUE( snapshot.packages[ 0 ].checksum == "sha256:00" );
 

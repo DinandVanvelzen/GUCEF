@@ -6,8 +6,8 @@
 #     projects/Android/versions.properties in them:
 #       *.apk   installs by side-loading (adb install, or from a file on the device)
 #       *.aab   the Android App Bundle, the upload format of Google Play (release variant, signed with the release key)
-#     Both go to the generic package <package>-android, version <version>. <package> is named as ci_deb.sh names the
-#     package of the target (GUCEF_exe_gucefANDROIDGLUE_SmokeApp gives gucefandroidglue-smokeapp). The files of the
+#     Both go to the generic package <package>-android, version <version>. <package> preserves module casing
+#     (GUCEF_exe_gucefANDROIDGLUE_SmokeApp gives gucefANDROIDGLUE_SmokeApp). The files of the
 #     debug variant (debuggable, unoptimised native code, always signed with the debug key) are <package>-<version>-debug.*,
 #     those of the optimised variants <package>-<version>-release[-debugkey].* (native libraries stripped) and
 #     <package>-<version>-relWithDebInfo[-debugkey].* (the native libraries keep their symbols, for crash analysis)
@@ -157,7 +157,7 @@ SUFFIX=""
 FAILED=""
 : > "${WORK}/packages.tsv"
 for target in "${APPS[@]}"; do
-    package="$(ci_package_name "${target}")"
+    package="$(ci_cased_package_name "${target}")"
     for build_type in "${BUILD_TYPES[@]}"; do
         log="${REPORT_ROOT}/android-packages/${target}-${build_type}.log"
         echo "== ${target} (${package}), ${build_type}"

@@ -1023,15 +1023,15 @@ IsValidCrateName( const std::string& name )
 
 /*-------------------------------------------------------------------------*/
 
-/** The crate a module is published as by projects/CI/scripts/ci_cargo.sh: lower case, with gucef- before names that do not start with gucef or gup */
+/** The crate a module is published as by projects/CI/scripts/ci_cargo.sh: preserves casing and '_', with gucef- before names that do not start with gucef or gup */
 static std::string
 GetCrateNameOfModule( const std::string& moduleName )
 {GUCEF_TRACE;
 
-    std::string name = ReplaceAll( Lower( moduleName ), "_", "-" );
-    if ( StartsWithStd( name, "gucef" ) || StartsWithStd( name, "gup" ) )
-        return name;
-    return "gucef-" + name;
+    std::string lower = Lower( moduleName );
+    if ( StartsWithStd( lower, "gucef" ) || StartsWithStd( lower, "gup" ) )
+        return moduleName;
+    return "gucef-" + moduleName;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1254,7 +1254,7 @@ CCargoPackageProvider::Resolve( const CPackageFeed& feed          ,
         {
             // a module is the crate that ci_cargo.sh makes of it
             std::string crateName = GetCrateNameOfModule( ToStd( (*r).moduleName ) );
-            moduleOfCrate[ crateName ] = ToStd( (*r).moduleName );
+            moduleOfCrate[ Lower( crateName ) ] = ToStd( (*r).moduleName );
             wanted.push_back( crateName );
         }
         ++r;

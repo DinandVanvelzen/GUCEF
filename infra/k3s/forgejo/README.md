@@ -244,8 +244,8 @@ of the mirror; the mirror holds that of `ci-publish`. The CronJob `package-reten
   Another Conan server takes over with the repository variables `CONAN_FEED_URL` (published branches) and
   `CONAN_FEED_SCRATCH_URL`.
 
-- **RPM**: the packages of the Debian feed as RPM packages, made by `projects/CI/scripts/ci_rpm.sh` with the same names
-  (`gucefcore`, `gucefcore-devel`, `gucef-cmake-devel`, ...), layout, versions (release 1) and gates. Same owners, same
+- **RPM**: the packages of the Debian feed as RPM packages, made by `projects/CI/scripts/ci_rpm.sh` with casing preserved
+  (`gucefCORE`, `gucefCORE-devel`, `gucef-cmake-devel`, ...), the same layout, versions (release 1) and gates. Same owners, same
   token (`CI_REGISTRY_TOKEN`, sent as `Authorization: token`) and same retention; the repository of an owner is
   `http://<forgejo>:32001/api/packages/<owner>/rpm`, or `.../rpm/<group>` with the group `CI_RPM_GROUP`. A package is
   uploaded with `PUT .../rpm/[<group>/]upload`; the registry makes `repodata/` itself and signs it with the key at
@@ -253,7 +253,7 @@ of the mirror; the mirror holds that of `ci-publish`. The CronJob `package-reten
   `gucef-set/<id>/set-rpm.xml` in the generic registry. To use the feed of a public owner:
 
       sudo dnf config-manager addrepo --from-repofile=http://<forgejo>:32001/api/packages/<owner>/rpm.repo
-      sudo dnf install gucefchathub
+      sudo dnf install gucefChatHub
 
   ProjectGenerator reads the feed with the `rpm` package provider (`plugins/PROJECTGEN/ProjectGenRpmPackages`,
   `Type="rpm"`, `Url` the repository, `SetUrl` `.../gucef-set/{set}/set-rpm.xml`, `Distribution` `rpm` or the group).
@@ -264,8 +264,8 @@ of the mirror; the mirror holds that of `ci-publish`. The CronJob `package-reten
   test gates and the same retention as the other feeds; the package sets are `gucef-set/<id>/set-cargo.xml` in
   the generic registry. The registry settings are the base URL above (`CARGO_FEED_URL` and `CARGO_FEED_SCRATCH_URL` take
   another registry with the sparse protocol), the token (`CARGO_FEED_TOKEN` or `CARGO_FEED_TOKEN_FILE`, default the
-  package token) and the publish API (`CARGO_FEED_API_URL`, default the base URL). A crate is the name of the Debian
-  package of the module (`gucefcore`), `gucef-cmake-dev` for the build files, and its version is
+  package token) and the publish API (`CARGO_FEED_API_URL`, default the base URL). A crate preserves module casing
+  (`gucefCORE`; non-`gucef`/`gup` modules get `gucef-<module>`), `gucef-cmake-dev` for the build files, and its version is
   `0.1.<commit time>` (`0.0.0-scratch<run>.g<commit>` for a scratch build). Layout of a crate, below `<name>-<version>/`:
   `Cargo.toml` (with the table `[package.metadata.gucef]` and an `include` list of the dirs that are carried), an empty
   `src/lib.rs`, `include/<module>/`, `lib/lib<module>.so*` or `.a`, `lib/cmake/<module>/` (the CMake package),

@@ -87,7 +87,7 @@ typedef std::vector< SRegistrationEntry > TRegistrationEntryVector;
  *  A package that a BinaryPackage definition names (see DescribePackage) is taken in exactly the version of the definition and
  *  unpacked below a dir of its own.
  *
- *  A <Require Module="gucefCORE" /> names the packages of a module: gucefcore and gucefcore.dev, the packages ci_nuget.sh
+ *  A <Require Module="gucefCORE" /> names the packages of a module: gucefCORE and gucefCORE.dev, the packages ci_nuget.sh
  *  makes, of which at least one must exist. A <Require Package="..." /> names a package by its id as the feed spells it.
  *
  *  The checksum a package gets in the lock is the hash of the registration resource when the feed has one (sha512), and

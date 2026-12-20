@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds executable targets (projects/CMake/targets/GUCEF_exe_*) and uploads RPM packages to the RPM registry of
-# Forgejo (/api/packages/<owner>/rpm). It is the RPM counterpart of ci_deb.sh and follows the same rules; the packages have
-# the same names, and the same contents with the same layout.
+# Forgejo (/api/packages/<owner>/rpm). It is the RPM counterpart of ci_deb.sh and follows the same rules; the package
+# names preserve module casing (gucefCORE, gucefCORE-devel, gucef-dstorepluginJSONPARSER), with the same contents and layout.
 # Each module is a package of its own, and dnf brings a program what it needs through its dependencies:
 #   a library        <module>: /opt/gucef/lib/lib<module>.so*
 #   a plugin         <plugin>: /opt/gucef/plugins/lib<plugin>.so*
@@ -195,7 +195,7 @@ module_depends()
     for file in "$@"; do
         for needed in $(patchelf --print-needed "${file}"); do
             [ -e "${stage}/lib/${needed}" ] || [ -e "${stage}/plugins/${needed}" ] || continue
-            package="$(ci_package_name "$(stem_of "${needed}")")"
+            package="$(ci_cased_package_name "$(stem_of "${needed}")")"
             [ "${package}" = "${own}" ] || echo "${package}"
         done
     done
@@ -211,7 +211,7 @@ read_plan()
     KIND=()
     while IFS=$'\t' read -r target module version interface kind; do
         [ "${target}" = "$1" ] || continue
-        package="$(ci_package_name "${module}")"
+        package="$(ci_cased_package_name "${module}")"
         KIND["${package}"]="${kind}"
         INTERFACE["${package}"]="${interface}"
         SOURCE_VERSION["${package}"]="0.1.0+${version}"
@@ -323,7 +323,7 @@ cmake_dependencies()
 make_dev()
 {
     local module="$1" runtime="$2" devstage="$3" debug="$4" plugin="${5:-}" package dev version tree share depends dependency config
-    package="$(ci_package_name "${module}")"
+    package="$(ci_cased_package_name "${module}")"
     dev="${package}-devel"
     version="$(version_of "${dev}")"
     [ -n "${version}" ] || { echo "${dev}: Project.xml does not list it for this target (regenerate the project files)"; return 1; }
@@ -360,7 +360,7 @@ make_dev()
         python3 -I "${REPO_ROOT}/projects/CI/scripts/ci_package_plan.py" --repo "${REPO_ROOT}" --descriptor "${module}" \
             > "${share}/modules/${module}/ModuleInfo.xml" || return 1
         for dependency in $(cmake_dependencies "${config}" | sort -u); do
-            depends="${depends}$(ci_package_name "${dependency}")-devel"$'\n'
+            depends="${depends}$(ci_cased_package_name "${dependency}")-devel"$'\n'
         done
     elif [ -z "${runtime}" ]; then
         echo "${dev}: the build installed no CMake package for ${module}"
@@ -389,7 +389,7 @@ make_build_files()
 make_module()
 {
     local stage="$1" dir="$2" stem="$3" devstage="$4" package tree debug file files=() plugin=""
-    package="$(ci_package_name "${stem}")"
+    package="$(ci_cased_package_name "${stem}")"
     if have "${package}" && have "${package}-devel"; then
         return 0
     fi
@@ -447,7 +447,7 @@ make_program()
     local target="$1" service="$2" program package build stage devstage debug tree root file name dir extra extra_name extra_package planned
     local stage_args extras=() modules="" files=()
     program="${target#GUCEF_exe_}"
-    package="$(ci_package_name "${target}")"
+    package="$(ci_cased_package_name "${target}")"
     build="${BUILD_ROOT}/${target}"
     stage="${WORK}/stage-${package}"
     devstage="${WORK}/devstage-${package}"
@@ -491,7 +491,7 @@ make_program()
 
     for extra in "${extras[@]}"; do
         extra_name="${extra%%=*}"
-        extra_package="$(ci_package_name "${extra_name}")"
+        extra_package="$(ci_cased_package_name "${extra_name}")"
         if ! have "${extra_package}" || ! have "${extra_package}-devel"; then
             tree="${WORK}/tree-${extra_package}"
             debug="${WORK}/debug-${extra_package}"
@@ -520,11 +520,11 @@ make_program()
         [ -e "${file}" ] || continue
         # relative, so that it also works when the packages are unpacked somewhere else
         ln -s "../../plugins/${file##*/}" "${root}/plugins/${file##*/}" || return 1
-        modules="${modules}$(ci_package_name "$(stem_of "${file}")")"$'\n'
+        modules="${modules}$(ci_cased_package_name "$(stem_of "${file}")")"$'\n'
     done
     for extra in "${extras[@]}"; do
         extra_name="${extra%%=*}"
-        ln -sf "../../$(ci_package_name "${extra_name}")/bin/${extra_name}" "${root}/bin/${extra_name}" || return 1
+        ln -sf "../../$(ci_cased_package_name "${extra_name}")/bin/${extra_name}" "${root}/bin/${extra_name}" || return 1
     done
     for file in "${root}/bin/"*; do
         if is_elf "${file}"; then
@@ -580,8 +580,8 @@ fi
 # ---------------------------------------------------------------------------
 while IFS=$'\t' read -r _ module _ _ _; do
     [ -n "${module}" ] || continue
-    MODULE_OF["$(ci_package_name "${module}")"]="${module}"
-    MODULE_OF["$(ci_package_name "${module}")-devel"]="${module}"
+    MODULE_OF["$(ci_cased_package_name "${module}")"]="${module}"
+    MODULE_OF["$(ci_cased_package_name "${module}")-devel"]="${module}"
 done <<< "${PLAN}"
 MODULE_OF["${BUILD_FILES_PACKAGE}"]=""
 while read -r target service; do
@@ -645,8 +645,8 @@ if [ -n "${publish_list}" ] && ! { [ -n "${DRY_RUN}" ] && [ -n "${CI_RPM_SKIP_TE
     esac
     while IFS=$'\t' read -r module failed_tests; do
         [ -n "${module}" ] || continue
-        BLOCKED["$(ci_package_name "${module}")"]="${failed_tests}"
-        BLOCKED["$(ci_package_name "${module}")-devel"]="${failed_tests}"
+        BLOCKED["$(ci_cased_package_name "${module}")"]="${failed_tests}"
+        BLOCKED["$(ci_cased_package_name "${module}")-devel"]="${failed_tests}"
         TESTS_FAILED=true
     done <<< "${GATE}"
 fi
@@ -659,7 +659,7 @@ MANIFEST=""
 HELD=""
 : > "${WORK}/programs.tsv"
 while read -r target service; do
-    package="$(ci_package_name "${target}")"
+    package="$(ci_cased_package_name "${target}")"
     read_plan "${target}"
     if [ ${#PLANNED[@]} -eq 0 ]; then
         echo "${package}: its packages could not be determined"

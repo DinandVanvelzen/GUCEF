@@ -626,7 +626,7 @@ each version) and takes crates (`.crate`, a gzip compressed tar archive), checks
 `sparse+` prefix is removed; a local dir or `file://` URL is a registry of static files), `SetUrl` (package set manifests
 `set-cargo.xml`, `{set}` standing for a set id or `latest-cargo`), `Crates` (crates to take besides the `<Require>`s,
 separated by `;`) and `TokenEnvVar`. Without `SetUrl` a `<Require Package=".."/>` is a crate and a `<Require Module=".."/>`
-the crate `ci_cargo.sh` makes of the module (`gucefCORE` is `gucefcore`); the newest version that is not yanked is taken,
+the crate `ci_cargo.sh` makes of the module (`gucefCORE` is `gucefCORE`, non-`gucef`/`gup` modules get `gucef-<module>`); the newest version that is not yanked is taken,
 and for each normal, non optional dependency without a target the newest version that fits its requirement.
 
 What a crate offers is declared in its `Cargo.toml`:
@@ -660,7 +660,7 @@ or `latest-nuget`), `Prerelease` (`true`: versions with a pre-release label, suc
 `RuntimeId` (the runtime identifier whose files are used, `linux-x64` on a 64 bit Linux by default) and the common
 `TokenEnvVar` (sent as `Authorization: token`).
 
-A `<Require Module="gucefCORE" />` names the packages `gucefcore` and `gucefcore.dev` that `projects/CI/scripts/ci_nuget.sh`
+A `<Require Module="gucefCORE" />` names the packages `gucefCORE` and `gucefCORE.dev` that `projects/CI/scripts/ci_nuget.sh`
 makes of a module; `<Require Package="Some.Id" />` names a package by its id as the feed spells it. Without `SetUrl` the
 provider takes the newest listed version of each and of everything it depends on, and a dependency the feed does not have is
 left out. A feed has no list of its packages, so such a feed needs `<Require>` entries.

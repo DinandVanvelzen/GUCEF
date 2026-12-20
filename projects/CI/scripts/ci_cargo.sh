@@ -3,8 +3,8 @@
 # crates to a Cargo registry, by default the Cargo registry of Forgejo (/api/packages/<owner>/cargo). It is the Cargo
 # counterpart of ci_conan.sh and ci_deb.sh, and follows the same rules (ci_package_common.sh, ci_package_plan.py,
 # ci_select_targets.py and ci_package_report.py are shared with them):
-#   - Every library, plugin, static library and header location of the selected targets is a crate named like its Debian
-#     package (gucefCORE: gucefcore). Programs are no crates. gucef-cmake-dev holds the build files the CMake packages need
+#   - Every library, plugin, static library and header location of the selected targets is a crate that preserves module
+#     casing (gucefCORE: gucefCORE; non-gucef/gup modules get gucef-<module>). Programs are no crates. gucef-cmake-dev holds the build files the CMake packages need
 #     and every crate depends on it.
 #   - A crate is the install tree of the CMake package of its module, built once as RelWithDebInfo and stripped of its
 #     symbols:  include/<module>/, lib/lib<module>.so* or .a, lib/cmake/<module>/ (the CMake package), share/gucef/data/
@@ -176,7 +176,7 @@ declare -A PKG_OF=() VERSION_OF=() KIND_OF=() REQUIRES_OF=() STATUS=() BLOCKED=(
 ORDER=()
 while IFS=$'\t' read -r target module suffix _ kind; do
     [ -n "${module}" ] && [ "${kind}" != "program" ] || continue
-    PKG_OF["${module}"]="$(ci_package_name "${module}")"
+    PKG_OF["${module}"]="$(ci_cased_package_name "${module}")"
     if ${SCRATCH}; then
         VERSION_OF["${module}"]="${RUN_VERSION}"
     else

@@ -146,7 +146,7 @@ Dep( const CORE::CString& name, const CORE::CString& req, const CORE::CString& e
 
 /**
  *  Makes a registry in rootDir/registry:
- *      gucefdemo 1.2.0, 1.3.0 and 1.4.0 (yanked). 1.3.0 needs hel ^0.2, an optional crate, a dev crate and a crate
+ *      gucefDemo  1.2.0, 1.3.0 and 1.4.0 (yanked). 1.3.0 needs hel ^0.2, an optional crate, a dev crate and a crate
  *                 for one target only. It has a CMake package and the gucef metadata
  *      hel        0.2.5, 0.3.0: a Rust library with a C interface (cdylib) which has headers and a lib of cargo build,
  *                 and the dependency x >=1.0, <2
@@ -166,10 +166,10 @@ CreateCargoTestRegistry( const CORE::CString& rootDir )
     for ( int i=0; i<3; ++i )
     {
         CORE::CString version = demoVersions[ i ];
-        CORE::CString dir = CORE::CombinePath( sourceDir, "gucefdemo-" + version );
+        CORE::CString dir = CORE::CombinePath( sourceDir, "gucefDemo-" + version );
         if ( !WriteTestFile( CORE::CombinePath( dir, "Cargo.toml" ),
                  "[package]\n"
-                 "name = \"gucefdemo\"\n"
+                 "name = \"gucefDemo\"\n"
                  "version = \"" + version + "\"\n"
                  "\n"
                  "[package.metadata.gucef]\n"
@@ -196,7 +196,7 @@ CreateCargoTestRegistry( const CORE::CString& rootDir )
                    Dep( "devcrate", "^1", "" ).ReplaceSubstr( "\"normal\"", "\"dev\"" ) + "," +
                    Dep( "targetcrate", "^1", "" ).ReplaceSubstr( "\"target\":null", "\"target\":\"cfg(windows)\"" );
         }
-        if ( !MakeCrate( sourceDir, registryDir, "gucefdemo", version, deps, version == "1.4.0", line ) )
+        if ( !MakeCrate( sourceDir, registryDir, "gucefDemo", version, deps, version == "1.4.0", line ) )
             return false;
         demoIndex += line;
     }
@@ -388,11 +388,11 @@ PerformCargoPackageTests( void )
     try
     {
         PROJECTGEN::CPackageSnapshot snapshot;
-        ASSERT_TRUE( provider->Resolve( MakeFeed( registryDir, "gucefdemo" ), "", workDir, snapshot ) );
+        ASSERT_TRUE( provider->Resolve( MakeFeed( registryDir, "gucefDemo" ), "", workDir, snapshot ) );
 
         // 1.4.0 is yanked. hel 0.3.0 does not fit ^0.2. x 2.0.0 does not fit >=1.0, <2. Optional, dev and target crates are not needed
         ASSERT_TRUE( snapshot.packages.size() == 3 );
-        const PROJECTGEN::CPackageRecord* demo = FindPackage( snapshot, "gucefdemo" );
+        const PROJECTGEN::CPackageRecord* demo = FindPackage( snapshot, "gucefDemo" );
         const PROJECTGEN::CPackageRecord* hel = FindPackage( snapshot, "hel" );
         const PROJECTGEN::CPackageRecord* x = FindPackage( snapshot, "x" );
         ASSERT_TRUE( GUCEF_NULL != demo && GUCEF_NULL != hel && GUCEF_NULL != x );
@@ -401,7 +401,7 @@ PerformCargoPackageTests( void )
             ASSERT_TRUE( demo->version == "1.3.0" );
             ASSERT_TRUE( hel->version == "0.2.5" );
             ASSERT_TRUE( x->version == "1.9.0" );
-            ASSERT_TRUE( demo->location == "gucefdemo/1.3.0" );
+            ASSERT_TRUE( demo->location == "gucefDemo/1.3.0" );
             ASSERT_TRUE( demo->checksum.StartsWith( "sha256:" ) && demo->checksum.ByteSize() == 7+64+1 );
             ASSERT_TRUE( demo->dependencies.size() == 1 && demo->dependencies.find( "hel" ) != demo->dependencies.end() );
             ASSERT_TRUE( hel->dependencies.size() == 1 && hel->dependencies.find( "x" ) != hel->dependencies.end() );
@@ -428,6 +428,21 @@ PerformCargoPackageTests( void )
         {
             ASSERT_TRUE( snapshot.packages[ 0 ].name == "x" );
             ASSERT_TRUE( snapshot.packages[ 0 ].version == "2.0.0" );
+        }
+
+        // resolving by module preserves casing and populates package.modules
+        PROJECTGEN::CPackageFeed moduleFeed = MakeFeed( registryDir, "" );
+        PROJECTGEN::CPackageFeed::SRequirement moduleReq;
+        moduleReq.moduleName = "gucefDemo";
+        moduleFeed.requirements.push_back( moduleReq );
+        PROJECTGEN::CPackageSnapshot moduleSnapshot;
+        ASSERT_TRUE( provider->Resolve( moduleFeed, "", workDir, moduleSnapshot ) );
+        const PROJECTGEN::CPackageRecord* demo = FindPackage( moduleSnapshot, "gucefDemo" );
+        ASSERT_TRUE( GUCEF_NULL != demo );
+        if ( GUCEF_NULL != demo )
+        {
+            ASSERT_TRUE( demo->version == "1.3.0" );
+            ASSERT_TRUE( demo->modules.find( "gucefDemo" ) != demo->modules.end() );
         }
     }
     catch( ... )
@@ -460,7 +475,7 @@ PerformCargoPackageTests( void )
         ASSERT_TRUE( CORE::CreateDirs( downloadDir ) );
         ASSERT_TRUE( CORE::CreateDirs( packagesDir ) );
 
-        PROJECTGEN::CPackageFeed feed = MakeFeed( registryDir, "gucefdemo" );
+        PROJECTGEN::CPackageFeed feed = MakeFeed( registryDir, "gucefDemo" );
         PROJECTGEN::CPackageSnapshot snapshot;
         ASSERT_TRUE( provider->Resolve( feed, "", workDir, snapshot ) );
         for ( size_t i=0; i<snapshot.packages.size(); ++i )
@@ -486,7 +501,7 @@ PerformCargoPackageTests( void )
         PROJECTGEN::CPackageContent content;
         ASSERT_TRUE( provider->Describe( feed, packagesDir, content ) );
 
-        CORE::CString demoDir = CORE::CombinePath( packagesDir, "gucefdemo-1.3.0" );
+        CORE::CString demoDir = CORE::CombinePath( packagesDir, "gucefDemo-1.3.0" );
         CORE::CString helDir = CORE::CombinePath( packagesDir, "hel-0.2.5" );
 
         // gucefdemo: the CMake package it has, its libraries, its module definition and its build files
@@ -553,7 +568,7 @@ PerformCargoPackageTests( void )
         ASSERT_TRUE( WriteTestFile( CORE::CombinePath( CORE::CombinePath( setDir, "latest-cargo" ), "set-cargo.xml" ),
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
             "<PackageSet Snapshot=\"42\" SourceRevision=\"abc\">\n"
-            "  <Package Name=\"gucefdemo\" Version=\"1.2.0\" Location=\"gucefdemo/1.2.0\" Checksum=\"sha256:00\" Modules=\"gucefDemo\" Depends=\"hel\" Provides=\"\" />\n"
+            "  <Package Name=\"gucefDemo\" Version=\"1.2.0\" Location=\"gucefDemo/1.2.0\" Checksum=\"sha256:00\" Modules=\"gucefDemo\" Depends=\"hel\" Provides=\"\" />\n"
             "</PackageSet>\n" ) );
         PROJECTGEN::CPackageFeed feed = MakeFeed( registryDir, "" );
         feed.attributes[ "SetUrl" ] = CORE::CombinePath( setDir, "{set}" ) + "/set-cargo.xml";
@@ -563,7 +578,7 @@ PerformCargoPackageTests( void )
         ASSERT_TRUE( snapshot.packages.size() == 1 );
         if ( snapshot.packages.size() >= 1 )
         {
-            ASSERT_TRUE( snapshot.packages[ 0 ].location == "gucefdemo/1.2.0" );
+            ASSERT_TRUE( snapshot.packages[ 0 ].location == "gucefDemo/1.2.0" );
             ASSERT_TRUE( snapshot.packages[ 0 ].modules.find( "gucefDemo" ) != snapshot.packages[ 0 ].modules.end() );
             ASSERT_TRUE( snapshot.packages[ 0 ].dependencies.find( "hel" ) != snapshot.packages[ 0 ].dependencies.end() );
 

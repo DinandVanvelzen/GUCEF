@@ -31,7 +31,7 @@ packages = [{"name": n, "module": m, "version": v, "status": s, "blockedBy": lis
             for n, m, v, s, b in sorted(rows(packages_file))]
 def needed(words):
     # "name_version" of each package of a program, quoted and comma separated
-    return [dict(zip(("name", "version"), entry.split("_", 1))) for entry in json.loads("[%s]" % words)]
+    return [dict(zip(("name", "version"), entry.rsplit("_", 1))) for entry in json.loads("[%s]" % words)]
 
 programs = [{"name": t, "package": p, "status": s, "blockedBy": listed(b), "packages": needed(w)}
             for t, p, s, b, w in rows(programs_file)]

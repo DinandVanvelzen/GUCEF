@@ -35,21 +35,23 @@ check()
 }
 
 # ---------------------------------------------------------------------------
-# The packages of the feed: gucefmt, and gucefcore which links it, each with a .dev package
+# The packages of the feed: gucefMT, and gucefCORE which links it, each with a .dev package
 # ---------------------------------------------------------------------------
 FEED="${WORK}/feed"
 make_package()
 {
     # make_package <id> <version> <tree> [<dependency>...]
-    local id="$1" version="$2" tree="$3" nupkg
+    local id="$1" version="$2" tree="$3" nupkg lower_id
     shift 3
     local args=()
     for dependency in "$@"; do args+=( --dependency "${dependency}" ); done
-    nupkg="${FEED}/flat/${id}/${version}/${id}.${version}.nupkg"
+    lower_id="$(echo "${id}" | tr 'A-Z' 'a-z')"
+    nupkg="${FEED}/flat/${lower_id}/${version}/${lower_id}.${version}.nupkg"
     python3 -I "${TOOLS}" pack --id "${id}" --version "${version}" --tree "${tree}" --out "${nupkg}" --commit 0123abcd "${args[@]}" > /dev/null
 }
 
-for module in gucefmt gucefcore; do
+for module in gucefMT gucefCORE; do
+    lower_module="$(echo "${module}" | tr 'A-Z' 'a-z')"
     for version in 0.1.100 0.1.200; do
         runtime="${WORK}/trees/${module}-${version}"
         mkdir -p "${runtime}/runtimes/linux-x64/native" "${runtime}/runtimes/win-x64/native"
@@ -58,46 +60,45 @@ for module in gucefmt gucefcore; do
         ln -s "lib${module}.so.0" "${runtime}/runtimes/linux-x64/native/lib${module}.so"
         echo "windows" > "${runtime}/runtimes/win-x64/native/${module}.dll"
         dependencies=()
-        [ "${module}" = "gucefcore" ] && dependencies+=( "gucefmt:0.1.0" )
+        [ "${module}" = "gucefCORE" ] && dependencies+=( "gucefMT:0.1.0" )
         make_package "${module}" "${version}" "${runtime}" "${dependencies[@]}"
 
         dev="${WORK}/trees/${module}-dev-${version}"
-        module_name="gucefMT"
-        [ "${module}" = "gucefcore" ] && module_name="gucefCORE"
-        mkdir -p "${dev}/build/native/include/${module_name}" "${dev}/build/native/lib/cmake/${module_name}" \
-                 "${dev}/build/native/share/gucef/modules/${module_name}" "${dev}/debug/linux-x64/.build-id/ab"
-        echo "/* ${module_name} */" > "${dev}/build/native/include/${module_name}/${module_name}.h"
-        echo "# ${module_name} config" > "${dev}/build/native/lib/cmake/${module_name}/${module_name}Config.cmake"
-        printf '<ModuleInfoEntry>\n<Module Name="%s" Type="SharedLibrary" Platform="All" />\n</ModuleInfoEntry>\n' "${module_name}" \
-            > "${dev}/build/native/share/gucef/modules/${module_name}/ModuleInfo.xml"
-        echo "symbols" > "${dev}/debug/linux-x64/.build-id/ab/${module}.debug"
+        mkdir -p "${dev}/build/native/include/${module}" "${dev}/build/native/lib/cmake/${module}" \
+                 "${dev}/build/native/share/gucef/modules/${module}" "${dev}/debug/linux-x64/.build-id/ab"
+        echo "/* ${module} */" > "${dev}/build/native/include/${module}/${module}.h"
+        echo "# ${module} config" > "${dev}/build/native/lib/cmake/${module}/${module}Config.cmake"
+        printf '<ModuleInfoEntry>\n<Module Name="%s" Type="SharedLibrary" Platform="All" />\n</ModuleInfoEntry>\n' "${module}" \
+            > "${dev}/build/native/share/gucef/modules/${module}/ModuleInfo.xml"
+        echo "symbols" > "${dev}/debug/linux-x64/.build-id/ab/${lower_module}.debug"
         dev_dependencies=( "${module}:[${version}]" )
-        [ "${module}" = "gucefcore" ] && dev_dependencies+=( "gucefmt.dev:0.1.0" )
+        [ "${module}" = "gucefCORE" ] && dev_dependencies+=( "gucefMT.dev:0.1.0" )
         make_package "${module}.dev" "${version}" "${dev}" "${dev_dependencies[@]}"
     done
 done
 # a version with a pre-release label, which the feed has but a lock does not take
 scratch="${WORK}/trees/scratch"
 mkdir -p "${scratch}/runtimes/linux-x64/native"
-echo "scratch" > "${scratch}/runtimes/linux-x64/native/libgucefmt.so.0.1.0.0"
-make_package gucefmt 0.0.0-scratch9.gabc "${scratch}"
+echo "scratch" > "${scratch}/runtimes/linux-x64/native/libgucefMT.so.0.1.0.0"
+make_package gucefMT 0.0.0-scratch9.gabc "${scratch}"
 
 # ---------------------------------------------------------------------------
 # The package set of the feed, and the server
 # ---------------------------------------------------------------------------
 : > "${WORK}/set.tsv"
 : > "${WORK}/hashes.tsv"
-for id in gucefmt gucefmt.dev gucefcore gucefcore.dev; do
+for id in gucefMT gucefMT.dev gucefCORE gucefCORE.dev; do
+    lower_id="$(echo "${id}" | tr 'A-Z' 'a-z')"
     module_name="gucefMT"
-    case "${id}" in gucefcore*) module_name="gucefCORE" ;; esac
+    case "${id}" in gucefCORE*) module_name="gucefCORE" ;; esac
     printf '%s\t0.1.200\t%s\tfalse\n' "${id}" "${module_name}" >> "${WORK}/set.tsv"
     dependencies=""
     case "${id}" in
-        gucefcore) dependencies="gucefmt" ;;
-        gucefmt.dev) dependencies="gucefmt" ;;
-        gucefcore.dev) dependencies="gucefcore,gucefmt.dev" ;;
+        gucefCORE) dependencies="gucefMT" ;;
+        gucefMT.dev) dependencies="gucefMT" ;;
+        gucefCORE.dev) dependencies="gucefCORE,gucefMT.dev" ;;
     esac
-    printf '%s\t0.1.200\t%s\t%s\n' "${id}" "$(sha256sum "${FEED}/flat/${id}/0.1.200/${id}.0.1.200.nupkg" | cut -d' ' -f1)" "${dependencies}" >> "${WORK}/hashes.tsv"
+    printf '%s\t0.1.200\t%s\t%s\n' "${id}" "$(sha256sum "${FEED}/flat/${lower_id}/0.1.200/${lower_id}.0.1.200.nupkg" | cut -d' ' -f1)" "${dependencies}" >> "${WORK}/hashes.tsv"
 done
 mkdir -p "${FEED}/sets/latest-nuget" "${FEED}/sets/7"
 python3 -I "${TOOLS}" write-set --packages "${WORK}/set.tsv" --hashes "${WORK}/hashes.tsv" --snapshot 7 --revision 0123abcd --out "${FEED}/sets/7/set-nuget.xml" || exit 1
@@ -141,10 +142,10 @@ new_packages_dir()
 prefix_ok()
 {
     local prefix="${PACKAGES_DIR}/test/prefix/nuget"
-    [ -f "${prefix}/lib/libgucefcore.so.0.1.0.0" ] && [ -L "${prefix}/lib/libgucefcore.so" ] && [ -f "${prefix}/lib/libgucefmt.so.0.1.0.0" ] \
-        && [ ! -e "${prefix}/lib/gucefcore.dll" ] && [ -f "${prefix}/include/gucefCORE/gucefCORE.h" ] \
+    [ -f "${prefix}/lib/libgucefCORE.so.0.1.0.0" ] && [ -L "${prefix}/lib/libgucefCORE.so" ] && [ -f "${prefix}/lib/libgucefMT.so.0.1.0.0" ] \
+        && [ ! -e "${prefix}/lib/gucefCORE.dll" ] && [ -f "${prefix}/include/gucefCORE/gucefCORE.h" ] \
         && [ -f "${prefix}/lib/cmake/gucefCORE/gucefCOREConfig.cmake" ] && [ -f "${prefix}/share/gucef/modules/gucefCORE/ModuleInfo.xml" ] \
-        && [ -f "${prefix}/debug/.build-id/ab/gucefcore.debug" ] && grep -q 'binary gucefcore 0.1.200' "${prefix}/lib/libgucefcore.so.0.1.0.0"
+        && [ -f "${prefix}/debug/.build-id/ab/gucefcore.debug" ] && grep -q 'binary gucefCORE 0.1.200' "${prefix}/lib/libgucefCORE.so.0.1.0.0"
 }
 
 # ---------------------------------------------------------------------------
@@ -161,7 +162,7 @@ rm -rf "${PACKAGES_DIR}/test" "${PACKAGES_DIR}/Packages.lock.xml"
 bash "${PACKAGES_SCRIPT}" update > "${WORK}/update.log" 2>&1
 check "update succeeds" "[ \$? -eq 0 ]"
 check "the lock pins the newest stable version of the module, its dev package and the dependencies" \
-      "grep -q 'Name=\"gucefcore\" Version=\"0.1.200\"' '${PACKAGES_DIR}/Packages.lock.xml' && grep -q 'Name=\"gucefcore.dev\" Version=\"0.1.200\"' '${PACKAGES_DIR}/Packages.lock.xml' && grep -q 'Name=\"gucefmt\" Version=\"0.1.200\"' '${PACKAGES_DIR}/Packages.lock.xml' && ! grep -q 'scratch' '${PACKAGES_DIR}/Packages.lock.xml'"
+      "grep -q 'Name=\"gucefCORE\" Version=\"0.1.200\"' '${PACKAGES_DIR}/Packages.lock.xml' && grep -q 'Name=\"gucefCORE.dev\" Version=\"0.1.200\"' '${PACKAGES_DIR}/Packages.lock.xml' && grep -q 'Name=\"gucefMT\" Version=\"0.1.200\"' '${PACKAGES_DIR}/Packages.lock.xml' && ! grep -q 'scratch' '${PACKAGES_DIR}/Packages.lock.xml'"
 check "the feed gave no hash, so the lock has sha256 checksums" "grep -q 'sha256:' '${PACKAGES_DIR}/Packages.lock.xml' && ! grep -q 'sha512:' '${PACKAGES_DIR}/Packages.lock.xml'"
 check "the packages are mapped to include, lib, share and debug dirs of the prefix" "prefix_ok"
 check "Packages.cmake points at the prefix" "grep -q 'test/prefix/nuget' '${PACKAGES_DIR}/Packages.cmake'"
@@ -175,7 +176,7 @@ check "fetch restores what the lock file pins" "[ \$? -eq 0 ] && prefix_ok"
 rm -rf "${PACKAGES_DIR}/test" "${PACKAGES_DIR}/Packages.cmake"
 sed -i 's/sha256:\([0-9a-f]\{6\}\)/sha256:ffffff/' "${PACKAGES_DIR}/Packages.lock.xml"
 bash "${PACKAGES_SCRIPT}" fetch > "${WORK}/tampered.log" 2>&1
-check "fetch refuses a package whose checksum differs from the lock" "[ \$? -ne 0 ] && [ ! -e '${PACKAGES_DIR}/test/prefix/nuget/lib/libgucefcore.so.0.1.0.0' ]"
+check "fetch refuses a package whose checksum differs from the lock" "[ \$? -ne 0 ] && [ ! -e '${PACKAGES_DIR}/test/prefix/nuget/lib/libgucefCORE.so.0.1.0.0' ]"
 
 # ---------------------------------------------------------------------------
 # 2. A feed whose registration resource gives the sha512 hash of each package, as nuget.org does
