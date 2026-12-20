@@ -58,7 +58,7 @@
 
 namespace GUCEF {
 namespace MATH {
-template < typename T > class CTMatrix4D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTMatrix4D;
 }
 namespace GEOMETRY {
 

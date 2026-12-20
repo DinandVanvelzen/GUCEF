@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H
+#include "gucefMATERIAL_CMaterialGraphCustomCode.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H ? */
+
 #ifndef GUCEF_MATERIAL_CMATERIALGRAPH_H
 #include "gucefMATERIAL_CMaterialGraph.h"
 #define GUCEF_MATERIAL_CMATERIALGRAPH_H
@@ -63,8 +68,8 @@ namespace MATERIAL {
  *  Arithmetic: pow takes max( x, 0 ); sqrt and rsqrt take max( x, 0 ); log and log2 take max( x, 1.17549435e-38 ); round is
  *  floor( x + 0.5 ); fmod is the C function; asin and acos clamp to -1 .. 1; normalize of a zero vector is zero;
  *  smoothstep with equal edges is step; the comparison of 'if' is |a - b| <= threshold for the equal branch; the texture
- *  mip attributes are not applied. 'ddx' and 'ddy' have no neighbouring pixel on the CPU and give 0, 'custom' gives
- *  zeros; both are recorded in GetProblems(), as is every texture the sampler could not give.
+ *  mip attributes are not applied. 'ddx' and 'ddy' have no neighbouring pixel on the CPU and give 0, 'custom' with
+ *  code that CMaterialGraphCustomCode cannot read gives zeros; both are recorded in GetProblems(), as is every texture the sampler could not give.
  *
  *  The reserved texture names of the sampler: "scene:depth" and "scene:colour" for sceneDepth and sceneColor with a uv
  *  operand and "scene:<id>" for sceneTexture. Without a sampler value, sceneDepth and sceneColor take the context.
@@ -126,7 +131,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphEvaluator
 
         virtual ~CITextureSampler();
 
-        /** The colour of the texture at 'uvw' ( 'dims' 2: uv; 3: a direction of a cube ); false when it cannot be sampled */
+        /** The colour of the texture at 'uvw' ( 'dims' 2: uv; 3: a direction of a cube, or uv and the number of the slice of a 2dArray ); false when it cannot be sampled */
         virtual bool Sample( const CORE::CString& texture, const Float32* uvw, UInt32 dims, Float32 rgba[ 4 ] ) = 0;
 
         /** The size in texels ( width, height, depth ) of the texture; false when it is not known (the default) */
@@ -187,7 +192,8 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphEvaluator
     void ToSource( const Float32* engine, Float32* source ) const;
     void ToEngine( const Float32* source, Float32* engine ) const;
 
-    const CMaterialGraph& m_graph;
+    CMaterialGraphCustomCode m_customCode;
+    const CMaterialGraph& m_graph;              /**< the one of m_customCode */
     CITextureSampler& m_sampler;
     GUCEF::vector< SCompiled > m_nodes;
     GUCEF::vector< TFloatVector > m_parameterValues;

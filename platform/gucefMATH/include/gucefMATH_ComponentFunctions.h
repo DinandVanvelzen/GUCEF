@@ -68,7 +68,7 @@ namespace MATH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename TStorage, UInt32 FractionBits > class CTFixedPoint;
+template < typename TStorage, UInt32 FractionBits > class GUCEF_MATH_TEMPLATE_FORWARD CTFixedPoint;
 
 /*-------------------------------------------------------------------------*/
 

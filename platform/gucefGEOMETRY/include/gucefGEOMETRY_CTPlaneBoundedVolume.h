@@ -71,7 +71,7 @@
 
 namespace GUCEF {
 namespace MATH {
-template < typename T > class CTMatrix4D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTMatrix4D;
 }
 namespace GEOMETRY {
 
@@ -81,12 +81,12 @@ namespace GEOMETRY {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTSphere;
-template < typename T > class CTAxisAlignedBox3D;
-template < typename T > class CTOrientedBox3D;
-template < typename T > class CTFrustum;
-template < typename T > class CTRay3D;
-template < typename T > class CTSegment3D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTSphere;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTAxisAlignedBox3D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTOrientedBox3D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTFrustum;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTRay3D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTSegment3D;
 
 /*-------------------------------------------------------------------------*/
 

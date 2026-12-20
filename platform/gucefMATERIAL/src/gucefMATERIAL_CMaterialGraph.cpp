@@ -375,7 +375,7 @@ CMaterialGraph::WidthOf( const CORE::CString& op, const GUCEF::vector< UInt32 >&
             return 3 == w[ 0 ] && 1 == w[ 1 ] && 3 == w[ 2 ] && 3 == w[ 3 ] ? 3 : 0;
         case OP_SAMPLE2D :
         {
-            if ( 1 != w[ 0 ] || 2 != w[ 1 ] )
+            if ( 1 != w[ 0 ] || w[ 1 ] < 2 || w[ 1 ] > 3 )
                 return 0;
             const CORE::CString mip = attributes.GetAttributeValueOrChildValueByName( "mip" ).AsString();
             if ( mip.IsNULLOrEmpty() || "default" == mip )
@@ -569,6 +569,22 @@ CMaterialGraph::AddTexture( const CORE::CString& textureName, const CORE::CStrin
     texture->SetAttribute( "kind", kind );
     texture->SetAttribute( "srgb", srgb );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMaterialGraph::GetTextureKind( const CORE::CString& textureName ) const
+{GUCEF_TRACE;
+
+    for ( const CORE::CDataNode* t = textures.GetFirstChild(); GUCEF_NULL != t; t = t->GetNext() )
+    {
+        if ( t->GetAttributeValueOrChildValueByName( "name" ).AsString() != textureName )
+            continue;
+        const CORE::CString kind = t->GetAttributeValueOrChildValueByName( "kind" ).AsString();
+        return kind.IsNULLOrEmpty() ? CORE::CString( "2d" ) : kind;
+    }
+    return CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -888,6 +904,9 @@ CMaterialGraph::Validate( CORE::CString& problem ) const
         {
             if ( FindOp( nodes[ node.in[ 0 ] ].op ) != OP_TEXTUREOBJECT )
                 { problem = where + " does not sample a textureObject"; return false; }
+            const CORE::CString texture = nodes[ node.in[ 0 ] ].attributes.GetAttributeValueOrChildValueByName( "texture" ).AsString();
+            if ( OP_SAMPLE2D == id && 3 == nodes[ node.in[ 1 ] ].width && "2dArray" != GetTextureKind( texture ) )
+                { problem = where + " has a slice and the texture '" + texture + "' is not of the kind 2dArray"; return false; }
         }
         else
         if ( OP_TEXCOORD == id )

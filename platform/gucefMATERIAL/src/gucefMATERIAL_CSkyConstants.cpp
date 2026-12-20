@@ -108,7 +108,7 @@ bool
 CSkyConstants::ValidateAtmosphere( const TSky& sky, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    const Float32 values[] = { sky.planetRadius, sky.atmosphereHeight, sky.rayleighScaleHeight, sky.mieScaleHeight, sky.ozoneWidth,
+    const Float32 values[] = { sky.groundSphereRadius, sky.atmosphereHeight, sky.rayleighScaleHeight, sky.mieScaleHeight, sky.ozoneWidth,
                                sky.ozoneTipAltitude, sky.mieAnisotropy, sky.multiScattering };
     for ( UInt32 i=0; i<(UInt32) ( sizeof( values ) / sizeof( values[ 0 ] ) ); ++i )
     {
@@ -119,7 +119,7 @@ CSkyConstants::ValidateAtmosphere( const TSky& sky, CORE::CString& problem )
             return false;
         }
     }
-    if ( !( sky.planetRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !( sky.rayleighScaleHeight > 0.0f ) ||
+    if ( !( sky.groundSphereRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !( sky.rayleighScaleHeight > 0.0f ) ||
          !( sky.mieScaleHeight > 0.0f ) || !( sky.ozoneWidth > 0.0f ) || sky.mieAnisotropy <= -1.0f || sky.mieAnisotropy >= 1.0f )
     {
         problem = "the radii, heights and the ozone width must be positive and the Mie anisotropy between -1 and 1";
@@ -143,7 +143,7 @@ void
 CSkyConstants::GetAtmosphereConstants( const TSky& sky, Float32 cameraAltitude, Float32 maxDistance, const Float32 sunDirection[ 3 ], Float32 constants[ AtmosphereConstantCount ][ 4 ] )
 {GUCEF_TRACE;
 
-    Set( constants[ 0 ], sky.planetRadius / PerKilometre, ( sky.planetRadius + sky.atmosphereHeight ) / PerKilometre, sky.rayleighScaleHeight / PerKilometre, sky.mieScaleHeight / PerKilometre );
+    Set( constants[ 0 ], sky.groundSphereRadius / PerKilometre, ( sky.groundSphereRadius + sky.atmosphereHeight ) / PerKilometre, sky.rayleighScaleHeight / PerKilometre, sky.mieScaleHeight / PerKilometre );
     Set( constants[ 1 ], sky.rayleighScattering[ 0 ] * PerKilometre, sky.rayleighScattering[ 1 ] * PerKilometre, sky.rayleighScattering[ 2 ] * PerKilometre, 0.0f );
     Set( constants[ 2 ], sky.mieScattering[ 0 ] * PerKilometre, sky.mieScattering[ 1 ] * PerKilometre, sky.mieScattering[ 2 ] * PerKilometre, sky.mieAnisotropy );
     Set( constants[ 3 ], ( sky.mieScattering[ 0 ] + sky.mieAbsorption[ 0 ] ) * PerKilometre, ( sky.mieScattering[ 1 ] + sky.mieAbsorption[ 1 ] ) * PerKilometre,

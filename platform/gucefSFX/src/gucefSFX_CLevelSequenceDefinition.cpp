@@ -65,6 +65,10 @@ namespace SFX {
 const char* const CLevelSequenceDefinition::FormatName = "gupseq";
 const UInt32 CLevelSequenceDefinition::FormatVersion;
 const char* const CLevelSequenceDefinition::FileExtension = "gupseq";
+const char* const CLevelSequenceDefinition::BaseColourFactor = "baseColorFactor";
+const char* const CLevelSequenceDefinition::EmissiveFactor = "emissiveFactor";
+const char* const CLevelSequenceDefinition::MetallicFactor = "metallicFactor";
+const char* const CLevelSequenceDefinition::RoughnessFactor = "roughnessFactor";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

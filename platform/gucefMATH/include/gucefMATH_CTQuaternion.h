@@ -65,11 +65,11 @@ namespace MATH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTMatrix3D;
-template < typename T > class CTMatrix4D;
-template < typename T > class CTEulerAngles;
-template < typename T > class CTAxisAngle;
-template < typename T > class CTDirectionVector3D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTMatrix3D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTMatrix4D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTEulerAngles;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTAxisAngle;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTDirectionVector3D;
 class CCoordinateSystem;
 
 /*-------------------------------------------------------------------------*/

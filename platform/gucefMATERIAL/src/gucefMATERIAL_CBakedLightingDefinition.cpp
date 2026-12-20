@@ -257,6 +257,7 @@ CBakedLightingDefinition::CPage::CPage( void )
     : encoding( LIGHTMAPENCODING_LINEAR )
     , texture()
     , direction()
+    , directionScale( 1.0f )
     , skyOcclusion()
     , aoMask()
     , width( 0 )
@@ -361,6 +362,7 @@ CBakedLightingDefinition::CBakedLightingDefinition( void )
     , probeFields()
     , lights()
     , reflectionIntensity( 1.0f )
+    , directionalSpecular( 1.0f )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<9; ++i )
@@ -380,6 +382,7 @@ CBakedLightingDefinition::CBakedLightingDefinition( const CBakedLightingDefiniti
     , probeFields( src.probeFields )
     , lights( src.lights )
     , reflectionIntensity( src.reflectionIntensity )
+    , directionalSpecular( src.directionalSpecular )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<9; ++i )
@@ -413,6 +416,7 @@ CBakedLightingDefinition::operator=( const CBakedLightingDefinition& src )
         probeFields = src.probeFields;
         lights = src.lights;
         reflectionIntensity = src.reflectionIntensity;
+        directionalSpecular = src.directionalSpecular;
     }
     return *this;
 }
@@ -454,12 +458,22 @@ CBakedLightingDefinition::Validate( CORE::CString& problem ) const
         problem = "the reflection intensity is negative or not finite";
         return false;
     }
+    if ( !IsFinite( directionalSpecular ) || directionalSpecular < 0.0f )
+    {
+        problem = "the factor of the directional specular light is negative or not finite";
+        return false;
+    }
     for ( size_t p=0; p<pages.size(); ++p )
     {
         const CPage& page = pages[ p ];
         if ( page.texture.IsNULLOrEmpty() || 0 == page.width || 0 == page.height )
         {
             problem = "page " + CORE::ToString( (UInt32) p ) + " has no texture or no size";
+            return false;
+        }
+        if ( !IsFinite( page.directionScale ) || page.directionScale < 0.0f )
+        {
+            problem = "page " + CORE::ToString( (UInt32) p ) + " has a direction scale that is negative or not finite";
             return false;
         }
     }
@@ -546,7 +560,8 @@ CBakedLightingDefinition::Serialize( CORE::CDataNode& domRootNode               
               domRootNode.SetAttribute( "sourceAxes", sourceAxes ) &&
               WriteFloats( domRootNode, "sourceBasis", sourceBasis, 9 ) &&
               domRootNode.SetAttribute( "probesFile", probesFile ) &&
-              domRootNode.SetAttribute( "reflectionIntensity", reflectionIntensity );
+              domRootNode.SetAttribute( "reflectionIntensity", reflectionIntensity ) &&
+              ( 1.0f == directionalSpecular || domRootNode.SetAttribute( "directionalSpecular", directionalSpecular ) );
 
     CORE::CDataNode* list = domRootNode.AddChild( "pages", GUCEF_DATATYPE_ARRAY );
     ok = ok && GUCEF_NULL != list;
@@ -560,6 +575,7 @@ CBakedLightingDefinition::Serialize( CORE::CDataNode& domRootNode               
              node->SetAttribute( "width", page.width ) &&
              node->SetAttribute( "height", page.height );
         ok = ok && ( page.direction.IsNULLOrEmpty() || node->SetAttribute( "direction", page.direction ) );
+        ok = ok && ( 1.0f == page.directionScale || node->SetAttribute( "directionScale", page.directionScale ) );
         ok = ok && ( page.skyOcclusion.IsNULLOrEmpty() || node->SetAttribute( "skyOcclusion", page.skyOcclusion ) );
         ok = ok && ( page.aoMask.IsNULLOrEmpty() || node->SetAttribute( "aoMask", page.aoMask ) );
     }
@@ -667,6 +683,7 @@ CBakedLightingDefinition::Deserialize( const CORE::CDataNode& domRootNode       
     bool ok = ReadFloats( domRootNode, "sourceBasis", parsed.sourceBasis, 9 );
     parsed.probesFile = ReadString( domRootNode, "probesFile" );
     parsed.reflectionIntensity = domRootNode.GetAttributeValueOrChildValueByName( "reflectionIntensity" ).AsFloat32( 1.0f );
+    parsed.directionalSpecular = domRootNode.GetAttributeValueOrChildValueByName( "directionalSpecular" ).AsFloat32( 1.0f );
 
     const CORE::CDataNode* list = domRootNode.FindChild( "pages" );
     if ( ok && GUCEF_NULL != list )
@@ -676,6 +693,7 @@ CBakedLightingDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             ok = ReadEnum( *node, "encoding", g_encodingNames, LIGHTMAPENCODING_COUNT, page.encoding );
             page.texture = ReadString( *node, "texture" );
             page.direction = ReadString( *node, "direction" );
+            page.directionScale = node->GetAttributeValueOrChildValueByName( "directionScale" ).AsFloat32( 1.0f );
             page.skyOcclusion = ReadString( *node, "skyOcclusion" );
             page.aoMask = ReadString( *node, "aoMask" );
             page.width = node->GetAttributeValueOrChildValueByName( "width" ).AsUInt32( 0 );

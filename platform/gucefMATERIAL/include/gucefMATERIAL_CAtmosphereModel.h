@@ -56,7 +56,7 @@ namespace MATERIAL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The atmosphere model of the sky (Hillaire 2020: a planet with Rayleigh and Mie scattering and an absorbing ozone
+ *  The atmosphere model of the sky (Hillaire 2020: a ground sphere with Rayleigh and Mie scattering and an absorbing ozone
  *  layer) on the CPU: the transmittance along a ray, which gives the colour of the sun at the camera, and the position of
  *  the sun for a time of day. The sky shaders use the same model through look up tables; this class is what the tests
  *  and the sun light of CSceneLook use. Altitudes and distances are metres, angles are radians.
@@ -74,7 +74,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CAtmosphereModel
     /**
      *  The transmittance (per colour channel) from a point at 'altitude' metres above the surface along a ray at
      *  'elevation' radians above the horizon (pi / 2: straight up) to the top of the atmosphere; a ray that hits the
-     *  planet has a transmittance of zero. Numeric integration of the optical depth.
+     *  ground sphere has a transmittance of zero. Numeric integration of the optical depth.
      */
     static bool Transmittance( const TSky& sky, Float32 altitude, Float32 elevation, Float32 rgb[ 3 ], CORE::CString& problem );
 

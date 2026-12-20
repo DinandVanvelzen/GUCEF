@@ -241,7 +241,16 @@ PerformMaterialGraphDocumentTests( void )
         Float32 out[ 4 ];
         UInt32 width = 0;
         ASSERT_TRUE( evaluator.Evaluate( "worldPositionOffset", CMaterialGraphEvaluator::SContext(), out, width ) && 3 == width );
-        ASSERT_TRUE( Near( 0.0f, out[ 0 ] ) && !evaluator.GetProblems().empty() );                  // the CPU twin is recorded as missing
+        ASSERT_TRUE( Near( 0.0f, out[ 0 ] ) && evaluator.GetProblems().empty() );                   // the root stays where it is
+
+        // a vertex at the top of a trunk of one metre along x bends about the axis across the wind, which goes along z
+        const Float32 along[ 4 ] = { 0.0f, 0.0f, 1.0f, 0.5f };
+        CMaterialGraph bend;
+        const Int32 bent = Op( bend, "speedTreeWind", Ids( K3( bend, 1.0f, 0.0f, 0.0f ), K3( bend, 0.0f, 1.0f, 0.0f ), bend.AddConstant( along, 4 ), K1( bend, 0.0f ), bend.AddConstant( windValue, 4 ) ) );
+        bend.outputs[ "worldPositionOffset" ] = bent;
+        CMaterialGraphEvaluator bendEvaluator( bend, sampler );
+        ASSERT_TRUE( bendEvaluator.Evaluate( "worldPositionOffset", CMaterialGraphEvaluator::SContext(), out, width ) && 3 == width );
+        ASSERT_TRUE( Near( cosf( 0.25f ) - 1.0f, out[ 0 ] ) && Near( 0.0f, out[ 1 ] ) && Near( sinf( 0.25f ), out[ 2 ] ) && bendEvaluator.GetProblems().empty() );
     }
     catch ( ... )
     {

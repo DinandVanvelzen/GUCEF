@@ -60,9 +60,9 @@ namespace MATH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTVector2D;
-template < typename T > class CTVector3D;
-template < typename T > class CTPoint3D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTVector2D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTVector3D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTPoint3D;
 
 /*-------------------------------------------------------------------------*/
 

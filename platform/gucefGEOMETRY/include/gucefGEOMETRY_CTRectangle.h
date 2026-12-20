@@ -65,7 +65,7 @@ namespace GEOMETRY {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTSegment2D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTSegment2D;
 
 /*-------------------------------------------------------------------------*/
 

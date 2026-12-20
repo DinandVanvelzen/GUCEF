@@ -95,7 +95,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CBakedLightingDefinition : public CORE::CIDataNo
         LIGHTMAPENCODING_UNREAL_HQ = 0      ,   /**< Unreal high quality: two coefficient textures stacked vertically, log luminance */
         LIGHTMAPENCODING_UNREAL_LQ          ,   /**< Unreal low quality: two coefficient textures stacked vertically */
         LIGHTMAPENCODING_LINEAR             ,   /**< linear HDR irradiance (Unity, GUCEF bakes) */
-        LIGHTMAPENCODING_LINEAR_DIRECTIONAL ,   /**< linear HDR irradiance with the dominant direction map of Unity */
+        LIGHTMAPENCODING_LINEAR_DIRECTIONAL ,   /**< linear HDR irradiance with a dominant direction map, see CPage::direction */
         LIGHTMAPENCODING_SHADOW_DISTANCE_FIELD, /**< Unreal stationary light shadow map: a signed distance per channel */
         LIGHTMAPENCODING_SHADOWMASK         ,   /**< Unity shadow mask: the occlusion per channel */
 
@@ -146,9 +146,13 @@ class GUCEF_MATERIAL_PUBLIC_CPP CBakedLightingDefinition : public CORE::CIDataNo
 
         ELightmapEncoding encoding;
         CORE::CString texture;              /**< resource name */
-        CORE::CString direction;            /**< Unity dominant direction map; empty: none */
-        CORE::CString skyOcclusion;         /**< Unreal stationary sky light bent normal and visibility; empty: none */
-        CORE::CString aoMask;               /**< Unreal ambient occlusion material mask; empty: none */
+        CORE::CString direction;            /**< dominant direction map: the light along a normal n is the texel of the light times
+                                                 ( n . ( rgb - 0.5 ) x directionScale + 0.5 ) / alpha; empty: none */
+        Float32 directionScale;             /**< 1: the direction maps of Unity, 2: vectors up to the length 1 */
+        CORE::CString skyOcclusion;         /**< the bent normal ( rgb x 2 - 1 ) and the visibility ( alpha ) of the sky, for a sky light that
+                                                 is not in the light of the page; empty: none */
+        CORE::CString aoMask;               /**< red: how much of the light from around is free, 1 for all of it. It lowers the light that is
+                                                 not baked: ambient light, reflections, the baked specular light; empty: none */
         UInt32 width;
         UInt32 height;
 
@@ -243,6 +247,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CBakedLightingDefinition : public CORE::CIDataNo
     TProbeFieldVector probeFields;
     TLightVector lights;
     Float32 reflectionIntensity;            /**< factor of all reflection probes; 1 */
+    Float32 directionalSpecular;            /**< factor of the specular light of the dominant direction of the lightmaps; 1, 0 for none */
 
     CBakedLightingDefinition( void );
     CBakedLightingDefinition( const CBakedLightingDefinition& src );

@@ -86,7 +86,7 @@
 namespace GUCEF {
 namespace GEOMETRY {
 
-template < typename T > class CTConvexHull3D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTConvexHull3D;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

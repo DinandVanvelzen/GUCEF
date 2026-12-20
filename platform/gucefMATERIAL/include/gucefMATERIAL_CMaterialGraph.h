@@ -106,7 +106,7 @@ namespace MATERIAL {
  *    vertexTangentWS, pixelNormalWS, reflectionVectorWS (all 3), objectRadius (1), screenPosition (2; "kind": viewport
  *    in 0..1 or pixel; the centre of the pixel, the origin at the lower left corner of the viewport, y up; the size of the viewport is viewSize), pixelDepth (1), twoSidedSign (1: 1 front face, -1 back face), perInstanceRandom, perInstanceFade,
  *    particleRandom, exposure (1), viewSize (2), sunDirection, sunIlluminance (3), lightVector, decalPosition (3),
- *    particleColor (4), dynamicParameter (4; attribute "group"); with an optional float2 uv operand: sceneDepth (1),
+ *    particleColor (4), dynamicParameter (4; attribute "group", 0 .. 3); with an optional float2 uv operand: sceneDepth (1),
  *    sceneColor (3); sceneTexture (4; attribute "id", optional uv operand);
  *  - componentwise, two operands (width of the wider): add sub mul div min max pow fmod atan2 (in: y, x) step (in: edge, x);
  *    one operand: abs sign floor ceil frac round saturate oneMinus negate sqrt rsqrt exp exp2 log log2 sin cos tan asin
@@ -116,7 +116,7 @@ namespace MATERIAL {
  *    "mask": one to four of x y z w 0 1 and r g b a), append (two to four floats in total), transform (3; attributes
  *    "from" and "to": tangent, local, world, view, camera or instance; "kind": vector or position), rotateAboutAxis
  *    (axis, angle in radians, pivot, position: 3, the offset of the position);
- *  - textures: sample2d (textureObject, uv: float4; attribute "mip": default, bias, level or grad, with the bias or level
+ *  - textures: sample2d (textureObject, uv: float4; for a 2dArray the uv can have the slice as third component, which is rounded, and is the slice 0 without it; attribute "mip": default, bias, level or grad, with the bias or level
  *    as third operand or the two gradients as third and fourth), sampleCube (textureObject, direction; attribute "mip": default
  *    or level, with the level as third operand), textureSize (textureObject: float2);
  *  - intrinsics: noise (position, optional filter width: 1; attributes of CMaterialGraphIntrinsics::SNoiseParameters:
@@ -128,13 +128,15 @@ namespace MATERIAL {
  *    1), fresnel (exponent, baseReflect, optional normal: 1), depthFade (opacity, fade distance: 1), pom (textureObject,
  *    uv, heightRatio, minSteps, maxSteps, referencePlane; attributes "channel" 0..3 and "outputs": uv (2),
  *    pixelDepthOffset (1) or shadow (1)), custom (the named inputs; attributes "code", "language" hlsl, "inputNames",
- *    "outputWidth"; the CPU cannot run it), hueShift (colour, turns: 3), colourSpace (colour: 3; attributes "from" and
- *    "to": rgb, linear or hsv), speedTreeWind (position, normal, wind direction and strength as float4, time, then one
- *    to eight float4 blocks with the wind constants of the mesh: 3, the offset of the position).
+ *    "outputWidth"; the code that CMaterialGraphCustomCode reads, everything else is refused), hueShift (colour, turns: 3), colourSpace (colour: 3; attributes "from" and
+ *    "to": rgb, linear or hsv), speedTreeWind (position from the root of the tree, normal, wind direction and strength
+ *    as float4, time in seconds, then one to eight float4 blocks with the bending of the trunk, the branches, the twigs and the leaves: 3, the offset
+ *    of the position). CMaterialGraphIntrinsics::TreeWind() defines the blocks and the formulas; they are those of GUCEF, not of the SpeedTree SDK.
  *
  *  The scene textures (the opaque scene seen by a translucent surface): sceneDepth and sceneColor read it at the position of the
  *  viewport of the optional uv operand (y up, 0 .. 1; the pixel itself without it), sceneTexture ids 0 (the colour, alpha 1) and 1 (the
- *  depth in metres, red channel) are the same textures as the evaluator reserves them ("scene:colour", "scene:depth", "scene:<id>"); depth is the
+ *  depth in metres, red channel), 2 (the normal in the world and the axes of the source, -1 .. 1, alpha 1), 3 (the ambient occlusion, 0 .. 1, red channel; 1 without one), 4 (the base colour of the material, alpha 1), 5 (its metalness, roughness
+ *  and reflectance as the output 'specular' has it, in red, green and blue) and 6 (its normal with the normal map, in the world and the axes of the source, -1 .. 1, alpha 1) are the same textures as the evaluator reserves them ("scene:colour", "scene:depth", "scene:<id>"); depth is the
  *  distance along the view axis. depthFade is opacity * saturate( ( sceneDepth - pixelDepth ) / distance ). The output 'refraction' of a graph
  *  with the blend translucent and the refraction mode indexOfRefraction is the index of refraction of the medium behind the surface (air outside,
  *  1): the surface shows the opaque scene along the ray refracted by Snell's law at the pixel normal, followed to the depth of the
@@ -294,6 +296,9 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraph
 
     /** Whether a texture is defined */
     bool HasTexture( const CORE::CString& textureName ) const;
+
+    /** "2d", "cube" or "2dArray"; empty for a texture that is not defined */
+    CORE::CString GetTextureKind( const CORE::CString& textureName ) const;
 
     /**
      *  Checks the graph: known ops and outputs, the number and widths of the operands, the references to parameters,

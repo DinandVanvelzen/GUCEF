@@ -176,6 +176,10 @@ PerformMaterialGraphAxesTests( void )
         ASSERT_TRUE( EvaluateOutput( graph, "emissive", boundsCenter, object, out, width ) && IsVector( out, 0.0f, 0.0f, 200.0f ) );
         ASSERT_TRUE( EvaluateOutput( graph, "emissive", pivot, object, out, width ) && IsVector( out, 0.0f, 100.0f, 0.0f ) );
 
+        // the position of a decal
+        object.decalPosition[ 2 ] = 3.0f;
+        ASSERT_TRUE( EvaluateOutput( graph, "emissive", Op( graph, "decalPosition", TIds() ), object, out, width ) && IsVector( out, -300.0f, 0.0f, 0.0f ) );
+
         // the extents of the bounds use the absolute value of the axes: ( 1, 2, 3 ) m is ( 3, 1, 2 ) m in the source
         CMaterialGraphEvaluator::SContext bounds;
         bounds.objectBounds[ 0 ] = 1.0f; bounds.objectBounds[ 1 ] = 2.0f; bounds.objectBounds[ 2 ] = 3.0f;

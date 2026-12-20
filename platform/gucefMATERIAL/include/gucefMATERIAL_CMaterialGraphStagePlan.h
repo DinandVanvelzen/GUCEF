@@ -51,6 +51,7 @@ namespace MATERIAL {
  *  collection entries and textures of the material with their places.
  *
  *  The plan has a copy of the graph with the same node ids, simplified:
+ *  - a 'custom' node is the ops of its code when CMaterialGraphCustomCode can read it;
  *  - a node whose value depends on constants only is a 'const' node with the value of CMaterialGraphEvaluator, unless the value
  *    is not finite;
  *  - an 'if' node with constants for a and b is a 'swizzle' of the branch that they choose. A graph that has its static
@@ -127,6 +128,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphStagePlan
         bool srgb;
         UInt32 uvSets;                  /**< the bits of the UV sets that the coordinates of its samples read directly or through other nodes */
         bool inOpacityMask;             /**< the opacity mask needs it: it has to be there in shadow maps too */
+        bool inVertexOutputs;           /**< an output of the vertex stage needs it */
 
         STexture( void );
     };
@@ -144,6 +146,9 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphStagePlan
 
     /** The simplified copy of the graph */
     const CMaterialGraph& GetGraph( void ) const;
+
+    /** Why the plan has a 'custom' node; empty when it has none */
+    const CORE::CString& GetCustomCodeProblem( void ) const;
 
     /** The nodes that the outputs of the list need, operands first, each once. Names that are not outputs of the graph are left out. 'needs' gets the ENeed bits */
     void GetNodes( const TNameVector& outputNames, TNodeIdVector& nodes, UInt32& needs ) const;
@@ -186,6 +191,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphStagePlan
     private:
 
     CMaterialGraph m_graph;
+    CORE::CString m_customCodeProblem;
     TValueVector m_values;
     TTextureVector m_textures;
     GUCEF::vector< Int32 > m_valueOfNode;       /**< for each node the index in m_values, -1 for none */

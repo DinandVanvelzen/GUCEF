@@ -72,8 +72,8 @@ namespace GEOMETRY {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTTriangleMesh;
-template < typename T > class CTMeshBvh;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTTriangleMesh;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTMeshBvh;
 
 /*-------------------------------------------------------------------------*/
 

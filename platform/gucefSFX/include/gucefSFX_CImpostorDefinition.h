@@ -56,7 +56,10 @@ namespace SFX {
  *      format "gupimpostor", version 1, name,
  *      mapping "hemiOctahedral" | "octahedral", framesPerSide (>= 1), atlasSize (texels per side of both atlases, 0 = not
  *      stated), albedoAlpha (texture resource), normalDepth (texture resource, may be empty: unlit only),
- *      centre [ x, y, z ] and radius (> 0) in the units of the mesh, alphaCutoff (0..1, 0 = no discard)
+ *      centre [ x, y, z ] and radius (> 0) in the units of the mesh, alphaCutoff (0..1, 0 = no discard),
+ *      body (optional) { centre [ x, y, z ], halfSize [ x, y, z ], colour [ r, g, b ] }: the box that covers as much of the view as the
+ *      mesh does, as the mean of all frames, with its mean linear base colour. It stands for the mesh where a picture that turns
+ *      with the camera cannot, as in the voxels of indirect light
  *  The frames, the atlas layout and the texel contents are those of CImpostorMath. Engine neutral: the material script
  *  "gucef_impostor definition <resource>" of the runtime reads it, the cooker writes it.
  */
@@ -105,6 +108,13 @@ class GUCEF_SFX_PUBLIC_CPP CImpostorDefinition
     void SetAlphaCutoff( Float32 cutoff );
     Float32 GetAlphaCutoff( void ) const;
 
+    /** The box that stands for the mesh; a half size of 0 along an axis is a box that is flat there */
+    void SetBody( const CImpostorMath::TVector3& centre, const CImpostorMath::TVector3& halfSize, const CImpostorMath::TVector3& linearColour );
+    bool HasBody( void ) const;
+    const CImpostorMath::TVector3& GetBodyCentre( void ) const;
+    const CImpostorMath::TVector3& GetBodyHalfSize( void ) const;
+    const CImpostorMath::TVector3& GetBodyColour( void ) const;
+
     private:
 
     CORE::CString m_name;
@@ -116,6 +126,10 @@ class GUCEF_SFX_PUBLIC_CPP CImpostorDefinition
     CImpostorMath::TVector3 m_centre;
     Float32 m_radius;
     Float32 m_alphaCutoff;
+    bool m_hasBody;
+    CImpostorMath::TVector3 m_bodyCentre;
+    CImpostorMath::TVector3 m_bodyHalfSize;
+    CImpostorMath::TVector3 m_bodyColour;
 };
 
 /*-------------------------------------------------------------------------//

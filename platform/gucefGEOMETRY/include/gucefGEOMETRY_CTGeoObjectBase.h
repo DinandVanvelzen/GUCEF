@@ -49,7 +49,7 @@
 namespace GUCEF {
 namespace GEOMETRY {
 
-template < typename T > class CTGeoTriangleMesh;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTGeoTriangleMesh;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

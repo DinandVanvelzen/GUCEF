@@ -1,5 +1,5 @@
 /*
- *  gucefLIGHTBAKE: GUCEF module providing baked lighting: UV atlas generation, path traced lightmaps, light probes and reflection probes
+ *  gucefANIMATION: GUCEF module providing skeletal animation: skeletons, poses, clips and retargeting
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

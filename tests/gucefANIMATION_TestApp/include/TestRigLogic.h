@@ -1,5 +1,5 @@
 /*
- *  gucefLIGHTBAKE: GUCEF module providing baked lighting: UV atlas generation, path traced lightmaps, light probes and reflection probes
+ *  gucefANIMATION_TestApp: GUCEF test application for the Animation module
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

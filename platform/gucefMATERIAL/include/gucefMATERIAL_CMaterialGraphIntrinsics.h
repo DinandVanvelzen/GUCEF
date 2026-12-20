@@ -156,6 +156,33 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphIntrinsics
      */
     static void RotateAboutAxis( const Float32 axis[ 3 ], Float32 angle, const Float32 pivot[ 3 ], const Float32 position[ 3 ], Float32 out[ 3 ] );
 
+    /** The most blocks of TreeWind() */
+    static const UInt32 MaxTreeWindBlocks = 8;
+
+    /**
+     *  The position offset of a vertex of a tree in the wind. 'position' and the pivots are relative to the root of the tree, 'wind' is
+     *  the direction the wind blows to and its strength (0 calm; 1 is the strength that the angles below are given for), 'time' is in
+     *  seconds. Each block is four floats; a block that is not there is all 0, which switches its movement off:
+     *  - 0, the trunk: the vector from the root to the top (xyz) and the angle of the top in radians (w);
+     *  - 1, the swing of the trunk: cycles per second (x), the part of the angle that swings (y, 0 .. 1), the phase in cycles (z) and the
+     *    exponent of the bend over the height (w; 2 when it is 0 or less);
+     *  - 2, the branch of the vertex: its pivot (xyz) and its angle in radians (w);
+     *  - 3, the swing of the branch: cycles per second (x), the part of the angle that does not swing (y, 0 .. 1), the phase in cycles (z), w is not used;
+     *  - 4 and 5, the twig on the branch: as 2 and 3;
+     *  - 6, the leaf: the way along the normal (x), cycles per second (y), the phase in cycles (z), cycles per unit of length along the wind (w);
+     *  - 7, the air: the strength that the tree never goes beyond (x; no limit when it is 0 or less), the gusts in cycles per second (y), the part
+     *    of the strength that they take and give (z, 0 .. 1), w is not used.
+     *
+     *  The strength: s = max( wind.w, 0 ) * max( 1 + gusts.z * W( gusts.y * time ), 0 ), and with a limit m: s = m * ( 1 - exp( -s / m ) ).
+     *  The movement of a cycle: W( c ) = 0.7 * sin( 2 pi f ) + 0.3 * sin( 4 pi f + 1 ), f the fraction of c.
+     *  The leaf moves by normal * x * s * W( y * time + z + w * dot( position, direction ) ). Then the twig, the branch and the trunk turn what
+     *  hangs on them about the axis cross( up, direction ), up being the unit vector to the top: the twig and the branch about their pivots by
+     *  w * s * ( y + ( 1 - y ) * W( x * time + z ) ), the trunk about the root by w * s * ( 1 - y + y * W( x * time + z ) ) * h ^ exponent, with
+     *  h = max( dot( moved position, up ) / height, 0 ). An angle is at most 1.5 radians either way. Without a direction, an up vector or an
+     *  angle between them only the leaves move.
+     */
+    static void TreeWind( const Float32 position[ 3 ], const Float32 normal[ 3 ], const Float32 wind[ 4 ], Float32 time, const Float32 blocks[ MaxTreeWindBlocks ][ 4 ], Float32 out[ 3 ] );
+
     private:
 
     CMaterialGraphIntrinsics( void );

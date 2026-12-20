@@ -63,7 +63,7 @@ namespace MATH {
  *  reference implementation for the same state. The state must not be all zero: Seed() guarantees that, SetState()
  *  replaces an all zero state by a valid one. Not thread safe: one thread per object. Realtime safe.
  */
-class CXoshiro256StarStar
+class GUCEF_MATH_TEMPLATE_PUBLIC CXoshiro256StarStar
 {
     public:
 

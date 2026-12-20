@@ -195,7 +195,8 @@
  *      - ELF and Mach-O (GCC, Clang): a visibility attribute on an explicit instantiation of an already defined class is
  *        ignored, so the class template itself carries default visibility through GUCEF_MATH_TEMPLATE_PUBLIC
  *        ( template < typename T > class GUCEF_MATH_TEMPLATE_PUBLIC CTVector3D ). That is harmless for kinds a user
- *        instantiates and makes the module's instantiations visible despite -fvisibility=hidden.
+ *        instantiates and makes the module's instantiations visible despite -fvisibility=hidden. The classes
+ *        that are template arguments need it too, since a hidden argument hides the instantiation.
  */
 #undef GUCEF_MATH_TEMPLATE_PUBLIC
 #undef GUCEF_MATH_INSTANTIATION_SPEC
@@ -209,6 +210,17 @@
   #define GUCEF_MATH_TEMPLATE_PUBLIC
   #define GUCEF_MATH_INSTANTIATION_SPEC
 #endif
+
+/*
+ *      The same for a forward declaration of such a class template. Clang decides at the first use of a specialization
+ *      and needs it there. GCC takes it from the definition, and warns about an attribute after the definition.
+ */
+#undef GUCEF_MATH_TEMPLATE_FORWARD
+#if ( GUCEF_COMPILER == GUCEF_COMPILER_CLANG )
+  #define GUCEF_MATH_TEMPLATE_FORWARD  GUCEF_MATH_TEMPLATE_PUBLIC
+#else
+  #define GUCEF_MATH_TEMPLATE_FORWARD
+#endif /* GUCEF_COMPILER ? */
 
 #undef GUCEF_MATH_EXTERN_TEMPLATE_CLASS
 #if defined( GUCEF_MATH_INLINE_ALL )

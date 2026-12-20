@@ -149,7 +149,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
     struct GUCEF_MATERIAL_PUBLIC_CPP SCloudLayer
     {
         ECloudKind kind;
-        Float32 bottomAltitude;                 /**< metres above the surface of the planet */
+        Float32 bottomAltitude;                 /**< metres above the surface of the ground sphere */
         Float32 thickness;                      /**< metres */
         Float32 coverage;                       /**< 0..1 */
         Float32 density;
@@ -163,13 +163,13 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
         SCloudLayer( void );
     };
 
-    /** The sky: the atmosphere of a planet, the colours of a gradient or sphere sky, the texture of a cube or equirectangular sky, the Unity procedural sky, the sun disc and the clouds */
+    /** The sky: the atmosphere of a ground sphere, the colours of a gradient or sphere sky, the texture of a cube or equirectangular sky, the Unity procedural sky, the sun disc and the clouds */
     struct GUCEF_MATERIAL_PUBLIC_CPP SSky
     {
         CORE::CString kind;                     /**< "", "atmosphere", "cubemap", "sphere", "gradient", "equirect", "unityProcedural" or "mesh" */
         CORE::CString texture;                  /**< resource name of the cube (the base name of the six faces) or equirectangular texture; empty: none */
         Float32 intensity;
-        Float32 planetRadius;                   /**< metres */
+        Float32 groundSphereRadius;             /**< metres */
         Float32 atmosphereHeight;
         Float32 rayleighScattering[ 3 ];        /**< per metre */
         Float32 rayleighScaleHeight;
@@ -186,7 +186,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
         Float32 aerialPerspectiveScale;
         Float32 aerialPerspectiveStart;         /**< metres */
         Float32 heightFogContribution;
-        bool planetTopAtOrigin;
+        bool groundSphereTopAtOrigin;
         Float32 sunDiscAngle;                   /**< radians, the full angle */
         Float32 sunDiscLuminanceScale;
         Float32 zenithColour[ 3 ];

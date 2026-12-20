@@ -132,7 +132,7 @@ CSceneLookDefinition::SSky::SSky( void )
     : kind()
     , texture()
     , intensity( 1.0f )
-    , planetRadius( 6360000.0f )
+    , groundSphereRadius( 6360000.0f )
     , atmosphereHeight( 60000.0f )
     , rayleighScaleHeight( 8000.0f )
     , mieScaleHeight( 1200.0f )
@@ -143,7 +143,7 @@ CSceneLookDefinition::SSky::SSky( void )
     , aerialPerspectiveScale( 1.0f )
     , aerialPerspectiveStart( 100.0f )
     , heightFogContribution( 1.0f )
-    , planetTopAtOrigin( true )
+    , groundSphereTopAtOrigin( true )
     , sunDiscAngle( 0.00934992f )
     , sunDiscLuminanceScale( 1.0f )
     , horizonFalloff( 3.0f )
@@ -509,12 +509,12 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
         problem = "the sky kind \"" + sky.kind + "\" is unknown";
         return false;
     }
-    if ( !( sky.planetRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !( sky.rayleighScaleHeight > 0.0f ) || !( sky.mieScaleHeight > 0.0f ) || !( sky.ozoneWidth > 0.0f ) )
+    if ( !( sky.groundSphereRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !( sky.rayleighScaleHeight > 0.0f ) || !( sky.mieScaleHeight > 0.0f ) || !( sky.ozoneWidth > 0.0f ) )
     {
-        problem = "the planet radius, the atmosphere height, the scale heights and the ozone width must be positive";
+        problem = "the ground sphere radius, the atmosphere height, the scale heights and the ozone width must be positive";
         return false;
     }
-    const Float32 skyScalars[] = { sky.intensity, sky.planetRadius, sky.atmosphereHeight, sky.rayleighScaleHeight, sky.mieScaleHeight, sky.mieAnisotropy,
+    const Float32 skyScalars[] = { sky.intensity, sky.groundSphereRadius, sky.atmosphereHeight, sky.rayleighScaleHeight, sky.mieScaleHeight, sky.mieAnisotropy,
                                    sky.ozoneTipAltitude, sky.ozoneWidth, sky.multiScattering, sky.aerialPerspectiveScale, sky.aerialPerspectiveStart,
                                    sky.heightFogContribution, sky.sunDiscAngle, sky.sunDiscLuminanceScale, sky.horizonFalloff, sky.starsBrightness,
                                    sky.textureRotation, sky.textureIntensity, sky.sunElevation, sky.sunAzimuth, sky.skyLightCubemapAngle,
@@ -749,7 +749,7 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
                 ok = ok && SetString( *node, "texture", sky.texture );
             #define GUCEF_SKY_WRITE_SCALAR( member ) ok = ok && node->SetAttribute( #member, sky.member );
             GUCEF_SKY_WRITE_SCALAR( intensity )
-            GUCEF_SKY_WRITE_SCALAR( planetRadius )
+            GUCEF_SKY_WRITE_SCALAR( groundSphereRadius )
             GUCEF_SKY_WRITE_SCALAR( atmosphereHeight )
             GUCEF_SKY_WRITE_SCALAR( rayleighScaleHeight )
             GUCEF_SKY_WRITE_SCALAR( mieScaleHeight )
@@ -775,7 +775,7 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
             #undef GUCEF_SKY_WRITE_SCALAR
             if ( !sky.skyLightCubemap.IsNULLOrEmpty() )
                 ok = ok && SetString( *node, "skyLightCubemap", sky.skyLightCubemap );
-            ok = ok && node->SetAttribute( "planetTopAtOrigin", sky.planetTopAtOrigin ) && node->SetAttribute( "coloursFromSun", sky.coloursFromSun );
+            ok = ok && node->SetAttribute( "groundSphereTopAtOrigin", sky.groundSphereTopAtOrigin ) && node->SetAttribute( "coloursFromSun", sky.coloursFromSun );
             ok = ok && node->SetAttribute( "ambientFromSky", sky.ambientFromSky ) && node->SetAttribute( "lowerHemisphereBlack", sky.lowerHemisphereBlack );
             #define GUCEF_SKY_WRITE_ARRAY( member, count ) ok = ok && WriteFloats( *node, #member, sky.member, count );
             GUCEF_SKY_WRITE_ARRAY( rayleighScattering, 3 )
@@ -917,7 +917,7 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
         sky.texture = skyNode->GetAttributeValueOrChildValueByName( "texture" ).AsString();
         #define GUCEF_SKY_READ_SCALAR( member ) sky.member = skyNode->GetAttributeValueOrChildValueByName( #member ).AsFloat32( sky.member );
         GUCEF_SKY_READ_SCALAR( intensity )
-        GUCEF_SKY_READ_SCALAR( planetRadius )
+        GUCEF_SKY_READ_SCALAR( groundSphereRadius )
         GUCEF_SKY_READ_SCALAR( atmosphereHeight )
         GUCEF_SKY_READ_SCALAR( rayleighScaleHeight )
         GUCEF_SKY_READ_SCALAR( mieScaleHeight )
@@ -942,7 +942,7 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
         GUCEF_SKY_READ_SCALAR( skyLightRecaptureInterval )
         #undef GUCEF_SKY_READ_SCALAR
         sky.skyLightCubemap = skyNode->GetAttributeValueOrChildValueByName( "skyLightCubemap" ).AsString();
-        sky.planetTopAtOrigin = skyNode->GetAttributeValueOrChildValueByName( "planetTopAtOrigin" ).AsBool( sky.planetTopAtOrigin );
+        sky.groundSphereTopAtOrigin = skyNode->GetAttributeValueOrChildValueByName( "groundSphereTopAtOrigin" ).AsBool( sky.groundSphereTopAtOrigin );
         sky.coloursFromSun = skyNode->GetAttributeValueOrChildValueByName( "coloursFromSun" ).AsBool( sky.coloursFromSun );
         sky.ambientFromSky = skyNode->GetAttributeValueOrChildValueByName( "ambientFromSky" ).AsBool( sky.ambientFromSky );
         sky.lowerHemisphereBlack = skyNode->GetAttributeValueOrChildValueByName( "lowerHemisphereBlack" ).AsBool( sky.lowerHemisphereBlack );

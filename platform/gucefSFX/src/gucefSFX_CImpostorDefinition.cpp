@@ -48,6 +48,38 @@ const char* const CImpostorDefinition::FormatName = "gupimpostor";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+bool
+WriteVector( CORE::CDataNode& parent, const char* name, const CImpostorMath::TVector3& vector )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* list = parent.AddChild( name, GUCEF_DATATYPE_ARRAY );
+    return GUCEF_NULL != list && GUCEF_NULL != list->AddValueAsChild( CORE::CVariant( vector.x ) ) && GUCEF_NULL != list->AddValueAsChild( CORE::CVariant( vector.y ) ) &&
+           GUCEF_NULL != list->AddValueAsChild( CORE::CVariant( vector.z ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+ReadVector( const CORE::CDataNode& parent, const char* name, CImpostorMath::TVector3& vector )
+{GUCEF_TRACE;
+
+    CORE::CDataNode::TVariantVector values;
+    if ( !parent.GetValuesOfChildByName( name, values ) || 3 != values.size() )
+        return false;
+    vector = CImpostorMath::TVector3( values[ 0 ].AsFloat32( 0.0f ), values[ 1 ].AsFloat32( 0.0f ), values[ 2 ].AsFloat32( 0.0f ) );
+    return true;
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -62,6 +94,10 @@ CImpostorDefinition::CImpostorDefinition( void )
     , m_centre()
     , m_radius( 1.0f )
     , m_alphaCutoff( 0.0f )
+    , m_hasBody( false )
+    , m_bodyCentre()
+    , m_bodyHalfSize()
+    , m_bodyColour()
 {GUCEF_TRACE;
 
 }
@@ -83,13 +119,12 @@ CImpostorDefinition::Serialize( CORE::CDataNode& document ) const
          !document.SetAttribute( "radius", m_radius )                                            ||
          !document.SetAttribute( "alphaCutoff", m_alphaCutoff )                                  )
         return false;
-    CORE::CDataNode* centre = document.AddChild( "centre", GUCEF_DATATYPE_ARRAY );
-    if ( GUCEF_NULL == centre )
+    if ( !WriteVector( document, "centre", m_centre ) )
         return false;
-    centre->AddValueAsChild( CORE::CVariant( m_centre.x ) );
-    centre->AddValueAsChild( CORE::CVariant( m_centre.y ) );
-    centre->AddValueAsChild( CORE::CVariant( m_centre.z ) );
-    return true;
+    if ( !m_hasBody )
+        return true;
+    CORE::CDataNode* body = document.AddChild( "body", GUCEF_DATATYPE_OBJECT );
+    return GUCEF_NULL != body && WriteVector( *body, "centre", m_bodyCentre ) && WriteVector( *body, "halfSize", m_bodyHalfSize ) && WriteVector( *body, "colour", m_bodyColour );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -122,12 +157,16 @@ CImpostorDefinition::Deserialize( const CORE::CDataNode& document, CORE::CString
     m_normalDepth = document.GetAttributeValueOrChildValueByName( "normalDepth" ).AsString();
     m_radius = document.GetAttributeValueOrChildValueByName( "radius" ).AsFloat32( 0.0f );
     m_alphaCutoff = document.GetAttributeValueOrChildValueByName( "alphaCutoff" ).AsFloat32( 0.0f );
-    CORE::CDataNode::TVariantVector centre;
-    if ( document.GetValuesOfChildByName( "centre", centre ) && 3 == centre.size() )
-        m_centre = CImpostorMath::TVector3( centre[ 0 ].AsFloat32( 0.0f ), centre[ 1 ].AsFloat32( 0.0f ), centre[ 2 ].AsFloat32( 0.0f ) );
-    else
+    if ( !ReadVector( document, "centre", m_centre ) )
     {
         problem = "the centre is not a list of 3 numbers";
+        return false;
+    }
+    const CORE::CDataNode* body = document.FindChild( "body" );
+    m_hasBody = GUCEF_NULL != body;
+    if ( m_hasBody && ( !ReadVector( *body, "centre", m_bodyCentre ) || !ReadVector( *body, "halfSize", m_bodyHalfSize ) || !ReadVector( *body, "colour", m_bodyColour ) ) )
+    {
+        problem = "the centre, the halfSize and the colour of the body are not lists of 3 numbers";
         return false;
     }
     return IsValid( problem );
@@ -152,6 +191,11 @@ CImpostorDefinition::IsValid( CORE::CString& problem ) const
     if ( m_alphaCutoff < 0.0f || m_alphaCutoff > 1.0f )
     {
         problem = "alphaCutoff is outside 0..1";
+        return false;
+    }
+    if ( m_hasBody && ( m_bodyHalfSize.x < 0.0f || m_bodyHalfSize.y < 0.0f || m_bodyHalfSize.z < 0.0f ) )
+    {
+        problem = "the halfSize of the body is below 0";
         return false;
     }
     if ( m_albedoAlpha.IsNULLOrEmpty() )
@@ -327,6 +371,54 @@ CImpostorDefinition::GetAlphaCutoff( void ) const
 {GUCEF_TRACE;
 
     return m_alphaCutoff;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImpostorDefinition::SetBody( const CImpostorMath::TVector3& centre, const CImpostorMath::TVector3& halfSize, const CImpostorMath::TVector3& linearColour )
+{GUCEF_TRACE;
+
+    m_hasBody = true;
+    m_bodyCentre = centre;
+    m_bodyHalfSize = halfSize;
+    m_bodyColour = linearColour;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImpostorDefinition::HasBody( void ) const
+{GUCEF_TRACE;
+
+    return m_hasBody;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CImpostorMath::TVector3&
+CImpostorDefinition::GetBodyCentre( void ) const
+{GUCEF_TRACE;
+
+    return m_bodyCentre;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CImpostorMath::TVector3&
+CImpostorDefinition::GetBodyHalfSize( void ) const
+{GUCEF_TRACE;
+
+    return m_bodyHalfSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CImpostorMath::TVector3&
+CImpostorDefinition::GetBodyColour( void ) const
+{GUCEF_TRACE;
+
+    return m_bodyColour;
 }
 
 /*-------------------------------------------------------------------------//

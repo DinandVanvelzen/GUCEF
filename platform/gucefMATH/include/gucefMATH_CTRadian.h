@@ -50,7 +50,7 @@ namespace MATH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTDegree;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTDegree;
 
 /*-------------------------------------------------------------------------*/
 

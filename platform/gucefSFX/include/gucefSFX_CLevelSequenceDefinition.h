@@ -75,6 +75,12 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
     static const UInt32 FormatVersion = 1;
     static const char* const FileExtension;     /**< "gupseq": the first of the two extensions, the codec is the second */
 
+    // the parameters of a material track that every material without a graph can have, by their names in glTF; colours are linear
+    static const char* const BaseColourFactor;  /**< "baseColorFactor": r, g, b and the opacity of a surface that blends */
+    static const char* const EmissiveFactor;    /**< "emissiveFactor": r, g, b of the emission, with its strength in it */
+    static const char* const MetallicFactor;    /**< "metallicFactor": component 0 */
+    static const char* const RoughnessFactor;   /**< "roughnessFactor": component 0 */
+
     struct GUCEF_SFX_PUBLIC_CPP SKey
     {
         Float32 time;
@@ -101,7 +107,7 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
     {
         CORE::CString material;                 /**< the resource name of the cooked material, empty for a collection */
         CORE::CString collection;               /**< the name of the collection, empty for a material */
-        CORE::CString parameter;
+        CORE::CString parameter;                /**< a parameter of the graph of the material or of the collection, or one of the factors above */
         UInt32 component;                       /**< 0 to 3: x, y, z, w or r, g, b, a */
         TKeyVector keys;
 

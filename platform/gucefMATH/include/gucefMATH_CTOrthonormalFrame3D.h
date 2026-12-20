@@ -61,8 +61,8 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 class CCoordinateSystem;
-template < typename T > class CTQuaternion;
-template < typename T > class CTSphericalCoordinates;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTQuaternion;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTSphericalCoordinates;
 
 /*-------------------------------------------------------------------------*/
 

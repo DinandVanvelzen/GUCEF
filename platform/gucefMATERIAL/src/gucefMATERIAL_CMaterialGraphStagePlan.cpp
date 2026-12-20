@@ -29,6 +29,11 @@
 #define GUCEF_MATERIAL_CMATERIALGRAPHSTAGEPLAN_H
 #endif /* GUCEF_MATERIAL_CMATERIALGRAPHSTAGEPLAN_H ? */
 
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H
+#include "gucefMATERIAL_CMaterialGraphCustomCode.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H ? */
+
 #ifndef GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
 #include "gucefMATERIAL_CMaterialGraphEvaluator.h"
 #define GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
@@ -112,6 +117,7 @@ CMaterialGraphStagePlan::STexture::STexture( void )
     , srgb( false )
     , uvSets( 0 )
     , inOpacityMask( false )
+    , inVertexOutputs( false )
 {GUCEF_TRACE;
 
     address[ 0 ] = address[ 1 ] = "wrap";
@@ -121,6 +127,7 @@ CMaterialGraphStagePlan::STexture::STexture( void )
 
 CMaterialGraphStagePlan::CMaterialGraphStagePlan( void )
     : m_graph()
+    , m_customCodeProblem()
     , m_values()
     , m_textures()
     , m_valueOfNode()
@@ -166,6 +173,7 @@ CMaterialGraphStagePlan::IsFoldable( Int32 op )
         case CMaterialGraph::OP_SPHEREMASK :
         case CMaterialGraph::OP_HUESHIFT :
         case CMaterialGraph::OP_COLOURSPACE :
+        case CMaterialGraph::OP_SPEEDTREEWIND :
             return true;
         default :
             return false;
@@ -314,7 +322,7 @@ CMaterialGraphStagePlan::GetNeedsOfNode( const CMaterialGraph::SNode& node )
         case CMaterialGraph::OP_SUNDIRECTION :
         case CMaterialGraph::OP_SUNILLUMINANCE : return NEED_SUN;
         case CMaterialGraph::OP_LIGHTVECTOR : return NEED_LIGHTVECTOR;
-        case CMaterialGraph::OP_DECALPOSITION : return NEED_DECALPOSITION;
+        case CMaterialGraph::OP_DECALPOSITION : return NEED_DECALPOSITION | NEED_OBJECTMATRIX;
         case CMaterialGraph::OP_PARTICLECOLOR :
         case CMaterialGraph::OP_PARTICLERANDOM :
         case CMaterialGraph::OP_DYNAMICPARAMETER : return NEED_PARTICLE;
@@ -508,7 +516,7 @@ CMaterialGraphStagePlan::CollectTextures( const GUCEF::vector< bool >& used )
     m_textures.clear();
     m_textureOfNode.assign( m_graph.nodes.size(), -1 );
 
-    GUCEF::set< CORE::CString > usedNames, maskNames;
+    GUCEF::set< CORE::CString > usedNames, maskNames, vertexNames;
     TNodeIdVector maskNodes;
     UInt32 maskNeeds = 0;
     TNameVector maskOutput( 1, "opacityMask" );
@@ -517,6 +525,15 @@ CMaterialGraphStagePlan::CollectTextures( const GUCEF::vector< bool >& used )
     for ( size_t n=0; n<maskNodes.size(); ++n )
         if ( "textureObject" == m_graph.nodes[ maskNodes[ n ] ].op )
             maskNames.insert( m_graph.nodes[ maskNodes[ n ] ].attributes.GetAttributeValueOrChildValueByName( "texture" ).AsString() );
+    TNodeIdVector vertexNodes;
+    TNameVector vertexOutputs;
+    UInt32 vertexNeeds = 0;
+    GetStageOutputs( CMaterialGraph::STAGE_VERTEX, vertexOutputs );
+    if ( !vertexOutputs.empty() )
+        GetNodes( vertexOutputs, vertexNodes, vertexNeeds );
+    for ( size_t n=0; n<vertexNodes.size(); ++n )
+        if ( "textureObject" == m_graph.nodes[ vertexNodes[ n ] ].op )
+            vertexNames.insert( m_graph.nodes[ vertexNodes[ n ] ].attributes.GetAttributeValueOrChildValueByName( "texture" ).AsString() );
     for ( size_t n=0; n<m_graph.nodes.size(); ++n )
         if ( used[ n ] && "textureObject" == m_graph.nodes[ n ].op )
             usedNames.insert( m_graph.nodes[ n ].attributes.GetAttributeValueOrChildValueByName( "texture" ).AsString() );
@@ -529,6 +546,7 @@ CMaterialGraphStagePlan::CollectTextures( const GUCEF::vector< bool >& used )
             STexture texture;
             texture.name = d->GetAttributeValueOrChildValueByName( "name" ).AsString();
             texture.inOpacityMask = maskNames.find( texture.name ) != maskNames.end();
+            texture.inVertexOutputs = vertexNames.find( texture.name ) != vertexNames.end();
             if ( usedNames.find( texture.name ) == usedNames.end() || texture.inOpacityMask != ( 0 == pass ) )
                 continue;
             const CORE::CString kind = d->GetAttributeValueOrChildValueByName( "kind" ).AsString();
@@ -578,12 +596,20 @@ CMaterialGraphStagePlan::Build( const CMaterialGraph& graph, CORE::CString& prob
 {GUCEF_TRACE;
 
     m_graph = graph;
+    m_customCodeProblem.Clear();
     m_values.clear();
     m_textures.clear();
     m_valueOfNode.clear();
     m_textureOfNode.clear();
     m_freeOffsets.clear();
-    if ( !m_graph.Validate( problem ) )
+    bool isValid = m_graph.Validate( problem );
+    if ( isValid )
+    {
+        // the code can have ops that a stage does not have
+        CMaterialGraphCustomCode::Lower( m_graph, m_customCodeProblem );
+        isValid = m_graph.Validate( problem );
+    }
+    if ( !isValid )
     {
         m_graph = CMaterialGraph();
         return false;
@@ -600,6 +626,15 @@ CMaterialGraphStagePlan::Build( const CMaterialGraph& graph, CORE::CString& prob
     CollectValues( used );
     CollectTextures( used );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CMaterialGraphStagePlan::GetCustomCodeProblem( void ) const
+{GUCEF_TRACE;
+
+    return m_customCodeProblem;
 }
 
 /*-------------------------------------------------------------------------*/

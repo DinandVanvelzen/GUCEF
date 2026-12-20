@@ -50,8 +50,8 @@ namespace MATH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTQuaternion;
-template < typename T > class CTMatrix3D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTQuaternion;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTMatrix3D;
 
 /*-------------------------------------------------------------------------*/
 

@@ -116,7 +116,7 @@ const UInt32 CCloudField::ShadowConstantCount;
 
 CCloudField::CCloudField( void )
     : m_clouds()
-    , m_planetRadius( 6360000.0f )
+    , m_groundSphereRadius( 6360000.0f )
     , m_time( 0.0f )
     , m_shapeTexels( GUCEF_NULL )
 {GUCEF_TRACE;
@@ -159,7 +159,7 @@ CCloudField::GetVolumeTexels( const CCloudNoise::TByteVector*& shape, const CClo
 /*-------------------------------------------------------------------------*/
 
 bool
-CCloudField::SetClouds( const TCloudLayer& clouds, Float32 planetRadius, CORE::CString& problem )
+CCloudField::SetClouds( const TCloudLayer& clouds, Float32 groundSphereRadius, CORE::CString& problem )
 {GUCEF_TRACE;
 
     if ( CSceneLookDefinition::CLOUDS_NONE != clouds.kind && GUCEF_NULL == m_shapeTexels )
@@ -171,7 +171,7 @@ CCloudField::SetClouds( const TCloudLayer& clouds, Float32 planetRadius, CORE::C
         m_shapeTexels = shape;
     }
     m_clouds = clouds;
-    m_planetRadius = planetRadius;
+    m_groundSphereRadius = groundSphereRadius;
     return true;
 }
 
@@ -276,12 +276,12 @@ CCloudField::GetDensity( const Float32 position[ 3 ] ) const
     if ( !HasClouds() || m_clouds.coverage <= 0.0f )
         return 0.0f;
 
-    // the height above the planet surface below the camera, as the shader measures it from the planet centre
-    const Float64 planet = m_planetRadius;
+    // the height above the ground sphere surface below the camera, as the shader measures it from the ground sphere centre
+    const Float64 groundRadius = m_groundSphereRadius;
     const Float64 dx = position[ 0 ] - m_cameraPosition[ 0 ];
     const Float64 dz = position[ 2 ] - m_cameraPosition[ 2 ];
-    const Float64 up = planet + ( m_cameraPosition[ 1 ] > 1.0f ? m_cameraPosition[ 1 ] : 1.0f ) + ( position[ 1 ] - m_cameraPosition[ 1 ] );
-    const Float64 height = sqrt( dx * dx + dz * dz + up * up ) - planet;
+    const Float64 up = groundRadius + ( m_cameraPosition[ 1 ] > 1.0f ? m_cameraPosition[ 1 ] : 1.0f ) + ( position[ 1 ] - m_cameraPosition[ 1 ] );
+    const Float64 height = sqrt( dx * dx + dz * dz + up * up ) - groundRadius;
     const Float32 fraction = CSceneLookDefinition::CLOUDS_LAYER2D == m_clouds.kind ? 0.5f :
                              (Float32) ( ( height - m_clouds.bottomAltitude ) / ( m_clouds.thickness > 1.0f ? m_clouds.thickness : 1.0f ) );
 
@@ -315,7 +315,7 @@ CCloudField::GetTransmittance( const Float32 position[ 3 ], const Float32 sunDir
         return 1.0f - GetDensity( point ) * MATH::Clamp01< Float32 >( m_clouds.opacity );
     }
 
-    // the part of the ray between the bottom and the top of the layer, the planet taken flat over that distance
+    // the part of the ray between the bottom and the top of the layer, the ground sphere taken flat over that distance
     const Float32 bottom = m_clouds.bottomAltitude > position[ 1 ] ? m_clouds.bottomAltitude : position[ 1 ];
     const Float32 top = m_clouds.bottomAltitude + m_clouds.thickness;
     if ( top <= bottom )
@@ -357,7 +357,7 @@ CCloudField::GetSkyConstants( Float32 constants[ SkyConstantCount ][ 4 ] ) const
     Set( constants[ 1 ], 1000.0f * Extinction * m_clouds.density, 0.001f * ShapeTile / scale, MATH::Clamp01< Float32 >( m_clouds.erosion ), MATH::Clamp01< Float32 >( m_clouds.opacity ) );
     Set( constants[ 2 ], 0.001f * ( m_cameraPosition[ 0 ] + wind[ 0 ] ), 0.001f * ( m_cameraPosition[ 2 ] + wind[ 1 ] ), 0.001f * DetailTile / scale, 0.001f * MaxDistance );
     Set( constants[ 3 ], m_clouds.albedo[ 0 ], m_clouds.albedo[ 1 ], m_clouds.albedo[ 2 ], ForwardAnisotropy );
-    Set( constants[ 4 ], 0.001f * m_cameraPosition[ 1 ], 0.001f * m_planetRadius, 0.0f, 0.0f );
+    Set( constants[ 4 ], 0.001f * m_cameraPosition[ 1 ], 0.001f * m_groundSphereRadius, 0.0f, 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -380,7 +380,7 @@ CCloudField::GetShadowConstants( const Float32 sunDirection[ 3 ], const Float32 
     GetWindOffset( wind );
     Set( constants[ 0 ], (Float32) m_clouds.kind, m_clouds.bottomAltitude, m_clouds.thickness, m_clouds.coverage );
     Set( constants[ 1 ], Extinction * m_clouds.density, ShapeTile / GetScale( m_clouds ), m_clouds.opacity, 0.0f );
-    Set( constants[ 2 ], camera[ 0 ], camera[ 1 ] > 1.0f ? camera[ 1 ] : 1.0f, camera[ 2 ], m_planetRadius );
+    Set( constants[ 2 ], camera[ 0 ], camera[ 1 ] > 1.0f ? camera[ 1 ] : 1.0f, camera[ 2 ], m_groundSphereRadius );
     Set( constants[ 3 ], sunDirection[ 0 ], sunDirection[ 1 ], sunDirection[ 2 ], camera[ 1 ] );
     Set( constants[ 4 ], centre[ 0 ], centre[ 1 ], extent, (Float32) size );
     Set( constants[ 5 ], wind[ 0 ], wind[ 1 ], 0.0f, 0.0f );

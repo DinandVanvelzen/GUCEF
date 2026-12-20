@@ -207,7 +207,8 @@ CMaterialGraphEvaluator::CITextureSampler::GetSize( const CORE::CString& texture
 /*-------------------------------------------------------------------------*/
 
 CMaterialGraphEvaluator::CMaterialGraphEvaluator( const CMaterialGraph& graph, CITextureSampler& sampler )
-    : m_graph( graph )
+    : m_customCode( graph )
+    , m_graph( m_customCode.GetGraph() )
     , m_sampler( sampler )
     , m_nodes()
     , m_parameterValues()
@@ -935,7 +936,7 @@ CMaterialGraphEvaluator::EvaluateNode( UInt32 index )
         case CMaterialGraph::OP_SUNDIRECTION : EACH( r.v[ c ] = ctx.sunDirection[ c ] ) break;
         case CMaterialGraph::OP_SUNILLUMINANCE : EACH( r.v[ c ] = ctx.sunIlluminance[ c ] ) break;
         case CMaterialGraph::OP_LIGHTVECTOR : EACH( r.v[ c ] = ctx.lightVector[ c ] ) break;
-        case CMaterialGraph::OP_DECALPOSITION : EACH( r.v[ c ] = ctx.decalPosition[ c ] ) break;
+        case CMaterialGraph::OP_DECALPOSITION : EACH( r.v[ c ] = ctx.decalPosition[ c ] * upm ) break;
         case CMaterialGraph::OP_PARTICLECOLOR : EACH( r.v[ c ] = ctx.particleColour[ c ] ) break;
         case CMaterialGraph::OP_PARTICLERANDOM : r.v[ 0 ] = ctx.particleRandom; break;
         case CMaterialGraph::OP_DYNAMICPARAMETER :
@@ -1059,9 +1060,12 @@ CMaterialGraphEvaluator::EvaluateNode( UInt32 index )
         {
             const CORE::CString& texture = m_nodes[ n.in[ 0 ] ].text;
             const bool cube = CMaterialGraph::OP_SAMPLECUBE == n.op;
-            const Float32 uvw[ 3 ] = { IN( 1 ).v[ 0 ], IN( 1 ).v[ 1 ], cube ? IN( 1 ).v[ 2 ] : 0.0f };
+            const bool hasSlice = !cube && 3 == m_nodes[ n.in[ 1 ] ].width;
+            Float32 uvw[ 3 ] = { IN( 1 ).v[ 0 ], IN( 1 ).v[ 1 ], cube || hasSlice ? IN( 1 ).v[ 2 ] : 0.0f };
+            if ( hasSlice )
+                uvw[ 2 ] = uvw[ 2 ] > 0.0f ? floorf( uvw[ 2 ] + 0.5f ) : 0.0f;
             Float32 rgba[ 4 ] = { 0, 0, 0, 0 };
-            if ( !m_sampler.Sample( texture, uvw, cube ? 3 : 2, rgba ) )
+            if ( !m_sampler.Sample( texture, uvw, cube || hasSlice ? 3 : 2, rgba ) )
                 AddProblem( "the texture '" + texture + "' cannot be sampled" );
             EACH( r.v[ c ] = rgba[ c ] )
             break;
@@ -1128,15 +1132,22 @@ CMaterialGraphEvaluator::EvaluateNode( UInt32 index )
         }
         case CMaterialGraph::OP_POM : EvaluatePom( n, r ); break;
         case CMaterialGraph::OP_CUSTOM :
-            AddProblem( "a 'custom' node cannot run on the CPU: the value is 0" );
+            AddProblem( "a 'custom' node cannot be run, the value is 0: " + m_customCode.GetProblem() );
             break;
         case CMaterialGraph::OP_HUESHIFT : TIntrinsics::HueShift( IN( 0 ).v, IN( 1 ).v[ 0 ], r.v ); break;
         case CMaterialGraph::OP_COLOURSPACE :
             TIntrinsics::ConvertColourSpace( IN( 0 ).v, (TIntrinsics::EColourSpace) n.i[ 0 ], (TIntrinsics::EColourSpace) n.i[ 1 ], r.v );
             break;
         case CMaterialGraph::OP_SPEEDTREEWIND :
-            AddProblem( "a 'speedTreeWind' node has no CPU twin yet: the offset is 0" );
+        {
+            Float32 blocks[ TIntrinsics::MaxTreeWindBlocks ][ 4 ];
+            memset( blocks, 0, sizeof( blocks ) );
+            for ( size_t k=4; k<n.in.size() && k<4 + (size_t) TIntrinsics::MaxTreeWindBlocks; ++k )
+                for ( UInt32 c=0; c<4; ++c )
+                    blocks[ k - 4 ][ c ] = IN( k ).v[ c ];
+            TIntrinsics::TreeWind( IN( 0 ).v, IN( 1 ).v, IN( 2 ).v, IN( 3 ).v[ 0 ], blocks, r.v );
             break;
+        }
         default :
             AddProblem( "the op '" + CORE::CString( CMaterialGraph::GetOpName( n.op ) ) + "' is not known: the value is 0" );
             break;

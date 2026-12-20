@@ -213,7 +213,7 @@ PerformMaterialGraphStagePlanTests( void )
             node.op = CMaterialGraph::GetOpName( op );
             const UInt32 needs = TPlan::GetNeedsOfNode( node );
             const bool isValue = CMaterialGraph::OP_CONST == op || CMaterialGraph::OP_BOOL == op || CMaterialGraph::OP_PARAM == op || CMaterialGraph::OP_COLLECTIONPARAM == op;
-            const bool hasNoValue = CMaterialGraph::OP_CUSTOM == op || CMaterialGraph::OP_SPEEDTREEWIND == op || CMaterialGraph::OP_TRANSFORM == op;
+            const bool hasNoValue = CMaterialGraph::OP_CUSTOM == op || CMaterialGraph::OP_TRANSFORM == op;
             const bool isDerivative = CMaterialGraph::OP_DDX == op || CMaterialGraph::OP_DDY == op;
             if ( TPlan::IsFoldable( op ) )
                 ASSERT_TRUE( isDerivative || CMaterialGraph::OP_TRANSFORM == op || 0 == needs );
@@ -378,6 +378,10 @@ PerformMaterialGraphStagePlanTests( void )
         const Int32 colour = Op( g, "sample2d", Ids( g.AddTextureNode( "Colour" ), Op( g, "texCoord", TIds() ) ) );
         const Int32 maskObject = g.AddTextureNode( "Mask" );
         const Int32 mask = Op( g, "sample2d", Ids( maskObject, Op( g, "texCoord", TIds(), &set ) ) );
+        CORE::CDataNode level;
+        level.SetAttribute( "mip", "level" );
+        ASSERT_TRUE( g.AddTexture( "Moves", "2d", false ) );
+        g.outputs[ "worldPositionOffset" ] = Swz( g, Op( g, "sample2d", Ids( g.AddTextureNode( "Moves" ), Op( g, "texCoord", TIds() ), K1( g, 0.0f ) ), &level ), "xyz" );
         g.outputs[ "baseColor" ] = Swz( g, colour, "xyz" );
         g.outputs[ "opacityMask" ] = Swz( g, mask, "x" );
         g.blend = "masked";
@@ -385,7 +389,8 @@ PerformMaterialGraphStagePlanTests( void )
         CORE::CString problem;
         ASSERT_TRUE( plan.Build( g, problem ) );
         const TPlan::TTextureVector& textures = plan.GetTextures();
-        ASSERT_TRUE( 2 == textures.size() );
+        ASSERT_TRUE( 3 == textures.size() );
+        ASSERT_TRUE( "Moves" == textures[ 2 ].name && textures[ 2 ].inVertexOutputs && !textures[ 0 ].inVertexOutputs && !textures[ 1 ].inVertexOutputs );
         ASSERT_TRUE( "Mask" == textures[ 0 ].name && textures[ 0 ].inOpacityMask && 4 == textures[ 0 ].uvSets && !textures[ 0 ].srgb );
         ASSERT_TRUE( "Colour" == textures[ 1 ].name && !textures[ 1 ].inOpacityMask && 1 == textures[ 1 ].uvSets && textures[ 1 ].srgb );
         ASSERT_TRUE( 0 == plan.GetTextureOfNode( mask ) && 0 == plan.GetTextureOfNode( maskObject ) && 1 == plan.GetTextureOfNode( colour ) );

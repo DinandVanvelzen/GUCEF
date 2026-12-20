@@ -654,6 +654,90 @@ CMaterialGraphIntrinsics::RotateAboutAxis( const Float32 axis[ 3 ], Float32 angl
         out[ i ] = u[ i ] * c + w[ i ] * s - u[ i ];
 }
 
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+const Float32 TreeWindTwoPi = 6.283185307179586f;
+const Float32 TreeWindLargestAngle = 1.5f;
+
+Float32
+TreeWindWave( Float32 cycles )
+{
+    const Float32 f = ( cycles - floorf( cycles ) ) * TreeWindTwoPi;
+    return 0.7f * sinf( f ) + 0.3f * sinf( f * 2.0f + 1.0f );
+}
+
+void
+TurnInWind( const Float32 axis[ 3 ], Float32 angle, const Float32 pivot[ 3 ], Float32 position[ 3 ] )
+{
+    const Float32 limited = angle < -TreeWindLargestAngle ? -TreeWindLargestAngle : ( angle > TreeWindLargestAngle ? TreeWindLargestAngle : angle );
+    Float32 offset[ 3 ];
+    CMaterialGraphIntrinsics::RotateAboutAxis( axis, limited, pivot, position, offset );
+    for ( UInt32 i=0; i<3; ++i )
+        position[ i ] += offset[ i ];
+}
+
+/** The unit vector of 'v'; 0 for a vector without a length. The length */
+Float32
+TreeWindNormalise( const Float32 v[ 3 ], Float32 out[ 3 ] )
+{
+    const Float32 length = sqrtf( v[ 0 ] * v[ 0 ] + v[ 1 ] * v[ 1 ] + v[ 2 ] * v[ 2 ] );
+    for ( UInt32 i=0; i<3; ++i )
+        out[ i ] = length > 0.0f ? v[ i ] / length : 0.0f;
+    return length;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialGraphIntrinsics::TreeWind( const Float32 position[ 3 ], const Float32 normal[ 3 ], const Float32 wind[ 4 ], Float32 time, const Float32 blocks[ MaxTreeWindBlocks ][ 4 ], Float32 out[ 3 ] )
+{GUCEF_TRACE;
+
+    const Float32 root[ 3 ] = { 0.0f, 0.0f, 0.0f };
+    const Float32* trunk = blocks[ 0 ];
+    const Float32* trunkSwing = blocks[ 1 ];
+    const Float32* leaf = blocks[ 6 ];
+    const Float32* air = blocks[ 7 ];
+
+    Float32 gust = 1.0f + air[ 2 ] * TreeWindWave( air[ 1 ] * time );
+    if ( gust < 0.0f )
+        gust = 0.0f;
+    Float32 strength = ( wind[ 3 ] > 0.0f ? wind[ 3 ] : 0.0f ) * gust;
+    if ( air[ 0 ] > 0.0f )
+        strength = air[ 0 ] * ( 1.0f - expf( -strength / air[ 0 ] ) );
+
+    Float32 direction[ 3 ], up[ 3 ], axis[ 3 ];
+    TreeWindNormalise( wind, direction );
+    const Float32 height = TreeWindNormalise( trunk, up );
+    const Float32 across[ 3 ] = { up[ 1 ] * direction[ 2 ] - up[ 2 ] * direction[ 1 ], up[ 2 ] * direction[ 0 ] - up[ 0 ] * direction[ 2 ], up[ 0 ] * direction[ 1 ] - up[ 1 ] * direction[ 0 ] };
+    const bool isTurning = TreeWindNormalise( across, axis ) > 1e-5f;
+
+    const Float32 along = position[ 0 ] * direction[ 0 ] + position[ 1 ] * direction[ 1 ] + position[ 2 ] * direction[ 2 ];
+    const Float32 flutter = leaf[ 0 ] * strength * TreeWindWave( leaf[ 1 ] * time + leaf[ 2 ] + leaf[ 3 ] * along );
+    Float32 moved[ 3 ];
+    for ( UInt32 i=0; i<3; ++i )
+        moved[ i ] = position[ i ] + normal[ i ] * flutter;
+
+    if ( isTurning )
+    {
+        for ( UInt32 b=4; b>=2; b-=2 )
+        {
+            const Float32* swing = blocks[ b + 1 ];
+            TurnInWind( axis, blocks[ b ][ 3 ] * strength * ( swing[ 1 ] + ( 1.0f - swing[ 1 ] ) * TreeWindWave( swing[ 0 ] * time + swing[ 2 ] ) ), blocks[ b ], moved );
+        }
+        Float32 h = ( moved[ 0 ] * up[ 0 ] + moved[ 1 ] * up[ 1 ] + moved[ 2 ] * up[ 2 ] ) / height;
+        if ( h < 0.0f )
+            h = 0.0f;
+        const Float32 bend = powf( h, trunkSwing[ 3 ] > 0.0f ? trunkSwing[ 3 ] : 2.0f );
+        TurnInWind( axis, trunk[ 3 ] * strength * ( 1.0f - trunkSwing[ 1 ] + trunkSwing[ 1 ] * TreeWindWave( trunkSwing[ 0 ] * time + trunkSwing[ 2 ] ) ) * bend, root, moved );
+    }
+    for ( UInt32 i=0; i<3; ++i )
+        out[ i ] = moved[ i ] - position[ i ];
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

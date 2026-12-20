@@ -53,7 +53,7 @@ namespace MATH {
  *  A value type: no global state, copyable, cheap. The integer output is bit identical on all platforms.
  *  Not thread safe: one thread per object. Realtime safe.
  */
-class CSplitMix64
+class GUCEF_MATH_TEMPLATE_PUBLIC CSplitMix64
 {
     public:
 

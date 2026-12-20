@@ -45,7 +45,7 @@ namespace GEOMETRY {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTGeoObjectBase;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTGeoObjectBase;
 
 /*-------------------------------------------------------------------------*/
 

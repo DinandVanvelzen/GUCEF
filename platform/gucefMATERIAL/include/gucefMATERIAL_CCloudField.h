@@ -65,7 +65,7 @@ namespace MATERIAL {
  *  shadow compute, on the CPU, and the constants that they compute it from.
  *
  *  The density comes from the shape volume of CCloudNoise with the seed CloudSeed. The wind moves the clouds by windDirection x windSpeed
- *  x time. The layer follows the curve of the planet, whose centre is below the camera. Lengths are metres, up is +Y; the shape volume
+ *  x time. The layer follows the curve of the ground sphere, whose centre is below the camera. Lengths are metres, up is +Y; the shape volume
  *  repeats every ShapeTile metres / shapeScale, the detail volume every DetailTile metres / shapeScale, and a cloud of density 1 has the
  *  extinction Extinction per metre times SCloudLayer::density.
  */
@@ -89,8 +89,8 @@ class GUCEF_MATERIAL_PUBLIC_CPP CCloudField
 
     ~CCloudField();
 
-    /** Sets the clouds over a planet of 'planetRadius' metres. The volumes of the first clouds in the process take seconds of CPU time */
-    bool SetClouds( const TCloudLayer& clouds, Float32 planetRadius, CORE::CString& problem );
+    /** Sets the clouds over a ground sphere of 'groundSphereRadius' metres. The volumes of the first clouds in the process take seconds of CPU time */
+    bool SetClouds( const TCloudLayer& clouds, Float32 groundSphereRadius, CORE::CString& problem );
 
     const TCloudLayer& GetClouds( void ) const;
 
@@ -142,7 +142,7 @@ class GUCEF_MATERIAL_PUBLIC_CPP CCloudField
     private:
 
     TCloudLayer m_clouds;
-    Float32 m_planetRadius;
+    Float32 m_groundSphereRadius;
     Float32 m_time;
     Float32 m_cameraPosition[ 3 ];
     const CCloudNoise::TByteVector* m_shapeTexels;

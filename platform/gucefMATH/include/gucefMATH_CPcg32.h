@@ -58,7 +58,7 @@ namespace MATH {
  *  equals the reference implementation for the same seed and stream. Not thread safe: one thread per object.
  *  Realtime safe.
  */
-class CPcg32
+class GUCEF_MATH_TEMPLATE_PUBLIC CPcg32
 {
     public:
 

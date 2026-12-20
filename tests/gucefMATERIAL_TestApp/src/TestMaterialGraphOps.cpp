@@ -57,6 +57,39 @@ using namespace GUCEF::MATERIAL;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace {
+
+/** Gives the coordinates and the slice as the colour */
+class CSliceSampler : public CMaterialGraphEvaluator::CITextureSampler
+{
+    public:
+
+    virtual bool Sample( const CORE::CString&, const Float32* uvw, UInt32 dims, Float32 rgba[ 4 ] ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        rgba[ 0 ] = uvw[ 0 ]; rgba[ 1 ] = uvw[ 1 ]; rgba[ 2 ] = 3 == dims ? uvw[ 2 ] : -1.0f; rgba[ 3 ] = 1.0f;
+        return true;
+    }
+};
+
+/** Adds a 'custom' node whose inputs have the names v and s */
+Int32
+AddCode( CMaterialGraph& graph, const char* code, const TIds& in, UInt32 width )
+{GUCEF_TRACE;
+
+    static const char* const names[] = { "v", "s" };
+    CORE::CDataNode attributes;
+    attributes.SetAttribute( "code", code );
+    attributes.SetAttribute( "outputWidth", width );
+    CORE::CDataNode::TVariantVector inputNames;
+    for ( size_t i=0; i<in.size() && i<2; ++i )
+        inputNames.push_back( CORE::CVariant( CORE::CString( names[ i ] ) ) );
+    attributes.SetValuesOfChildByName( "inputNames", inputNames );
+    return graph.AddNode( "custom", in, width, &attributes );
+}
+
+}; /* namespace {anonymous} */
+
 void
 PerformMaterialGraphOpsTests( void )
 {GUCEF_TRACE;
@@ -272,6 +305,158 @@ PerformMaterialGraphOpsTests( void )
         ASSERT_TRUE( dither.Validate( problem ) );
         CMaterialGraphEvaluator ditherEvaluator( dither, sampler );
         ASSERT_TRUE( ditherEvaluator.Evaluate( "roughness", context, out, width ) && Near( 0.75f - 15.0f / 17.0f, out[ 0 ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialGraphOps: the code of a custom node has the values of the language" )
+    try
+    {
+        // code, the number of components, the result for v = ( 1, 2, 3 ) and s = 0.5: a table set up with aggregate initialisation
+        static const struct { const char* code; UInt32 width; Float32 expected[ 4 ]; } codes[] =
+        {
+            { "v * s", 3, { 0.5f, 1.0f, 1.5f } },
+            { "s", 3, { 0.5f, 0.5f, 0.5f } },
+            { "return 1 + 2 * 3 - 4.0f / 2;", 1, { 5.0f } },
+            { "return 8 - 4 - 2;", 1, { 2.0f } },
+            { "return 8.0 / 4 / 2;", 1, { 1.0f } },
+            { "return -v.x + - -s;", 1, { -0.5f } },
+            { "return (1.5e1 + .5) * 1e-1f;", 1, { 1.55f } },
+            { "float3 a = v; a.xz = v.zx; a.y *= 2; return a;", 3, { 3.0f, 4.0f, 1.0f } },
+            { "float a = 1, b; b = a + 1; a += b; a -= 0.5; a /= 5; return a;", 1, { 0.5f } },
+            { "// a comment\nhalf2 a = half2( s, 2 ); /* another\n one */ const float b = a.y;\n return float4( a, b, s ).wzyx;", 4, { 0.5f, 2.0f, 2.0f, 0.5f } },
+            { "return s < 1 ? v : 0;", 3, { 1.0f, 2.0f, 3.0f } },
+            { "return ( s > 0.5 ) ? 1 : s >= 0.5 ? 2 : 3;", 1, { 2.0f } },
+            { "return float3( s <= 0.5 ? 1 : 0, s == 0.5 ? 1 : 0, s != 0.5 ? 1 : 0 );", 3, { 1.0f, 1.0f, 0.0f } },
+            { "float a = s; s = 4; return float2( a, s );", 2, { 0.5f, 4.0f } },
+            { "return lerp( v.x, v.z, s ) + clamp( 7, 0, 1 ) + dot( v, v ) + max( v.y, 9 );", 1, { 26.0f } },
+            { "return mad( v, 2, 1 ) + rcp( 0.5 );", 3, { 5.0f, 7.0f, 9.0f } },
+            { "return reflect( float3( 1, -1, 0 ), float3( 0, 1, 0 ) );", 3, { 1.0f, 1.0f, 0.0f } },
+            { "return length( cross( float3( 1, 0, 0 ), float3( 0, 1, 0 ) ) ) + frac( 1.25 );", 1, { 1.25f } }
+        };
+        CTestSampler sampler;
+        const CMaterialGraphEvaluator::SContext context;
+        CORE::CString problem;
+        for ( size_t i=0; i<sizeof( codes ) / sizeof( codes[ 0 ] ); ++i )
+        {
+            CMaterialGraph g;
+            const TIds in = Ids( K3( g, 1.0f, 2.0f, 3.0f ), K1( g, 0.5f ) );
+            const Int32 node = AddCode( g, codes[ i ].code, in, codes[ i ].width );
+            g.outputs[ "emissive" ] = Swz( g, node, 1 == codes[ i ].width ? "xxx" : ( 2 == codes[ i ].width ? "xyy" : "xyz" ) );
+            g.outputs[ "roughness" ] = Swz( g, node, 1 == codes[ i ].width ? "x" : ( 4 == codes[ i ].width ? "w" : "y" ) );
+            ASSERT_TRUE( g.Validate( problem ) );
+            CMaterialGraphEvaluator evaluator( g, sampler );
+            Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f }, last[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            UInt32 width = 0;
+            ASSERT_TRUE( evaluator.Evaluate( "emissive", context, out, width ) && evaluator.Evaluate( "roughness", context, last, width ) );
+            out[ 3 ] = last[ 0 ];
+            bool isRight = evaluator.GetProblems().empty();
+            for ( UInt32 c=0; c<codes[ i ].width; ++c )
+                isRight = isRight && Near( codes[ i ].expected[ c ], out[ c ] );
+            if ( !isRight )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphOps tests: the code gives " << out[ 0 ] << " " << out[ 1 ] << " " << out[ 2 ] << " " << out[ 3 ] << ": " << codes[ i ].code );
+            ASSERT_TRUE( isRight );
+
+            // the plan has the ops of the code in place of the node
+            CMaterialGraphStagePlan plan;
+            ASSERT_TRUE( plan.Build( g, problem ) && plan.GetCustomCodeProblem().IsNULLOrEmpty() );
+            for ( size_t n=0; n<plan.GetGraph().nodes.size(); ++n )
+                ASSERT_FALSE( "custom" == plan.GetGraph().nodes[ n ].op );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialGraphOps: a custom node with code that cannot be read stays and gives the reason" )
+    try
+    {
+        // code, a part of the reason
+        static const char* const codes[][ 2 ] =
+        {
+            { "for ( int i=0; i<4; ++i ) s += i; return s;", "'for' is not known" }, { "if ( s > 0 ) return 1; return 0;", "'if' is not known" },
+            { "int a = 1; return a;", "'int' is not known" }, { "return 1 / 2;", "integers" }, { "float a = 1;", "'float'" }, { "float returned = 1;", "end with a return" }, { "return s", "';'" },
+            { "return v + float2( 1, 2 );", "components" }, { "return v;", "3 components" }, { "return unknown;", "'unknown'" }, { "return Texture2DSample( v, s );", "Texture2DSample" },
+            { "float a; return a;", "no value" }, { "float3 a; a.x = 1; return a.x;", "no value" }, { "return s.y;", "swizzle" }, { "v.xx = 1; return s;", "assigned" },
+            { "return s ? 1 : 0;", "comparison" }, { "return s > 0;", "comparison" }, { "return ( s > 0 ) + 1;", "comparison" }, { "return sin( s, s );", "operands" },
+            { "return float3( v, s ).x;", "4 components" }, { "return s; return s;", "behind" }, { "#define A 1\nreturn A;", "statement" }, { "return s; /* a", "comment" },
+            { "return 0x10;", "not a float" }, { "return 010;", "decimal" }, { "@insertpiece( A ) return s;", "'@'" }, { "return ( s;", "')'" }, { "", "code" }
+        };
+        CORE::CString problem;
+        for ( size_t i=0; i<sizeof( codes ) / sizeof( codes[ 0 ] ); ++i )
+        {
+            CMaterialGraph g;
+            const TIds in = Ids( K3( g, 1.0f, 2.0f, 3.0f ), K1( g, 0.5f ) );
+            const Int32 node = AddCode( g, codes[ i ][ 0 ], in, 1 );
+            const size_t count = g.nodes.size();
+            problem.Clear();
+            const bool isRead = CMaterialGraphCustomCode::Lower( g, problem );
+            if ( isRead || problem.HasSubstr( codes[ i ][ 1 ] ) < 0 )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphOps tests: the reason is '" << problem << "' for " << codes[ i ][ 0 ] );
+            ASSERT_TRUE( !isRead && problem.HasSubstr( codes[ i ][ 1 ] ) >= 0 );
+            ASSERT_TRUE( count == g.nodes.size() && "custom" == g.nodes[ node ].op );
+        }
+
+        // expressions that are too deep end with a reason too
+        CORE::CString deep;
+        for ( UInt32 i=0; i<10000; ++i )
+            deep += "(";
+        CMaterialGraph g;
+        AddCode( g, deep.C_String(), TIds(), 1 );
+        ASSERT_FALSE( CMaterialGraphCustomCode::Lower( g, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "deep" ) >= 0 );
+
+        // the evaluator gives zeros and the reason
+        CMaterialGraph loop;
+        loop.outputs[ "roughness" ] = AddCode( loop, "while ( true ) {}", TIds(), 1 );
+        CTestSampler sampler;
+        CMaterialGraphEvaluator evaluator( loop, sampler );
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+        ASSERT_TRUE( evaluator.Evaluate( "roughness", CMaterialGraphEvaluator::SContext(), out, width ) && Near( 0.0f, out[ 0 ] ) && 1 == evaluator.GetProblems().size() );
+
+        // ddx in the code of a vertex output is refused as the op is
+        CMaterialGraph derivative;
+        derivative.outputs[ "worldPositionOffset" ] = AddCode( derivative, "ddx( v )", Ids( K3( derivative, 1.0f, 2.0f, 3.0f ) ), 3 );
+        CMaterialGraphStagePlan plan;
+        ASSERT_TRUE( derivative.Validate( problem ) );
+        ASSERT_FALSE( plan.Build( derivative, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "ddx" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialGraphOps: the third coordinate of an array texture is the slice, and only an array has it" )
+    try
+    {
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            CMaterialGraph g;
+            ASSERT_TRUE( g.AddTexture( "Known", 0 == i ? "2dArray" : "2d", false ) );
+            ASSERT_TRUE( g.GetTextureKind( "Known" ) == ( 0 == i ? "2dArray" : "2d" ) && g.GetTextureKind( "None" ).IsNULLOrEmpty() );
+            g.outputs[ "emissive" ] = Swz( g, Op( g, "sample2d", Ids( g.AddTextureNode( "Known" ), K3( g, 0.25f, 0.5f, 2.6f ) ) ), "xyz" );
+            CORE::CString problem;
+            ASSERT_TRUE( ( 0 == i ) == g.Validate( problem ) );
+            if ( 1 == i )
+            {
+                ASSERT_TRUE( problem.HasSubstr( "slice" ) >= 0 );
+                continue;
+            }
+            CSliceSampler sampler;
+            CMaterialGraphEvaluator evaluator( g, sampler );
+            Float32 out[ 4 ];
+            UInt32 width = 0;
+            ASSERT_TRUE( evaluator.Evaluate( "emissive", CMaterialGraphEvaluator::SContext(), out, width ) );
+            ASSERT_TRUE( Near( 0.25f, out[ 0 ] ) && Near( 0.5f, out[ 1 ] ) && Near( 3.0f, out[ 2 ] ) );
+        }
     }
     catch ( ... )
     {

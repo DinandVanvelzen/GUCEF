@@ -55,7 +55,7 @@ namespace MATH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTVector4D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTVector4D;
 
 /*-------------------------------------------------------------------------*/
 

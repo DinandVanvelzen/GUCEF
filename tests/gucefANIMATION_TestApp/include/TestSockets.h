@@ -1,5 +1,5 @@
 /*
- *  gucefANIMATION: GUCEF module providing skeletal animation: skeletons, poses, clips and retargeting
+ *  gucefANIMATION_TestApp: GUCEF test application for the Animation module
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

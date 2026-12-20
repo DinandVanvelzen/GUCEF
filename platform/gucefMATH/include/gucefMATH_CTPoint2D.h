@@ -45,7 +45,7 @@ namespace MATH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-template < typename T > class CTPoint2D;
+template < typename T > class GUCEF_MATH_TEMPLATE_FORWARD CTPoint2D;
 
 /*-------------------------------------------------------------------------*/
 

@@ -70,9 +70,9 @@ bool
 ValidateSky( const CAtmosphereModel::TSky& sky, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( !( sky.planetRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !IsFiniteValue( sky.planetRadius ) || !IsFiniteValue( sky.atmosphereHeight ) )
+    if ( !( sky.groundSphereRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !IsFiniteValue( sky.groundSphereRadius ) || !IsFiniteValue( sky.atmosphereHeight ) )
     {
-        problem = "the planet radius and the atmosphere height must be positive finite numbers";
+        problem = "the ground sphere radius and the atmosphere height must be positive finite numbers";
         return false;
     }
     if ( !( sky.rayleighScaleHeight > 0.0f ) || !( sky.mieScaleHeight > 0.0f ) )
@@ -140,17 +140,17 @@ Medium( const CAtmosphereModel::TSky& sky, Float64 height, Float64 rayleigh[ 3 ]
 
 /*-------------------------------------------------------------------------*/
 
-/** The transmittance from a point (relative to the planet centre) towards a unit direction to the top of the atmosphere, 0 when it hits the planet; 'steps' midpoint steps */
+/** The transmittance from a point (relative to the ground sphere centre) towards a unit direction to the top of the atmosphere, 0 when it hits the ground sphere; 'steps' midpoint steps */
 void
 TransmittanceAlong( const CAtmosphereModel::TSky& sky, const MATH::TFloat64Vector3D& origin, const MATH::TFloat64Vector3D& direction,
                     UInt32 steps, Float64 transmittance[ 3 ] )
 {GUCEF_TRACE;
 
     transmittance[ 0 ] = transmittance[ 1 ] = transmittance[ 2 ] = 0.0;
-    const Float64 planetRadius = sky.planetRadius;
-    if ( RaySphere( origin, direction, planetRadius ) > 0.0 && origin.GetLength() >= planetRadius - 1.0e-3 )
+    const Float64 groundSphereRadius = sky.groundSphereRadius;
+    if ( RaySphere( origin, direction, groundSphereRadius ) > 0.0 && origin.GetLength() >= groundSphereRadius - 1.0e-3 )
         return;
-    const Float64 length = RaySphere( origin, direction, planetRadius + sky.atmosphereHeight );
+    const Float64 length = RaySphere( origin, direction, groundSphereRadius + sky.atmosphereHeight );
     Float64 depth[ 3 ] = { 0.0, 0.0, 0.0 };
     if ( length > 0.0 )
     {
@@ -158,7 +158,7 @@ TransmittanceAlong( const CAtmosphereModel::TSky& sky, const MATH::TFloat64Vecto
         for ( UInt32 i=0; i<steps; ++i )
         {
             const MATH::TFloat64Vector3D position = origin + direction * ( ( (Float64) i + 0.5 ) * dt );
-            Float64 height = position.GetLength() - planetRadius;
+            Float64 height = position.GetLength() - groundSphereRadius;
             if ( height < 0.0 )
                 height = 0.0;
             Float64 rayleigh[ 3 ], mie[ 3 ], extinction[ 3 ];
@@ -213,11 +213,11 @@ IntegrateScattering( const CAtmosphereModel::TSky& sky, const MATH::TFloat64Vect
         throughput[ c ] = 1.0;
         transfer[ c ] = 0.0;
     }
-    const Float64 planetRadius = sky.planetRadius;
-    const Float64 tTop = RaySphere( origin, direction, planetRadius + sky.atmosphereHeight );
+    const Float64 groundSphereRadius = sky.groundSphereRadius;
+    const Float64 tTop = RaySphere( origin, direction, groundSphereRadius + sky.atmosphereHeight );
     if ( tTop < 0.0 )
         return;
-    const Float64 tGround = RaySphere( origin, direction, planetRadius );
+    const Float64 tGround = RaySphere( origin, direction, groundSphereRadius );
     Float64 tMax = tTop;
     if ( tGround > 0.0 && tGround < tMax )
         tMax = tGround;
@@ -233,7 +233,7 @@ IntegrateScattering( const CAtmosphereModel::TSky& sky, const MATH::TFloat64Vect
     {
         const MATH::TFloat64Vector3D position = origin + direction * ( ( (Float64) i + 0.5 ) * dt );
         const Float64 r = position.GetLength();
-        const Float64 height = r - planetRadius > 0.0 ? r - planetRadius : 0.0;
+        const Float64 height = r - groundSphereRadius > 0.0 ? r - groundSphereRadius : 0.0;
         const MATH::TFloat64Vector3D up = position * ( 1.0 / r );
         const Float64 cosSunZenith = up.Dot( sun );
 
@@ -273,10 +273,10 @@ CAtmosphereModel::Transmittance( const TSky& sky, Float32 altitude, Float32 elev
         return false;
     }
 
-    // the ray in the plane of the planet centre: position ( 0, R + altitude ), direction ( cos e, sin e )
-    const Float64 planetRadius = sky.planetRadius;
-    const Float64 topRadius = planetRadius + sky.atmosphereHeight;
-    const Float64 startRadius = planetRadius + ( altitude > 0.0f ? (Float64) altitude : 0.0 );
+    // the ray in the plane of the ground sphere centre: position ( 0, R + altitude ), direction ( cos e, sin e )
+    const Float64 groundSphereRadius = sky.groundSphereRadius;
+    const Float64 topRadius = groundSphereRadius + sky.atmosphereHeight;
+    const Float64 startRadius = groundSphereRadius + ( altitude > 0.0f ? (Float64) altitude : 0.0 );
     const Float64 dirX = ::cos( (Float64) elevation );
     const Float64 dirY = ::sin( (Float64) elevation );
     const Float64 px = 0.0;
@@ -285,8 +285,8 @@ CAtmosphereModel::Transmittance( const TSky& sky, Float32 altitude, Float32 elev
 
     rgb[ 0 ] = rgb[ 1 ] = rgb[ 2 ] = 1.0f;
 
-    // a ray that goes towards the planet and hits it
-    const Float64 groundDisc = b * b - ( startRadius * startRadius - planetRadius * planetRadius );
+    // a ray that goes towards the ground sphere and hits it
+    const Float64 groundDisc = b * b - ( startRadius * startRadius - groundSphereRadius * groundSphereRadius );
     if ( groundDisc >= 0.0 && b < 0.0 && ( -b - ::sqrt( groundDisc ) ) >= -1.0e-3 )
     {
         rgb[ 0 ] = rgb[ 1 ] = rgb[ 2 ] = 0.0f;
@@ -317,7 +317,7 @@ CAtmosphereModel::Transmittance( const TSky& sky, Float32 altitude, Float32 elev
         const Float64 t = tEnter + ( (Float64) i + 0.5 ) * step;
         const Float64 x = px + dirX * t;
         const Float64 y = py + dirY * t;
-        Float64 height = ::sqrt( x * x + y * y ) - planetRadius;
+        Float64 height = ::sqrt( x * x + y * y ) - groundSphereRadius;
         if ( height < 0.0 )
             height = 0.0;
         const Float64 rayleigh = ::exp( -height / sky.rayleighScaleHeight );
@@ -401,9 +401,9 @@ CAtmosphereModel::MultipleScattering( const TSky& sky, Float32 altitude, Float32
         problem = "the altitude and the sun angle must be finite numbers";
         return false;
     }
-    const Float64 planetRadius = sky.planetRadius;
+    const Float64 groundSphereRadius = sky.groundSphereRadius;
     const Float64 height = altitude > 1.0e-1f ? (Float64) altitude : 1.0e-1;
-    const MATH::TFloat64Vector3D origin( 0.0, planetRadius + height, 0.0 );
+    const MATH::TFloat64Vector3D origin( 0.0, groundSphereRadius + height, 0.0 );
     const MATH::TFloat64Vector3D sun = DirectionAtZenith( cosSunZenith );
     Float64 secondOrder[ 3 ] = { 0.0, 0.0, 0.0 };
     Float64 transferSum[ 3 ] = { 0.0, 0.0, 0.0 };
@@ -417,14 +417,14 @@ CAtmosphereModel::MultipleScattering( const TSky& sky, Float32 altitude, Float32
             const MATH::TFloat64Vector3D direction( sinTheta * ::cos( phi ), cosTheta, sinTheta * ::sin( phi ) );
             Float64 luminance[ 3 ], throughput[ 3 ], transfer[ 3 ];
             IntegrateScattering( sky, origin, direction, sun, 0.0, 20, 64, true, false, luminance, throughput, transfer );
-            const Float64 tGround = RaySphere( origin, direction, planetRadius );
+            const Float64 tGround = RaySphere( origin, direction, groundSphereRadius );
             if ( tGround > 0.0 )
             {
                 const MATH::TFloat64Vector3D ground = origin + direction * tGround;
                 const MATH::TFloat64Vector3D normal = ground * ( 1.0 / ground.GetLength() );
                 const Float64 cosSun = normal.Dot( sun );
                 Float64 sunAtGround[ 3 ];
-                TransmittanceAlong( sky, MATH::TFloat64Vector3D( 0.0, planetRadius, 0.0 ), DirectionAtZenith( cosSun ), 64, sunAtGround );
+                TransmittanceAlong( sky, MATH::TFloat64Vector3D( 0.0, groundSphereRadius, 0.0 ), DirectionAtZenith( cosSun ), 64, sunAtGround );
                 if ( cosSun > 0.0 )
                 {
                     for ( UInt32 c=0; c<3; ++c )
@@ -470,7 +470,7 @@ CAtmosphereModel::SkyLuminance( const TSky& sky, Float32 altitude, const Float32
         return false;
     }
     const Float64 height = altitude > 1.0e-1f ? (Float64) altitude : 1.0e-1;
-    const MATH::TFloat64Vector3D origin( 0.0, sky.planetRadius + height, 0.0 );
+    const MATH::TFloat64Vector3D origin( 0.0, sky.groundSphereRadius + height, 0.0 );
     Float64 luminance[ 3 ], throughput[ 3 ], transfer[ 3 ];
     IntegrateScattering( sky, origin, viewDirection, sunDirection, maxDistance > 0.0f ? (Float64) maxDistance : 0.0, steps, 256, false, true,
                          luminance, throughput, transfer );
