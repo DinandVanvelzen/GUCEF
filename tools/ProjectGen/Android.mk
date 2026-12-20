@@ -44,6 +44,7 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CModuleInfo.cpp \
   src/gucefProjectGen_CModuleInfoEntry.cpp \
   src/gucefProjectGen_CModuleMetaData.cpp \
+  src/gucefProjectGen_CNsisInstallerGenerator.cpp \
   src/gucefProjectGen_CPackageDefinitionResolver.cpp \
   src/gucefProjectGen_CPackageManager.cpp \
   src/gucefProjectGen_CPackageProviderManager.cpp \
@@ -57,7 +58,6 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CProjectTargetInfoBundle.cpp \
   src/gucefProjectGen_CScratchGeneration.cpp \
   src/gucefProjectGen_CXmlProjectGenerator.cpp \
-  src/gucefProjectGen_CZipArchive.cpp \
   src/gucefProjectGen_DataTypes.cpp
 
 LOCAL_C_INCLUDES := \
@@ -66,14 +66,16 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
-  $(MY_MODULE_PATH)/../../platform/gucefMT/include
+  $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVFS/include
 
 LOCAL_CFLAGS := -DGUCEF_PROJECTGEN_BUILD_MODULE -DMODULE_CONSENSUS_NAME=ProjectGen -DMODULE_NAME=ProjectGen
 
 
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
-  gucefMT
+  gucefMT \
+  gucefVFS
 
 include $(BUILD_SHARED_LIBRARY)
 

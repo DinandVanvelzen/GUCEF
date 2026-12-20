@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT" } )
+links( { "gucefCORE", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT" } )
+links( { "gucefCORE", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -65,6 +65,7 @@ files( {
   "include/gucefProjectGen_CModuleInfo.h",
   "include/gucefProjectGen_CModuleInfoEntry.h",
   "include/gucefProjectGen_CModuleMetaData.h",
+  "include/gucefProjectGen_CNsisInstallerGenerator.h",
   "include/gucefProjectGen_CPackageDefinitionResolver.h",
   "include/gucefProjectGen_CPackageManager.h",
   "include/gucefProjectGen_CPackageProviderManager.h",
@@ -78,7 +79,6 @@ files( {
   "include/gucefProjectGen_CProjectTargetInfoBundle.h",
   "include/gucefProjectGen_CScratchGeneration.h",
   "include/gucefProjectGen_CXmlProjectGenerator.h",
-  "include/gucefProjectGen_CZipArchive.h",
   "include/gucefProjectGen_DataTypes.h",
   "include/gucefProjectGen_ETypes.h",
   "include/gucefProjectGen_SAppClosure.h",
@@ -113,6 +113,7 @@ files( {
   "src/gucefProjectGen_CModuleInfo.cpp",
   "src/gucefProjectGen_CModuleInfoEntry.cpp",
   "src/gucefProjectGen_CModuleMetaData.cpp",
+  "src/gucefProjectGen_CNsisInstallerGenerator.cpp",
   "src/gucefProjectGen_CPackageDefinitionResolver.cpp",
   "src/gucefProjectGen_CPackageManager.cpp",
   "src/gucefProjectGen_CPackageProviderManager.cpp",
@@ -126,13 +127,12 @@ files( {
   "src/gucefProjectGen_CProjectTargetInfoBundle.cpp",
   "src/gucefProjectGen_CScratchGeneration.cpp",
   "src/gucefProjectGen_CXmlProjectGenerator.cpp",
-  "src/gucefProjectGen_CZipArchive.cpp",
   "src/gucefProjectGen_DataTypes.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "include" } )
+includedirs( { "../../common/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

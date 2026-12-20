@@ -35,6 +35,7 @@ set( HEADER_FILES
   include/gucefProjectGen_CModuleInfo.h
   include/gucefProjectGen_CModuleInfoEntry.h
   include/gucefProjectGen_CModuleMetaData.h
+  include/gucefProjectGen_CNsisInstallerGenerator.h
   include/gucefProjectGen_CPackageDefinitionResolver.h
   include/gucefProjectGen_CPackageManager.h
   include/gucefProjectGen_CPackageProviderManager.h
@@ -48,7 +49,6 @@ set( HEADER_FILES
   include/gucefProjectGen_CProjectTargetInfoBundle.h
   include/gucefProjectGen_CScratchGeneration.h
   include/gucefProjectGen_CXmlProjectGenerator.h
-  include/gucefProjectGen_CZipArchive.h
   include/gucefProjectGen_DataTypes.h
   include/gucefProjectGen_ETypes.h
   include/gucefProjectGen_SAppClosure.h
@@ -79,6 +79,7 @@ set( SOURCE_FILES
   src/gucefProjectGen_CModuleInfo.cpp
   src/gucefProjectGen_CModuleInfoEntry.cpp
   src/gucefProjectGen_CModuleMetaData.cpp
+  src/gucefProjectGen_CNsisInstallerGenerator.cpp
   src/gucefProjectGen_CPackageDefinitionResolver.cpp
   src/gucefProjectGen_CPackageManager.cpp
   src/gucefProjectGen_CPackageProviderManager.cpp
@@ -92,7 +93,6 @@ set( SOURCE_FILES
   src/gucefProjectGen_CProjectTargetInfoBundle.cpp
   src/gucefProjectGen_CScratchGeneration.cpp
   src/gucefProjectGen_CXmlProjectGenerator.cpp
-  src/gucefProjectGen_CZipArchive.cpp
   src/gucefProjectGen_DataTypes.cpp
 )
 
@@ -107,13 +107,14 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "ProjectGen" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefCORE gucefMT )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefMT )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PROJECTGEN_BUILD_MODULE;MODULE_CONSENSUS_NAME=ProjectGen;MODULE_NAME=ProjectGen" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
 include_directories( include )
 
 if ( ANDROID32 )

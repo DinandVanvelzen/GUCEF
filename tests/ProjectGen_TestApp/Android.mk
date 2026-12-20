@@ -32,6 +32,7 @@ LOCAL_SRC_FILES := \
   src/TestMavenPackages.cpp \
   src/TestModuleInfoMerge.cpp \
   src/TestMsvcCompilerFlags.cpp \
+  src/TestNsisInstaller.cpp \
   src/TestNuGetPackages.cpp \
   src/TestPackageDefinitions.cpp \
   src/TestPackageFeedSafety.cpp \
@@ -46,6 +47,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenCargoPackages/include \
   $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenConanPackages/include \
   $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenMavenPackages/include \

@@ -34,6 +34,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../../tools/ProjectGen/include
 
 LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=ProjectGenNuGetPackages -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=ProjectGenNuGetPackages -DPROJECTGENNUGETPACKAGES_BUILD_MODULE

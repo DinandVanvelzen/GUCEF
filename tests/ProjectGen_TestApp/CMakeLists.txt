@@ -22,6 +22,7 @@ set( HEADER_FILES
   include/TestMavenPackages.h
   include/TestModuleInfoMerge.h
   include/TestMsvcCompilerFlags.h
+  include/TestNsisInstaller.h
   include/TestNuGetPackages.h
   include/TestPackageDefinitions.h
   include/TestPackageFeedSafety.h
@@ -42,6 +43,7 @@ set( SOURCE_FILES
   src/TestMavenPackages.cpp
   src/TestModuleInfoMerge.cpp
   src/TestMsvcCompilerFlags.cpp
+  src/TestNsisInstaller.cpp
   src/TestNuGetPackages.cpp
   src/TestPackageDefinitions.cpp
   src/TestPackageFeedSafety.cpp
@@ -72,6 +74,7 @@ GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
 GUCEF_dependency_include_directories( ProjectGenCargoPackages ../../plugins/PROJECTGEN/ProjectGenCargoPackages/include )
 GUCEF_dependency_include_directories( ProjectGenConanPackages ../../plugins/PROJECTGEN/ProjectGenConanPackages/include )
 GUCEF_dependency_include_directories( ProjectGenMavenPackages ../../plugins/PROJECTGEN/ProjectGenMavenPackages/include )

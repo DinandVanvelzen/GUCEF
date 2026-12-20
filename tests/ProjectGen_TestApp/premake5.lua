@@ -58,6 +58,7 @@ files( {
   "include/TestMavenPackages.h",
   "include/TestModuleInfoMerge.h",
   "include/TestMsvcCompilerFlags.h",
+  "include/TestNsisInstaller.h",
   "include/TestNuGetPackages.h",
   "include/TestPackageDefinitions.h",
   "include/TestPackageFeedSafety.h",
@@ -82,6 +83,7 @@ files( {
   "src/TestMavenPackages.cpp",
   "src/TestModuleInfoMerge.cpp",
   "src/TestMsvcCompilerFlags.cpp",
+  "src/TestNsisInstaller.cpp",
   "src/TestNuGetPackages.cpp",
   "src/TestPackageDefinitions.cpp",
   "src/TestPackageFeedSafety.cpp",
@@ -91,7 +93,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../plugins/PROJECTGEN/ProjectGenCargoPackages/include", "../../plugins/PROJECTGEN/ProjectGenConanPackages/include", "../../plugins/PROJECTGEN/ProjectGenMavenPackages/include", "../../plugins/PROJECTGEN/ProjectGenNuGetPackages/include", "../../plugins/PROJECTGEN/ProjectGenRpmPackages/include", "../../tools/ProjectGen/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/PROJECTGEN/ProjectGenCargoPackages/include", "../../plugins/PROJECTGEN/ProjectGenConanPackages/include", "../../plugins/PROJECTGEN/ProjectGenMavenPackages/include", "../../plugins/PROJECTGEN/ProjectGenNuGetPackages/include", "../../plugins/PROJECTGEN/ProjectGenRpmPackages/include", "../../tools/ProjectGen/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )
