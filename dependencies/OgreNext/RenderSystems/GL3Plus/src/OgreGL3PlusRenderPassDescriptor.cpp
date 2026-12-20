@@ -301,7 +301,8 @@ namespace Ogre
 
             if( ( mColour[i].storeAction == StoreAction::MultisampleResolve ||
                   mColour[i].storeAction == StoreAction::StoreAndMultisampleResolve ) &&
-                mColour[i].resolveTexture && !mColour[i].resolveTexture->isRenderWindowSpecific() )
+                mColour[i].resolveTexture &&
+                !static_cast<GL3PlusTextureGpu *>( mColour[i].resolveTexture )->isOpenGLRenderWindow() )  // DV edit: see performStoreActions()
             {
                 needsMsaaResolveFbo = true;
             }
@@ -674,7 +675,9 @@ namespace Ogre
                         // Blit from multisample buffer to final buffer, triggers resolve
                         OCGE( glBindFramebuffer( GL_READ_FRAMEBUFFER, mFboName ) );
                         OCGE( glBindFramebuffer( GL_DRAW_FRAMEBUFFER, mFboMsaaResolve ) );
-                        if( !mColour[i].resolveTexture->isRenderWindowSpecific() )
+                        // DV edit: the window of the headless interface is a texture, not the back buffer of a
+                        // framebuffer that a window system made
+                        if( !resolveTexture->isOpenGLRenderWindow() )
                         {
                             if( !hasLayers )
                             {
@@ -695,7 +698,7 @@ namespace Ogre
                         const uint32 height = resolveTexture->getHeight();
 
                         OCGE( glReadBuffer( GL_COLOR_ATTACHMENT0 + static_cast<GLenum>( i ) ) );
-                        if( resolveTexture->isRenderWindowSpecific() )
+                        if( resolveTexture->isOpenGLRenderWindow() )  // DV edit: see above
                         {
                             OCGE( glDrawBuffer( GL_BACK ) );
                         }

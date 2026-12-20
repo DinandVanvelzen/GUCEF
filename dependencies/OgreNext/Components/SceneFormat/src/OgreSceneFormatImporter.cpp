@@ -71,6 +71,7 @@ namespace Ogre
     SceneFormatImporter::SceneFormatImporter( Root *root, SceneManager *sceneManager,
                                               const String &defaultPccWorkspaceName ) :
         SceneFormatBase( root, sceneManager ),
+        mResourceGroup( "SceneFormatImporter" ),
         mInstantRadiosity( 0 ),
         mIrradianceVolume( 0 ),
         mParallaxCorrectedCubemap( 0 ),
@@ -81,6 +82,17 @@ namespace Ogre
     {
         memset( mRootNodes, 0, sizeof( mRootNodes ) );
         memset( mParentlessRootNodes, 0, sizeof( mParentlessRootNodes ) );
+    }
+    //-----------------------------------------------------------------------------------
+    // DV edit: the default group keeps the names as they are in the file
+    void SceneFormatImporter::setResourceGroup( const String &resourceGroup )
+    {
+        mResourceGroup = resourceGroup;
+    }
+    //-----------------------------------------------------------------------------------
+    String SceneFormatImporter::getTextureAlias( const String &name ) const
+    {
+        return mResourceGroup == "SceneFormatImporter" ? name : mResourceGroup + ":" + name;
     }
     //-----------------------------------------------------------------------------------
     SceneFormatImporter::~SceneFormatImporter()
@@ -626,7 +638,7 @@ namespace Ogre
         if( tmpIt != entityValue.MemberEnd() && tmpIt->value.IsString() )
             meshName = tmpIt->value.GetString();
 
-        resourceGroup = "SceneFormatImporter";
+        resourceGroup = mResourceGroup;  // DV edit
         // tmpIt = entityValue.FindMember( "mesh_resource_group" );
         // if( tmpIt != entityValue.MemberEnd() && tmpIt->value.IsString() )
         //    resourceGroup = tmpIt->value.GetString();
@@ -694,7 +706,7 @@ namespace Ogre
         if( tmpIt != entityValue.MemberEnd() && tmpIt->value.IsString() )
             meshName = tmpIt->value.GetString();
 
-        resourceGroup = "SceneFormatImporter";
+        resourceGroup = mResourceGroup;  // DV edit
         //        tmpIt = entityValue.FindMember( "mesh_resource_group" );
         //        if( tmpIt != entityValue.MemberEnd() && tmpIt->value.IsString() )
         //            resourceGroup = tmpIt->value.GetString();
@@ -1041,8 +1053,8 @@ namespace Ogre
                     filters |= TextureFilter::TypePrepareForNormalMapping;
 
                 decalTex[i].texture = textureManager->createOrRetrieveTexture(
-                    textureName + additionalExtension, aliasName, GpuPageOutStrategy::Discard,
-                    textureFlags, TextureTypes::Type2D, "SceneFormatImporter", filters, poolId );
+                    textureName + additionalExtension, getTextureAlias( aliasName ), GpuPageOutStrategy::Discard,
+                    textureFlags, TextureTypes::Type2D, mResourceGroup, filters, poolId );
                 decalTex[i].xIdx = static_cast<uint16>( decalTex[i].texture->getInternalSliceStart() );
             }
 
@@ -1057,8 +1069,8 @@ namespace Ogre
 
                 // Open OITD directly
                 decalTex[i].texture = textureManager->createOrRetrieveTexture(
-                    textureName, GpuPageOutStrategy::Discard, 0, TextureTypes::Type2DArray,
-                    "SceneFormatImporter", 0, 0 );
+                    textureName, getTextureAlias( textureName ), GpuPageOutStrategy::Discard, 0,
+                    TextureTypes::Type2DArray, mResourceGroup, 0, 0 );
                 decalTex[i].xIdx = static_cast<uint16>( arrayIdx );
             }
         }
@@ -1302,7 +1314,7 @@ namespace Ogre
                     mSceneManager->getDestinationRenderSystem()->getTextureGpuManager();
                 TextureGpu *areaLightMask = textureGpuManager->createOrRetrieveTexture(
                     String( tmpIt->value.GetString() ) + ".oitd", GpuPageOutStrategy::Discard, 0,
-                    TextureTypes::Type2DArray, "SceneFormatImporter" );
+                    TextureTypes::Type2DArray, mResourceGroup );
                 areaLightMask->scheduleTransitionTo( GpuResidency::Resident );
                 HlmsPbs *hlmsPbs = getPbs();
                 hlmsPbs->setAreaLightMasks( areaLightMask );
@@ -1328,8 +1340,8 @@ namespace Ogre
                 {
                     // Most settings shouldn't matter because that alias should've been loaded by now
                     textures[i] = textureManager->createOrRetrieveTexture(
-                        tmpIt->value.GetString(), GpuPageOutStrategy::Discard,
-                        CommonTextureTypes::Diffuse, "SceneFormatImporter" );
+                        tmpIt->value.GetString(), getTextureAlias( tmpIt->value.GetString() ),
+                        GpuPageOutStrategy::Discard, CommonTextureTypes::Diffuse, mResourceGroup );
                 }
 
                 keyName.clear();
@@ -1338,8 +1350,9 @@ namespace Ogre
                 if( tmpIt != json.MemberEnd() && tmpIt->value.IsString() )
                 {
                     textures[i] = textureManager->createOrRetrieveTexture(
-                        tmpIt->value.GetString(), GpuPageOutStrategy::Discard, 0,
-                        TextureTypes::Type2DArray, "SceneFormatImporter", 0, 0 );
+                        tmpIt->value.GetString(), getTextureAlias( tmpIt->value.GetString() ),
+                        GpuPageOutStrategy::Discard, 0, TextureTypes::Type2DArray, mResourceGroup, 0,
+                        0 );
                 }
             }
 
@@ -1526,17 +1539,17 @@ namespace Ogre
     void SceneFormatImporter::importSceneFromFile( const String &folderPath, uint32 importFlags )
     {
         ResourceGroupManager &resourceGroupManager = ResourceGroupManager::getSingleton();
-        resourceGroupManager.addResourceLocation( folderPath, "FileSystem", "SceneFormatImporter" );
+        resourceGroupManager.addResourceLocation( folderPath, "FileSystem", mResourceGroup );
         resourceGroupManager.addResourceLocation( folderPath + "/v2/", "FileSystem",
-                                                  "SceneFormatImporter" );
+                                                  mResourceGroup );
         resourceGroupManager.addResourceLocation( folderPath + "/v1/", "FileSystem",
-                                                  "SceneFormatImporter" );
+                                                  mResourceGroup );
         resourceGroupManager.addResourceLocation( folderPath + "/textures/", "FileSystem",
-                                                  "SceneFormatImporter" );
+                                                  mResourceGroup );
 
         {
             DataStreamPtr stream =
-                resourceGroupManager.openResource( "textureMetadataCache.json", "SceneFormatImporter" );
+                resourceGroupManager.openResource( "textureMetadataCache.json", mResourceGroup );
             vector<char>::type fileData;
             fileData.resize( stream->size() + 1 );
             if( !fileData.empty() )
@@ -1551,7 +1564,7 @@ namespace Ogre
             }
         }
 
-        DataStreamPtr stream = resourceGroupManager.openResource( "scene.json", "SceneFormatImporter" );
+        DataStreamPtr stream = resourceGroupManager.openResource( "scene.json", mResourceGroup );
         vector<char>::type fileData;
         fileData.resize( stream->size() + 1 );
         if( !fileData.empty() )
@@ -1581,18 +1594,18 @@ namespace Ogre
 
             HlmsManager *hlmsManager = mRoot->getHlmsManager();
             if( mUsingOitd )
-                hlmsManager->mAdditionalTextureExtensionsPerGroup["SceneFormatImporter"] = ".oitd";
-            resourceGroupManager.initialiseResourceGroup( "SceneFormatImporter", true );
+                hlmsManager->mAdditionalTextureExtensionsPerGroup[mResourceGroup] = ".oitd";
+            resourceGroupManager.initialiseResourceGroup( mResourceGroup, true );
             if( mUsingOitd )
-                hlmsManager->mAdditionalTextureExtensionsPerGroup.erase( "SceneFormatImporter" );
+                hlmsManager->mAdditionalTextureExtensionsPerGroup.erase( mResourceGroup );
 
             importScene( stream->getName(), d, importFlags );
 
             resourceGroupManager.removeResourceLocation( folderPath + "/textures/",
-                                                         "SceneFormatImporter" );
-            resourceGroupManager.removeResourceLocation( folderPath + "/v2/", "SceneFormatImporter" );
-            resourceGroupManager.removeResourceLocation( folderPath + "/v1/", "SceneFormatImporter" );
-            resourceGroupManager.removeResourceLocation( folderPath, "SceneFormatImporter" );
+                                                         mResourceGroup );
+            resourceGroupManager.removeResourceLocation( folderPath + "/v2/", mResourceGroup );
+            resourceGroupManager.removeResourceLocation( folderPath + "/v1/", mResourceGroup );
+            resourceGroupManager.removeResourceLocation( folderPath, mResourceGroup );
         }
     }
     //-----------------------------------------------------------------------------------

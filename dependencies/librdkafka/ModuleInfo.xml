@@ -4,12 +4,19 @@
             <Define String="LIBRDKAFKACPP_EXPORTS" />
             <Define String="LIBRDKAFKA_EXPORTS" />
         </Preprocessor>
+    </Module>
+    <Module Platform="mswin;linux;osx;emscripten">
         <Dependencies>
             <Dependency Name="zlib" />
         </Dependencies>
         <Linker>
             <Dependency Name="zlib" />
-        </Linker>		
+        </Linker>
+    </Module>
+    <Module Platform="android">
+        <Linker>
+            <Dependency Name="z" />
+        </Linker>
     </Module>
     <Module Platform="linux">
         <Preprocessor>

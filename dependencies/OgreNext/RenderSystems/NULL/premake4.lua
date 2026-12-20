@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreNextRenderSystem_NULL" )
 
+configuration( { "OSX" } )
+  project( "OgreNextRenderSystem_NULL" )
+
 configuration( { "WIN32" } )
   project( "OgreNextRenderSystem_NULL" )
 
@@ -48,6 +51,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -74,6 +80,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -125,6 +136,16 @@ links( { "OgreNextMain" } )
 configuration( { "LINUX64" } )
 defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgreNextRenderSystem_NULL", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "RenderSystem_NULL_EXPORTS" } )
 
+configuration( { "OSX" } )
+links( { "OgreNextMain" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain" } )
+
+
+configuration( { "OSX" } )
+defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgreNextRenderSystem_NULL", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "RenderSystem_NULL_EXPORTS" } )
+
 configuration( { "WIN32" } )
 links( { "OgreNextMain" } )
 
@@ -282,6 +303,51 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreNULLAsyncTextureTicket.h",
+      "include/OgreNULLPlugin.h",
+      "include/OgreNULLPrerequisites.h",
+      "include/OgreNULLRenderSystem.h",
+      "include/OgreNULLStagingTexture.h",
+      "include/OgreNULLTextureGpu.h",
+      "include/OgreNULLTextureGpuManager.h",
+      "include/OgreNULLWindow.h",
+      "include/Vao/OgreNULLAsyncTicket.h",
+      "include/Vao/OgreNULLBufferInterface.h",
+      "include/Vao/OgreNULLConstBufferPacked.h",
+      "include/Vao/OgreNULLDynamicBuffer.h",
+      "include/Vao/OgreNULLMultiSourceVertexBufferPool.h",
+      "include/Vao/OgreNULLStagingBuffer.h",
+      "include/Vao/OgreNULLTexBufferPacked.h",
+      "include/Vao/OgreNULLUavBufferPacked.h",
+      "include/Vao/OgreNULLVaoManager.h",
+      "include/Vao/OgreNULLVertexArrayObject.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreNULLAsyncTextureTicket.cpp",
+      "src/OgreNULLEngineDll.cpp",
+      "src/OgreNULLPlugin.cpp",
+      "src/OgreNULLRenderSystem.cpp",
+      "src/OgreNULLStagingTexture.cpp",
+      "src/OgreNULLTextureGpu.cpp",
+      "src/OgreNULLTextureGpuManager.cpp",
+      "src/OgreNULLWindow.cpp",
+      "src/Vao/OgreNULLConstBufferPacked.cpp",
+      "src/Vao/OgreNULLMultiSourceVertexBufferPool.cpp",
+      "src/Vao/OgreNULLStagingBuffer.cpp",
+      "src/Vao/OgreNULLTexBufferPacked.cpp",
+      "src/Vao/OgreNULLUavBufferPacked.cpp",
+      "src/Vao/OgreNULLVaoManager.cpp",
+      "src/Vao/OgreOgreNULLAsyncTicket.cpp",
+      "src/Vao/OgreOgreNULLBufferInterface.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreNULLAsyncTextureTicket.h",
@@ -426,6 +492,9 @@ includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer",
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer", "../../OgreMain/include/Compositor", "../../OgreMain/include/Compositor/Pass", "../../OgreMain/include/Compositor/Pass/PassClear", "../../OgreMain/include/Compositor/Pass/PassCompute", "../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../OgreMain/include/Compositor/Pass/PassMipmap", "../../OgreMain/include/Compositor/Pass/PassQuad", "../../OgreMain/include/Compositor/Pass/PassScene", "../../OgreMain/include/Compositor/Pass/PassShadows", "../../OgreMain/include/Compositor/Pass/PassStencil", "../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../OgreMain/include/Compositor/Pass/PassUav", "../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../OgreMain/include/Compute", "../../OgreMain/include/GLX", "../../OgreMain/include/Hash", "../../OgreMain/include/Math/Array", "../../OgreMain/include/Math/Simple", "../../OgreMain/include/Threading", "../../OgreMain/include/Vao", "../../OgreMain/include/debugbreak", "../../OgreMain/include/ogrestd", "../../OgreMain/src", "../../OgreMain/src/GLX", "../../include", "include", "include/Vao" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer", "../../OgreMain/include/Compositor", "../../OgreMain/include/Compositor/Pass", "../../OgreMain/include/Compositor/Pass/PassClear", "../../OgreMain/include/Compositor/Pass/PassCompute", "../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../OgreMain/include/Compositor/Pass/PassMipmap", "../../OgreMain/include/Compositor/Pass/PassQuad", "../../OgreMain/include/Compositor/Pass/PassScene", "../../OgreMain/include/Compositor/Pass/PassShadows", "../../OgreMain/include/Compositor/Pass/PassStencil", "../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../OgreMain/include/Compositor/Pass/PassUav", "../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../OgreMain/include/Compute", "../../OgreMain/include/Hash", "../../OgreMain/include/Math/Array", "../../OgreMain/include/Math/Simple", "../../OgreMain/include/OSX", "../../OgreMain/include/Threading", "../../OgreMain/include/Vao", "../../OgreMain/include/debugbreak", "../../OgreMain/include/ogrestd", "../../OgreMain/src", "../../include", "include", "include/Vao" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer", "../../OgreMain/include/Compositor", "../../OgreMain/include/Compositor/Pass", "../../OgreMain/include/Compositor/Pass/PassClear", "../../OgreMain/include/Compositor/Pass/PassCompute", "../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../OgreMain/include/Compositor/Pass/PassMipmap", "../../OgreMain/include/Compositor/Pass/PassQuad", "../../OgreMain/include/Compositor/Pass/PassScene", "../../OgreMain/include/Compositor/Pass/PassShadows", "../../OgreMain/include/Compositor/Pass/PassStencil", "../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../OgreMain/include/Compositor/Pass/PassUav", "../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../OgreMain/include/Compute", "../../OgreMain/include/Hash", "../../OgreMain/include/Math/Array", "../../OgreMain/include/Math/Simple", "../../OgreMain/include/Threading", "../../OgreMain/include/Vao", "../../OgreMain/include/WIN32", "../../OgreMain/include/debugbreak", "../../OgreMain/include/ogrestd", "../../OgreMain/src", "../../OgreMain/src/WIN32", "../../include", "include", "include/Vao" } )

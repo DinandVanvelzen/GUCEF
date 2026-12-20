@@ -955,6 +955,8 @@ namespace Ogre {
         delete mRTTManager;
         mRTTManager = 0;
 
+        destroyRestingContext(); // DV edit
+
         mGLSupport->stop();
 
         delete mTextureManager;

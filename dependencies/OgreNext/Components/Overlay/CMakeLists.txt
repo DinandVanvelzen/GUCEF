@@ -177,6 +177,47 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    ../Hlms/Common/include/OgreHlmsTextureBaseClass.h
+    include/OgreBorderPanelOverlayElement.h
+    include/OgreFont.h
+    include/OgreFontManager.h
+    include/OgreOverlay.h
+    include/OgreOverlayContainer.h
+    include/OgreOverlayElement.h
+    include/OgreOverlayElementCommands.h
+    include/OgreOverlayElementFactory.h
+    include/OgreOverlayManager.h
+    include/OgreOverlayPrerequisites.h
+    include/OgreOverlayProfileSessionListener.h
+    include/OgreOverlaySystem.h
+    include/OgrePanelOverlayElement.h
+    include/OgreTextAreaOverlayElement.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreBorderPanelOverlayElement.cpp
+    src/OgreFont.cpp
+    src/OgreFontManager.cpp
+    src/OgreOverlay.cpp
+    src/OgreOverlayContainer.cpp
+    src/OgreOverlayElement.cpp
+    src/OgreOverlayElementCommands.cpp
+    src/OgreOverlayElementFactory.cpp
+    src/OgreOverlayManager.cpp
+    src/OgreOverlayProfileSessionListener.cpp
+    src/OgreOverlaySystem.cpp
+    src/OgrePanelOverlayElement.cpp
+    src/OgreTextAreaOverlayElement.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     ../Hlms/Common/include/OgreHlmsTextureBaseClass.h
@@ -277,6 +318,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( WIN32 )
@@ -298,6 +342,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "OgreNextOverlay" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgreNextOverlay" )
+elseif( OSX )
+  set( MODULE_NAME "OgreNextOverlay" )
 elseif( WIN32 )
   set( MODULE_NAME "OgreNextOverlay" )
 elseif( WIN64 )
@@ -310,6 +356,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -380,6 +428,22 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsUnlit OgreNextMain freetype )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsUnlit OgreNextMain freetype )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=OgreNextOverlay;MODULE_SEMVER=3_0_0_0;OGRE_OVERLAY_EXPORTS;Ogre=OgreNext" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden;-fvisibility-inlines-hidden> )
+endif()
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} OgreNextHlmsUnlit OgreNextMain freetype )
@@ -531,7 +595,11 @@ endif( NACL )
 
 if ( OSX )
   GUCEF_dependency_include_directories( freetype ../../../freetype/include ../../../freetype/include/freetype ../../../freetype/include/freetype/config ../../../freetype/include/freetype/internal ../../../freetype/include/freetype/internal/services ../../../freetype/src ../../../freetype/src/winfonts )
+  GUCEF_dependency_include_directories( OgreNextMain ../../OgreMain/include ../../OgreMain/include/CommandBuffer ../../OgreMain/include/Compositor ../../OgreMain/include/Compositor/Pass ../../OgreMain/include/Compositor/Pass/PassClear ../../OgreMain/include/Compositor/Pass/PassCompute ../../OgreMain/include/Compositor/Pass/PassDepthCopy ../../OgreMain/include/Compositor/Pass/PassIblSpecular ../../OgreMain/include/Compositor/Pass/PassMipmap ../../OgreMain/include/Compositor/Pass/PassQuad ../../OgreMain/include/Compositor/Pass/PassScene ../../OgreMain/include/Compositor/Pass/PassShadows ../../OgreMain/include/Compositor/Pass/PassStencil ../../OgreMain/include/Compositor/Pass/PassTargetBarrier ../../OgreMain/include/Compositor/Pass/PassUav ../../OgreMain/include/Compositor/Pass/PassWarmUp ../../OgreMain/include/Compute ../../OgreMain/include/Hash ../../OgreMain/include/Math/Array ../../OgreMain/include/Math/Simple ../../OgreMain/include/OSX ../../OgreMain/include/Threading ../../OgreMain/include/Vao ../../OgreMain/include/debugbreak ../../OgreMain/include/ogrestd ../../OgreMain/src )
+  GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../include )
   GUCEF_dependency_include_directories( dependencies.root ../Hlms/Common/include/ )
+  GUCEF_dependency_include_directories( OgreNextHlmsUnlit ../Hlms/Unlit/include )
+  include_directories( include )
 endif( OSX )
 
 if ( POSIX )
@@ -594,6 +662,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude )
@@ -617,6 +689,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

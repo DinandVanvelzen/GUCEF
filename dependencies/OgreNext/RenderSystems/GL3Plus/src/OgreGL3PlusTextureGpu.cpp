@@ -393,6 +393,12 @@ namespace Ogre
         assert( dynamic_cast<GL3PlusTextureGpu *>( dst ) );
         GL3PlusTextureGpu *dstGl = static_cast<GL3PlusTextureGpu *>( dst );
 
+        // DV edit: the default framebuffer is the one of the window with the current context
+        if( this->isOpenGLRenderWindow() )
+            renderSystem->_setCurrentDeviceFromTexture( this );
+        else if( dst->isOpenGLRenderWindow() )
+            renderSystem->_setCurrentDeviceFromTexture( dst );
+
         const bool srcIsFboAble = this->isRenderbuffer() || this->isRenderToTexture();
         const bool dstIsFboAble = dstGl->isRenderbuffer() || dst->isRenderToTexture();
 

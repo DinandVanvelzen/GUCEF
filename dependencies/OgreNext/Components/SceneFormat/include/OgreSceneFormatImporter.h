@@ -69,6 +69,7 @@ namespace Ogre
     {
     protected:
         String                    mFilename;
+        String                    mResourceGroup;  // DV edit: see setResourceGroup
         InstantRadiosity         *mInstantRadiosity;
         IrradianceVolume         *mIrradianceVolume;
         ParallaxCorrectedCubemap *mParallaxCorrectedCubemap;
@@ -125,6 +126,9 @@ namespace Ogre
         void importInstantRadiosity( const rapidjson::Value &irValue );
         void importPcc( const rapidjson::Value &pccValue );
         void importSceneSettings( const rapidjson::Value &json, uint32 importFlags );
+
+        // DV edit: the alias of a texture of the scene, with the resource group when it is not the default one
+        String getTextureAlias( const String &name ) const;
 
         void importScene( const String &filename, const rapidjson::Document &d,
                           uint32 importFlags = static_cast<uint32>( ~SceneFlags::LightsVpl ) );
@@ -194,6 +198,12 @@ namespace Ogre
             Must be affine. Default is identity matrix.
         */
         void setSceneComponentTransform( const Matrix4 &transform );
+
+        /** DV edit: the resource group in which the meshes and textures of the scene are looked up;
+            "SceneFormatImporter" by default. Scenes with a group each can exist next to each other:
+            the textures of the decals then get an alias with the name of the group.
+        */
+        void setResourceGroup( const String &resourceGroup );
 
         /**
         @param outJson

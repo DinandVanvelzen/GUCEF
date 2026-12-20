@@ -204,6 +204,136 @@ Indirect light
     standard library), and a plugin that is loaded with symbols of its own has `type_info` objects of its own: every value that
     crosses into a codec or loader plugin then throws `std::bad_cast`.
     Marker: `// DV edit: types are compared by name`
+34. **Metal windows without a native window and in a view** (`RenderSystems/Metal/include/OgreMetalWindow.h`,
+    `RenderSystems/Metal/src/OgreMetalWindow.mm`): a hidden window that is made without a handle has a view and no `NSWindow`.
+    Its size is the requested one in pixels and `requestResolution()` changes it; upstream multiplies the size by the scale of
+    the main screen, which is 0 without a screen, and resizes it to the bounds of the missing window. A window in a view of the
+    application fills that view, not the content of its window, and a move to a screen with another scale changes the
+    resolution. Marker: `DV edit`
+35. **Build files for macOS** (`OgreMain`, `RenderSystems/Metal`: `ModuleInfo.xml`, `ProjectGenInstructions.xml`,
+    `RenderSystems/Metal/ModuleExtras.cmake`, `include/OgreBuildSettings.h`): the Objective-C++ files and the frameworks of
+    upstream's `CMakeLists.txt`; the Metal render system is built with automatic reference counting, which it demands. The
+    picture and the window file (nib) of the macOS configuration dialog, precompiled headers and the iOS files are not built.
+36. **Textures of a datablock in shadow casters** (`Components/Hlms/Pbs/include/OgreHlmsPbs.h`,
+    `Components/Hlms/Pbs/src/OgreHlmsPbs.cpp`, `bindsTexturesInCaster()` and `fillBuffersFor()`): a derived class says with a
+    virtual function whether the textures and samplers of a datablock are bound in shadow maps. Upstream binds them with an
+    alpha test only; a vertex shader that moves the vertices by a texture needs them without one. Marker: `DV edit`
+37. **Normals and a random value per billboard** (`OgreMain/include/OgreBillboard.h`, `OgreMain/include/OgreBillboardSet.h`,
+    `OgreMain/src/OgreBillboard.cpp`, `OgreMain/src/OgreBillboardSet.cpp`): `Billboard::mRandom`, and with
+    `BillboardSet::setShadedVertices()` the texture coordinates have it as their third component and the vertices have a
+    normal. The PBS shader writes white for vertices without a normal, and the material graphs of `pluginglueOGRENEXT`
+    read the random value. Off by default, the vertices are those of upstream then. Marker: `DV edit`
+38. **Texture reads on the NULL render system** (`RenderSystems/NULL/src/OgreNULLAsyncTextureTicket.cpp`, `mapImpl()`): the box
+    points to the memory of the ticket. Upstream leaves its address at 0, so every read of a texture into memory crashes.
+    Marker: `DV edit`
+39. **Metal shaders of the voxels and of the irradiance fields** (`Components/Hlms/Pbs/data/Hlms/Pbs/Any/Vct_piece_ps.any`,
+    `Components/Hlms/Pbs/data/Compute/Algorithms/IrradianceFields/IrradianceFieldBorderMirror_cs.metal`): the arrays of voxel
+    textures have the name behind the type, and the functions of the border copy get the parameters and the texture as
+    arguments. Upstream's Metal text of both does not compile. Marker: `DV edit`
+40. **More formats of DDS files** (`OgreMain/src/OgreDDSCodec2.cpp`, `convertDXToOgreFormat()`): files with the header of
+    Direct3D 10 can have R11G11B10 floats, 8 bit formats, one and two channel floats and linear BC1 to BC3. Upstream
+    refuses them, and the light of the mobile and web profiles of the cookers is in R11G11B10. Marker: `DV edit`
+41. **What a cone takes of the voxels** (`Components/Hlms/Pbs/data/Hlms/Pbs/Any/Vct_piece_ps.any`,
+    `Components/Hlms/Pbs/data/VCT/LightVctBounceInject_piece_cs.any`, `getVctStep()`): the opacity of a texel is that of a
+    way through the whole of it, so a step counts with the way it makes through the texel along each axis, and with the part
+    of the texel that is inside the voxels. The first mipmap of the directions has half the resolution of the voxels, so
+    its level is one less, the level follows the width of the cone with 4 cones too, and a cone ends when it is outside
+    all voxels. Upstream takes a whole texel at every step of half its size and mipmaps that are one too coarse: the light
+    of a wall is 2.6 times too bright at a distance. Marker: `DV edit`
+42. **The first mipmap of the directions** (`Components/Hlms/Pbs/data/VCT/AnisotropicMipVctStep0_piece_cs.any`): the voxel in
+    front hides the one behind it, and a voxel counts with what its surface shows to the direction. Upstream takes the average
+    of the eight voxels, so light comes through walls and out of their backs. Marker: `DV edit`
+43. **The specular light of the voxels** (`Components/Hlms/Pbs/data/Hlms/Pbs/Any/Vct_piece_ps.any`): it is not divided by pi, as
+    the voxels have the radiance. A mirror shows a lit wall as bright as the wall is. Marker: `DV edit`
+44. **Items at a given place in the voxels** (`Components/Hlms/Pbs/include/Vct/OgreVctVoxelizer.h`,
+    `Components/Hlms/Pbs/src/Vct/OgreVctVoxelizer.cpp`, `addItemAt()`): an Item can be voxelized with a transform that is not that
+    of its node, and more than once. `COgreNextIndirectLight` uses it for the instances of a cell and for skinned objects.
+    Marker: `DV edit`
+45. **The range of the bound images on OpenGL** (`RenderSystems/GL3Plus/src/OgreGL3PlusRenderSystem.cpp`, `_setUavCS()`): the range
+    is taken before the loop moves the start. Upstream records slots behind those that it binds, so images stay bound and the
+    first ones are never released. Marker: `DV edit`
+46. **A resource group per imported scene** (`Components/SceneFormat/include/OgreSceneFormatImporter.h`,
+    `src/OgreSceneFormatImporter.cpp`, `setResourceGroup()`): the importer looks the meshes and textures of a scene up in the
+    group it is given instead of the fixed group `SceneFormatImporter`, and gives the textures of the decals an alias with the
+    name of that group, so that scenes with files of the same names can be open next to each other. Without the call nothing
+    changes. Marker: `DV edit`
+47. **One branch of `#if`, `#elif` and `#else`** (`RenderSystems/GL3Plus`: `include/GLSL/OgreGLSLPreprocessor.h`,
+    `src/GLSL/OgreGLSLPreprocessor.cpp`, `BranchTaken`): the preprocessor remembers for each level whether a branch was taken.
+    Upstream keeps the result of the last condition only, so it takes `#else` after a true `#if` with a false `#elif`, and a true
+    `#elif` after a true `#if`. Test: `tests/OgreNext_TestApp` (GL6). Marker: `DV edit`
+48. **Windows after the last one was closed** (`RenderSystems/GL3Plus`: `OgreGL3PlusContext.h`, `OgreGL3PlusRenderSystem.h` / `.cpp`,
+    the GLX and headless EGL contexts, `createResting()`): the native context stays when the last window goes, with a context
+    without a window as the main one, and the next window takes over. Upstream has no context left and crashes in
+    `_switchContext()`. The global vertex array object is deleted while a context is current.
+    Test: `tests/OgreNext_TestApp` (GL7, GL8). Marker: `DV edit`
+49. **Pipeline state objects that were set last** (`RenderSystems/GL3Plus/src/OgreGL3PlusRenderSystem.cpp`,
+    `_hlmsPipelineStateObjectDestroyed()`, `_hlmsComputePipelineStateObjectDestroyed()`): the render system forgets one that
+    is deleted. Upstream keeps its address and reads it at the next change of the context.
+    Test: `tests/OgreNext_TestApp` (the GL case of the GUI pass). Marker: `DV edit`
+50. **Pixels of a window that is not the current one** (`RenderSystems/GL3Plus`: `OgreGL3PlusAsyncTextureTicket.cpp`,
+    `OgreGL3PlusTextureGpu.cpp`): reading and copying a window texture makes the context of its window the current one. Upstream
+    reads the window that was drawn last. Test: `tests/OgreNext_TestApp` (GL8). Marker: `DV edit`
+51. **No swap interval function** (`RenderSystems/GL3Plus/src/windowing/GLX/OgreGLXWindow.cpp`, `setVSync()`): a driver without any of
+    the three GLX extensions for the swap interval is not called through a null pointer. Marker: `DV edit`
+52. **Shutdown flag of the texture manager** (`OgreMain/include/OgreTextureGpuManager.h`, `mShuttingDown`): atomic, the streaming
+    thread reads it while another thread writes it. Marker: `DV edit`
+53. **Animations of another skeleton** (`OgreMain/src/Animation/OgreSkeletonInstance.cpp`, `addAnimationsFromSkeleton()`): the
+    definition is looked up before the bone weights are taken out of the animations, so an unknown skeleton changes nothing, and
+    the active animations follow the animations to their new addresses. Upstream crashes at the next update in both cases.
+    Test: `tests/OgreNext_TestApp` (SK2). Marker: `DV edit`
+54. **The updated transform of a bone** (`OgreMain/src/Animation/OgreBone.cpp`, `updateFromParentImpl()`,
+    `_getFullTransformUpdated()`): computes the transform of the one bone and its parents. The body is commented out upstream, so
+    the function returns the transform of the last update. Test: `tests/OgreNext_TestApp` (SK1). Marker: `DV edit`
+55. **Particle factories can be removed** (`OgreMain`: `OgreParticleSystem.h` / `.cpp`, `OgreParticleSystemManager.h` / `.cpp`;
+    `PlugIns/ParticleFX/src/OgreParticleFXPlugin.cpp`): `removeEmitterFactory()`, `removeAffectorFactory()` and
+    `removeRendererFactory()` take what the factory made out of every particle system and template first, and a particle system can
+    be without a renderer. The plugin calls them when it is uninstalled. Upstream keeps pointers into the unloaded plugin.
+    Test: `tests/OgreNext_TestApp` (PF1). Marker: `DV edit`
+56. **Render systems of an unloaded plugin** (`OgreMain/include/OgreRoot.h`, `OgreMain/src/OgreRoot.cpp`, `removeRenderSystem()`,
+    and `uninstall()` of the plugins of the GL3Plus, Vulkan, Metal, Direct3D 11 and NULL render systems): the render system is
+    taken out of the list of the `Root` when its plugin deletes it. Test: `tests/OgreNext_TestApp` (RS1). Marker: `DV edit`
+57. **Shadow maps without a light** (`OgreMain`: `OgreResourceTransition.h` / `.cpp`, `Compositor/OgreCompositorShadowNode.h` / `.cpp`,
+    `Compositor/Pass/PassScene/OgreCompositorPassScene.cpp`, `_isContiguousShadowMapTexActive()`): the atlas of a shadow node that
+    no light uses in a frame is made readable without having been drawn, as no shader reads it. Upstream throws for it.
+    Test: `tests/OgreNext_TestApp` (VK6). Marker: `DV edit`
+58. **The layout of a texture that lost its GPU resource** (`OgreMain/src/OgreTextureGpu.cpp`, `forgetBarriersOf()`): the
+    `BarrierSolver` forgets a texture that leaves the GPU. Upstream forgets it only when it is destroyed, so the texture of a
+    window whose swap chain was made anew has the layout of the old images on record, and the next transition asserts.
+    Test: `tests/guidriverOgreNext_TestApp` (No assert of OgreNext failed in the tests). Marker: `DV edit`
+59. **Array uniforms with elements that are not used** (`RenderSystems/GL3Plus/src/GLSL/OgreGLSLProgramManager.cpp`,
+    `extractUniformsFromProgram()`): the assert accepts a driver that reports the elements up to the last one that is used.
+    Upstream stops a debug build. Tests: `tests/guidriverOgreNext_TestApp`, `tests/guidriverRmlUIOgreNext_TestApp`.
+    Marker: `DV edit`
+
+60. **Windows with several samples on the headless interface** (`RenderSystems/GL3Plus/src/OgreGL3PlusRenderPassDescriptor.cpp`,
+    `colourEntriesModified()`, `performStoreActions()`): the window of the headless EGL interface is a texture. Upstream takes every
+    texture of a window for the back buffer of a window system when the samples are resolved: no framebuffer was made for it and
+    the picture stayed black. `isOpenGLRenderWindow()` tells the two apart.
+    Test: `tests/guidriverOgreNext_TestApp` (`TestOgreNextGuiMaterial.cpp`, without a display).
+    Markers: `// DV edit: the window of the headless interface is a texture`, `// DV edit: see performStoreActions()`,
+    `// DV edit: see above`
+
+61. **Coverage from alpha with one sample on Vulkan** (`RenderSystems/Vulkan/src/OgreVulkanRenderSystem.cpp`, creation of the
+    pipeline): `alphaToCoverageEnable` is set only with more than one sample. With one sample the driver tests the alpha a second
+    time with a limit of its own and masked materials lose texels; OpenGL has no coverage from alpha then.
+    Test: `tests/assetcookerOGRENEXT_TestApp`.
+    Marker: `// DV edit: with one sample the coverage would be`
+
+62. **Reading a part of a texture on OpenGL** (`RenderSystems/GL3Plus/src/OgreGL3PlusAsyncTextureTicket.cpp`,
+    `downloadFromGpu()`): the row length and image height of the texture are set only for `glGetTexImage`, which writes the whole
+    texture. `glGetTextureSubImage` and `glReadPixels` write the box alone, rows packed; with the size of the texture upstream the
+    rows of a box smaller than the texture are skewed or fall outside of the buffer.
+    Tests: `tests/AssetWorkbenchStageOGRENEXT_TestApp` (capture target and tiled photo on OpenGL).
+    Marker: `// DV edit: glGetTextureSubImage & glReadPixels write only the box`
+
+63. **Descriptor set of a replaced texture** (`Components/Hlms/Common/include/OgreHlmsTextureBaseClass.inl`, `_setTexture()`,
+    `bakeTextures()`): a datablock gives its descriptor set back when a texture of it is replaced, as `HlmsComputeJob` does. Upstream
+    keeps the set until the next frame. When the texture before is destroyed and a new one gets its address, the set is taken for
+    the one of the new texture and its view is of the destroyed one: a crash in the driver with Vulkan. A datablock whose last
+    texture goes also gets a new hash, so that its shader does not ask for a texture.
+    Test: `tests/pluginglueOGRENEXT_TestApp` (`TestOgreNextHlmsExtension.cpp`, OpenGL and Vulkan).
+    Markers: `// DV edit: the descriptor set of a texture that is replaced goes with it`,
+    `// DV edit: also for a datablock whose last texture went`
 
 Upgrade checklist
 -----------------

@@ -275,6 +275,10 @@ namespace Ogre
         const TextureGpuVec &getContiguousShadowMapTex() const { return mContiguousShadowMapTex; }
         uint32               getIndexToContiguousShadowMapTex( size_t shadowMapIdx ) const;
 
+        /// DV edit: added. Whether a shadow map in the given entry of getContiguousShadowMapTex() has a
+        /// light. The shaders read nothing from a texture without one, and no pass draws into it
+        bool _isContiguousShadowMapTexActive( size_t contiguousTexIdx ) const;
+
         float getNormalOffsetBias( const size_t shadowMapIdx ) const;
 
         /** Marks a shadow map as statically updated, and ties the given light to always use

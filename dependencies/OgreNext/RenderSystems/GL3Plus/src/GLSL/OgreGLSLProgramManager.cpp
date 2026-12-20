@@ -517,7 +517,9 @@ namespace Ogre
                 // Only add this parameter if we found the source
                 if( foundSource )
                 {
-                    assert( size_t( arraySize ) == newGLUniformReference.mConstantDef->arraySize &&
+                    // DV edit: a driver may report the elements up to the last one that is used. glUniform*v ignores
+                    // the elements past the end, so all of them can be written
+                    assert( size_t( arraySize ) <= newGLUniformReference.mConstantDef->arraySize &&
                             "GL doesn't agree with our array size!" );
                     uniformList.push_back( newGLUniformReference );
                 }

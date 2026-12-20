@@ -98,6 +98,17 @@ namespace Ogre
         }
     }
 
+    GLXContext::GLXContext( const GLXContext *owner,
+                            const std::shared_ptr<__GLXcontextRec> &nativeContext ) :
+        mDrawable( None ),
+        mContext( nativeContext.get() ),
+        mFBConfig( owner->mFBConfig ),
+        mGLSupport( owner->mGLSupport ),
+        mExternalContext( false ),
+        mContextOwner( nativeContext )
+    {
+    }
+
     void GLXContext::createNativeContext( ::GLXContext shareContext )
     {
         mContext = mGLSupport->createNewContext( mFBConfig, GLX_RGBA_TYPE, shareContext, GL_TRUE );
@@ -134,5 +145,11 @@ namespace Ogre
     {
         // DV edit: a thread needs a native context of its own
         return new GLXContext( this );
+    }
+
+    GL3PlusContext *GLXContext::createResting() const
+    {
+        // DV edit: added. An OpenGL 3 context can be current without a drawable
+        return mContextOwner ? new GLXContext( this, mContextOwner ) : 0;
     }
 }  // namespace Ogre

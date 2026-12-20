@@ -1,0 +1,6 @@
+<PROJECTGENERATOR>
+    <!-- The iOS view is not part of the build. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="Windowing/iOS" TYPE="DIR" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

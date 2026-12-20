@@ -63,7 +63,10 @@ namespace Ogre
     //---------------------------------------------------------------------
     void D3D11Plugin::uninstall()
     {
+        // DV edit: Root is told, it kept the address in its list
+        const RenderSystem *removed = mRenderSystem;
         delete mRenderSystem;
+        Root::getSingleton().removeRenderSystem(removed);
         mRenderSystem = 0;
     }
 

@@ -1,0 +1,29 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext Metal render system plugin (OgreNextRenderSystem_Metal)</DescriptionHeadline>
+        <DescriptionDetails>The Metal render system of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd) for macOS, a plugin of the OgreNext core library OgreNextMain. It draws on an NSView or NSWindow of the application, on a window of its own, or on a layer that is in no window. Its sources are Objective-C++ files, which ProjectGenInstructions.xml lists because the generator takes them only by name, and they are built with automatic reference counting (ModuleExtras.cmake). It is built with the define Ogre=OgreNext. The iOS files of upstream are not part of the build. Local edits are marked DV edit and listed in LOCAL_PATCHES.md of OgreNext.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextRenderSystem_Metal" Type="SharedLibrary" Platform="osx" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="-Wl,-framework,Metal" Scope="private" />
+            <Dependency Name="-Wl,-framework,AppKit" Scope="private" />
+            <Dependency Name="-Wl,-framework,QuartzCore" Scope="private" />
+            <Dependency Name="-Wl,-framework,Foundation" Scope="private" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="RenderSystem_Metal_EXPORTS" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

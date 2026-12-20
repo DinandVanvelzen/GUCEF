@@ -136,6 +136,9 @@ namespace Ogre
         /// Internal implementation of destroySystem
         void destroySystemImpl( ParticleSystem *sys );
 
+        /// DV edit: the templates and the particle systems of all scene managers
+        void getAllSystems( vector<ParticleSystem *>::type &outSystems );
+
     public:
         ParticleSystemManager();
         ~ParticleSystemManager() override;
@@ -186,6 +189,14 @@ namespace Ogre
         */
         void addEmitterFactory( ParticleEmitterFactory *factory );
 
+        /** DV edit: added. Takes a factory out again, for a plugin that is unloaded while Root lives.
+
+            Every emitter of this type is taken out of the templates and of the particle systems of all scene
+            managers, so nothing refers to the factory or its code after this. Another factory that was
+            added later under the same name stays. The factory is not deleted.
+        */
+        void removeEmitterFactory( ParticleEmitterFactory *factory );
+
         /** Adds a new 'factory' object for affectors to the list of available affector types.
         @remarks
             This method allows plugins etc to add new particle affector types to Ogre. Particle
@@ -205,6 +216,14 @@ namespace Ogre
         */
         void addAffectorFactory( ParticleAffectorFactory *factory );
 
+        /** DV edit: added. Takes a factory out again, for a plugin that is unloaded while Root lives.
+
+            Every affector of this type is taken out of the templates and of the particle systems of all scene
+            managers, so nothing refers to the factory or its code after this. Another factory that was
+            added later under the same name stays. The factory is not deleted.
+        */
+        void removeAffectorFactory( ParticleAffectorFactory *factory );
+
         /** Registers a factory class for creating ParticleSystemRenderer instances.
         @par
             Note that the object passed to this function will not be destroyed by the
@@ -215,6 +234,14 @@ namespace Ogre
         code.
         */
         void addRendererFactory( ParticleSystemRendererFactory *factory );
+
+        /** DV edit: added. Takes a factory out again, for a plugin that is unloaded while Root lives.
+
+            Every renderer of this type is taken out of the templates and of the particle systems of all scene
+            managers, so nothing refers to the factory or its code after this: a system that had one has no
+            renderer. Another factory that was added later under the same name stays. The factory is not deleted.
+        */
+        void removeRendererFactory( ParticleSystemRendererFactory *factory );
 
         /** Adds a new particle system template to the list of available templates.
         @remarks

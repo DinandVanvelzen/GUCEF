@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreNextHlmsPbs" )
 
+configuration( { "OSX" } )
+  project( "OgreNextHlmsPbs" )
+
 configuration( { "WIN32" } )
   project( "OgreNextHlmsPbs" )
 
@@ -143,6 +146,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -192,6 +200,16 @@ links( { "OgreNextMain", "OgreNextPlanarReflections" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_NAME=OgreNextHlmsPbs", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "OgreHlmsPbs_EXPORTS" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain", "OgreNextPlanarReflections" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain", "OgreNextPlanarReflections" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_NAME=OgreNextHlmsPbs", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "OgreHlmsPbs_EXPORTS" } )
 
 configuration( { "WIN32" } )
@@ -1055,7 +1073,31 @@ configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../Common/include/OgreHlmsBufferManager.h",
-      "../Common/include/OgreHlmsTextureBaseClass.h"
+      "../Common/include/OgreHlmsTextureBaseClass.h",
+      "include/OgreHlmsJsonPbs.h",
+      "include/OgreHlmsPbs.h",
+      "include/OgreHlmsPbsDatablock.h",
+      "include/OgreHlmsPbsPrerequisites.h",
+      "include/OgreIrradianceVolume.h",
+      "include/Cubemaps/OgreCubemapProbe.h",
+      "include/Cubemaps/OgreParallaxCorrectedCubemap.h",
+      "include/Cubemaps/OgreParallaxCorrectedCubemapAuto.h",
+      "include/Cubemaps/OgreParallaxCorrectedCubemapBase.h",
+      "include/Cubemaps/OgrePccPerPixelGridPlacement.h",
+      "include/InstantRadiosity/OgreInstantRadiosity.h",
+      "include/IrradianceField/OgreIfdProbeVisualizer.h",
+      "include/IrradianceField/OgreIrradianceField.h",
+      "include/IrradianceField/OgreIrradianceFieldRaster.h",
+      "include/LightProfiles/OgreIesLoader.h",
+      "include/LightProfiles/OgreLightProfiles.h",
+      "include/Vct/OgreVctCascadedVoxelizer.h",
+      "include/Vct/OgreVctImageVoxelizer.h",
+      "include/Vct/OgreVctLighting.h",
+      "include/Vct/OgreVctMaterial.h",
+      "include/Vct/OgreVctVoxelizer.h",
+      "include/Vct/OgreVctVoxelizerSourceBase.h",
+      "include/Vct/OgreVoxelVisualizer.h",
+      "include/Vct/OgreVoxelizedMeshCache.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -1458,7 +1500,7 @@ configuration( { "NACL" } )
 includedirs( { "../Common/include/" } )
 
 configuration( { "OSX" } )
-includedirs( { "../Common/include/" } )
+includedirs( { "../../../OgreMain/include", "../../../OgreMain/include/CommandBuffer", "../../../OgreMain/include/Compositor", "../../../OgreMain/include/Compositor/Pass", "../../../OgreMain/include/Compositor/Pass/PassClear", "../../../OgreMain/include/Compositor/Pass/PassCompute", "../../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../OgreMain/include/Compositor/Pass/PassMipmap", "../../../OgreMain/include/Compositor/Pass/PassQuad", "../../../OgreMain/include/Compositor/Pass/PassScene", "../../../OgreMain/include/Compositor/Pass/PassShadows", "../../../OgreMain/include/Compositor/Pass/PassStencil", "../../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../OgreMain/include/Compositor/Pass/PassUav", "../../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../../OgreMain/include/Compute", "../../../OgreMain/include/Hash", "../../../OgreMain/include/Math/Array", "../../../OgreMain/include/Math/Simple", "../../../OgreMain/include/OSX", "../../../OgreMain/include/Threading", "../../../OgreMain/include/Vao", "../../../OgreMain/include/debugbreak", "../../../OgreMain/include/ogrestd", "../../../OgreMain/src", "../../../include", "../../PlanarReflections/include", "../Common/include/", "include", "include/Cubemaps", "include/InstantRadiosity", "include/IrradianceField", "include/LightProfiles", "include/Vct" } )
 
 configuration( { "POSIX" } )
 includedirs( { "../Common/include/" } )

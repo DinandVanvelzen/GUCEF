@@ -26,6 +26,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -----------------------------------------------------------------------------
 */
+#include <cstring>
+
 #include "OgreGLRenderSystemCommon.h"
 
 #include "OgreEGLSupport.h"
@@ -72,14 +74,19 @@ namespace Ogre {
     {
         GLRenderSystemCommon *rs =
             static_cast<GLRenderSystemCommon*>(Root::getSingleton().getRenderSystem());
+        // DV edit: first, because the resting context shares the objects of this one
         try {
-            _destroyInternalResources();
+            rs->_unregisterContext(this);
         } catch(RenderingAPIException&) {
             // EGL_CHECK_ERROR might throw
             // just ignore as it will get logged anyway.
         }
 
-        rs->_unregisterContext(this);
+        try {
+            _destroyInternalResources();
+        } catch(RenderingAPIException&) {
+            // logged already
+        }
 
         // DV edit: destroying the native context left none current, also when another window has the
         // current context of the render system
@@ -140,7 +147,8 @@ namespace Ogre {
 
     void EGLContext::setCurrent()
     {
-        if(eglGetCurrentSurface(EGL_DRAW) == mDrawable)
+        // DV edit: a context without a surface has the surface of no context
+        if(eglGetCurrentSurface(EGL_DRAW) == mDrawable && eglGetCurrentContext() == mContext)
             return;
 
         EGLBoolean ret = eglMakeCurrent(mEglDisplay,
@@ -156,6 +164,27 @@ namespace Ogre {
     {
         eglMakeCurrent(mEglDisplay, 0, 0, 0);
         EGL_CHECK_ERROR
+    }
+
+    // DV edit: added
+    EGLContext::EGLContext(const EGLContext& other, ::EGLContext native)
+        : mConfig(other.mConfig),
+          mGLSupport(other.mGLSupport),
+          mDrawable(EGL_NO_SURFACE),
+          mContext(native),
+          mEglDisplay(other.mEglDisplay),
+          mExternalContext(false)
+    {
+    }
+
+    // DV edit: added
+    GLContext* EGLContext::createResting() const
+    {
+        const char* extensions = eglQueryString(mEglDisplay, EGL_EXTENSIONS);
+        if (!mContext || !extensions || !strstr(extensions, "EGL_KHR_surfaceless_context"))
+            return 0;
+        ::EGLContext native = mGLSupport->createNewContext(mEglDisplay, mConfig, mContext);
+        return native ? new EGLContext(*this, native) : 0;
     }
 
     EGLSurface EGLContext::getDrawable() const

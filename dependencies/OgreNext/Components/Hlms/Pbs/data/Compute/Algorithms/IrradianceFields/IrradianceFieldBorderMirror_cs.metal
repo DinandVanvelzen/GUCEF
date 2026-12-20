@@ -3,6 +3,10 @@
 
 #define ushort2 uint2
 
+// DV edit: the functions of the header get the parameters and the texture as arguments, Metal has no global ones
+#define PARAMS_ARG_DECL , constant IfdBorderMirrorParams &p, texture2d<@insertpiece(uav0_pf_type), access::read_write> ifdTex
+#define PARAMS_ARG , p, ifdTex
+
 @insertpiece( PreBindingsHeaderCS )
 
 @insertpiece( HeaderCS )

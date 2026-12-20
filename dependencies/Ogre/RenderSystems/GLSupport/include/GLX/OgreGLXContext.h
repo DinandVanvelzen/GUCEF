@@ -48,6 +48,9 @@ namespace Ogre {
         
         /// @copydoc GLContext::clone
         GLContext* clone() const;
+
+        /// @copydoc GLContext::createResting
+        GLContext* createResting() const override; // DV edit: added
         
         ::GLXDrawable  mDrawable;
         ::GLXContext   mContext;

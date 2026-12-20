@@ -48,7 +48,7 @@ configuration( { "WIN32" } )
 links( { "Ogre" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "d3d9.lib", "dxguid.lib" } )
+links( { "Ogre", "d3d9.lib", "d3dx10", "d3dx11", "d3dx9", "dxguid.lib" } )
 
 
 configuration( { "WIN32" } )
@@ -58,7 +58,7 @@ configuration( { "WIN64" } )
 links( { "Ogre" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "d3d9.lib", "dxguid.lib" } )
+links( { "Ogre", "d3d9.lib", "d3dx10", "d3dx11", "d3dx9", "dxguid.lib" } )
 
 
 configuration( { "WIN64" } )
@@ -210,7 +210,7 @@ configuration( {} )
 includedirs( { "../../OgreMain/include", "../../OgreMain/include/Threading", "../../OgreMain/src", "../../OgreMain/src/zip", "../../include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "include" } )
+includedirs( { "../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "include" } )
+includedirs( { "../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include", "include" } )

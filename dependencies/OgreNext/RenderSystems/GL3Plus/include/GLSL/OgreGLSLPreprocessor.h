@@ -227,6 +227,8 @@ namespace Ogre
         bool SupplimentaryExpand;
         /// A stack of 32 booleans packed into one value :)
         unsigned EnableOutput;
+        /// DV edit: for the same levels whether a branch was taken: no #elif or #else after it is
+        unsigned BranchTaken;
         /// The list of macros defined so far
         Macro *MacroList;
 

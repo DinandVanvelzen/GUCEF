@@ -469,6 +469,15 @@ namespace Ogre
         // Delegate to the manager (thread) for loading.
     }
     //-----------------------------------------------------------------------------------
+    // DV edit begin: what a texture without its GPU resource had as layout says nothing about the next one
+    static void forgetBarriersOf( TextureGpu *texture, TextureGpuManager *textureManager )
+    {
+        RenderSystem *renderSystem = textureManager ? textureManager->getRenderSystem() : 0;
+        if( renderSystem )
+            renderSystem->getBarrierSolver().textureDeleted( texture );
+    }
+    // DV edit end
+    //-----------------------------------------------------------------------------------
     void TextureGpu::_transitionTo( GpuResidency::GpuResidency newResidency, uint8 *sysRamCopy,
                                     bool autoDeleteSysRamCopy )
     {
@@ -559,6 +568,7 @@ namespace Ogre
                 else
                 {
                     destroyInternalResourcesImpl();
+                    forgetBarriersOf( this, mTextureManager );  // DV edit
                     listenerReason = TextureGpuListener::LostResidency;
                 }
             }
@@ -573,6 +583,7 @@ namespace Ogre
             }
 
             destroyInternalResourcesImpl();
+            forgetBarriersOf( this, mTextureManager );  // DV edit
 
             if( mResidencyStatus == GpuResidency::Resident )
                 listenerReason = TextureGpuListener::LostResidency;
@@ -634,6 +645,7 @@ namespace Ogre
             OGRE_ASSERT_LOW( mSysRamCopy == (uint8 *)0 );
 
             destroyInternalResourcesImpl();
+            forgetBarriersOf( this, mTextureManager );  // DV edit
 
             mSysRamCopy = sysRamPtr;
             mResidencyStatus = GpuResidency::OnSystemRam;

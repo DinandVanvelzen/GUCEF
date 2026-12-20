@@ -492,6 +492,16 @@ namespace Ogre {
         mRenderers.push_back(newRend);
     }
     //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void Root::removeRenderSystem(const RenderSystem* rend)
+    {
+        RenderSystemList::iterator i = std::find(mRenderers.begin(), mRenderers.end(), rend);
+        if (i != mRenderers.end())
+            mRenderers.erase(i);
+        if (mActiveRenderer == rend)
+            mActiveRenderer = 0;
+    }
+    //-----------------------------------------------------------------------
     RenderSystem* Root::getRenderSystem(void)
     {
         // Gets the currently active renderer

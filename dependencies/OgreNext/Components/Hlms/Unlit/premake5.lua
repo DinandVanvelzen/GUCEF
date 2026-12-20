@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreNextHlmsUnlit" )
 
+configuration( { "OSX" } )
+  project( "OgreNextHlmsUnlit" )
+
 configuration( { "WIN32" } )
   project( "OgreNextHlmsUnlit" )
 
@@ -143,6 +146,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -192,6 +200,16 @@ links( { "OgreNextMain" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_NAME=OgreNextHlmsUnlit", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "OgreHlmsUnlit_EXPORTS" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_NAME=OgreNextHlmsUnlit", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "OgreHlmsUnlit_EXPORTS" } )
 
 configuration( { "WIN32" } )
@@ -623,7 +641,13 @@ configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../Common/include/OgreHlmsBufferManager.h",
-      "../Common/include/OgreHlmsTextureBaseClass.h"
+      "../Common/include/OgreHlmsTextureBaseClass.h",
+      "include/OgreHlmsJsonUnlit.h",
+      "include/OgreHlmsUnlit.h",
+      "include/OgreHlmsUnlitDatablock.h",
+      "include/OgreHlmsUnlitPrerequisites.h",
+      "include/OgreTextureAnimationController.h",
+      "include/OgreUnlitProperty.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -846,7 +870,7 @@ configuration( { "NACL" } )
 includedirs( { "../Common/include/" } )
 
 configuration( { "OSX" } )
-includedirs( { "../Common/include/" } )
+includedirs( { "../../../OgreMain/include", "../../../OgreMain/include/CommandBuffer", "../../../OgreMain/include/Compositor", "../../../OgreMain/include/Compositor/Pass", "../../../OgreMain/include/Compositor/Pass/PassClear", "../../../OgreMain/include/Compositor/Pass/PassCompute", "../../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../OgreMain/include/Compositor/Pass/PassMipmap", "../../../OgreMain/include/Compositor/Pass/PassQuad", "../../../OgreMain/include/Compositor/Pass/PassScene", "../../../OgreMain/include/Compositor/Pass/PassShadows", "../../../OgreMain/include/Compositor/Pass/PassStencil", "../../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../OgreMain/include/Compositor/Pass/PassUav", "../../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../../OgreMain/include/Compute", "../../../OgreMain/include/Hash", "../../../OgreMain/include/Math/Array", "../../../OgreMain/include/Math/Simple", "../../../OgreMain/include/OSX", "../../../OgreMain/include/Threading", "../../../OgreMain/include/Vao", "../../../OgreMain/include/debugbreak", "../../../OgreMain/include/ogrestd", "../../../OgreMain/src", "../../../include", "../Common/include/", "include" } )
 
 configuration( { "POSIX" } )
 includedirs( { "../Common/include/" } )

@@ -527,7 +527,7 @@ namespace Ogre
 
         DefaultMipmapGen::DefaultMipmapGen mDefaultMipmapGen;
         DefaultMipmapGen::DefaultMipmapGen mDefaultMipmapGenCubemaps;
-        bool                               mShuttingDown;
+        std::atomic<bool>                  mShuttingDown;  // DV edit: the worker thread reads it, was a bool
         std::atomic<bool>                  mUseMultiload;
         ThreadHandlePtr                    mWorkerThread;
         /// Main thread wakes, worker waits.

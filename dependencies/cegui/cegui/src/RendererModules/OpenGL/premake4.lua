@@ -177,7 +177,7 @@ configuration( { "WIN32" } )
 links( { "CEGUI", "glew" } )
 
 configuration( { "WIN32" } )
-links( { "CEGUI", "glew" } )
+links( { "CEGUI", "glew", "opengl32" } )
 
 
 configuration( { "WIN32" } )
@@ -187,7 +187,7 @@ configuration( { "WIN64" } )
 links( { "CEGUI", "glew" } )
 
 configuration( { "WIN64" } )
-links( { "CEGUI", "glew" } )
+links( { "CEGUI", "glew", "opengl32" } )
 
 
 configuration( { "WIN64" } )

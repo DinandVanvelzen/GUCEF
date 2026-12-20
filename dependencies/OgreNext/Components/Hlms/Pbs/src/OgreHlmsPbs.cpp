@@ -1372,6 +1372,12 @@ namespace Ogre
         return retVal;
     }
     //-----------------------------------------------------------------------------------
+    // DV edit
+    bool HlmsPbs::bindsTexturesInCaster( const HlmsPbsDatablock *datablock ) const
+    {
+        return datablock->getAlphaTest() != CMPF_ALWAYS_PASS;
+    }
+    //-----------------------------------------------------------------------------------
     static bool SortByTextureLightMaskIdx( const Light *_a, const Light *_b )
     {
         return _a->mTextureLightMaskIdx < _b->mTextureLightMaskIdx;
@@ -3539,7 +3545,7 @@ namespace Ogre
         //                          ---- PIXEL SHADER ----
         //---------------------------------------------------------------------------
 
-        if( !casterPass || datablock->getAlphaTest() != CMPF_ALWAYS_PASS )
+        if( !casterPass || bindsTexturesInCaster( datablock ) )  // DV edit
         {
 #ifdef OGRE_BUILD_COMPONENT_PLANAR_REFLECTIONS
             if( !casterPass && mHasPlanarReflections &&

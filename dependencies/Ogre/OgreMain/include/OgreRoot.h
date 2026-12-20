@@ -285,6 +285,12 @@ namespace Ogre
         */
         void addRenderSystem(RenderSystem* newRend);
 
+        /** DV edit: added. Takes a render system out of the list of available ones and, when it is the active
+            one, leaves none active. Only the address is used: a plugin calls this in its uninstall() after it
+            deleted its render system, which otherwise stays in the list as a dangling pointer.
+        */
+        void removeRenderSystem(const RenderSystem* rend);
+
         /** Retrieve a list of the available render systems.
 
             Retrieves a pointer to the list of available renderers as a

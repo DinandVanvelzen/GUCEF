@@ -32,6 +32,7 @@ THE SOFTWARE.
 #include "Vao/OgreGL3PlusVaoManager.h"
 
 #include "OgrePixelFormatGpuUtils.h"
+#include "OgreRenderSystem.h"  // DV edit: for the context of a window
 #include "OgreTextureBox.h"
 #include "OgreTextureGpuManager.h"
 
@@ -141,9 +142,15 @@ namespace Ogre
         const size_t bytesPerPixel =
             PixelFormatGpuUtils::getBytesPerPixel( textureSrc->getPixelFormat() );
 
-        const GLint rowLength =
-            bytesPerPixel > 0 ? GLint( srcTextureBox.bytesPerRow / bytesPerPixel ) : 0;
-        const GLint imageHeight = ( srcTextureBox.bytesPerRow > 0 )
+        // DV edit: glGetTextureSubImage & glReadPixels write only the box into the buffer of the ticket, which has
+        // the size of the box: its rows are as long as the box is wide, not as the texture is
+        const bool isBoxPacked =
+            textureSrc->isOpenGLRenderWindow() ||
+            ( mSupportsGetTextureSubImage && !fullSrcTextureBox.equalSize( srcTextureBox ) );
+        const GLint rowLength = ( bytesPerPixel > 0 && !isBoxPacked )
+                                    ? GLint( srcTextureBox.bytesPerRow / bytesPerPixel )
+                                    : 0;
+        const GLint imageHeight = ( srcTextureBox.bytesPerRow > 0 && !isBoxPacked )
                                       ? GLint( srcTextureBox.bytesPerImage / srcTextureBox.bytesPerRow )
                                       : 0;
 
@@ -178,7 +185,7 @@ namespace Ogre
         // We need to use glGetTextureSubImage & glGetCompressedTextureSubImage,
         // which is only available since GL4.5. If this isn't possible, then
         // we need to download the whole texture into a dummy temporary buffer.
-        if( !fullSrcTextureBox.equalSize( srcTextureBox ) && !mSupportsGetTextureSubImage )
+        if( !fullSrcTextureBox.equalSize( srcTextureBox ) && !isBoxPacked )
         {
             if( !mTmpVboName || !mSubregion.equalSize( srcTextureBox ) )
             {
@@ -280,6 +287,11 @@ namespace Ogre
         {
             GLenum format, type;
             GL3PlusMappings::getFormatAndType( pixelFormat, format, type );
+            // DV edit: the pixels are read from the default framebuffer of the current context, which is
+            // the one of the window that rendered last
+            textureSrc->getTextureManager()->getRenderSystem()->_setCurrentDeviceFromTexture( textureSrc );
+            OCGE( glBindFramebuffer( GL_READ_FRAMEBUFFER, 0 ) );
+            OCGE( glReadBuffer( GL_BACK ) );
             OCGE( glReadPixels( xPos, yPos, width, height, format, type, 0 ) );
         }
 

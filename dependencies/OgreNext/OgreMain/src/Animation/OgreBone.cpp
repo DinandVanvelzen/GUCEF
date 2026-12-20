@@ -266,7 +266,8 @@ namespace Ogre
     const SimpleMatrixAf4x3 &Bone::_getFullTransformUpdated()
     {
         _updateFromParent();
-        return mTransform.mDerivedTransform[mTransform.mIndex];
+        // DV edit: the full transform as _getFullTransform() has it, upstream returned the one in local space
+        return mTransform.mFinalTransform[mTransform.mIndex];
     }
     //-----------------------------------------------------------------------
     void Bone::_updateFromParent()
@@ -279,44 +280,38 @@ namespace Ogre
     //-----------------------------------------------------------------------
     void Bone::updateFromParentImpl()
     {
-        // Retrieve from parents. Unfortunately we need to do AoS -> SoA -> AoS conversion
-        /*ArrayMatrixAf4x3 nodeMat;
+        // DV edit: upstream has no code here, _getFullTransformUpdated() then returned what the last update of
+        // the scene left. This is updateAllTransforms() for the pack of this bone, but only the slot of this bone
+        // is written: the parents of the other bones in the pack are not updated
+        ArrayMatrixAf4x3 nodeMat;
         ArrayMatrixAf4x3 parentMat;
         nodeMat.loadFromAoS( mTransform.mParentNodeTransform );
         parentMat.loadFromAoS( mTransform.mParentTransform );
 
-        //ArrayMatrixAf4x3::retain is quite lengthy in instruction count, and the
-        //general case is to inherit both attributes. This branch is justified.
-        if( BooleanMask4::allBitsSet( mTransform.mInheritOrientation, mTransform.mInheritScale ) )
+        if( !BooleanMask4::allBitsSet( mTransform.mInheritOrientation, mTransform.mInheritScale ) )
         {
-            ArrayMaskR inheritOrientation   = BooleanMask4::getMask( mTransform.mInheritOrientation );
-            ArrayMaskR inheritScale         = BooleanMask4::getMask( mTransform.mInheritScale );
+            ArrayMaskR inheritOrientation = BooleanMask4::getMask( mTransform.mInheritOrientation );
+            ArrayMaskR inheritScale = BooleanMask4::getMask( mTransform.mInheritScale );
             parentMat.retain( inheritOrientation, inheritScale );
         }
 
         ArrayMatrixAf4x3 mat;
         mat.makeTransform( *mTransform.mPosition, *mTransform.mScale, *mTransform.mOrientation );
         mat = parentMat * mat;
-        */
-        /*
-            Calculating the bone matrices
-            -----------------------------
-            Now that we have the derived scaling factors, orientations & positions matrices,
-            we have to compute the Matrix4x3 to apply to the vertices of a mesh.
-            Because any modification of a vertex has to be relative to the bone, we must
-            first reverse transform by the Bone's original derived position/orientation/scale,
-            then transform by the new derived position/orientation/scale.
-        */
-        /*
-        mat.storeToAoS( mTransform.mDerivedTransform );
+
+        OGRE_ALIGNED_DECL( SimpleMatrixAf4x3, results[ARRAY_PACKED_REALS], OGRE_SIMD_ALIGNMENT );
+        mat.storeToAoS( results );
+        mTransform.mDerivedTransform[mTransform.mIndex] = results[mTransform.mIndex];
+
+        if( mReverseBind )
+            mat *= *mReverseBind;
+        mat = nodeMat * mat;
+        mat.storeToAoS( results );
+        mTransform.mFinalTransform[mTransform.mIndex] = results[mTransform.mIndex];
 
 #if OGRE_DEBUG_MODE >= OGRE_DEBUG_MEDIUM
-        for( size_t j=0; j<ARRAY_PACKED_REALS; ++j )
-        {
-            if( mTransform.mOwner[j] )
-                mTransform.mOwner[j]->mCachedTransformOutOfDate = false;
-        }
-#endif*/
+        mCachedTransformOutOfDate = false;
+#endif
     }
     //-----------------------------------------------------------------------
     void Bone::updateAllTransforms( const size_t numNodes, BoneTransform t,

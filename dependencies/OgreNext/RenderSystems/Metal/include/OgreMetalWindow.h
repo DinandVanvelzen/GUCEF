@@ -56,6 +56,11 @@ namespace Ogre
 
         inline void checkLayerSizeChanges();
         void        setResolutionFromView();
+#if OGRE_PLATFORM != OGRE_PLATFORM_APPLE_IOS
+        // DV edit: a hidden window that was made without a handle has a view and no NSWindow
+        bool   isWithoutNativeWindow() const;
+        NSRect getViewFrame() const;
+#endif
 
     public:
         MetalWindow( const String &title, uint32 width, uint32 height, bool fullscreenMode,

@@ -494,6 +494,33 @@ namespace Ogre
             return PFG_RGBA16_FLOAT;
         case 2:  // DXGI_FORMAT_R32G32B32A32_FLOAT
             return PFG_RGBA32_FLOAT;
+        // DV edit: the other formats that a file with this header can have
+        case 16:  // DXGI_FORMAT_R32G32_FLOAT
+            return PFG_RG32_FLOAT;
+        case 26:  // DXGI_FORMAT_R11G11B10_FLOAT
+            return PFG_R11G11B10_FLOAT;
+        case 28:  // DXGI_FORMAT_R8G8B8A8_UNORM
+            return PFG_RGBA8_UNORM;
+        case 29:  // DXGI_FORMAT_R8G8B8A8_UNORM_SRGB
+            return PFG_RGBA8_UNORM_SRGB;
+        case 34:  // DXGI_FORMAT_R16G16_FLOAT
+            return PFG_RG16_FLOAT;
+        case 41:  // DXGI_FORMAT_R32_FLOAT
+            return PFG_R32_FLOAT;
+        case 54:  // DXGI_FORMAT_R16_FLOAT
+            return PFG_R16_FLOAT;
+        case 61:  // DXGI_FORMAT_R8_UNORM
+            return PFG_R8_UNORM;
+        case 71:  // DXGI_FORMAT_BC1_UNORM
+            return PFG_BC1_UNORM;
+        case 74:  // DXGI_FORMAT_BC2_UNORM
+            return PFG_BC2_UNORM;
+        case 77:  // DXGI_FORMAT_BC3_UNORM
+            return PFG_BC3_UNORM;
+        case 87:  // DXGI_FORMAT_B8G8R8A8_UNORM
+            return PFG_BGRA8_UNORM;
+        case 91:  // DXGI_FORMAT_B8G8R8A8_UNORM_SRGB
+            return PFG_BGRA8_UNORM_SRGB;
         default:
             OGRE_EXCEPT( Exception::ERR_ITEM_NOT_FOUND, "Unsupported DirectX format found in DDS file",
                          "DDSCodec2::convertDXToOgreFormat" );

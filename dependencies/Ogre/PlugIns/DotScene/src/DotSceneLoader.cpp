@@ -914,7 +914,8 @@ void DotSceneLoader::processNodeAnimation(pugi::xml_node& XMLNode, SceneNode* pP
     // Process node animation (*)
 
     // Construct the animation name
-    String name = getAttrib(XMLNode, "name");
+    // DV edit: with the prefix that the names of nodes and objects have, so a scene that is loaded twice has its own animations
+    String name = mItemPrefix + getAttrib(XMLNode, "name");
 
     LogManager::getSingleton().logMessage("[DotSceneLoader] Processing Node Animation: " + name, LML_TRIVIAL);
 

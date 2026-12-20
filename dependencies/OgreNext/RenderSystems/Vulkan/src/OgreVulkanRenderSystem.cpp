@@ -3344,7 +3344,9 @@ namespace Ogre
         makeVkStruct( mssCi, VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO );
         mssCi.rasterizationSamples =
             static_cast<VkSampleCountFlagBits>( newPso->pass.sampleDescription.getColourSamples() );
-        mssCi.alphaToCoverageEnable = newPso->blendblock->mAlphaToCoverageEnabled;
+        // DV edit: with one sample the coverage would be a second alpha test with a limit of the driver; OpenGL has none then
+        mssCi.alphaToCoverageEnable = newPso->blendblock->mAlphaToCoverageEnabled &&
+                                      mssCi.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT;
 
         VkPipelineDepthStencilStateCreateInfo depthStencilStateCi;
         makeVkStruct( depthStencilStateCi, VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO );

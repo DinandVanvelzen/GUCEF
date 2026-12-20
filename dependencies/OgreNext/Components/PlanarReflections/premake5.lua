@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreNextPlanarReflections" )
 
+configuration( { "OSX" } )
+  project( "OgreNextPlanarReflections" )
+
 configuration( { "WIN32" } )
   project( "OgreNextPlanarReflections" )
 
@@ -48,6 +51,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -74,6 +80,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -125,6 +136,16 @@ links( { "OgreNextMain" } )
 configuration( { "LINUX64" } )
 defines( { "MODULE_NAME=OgreNextPlanarReflections", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "OgrePlanarReflections_EXPORTS" } )
 
+configuration( { "OSX" } )
+links( { "OgreNextMain" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain" } )
+
+
+configuration( { "OSX" } )
+defines( { "MODULE_NAME=OgreNextPlanarReflections", "MODULE_SEMVER=3_0_0_0", "Ogre=OgreNext", "OgrePlanarReflections_EXPORTS" } )
+
 configuration( { "WIN32" } )
 links( { "OgreNextMain" } )
 
@@ -195,6 +216,22 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgrePlanarReflectionActor.h",
+      "include/OgrePlanarReflections.h",
+      "include/OgrePlanarReflectionsPrerequisites.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgrePlanarReflectionActor.cpp",
+      "src/OgrePlanarReflections.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgrePlanarReflectionActor.h",
@@ -252,6 +289,9 @@ includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer",
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer", "../../OgreMain/include/Compositor", "../../OgreMain/include/Compositor/Pass", "../../OgreMain/include/Compositor/Pass/PassClear", "../../OgreMain/include/Compositor/Pass/PassCompute", "../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../OgreMain/include/Compositor/Pass/PassMipmap", "../../OgreMain/include/Compositor/Pass/PassQuad", "../../OgreMain/include/Compositor/Pass/PassScene", "../../OgreMain/include/Compositor/Pass/PassShadows", "../../OgreMain/include/Compositor/Pass/PassStencil", "../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../OgreMain/include/Compositor/Pass/PassUav", "../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../OgreMain/include/Compute", "../../OgreMain/include/GLX", "../../OgreMain/include/Hash", "../../OgreMain/include/Math/Array", "../../OgreMain/include/Math/Simple", "../../OgreMain/include/Threading", "../../OgreMain/include/Vao", "../../OgreMain/include/debugbreak", "../../OgreMain/include/ogrestd", "../../OgreMain/src", "../../OgreMain/src/GLX", "../../include", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer", "../../OgreMain/include/Compositor", "../../OgreMain/include/Compositor/Pass", "../../OgreMain/include/Compositor/Pass/PassClear", "../../OgreMain/include/Compositor/Pass/PassCompute", "../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../OgreMain/include/Compositor/Pass/PassMipmap", "../../OgreMain/include/Compositor/Pass/PassQuad", "../../OgreMain/include/Compositor/Pass/PassScene", "../../OgreMain/include/Compositor/Pass/PassShadows", "../../OgreMain/include/Compositor/Pass/PassStencil", "../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../OgreMain/include/Compositor/Pass/PassUav", "../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../OgreMain/include/Compute", "../../OgreMain/include/Hash", "../../OgreMain/include/Math/Array", "../../OgreMain/include/Math/Simple", "../../OgreMain/include/OSX", "../../OgreMain/include/Threading", "../../OgreMain/include/Vao", "../../OgreMain/include/debugbreak", "../../OgreMain/include/ogrestd", "../../OgreMain/src", "../../include", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../OgreMain/include", "../../OgreMain/include/CommandBuffer", "../../OgreMain/include/Compositor", "../../OgreMain/include/Compositor/Pass", "../../OgreMain/include/Compositor/Pass/PassClear", "../../OgreMain/include/Compositor/Pass/PassCompute", "../../OgreMain/include/Compositor/Pass/PassDepthCopy", "../../OgreMain/include/Compositor/Pass/PassIblSpecular", "../../OgreMain/include/Compositor/Pass/PassMipmap", "../../OgreMain/include/Compositor/Pass/PassQuad", "../../OgreMain/include/Compositor/Pass/PassScene", "../../OgreMain/include/Compositor/Pass/PassShadows", "../../OgreMain/include/Compositor/Pass/PassStencil", "../../OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../OgreMain/include/Compositor/Pass/PassUav", "../../OgreMain/include/Compositor/Pass/PassWarmUp", "../../OgreMain/include/Compute", "../../OgreMain/include/Hash", "../../OgreMain/include/Math/Array", "../../OgreMain/include/Math/Simple", "../../OgreMain/include/Threading", "../../OgreMain/include/Vao", "../../OgreMain/include/WIN32", "../../OgreMain/include/debugbreak", "../../OgreMain/include/ogrestd", "../../OgreMain/src", "../../OgreMain/src/WIN32", "../../include", "include" } )

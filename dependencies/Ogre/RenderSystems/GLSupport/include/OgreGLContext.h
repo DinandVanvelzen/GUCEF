@@ -65,6 +65,11 @@ namespace Ogre {
         */
         virtual GLContext* clone() const OGRE_NODISCARD = 0;
 
+        /** DV edit: added. A context without a window that shares the objects of this one: it keeps them while there is
+            no window. The caller deletes it. 0 when the platform has none
+        */
+        virtual GLContext* createResting() const { return 0; }
+
         /**
         * Release the render context.
         */

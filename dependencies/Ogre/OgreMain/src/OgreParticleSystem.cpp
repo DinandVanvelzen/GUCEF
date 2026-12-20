@@ -515,8 +515,9 @@ namespace Ogre {
             pParticle = static_cast<Particle*>(*i);
             if (pParticle->mTimeToLive < timeElapsed)
             {
-                // Notify renderer
-                mRenderer->_notifyParticleExpired(pParticle);
+                // Notify renderer, DV edit: which a system can be without
+                if (mRenderer)
+                    mRenderer->_notifyParticleExpired(pParticle);
 
                 // Identify the particle type
                 if (pParticle->mParticleType == Particle::Visual)
@@ -668,8 +669,9 @@ namespace Ogre {
             // Increment time fragment
             timePoint += timeInc;
 
-            // Notify renderer
-            mRenderer->_notifyParticleEmitted(p);
+            // Notify renderer, DV edit: which a system can be without
+            if (mRenderer)
+                mRenderer->_notifyParticleEmitted(p);
         }
     }
     //-----------------------------------------------------------------------
@@ -680,8 +682,9 @@ namespace Ogre {
             pParticle->mPosition += (pParticle->mDirection * timeElapsed);
         }
 
-        // Notify renderer
-        mRenderer->_notifyParticleMoved(mActiveParticles);
+        // Notify renderer, DV edit: which a system can be without
+        if (mRenderer)
+            mRenderer->_notifyParticleMoved(mActiveParticles);
     }
     //-----------------------------------------------------------------------
     void ParticleSystem::_triggerAffectors(Real timeElapsed)
@@ -1062,6 +1065,49 @@ namespace Ogre {
 
         // Reset update remain time
         mUpdateRemainTime = 0;
+    }
+    //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void ParticleSystem::_removeEmittersOfType(const String& type)
+    {
+        bool isEmitted = false;
+        EmittedEmitterPool::iterator p;
+        for (p = mEmittedEmitterPool.begin(); p != mEmittedEmitterPool.end(); ++p)
+            isEmitted = isEmitted || (!p->second.empty() && p->second.front()->getType() == type);
+        if (isEmitted)
+        {
+            // emitted emitters are among the particles
+            clear();
+            removeAllEmittedEmitters();
+            mFreeParticles.clear();
+            mFreeParticles.insert(mFreeParticles.end(), mParticlePool.begin(), mParticlePool.end());
+            mEmittedEmitterPoolInitialised = false;
+        }
+        for (size_t i = mEmitters.size(); i > 0; --i)
+        {
+            if (mEmitters[i - 1]->getType() == type)
+                removeEmitter(static_cast<unsigned short>(i - 1));
+        }
+    }
+    //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void ParticleSystem::_removeAffectorsOfType(const String& type)
+    {
+        for (size_t i = mAffectors.size(); i > 0; --i)
+        {
+            if (mAffectors[i - 1]->getType() == type)
+                removeAffector(static_cast<unsigned short>(i - 1));
+        }
+    }
+    //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void ParticleSystem::_removeRendererOfType(const String& type)
+    {
+        if (mRenderer && mRenderer->getType() == type)
+        {
+            setRenderer(BLANKSTRING);
+            mIsRendererConfigured = false;
+        }
     }
     //-----------------------------------------------------------------------
     void ParticleSystem::setRenderer(const String& rendererName)

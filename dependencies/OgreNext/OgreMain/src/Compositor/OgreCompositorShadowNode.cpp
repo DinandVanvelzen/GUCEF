@@ -879,6 +879,17 @@ namespace Ogre
         return retVal;
     }
     //-----------------------------------------------------------------------------------
+    // DV edit: added, see the header
+    bool CompositorShadowNode::_isContiguousShadowMapTexActive( size_t contiguousTexIdx ) const
+    {
+        for( size_t i = 0u; i < mShadowMapCameras.size(); ++i )
+        {
+            if( mShadowMapCameras[i].idxToContiguousTex == contiguousTexIdx && isShadowMapIdxActive( i ) )
+                return true;
+        }
+        return false;
+    }
+    //-----------------------------------------------------------------------------------
     uint32 CompositorShadowNode::getIndexToContiguousShadowMapTex( size_t shadowMapIdx ) const
     {
         return mShadowMapCameras[shadowMapIdx].idxToContiguousTex;

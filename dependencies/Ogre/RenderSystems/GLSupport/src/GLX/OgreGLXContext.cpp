@@ -65,10 +65,11 @@ namespace Ogre
     {
         GLRenderSystemCommon *rs = static_cast<GLRenderSystemCommon*>(Root::getSingleton().getRenderSystem());
 
+        // DV edit: first, because the resting context shares the objects of this one
+        rs->_unregisterContext(this);
+
         if (!mExternalContext)
             glXDestroyContext(mGLSupport->getGLDisplay(), mContext);
-
-        rs->_unregisterContext(this);
     }
 
     void GLXContext::setCurrent()
@@ -84,5 +85,19 @@ namespace Ogre
     GLContext* GLXContext::clone() const
     {
         return new GLXContext(mGLSupport, mFBConfig, mDrawable);
+    }
+
+    // DV edit: added. A context can be current without a drawable from OpenGL 3.0 on
+    GLContext* GLXContext::createResting() const
+    {
+        GLRenderSystemCommon *rs = static_cast<GLRenderSystemCommon*>(Root::getSingleton().getRenderSystem());
+        if (!rs->hasMinGLVersion(3, 0))
+            return 0;
+        ::GLXContext native = mGLSupport->createNewContext(mFBConfig, GLX_RGBA_TYPE, mContext, GL_TRUE);
+        if (!native)
+            return 0;
+        GLXContext* resting = new GLXContext(mGLSupport, mFBConfig, 0, native);
+        resting->mExternalContext = false;
+        return resting;
     }
 }

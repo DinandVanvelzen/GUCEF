@@ -92,6 +92,8 @@ namespace Ogre
             BillboardSet *mParentSet;
             ColourValue   mColour;
             Radian        mRotation;
+            /// DV edit: a value of the application that BillboardSet::setShadedVertices() sends to the shader
+            float mRandom;
 
             /** Default constructor.
              */

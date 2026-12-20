@@ -54,6 +54,9 @@ namespace Ogre
 
         /// @copydoc GL3PlusContext::clone
         GL3PlusContext *clone() const;
+
+        /// DV edit: added. @copydoc GL3PlusContext::createResting
+        GL3PlusContext *createResting() const override;
     };
 }  // namespace Ogre
 

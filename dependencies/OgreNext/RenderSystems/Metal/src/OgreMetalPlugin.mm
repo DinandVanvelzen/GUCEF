@@ -63,7 +63,10 @@ namespace Ogre
     //---------------------------------------------------------------------
     void MetalPlugin::uninstall()
     {
+        // DV edit: Root is told, it kept the address in its list
+        const RenderSystem *removed = mRenderSystem;
         OGRE_DELETE mRenderSystem;
+        Root::getSingleton().removeRenderSystem( removed );
         mRenderSystem = 0;
     }
     //---------------------------------------------------------------------

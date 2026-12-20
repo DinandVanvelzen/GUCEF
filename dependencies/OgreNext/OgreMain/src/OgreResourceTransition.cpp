@@ -125,7 +125,8 @@ namespace Ogre
     //-------------------------------------------------------------------------
     void BarrierSolver::resolveTransition( ResourceTransitionArray &resourceTransitions,
                                            TextureGpu *texture, ResourceLayout::Layout newLayout,
-                                           ResourceAccess::ResourceAccess access, uint8 stageMask )
+                                           ResourceAccess::ResourceAccess access, uint8 stageMask,
+                                           bool bContentsUnused )
     {
         OGRE_ASSERT_MEDIUM( newLayout != ResourceLayout::Undefined );
         OGRE_ASSERT_MEDIUM( access != ResourceAccess::Undefined );
@@ -182,7 +183,8 @@ namespace Ogre
                     resTrans.oldLayout = texture->getCurrentLayout();
                 }
 
-                if( access == ResourceAccess::Read )
+                // DV edit: allowed when nothing reads the contents
+                if( access == ResourceAccess::Read && !bContentsUnused )
                 {
                     OGRE_EXCEPT(
                         Exception::ERR_INVALID_STATE,

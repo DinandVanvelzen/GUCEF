@@ -22,12 +22,12 @@
 		@end
 	@end
 	@property( syntax == metal )
-		, array<texture3d<float> vctProbes, @value( vct_num_probes )>	[[texture(@value(vctProbes))]]
+		, array<texture3d<float>, @value( vct_num_probes )> vctProbes	[[texture(@value(vctProbes))]] //DV edit: the name behind the type, also for the three below
 		, sampler vctProbeSampler			[[sampler(@value(vctProbes))]]
 		@property( vct_anisotropic )
-			, array<texture3d<float> vctProbeX, @value( vct_num_probes )>	[[texture(@value(vctProbeX))]]
-			, array<texture3d<float> vctProbeY, @value( vct_num_probes )>	[[texture(@value(vctProbeY))]]
-			, array<texture3d<float> vctProbeZ, @value( vct_num_probes )>	[[texture(@value(vctProbeZ))]]
+			, array<texture3d<float>, @value( vct_num_probes )> vctProbeX	[[texture(@value(vctProbeX))]]
+			, array<texture3d<float>, @value( vct_num_probes )> vctProbeY	[[texture(@value(vctProbeY))]]
+			, array<texture3d<float>, @value( vct_num_probes )> vctProbeZ	[[texture(@value(vctProbeZ))]]
 		@end
 	@end
 @end
@@ -42,6 +42,20 @@
 		#define OGRE_VCT_ANISO_PROBE_ARG
 		#define OGRE_VCT_ANISO_ROOT_PROBE_ARG
 	@end
+
+	//DV edit: what a step of a cone takes of the voxels round it. A texel has its opacity for a way through it along the axis, so
+	//each direction counts with the way along its axis, in texels, and only the part of the texel that is inside the voxels counts
+	INLINE float4 getVctStep( float4 xColor, float4 yColor, float4 zColor, float3 posLS, float3 stepLS, float3 texelSize )
+	{
+		float3 opticalDepth = -log( max( 1.0f - float3( xColor.w, yColor.w, zColor.w ), 1e-4f ) ) * abs( stepLS ) / texelSize;
+		float3 share = opticalDepth / max( float3( xColor.w, yColor.w, zColor.w ), 1e-4f );
+		float depth = opticalDepth.x + opticalDepth.y + opticalDepth.z;
+		float opacity = 1.0f - exp( -depth );
+		float3 inside = saturate( ( min( posLS + texelSize * 0.5f, float3( 1.0f, 1.0f, 1.0f ) ) -
+									max( posLS - texelSize * 0.5f, float3( 0.0f, 0.0f, 0.0f ) ) ) / texelSize );
+		float3 colour = ( xColor.xyz * share.x + yColor.xyz * share.y + zColor.xyz * share.z ) / max( depth, 1e-6f );
+		return float4( colour, 1.0f ) * ( opacity * inside.x * inside.y * inside.z );
+	}
 
 	struct VctResult
 	{
@@ -75,7 +89,7 @@
 			( VctProbeParams probeParams, float3 posLS,
 			  float3 dirLS, float tanHalfAngle,
 			  float startingLodLevel, float startingAlpha, int probeIdx,
-			  OGRE_Texture3D_float4 probes[@value( vct_num_probes )]
+			  OGRE_ArrayTex( OGRE_Texture3D_float4, probes, @value( vct_num_probes ) ) /*DV edit*/
 			  OGRE_SAMPLER_ARG_DECL( probeSampler )
 			  OGRE_VCT_ANISO_PROBE_ARG_DECL )
 		{
@@ -95,13 +109,7 @@
 			float diameter = max( vctInvResolution, 2.0 * tanHalfAngle * dist );
 
 			@property( @n == 0 )
-				@property( vct_cone_dirs == 6 )
-					float lodLevel	= startingLodLevel;
-					float lodStep	= 0.71;
-				@else
-					float lodLevel	= startingLodLevel;
-					float lodStep	= 1.0;
-				@end
+				float lodLevel	= startingLodLevel;
 			@else
 				float lodLevel = log2( diameter * resolution );
 			@end
@@ -171,10 +179,12 @@
 					skipLod = clamp( skipLod + (1.0f - finalOpac) * 2.0f - 1.0f,
 									 1.0f, probeParams.specSdfMaxMip );
 
-					dist += diameter * 0.5f * skipFactor;	// Advance forward
+					float stepSize = diameter * 0.5f * skipFactor; //DV edit
 				@else
-					dist += diameter * 0.5f;				// Advance forward
+					float stepSize = diameter * 0.5f; //DV edit
 				@end
+				dist += stepSize; // Advance forward
+				sampleColour = getVctStep( sampleColour, sampleColour, sampleColour, nextPosLS, stepSize * dirLS, probeParams.vctInvResolution_cascadeMaxLod[probeIdx].xyz ); //DV edit
 
 				float a = ( 1.0f - alpha );  // Calc. the % left of light we are able to gather
 
@@ -183,11 +193,7 @@
 				nextPosLS = posLS + dist * dirLS;  // Advance forward
 				// Calculate next LOD & next fwd step
 				diameter = max( vctInvResolution, 2.0 * tanHalfAngle * dist );
-				@property( @n == 0 && vct_cone_dirs == 4 )
-					lodLevel += lodStep;			// Calculate next LOD
-				@else
-					lodLevel = log2( diameter * resolution ); // Calculate next LOD
-				@end
+				lodLevel = log2( diameter * resolution ); //DV edit: also with 4 cones
 			}
 
 			@property( vct_anisotropic )
@@ -196,34 +202,34 @@
 				isNegative.y = dirLS.y < 0 ? 0.5f : 0.0f;
 				isNegative.z = dirLS.z < 0 ? 0.5f : 0.0f;
 
-				float3 dirLSSquared = dirLS.xyz * dirLS.xyz;
-
 				while( alpha < 0.95 && // Abort once we've gathered enough light
 					   lodLevel < maxLod && // Past maxLod, another cascade will handle this
 					   abs( nextPosLS.x - 0.5f ) <= threshold && // Out of bounds
 					   abs( nextPosLS.y - 0.5f ) <= threshold &&
 					   abs( nextPosLS.z - 0.5f ) <= threshold )
 				{
-					threshold = 0.5f + diameter * 0.5;
+					threshold = 0.5f + min( diameter, 1.0f ) * 0.5; //DV edit: a texel is not larger than all voxels, so the cone ends
 
+					//DV edit: the first mipmap of the directions has half the resolution of the voxels
+					float anisoLod = max( lodLevel - 1.0f, 0.0f );
 					float3 sampleUVW = nextPosLS;
 					//DV edit: the filter does not reach the half of the texture with the other direction
-					float halfTexel = min( exp2( ceil( max( lodLevel, 0.0f ) ) ) * probeParams.vctInvResolution_cascadeMaxLod[probeIdx].x, 0.5f );
+					float halfTexel = min( exp2( ceil( anisoLod ) ) * probeParams.vctInvResolution_cascadeMaxLod[probeIdx].x, 0.5f );
 					sampleUVW.x = clamp( sampleUVW.x, halfTexel, 1.0f - halfTexel ) * 0.5;
 
 					float4 xColor = OGRE_SampleLevel( probeX[probeIdx], probeSampler,
 													  sampleUVW + float3( isNegative.x, 0, 0 ),
-													  lodLevel );
+													  anisoLod );
 					float4 yColor = OGRE_SampleLevel( probeY[probeIdx], probeSampler,
 													  sampleUVW + float3( isNegative.y, 0, 0 ),
-													  lodLevel );
+													  anisoLod );
 					float4 zColor = OGRE_SampleLevel( probeZ[probeIdx], probeSampler,
 													  sampleUVW + float3( isNegative.z, 0, 0 ),
-													  lodLevel );
+													  anisoLod );
 
-					float4 sampleColour = dirLSSquared.x * xColor +  //
-										  dirLSSquared.y * yColor +  //
-										  dirLSSquared.z * zColor;
+					//DV edit: with the way through the texels
+					float4 sampleColour = getVctStep( xColor, yColor, zColor, nextPosLS, diameter * 0.5f * dirLS,
+													  min( probeParams.vctInvResolution_cascadeMaxLod[probeIdx].xyz * exp2( anisoLod + 1.0f ), float3( 1.0f, 1.0f, 1.0f ) ) );
 
 					float a = ( 1.0f - alpha );  // Calc. the % left of light we are able to gather
 
@@ -233,11 +239,7 @@
 					nextPosLS = posLS + dist * dirLS;  // Advance forward
 					// Calculate next LOD & next fwd step
 					diameter = max( vctInvResolution, 2.0 * tanHalfAngle * dist );
-					@property( @n == 0 && vct_cone_dirs == 4 )
-						lodLevel += lodStep; // Calculate next LOD
-					@else
-						lodLevel = log2( diameter * resolution ); // Calculate next LOD
-					@end
+					lodLevel = log2( diameter * resolution ); //DV edit: also with 4 cones
 				}
 			@end
 
@@ -309,7 +311,7 @@
 		OGRE_INOUT_REF( float3, vctSpecPosVS ),
 	@end
 		VctProbeParams probeParams,
-		OGRE_Texture3D_float4 probes[@value( vct_num_probes )]
+		OGRE_ArrayTex( OGRE_Texture3D_float4, probes, @value( vct_num_probes ) ) /*DV edit*/
 		OGRE_SAMPLER_ARG_DECL( probeSampler )
 		OGRE_VCT_ANISO_PROBE_ARG_DECL
 	)
@@ -466,9 +468,8 @@
 				irrLight.colour.xyz += probeParams.ambientUpperHemi.xyz * specAlpha;
 			@end
 
-			// 0.31831 = 1 / PI, but I'm not sure why is it even needed. It's clearly
-			// overbrightened when it's not there
-			outSpecular += float4( irrLight.colour.xyz * blendWeight * 0.31831f, blend );
+			//DV edit: without a division by PI, as the voxels have the radiance
+			outSpecular += float4( irrLight.colour.xyz * blendWeight, blend );
 
 			@property( use_parallax_correct_cubemaps )
 				vctSpecPosVS = fromVctToViewSpace( irrLight.posLS.xyz, probeParams );

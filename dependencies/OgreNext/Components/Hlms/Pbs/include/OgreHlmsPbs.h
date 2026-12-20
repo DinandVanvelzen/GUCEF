@@ -263,6 +263,10 @@ namespace Ogre
 
         static bool requiredPropertyByAlphaTest( IdString propertyName );
 
+        // DV edit: a vertex shader of a derived class can sample the textures of the datablock
+        /// Whether a shadow caster has its textures bound. Upstream: only with alpha test
+        virtual bool bindsTexturesInCaster( const HlmsPbsDatablock *datablock ) const;
+
         void destroyAllBuffers() override;
 
         FORCEINLINE uint32 fillBuffersFor( const HlmsCache        *cache,

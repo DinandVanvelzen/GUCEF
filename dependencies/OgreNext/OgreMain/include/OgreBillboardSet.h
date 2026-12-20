@@ -299,6 +299,12 @@ namespace Ogre
             /// Use point rendering?
             bool mPointRendering;
 
+            // DV edit
+            /// The vertices have a normal, and Billboard::mRandom as the third texture coordinate
+            bool mShadedVertices;
+            /// Internal method, writes Billboard::mRandom and the normal behind the texture coordinates
+            void writeShadedVertex( const Vector3 &normal, const Billboard &bb );
+
         private:
             /// Flag indicating whether the HW buffers have been created.
             bool mBuffersCreated;
@@ -819,6 +825,13 @@ namespace Ogre
             @param enabled True to enable point rendering, false otherwise
             */
             virtual void setPointRenderingEnabled( bool enabled );
+
+            // DV edit
+            /** Sets whether the vertices have a normal, without which the PBS materials are white, and
+                texture coordinates with Billboard::mRandom as their third component, for shaders that
+                read it. Off by default; not with point rendering. */
+            void setShadedVertices( bool enabled );
+            bool getShadedVertices() const { return mShadedVertices; }
 
             /** Returns whether point rendering is enabled. */
             virtual bool isPointRenderingEnabled() const { return mPointRendering; }

@@ -76,6 +76,7 @@ namespace Ogre
             mCommonUpVector( Vector3::UNIT_Y ),
             mVaoManager( 0 ),
             mPointRendering( false ),
+            mShadedVertices( false ),  // DV edit
             mBuffersCreated( false ),
             mPoolSize( poolSize ),
             mExternalData( externalData ),
@@ -720,7 +721,14 @@ namespace Ogre
             // in point sprite mode, and unused in standard point mode)
             if( !mPointRendering )
             {
-                decl->addElement( 0, offset, VET_FLOAT2, VES_TEXTURE_COORDINATES, 0 );
+                // DV edit: the third component is Billboard::mRandom, a normal follows
+                decl->addElement( 0, offset, mShadedVertices ? VET_FLOAT3 : VET_FLOAT2,
+                                  VES_TEXTURE_COORDINATES, 0 );
+                if( mShadedVertices )
+                {
+                    offset += VertexElement::getTypeSize( VET_FLOAT3 );
+                    decl->addElement( 0, offset, VET_FLOAT3, VES_NORMAL );
+                }
             }
 
             createExtraVertexBuffer( decl->getVertexSize( 0 ) );
@@ -1095,11 +1103,40 @@ namespace Ogre
         //-----------------------------------------------------------------------
         const Vector3 &BillboardSet::getCommonUpVector() const { return mCommonUpVector; }
         //-----------------------------------------------------------------------
+        // DV edit
+        void BillboardSet::setShadedVertices( bool enabled )
+        {
+            if( enabled != mShadedVertices )
+            {
+                mShadedVertices = enabled;
+                // Different buffer structure
+                _destroyBuffers();
+            }
+        }
+        //-----------------------------------------------------------------------
+        // DV edit
+        inline void BillboardSet::writeShadedVertex( const Vector3 &normal, const Billboard &bb )
+        {
+            if( mShadedVertices )
+            {
+                *mLockPtr++ = bb.mRandom;
+                *mLockPtr++ = normal.x;
+                *mLockPtr++ = normal.y;
+                *mLockPtr++ = normal.z;
+            }
+        }
+        //-----------------------------------------------------------------------
         void BillboardSet::genVertices( const Vector3 *const offsets, const Billboard &bb )
         {
             RGBA colour;
             Root::getSingleton().convertColourValue( bb.mColour, &colour );
             RGBA *pCol;
+
+            // DV edit: from the plane of the billboard to the side that is seen
+            const Vector3 normal = mShadedVertices ? ( offsets[1] - offsets[0] )
+                                                         .crossProduct( offsets[0] - offsets[2] )
+                                                         .normalisedCopy()
+                                                   : Vector3::ZERO;
 
             // Texcoords
             assert( bb.mUseTexcoordRect || bb.mTexcoordIndex < mTextureCoords.size() );
@@ -1137,6 +1174,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.left;
                 *mLockPtr++ = r.top;
+                writeShadedVertex( normal, bb );
 
                 // Right-top
                 // Positions
@@ -1152,6 +1190,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.right;
                 *mLockPtr++ = r.top;
+                writeShadedVertex( normal, bb );
 
                 // Left-bottom
                 // Positions
@@ -1167,6 +1206,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.left;
                 *mLockPtr++ = r.bottom;
+                writeShadedVertex( normal, bb );
 
                 // Right-bottom
                 // Positions
@@ -1182,6 +1222,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.right;
                 *mLockPtr++ = r.bottom;
+                writeShadedVertex( normal, bb );
             }
             else if( mRotationType == BBR_VERTEX )
             {
@@ -1209,6 +1250,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.left;
                 *mLockPtr++ = r.top;
+                writeShadedVertex( normal, bb );
 
                 // Right-top
                 // Positions
@@ -1225,6 +1267,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.right;
                 *mLockPtr++ = r.top;
+                writeShadedVertex( normal, bb );
 
                 // Left-bottom
                 // Positions
@@ -1241,6 +1284,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.left;
                 *mLockPtr++ = r.bottom;
+                writeShadedVertex( normal, bb );
 
                 // Right-bottom
                 // Positions
@@ -1257,6 +1301,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = r.right;
                 *mLockPtr++ = r.bottom;
+                writeShadedVertex( normal, bb );
             }
             else
             {
@@ -1287,6 +1332,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = mid_u - cos_rot_w + sin_rot_h;
                 *mLockPtr++ = mid_v - sin_rot_w - cos_rot_h;
+                writeShadedVertex( normal, bb );
 
                 // Right-top
                 // Positions
@@ -1302,6 +1348,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = mid_u + cos_rot_w + sin_rot_h;
                 *mLockPtr++ = mid_v + sin_rot_w - cos_rot_h;
+                writeShadedVertex( normal, bb );
 
                 // Left-bottom
                 // Positions
@@ -1317,6 +1364,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = mid_u - cos_rot_w - sin_rot_h;
                 *mLockPtr++ = mid_v - sin_rot_w + cos_rot_h;
+                writeShadedVertex( normal, bb );
 
                 // Right-bottom
                 // Positions
@@ -1332,6 +1380,7 @@ namespace Ogre
                 // Texture coords
                 *mLockPtr++ = mid_u + cos_rot_w - sin_rot_h;
                 *mLockPtr++ = mid_v + sin_rot_w + cos_rot_h;
+                writeShadedVertex( normal, bb );
             }
         }
         //-----------------------------------------------------------------------

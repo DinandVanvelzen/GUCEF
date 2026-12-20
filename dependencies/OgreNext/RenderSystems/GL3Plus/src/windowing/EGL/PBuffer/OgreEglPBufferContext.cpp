@@ -58,4 +58,7 @@ namespace Ogre
     void EglPBufferContext::endCurrent() { eglMakeCurrent( mDeviceData->eglDisplay, 0, 0, 0 ); }
     //-------------------------------------------------------------------------
     GL3PlusContext *EglPBufferContext::clone() const { return new EglPBufferContext( mGLSupport ); }
+    //-------------------------------------------------------------------------
+    // DV edit: added. The surface belongs to the device and not to a window
+    GL3PlusContext *EglPBufferContext::createResting() const { return new EglPBufferContext( mGLSupport ); }
 }  // namespace Ogre

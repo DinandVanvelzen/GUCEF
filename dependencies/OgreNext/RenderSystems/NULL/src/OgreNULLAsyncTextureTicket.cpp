@@ -74,6 +74,12 @@ namespace Ogre
         if( PixelFormatGpuUtils::isCompressed( mPixelFormatFamily ) )
             retVal.setCompressedPixelFormat( mPixelFormatFamily );
 
+        // DV edit: the box starts at the memory of the ticket, at() is an offset from it
+        retVal.data = mVboName;
+        // DV edit: the box starts at the memory of the ticket, at() is an offset from it
+        retVal.data = mVboName;
+        // DV edit: the box starts at the memory of the ticket, at() is an offset from it
+        retVal.data = mVboName;
         retVal.data = retVal.at( 0, 0, slice );
         retVal.numSlices -= slice;
 

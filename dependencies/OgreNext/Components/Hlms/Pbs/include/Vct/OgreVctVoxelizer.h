@@ -170,6 +170,8 @@ namespace Ogre
         MeshPtrMap   mMeshesV2;
 
         ItemArray mItems;
+        /// DV edit: for each of mItems the transform of addItemAt(), null for that of its node
+        FastArray<const Matrix4 *> mItemTransforms;
 
         /// HlmsComputeJob have internal caches, thus we could dynamically change properties
         /// and let the internal cache handle whether a compute job needs to be compiled.
@@ -210,7 +212,8 @@ namespace Ogre
 
         struct QueuedInstance
         {
-            MovableObject *movableObject;
+            Item          *movableObject;
+            const Matrix4 *transform;  // DV edit: null for that of the node
             uint32         vertexBufferStart;
             uint32         indexBufferStart;
             uint32         numIndices;
@@ -302,6 +305,14 @@ namespace Ogre
             Use std::numeric_limits<uint32>::max to avoid partitioning at all.
         */
         void addItem( Item *item, bool bCompressed, uint32 indexCountSplit = 0u );
+
+        /** DV edit: Adds the mesh and the materials of an Item at another place than that of its node,
+            also more than once. The Item does not have to be attached.
+        @param transform
+            In the world. It has to stay until the Item is removed
+        */
+        void addItemAt( Item *item, const Matrix4 *transform, bool bCompressed,
+                        uint32 indexCountSplit = 0u );
 
         /** Removes an item added via VctVoxelizer::addItem
         @remarks

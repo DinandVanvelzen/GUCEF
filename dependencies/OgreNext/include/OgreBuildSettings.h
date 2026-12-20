@@ -51,8 +51,11 @@
 #endif
 /* #undef OGRE_BUILD_RENDERSYSTEM_GLES */
 /* #undef OGRE_BUILD_RENDERSYSTEM_GLES2 */
-/* #undef OGRE_BUILD_RENDERSYSTEM_METAL */
-#define OGRE_BUILD_RENDERSYSTEM_VULKAN
+#if defined( __APPLE__ )
+#   define OGRE_BUILD_RENDERSYSTEM_METAL
+#else
+#   define OGRE_BUILD_RENDERSYSTEM_VULKAN
+#endif
 #define OGRE_BUILD_PLUGIN_PFX
 
 /* The components that are built. OGRE_BUILD_COMPONENT_ATMOSPHERE changes the code of HlmsPbs.

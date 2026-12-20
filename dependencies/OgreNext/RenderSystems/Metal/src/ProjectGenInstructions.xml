@@ -1,0 +1,40 @@
+<PROJECTGENERATOR>
+    <!-- The generator takes Objective-C++ sources only when they are listed. The iOS view is not part of the build. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="iOS" TYPE="DIR" />
+        <ITEM NAME="Windowing/iOS" TYPE="DIR" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="osx">
+        <ITEM NAME="OgreMetalAsyncTextureTicket.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalDevice.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalDiscardBufferManager.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalEngineDll.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalGpuProgramManager.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalHardwareBufferCommon.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalHardwareBufferManager.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalHardwareIndexBuffer.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalHardwareVertexBuffer.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalMappings.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalPixelFormatToShaderType.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalPlugin.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalProgram.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalProgramFactory.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalRenderPassDescriptor.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalRenderSystem.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalStagingTexture.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalTextureGpu.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalTextureGpuManager.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalTextureGpuWindow.mm" TYPE="FILE" />
+        <ITEM NAME="OgreMetalWindow.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalAsyncTicket.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalBufferInterface.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalConstBufferPacked.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalDynamicBuffer.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalMultiSourceVertexBufferPool.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalStagingBuffer.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalTexBufferPacked.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalUavBufferPacked.mm" TYPE="FILE" />
+        <ITEM NAME="Vao/OgreMetalVaoManager.mm" TYPE="FILE" />
+        <ITEM NAME="Windowing/OSX/OgreMetalView.mm" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

@@ -50,6 +50,12 @@ namespace Ogre {
         /* The current GL context  - main thread only */
         GLContext* mCurrentContext;
 
+        /// DV edit: the main context from the time that the last window is closed, see GLContext::createResting()
+        GLContext* mRestingContext = 0;
+
+        /// DV edit: with the shutdown of the render system, while its GLSupport is there
+        void destroyRestingContext();
+
         // GL support class, used for creating windows etc.
         GLNativeSupport* mGLSupport;
 
@@ -115,7 +121,7 @@ namespace Ogre {
             can be destroyed safely.
 
             @note This is automatically called by the destructor of
-            GLContext.
+            GLContext. DV edit: before the native context goes.
         */
         virtual void _unregisterContext(GLContext *context);
 

@@ -236,8 +236,9 @@ namespace Ogre
             if( !baseSet.mTextures.empty() )
             {
                 mTexturesDescSet = hlmsManager->getDescriptorSetTexture( baseSet );
-                needsRecalculateHash = true;
             }
+            // DV edit: also for a datablock whose last texture went, its shader has no textures then
+            needsRecalculateHash = true;
             if( !hasSeparateSamplers )
             {
                 if( mSamplersDescSet )
@@ -359,6 +360,16 @@ namespace Ogre
             {
                 prevPool = mTextures[texType]->getTexturePool();
                 mTextures[texType]->removeListener( this );
+
+                // DV edit: the descriptor set of a texture that is replaced goes with it. This datablock does
+                // not hear of the texture any more: when it is destroyed & a new texture gets its address, a
+                // set that is found by the address still has the view of the destroyed one
+                if( mTexturesDescSet )
+                {
+                    mCreator->getHlmsManager()->destroyDescriptorSetTexture( mTexturesDescSet );
+                    mTexturesDescSet = 0;
+                }
+                textureSetDirty = true;
             }
 
             mTextures[texType] = texture;

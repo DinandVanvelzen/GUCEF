@@ -101,6 +101,28 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    ../Hlms/Common/include/OgreHlmsBufferManager.h
+    ../Hlms/Common/include/OgreHlmsTextureBaseClass.h
+    include/OgreSceneFormatBase.h
+    include/OgreSceneFormatExporter.h
+    include/OgreSceneFormatImporter.h
+    include/OgreSceneFormatPrerequisites.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreSceneFormatBase.cpp
+    src/OgreSceneFormatExporter.cpp
+    src/OgreSceneFormatImporter.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     ../Hlms/Common/include/OgreHlmsBufferManager.h
@@ -163,6 +185,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( WIN32 )
@@ -184,6 +209,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "OgreNextSceneFormat" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgreNextSceneFormat" )
+elseif( OSX )
+  set( MODULE_NAME "OgreNextSceneFormat" )
 elseif( WIN32 )
   set( MODULE_NAME "OgreNextSceneFormat" )
 elseif( WIN64 )
@@ -196,6 +223,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -266,6 +295,22 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=OgreNextSceneFormat;MODULE_SEMVER=3_0_0_0;Ogre=OgreNext;OgreSceneFormat_EXPORTS" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden;-fvisibility-inlines-hidden> )
+endif()
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain )
@@ -421,7 +466,12 @@ endif( NACL )
 
 if ( OSX )
   GUCEF_dependency_include_directories( rapidjson.Includes ../../../rapidjson/include )
+  GUCEF_dependency_include_directories( OgreNextMain ../../OgreMain/include ../../OgreMain/include/CommandBuffer ../../OgreMain/include/Compositor ../../OgreMain/include/Compositor/Pass ../../OgreMain/include/Compositor/Pass/PassClear ../../OgreMain/include/Compositor/Pass/PassCompute ../../OgreMain/include/Compositor/Pass/PassDepthCopy ../../OgreMain/include/Compositor/Pass/PassIblSpecular ../../OgreMain/include/Compositor/Pass/PassMipmap ../../OgreMain/include/Compositor/Pass/PassQuad ../../OgreMain/include/Compositor/Pass/PassScene ../../OgreMain/include/Compositor/Pass/PassShadows ../../OgreMain/include/Compositor/Pass/PassStencil ../../OgreMain/include/Compositor/Pass/PassTargetBarrier ../../OgreMain/include/Compositor/Pass/PassUav ../../OgreMain/include/Compositor/Pass/PassWarmUp ../../OgreMain/include/Compute ../../OgreMain/include/Hash ../../OgreMain/include/Math/Array ../../OgreMain/include/Math/Simple ../../OgreMain/include/OSX ../../OgreMain/include/Threading ../../OgreMain/include/Vao ../../OgreMain/include/debugbreak ../../OgreMain/include/ogrestd ../../OgreMain/src )
+  GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../include )
   GUCEF_dependency_include_directories( dependencies.root ../Hlms/Common/include/ )
+  GUCEF_dependency_include_directories( OgreNextHlmsPbs ../Hlms/Pbs/include ../Hlms/Pbs/include/Cubemaps ../Hlms/Pbs/include/InstantRadiosity ../Hlms/Pbs/include/IrradianceField ../Hlms/Pbs/include/LightProfiles ../Hlms/Pbs/include/Vct )
+  GUCEF_dependency_include_directories( OgreNextPlanarReflections ../PlanarReflections/include )
+  include_directories( include )
 endif( OSX )
 
 if ( POSIX )
@@ -486,6 +536,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude rapidjson.Includes )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude rapidjson.Includes )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude rapidjson.Includes )
@@ -509,6 +563,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

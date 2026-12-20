@@ -282,12 +282,12 @@ endif ()
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
 # Per CMake limitation, we must set any additional library search paths before defining the target
-if ( WIN32 )
+if ( WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4 )
   link_directories( $ENV{DXSDK_DIR}/Lib/x86 )
-endif( WIN32 )
-if ( WIN64 )
+endif( WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4 )
+if ( WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 )
   link_directories( $ENV{DXSDK_DIR}/Lib/x64 )
-endif( WIN64 )
+endif( WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 )
 
 
 if( LINUX32 )

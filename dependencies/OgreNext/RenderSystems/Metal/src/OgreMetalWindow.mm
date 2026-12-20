@@ -153,10 +153,27 @@ namespace Ogre
 #if OGRE_PLATFORM == OGRE_PLATFORM_APPLE_IOS
         return (float)mMetalLayer.contentsScale;
 #else
+        if( isWithoutNativeWindow() )
+            return 1.0f;  // DV edit: no screen, the requested size is in pixels
         NSScreen *screen = mMetalView.window.screen ?: [NSScreen mainScreen];
         return (float)screen.backingScaleFactor;
 #endif
     }
+#if OGRE_PLATFORM != OGRE_PLATFORM_APPLE_IOS
+    //-------------------------------------------------------------------------
+    // DV edit begin: the frame of the view without a native window and in a view that is not the content of its window
+    bool MetalWindow::isWithoutNativeWindow() const { return mHidden && !mIsExternal && !mWindow; }
+    //-------------------------------------------------------------------------
+    NSRect MetalWindow::getViewFrame() const
+    {
+        if( isWithoutNativeWindow() )
+            return NSMakeRect( 0.0, 0.0, mRequestedWidth, mRequestedHeight );
+        if( mMetalView.superview && mMetalView != mWindow.contentView )
+            return mMetalView.superview.bounds;
+        return mMetalView.frame;
+    }
+    // DV edit end
+#endif
     //-------------------------------------------------------------------------
     inline void MetalWindow::checkLayerSizeChanges( void )
     {
@@ -254,7 +271,13 @@ namespace Ogre
     void MetalWindow::windowMovedOrResized( void )
     {
         CGSize sizePt = mMetalLayer.frame.size;
-        if( mRequestedWidth != (uint32)sizePt.width || mRequestedHeight != (uint32)sizePt.height )
+        // DV edit: the same size in points has other pixels on a screen with another scale
+        const float scale = getViewPointToPixelScale();
+        const CGSize drawableSize = mMetalLayer.drawableSize;
+        const bool isScaleChanged = drawableSize.width != std::max( 1.0, floor( sizePt.width * scale + 0.5 ) ) ||
+                                    drawableSize.height != std::max( 1.0, floor( sizePt.height * scale + 0.5 ) );
+        if( isScaleChanged || mRequestedWidth != (uint32)sizePt.width ||
+            mRequestedHeight != (uint32)sizePt.height )
         {
             // Resolution is a float. How...?
             mRequestedWidth = (uint32)sizePt.width;
@@ -463,6 +486,12 @@ namespace Ogre
 
         mMetalLayer.presentsWithTransaction = presentsWithTransaction;
 
+#if OGRE_PLATFORM != OGRE_PLATFORM_APPLE_IOS
+        // DV edit: no window lays out the layer of a view without one
+        if( isWithoutNativeWindow() )
+            mMetalLayer.frame = getViewFrame();
+#endif
+
         checkLayerSizeChanges();
         setResolutionFromView();
 
@@ -536,7 +565,7 @@ namespace Ogre
         frame.origin.y = top;
         mMetalView.frame = frame;
 #else
-            mMetalView.frame = [mWindow.contentView bounds];
+            mMetalView.frame = getViewFrame();  // DV edit
             checkLayerSizeChanges();
 #endif
     }
@@ -549,7 +578,15 @@ namespace Ogre
         frame.size.height = height;
         mMetalView.frame = frame;
 #else
-            mMetalView.frame = [mWindow.contentView bounds];
+            // DV edit begin
+            if( isWithoutNativeWindow() )
+            {
+                mMetalView.frame = NSMakeRect( 0.0, 0.0, width, height );
+                mMetalLayer.frame = mMetalView.frame;
+            }
+            else
+                mMetalView.frame = getViewFrame();
+            // DV edit end
 #endif
         checkLayerSizeChanges();
     }

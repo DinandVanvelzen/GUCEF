@@ -16,6 +16,9 @@
     <INCLUDES PLATFORM="linux">
         <ITEM NAME="GLX" TYPE="DIR" />
     </INCLUDES>
+    <INCLUDES PLATFORM="osx">
+        <ITEM NAME="OSX" TYPE="DIR" />
+    </INCLUDES>
     <INCLUDES PLATFORM="win64">
         <ITEM NAME="WIN32" TYPE="DIR" />
     </INCLUDES>

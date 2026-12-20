@@ -64,7 +64,14 @@ namespace Ogre {
                 return new EGLContext(mEglDisplay, mGLSupport, mConfig, mDrawable, NULL);
             }
 
+            /// @copydoc GLContext::createResting
+            GLContext* createResting() const override; // DV edit: added
+
             EGLSurface getDrawable() const;
+
+        private:
+            /// DV edit: added. The context of createResting(): no surface, and shares the objects of the other one
+            EGLContext(const EGLContext& other, ::EGLContext native);
     };
 }
 

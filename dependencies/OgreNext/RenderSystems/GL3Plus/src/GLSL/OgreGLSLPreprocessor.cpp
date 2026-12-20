@@ -247,6 +247,7 @@ namespace Ogre
         Source = 0;
         SourceEnd = 0;
         EnableOutput = 1;
+        BranchTaken = 0;  // DV edit: see the header
         Line = 0;
         BOL = true;
         SupplimentaryExpand = false;
@@ -257,6 +258,7 @@ namespace Ogre
         Source = iToken.String;
         SourceEnd = iToken.String + iToken.Length;
         EnableOutput = 1;
+        BranchTaken = 0;  // DV edit: see the header
         Line = iLine;
         BOL = true;
         SupplimentaryExpand = false;
@@ -1063,8 +1065,12 @@ namespace Ogre
         }
 
         EnableOutput <<= 1;
+        BranchTaken <<= 1;  // DV edit: see the header
         if( IsDefined( t ) )
+        {
             EnableOutput |= 1;
+            BranchTaken |= 1;
+        }
 
         do
         {
@@ -1112,8 +1118,12 @@ namespace Ogre
             return false;
 
         EnableOutput <<= 1;
+        BranchTaken <<= 1;  // DV edit: see the header
         if( val )
+        {
             EnableOutput |= 1;
+            BranchTaken |= 1;
+        }
 
         return true;
     }
@@ -1144,8 +1154,12 @@ namespace Ogre
         if( !rc )
             return false;
 
-        if( val )
+        // DV edit: only the first branch with a true condition is taken
+        if( val && !( BranchTaken & 1u ) )
+        {
             EnableOutput |= 1u;
+            BranchTaken |= 1u;
+        }
         else
             EnableOutput &= ~1u;
 
@@ -1160,8 +1174,12 @@ namespace Ogre
             return false;
         }
 
-        // Negate the result of last #if
-        EnableOutput ^= 1;
+        // DV edit: taken when no branch before it was, upstream negated the result of the last condition
+        if( BranchTaken & 1u )
+            EnableOutput &= ~1u;
+        else
+            EnableOutput |= 1u;
+        BranchTaken |= 1u;
 
         if( iBody.Length )
             Error( iLine, "Warning: Ignoring garbage after #else", &iBody );
@@ -1172,6 +1190,7 @@ namespace Ogre
     bool CPreprocessor::HandleEndIf( Token &iBody, int iLine )
     {
         EnableOutput >>= 1;
+        BranchTaken >>= 1;  // DV edit: see the header
         if( EnableOutput == 0 )
         {
             Error( iLine, "#endif without #if" );
@@ -1259,7 +1278,10 @@ namespace Ogre
         {
             rc = HandleIfDef( t, iLine );
             if( rc )
+            {
                 EnableOutput ^= 1;
+                BranchTaken ^= 1;  // DV edit: see the header
+            }
         }
         else if( IS_DIRECTIVE( "if" ) )
             rc = HandleIf( t, iLine );
@@ -1334,6 +1356,7 @@ namespace Ogre
         Line = 1;
         BOL = true;
         EnableOutput = 1;
+        BranchTaken = 0;  // DV edit: see the header
 
         // Accumulate output into this token
         Token output( Token::TK_TEXT );

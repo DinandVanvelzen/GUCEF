@@ -759,7 +759,7 @@ namespace Ogre
                 _glXSwapIntervalEXT( mGLSupport->getGLDisplay(), mContext->mDrawable,
                                      mVSync ? static_cast<int>( mVSyncInterval ) : 0 );
             }
-            else
+            else if( _glXSwapIntervalSGI )  // DV edit: a driver can have none of the three
                 _glXSwapIntervalSGI( mVSync ? static_cast<int>( mVSyncInterval ) : 0 );
         }
 

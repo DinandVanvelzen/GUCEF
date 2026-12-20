@@ -415,6 +415,11 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void SkeletonInstance::addAnimationsFromSkeleton( const String &skelName, const String &groupName )
     {
+        // DV edit: before the bone weights are taken out of the animations, getSkeletonDef() throws for an
+        // unknown skeleton and the animations would be left without weights
+        SkeletonDefPtr definition =
+            SkeletonManager::getSingleton().getSkeletonDef( skelName, groupName );
+
         // First save BoneWeightPtr which would otherwise be freed during mAnimations' resize
         // SkeletonAnimation does not follow the rule of 3
         // https://en.wikipedia.org/wiki/Rule_of_three_(C%2B%2B_programming)
@@ -425,11 +430,12 @@ namespace Ogre
         for( size_t i = 0; i < oldNumAnimations; ++i )
             mAnimations[i]._swapBoneWeightsUniquePtr( boneWeightPtrs[i] );
 
-        SkeletonDefPtr definition =
-            SkeletonManager::getSingleton().getSkeletonDef( skelName, groupName );
-
         const SkeletonAnimationDefVec &animationDefs = definition->getAnimationDefs();
+        // DV edit: the active animations are addresses into mAnimations, which moves when it grows
+        const SkeletonAnimation *oldAnimations = mAnimations.empty() ? 0 : &mAnimations[0];
         mAnimations.reserve( mAnimations.size() + animationDefs.size() );
+        for( size_t i = 0; i < mActiveAnimations.size(); ++i )
+            mActiveAnimations[i] = &mAnimations[0] + ( mActiveAnimations[i] - oldAnimations );
 
         SkeletonAnimationDefVec::const_iterator itor = animationDefs.begin();
         SkeletonAnimationDefVec::const_iterator endt = animationDefs.end();

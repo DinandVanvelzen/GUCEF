@@ -664,7 +664,28 @@ namespace Ogre
             }
 
             mItems.push_back( item );
+            mItemTransforms.push_back( 0 );
         }
+    }
+    //-------------------------------------------------------------------------
+    // DV edit: an Item at a given place
+    void VctVoxelizer::addItemAt( Item *item, const Matrix4 *transform, bool bCompressed,
+                                  uint32 indexCountSplit )
+    {
+        const size_t numItems = mItems.size();
+        addItem( item, bCompressed, indexCountSplit );
+        if( mItems.size() > numItems )
+            mItemTransforms.back() = transform;
+    }
+    //-------------------------------------------------------------------------
+    // DV edit: the box of an Item where it is voxelized
+    static Aabb getVoxelizedAabb( const Item *item, const Matrix4 *transform )
+    {
+        if( !transform )
+            return item->getWorldAabb();
+        Aabb retVal = item->getMesh()->getAabb();
+        retVal.transformAffine( *transform );
+        return retVal;
     }
     //-------------------------------------------------------------------------
     void VctVoxelizer::removeItem( Item *item )
@@ -686,12 +707,16 @@ namespace Ogre
         if( !itMesh->second.numItems )
             mMeshesV2.erase( mesh );
 
+        FastArray<const Matrix4 *>::iterator itTransform =
+            mItemTransforms.begin() + ( itor - mItems.begin() );
+        efficientVectorRemove( mItemTransforms, itTransform );
         efficientVectorRemove( mItems, itor );
     }
     //-------------------------------------------------------------------------
     void VctVoxelizer::removeAllItems()
     {
         mItems.clear();
+        mItemTransforms.clear();
         mMeshesV2.clear();
     }
     //-------------------------------------------------------------------------
@@ -906,7 +931,8 @@ namespace Ogre
         while( itor != end )
         {
             Item *item = *itor;
-            mRegionToVoxelize.merge( item->getWorldAabb() );
+            mRegionToVoxelize.merge(
+                getVoxelizedAabb( item, mItemTransforms[size_t( itor - mItems.begin() )] ) );
             ++itor;
         }
 
@@ -984,6 +1010,7 @@ namespace Ogre
 
                 QueuedInstance queuedInstance;
                 queuedInstance.movableObject = item;
+                queuedInstance.transform = mItemTransforms[size_t( itor - mItems.begin() )];
                 queuedInstance.materialIdx = convResult.slotIdx;
 
                 const size_t numPartitions = itMesh->second.submeshes[i].partSubMeshes.size();
@@ -1095,13 +1122,14 @@ namespace Ogre
                 while( itQueuedInst != enQueuedInst )
                 {
                     const QueuedInstance &instance = *itQueuedInst;
-                    Aabb worldAabb = instance.movableObject->getWorldAabb();
+                    Aabb worldAabb = getVoxelizedAabb( instance.movableObject, instance.transform );
 
                     // Perform culling against this octant.
                     if( octantAabb.intersects( worldAabb ) )
                     {
                         const Matrix4 &fullTransform =
-                            instance.movableObject->_getParentNodeFullTransform();
+                            instance.transform ? *instance.transform
+                                               : instance.movableObject->_getParentNodeFullTransform();
                         for( size_t i = 0; i < 12u; ++i )
                             *instanceBuffer++ = static_cast<float>( fullTransform[0][i] );
 

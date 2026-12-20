@@ -86,6 +86,14 @@ namespace Ogre {
                     break;
                 }
             }
+
+            // The last window goes: its textures, buffers and programs stay in a context without a window, which
+            // the next window shares them with
+            if (!mMainContext && context != mRestingContext)
+            {
+                mRestingContext = context->createResting();
+                mMainContext = mRestingContext;
+            }
         }
 
         if (mCurrentContext == context)
@@ -105,6 +113,17 @@ namespace Ogre {
                 //mStateCacheManager = 0;
             }
         }
+    }
+
+    // DV edit: added, see the header
+    void GLRenderSystemCommon::destroyRestingContext()
+    {
+        GLContext* resting = mRestingContext;
+        if (!resting)
+            return;
+        // the destructor unregisters it: nothing takes its place
+        delete resting;
+        mRestingContext = 0;
     }
 
     void GLRenderSystemCommon::initConfigOptions()

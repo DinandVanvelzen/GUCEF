@@ -161,13 +161,20 @@ namespace Ogre
                                                size_t dstOffset, size_t length, bool discardWholeBuffer )
     {
         auto srcBuffer = dynamic_cast<VulkanHardwareBuffer*>( &_srcBuffer );
-        if( srcBuffer && (mUsage & HBU_CPU_ONLY) == 0)
+        // DV edit: a buffer that is read back (HBU_GPU_TO_CPU) is written by the CPU, as writeData() does: a copy on the GPU
+        // is not done yet when the buffer is read
+        if( srcBuffer && (mUsage & HBU_CPU_ONLY) == 0 && mUsage != HBU_GPU_TO_CPU )
         {
             mDevice->mGraphicsQueue.getCopyEncoderV1Buffer( false );
 
             VkBuffer srcBuf = srcBuffer->getVkBuffer();
             VkBufferCopy region = {srcOffset, dstOffset, length};
             vkCmdCopyBuffer( mDevice->mGraphicsQueue.mCurrentCmdBuffer, srcBuf, mBuffer, 1u, &region );
+
+            // DV edit: what is read from this buffer is read from the shadow buffer, which gets the data as well. Upstream
+            // copies on the GPU only, and the shadow buffer keeps what its memory held
+            if( mShadowBuffer && srcBuffer != mShadowBuffer.get() )
+                mShadowBuffer->copyData( _srcBuffer, srcOffset, dstOffset, length, false );
         }
         else
         {

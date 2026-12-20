@@ -352,8 +352,11 @@ namespace Ogre
             while( itShadowMap != enShadowMap )
             {
                 TextureGpu *texture = *itShadowMap;
-                resolveTransition( texture, ResourceLayout::Texture, ResourceAccess::Read,
-                                   1u << PixelShader );
+                // DV edit: an atlas without a light in this frame was not drawn, and is bound all the same
+                const size_t texIdx = static_cast<size_t>( itShadowMap - contiguousShadowMapTex.begin() );
+                mBarrierSolver.resolveTransition( mResourceTransitions, texture, ResourceLayout::Texture,
+                                                  ResourceAccess::Read, 1u << PixelShader,
+                                                  !mShadowNode->_isContiguousShadowMapTexActive( texIdx ) );
                 ++itShadowMap;
             }
         }

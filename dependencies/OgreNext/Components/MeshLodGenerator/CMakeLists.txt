@@ -261,6 +261,68 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/OgreLod0Stripifier.h
+    include/OgreLodBuffer.h
+    include/OgreLodCollapseCost.h
+    include/OgreLodCollapseCostCurvature.h
+    include/OgreLodCollapseCostOutside.h
+    include/OgreLodCollapseCostProfiler.h
+    include/OgreLodCollapseCostQuadric.h
+    include/OgreLodCollapser.h
+    include/OgreLodConfig.h
+    include/OgreLodConfigSerializer.h
+    include/OgreLodData.h
+    include/OgreLodInputProvider.h
+    include/OgreLodInputProviderBuffer.h
+    include/OgreLodInputProviderMesh.h
+    include/OgreLodOutputProvider.h
+    include/OgreLodOutputProviderBuffer.h
+    include/OgreLodOutputProviderCompressedBuffer.h
+    include/OgreLodOutputProviderCompressedMesh.h
+    include/OgreLodOutputProviderMesh.h
+    include/OgreLodOutsideMarker.h
+    include/OgreLodPrerequisites.h
+    include/OgreLodWorkQueueInjector.h
+    include/OgreLodWorkQueueInjectorListener.h
+    include/OgreLodWorkQueueRequest.h
+    include/OgreLodWorkQueueWorker.h
+    include/OgreMeshLodGenerator.h
+    include/OgreVectorSet.h
+    include/OgreVectorSetImpl.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreLodBuffer.cpp
+    src/OgreLodCollapseCost.cpp
+    src/OgreLodCollapseCostCurvature.cpp
+    src/OgreLodCollapseCostOutside.cpp
+    src/OgreLodCollapseCostProfiler.cpp
+    src/OgreLodCollapseCostQuadric.cpp
+    src/OgreLodCollapser.cpp
+    src/OgreLodConfig.cpp
+    src/OgreLodConfigSerializer.cpp
+    src/OgreLodData.cpp
+    src/OgreLodInputProvider.cpp
+    src/OgreLodInputProviderBuffer.cpp
+    src/OgreLodInputProviderMesh.cpp
+    src/OgreLodOutputProviderBuffer.cpp
+    src/OgreLodOutputProviderCompressedBuffer.cpp
+    src/OgreLodOutputProviderCompressedMesh.cpp
+    src/OgreLodOutputProviderMesh.cpp
+    src/OgreLodOutsideMarker.cpp
+    src/OgreLodWorkQueueInjector.cpp
+    src/OgreLodWorkQueueWorker.cpp
+    src/OgreMeshLodGenerator.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/OgreLod0Stripifier.h
@@ -403,6 +465,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( WIN32 )
@@ -424,6 +489,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "OgreNextMeshLodGenerator" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgreNextMeshLodGenerator" )
+elseif( OSX )
+  set( MODULE_NAME "OgreNextMeshLodGenerator" )
 elseif( WIN32 )
   set( MODULE_NAME "OgreNextMeshLodGenerator" )
 elseif( WIN64 )
@@ -436,6 +503,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -506,6 +575,22 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} OgreNextMain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=OgreNextMeshLodGenerator;MODULE_SEMVER=3_0_0_0;OGRE_MESHLODGENERATOR_EXPORTS;Ogre=OgreNext" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden;-fvisibility-inlines-hidden> )
+endif()
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} OgreNextMain )
@@ -562,6 +647,12 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../include )
   include_directories( include )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( OgreNextMain ../../OgreMain/include ../../OgreMain/include/CommandBuffer ../../OgreMain/include/Compositor ../../OgreMain/include/Compositor/Pass ../../OgreMain/include/Compositor/Pass/PassClear ../../OgreMain/include/Compositor/Pass/PassCompute ../../OgreMain/include/Compositor/Pass/PassDepthCopy ../../OgreMain/include/Compositor/Pass/PassIblSpecular ../../OgreMain/include/Compositor/Pass/PassMipmap ../../OgreMain/include/Compositor/Pass/PassQuad ../../OgreMain/include/Compositor/Pass/PassScene ../../OgreMain/include/Compositor/Pass/PassShadows ../../OgreMain/include/Compositor/Pass/PassStencil ../../OgreMain/include/Compositor/Pass/PassTargetBarrier ../../OgreMain/include/Compositor/Pass/PassUav ../../OgreMain/include/Compositor/Pass/PassWarmUp ../../OgreMain/include/Compute ../../OgreMain/include/Hash ../../OgreMain/include/Math/Array ../../OgreMain/include/Math/Simple ../../OgreMain/include/OSX ../../OgreMain/include/Threading ../../OgreMain/include/Vao ../../OgreMain/include/debugbreak ../../OgreMain/include/ogrestd ../../OgreMain/src )
+  GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../include )
+  include_directories( include )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( OgreNextMain ../../OgreMain/include ../../OgreMain/include/CommandBuffer ../../OgreMain/include/Compositor ../../OgreMain/include/Compositor/Pass ../../OgreMain/include/Compositor/Pass/PassClear ../../OgreMain/include/Compositor/Pass/PassCompute ../../OgreMain/include/Compositor/Pass/PassDepthCopy ../../OgreMain/include/Compositor/Pass/PassIblSpecular ../../OgreMain/include/Compositor/Pass/PassMipmap ../../OgreMain/include/Compositor/Pass/PassQuad ../../OgreMain/include/Compositor/Pass/PassScene ../../OgreMain/include/Compositor/Pass/PassShadows ../../OgreMain/include/Compositor/Pass/PassStencil ../../OgreMain/include/Compositor/Pass/PassTargetBarrier ../../OgreMain/include/Compositor/Pass/PassUav ../../OgreMain/include/Compositor/Pass/PassWarmUp ../../OgreMain/include/Compute ../../OgreMain/include/Hash ../../OgreMain/include/Math/Array ../../OgreMain/include/Math/Simple ../../OgreMain/include/Threading ../../OgreMain/include/Vao ../../OgreMain/include/WIN32 ../../OgreMain/include/debugbreak ../../OgreMain/include/ogrestd ../../OgreMain/src ../../OgreMain/src/WIN32 )
@@ -592,6 +683,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude )
@@ -615,6 +710,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

@@ -65,6 +65,13 @@ namespace Ogre
         */
         virtual GL3PlusContext *clone() const = 0;
 
+        /** DV edit: added. A context without a window that uses the same native context, so that the native
+            context and all that was made in it stay after the last window was closed.
+        @note The caller is responsible for deleting the returned context. Null when this kind of context
+            has no such thing: the native context then goes with the last window.
+        */
+        virtual GL3PlusContext *createResting() const { return 0; }
+
         /**
          * Release the render context.
          */

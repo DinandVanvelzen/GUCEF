@@ -328,7 +328,8 @@ Normal maps of two channels (Components/RTShaderSystem)
 28. **Normal maps with x and y only** (`Components/RTShaderSystem/src/OgreShaderExNormalMapLighting.h`,
     `Components/RTShaderSystem/src/OgreShaderExNormalMapLighting.cpp`, `Components/RTShaderSystem/data/SGXLib_NormalMap.glsl`):
     `normal_map tangent_space two_channel true` computes z from x and y, which BC5 textures need. Upstream reads the blue
-    channel, which is 0 in them.
+    channel, which is 0 in them. x is red times alpha: BC5 has an alpha of 1, and a BC3 texture with x in alpha and red at 1 is
+    read by the same stage.
     Markers: `// DV edit: textures with x and y only`, `// DV edit: a texture with x and y only has no z to read`,
     `/** DV edit: whether the texture holds x and y only (BC5): z is computed from them */`, `/// DV edit: see isTwoChannel()` and
     `// DV edit: a texture that holds x and y only (BC5), z is computed from them`
@@ -465,6 +466,47 @@ Texture units and alpha test (RT Shader System)
     possible on such a machine. The devices are tried in their order and the first that initializes is used; a device display
     already initialized in the loop is not initialized a second time.
     Marker: `// DV edit: a listed device can be one that this user may not open; the next one, such as the software renderer,`
+
+48. **Factories of a particle plugin that is unloaded while Root lives** (`OgreMain`: `OgreParticleSystemManager.h` / `.cpp`,
+    `OgreParticleSystem.h` / `.cpp`; `PlugIns/ParticleFX/src/OgreParticleFXPlugin.cpp`): upstream can only add emitter, affector and
+    renderer factories. The manager kept the addresses of the deleted ones, and the templates and particle systems their emitters,
+    affectors and renderers. `removeEmitterFactory()`, `removeAffectorFactory()` and `removeRendererFactory()` destroy what the
+    factory made in all templates and systems and forget it. A system without a renderer is not drawn.
+    Test: `tests/pluginglueOGRE_TestApp` (`TestLiveRootPlugins.cpp`).
+    Markers: `/** DV edit: added. Takes a factory out again`, `DV edit: added. Internal, for ParticleSystemManager`,
+    `/// DV edit: the templates and the particle systems`, `// DV edit: for getAllSystems()`,
+    `DV edit: which a system can be without`, `// DV edit: the manager is told`, `// DV edit: added, see the header`
+
+49. **The render system of a plugin that is unloaded** (`OgreMain`: `OgreRoot.h` / `.cpp`; the plugin sources of
+    `RenderSystems/Direct3D9`, `Direct3D11`, `GL`, `GL3Plus`, `GLES2`, `Vulkan`): upstream deletes the render system and leaves its
+    address in `Root::getAvailableRenderers()`, where the next search by name reads it. The plugins call
+    `Root::removeRenderSystem()` first.
+    Test: `tests/pluginglueOGRE_TestApp` (`TestLiveRootPlugins.cpp`, GL3Plus and Vulkan).
+    Markers: `/** DV edit: added. Takes a render system out`, `// DV edit: Root is told, it kept the address in its list`
+
+50. **Reading a Vulkan buffer that was filled by a copy** (`RenderSystems/Vulkan/src/OgreVulkanHardwareBuffer.cpp`, `copyData()`):
+    upstream records a copy on the GPU only. A buffer with a shadow buffer is read from the shadow buffer, which kept what the memory
+    held before (NaN or arbitrary numbers, for example the vertex positions of a mesh whose buffers were reorganised), and a
+    buffer of the usage `HBU_GPU_TO_CPU` is read before the copy is done. The shadow buffer gets the data as well, and a buffer
+    that is read back is written by the CPU, as `writeData()` does.
+    Test: `tests/guidriverOgre_TestApp` (`TestOgreWindow.cpp`, with `GUCEF_TEST_OGRE_RENDERER=Vulkan`).
+    Markers: `// DV edit: a buffer that is read back`, `// DV edit: what is read from this buffer is read from the shadow buffer`
+
+51. **Windows after the last one was closed** (`RenderSystems/GLSupport`: `OgreGLContext.h`, `OgreGLRenderSystemCommon.h` / `.cpp`,
+    the GLX and EGL contexts, `createResting()`; the shutdown and `_switchContext()` of `GL`, `GL3Plus` and `GLES2`): the context of the
+    last window left with its textures, buffers and programs, and the next window crashed in `_switchContext()`. A context without a
+    window, which shares the objects, is the main context from then on. It needs OpenGL 3.0 with GLX and
+    `EGL_KHR_surfaceless_context` with EGL. Without it (Windows and macOS have none here) the next window draws, and what was loaded
+    before has to be loaded again. A context is unregistered before its native context is destroyed.
+    Test: `tests/guidriverOgre_TestApp` (`TestOgreWindow.cpp`).
+    Markers: `DV edit: added. A context without a window`, `// DV edit: first, because the resting context`,
+    `destroyRestingContext(); // DV edit`, `// DV edit: there is no context to unbind them from`
+
+52. **The last mipmap level of a texture on OpenGL ES** (`RenderSystems/GLES2/src/OgreGLES2Texture.cpp`, `_createGLTexResource()`):
+    `GL_TEXTURE_MAX_LEVEL` was the number of mipmaps plus one, a level that the texture does not have. A compressed texture whose
+    mipmaps end before the size of 1 is incomplete then and reads black, such as the atlas of an impostor. It is the number of the
+    last level, as in `GL3Plus`. Test: `tests/assetcookerOGRE_TestApp` with `GUCEF_TEST_OGRE_GLES2=1`.
+    Marker: `// DV edit: the number of the last level`
 
 Tests: `tests/pluginglueOGRE_TestApp` (`TestHardwareSkinning.cpp`, `TestTextureSampling.cpp`) and
 `tests/assetcookerOGRE_TestApp` (`TestCookedRendering.cpp`; with `GUCEF_TEST_OGRE_GLES2=1` and the plugin `OgreRenderSystem_GLES2`

@@ -44,7 +44,8 @@ namespace Ogre
             mDirection( Vector3::ZERO ),
             mParentSet( 0 ),
             mColour( ColourValue::White ),
-            mRotation( 0 )
+            mRotation( 0 ),
+            mRandom( 0.0f )  // DV edit
         {
         }
         //-----------------------------------------------------------------------
@@ -58,7 +59,8 @@ namespace Ogre
             mDirection( Vector3::ZERO ),
             mParentSet( owner ),
             mColour( colour ),
-            mRotation( 0 )
+            mRotation( 0 ),
+            mRandom( 0.0f )  // DV edit
         {
         }
         //-----------------------------------------------------------------------

@@ -167,16 +167,24 @@ namespace Ogre
         std::vector<ParticleEmitterFactory*>::iterator ei;
         std::vector<ParticleAffectorFactory*>::iterator ai;
 
+        // DV edit: the manager is told, it is gone when Root is being destroyed. The lists are emptied for a
+        // plugin that is installed again
+        ParticleSystemManager* manager = ParticleSystemManager::getSingletonPtr();
         for (ei = mEmitterFactories.begin(); ei != mEmitterFactories.end(); ++ei)
         {
+            if (manager)
+                manager->removeEmitterFactory(*ei);
             OGRE_DELETE (*ei);
         }
+        mEmitterFactories.clear();
 
         for (ai = mAffectorFactories.begin(); ai != mAffectorFactories.end(); ++ai)
         {
+            if (manager)
+                manager->removeAffectorFactory(*ai);
             OGRE_DELETE (*ai);
         }
-
+        mAffectorFactories.clear();
 
     }
 

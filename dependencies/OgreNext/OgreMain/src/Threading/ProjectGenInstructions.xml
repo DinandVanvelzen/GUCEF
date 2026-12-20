@@ -15,7 +15,7 @@
         <ITEM NAME="OgreBarrierWin.cpp" TYPE="FILE" />
         <ITEM NAME="OgreLightweightMutexWin.cpp" TYPE="FILE" />
     </INCLUDES>
-    <INCLUDES PLATFORM="linux;android">
+    <INCLUDES PLATFORM="linux;android;osx">
         <ITEM NAME="OgreThreadsPThreads.cpp" TYPE="FILE" />
         <ITEM NAME="OgreBarrierPThreads.cpp" TYPE="FILE" />
         <ITEM NAME="OgreLightweightMutexPThreads.cpp" TYPE="FILE" />

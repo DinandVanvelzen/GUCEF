@@ -5,7 +5,7 @@
         <DescriptionHeadline>OgreNext atmosphere component (OgreNextAtmosphere)</DescriptionHeadline>
         <DescriptionDetails>The atmosphere component of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd): the sky and atmospheric scattering with its precomputed tables and its constant buffer. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::.</DescriptionDetails>
     </ModuleMetaData>
-    <Module Name="OgreNextAtmosphere" Type="SharedLibrary" Platform="linux;mswin;android">
+    <Module Name="OgreNextAtmosphere" Type="SharedLibrary" Platform="linux;mswin;android;osx">
         <Dependencies>
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />

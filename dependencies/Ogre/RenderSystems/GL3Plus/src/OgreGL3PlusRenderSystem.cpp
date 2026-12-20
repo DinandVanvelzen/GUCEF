@@ -537,6 +537,7 @@ namespace Ogre {
         OGRE_DELETE mTextureManager;
         mTextureManager = 0;
 
+        destroyRestingContext(); // DV edit
 
         mGLSupport->stop();
 
@@ -1229,14 +1230,20 @@ namespace Ogre {
         // Unbind GPU programs and rebind to new context later, because
         // scene manager treat render system as ONE 'context' ONLY, and it
         // cached the GPU programs using state.
-        for(auto shader : mCurrentShader)
+        // DV edit: there is no context to unbind them from after the last window was closed without a resting context
+        if (mCurrentContext)
         {
-            if(!shader) continue;
-            mProgramManager->setActiveShader(shader->getType(), NULL);
-        }
+            for(auto shader : mCurrentShader)
+            {
+                if(!shader) continue;
+                mProgramManager->setActiveShader(shader->getType(), NULL);
+            }
 
-        // Disable textures
-        _disableTextureUnitsFrom(0);
+            // Disable textures
+            _disableTextureUnitsFrom(0);
+        }
+        if (!mMainContext) // DV edit
+            mMainContext = context;
 
         // DV edit: debug groups belong to a context. The render target opens its group before its context is current,
         // so the open groups are closed in the old context and opened in the new one
@@ -1246,13 +1253,14 @@ namespace Ogre {
         // It's ready for switching
         if (mCurrentContext!=context)
         {
-            for (size_t i = 0; moveDebugGroups && i < mDebugGroups.size(); ++i)
+            for (size_t i = 0; mCurrentContext && moveDebugGroups && i < mDebugGroups.size(); ++i)
                 OGRE_CHECK_GL_ERROR(glPopDebugGroup());
 #if OGRE_PLATFORM == OGRE_PLATFORM_APPLE
             // NSGLContext::makeCurrentContext does not flush automatically. everybody else does.
             glFlushRenderAPPLE();
 #endif
-            mCurrentContext->endCurrent();
+            if (mCurrentContext) // DV edit
+                mCurrentContext->endCurrent();
             mCurrentContext = context;
         }
         mCurrentContext->setCurrent();
@@ -1329,7 +1337,8 @@ namespace Ogre {
 
     void GL3PlusRenderSystem::_unregisterContext(GL3PlusContext *context)
     {
-        static_cast<GL3PlusHardwareBufferManager*>(HardwareBufferManager::getSingletonPtr())->notifyContextDestroyed(context);
+        if (HardwareBufferManager::getSingletonPtr()) // DV edit: gone when the resting context goes
+            static_cast<GL3PlusHardwareBufferManager*>(HardwareBufferManager::getSingletonPtr())->notifyContextDestroyed(context);
         
         GLRenderSystemCommon::_unregisterContext(context);
     }

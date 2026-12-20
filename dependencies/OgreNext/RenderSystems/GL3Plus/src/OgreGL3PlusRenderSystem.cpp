@@ -197,6 +197,7 @@ namespace Ogre
 
         mCurrentContext = 0;
         mMainContext = 0;
+        mRestingContext = 0;  // DV edit: see the header
         mGLInitialised = false;
         mUseAdjacency = false;
         mTextureMipmapCount = 0;
@@ -730,18 +731,28 @@ namespace Ogre
             mNullColourFramebuffer = 0;
         }
 
-        mGLSupport->stop();
-        mStopRendering = true;
-
-        // delete mTextureManager;
-        // mTextureManager = 0;
-
+        // DV edit: before the context goes, upstream did this after it
         if( mGlobalVao )
         {
             OCGE( glBindVertexArray( 0 ) );
             OCGE( glDeleteVertexArrays( 1, &mGlobalVao ) );
             mGlobalVao = 0;
         }
+
+        // DV edit: the last user of the native context when the windows are gone
+        if( mRestingContext )
+        {
+            GL3PlusContext *resting = mRestingContext;
+            mWindowContextList.clear();
+            delete resting;
+            mRestingContext = 0;
+        }
+
+        mGLSupport->stop();
+        mStopRendering = true;
+
+        // delete mTextureManager;
+        // mTextureManager = 0;
 
         mGLInitialised = 0;
 
@@ -806,6 +817,13 @@ namespace Ogre
         win->getCustomAttribute( "GLCONTEXT", &windowContext );
         if( windowContext )
             mWindowContextList.push_back( windowContext );
+        if( mRestingContext )
+        {
+            // the context of the new window takes over as the main one, see _unregisterContext()
+            GL3PlusContext *resting = mRestingContext;
+            mRestingContext = 0;
+            delete resting;
+        }
 
         if( !mGLInitialised )
         {
@@ -1342,6 +1360,11 @@ namespace Ogre
         GLuint *srvList = reinterpret_cast<GLuint *>( set->mRsData );
         size_t elementIdx = 0;
 
+        // DV edit: the range of the bound slots, taken before the loop moves the start
+        mFirstUavBoundSlot = (uint8)std::min<size_t>( mFirstUavBoundSlot, slotStart );
+        mLastUavBoundPlusOne =
+            (uint8)std::max<size_t>( mLastUavBoundPlusOne, slotStart + set->mUavs.size() );
+
         FastArray<DescriptorSetUav::Slot>::const_iterator itor = set->mUavs.begin();
         FastArray<DescriptorSetUav::Slot>::const_iterator end = set->mUavs.end();
 
@@ -1356,10 +1379,6 @@ namespace Ogre
             ++slotStart;
             ++itor;
         }
-
-        mFirstUavBoundSlot = (uint8)std::min<size_t>( mFirstUavBoundSlot, slotStart );
-        mLastUavBoundPlusOne =
-            (uint8)std::max<size_t>( mLastUavBoundPlusOne, slotStart + set->mUavs.size() );
     }
 
     void GL3PlusRenderSystem::_setVertexTexture( size_t unit, TextureGpu *tex )
@@ -1777,6 +1796,9 @@ namespace Ogre
     void GL3PlusRenderSystem::_hlmsPipelineStateObjectDestroyed( HlmsPso *pso )
     {
         GL3PlusHlmsPso *glPso = reinterpret_cast<GL3PlusHlmsPso *>( pso->rsData );
+        // DV edit: the last one that was set can go, a later _switchContext() reads what mPso points to
+        if( mPso == glPso )
+            mPso = 0;
         delete glPso;
         pso->rsData = 0;
     }
@@ -2368,6 +2390,9 @@ namespace Ogre
 
     void GL3PlusRenderSystem::_hlmsComputePipelineStateObjectDestroyed( HlmsComputePso *newPso )
     {
+        // DV edit: see _hlmsPipelineStateObjectDestroyed()
+        if( mCurrentComputeShader == reinterpret_cast<GLSLShader *>( newPso->rsData ) )
+            mCurrentComputeShader = 0;
         newPso->rsData = 0;
     }
 
@@ -3226,6 +3251,20 @@ namespace Ogre
         mWindowContextList.remove( context );
         if( mMainContext == context )
             mMainContext = mWindowContextList.empty() ? 0 : mWindowContextList.front();
+
+        // DV edit: the native context stays when the last window goes, with the buffers, textures and
+        // programs in it. A window that is made later uses it again
+        if( !mMainContext && context != mRestingContext && mVaoManager )
+        {
+            mRestingContext = context->createResting();
+            if( mRestingContext )
+            {
+                mRestingContext->setInitialized();
+                mMainContext = mRestingContext;
+                _switchContext( mMainContext );
+                return;
+            }
+        }
 
         if( mCurrentContext == context )
         {

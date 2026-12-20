@@ -257,6 +257,13 @@ namespace Ogre
          */
         void clear();
 
+        /** DV edit: added. Internal, for ParticleSystemManager when a factory is taken out: destroys what this
+            system has of the type. Particles are cleared when emitters that are particles themselves go.
+        */
+        void _removeEmittersOfType( const String &type );
+        void _removeAffectorsOfType( const String &type );
+        void _removeRendererOfType( const String &type );
+
         /** Gets the number of individual particles in the system right now.
         @remarks
             The number of particles active in a system at a point in time depends on

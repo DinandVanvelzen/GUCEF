@@ -28,33 +28,69 @@ language( "C++" )
 configuration( {} )
 kind( "SharedLib" )
 
-configuration( {} )
-links( { "zlib" } )
-
-configuration( {} )
-links( { "zlib" } )
-
 
 configuration( {} )
 defines( { "LIBRDKAFKACPP_EXPORTS", "LIBRDKAFKA_EXPORTS", "MODULE_CONSENSUS_NAME=RdKafka", "MODULE_NAME=RdKafka" } )
 
+configuration( { "ANDROID32" } )
+links( { "z" } )
+
+configuration( { "ANDROID64" } )
+links( { "z" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "zlib" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "zlib" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "zlib" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "zlib" } )
+
 configuration( { "LINUX32" } )
-links( { "dl" } )
+links( { "zlib" } )
+
+configuration( { "LINUX32" } )
+links( { "dl", "zlib" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "WITH_LIBDL" } )
 
 configuration( { "LINUX64" } )
-links( { "dl" } )
+links( { "zlib" } )
+
+configuration( { "LINUX64" } )
+links( { "dl", "zlib" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "WITH_LIBDL" } )
+
+configuration( { "OSX" } )
+links( { "zlib" } )
+
+configuration( { "OSX" } )
+links( { "zlib" } )
 
 
 configuration( { "OSX" } )
 defines( { "WITH_LIBDL" } )
+
+configuration( { "WIN32" } )
+links( { "zlib" } )
+
+configuration( { "WIN32" } )
+links( { "zlib" } )
+
+configuration( { "WIN64" } )
+links( { "zlib" } )
+
+configuration( { "WIN64" } )
+links( { "zlib" } )
 
 
 configuration( {} )

@@ -5,7 +5,7 @@
         <DescriptionHeadline>OgreNext planar reflections component (OgreNextPlanarReflections)</DescriptionHeadline>
         <DescriptionDetails>The planar reflections component of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd): reflection actors, their render targets and the updates of the reflection textures. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::. OgreNextHlmsPbs links it, because the class layout of HlmsPbs holds the planar reflections of the build (OGRE_BUILD_COMPONENT_PLANAR_REFLECTIONS in OgreNext.CommonInclude).</DescriptionDetails>
     </ModuleMetaData>
-    <Module Name="OgreNextPlanarReflections" Type="SharedLibrary" Platform="linux;mswin;android">
+    <Module Name="OgreNextPlanarReflections" Type="SharedLibrary" Platform="linux;mswin;android;osx">
         <Dependencies>
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />

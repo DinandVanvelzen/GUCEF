@@ -56,6 +56,9 @@ namespace Ogre
         /// @copydoc GL3PlusContext::clone
         GL3PlusContext *clone() const override;
 
+        /// @copydoc GL3PlusContext::createResting
+        GL3PlusContext *createResting() const override;
+
         ::GLXFBConfig _getFbConfig() const { return mFBConfig; }
 
         ::GLXDrawable mDrawable;
@@ -72,6 +75,10 @@ namespace Ogre
         /// DV edit: the owner of mContext, which the contexts of the windows share. The last one that
         /// lets go destroys the native context. Null for an external context
         std::shared_ptr<__GLXcontextRec> mContextOwner;
+
+        /// DV edit: uses the native context without a drawable
+        GLXContext( const GLXContext *owner, const std::shared_ptr<__GLXcontextRec> &nativeContext );
+
         void createNativeContext( ::GLXContext shareContext );
     };
 }  // namespace Ogre

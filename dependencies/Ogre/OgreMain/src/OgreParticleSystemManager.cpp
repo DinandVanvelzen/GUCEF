@@ -32,6 +32,7 @@ THE SOFTWARE.
 #include "OgreParticleSystemRenderer.h"
 #include "OgreBillboardParticleRenderer.h"
 #include "OgreParticleSystem.h"
+#include "OgreSceneManager.h" // DV edit: for getAllSystems()
 
 namespace Ogre {
     //-----------------------------------------------------------------------
@@ -98,6 +99,70 @@ namespace Ogre {
         String name = factory->getType();
         mRendererFactories[name] = factory;
         LogManager::getSingleton().logMessage("Particle Renderer Type '" + name + "' registered");
+    }
+    //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void ParticleSystemManager::getAllSystems(std::vector<ParticleSystem *> &outSystems)
+    {
+        ParticleTemplateMap::iterator t;
+        for (t = mSystemTemplates.begin(); t != mSystemTemplates.end(); ++t)
+            outSystems.push_back(t->second);
+        for (const auto &manager : Root::getSingleton().getSceneManagers())
+        {
+            for (const auto &system : manager.second->getMovableObjects(MOT_PARTICLE_SYSTEM))
+                outSystems.push_back(static_cast<ParticleSystem *>(system.second));
+        }
+    }
+    //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void ParticleSystemManager::removeEmitterFactory(ParticleEmitterFactory *factory)
+    {
+        OGRE_LOCK_AUTO_MUTEX;
+        const String name = factory->getName();
+        ParticleEmitterFactoryMap::iterator f = mEmitterFactories.find(name);
+        if (f == mEmitterFactories.end() || f->second != factory)
+            return;
+
+        std::vector<ParticleSystem *> systems;
+        getAllSystems(systems);
+        for (size_t i = 0; i < systems.size(); ++i)
+            systems[i]->_removeEmittersOfType(name);
+        mEmitterFactories.erase(f);
+        LogManager::getSingleton().logMessage("Particle Emitter Type '" + name + "' removed");
+    }
+    //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void ParticleSystemManager::removeAffectorFactory(ParticleAffectorFactory *factory)
+    {
+        OGRE_LOCK_AUTO_MUTEX;
+        const String name = factory->getName();
+        ParticleAffectorFactoryMap::iterator f = mAffectorFactories.find(name);
+        if (f == mAffectorFactories.end() || f->second != factory)
+            return;
+
+        std::vector<ParticleSystem *> systems;
+        getAllSystems(systems);
+        for (size_t i = 0; i < systems.size(); ++i)
+            systems[i]->_removeAffectorsOfType(name);
+        mAffectorFactories.erase(f);
+        LogManager::getSingleton().logMessage("Particle Affector Type '" + name + "' removed");
+    }
+    //-----------------------------------------------------------------------
+    // DV edit: added, see the header
+    void ParticleSystemManager::removeRendererFactory(ParticleSystemRendererFactory *factory)
+    {
+        OGRE_LOCK_AUTO_MUTEX;
+        const String name = factory->getType();
+        ParticleSystemRendererFactoryMap::iterator f = mRendererFactories.find(name);
+        if (f == mRendererFactories.end() || f->second != factory)
+            return;
+
+        std::vector<ParticleSystem *> systems;
+        getAllSystems(systems);
+        for (size_t i = 0; i < systems.size(); ++i)
+            systems[i]->_removeRendererOfType(name);
+        mRendererFactories.erase(f);
+        LogManager::getSingleton().logMessage("Particle Renderer Type '" + name + "' removed");
     }
     //-----------------------------------------------------------------------
     void ParticleSystemManager::addTemplate(const String& name, ParticleSystem* sysTemplate)

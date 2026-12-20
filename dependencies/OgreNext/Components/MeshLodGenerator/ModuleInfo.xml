@@ -5,7 +5,7 @@
         <DescriptionHeadline>OgreNext mesh LOD generator component (OgreNextMeshLodGenerator)</DescriptionHeadline>
         <DescriptionDetails>The mesh level of detail generator component of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd): the generation of reduced meshes by edge collapse, with its queued and in-process workflows. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::.</DescriptionDetails>
     </ModuleMetaData>
-    <Module Name="OgreNextMeshLodGenerator" Type="SharedLibrary" Platform="linux;mswin;android">
+    <Module Name="OgreNextMeshLodGenerator" Type="SharedLibrary" Platform="linux;mswin;android;osx">
         <Dependencies>
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />

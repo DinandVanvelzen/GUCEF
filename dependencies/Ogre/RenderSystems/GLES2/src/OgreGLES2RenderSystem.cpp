@@ -568,6 +568,8 @@ namespace Ogre {
 
         RenderSystem::shutdown();
 
+        destroyRestingContext(); // DV edit
+
         mGLSupport->stop();
 
         mGLInitialised = 0;
@@ -1243,13 +1245,17 @@ namespace Ogre {
         // Unbind GPU programs and rebind to new context later, because
         // scene manager treat render system as ONE 'context' ONLY, and it
         // cached the GPU programs using state.
-        if (mCurrentVertexProgram)
+        // DV edit: there is no context to unbind them from after the last window was closed without a resting context
+        if (mCurrentContext && mCurrentVertexProgram)
             mProgramManager->setActiveShader(GPT_VERTEX_PROGRAM, NULL);
-        if (mCurrentFragmentProgram)
+        if (mCurrentContext && mCurrentFragmentProgram)
             mProgramManager->setActiveShader(GPT_FRAGMENT_PROGRAM, NULL);
 
         // Disable textures
-        _disableTextureUnitsFrom(0);
+        if (mCurrentContext)
+            _disableTextureUnitsFrom(0);
+        if (!mMainContext) // DV edit
+            mMainContext = context;
 
         // It's ready for switching
         if (mCurrentContext!=context)
@@ -1259,7 +1265,8 @@ namespace Ogre {
             // see https://developer.apple.com/library/content/qa/qa1612/_index.html
             glFlush();
 #endif
-            mCurrentContext->endCurrent();
+            if (mCurrentContext) // DV edit
+                mCurrentContext->endCurrent();
             mCurrentContext = context;
         }
         mCurrentContext->setCurrent();

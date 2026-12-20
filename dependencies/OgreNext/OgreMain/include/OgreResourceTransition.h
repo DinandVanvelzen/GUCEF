@@ -172,10 +172,13 @@ namespace Ogre
             Bitmask of the shader stages that will be using this texture after this transition.
             Only useful when transitioning to ResourceLayout::Texture and ResourceLayout::Uav.
             Must be 0 otherwise.
+        @param bContentsUnused
+            DV edit: added. True when the texture is bound and nothing reads its contents. A texture with
+            discardable contents that was not written in this frame can be made readable then.
         */
         void resolveTransition( ResourceTransitionArray &resourceTransitions, TextureGpu *texture,
                                 ResourceLayout::Layout newLayout, ResourceAccess::ResourceAccess access,
-                                uint8 stageMask );
+                                uint8 stageMask, bool bContentsUnused = false );
 
         /// Same as the other overload, but meant for buffers
         void resolveTransition( ResourceTransitionArray &resourceTransitions,

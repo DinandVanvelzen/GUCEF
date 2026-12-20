@@ -118,6 +118,8 @@ namespace Ogre
         /// DV edit: the contexts of the windows, in the order in which the windows were made. When
         /// the window with the main context goes, the first one left becomes the main context
         GL3PlusContextList mWindowContextList;
+        /// DV edit: is the main context while there is no window, see GL3PlusContext::createResting()
+        GL3PlusContext *mRestingContext;
 
         /// For rendering legacy objects.
         GLuint          mGlobalVao;
