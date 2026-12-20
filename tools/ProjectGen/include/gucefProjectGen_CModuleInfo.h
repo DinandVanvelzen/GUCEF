@@ -103,6 +103,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfo : public CORE::CTSharedObjCreator<
 
     TStringSet dependencyIncludeDirs;            // include directories needed for the headers of the dependencies, paths only no files
     TStringSet runtimeDependencies;              // dependencies not relative for builds but desired to be easily accessible due to runtime dependency, typically plugins
+    TStringSet optionalRuntimeDependencies;      // subset of runtimeDependencies marked Optional="true" in ModuleInfo.xml (e.g., user-selectable plugins in installers)
 
     Int64 buildOrder;                            // order number of this module in the build dependency chain
     bool considerSubDirs;                        // Whether only the dir with the ModuleInfo is to be considered or whether subdirs are recursively considered
@@ -198,9 +199,14 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfo : public CORE::CTSharedObjCreator<
 
     bool HasLogicalDependencyWithName( const CORE::CString& dependency ) const;
 
-    void AddNameOfRuntimeDependency( const CORE::CString& dependency );
+    void AddNameOfRuntimeDependency( const CORE::CString& dependency ,
+                                     bool isOptional = false         );
 
     void RemoveNameOfRuntimeDependency( const CORE::CString& dependency );
+
+    bool IsRuntimeDependencyOptional( const CORE::CString& dependency ) const;
+
+    const TStringSet& GetNamesOfOptionalRuntimeDependencies( void ) const;
 
     void AddDependencyIncludeDirs( const CORE::CStringSet& pathsToIncludeDirs );
 

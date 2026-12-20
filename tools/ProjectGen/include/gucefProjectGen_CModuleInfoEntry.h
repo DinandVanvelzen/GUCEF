@@ -318,6 +318,15 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfoEntry : public CORE::CIDataNodeSeri
                                      TStringSet& dependencies            ) const;
 
     /**
+     *  Obtains the subset of flattened runtime dependencies that are marked Optional="true"
+     *  for the given target platform. If any platform definition (specific or all) lists the
+     *  dependency without Optional="true", required wins and it is omitted.
+     */
+    void
+    GetModuleOptionalRuntimeDependencyNames( const CORE::CString& targetPlatform ,
+                                             TStringSet& optionalDependencies    ) const;
+
+    /**
      *  Removes any reference to the a runtime dependency with the given name
      */
     void RemoveRuntimeDependency( const CORE::CString& dependencyName );

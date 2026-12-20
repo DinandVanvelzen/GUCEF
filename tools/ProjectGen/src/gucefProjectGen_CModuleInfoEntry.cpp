@@ -787,6 +787,10 @@ SerializeModuleInfo( const CModuleInfoEntryPtr& moduleEntry ,
             CORE::CDataNode dependencyNode;
             dependencyNode.SetName( "RuntimeDependency" );
             dependencyNode.SetAttribute( "Name", (*m) );
+            if ( moduleInfo->IsRuntimeDependencyOptional( (*m) ) )
+            {
+                dependencyNode.SetAttribute( "Optional", "true" );
+            }
             dependenciesNode.AddChild( dependencyNode );
             ++m;
         }
@@ -1479,6 +1483,43 @@ CModuleInfoEntry::GetModuleRuntimeDependencyNames( const CORE::CString& targetPl
         {
             MergeStringSet( dependencies, moduleInfo->runtimeDependencies, false );
         }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModuleInfoEntry::GetModuleOptionalRuntimeDependencyNames( const CORE::CString& targetPlatform ,
+                                                           TStringSet& optionalDependencies    ) const
+{GUCEF_TRACE;
+
+    CModuleInfoPtr specificInfo = FindModuleInfoForPlatform( targetPlatform );
+    CModuleInfoPtr allInfo;
+    if ( targetPlatform != KnownPlatforms::AllPlatforms && !targetPlatform.IsNULLOrEmpty() )
+    {
+        allInfo = FindModuleInfoForPlatform( KnownPlatforms::AllPlatforms );
+    }
+
+    TStringSet allRuntimeDeps;
+    if ( !specificInfo.IsNULL() )
+        MergeStringSet( allRuntimeDeps, specificInfo->runtimeDependencies, false );
+    if ( !allInfo.IsNULL() )
+        MergeStringSet( allRuntimeDeps, allInfo->runtimeDependencies, false );
+
+    // A runtime dependency is optional only if every platform definition that lists it marks it optional
+    TStringSet::const_iterator i = allRuntimeDeps.begin();
+    while ( i != allRuntimeDeps.end() )
+    {
+        const CORE::CString& depName = (*i);
+        bool inSpecific = !specificInfo.IsNULL() && specificInfo->runtimeDependencies.find( depName ) != specificInfo->runtimeDependencies.end();
+        bool inAll = !allInfo.IsNULL() && allInfo->runtimeDependencies.find( depName ) != allInfo->runtimeDependencies.end();
+        bool optInSpecific = !inSpecific || specificInfo->IsRuntimeDependencyOptional( depName );
+        bool optInAll = !inAll || allInfo->IsRuntimeDependencyOptional( depName );
+        if ( optInSpecific && optInAll )
+        {
+            optionalDependencies.insert( depName );
+        }
+        ++i;
     }
 }
 

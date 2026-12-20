@@ -50,11 +50,22 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H
+#include "gucefProjectGen_CProjectGenGlobal.h"
+#define GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H
+#endif /* GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H ? */
+
 #include "TestIncludeDirInstruction.h"
 #include "TestModuleInfoMerge.h"
 
 #include "TestGeneratorFeatures.h"
 #include "TestAndroidGradle.h"
+#include "TestNsisInstaller.h"
 #include "TestConanRecipe.h"
 #include "TestConanPackages.h"
 #include "TestCargoPackages.h"
@@ -94,6 +105,25 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_INIT( "ProjectGen_TestApp" );
         GUCEF_TESTFW_SET_CALLBACK( GUCEF::TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
 
+        // Load configured plugins via CConfigStore / CPluginControl
+        GUCEF::PROJECTGEN::CProjectGenGlobal::Instance();
+        GUCEF::CORE::CString bootstrapPath = GUCEF::CORE::GetEnv( "GUCEF_TEST_BOOTSTRAP_FILE" );
+        if ( bootstrapPath.IsNULLOrEmpty() )
+        {
+            bootstrapPath = GUCEF::CORE::RelativePath( "$MODULEDIR$" );
+            GUCEF::CORE::AppendToPath( bootstrapPath, "ProjectGen_TestApp_bootstrap.ini" );
+        }
+        if ( GUCEF::CORE::FileExists( bootstrapPath ) )
+        {
+            GUCEF::CORE::CConfigStore& configStore = GUCEF::CORE::CCoreGlobal::Instance()->GetConfigStore();
+            configStore.SetBootstrapConfigFile( bootstrapPath );
+            configStore.LoadConfig();
+        }
+        else
+        {
+            GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_IMPORTANT, "ProjectGen_TestApp: Bootstrap config not found at \"" + bootstrapPath + "\"; running without configured plugins" );
+        }
+
         GUCEF::CORE::CString xmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
         GUCEF::CORE::AppendToPath( xmlPath, "ProjectGen_TestApp_Results.xml" );
 
@@ -102,6 +132,7 @@ GUCEF_OSMAIN_BEGIN
         PerformModuleInfoMergeTests();
         PerformGeneratorFeatureTests();
         PerformAndroidGradleTests();
+        PerformNsisInstallerTests();
         PerformConanRecipeTests();
         PerformConanPackagesTests();
         PerformCargoPackageTests();

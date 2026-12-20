@@ -124,6 +124,11 @@
 #define GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
 #endif /* GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CNSISINSTALLERGENERATOR_H
+#include "gucefProjectGen_CNsisInstallerGenerator.h"
+#define GUCEF_PROJECTGEN_CNSISINSTALLERGENERATOR_H
+#endif /* GUCEF_PROJECTGEN_CNSISINSTALLERGENERATOR_H ? */
+
 #ifndef GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H
 #include "gucefProjectGen_CProjectGenGlobal.h"
 #define GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H
@@ -477,6 +482,15 @@ ProjectGenerator::PerformWork( void )
                                             outputDir                  ,
                                             addToolCompileTimeToOutput ,
                                             m_params                   );
+        }
+        else
+        if ( (*i).Lowercase() == "nsis" )
+        {
+            CNsisInstallerGenerator nsisGenerator;
+            nsisGenerator.GenerateProject( *projectInfo.GetPointerAlways() ,
+                                           outputDir                       ,
+                                           addToolCompileTimeToOutput      ,
+                                           m_params                        );
         }
         else
         if ( (*i).Lowercase() == "cihelper" )

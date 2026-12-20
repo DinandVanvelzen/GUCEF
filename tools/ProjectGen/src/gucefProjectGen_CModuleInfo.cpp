@@ -71,6 +71,7 @@ CModuleInfo::CModuleInfo( void )
     , tags()
     , dependencyIncludeDirs()
     , runtimeDependencies()
+    , optionalRuntimeDependencies()
     , buildOrder( -1 )
     , considerSubDirs( true )
     , hasConsiderSubDirs( false )
@@ -101,6 +102,7 @@ CModuleInfo::CModuleInfo( const CModuleInfo& src )
     , tags( src.tags )
     , dependencyIncludeDirs( src.dependencyIncludeDirs )
     , runtimeDependencies( src.runtimeDependencies )
+    , optionalRuntimeDependencies( src.optionalRuntimeDependencies )
     , buildOrder( src.buildOrder )
     , considerSubDirs( src.considerSubDirs )
     , hasConsiderSubDirs( src.hasConsiderSubDirs )
@@ -133,6 +135,7 @@ CModuleInfo::CModuleInfo( CModuleInfo&& src ) GUCEF_NOEXCEPT
     , tags( GUCEF_MOVE( src.tags ) )
     , dependencyIncludeDirs( GUCEF_MOVE( src.dependencyIncludeDirs ) )
     , runtimeDependencies( GUCEF_MOVE( src.runtimeDependencies ) )
+    , optionalRuntimeDependencies( GUCEF_MOVE( src.optionalRuntimeDependencies ) )
     , buildOrder( src.buildOrder )
     , considerSubDirs( src.considerSubDirs )
     , hasConsiderSubDirs( src.hasConsiderSubDirs )
@@ -175,6 +178,7 @@ CModuleInfo::Clear( void )
     tags.clear();
     dependencyIncludeDirs.clear();
     runtimeDependencies.clear();
+    optionalRuntimeDependencies.clear();
     buildOrder = -1;
     considerSubDirs = true;
     hasConsiderSubDirs = false;
@@ -230,6 +234,27 @@ CModuleInfo::Merge( CModuleInfoPtr moduleInfoToMergeIn ,
     MergeStringSet( m_namesOfDependencies, moduleInfoToMergeIn->m_namesOfDependencies, true );
     MergeStringSet( m_namesOfLogicalDependencies, moduleInfoToMergeIn->m_namesOfLogicalDependencies, true );
     MergeStringSet( dependencyIncludeDirs, moduleInfoToMergeIn->dependencyIncludeDirs, true );
+    {
+        // Conservative "required wins" merge for optional runtime dependencies:
+        // a dependency stays optional only if every definition listing it marks it optional
+        TStringSet::const_iterator r = moduleInfoToMergeIn->runtimeDependencies.begin();
+        while ( r != moduleInfoToMergeIn->runtimeDependencies.end() )
+        {
+            const CORE::CString& depName = (*r);
+            bool otherOptional = moduleInfoToMergeIn->IsRuntimeDependencyOptional( depName );
+            if ( runtimeDependencies.find( depName ) != runtimeDependencies.end() )
+            {
+                if ( !otherOptional || !IsRuntimeDependencyOptional( depName ) )
+                    optionalRuntimeDependencies.erase( depName );
+            }
+            else
+            if ( otherOptional )
+            {
+                optionalRuntimeDependencies.insert( depName );
+            }
+            ++r;
+        }
+    }
     MergeStringSet( runtimeDependencies, moduleInfoToMergeIn->runtimeDependencies, true );
 
     totalSuccess = metadata.Merge( moduleInfoToMergeIn->metadata, onConflictOriginalInfoStays ) && totalSuccess;
@@ -452,7 +477,8 @@ CModuleInfo::Deserialize( const CORE::CDataNode& domRootNode                  ,
             CORE::CString dependencyName = dependencyNode->GetAttributeValue( "Name" );
             if ( !dependencyName.IsNULLOrEmpty() )
             {
-                runtimeDependencies.insert( dependencyName );
+                bool isOptional = dependencyNode->GetAttributeValue( "Optional" ).AsBool( false, true );
+                AddNameOfRuntimeDependency( dependencyName, isOptional );
             }
             ++i;
         }
@@ -826,10 +852,39 @@ CModuleInfo::HasLogicalDependencyWithName( const CORE::CString& dependency ) con
 /*---------------------------------------------------------------------------*/
 
 void
-CModuleInfo::AddNameOfRuntimeDependency( const CORE::CString& dependency )
+CModuleInfo::AddNameOfRuntimeDependency( const CORE::CString& dependency ,
+                                         bool isOptional                 )
 {GUCEF_TRACE;
 
+    if ( !isOptional )
+    {
+        optionalRuntimeDependencies.erase( dependency );
+    }
+    else
+    if ( runtimeDependencies.find( dependency ) == runtimeDependencies.end() )
+    {
+        optionalRuntimeDependencies.insert( dependency );
+    }
     runtimeDependencies.insert( dependency );
+}
+
+/*---------------------------------------------------------------------------*/
+
+bool
+CModuleInfo::IsRuntimeDependencyOptional( const CORE::CString& dependency ) const
+{GUCEF_TRACE;
+
+    return runtimeDependencies.find( dependency ) != runtimeDependencies.end() &&
+           optionalRuntimeDependencies.find( dependency ) != optionalRuntimeDependencies.end();
+}
+
+/*---------------------------------------------------------------------------*/
+
+const TStringSet&
+CModuleInfo::GetNamesOfOptionalRuntimeDependencies( void ) const
+{GUCEF_TRACE;
+
+    return optionalRuntimeDependencies;
 }
 
 /*---------------------------------------------------------------------------*/
@@ -848,6 +903,7 @@ CModuleInfo::RemoveNameOfRuntimeDependency( const CORE::CString& dependency )
 {GUCEF_TRACE;
 
     runtimeDependencies.erase( dependency );
+    optionalRuntimeDependencies.erase( dependency );
 }
 
 /*---------------------------------------------------------------------------*/

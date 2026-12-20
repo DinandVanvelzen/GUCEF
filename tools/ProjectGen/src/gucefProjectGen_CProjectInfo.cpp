@@ -1031,6 +1031,15 @@ CProjectInfo::SanitizeRuntimeDependenciesForPlatform( CModuleInfoEntryPtr module
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "ProjectInfo:SanitizeRuntimeDependencies: Found that module \"" + moduleName +
                 "\" has missing runtime dependency module definition \"" + dependencyName + "\" for platform " + targetPlatform + ". Will remove the dependency"  );
 
+            // Preserve optionality when splitting an All-platform runtime dependency onto specific platforms
+            bool isOptional = false;
+            if ( targetPlatform == KnownPlatforms::AllPlatforms )
+            {
+                CModuleInfoPtr allModuleInfo = moduleInfoEntry->FindModuleInfoForPlatform( KnownPlatforms::AllPlatforms );
+                if ( !allModuleInfo.IsNULL() )
+                    isOptional = allModuleInfo->IsRuntimeDependencyOptional( dependencyName );
+            }
+
             moduleInfoEntry->RemoveRuntimeDependency( dependencyName, targetPlatform );
 
             if ( targetPlatform == KnownPlatforms::AllPlatforms )
@@ -1051,7 +1060,7 @@ CProjectInfo::SanitizeRuntimeDependenciesForPlatform( CModuleInfoEntryPtr module
                         CModuleInfoPtr platformSpecificDefinition = moduleInfoEntry->FindOrCreateModuleInfoForPlatform( supportedPlatform, true );
                         if ( !platformSpecificDefinition.IsNULL() )
                         {
-                            platformSpecificDefinition->AddNameOfRuntimeDependency( dependencyName );
+                            platformSpecificDefinition->AddNameOfRuntimeDependency( dependencyName, isOptional );
 
                             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ProjectInfo:SanitizeRuntimeDependencies: Added runtime dependency for module \"" + moduleName +
                                 "\" to module \"" + dependencyName + "\" for platform " + supportedPlatform + " as substitute for All platforms reference to the same"  );
@@ -2293,7 +2302,12 @@ bool
 CProjectInfo::AreDependencyChainsInitialized( void ) const
 {GUCEF_TRACE;
 
-    return !m_actualPlatformsUsed.empty() && ( ( m_moduleDependencyChains.size() + m_disabledPlatforms.size() ) == m_actualPlatformsUsed.size() );
+    if ( m_actualPlatformsUsed.empty() )
+        return false;
+
+    TStringSet enabledPlatforms;
+    GetAllEnabledPlatformsUsed( enabledPlatforms, true );
+    return !enabledPlatforms.empty() && ( m_moduleDependencyChains.size() == enabledPlatforms.size() );
 }
 
 /*---------------------------------------------------------------------------*/
