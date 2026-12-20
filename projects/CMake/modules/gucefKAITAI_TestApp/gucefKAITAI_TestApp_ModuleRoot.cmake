@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules gucefKAITAI_TestApp depends on
-set( MODULE_DEPENDENCIES gucefCORE gucefHeaders gucefKAITAI gucefMT gucefVFS )
+set( MODULE_DEPENDENCIES gucefCORE gucefHeaders gucefKAITAI gucefMT gucefTestHeaders gucefVFS )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

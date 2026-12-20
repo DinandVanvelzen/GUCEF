@@ -27,6 +27,12 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNITY_CUnityAnimatorController.cpp \
   src/assetpluginUNITY_CUnityAnimatorControllerReader.cpp \
   src/assetpluginUNITY_CUnityBakedLightingConverter.cpp \
+  src/assetpluginUNITY_CUnityBehaviorConverter.cpp \
+  src/assetpluginUNITY_CUnityBehaviorDesignerBinary.cpp \
+  src/assetpluginUNITY_CUnityBehaviorDesignerData.cpp \
+  src/assetpluginUNITY_CUnityBehaviorDesignerReader.cpp \
+  src/assetpluginUNITY_CUnityBehaviorGraphReader.cpp \
+  src/assetpluginUNITY_CUnityBehaviorReader.cpp \
   src/assetpluginUNITY_CUnityBuiltins.cpp \
   src/assetpluginUNITY_CUnityCanvasConverter.cpp \
   src/assetpluginUNITY_CUnityClipAnimation.cpp \
@@ -39,10 +45,13 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNITY_CUnityLightProbes.cpp \
   src/assetpluginUNITY_CUnityLightingData.cpp \
   src/assetpluginUNITY_CUnityLightingDataReader.cpp \
+  src/assetpluginUNITY_CUnityManagedReferences.cpp \
   src/assetpluginUNITY_CUnityMaterialReader.cpp \
   src/assetpluginUNITY_CUnityMeshDecoder.cpp \
   src/assetpluginUNITY_CUnityMeta.cpp \
   src/assetpluginUNITY_CUnityModel.cpp \
+  src/assetpluginUNITY_CUnityNodeAssetTreeReader.cpp \
+  src/assetpluginUNITY_CUnityNodeCanvasReader.cpp \
   src/assetpluginUNITY_CUnityOcclusionCullingReader.cpp \
   src/assetpluginUNITY_CUnityParticleReader.cpp \
   src/assetpluginUNITY_CUnityPostProcessConverter.cpp \
@@ -53,6 +62,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNITY_CUnityReflectionProbeReader.cpp \
   src/assetpluginUNITY_CUnityRenderPipeline.cpp \
   src/assetpluginUNITY_CUnityRenderSettingsReader.cpp \
+  src/assetpluginUNITY_CUnityScriptTypeReader.cpp \
   src/assetpluginUNITY_CUnitySerializedFileReader.cpp \
   src/assetpluginUNITY_CUnityShaderGraph.cpp \
   src/assetpluginUNITY_CUnityShaderGraphLowering.cpp \
@@ -88,6 +98,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefBEHAVETREE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
@@ -114,6 +125,7 @@ LOCAL_CFLAGS := -DGUCEF_ASSETPLUGIN_UNITY_BUILD_MODULE -DMODULE_CONSENSUS_NAME=a
 
 LOCAL_SHARED_LIBRARIES := \
   AssetConverterLib \
+  gucefBEHAVETREE \
   gucefCORE \
   gucefGEOMETRY \
   gucefGUI \

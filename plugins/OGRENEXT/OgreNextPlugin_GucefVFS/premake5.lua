@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreNextPlugin_GucefVFS" )
 
+configuration( { "OSX" } )
+  project( "OgreNextPlugin_GucefVFS" )
+
 configuration( { "WIN32" } )
   project( "OgreNextPlugin_GucefVFS" )
 
@@ -51,6 +54,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -77,6 +83,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -128,6 +139,16 @@ links( { "OgreNextMain", "gucefCORE", "gucefMT", "gucefVFS" } )
 configuration( { "LINUX64" } )
 defines( { "GUCEF_OGRENEXTPLUGIN_GUCEFVFS_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgreNextPlugin_GucefVFS", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
+configuration( { "OSX" } )
+links( { "OgreNextMain", "gucefCORE", "gucefMT", "gucefVFS" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain", "gucefCORE", "gucefMT", "gucefVFS" } )
+
+
+configuration( { "OSX" } )
+defines( { "GUCEF_OGRENEXTPLUGIN_GUCEFVFS_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgreNextPlugin_GucefVFS", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
+
 configuration( { "WIN32" } )
 links( { "OgreNextMain", "gucefCORE", "gucefMT", "gucefVFS" } )
 
@@ -198,6 +219,22 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreNextPlugin_GucefVFS_CGucefVfsOgreNextPlugin.h",
+      "include/OgreNextPlugin_GucefVFS_config.h",
+      "include/OgreNextPlugin_GucefVFS_macros.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreNextPlugin_GucefVFS.cpp",
+      "src/OgreNextPlugin_GucefVFS_CGucefVfsOgreNextPlugin.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreNextPlugin_GucefVFS_CGucefVfsOgreNextPlugin.h",
@@ -258,6 +295,9 @@ includedirs( { "../../../dependencies/OgreNext/OgreMain/include", "../../../depe
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/GLX", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/OgreMain/src/GLX", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/include/linux", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/OSX", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/src/osx", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/WIN32", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/OgreMain/src/WIN32", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin", "include" } )

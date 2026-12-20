@@ -189,6 +189,7 @@ plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgpluginITV/*
 plugins/IMAGE/imgupscalepluginNCNN/*
+plugins/INPUT/inputdriverEVDEV/*
 plugins/INPUT/inputdriverOIS/*
 plugins/INPUT/inputdriverWAYLAND/*
 plugins/INPUT/inputdriverXWINMSG/*
@@ -263,6 +264,7 @@ tests/guidriverOgreNext_TestApp/*
 tests/guidriverOgre_TestApp/*
 tests/guidriverRmlUIOgreNext_TestApp/*
 tests/guidriverRmlUIOgre_TestApp/*
+tests/inputdriverEVDEV_TestApp/*
 tests/pluginglueOGRENEXT_TestApp/*
 tests/pluginglueOGRE_TestApp/*
 tests/vfspluginDRN_TestApp/*

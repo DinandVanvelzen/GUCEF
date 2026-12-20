@@ -1,0 +1,7 @@
+common/include/*
+common/test/include/*
+platform/gucefCORE/*
+platform/gucefINPUT/*
+platform/gucefMT/*
+plugins/INPUT/inputdriverDIRECTINPUT8/*
+tests/inputdriverDIRECTINPUT8_TestApp/*

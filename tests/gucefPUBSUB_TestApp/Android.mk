@@ -21,6 +21,7 @@ LOCAL_MODULE := gucefPUBSUB_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  ../../plugins/PUBSUB/pubsubpluginAWSSQS/src/pubsubpluginAWSSQS_CAwsSqsPubSubClientTopicConfig.cpp \
   src/MockPubSubClient.cpp \
   src/TestBasicPubSubMsg.cpp \
   src/TestBinaryPubSubJournal.cpp \
@@ -64,9 +65,10 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefPUBSUB/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
-  $(MY_MODULE_PATH)/../../platform/gucefWEB/include
+  $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
+  $(MY_MODULE_PATH)/../../plugins/PUBSUB/pubsubpluginAWSSQS/include
 
-LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=gucefPUBSUB_TestApp -DMODULE_NAME=gucefPUBSUB_TestApp
+LOCAL_CFLAGS := -DGUCEF_PUBSUB_TESTAPP_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefPUBSUB_TestApp -DMODULE_NAME=gucefPUBSUB_TestApp
 
 
 LOCAL_SHARED_LIBRARIES := \

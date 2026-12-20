@@ -147,10 +147,10 @@ function(GUCEF_config_lib LIBNAME)
       set_target_properties(${LIBNAME} PROPERTIES XCODE_ATTRIBUTE_GCC_PREFIX_HEADER "${GUCEF_SOURCE_DIR}/GUCEFMain/include/GUCEFStableHeaders.h")
     endif(GUCEF_BUILD_PLATFORM_IPHONE)
   else (GUCEF_STATIC)
-    if (CMAKE_COMPILER_IS_GNUCXX)
-      # add GCC visibility flags to shared library build
+    if (GUCEF_HIDDEN_VISIBILITY)
+      # add the visibility flags of GCC and clang to shared library build
       set_target_properties(${LIBNAME} PROPERTIES COMPILE_FLAGS "${GUCEF_GCC_VISIBILITY_FLAGS}")
-	endif (CMAKE_COMPILER_IS_GNUCXX)
+	endif (GUCEF_HIDDEN_VISIBILITY)
 
 	# macOS builds produce regular libraries like every other platform, there is no framework bundle to assemble.
   endif (GUCEF_STATIC)
@@ -195,12 +195,12 @@ function(GUCEF_config_plugin PLUGINNAME)
       set_target_properties(${PLUGINNAME} PROPERTIES XCODE_ATTRIBUTE_GCC_PREFIX_HEADER "${GUCEF_SOURCE_DIR}/GUCEFMain/include/GUCEFStableHeaders.h")
     endif(GUCEF_BUILD_PLATFORM_IPHONE)
   else (GUCEF_STATIC)
-    if (CMAKE_COMPILER_IS_GNUCXX)
-      # add GCC visibility flags to shared library build
+    if (GUCEF_HIDDEN_VISIBILITY)
+      # add the visibility flags of GCC and clang to shared library build
       set_target_properties(${PLUGINNAME} PROPERTIES COMPILE_FLAGS "${GUCEF_GCC_VISIBILITY_FLAGS}")
       # disable "lib" prefix on Unix
       set_target_properties(${PLUGINNAME} PROPERTIES PREFIX "")
-	endif (CMAKE_COMPILER_IS_GNUCXX)
+	endif (GUCEF_HIDDEN_VISIBILITY)
   endif (GUCEF_STATIC)
   GUCEF_install_target(${PLUGINNAME} ${GUCEF_PLUGIN_PATH})
 
@@ -335,17 +335,22 @@ endfunction(GUCEF_get_data_output_dir)
 # The data files of a module, <module dir>/data, are copied to <data output dir>/<target>, see GUCEF_get_data_output_dir().
 # The copy is a target of its own, <target>_DataFiles,
 # that the module depends on and that depends on every data file: a change to a data file alone copies them again,
-# without a rebuild of the module (a data file added or removed is found at build time, CONFIGURE_DEPENDS)
+# without a rebuild of the module (a data file added or removed is found at build time, CONFIGURE_DEPENDS; the list of the
+# files is a file of its own, as a removed file is not a change that a build tool sees)
 function(GUCEF_deploy_data_files TARGETNAME)
   if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data")
     set_target_properties(${TARGETNAME} PROPERTIES GUCEF_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data")
     file(GLOB_RECURSE _dataFiles LIST_DIRECTORIES false CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/*")
     GUCEF_get_data_output_dir(_dataOutputDir)
     set(_stamp "${CMAKE_CURRENT_BINARY_DIR}/${TARGETNAME}_DataFiles.stamp")
+    set(_fileList "${CMAKE_CURRENT_BINARY_DIR}/${TARGETNAME}_DataFiles.txt")
+    string(REPLACE ";" "\n" _fileListText "${_dataFiles}")
+    file(GENERATE OUTPUT "${_fileList}" CONTENT "${_fileListText}\n")
+    set(_deployScript "${GUCEF_SOURCE_DIR}/projects/CMake/Utils/GUCEFDeployDataFiles.cmake")
     add_custom_command(OUTPUT "${_stamp}"
-      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/data" "${_dataOutputDir}/${TARGETNAME}"
+      COMMAND ${CMAKE_COMMAND} "-DDATA_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data" "-DOUTPUT_DIR=${_dataOutputDir}/${TARGETNAME}" -P "${_deployScript}"
       COMMAND ${CMAKE_COMMAND} -E touch "${_stamp}"
-      DEPENDS ${_dataFiles}
+      DEPENDS ${_dataFiles} "${_fileList}" "${_deployScript}"
       COMMENT "Copying the data files of ${TARGETNAME} to the data dir"
       VERBATIM
       )

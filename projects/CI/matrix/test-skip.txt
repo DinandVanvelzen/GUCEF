@@ -7,4 +7,3 @@
 # skip those test cases themselves when the runner has none (no DISPLAY / WAYLAND_DISPLAY, no server at
 # LOCAL_LLM_URL), so they are not listed.
 
-gucefLOADER_TestApp     # starts an application out of an installed GUCEF platform tree (bin/sample), a build has none

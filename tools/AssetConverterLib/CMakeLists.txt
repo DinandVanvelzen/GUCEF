@@ -221,6 +221,8 @@ set( HEADER_FILES
   include/AssetConverterLib_CTextureBaker.h
   include/AssetConverterLib_CTextureCooker.h
   include/AssetConverterLib_CTextureEncodeSettings.h
+  include/AssetConverterLib_CTextureEncodeTaskConsumer.h
+  include/AssetConverterLib_CTextureEncodeWork.h
   include/AssetConverterLib_CTextureEncoder.h
   include/AssetConverterLib_CTextureFileResolver.h
   include/AssetConverterLib_CTextureOperation.h
@@ -446,6 +448,8 @@ set( SOURCE_FILES
   src/AssetConverterLib_CTextureBaker.cpp
   src/AssetConverterLib_CTextureCooker.cpp
   src/AssetConverterLib_CTextureEncodeSettings.cpp
+  src/AssetConverterLib_CTextureEncodeTaskConsumer.cpp
+  src/AssetConverterLib_CTextureEncodeWork.cpp
   src/AssetConverterLib_CTextureEncoder.cpp
   src/AssetConverterLib_CTextureFileResolver.cpp
   src/AssetConverterLib_CTextureOperation.cpp

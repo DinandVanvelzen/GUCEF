@@ -36,6 +36,7 @@ LOCAL_SRC_FILES := \
   src/gucefMATERIAL_CLtcAreaLight.cpp \
   src/gucefMATERIAL_CLtcTable.cpp \
   src/gucefMATERIAL_CMaterialGraph.cpp \
+  src/gucefMATERIAL_CMaterialGraphCustomCode.cpp \
   src/gucefMATERIAL_CMaterialGraphEvaluator.cpp \
   src/gucefMATERIAL_CMaterialGraphIntrinsics.cpp \
   src/gucefMATERIAL_CMaterialGraphStagePlan.cpp \

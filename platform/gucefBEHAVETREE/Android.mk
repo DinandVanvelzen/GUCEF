@@ -23,12 +23,26 @@ LOCAL_MODULE_FILENAME := libgucefBEHAVETREE
 
 LOCAL_SRC_FILES := \
   src/gucefBEHAVETREE.cpp \
+  src/gucefBEHAVETREE_CBehaveBuiltInTasks.cpp \
   src/gucefBEHAVETREE_CBehaveConfigSupport.cpp \
   src/gucefBEHAVETREE_CBehaveDocumentFile.cpp \
   src/gucefBEHAVETREE_CBehaveEnumNames.cpp \
+  src/gucefBEHAVETREE_CBehaveEnvQueryService.cpp \
+  src/gucefBEHAVETREE_CBehaveEnvQueryTask.cpp \
   src/gucefBEHAVETREE_CBehaveMoveHandle.cpp \
   src/gucefBEHAVETREE_CBehaveMoveRequest.cpp \
+  src/gucefBEHAVETREE_CBehavePropertyDescriptor.cpp \
+  src/gucefBEHAVETREE_CBehaveSourceConverter.cpp \
+  src/gucefBEHAVETREE_CBehaveSourceField.cpp \
+  src/gucefBEHAVETREE_CBehaveSourceNode.cpp \
   src/gucefBEHAVETREE_CBehaveTaskRegistry.cpp \
+  src/gucefBEHAVETREE_CBehaveTreeImport.cpp \
+  src/gucefBEHAVETREE_CBehaveTypeCatalogue.cpp \
+  src/gucefBEHAVETREE_CBehaveTypeDescriptor.cpp \
+  src/gucefBEHAVETREE_CBehaveViewData.cpp \
+  src/gucefBEHAVETREE_CBehaveViewNode.cpp \
+  src/gucefBEHAVETREE_CBehaveViewNote.cpp \
+  src/gucefBEHAVETREE_CBehaveViewParkedNode.cpp \
   src/gucefBEHAVETREE_CBehaviorTreeDecoratorDefinition.cpp \
   src/gucefBEHAVETREE_CBehaviorTreeDecoratorOp.cpp \
   src/gucefBEHAVETREE_CBehaviorTreeDefinition.cpp \

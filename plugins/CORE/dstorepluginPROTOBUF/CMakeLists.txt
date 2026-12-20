@@ -82,6 +82,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
+  GUCEF_dependency_include_directories( zlib ../../../dependencies/zlib )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/src/osx )
 endif( OSX )
 

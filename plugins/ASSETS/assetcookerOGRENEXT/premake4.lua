@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "assetcookerOGRENEXT" )
 
+configuration( { "OSX" } )
+  project( "assetcookerOGRENEXT" )
+
 configuration( { "WIN32" } )
   project( "assetcookerOGRENEXT" )
 
@@ -51,6 +54,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -77,6 +83,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -128,6 +139,16 @@ links( { "AssetConverterLib", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreN
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETCOOKER_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=assetcookerOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
+configuration( { "OSX" } )
+links( { "AssetConverterLib", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextRenderSystem_NULL", "assetcookerOGRECOMMON", "gucefANIMATION", "gucefAUDIO", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefINPUT", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+
+configuration( { "OSX" } )
+links( { "AssetConverterLib", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextRenderSystem_NULL", "assetcookerOGRECOMMON", "gucefANIMATION", "gucefAUDIO", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefINPUT", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+
+
+configuration( { "OSX" } )
+defines( { "GUCEF_ASSETCOOKER_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=assetcookerOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
+
 configuration( { "WIN32" } )
 links( { "AssetConverterLib", "OgreNextMain", "OgreNextMeshLodGenerator", "OgreNextRenderSystem_NULL", "assetcookerOGRECOMMON", "gucefANIMATION", "gucefAUDIO", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefINPUT", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
@@ -157,6 +178,7 @@ configuration( { "ANDROID32" } )
       "include/assetcookerOGRENEXT_CAuthoredLodMesh.h",
       "include/assetcookerOGRENEXT_CCookedFileBuffer.h",
       "include/assetcookerOGRENEXT_CDecalArrayCook.h",
+      "include/assetcookerOGRENEXT_CDecalGraph.h",
       "include/assetcookerOGRENEXT_CHlmsBlockTable.h",
       "include/assetcookerOGRENEXT_CHlmsMaterialWriter.h",
       "include/assetcookerOGRENEXT_CImpostorCook.h",
@@ -190,6 +212,7 @@ configuration( { "ANDROID32" } )
       "src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp",
       "src/assetcookerOGRENEXT_CCookedFileBuffer.cpp",
       "src/assetcookerOGRENEXT_CDecalArrayCook.cpp",
+      "src/assetcookerOGRENEXT_CDecalGraph.cpp",
       "src/assetcookerOGRENEXT_CHlmsBlockTable.cpp",
       "src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp",
       "src/assetcookerOGRENEXT_CImpostorCook.cpp",
@@ -224,6 +247,7 @@ configuration( { "ANDROID64" } )
       "include/assetcookerOGRENEXT_CAuthoredLodMesh.h",
       "include/assetcookerOGRENEXT_CCookedFileBuffer.h",
       "include/assetcookerOGRENEXT_CDecalArrayCook.h",
+      "include/assetcookerOGRENEXT_CDecalGraph.h",
       "include/assetcookerOGRENEXT_CHlmsBlockTable.h",
       "include/assetcookerOGRENEXT_CHlmsMaterialWriter.h",
       "include/assetcookerOGRENEXT_CImpostorCook.h",
@@ -257,6 +281,7 @@ configuration( { "ANDROID64" } )
       "src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp",
       "src/assetcookerOGRENEXT_CCookedFileBuffer.cpp",
       "src/assetcookerOGRENEXT_CDecalArrayCook.cpp",
+      "src/assetcookerOGRENEXT_CDecalGraph.cpp",
       "src/assetcookerOGRENEXT_CHlmsBlockTable.cpp",
       "src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp",
       "src/assetcookerOGRENEXT_CImpostorCook.cpp",
@@ -291,6 +316,7 @@ configuration( { "LINUX32" } )
       "include/assetcookerOGRENEXT_CAuthoredLodMesh.h",
       "include/assetcookerOGRENEXT_CCookedFileBuffer.h",
       "include/assetcookerOGRENEXT_CDecalArrayCook.h",
+      "include/assetcookerOGRENEXT_CDecalGraph.h",
       "include/assetcookerOGRENEXT_CHlmsBlockTable.h",
       "include/assetcookerOGRENEXT_CHlmsMaterialWriter.h",
       "include/assetcookerOGRENEXT_CImpostorCook.h",
@@ -324,6 +350,7 @@ configuration( { "LINUX32" } )
       "src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp",
       "src/assetcookerOGRENEXT_CCookedFileBuffer.cpp",
       "src/assetcookerOGRENEXT_CDecalArrayCook.cpp",
+      "src/assetcookerOGRENEXT_CDecalGraph.cpp",
       "src/assetcookerOGRENEXT_CHlmsBlockTable.cpp",
       "src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp",
       "src/assetcookerOGRENEXT_CImpostorCook.cpp",
@@ -358,6 +385,7 @@ configuration( { "LINUX64" } )
       "include/assetcookerOGRENEXT_CAuthoredLodMesh.h",
       "include/assetcookerOGRENEXT_CCookedFileBuffer.h",
       "include/assetcookerOGRENEXT_CDecalArrayCook.h",
+      "include/assetcookerOGRENEXT_CDecalGraph.h",
       "include/assetcookerOGRENEXT_CHlmsBlockTable.h",
       "include/assetcookerOGRENEXT_CHlmsMaterialWriter.h",
       "include/assetcookerOGRENEXT_CImpostorCook.h",
@@ -391,6 +419,76 @@ configuration( { "LINUX64" } )
       "src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp",
       "src/assetcookerOGRENEXT_CCookedFileBuffer.cpp",
       "src/assetcookerOGRENEXT_CDecalArrayCook.cpp",
+      "src/assetcookerOGRENEXT_CDecalGraph.cpp",
+      "src/assetcookerOGRENEXT_CHlmsBlockTable.cpp",
+      "src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp",
+      "src/assetcookerOGRENEXT_CImpostorCook.cpp",
+      "src/assetcookerOGRENEXT_CInMemoryBuilder.cpp",
+      "src/assetcookerOGRENEXT_CLinearLightmapCook.cpp",
+      "src/assetcookerOGRENEXT_CLodCooker.cpp",
+      "src/assetcookerOGRENEXT_CLodStrategyScope.cpp",
+      "src/assetcookerOGRENEXT_CMaterialDetailMaps.cpp",
+      "src/assetcookerOGRENEXT_CMaterialGraphChecker.cpp",
+      "src/assetcookerOGRENEXT_CMaterialGraphFacts.cpp",
+      "src/assetcookerOGRENEXT_CMaterialGraphSet.cpp",
+      "src/assetcookerOGRENEXT_CMaterialPlan.cpp",
+      "src/assetcookerOGRENEXT_CMaterialPlanTable.cpp",
+      "src/assetcookerOGRENEXT_CMaterialTextureDeriver.cpp",
+      "src/assetcookerOGRENEXT_CMeshCooker.cpp",
+      "src/assetcookerOGRENEXT_COgreNextCookEnvironment.cpp",
+      "src/assetcookerOGRENEXT_COgreNextCooker.cpp",
+      "src/assetcookerOGRENEXT_CSceneExtrasWriter.cpp",
+      "src/assetcookerOGRENEXT_CSceneFormatWriter.cpp",
+      "src/assetcookerOGRENEXT_CSkeletonCooker.cpp",
+      "src/assetcookerOGRENEXT_CV1MeshBuilder.cpp",
+      "src/assetcookerOGRENEXT_CVertexPacker.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/assetcookerOGRENEXT.h",
+      "include/assetcookerOGRENEXT_CAssetCook.h",
+      "include/assetcookerOGRENEXT_CAuthoredLodMesh.h",
+      "include/assetcookerOGRENEXT_CCookedFileBuffer.h",
+      "include/assetcookerOGRENEXT_CDecalArrayCook.h",
+      "include/assetcookerOGRENEXT_CDecalGraph.h",
+      "include/assetcookerOGRENEXT_CHlmsBlockTable.h",
+      "include/assetcookerOGRENEXT_CHlmsMaterialWriter.h",
+      "include/assetcookerOGRENEXT_CImpostorCook.h",
+      "include/assetcookerOGRENEXT_CInMemoryBuilder.h",
+      "include/assetcookerOGRENEXT_CLinearLightmapCook.h",
+      "include/assetcookerOGRENEXT_CLodCooker.h",
+      "include/assetcookerOGRENEXT_CLodStrategyScope.h",
+      "include/assetcookerOGRENEXT_CMaterialDetailMaps.h",
+      "include/assetcookerOGRENEXT_CMaterialGraphChecker.h",
+      "include/assetcookerOGRENEXT_CMaterialGraphFacts.h",
+      "include/assetcookerOGRENEXT_CMaterialGraphSet.h",
+      "include/assetcookerOGRENEXT_CMaterialPlan.h",
+      "include/assetcookerOGRENEXT_CMaterialPlanTable.h",
+      "include/assetcookerOGRENEXT_CMaterialTextureDeriver.h",
+      "include/assetcookerOGRENEXT_CMeshCooker.h",
+      "include/assetcookerOGRENEXT_COgreNextCookEnvironment.h",
+      "include/assetcookerOGRENEXT_COgreNextCooker.h",
+      "include/assetcookerOGRENEXT_CSceneExtrasWriter.h",
+      "include/assetcookerOGRENEXT_CSceneFormatWriter.h",
+      "include/assetcookerOGRENEXT_CSkeletonCooker.h",
+      "include/assetcookerOGRENEXT_CV1MeshBuilder.h",
+      "include/assetcookerOGRENEXT_CVertexPacker.h",
+      "include/assetcookerOGRENEXT_config.h",
+      "include/assetcookerOGRENEXT_macros.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/assetcookerOGRENEXT.cpp",
+      "src/assetcookerOGRENEXT_CAssetCook.cpp",
+      "src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp",
+      "src/assetcookerOGRENEXT_CCookedFileBuffer.cpp",
+      "src/assetcookerOGRENEXT_CDecalArrayCook.cpp",
+      "src/assetcookerOGRENEXT_CDecalGraph.cpp",
       "src/assetcookerOGRENEXT_CHlmsBlockTable.cpp",
       "src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp",
       "src/assetcookerOGRENEXT_CImpostorCook.cpp",
@@ -425,6 +523,7 @@ configuration( { "WIN32" } )
       "include/assetcookerOGRENEXT_CAuthoredLodMesh.h",
       "include/assetcookerOGRENEXT_CCookedFileBuffer.h",
       "include/assetcookerOGRENEXT_CDecalArrayCook.h",
+      "include/assetcookerOGRENEXT_CDecalGraph.h",
       "include/assetcookerOGRENEXT_CHlmsBlockTable.h",
       "include/assetcookerOGRENEXT_CHlmsMaterialWriter.h",
       "include/assetcookerOGRENEXT_CImpostorCook.h",
@@ -458,6 +557,7 @@ configuration( { "WIN32" } )
       "src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp",
       "src/assetcookerOGRENEXT_CCookedFileBuffer.cpp",
       "src/assetcookerOGRENEXT_CDecalArrayCook.cpp",
+      "src/assetcookerOGRENEXT_CDecalGraph.cpp",
       "src/assetcookerOGRENEXT_CHlmsBlockTable.cpp",
       "src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp",
       "src/assetcookerOGRENEXT_CImpostorCook.cpp",
@@ -492,6 +592,7 @@ configuration( { "WIN64" } )
       "include/assetcookerOGRENEXT_CAuthoredLodMesh.h",
       "include/assetcookerOGRENEXT_CCookedFileBuffer.h",
       "include/assetcookerOGRENEXT_CDecalArrayCook.h",
+      "include/assetcookerOGRENEXT_CDecalGraph.h",
       "include/assetcookerOGRENEXT_CHlmsBlockTable.h",
       "include/assetcookerOGRENEXT_CHlmsMaterialWriter.h",
       "include/assetcookerOGRENEXT_CImpostorCook.h",
@@ -525,6 +626,7 @@ configuration( { "WIN64" } )
       "src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp",
       "src/assetcookerOGRENEXT_CCookedFileBuffer.cpp",
       "src/assetcookerOGRENEXT_CDecalArrayCook.cpp",
+      "src/assetcookerOGRENEXT_CDecalGraph.cpp",
       "src/assetcookerOGRENEXT_CHlmsBlockTable.cpp",
       "src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp",
       "src/assetcookerOGRENEXT_CImpostorCook.cpp",
@@ -564,6 +666,9 @@ includedirs( { "../../../dependencies/OgreNext/Components/Hlms/Common/include/",
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../../dependencies/OgreNext/Components/MeshLodGenerator/include", "../../../dependencies/OgreNext/Components/PlanarReflections/include", "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/GLX", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/OgreMain/src/GLX", "../../../dependencies/OgreNext/RenderSystems/NULL/include", "../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/include/linux", "../../SHARED/pluginglueOGRE/include/", "../../SHARED/pluginglueOGRENEXT/include", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../../dependencies/OgreNext/Components/MeshLodGenerator/include", "../../../dependencies/OgreNext/Components/PlanarReflections/include", "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/OSX", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/RenderSystems/NULL/include", "../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/src/osx", "../../SHARED/pluginglueOGRE/include/", "../../SHARED/pluginglueOGRENEXT/include", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../../dependencies/OgreNext/Components/MeshLodGenerator/include", "../../../dependencies/OgreNext/Components/PlanarReflections/include", "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/WIN32", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/OgreMain/src/WIN32", "../../../dependencies/OgreNext/RenderSystems/NULL/include", "../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin", "../../SHARED/pluginglueOGRE/include/", "../../SHARED/pluginglueOGRENEXT/include", "include" } )

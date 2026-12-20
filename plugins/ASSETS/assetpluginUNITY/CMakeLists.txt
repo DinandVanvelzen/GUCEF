@@ -17,6 +17,12 @@ set( HEADER_FILES
   include/assetpluginUNITY_CUnityAnimatorController.h
   include/assetpluginUNITY_CUnityAnimatorControllerReader.h
   include/assetpluginUNITY_CUnityBakedLightingConverter.h
+  include/assetpluginUNITY_CUnityBehaviorConverter.h
+  include/assetpluginUNITY_CUnityBehaviorDesignerBinary.h
+  include/assetpluginUNITY_CUnityBehaviorDesignerData.h
+  include/assetpluginUNITY_CUnityBehaviorDesignerReader.h
+  include/assetpluginUNITY_CUnityBehaviorGraphReader.h
+  include/assetpluginUNITY_CUnityBehaviorReader.h
   include/assetpluginUNITY_CUnityBuiltins.h
   include/assetpluginUNITY_CUnityCanvasConverter.h
   include/assetpluginUNITY_CUnityClipAnimation.h
@@ -29,10 +35,13 @@ set( HEADER_FILES
   include/assetpluginUNITY_CUnityLightProbes.h
   include/assetpluginUNITY_CUnityLightingData.h
   include/assetpluginUNITY_CUnityLightingDataReader.h
+  include/assetpluginUNITY_CUnityManagedReferences.h
   include/assetpluginUNITY_CUnityMaterialReader.h
   include/assetpluginUNITY_CUnityMeshDecoder.h
   include/assetpluginUNITY_CUnityMeta.h
   include/assetpluginUNITY_CUnityModel.h
+  include/assetpluginUNITY_CUnityNodeAssetTreeReader.h
+  include/assetpluginUNITY_CUnityNodeCanvasReader.h
   include/assetpluginUNITY_CUnityOcclusionCullingReader.h
   include/assetpluginUNITY_CUnityParticleReader.h
   include/assetpluginUNITY_CUnityPostProcessConverter.h
@@ -43,6 +52,7 @@ set( HEADER_FILES
   include/assetpluginUNITY_CUnityReflectionProbeReader.h
   include/assetpluginUNITY_CUnityRenderPipeline.h
   include/assetpluginUNITY_CUnityRenderSettingsReader.h
+  include/assetpluginUNITY_CUnityScriptTypeReader.h
   include/assetpluginUNITY_CUnitySerializedFileReader.h
   include/assetpluginUNITY_CUnityShaderGraph.h
   include/assetpluginUNITY_CUnityShaderGraphLowering.h
@@ -81,6 +91,12 @@ set( SOURCE_FILES
   src/assetpluginUNITY_CUnityAnimatorController.cpp
   src/assetpluginUNITY_CUnityAnimatorControllerReader.cpp
   src/assetpluginUNITY_CUnityBakedLightingConverter.cpp
+  src/assetpluginUNITY_CUnityBehaviorConverter.cpp
+  src/assetpluginUNITY_CUnityBehaviorDesignerBinary.cpp
+  src/assetpluginUNITY_CUnityBehaviorDesignerData.cpp
+  src/assetpluginUNITY_CUnityBehaviorDesignerReader.cpp
+  src/assetpluginUNITY_CUnityBehaviorGraphReader.cpp
+  src/assetpluginUNITY_CUnityBehaviorReader.cpp
   src/assetpluginUNITY_CUnityBuiltins.cpp
   src/assetpluginUNITY_CUnityCanvasConverter.cpp
   src/assetpluginUNITY_CUnityClipAnimation.cpp
@@ -93,10 +109,13 @@ set( SOURCE_FILES
   src/assetpluginUNITY_CUnityLightProbes.cpp
   src/assetpluginUNITY_CUnityLightingData.cpp
   src/assetpluginUNITY_CUnityLightingDataReader.cpp
+  src/assetpluginUNITY_CUnityManagedReferences.cpp
   src/assetpluginUNITY_CUnityMaterialReader.cpp
   src/assetpluginUNITY_CUnityMeshDecoder.cpp
   src/assetpluginUNITY_CUnityMeta.cpp
   src/assetpluginUNITY_CUnityModel.cpp
+  src/assetpluginUNITY_CUnityNodeAssetTreeReader.cpp
+  src/assetpluginUNITY_CUnityNodeCanvasReader.cpp
   src/assetpluginUNITY_CUnityOcclusionCullingReader.cpp
   src/assetpluginUNITY_CUnityParticleReader.cpp
   src/assetpluginUNITY_CUnityPostProcessConverter.cpp
@@ -107,6 +126,7 @@ set( SOURCE_FILES
   src/assetpluginUNITY_CUnityReflectionProbeReader.cpp
   src/assetpluginUNITY_CUnityRenderPipeline.cpp
   src/assetpluginUNITY_CUnityRenderSettingsReader.cpp
+  src/assetpluginUNITY_CUnityScriptTypeReader.cpp
   src/assetpluginUNITY_CUnitySerializedFileReader.cpp
   src/assetpluginUNITY_CUnityShaderGraph.cpp
   src/assetpluginUNITY_CUnityShaderGraphLowering.cpp
@@ -154,8 +174,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} AssetConverterLib gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_BUILD_MODULE;MODULE_CONSENSUS_NAME=assetpluginUNITY;MODULE_IS_PLUGIN=1;MODULE_NAME=assetpluginUNITY;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -171,6 +191,7 @@ endif( EMSCRIPTEN64 )
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
 GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
 GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )

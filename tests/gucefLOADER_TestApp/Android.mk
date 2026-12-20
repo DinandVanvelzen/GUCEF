@@ -21,10 +21,13 @@ LOCAL_MODULE := gucefLOADER_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/TestLoader.cpp \
   src/gucefLOADER_TestApp.cpp
 
 LOCAL_C_INCLUDES := \
+  $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../common/test/include \
   $(MY_MODULE_PATH)/../../platform \
   $(MY_MODULE_PATH)/../../platform/gucefCORE \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
@@ -42,7 +45,9 @@ LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=gucefLOADER_TestApp -DMODULE_NAME=gucefL
 
 
 LOCAL_SHARED_LIBRARIES := \
-  gucefLOADER
+  gucefCORE \
+  gucefLOADER \
+  gucefMT
 
 include $(BUILD_EXECUTABLE)
 

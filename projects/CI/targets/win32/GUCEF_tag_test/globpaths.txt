@@ -259,6 +259,7 @@ tests/guidriverOgreNext_TestApp/*
 tests/guidriverOgre_TestApp/*
 tests/guidriverRmlUIOgreNext_TestApp/*
 tests/guidriverRmlUIOgre_TestApp/*
+tests/inputdriverDIRECTINPUT8_TestApp/*
 tests/pluginglueOGRENEXT_TestApp/*
 tests/pluginglueOGRE_TestApp/*
 tests/vfspluginDRN_TestApp/*

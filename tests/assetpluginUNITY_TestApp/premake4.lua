@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNITY_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNITY_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNITY", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -111,6 +111,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnityBakedLighting.h",
+      "include/TestUnityBehavior.h",
       "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
       "include/TestUnityCloth.h",
@@ -136,6 +137,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityBehavior.cpp",
       "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
       "src/TestUnityCloth.cpp",
@@ -165,6 +167,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnityBakedLighting.h",
+      "include/TestUnityBehavior.h",
       "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
       "include/TestUnityCloth.h",
@@ -190,6 +193,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityBehavior.cpp",
       "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
       "src/TestUnityCloth.cpp",
@@ -219,6 +223,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnityBakedLighting.h",
+      "include/TestUnityBehavior.h",
       "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
       "include/TestUnityCloth.h",
@@ -244,6 +249,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityBehavior.cpp",
       "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
       "src/TestUnityCloth.cpp",
@@ -273,6 +279,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnityBakedLighting.h",
+      "include/TestUnityBehavior.h",
       "include/TestUnityCanvas.h",
       "include/TestUnityCli.h",
       "include/TestUnityCloth.h",
@@ -298,6 +305,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnityBakedLighting.cpp",
+      "src/TestUnityBehavior.cpp",
       "src/TestUnityCanvas.cpp",
       "src/TestUnityCli.cpp",
       "src/TestUnityCloth.cpp",
@@ -323,7 +331,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefBEHAVETREE/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

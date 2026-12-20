@@ -18,9 +18,11 @@ set( HEADER_FILES
   include/OgrePlugin_GucefParticleFX_CMeshParticleRendererFactory.h
   include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h
   include/OgrePlugin_GucefParticleFX_CParticleAffectors.h
+  include/OgrePlugin_GucefParticleFX_CParticleTrails.h
   include/OgrePlugin_GucefParticleFX_CRibbonRenderer.h
   include/OgrePlugin_GucefParticleFX_CSpriteSheetAffector.h
   include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h
+  include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h
   include/OgrePlugin_GucefParticleFX_CTParameter.h
   include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h
   include/OgrePlugin_GucefParticleFX_CTrailRenderer.h
@@ -37,6 +39,7 @@ set( SOURCE_FILES
   src/OgrePlugin_GucefParticleFX_CMeshParticleRendererFactory.cpp
   src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp
   src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp
+  src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp
   src/OgrePlugin_GucefParticleFX_CRibbonRenderer.cpp
   src/OgrePlugin_GucefParticleFX_CSpriteSheetAffector.cpp
   src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp

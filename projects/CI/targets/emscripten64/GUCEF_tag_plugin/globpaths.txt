@@ -8,8 +8,11 @@ dependencies/Ogre/OgreMain/src/*
 dependencies/Ogre/RenderSystems/GLES2/*
 dependencies/Ogre/RenderSystems/GLSupport/*
 dependencies/Ogre/include/*
+dependencies/cegui/cegui/include/*
+dependencies/cegui/cegui/src/RendererModules/Ogre/*
 dependencies/freetype/include/*
 dependencies/freetype/src/*
+dependencies/glew/include/*
 dependencies/msdfgen/*
 dependencies/pugixml/src/*
 dependencies/utfcpp/*
@@ -31,5 +34,10 @@ platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*
 plugins/AUDIO/audiodriverWEBAUDIO/*
+plugins/GUI/guidriverCEGUI/include/*
+plugins/GUI/guidriverCEGUIOgre/*
+plugins/GUI/guidriverCEGUIOpenGL/*
 plugins/GUI/guidriverEmscripten/*
+plugins/GUI/guidriverMyGUI/include/*
+plugins/GUI/guidriverMyGUIOpenGL/*
 plugins/INPUT/inputdriverEMSCRIPTEN/*

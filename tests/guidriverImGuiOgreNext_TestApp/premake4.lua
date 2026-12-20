@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUIDRIVERIMGUIOGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverImGuiOgreNext_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUIDRIVERIMGUIOGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverImGuiOgreNext_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUIDRIVERIMGUIOGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverImGuiOgreNext_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgreNext", "guidriverOgreNext", "imgui", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN64" } )

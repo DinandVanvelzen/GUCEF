@@ -12,16 +12,16 @@
 # Packages of the modules guidriverImGuiOgreNext_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgreNext guidriverOgreNext imgui pluginglueOGRENEXT )
 endif( WIN64 )
 
 # The minimum C++ standard of guidriverImGuiOgreNext_TestApp and the modules it depends on

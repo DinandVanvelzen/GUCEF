@@ -13,10 +13,14 @@
 
 set( HEADER_FILES 
   include/assetpluginGODOT.h
+  include/assetpluginGODOT_CGodotBeehaveReader.h
+  include/assetpluginGODOT_CGodotBehaviorConverter.h
+  include/assetpluginGODOT_CGodotBehaviorReader.h
   include/assetpluginGODOT_CGodotBinaryReader.h
   include/assetpluginGODOT_CGodotDocument.h
   include/assetpluginGODOT_CGodotImportSettings.h
   include/assetpluginGODOT_CGodotImporter.h
+  include/assetpluginGODOT_CGodotLimboReader.h
   include/assetpluginGODOT_CGodotMaterialReader.h
   include/assetpluginGODOT_CGodotMeshReader.h
   include/assetpluginGODOT_CGodotParticleReader.h
@@ -24,6 +28,7 @@ set( HEADER_FILES
   include/assetpluginGODOT_CGodotPrimitiveMeshes.h
   include/assetpluginGODOT_CGodotSceneMerger.h
   include/assetpluginGODOT_CGodotSceneReader.h
+  include/assetpluginGODOT_CGodotScriptTypeReader.h
   include/assetpluginGODOT_CGodotShapeReader.h
   include/assetpluginGODOT_CGodotTextReader.h
   include/assetpluginGODOT_CGodotVariant.h
@@ -34,10 +39,14 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/assetpluginGODOT.cpp
+  src/assetpluginGODOT_CGodotBeehaveReader.cpp
+  src/assetpluginGODOT_CGodotBehaviorConverter.cpp
+  src/assetpluginGODOT_CGodotBehaviorReader.cpp
   src/assetpluginGODOT_CGodotBinaryReader.cpp
   src/assetpluginGODOT_CGodotDocument.cpp
   src/assetpluginGODOT_CGodotImportSettings.cpp
   src/assetpluginGODOT_CGodotImporter.cpp
+  src/assetpluginGODOT_CGodotLimboReader.cpp
   src/assetpluginGODOT_CGodotMaterialReader.cpp
   src/assetpluginGODOT_CGodotMeshReader.cpp
   src/assetpluginGODOT_CGodotParticleReader.cpp
@@ -45,6 +54,7 @@ set( SOURCE_FILES
   src/assetpluginGODOT_CGodotPrimitiveMeshes.cpp
   src/assetpluginGODOT_CGodotSceneMerger.cpp
   src/assetpluginGODOT_CGodotSceneReader.cpp
+  src/assetpluginGODOT_CGodotScriptTypeReader.cpp
   src/assetpluginGODOT_CGodotShapeReader.cpp
   src/assetpluginGODOT_CGodotTextReader.cpp
   src/assetpluginGODOT_CGodotVariant.cpp
@@ -68,8 +78,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} AssetConverterLib gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GODOT_BUILD_MODULE;MODULE_CONSENSUS_NAME=assetpluginGODOT;MODULE_IS_PLUGIN=1;MODULE_NAME=assetpluginGODOT;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -85,6 +95,7 @@ endif( EMSCRIPTEN64 )
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )

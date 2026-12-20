@@ -20,6 +20,7 @@ if (ANDROID32)
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
     include/assetcookerOGRENEXT_CCookedFileBuffer.h
     include/assetcookerOGRENEXT_CDecalArrayCook.h
+    include/assetcookerOGRENEXT_CDecalGraph.h
     include/assetcookerOGRENEXT_CHlmsBlockTable.h
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
@@ -55,6 +56,7 @@ if (ANDROID32)
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
     src/assetcookerOGRENEXT_CCookedFileBuffer.cpp
     src/assetcookerOGRENEXT_CDecalArrayCook.cpp
+    src/assetcookerOGRENEXT_CDecalGraph.cpp
     src/assetcookerOGRENEXT_CHlmsBlockTable.cpp
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
@@ -89,6 +91,7 @@ elseif (ANDROID64)
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
     include/assetcookerOGRENEXT_CCookedFileBuffer.h
     include/assetcookerOGRENEXT_CDecalArrayCook.h
+    include/assetcookerOGRENEXT_CDecalGraph.h
     include/assetcookerOGRENEXT_CHlmsBlockTable.h
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
@@ -124,6 +127,7 @@ elseif (ANDROID64)
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
     src/assetcookerOGRENEXT_CCookedFileBuffer.cpp
     src/assetcookerOGRENEXT_CDecalArrayCook.cpp
+    src/assetcookerOGRENEXT_CDecalGraph.cpp
     src/assetcookerOGRENEXT_CHlmsBlockTable.cpp
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
@@ -158,6 +162,7 @@ elseif (LINUX32)
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
     include/assetcookerOGRENEXT_CCookedFileBuffer.h
     include/assetcookerOGRENEXT_CDecalArrayCook.h
+    include/assetcookerOGRENEXT_CDecalGraph.h
     include/assetcookerOGRENEXT_CHlmsBlockTable.h
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
@@ -193,6 +198,7 @@ elseif (LINUX32)
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
     src/assetcookerOGRENEXT_CCookedFileBuffer.cpp
     src/assetcookerOGRENEXT_CDecalArrayCook.cpp
+    src/assetcookerOGRENEXT_CDecalGraph.cpp
     src/assetcookerOGRENEXT_CHlmsBlockTable.cpp
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
@@ -227,6 +233,7 @@ elseif (LINUX64)
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
     include/assetcookerOGRENEXT_CCookedFileBuffer.h
     include/assetcookerOGRENEXT_CDecalArrayCook.h
+    include/assetcookerOGRENEXT_CDecalGraph.h
     include/assetcookerOGRENEXT_CHlmsBlockTable.h
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
@@ -262,6 +269,7 @@ elseif (LINUX64)
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
     src/assetcookerOGRENEXT_CCookedFileBuffer.cpp
     src/assetcookerOGRENEXT_CDecalArrayCook.cpp
+    src/assetcookerOGRENEXT_CDecalGraph.cpp
     src/assetcookerOGRENEXT_CHlmsBlockTable.cpp
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
@@ -289,6 +297,77 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/assetcookerOGRENEXT.h
+    include/assetcookerOGRENEXT_CAssetCook.h
+    include/assetcookerOGRENEXT_CAuthoredLodMesh.h
+    include/assetcookerOGRENEXT_CCookedFileBuffer.h
+    include/assetcookerOGRENEXT_CDecalArrayCook.h
+    include/assetcookerOGRENEXT_CDecalGraph.h
+    include/assetcookerOGRENEXT_CHlmsBlockTable.h
+    include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
+    include/assetcookerOGRENEXT_CImpostorCook.h
+    include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLinearLightmapCook.h
+    include/assetcookerOGRENEXT_CLodCooker.h
+    include/assetcookerOGRENEXT_CLodStrategyScope.h
+    include/assetcookerOGRENEXT_CMaterialDetailMaps.h
+    include/assetcookerOGRENEXT_CMaterialGraphChecker.h
+    include/assetcookerOGRENEXT_CMaterialGraphFacts.h
+    include/assetcookerOGRENEXT_CMaterialGraphSet.h
+    include/assetcookerOGRENEXT_CMaterialPlan.h
+    include/assetcookerOGRENEXT_CMaterialPlanTable.h
+    include/assetcookerOGRENEXT_CMaterialTextureDeriver.h
+    include/assetcookerOGRENEXT_CMeshCooker.h
+    include/assetcookerOGRENEXT_COgreNextCookEnvironment.h
+    include/assetcookerOGRENEXT_COgreNextCooker.h
+    include/assetcookerOGRENEXT_CSceneExtrasWriter.h
+    include/assetcookerOGRENEXT_CSceneFormatWriter.h
+    include/assetcookerOGRENEXT_CSkeletonCooker.h
+    include/assetcookerOGRENEXT_CV1MeshBuilder.h
+    include/assetcookerOGRENEXT_CVertexPacker.h
+    include/assetcookerOGRENEXT_config.h
+    include/assetcookerOGRENEXT_macros.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/assetcookerOGRENEXT.cpp
+    src/assetcookerOGRENEXT_CAssetCook.cpp
+    src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
+    src/assetcookerOGRENEXT_CCookedFileBuffer.cpp
+    src/assetcookerOGRENEXT_CDecalArrayCook.cpp
+    src/assetcookerOGRENEXT_CDecalGraph.cpp
+    src/assetcookerOGRENEXT_CHlmsBlockTable.cpp
+    src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
+    src/assetcookerOGRENEXT_CImpostorCook.cpp
+    src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
+    src/assetcookerOGRENEXT_CLodCooker.cpp
+    src/assetcookerOGRENEXT_CLodStrategyScope.cpp
+    src/assetcookerOGRENEXT_CMaterialDetailMaps.cpp
+    src/assetcookerOGRENEXT_CMaterialGraphChecker.cpp
+    src/assetcookerOGRENEXT_CMaterialGraphFacts.cpp
+    src/assetcookerOGRENEXT_CMaterialGraphSet.cpp
+    src/assetcookerOGRENEXT_CMaterialPlan.cpp
+    src/assetcookerOGRENEXT_CMaterialPlanTable.cpp
+    src/assetcookerOGRENEXT_CMaterialTextureDeriver.cpp
+    src/assetcookerOGRENEXT_CMeshCooker.cpp
+    src/assetcookerOGRENEXT_COgreNextCookEnvironment.cpp
+    src/assetcookerOGRENEXT_COgreNextCooker.cpp
+    src/assetcookerOGRENEXT_CSceneExtrasWriter.cpp
+    src/assetcookerOGRENEXT_CSceneFormatWriter.cpp
+    src/assetcookerOGRENEXT_CSkeletonCooker.cpp
+    src/assetcookerOGRENEXT_CV1MeshBuilder.cpp
+    src/assetcookerOGRENEXT_CVertexPacker.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/assetcookerOGRENEXT.h
@@ -296,6 +375,7 @@ elseif (WIN32)
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
     include/assetcookerOGRENEXT_CCookedFileBuffer.h
     include/assetcookerOGRENEXT_CDecalArrayCook.h
+    include/assetcookerOGRENEXT_CDecalGraph.h
     include/assetcookerOGRENEXT_CHlmsBlockTable.h
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
@@ -331,6 +411,7 @@ elseif (WIN32)
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
     src/assetcookerOGRENEXT_CCookedFileBuffer.cpp
     src/assetcookerOGRENEXT_CDecalArrayCook.cpp
+    src/assetcookerOGRENEXT_CDecalGraph.cpp
     src/assetcookerOGRENEXT_CHlmsBlockTable.cpp
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
@@ -365,6 +446,7 @@ elseif (WIN64)
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
     include/assetcookerOGRENEXT_CCookedFileBuffer.h
     include/assetcookerOGRENEXT_CDecalArrayCook.h
+    include/assetcookerOGRENEXT_CDecalGraph.h
     include/assetcookerOGRENEXT_CHlmsBlockTable.h
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
@@ -400,6 +482,7 @@ elseif (WIN64)
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
     src/assetcookerOGRENEXT_CCookedFileBuffer.cpp
     src/assetcookerOGRENEXT_CDecalArrayCook.cpp
+    src/assetcookerOGRENEXT_CDecalGraph.cpp
     src/assetcookerOGRENEXT_CHlmsBlockTable.cpp
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
@@ -445,6 +528,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -466,6 +552,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "assetcookerOGRENEXT" )
 elseif( LINUX64 )
   set( MODULE_NAME "assetcookerOGRENEXT" )
+elseif( OSX )
+  set( MODULE_NAME "assetcookerOGRENEXT" )
 elseif( WIN32 )
   set( MODULE_NAME "assetcookerOGRENEXT" )
 elseif( WIN64 )
@@ -478,6 +566,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -512,6 +602,13 @@ if ( LINUX64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETCOOKER_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=assetcookerOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib OgreNextMain OgreNextMeshLodGenerator OgreNextRenderSystem_NULL assetcookerOGRECOMMON gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib OgreNextMain OgreNextMeshLodGenerator OgreNextRenderSystem_NULL assetcookerOGRECOMMON gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETCOOKER_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=assetcookerOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} AssetConverterLib OgreNextMain OgreNextMeshLodGenerator OgreNextRenderSystem_NULL assetcookerOGRECOMMON gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
@@ -646,6 +743,36 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root ../../../dependencies/OgreNext/Components/Hlms/Common/include/ )
+  GUCEF_dependency_include_directories( OgreNextHlmsPbs ../../../dependencies/OgreNext/Components/Hlms/Pbs/include ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct )
+  GUCEF_dependency_include_directories( OgreNextHlmsUnlit ../../../dependencies/OgreNext/Components/Hlms/Unlit/include )
+  GUCEF_dependency_include_directories( OgreNextMeshLodGenerator ../../../dependencies/OgreNext/Components/MeshLodGenerator/include )
+  GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
+  GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/OSX ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
+  GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
+  GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+  include_directories( include )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
@@ -724,6 +851,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
@@ -747,6 +878,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

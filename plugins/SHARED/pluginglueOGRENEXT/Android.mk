@@ -44,6 +44,7 @@ LOCAL_SRC_FILES := \
   ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp \
   ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp \
   ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
+  src/pluginglueOGRENEXT_CDatablockFactors.cpp \
   src/pluginglueOGRENEXT_CEffectLine.cpp \
   src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp \
   src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp \
@@ -68,6 +69,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp \
   src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp \
   src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp \
+  src/pluginglueOGRENEXT_COgreNextHlmsUnlit.cpp \
   src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp \
   src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp \
   src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp \
@@ -93,6 +95,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp \
   src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp \
   src/pluginglueOGRENEXT_COgreNextSceneLook.cpp \
+  src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp \
   src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp \
   src/pluginglueOGRENEXT_COgreNextShaderCache.cpp \
   src/pluginglueOGRENEXT_COgreNextSky.cpp \
@@ -102,6 +105,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp \
   src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp \
   src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp \
+  src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp \
   src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp \
   src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp \
   src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp \

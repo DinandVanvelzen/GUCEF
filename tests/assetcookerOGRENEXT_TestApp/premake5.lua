@@ -205,6 +205,7 @@ configuration( { "ANDROID" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -236,6 +237,7 @@ configuration( { "ANDROID32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -267,6 +269,7 @@ configuration( { "ANDROID64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -298,6 +301,7 @@ configuration( { "ARDUINO" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -329,6 +333,7 @@ configuration( { "EMSCRIPTEN" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -360,6 +365,7 @@ configuration( { "EMSCRIPTEN32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -391,6 +397,7 @@ configuration( { "EMSCRIPTEN64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -422,6 +429,7 @@ configuration( { "GLX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -453,6 +461,7 @@ configuration( { "GTK" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -484,6 +493,7 @@ configuration( { "IOS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -515,6 +525,7 @@ configuration( { "IPHONE" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -546,6 +557,7 @@ configuration( { "IPHONEOS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -577,6 +589,7 @@ configuration( { "LINUX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -602,7 +615,8 @@ configuration( { "LINUX32" } )
       "include/TestOgreNextSceneData.h",
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
-      "include/TestOgreNextVertices.h"
+      "include/TestOgreNextVertices.h",
+      "include/TestOgreNextWholeScene.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -625,6 +639,7 @@ configuration( { "LINUX32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -650,7 +665,8 @@ configuration( { "LINUX64" } )
       "include/TestOgreNextSceneData.h",
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
-      "include/TestOgreNextVertices.h"
+      "include/TestOgreNextVertices.h",
+      "include/TestOgreNextWholeScene.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -673,6 +689,7 @@ configuration( { "LINUX64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -704,6 +721,7 @@ configuration( { "MAC" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -735,6 +753,7 @@ configuration( { "MACOS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -766,6 +785,7 @@ configuration( { "MACOSX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -797,6 +817,7 @@ configuration( { "MSWIN" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -828,6 +849,7 @@ configuration( { "NACL" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -859,6 +881,7 @@ configuration( { "OSX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -890,6 +913,7 @@ configuration( { "POSIX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -921,6 +945,7 @@ configuration( { "SDL" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -952,6 +977,7 @@ configuration( { "SYMBIAN" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -983,6 +1009,7 @@ configuration( { "UNIX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -1008,7 +1035,8 @@ configuration( { "WIN32" } )
       "include/TestOgreNextSceneData.h",
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
-      "include/TestOgreNextVertices.h"
+      "include/TestOgreNextVertices.h",
+      "include/TestOgreNextWholeScene.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -1031,6 +1059,7 @@ configuration( { "WIN32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -1056,7 +1085,8 @@ configuration( { "WIN64" } )
       "include/TestOgreNextSceneData.h",
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
-      "include/TestOgreNextVertices.h"
+      "include/TestOgreNextVertices.h",
+      "include/TestOgreNextWholeScene.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -1079,6 +1109,7 @@ configuration( { "WIN64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 
@@ -1110,6 +1141,7 @@ configuration( { "WINDOWS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextVertices.cpp",
+      "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
     } )
 

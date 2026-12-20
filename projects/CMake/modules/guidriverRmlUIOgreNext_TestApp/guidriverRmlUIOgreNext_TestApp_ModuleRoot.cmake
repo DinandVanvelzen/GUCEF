@@ -12,16 +12,16 @@
 # Packages of the modules guidriverRmlUIOgreNext_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
+  list( APPEND MODULE_DEPENDENCIES OgreNext.CommonInclude OgreNextMain RmlUI_Core gucefCORE gucefGUI gucefIMAGE gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverOgreNext guidriverRmlUI guidriverRmlUIOgreNext pluginglueOGRENEXT )
 endif( WIN64 )
 
 # The minimum C++ standard of guidriverRmlUIOgreNext_TestApp and the modules it depends on

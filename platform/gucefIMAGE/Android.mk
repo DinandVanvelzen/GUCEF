@@ -25,6 +25,8 @@ LOCAL_SRC_FILES := \
   src/CGUCEFIMAGEModule.cpp \
   src/gucefIMAGE.cpp \
   src/gucefIMAGE_CAsyncImageUpscale.cpp \
+  src/gucefIMAGE_CBc6hBlockEncoder.cpp \
+  src/gucefIMAGE_CBc6hFormat.cpp \
   src/gucefIMAGE_CBcBlockDecoder.cpp \
   src/gucefIMAGE_CBlockCompression.cpp \
   src/gucefIMAGE_CBlockImageCompressor.cpp \

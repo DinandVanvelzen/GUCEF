@@ -40,6 +40,7 @@ target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefKAITAI gucefMT gucef
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_KAITAI_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefKAITAI_TestApp;MODULE_NAME=gucefKAITAI_TestApp" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefKAITAI ../../platform/gucefKAITAI/includes )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
@@ -75,6 +76,9 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN64 )
+
+# Usage requirements: what dependents need from this module, from the source tree or from an installed build
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
 
 
 

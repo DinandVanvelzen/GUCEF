@@ -1,0 +1,7 @@
+common/include/*
+common/test/include/*
+platform/gucefCORE/*
+platform/gucefINPUT/*
+platform/gucefMT/*
+plugins/INPUT/inputdriverEVDEV/*
+tests/inputdriverEVDEV_TestApp/*

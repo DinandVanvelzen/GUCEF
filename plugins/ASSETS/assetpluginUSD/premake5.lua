@@ -46,7 +46,7 @@ links( { "AssetConverterLib", "gucefCORE", "gucefMATH", "gucefMT", "gucefVFS" } 
 
 
 configuration( {} )
-defines( { "GUCEF_ASSETPLUGIN_USD_BUILD_MODULE", "MODULE_CONSENSUS_NAME=assetpluginUSD", "MODULE_IS_PLUGIN=1", "MODULE_NAME=assetpluginUSD", "MODULE_SEMVER=0_2_0_0" } )
+defines( { "GUCEF_ASSETPLUGIN_USD_BUILD_MODULE", "MODULE_CONSENSUS_NAME=assetpluginUSD", "MODULE_IS_PLUGIN=1", "MODULE_NAME=assetpluginUSD", "MODULE_SEMVER=0_1_0_0" } )
 
 
 configuration( { "EMSCRIPTEN32" } )

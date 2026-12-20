@@ -42,6 +42,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/freetype/include/freetype/internal/services \
   $(MY_MODULE_PATH)/../../../dependencies/freetype/src \
   $(MY_MODULE_PATH)/../../../dependencies/freetype/src/winfonts \
+  $(MY_MODULE_PATH)/../../../dependencies/glew/include \
   $(MY_MODULE_PATH)/../../../dependencies/msdfgen \
   $(MY_MODULE_PATH)/../../../dependencies/msdfgen/ \
   $(MY_MODULE_PATH)/../../../dependencies/msdfgen/core \
@@ -72,7 +73,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefWEB/include \
   $(MY_MODULE_PATH)/../guidriverMyGUI/include
 
-LOCAL_CFLAGS := -DGL_GLEXT_PROTOTYPES -DGUIDRIVERMYGUIOPENGL_BUILD_MODULE -DMODULE_CONSENSUS_NAME=guidriverMyGUIOpenGL -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=guidriverMyGUIOpenGL -DMODULE_SEMVER=2_0_0_0
+LOCAL_CFLAGS := -DGL_GLEXT_PROTOTYPES -DGUIDRIVERMYGUIOPENGL_BUILD_MODULE -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=guidriverMyGUIOpenGL -DMODULE_SEMVER=2_0_0_0
 
 
 LOCAL_SHARED_LIBRARIES := \

@@ -1,3 +1,5 @@
 common/include/*
+common/test/include/*
 platform/*
+tests/gucefCORE_TestPlugin/*
 tests/gucefLOADER_TestApp/*

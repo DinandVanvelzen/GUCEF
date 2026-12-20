@@ -757,6 +757,14 @@ endif ()
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
+# The minimum C++ standard of gucefChatHub_TestApp and the modules it depends on
+set( MODULE_MIN_CPP_STANDARD 11 )
+GUCEF_cpp_standard_is_below( "${MODULE_MIN_CPP_STANDARD}" MODULE_CPP_STANDARD_TOO_LOW )
+if ( MODULE_CPP_STANDARD_TOO_LOW )
+  GUCEF_add_skipped_module( gucefChatHub_TestApp "${MODULE_MIN_CPP_STANDARD}" )
+  return()
+endif()
+
 set( MODULE_NAME "gucefChatHub_TestApp" )
 if ( WIN32 )
   add_executable( ${MODULE_NAME} WIN32 ${ALL_FILES} )
@@ -766,6 +774,7 @@ endif()
 add_dependencies( ${MODULE_NAME} gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefWEB )
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_CHATHUB_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefChatHub_TestApp;MODULE_NAME=gucefChatHub_TestApp" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )

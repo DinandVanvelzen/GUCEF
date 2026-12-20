@@ -30,11 +30,13 @@ dependencies/Vulkan-Headers/include/*
 dependencies/astc-encoder/*
 dependencies/bc7enc_rdo/*
 dependencies/cegui/cegui/include/*
+dependencies/cegui/cegui/src/RendererModules/Ogre/*
 dependencies/cegui/cegui/src/RendererModules/OpenGLES/*
 dependencies/etcpak/*
 dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include/*
 dependencies/freetype/include/*
 dependencies/freetype/src/*
+dependencies/glew/include/*
 dependencies/glslang/*
 dependencies/libogg/*
 dependencies/libsquish/*
@@ -77,6 +79,11 @@ plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverAAUDIO/*
 plugins/AUDIO/audiovoicecodecOPUS/*
 plugins/GUI/guidriverAndroidGLES/*
+plugins/GUI/guidriverCEGUI/include/*
+plugins/GUI/guidriverCEGUIOgre/*
+plugins/GUI/guidriverCEGUIOpenGL/*
+plugins/GUI/guidriverMyGUI/include/*
+plugins/GUI/guidriverMyGUIOpenGL/*
 plugins/GUI/guidriverOgreNext/*
 plugins/IMAGE/imgcompresspluginASTCENC/*
 plugins/IMAGE/imgcompresspluginBC7ENC/*

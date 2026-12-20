@@ -24,130 +24,152 @@ filter "ALL"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "ANDROID"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "ANDROID32"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "ANDROID64"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "ARDUINO"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "EMSCRIPTEN"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "EMSCRIPTEN32"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "EMSCRIPTEN64"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "IOS"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "IPHONE"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "IPHONEOS"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "LINUX"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "LINUX32"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "LINUX64"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "MAC"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "MACOS"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "MACOSX"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "MSWIN"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "OSX"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "WIN32"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "WIN64"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )
 
 filter "WINDOWS"
   include( "platform/gucefCORE" )
   include( "platform/gucefLOADER" )
   include( "platform/gucefMT" )
+  include( "tests/gucefCORE_TestPlugin" )
   include( "tests/gucefLOADER_TestApp" )

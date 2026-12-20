@@ -1,0 +1,12 @@
+common/include/*
+dependencies/libogg/*
+dependencies/libvorbis/*
+dependencies/opus/*
+dependencies/opusfile/*
+platform/gucefAUDIO/include/*
+platform/gucefCORE/include/*
+platform/gucefCORE/src/osx/*
+platform/gucefMATH/include/*
+platform/gucefMATH/src/*
+platform/gucefMT/include/*
+plugins/AUDIO/audiocodecpluginOGG/*

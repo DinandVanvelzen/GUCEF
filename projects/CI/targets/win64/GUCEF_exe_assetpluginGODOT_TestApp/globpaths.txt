@@ -9,6 +9,7 @@ dependencies/ufbx/*
 dependencies/zlib/*
 platform/gucefANIMATION/*
 platform/gucefAUDIO/*
+platform/gucefBEHAVETREE/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

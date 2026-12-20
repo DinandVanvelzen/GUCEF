@@ -54,9 +54,9 @@ class GucefModule( ConanFile ):
     gucef_kind = "shared"
     gucef_module_dir = "dependencies/OgreNext/OgreMain"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
-    gucef_platforms = ( "all", "android32", "android64", "glx", "linux32", "linux64", "win32", "win64",  )
+    gucef_platforms = ( "all", "android32", "android64", "glx", "linux32", "linux64", "osx", "win32", "win64",  )
     gucef_requires = ( "gucefHeaders",  )
-    gucef_platform_requires = { "android32": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "android64": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "linux32": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "linux64": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "win32": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "win64": ( "OgreNext.CommonInclude", "rapidjson.Includes", ),  }
+    gucef_platform_requires = { "android32": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "android64": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "linux32": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "linux64": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "osx": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "win32": ( "OgreNext.CommonInclude", "rapidjson.Includes", ), "win64": ( "OgreNext.CommonInclude", "rapidjson.Includes", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "OgreNext.CommonInclude", "gucefHeaders", "rapidjson.Includes",  )
     # packages that are no modules: the build files, which have no settings or options

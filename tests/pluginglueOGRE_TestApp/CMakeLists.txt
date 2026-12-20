@@ -37,6 +37,7 @@ if (LINUX32)
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLiveRootPlugins.h
     include/TestLodHysteresis.h
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
@@ -51,6 +52,7 @@ if (LINUX32)
     include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
     include/TestSceneTexture.h
+    include/TestSceneWarmUp.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSkinningBenchmark.h
@@ -96,6 +98,7 @@ if (LINUX32)
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLiveRootPlugins.cpp
     src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
@@ -110,6 +113,7 @@ if (LINUX32)
     src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
     src/TestSceneTexture.cpp
+    src/TestSceneWarmUp.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSkinningBenchmark.cpp
@@ -158,6 +162,7 @@ elseif (LINUX64)
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLiveRootPlugins.h
     include/TestLodHysteresis.h
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
@@ -172,6 +177,7 @@ elseif (LINUX64)
     include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
     include/TestSceneTexture.h
+    include/TestSceneWarmUp.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSkinningBenchmark.h
@@ -217,6 +223,7 @@ elseif (LINUX64)
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLiveRootPlugins.cpp
     src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
@@ -231,6 +238,7 @@ elseif (LINUX64)
     src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
     src/TestSceneTexture.cpp
+    src/TestSceneWarmUp.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSkinningBenchmark.cpp
@@ -279,6 +287,7 @@ elseif (WIN32)
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLiveRootPlugins.h
     include/TestLodHysteresis.h
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
@@ -293,6 +302,7 @@ elseif (WIN32)
     include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
     include/TestSceneTexture.h
+    include/TestSceneWarmUp.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSkinningBenchmark.h
@@ -338,6 +348,7 @@ elseif (WIN32)
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLiveRootPlugins.cpp
     src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
@@ -352,6 +363,7 @@ elseif (WIN32)
     src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
     src/TestSceneTexture.cpp
+    src/TestSceneWarmUp.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSkinningBenchmark.cpp
@@ -400,6 +412,7 @@ elseif (WIN64)
     include/TestInstanceBatchBuilder.h
     include/TestInstanceExpansionLoader.h
     include/TestLevelSequencePlayer.h
+    include/TestLiveRootPlugins.h
     include/TestLodHysteresis.h
     include/TestLogAdapter.h
     include/TestMaterialGraphPixelStage.h
@@ -414,6 +427,7 @@ elseif (WIN64)
     include/TestSceneLookBloom.h
     include/TestSceneLookRender.h
     include/TestSceneTexture.h
+    include/TestSceneWarmUp.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
     include/TestSkinningBenchmark.h
@@ -459,6 +473,7 @@ elseif (WIN64)
     src/TestInstanceBatchBuilder.cpp
     src/TestInstanceExpansionLoader.cpp
     src/TestLevelSequencePlayer.cpp
+    src/TestLiveRootPlugins.cpp
     src/TestLodHysteresis.cpp
     src/TestLogAdapter.cpp
     src/TestMaterialGraphPixelStage.cpp
@@ -473,6 +488,7 @@ elseif (WIN64)
     src/TestSceneLookBloom.cpp
     src/TestSceneLookRender.cpp
     src/TestSceneTexture.cpp
+    src/TestSceneWarmUp.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
     src/TestSkinningBenchmark.cpp

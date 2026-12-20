@@ -102,6 +102,8 @@ tests/guidriverOgre_TestApp/*
 tests/guidriverRmlUIOgreNext_TestApp/*
 tests/guidriverRmlUIOgre_TestApp/*
 tests/gupProjectGeneratorSvc_TestApp/*
+tests/inputdriverDIRECTINPUT8_TestApp/*
+tests/inputdriverEVDEV_TestApp/*
 tests/pluginglueOGRENEXT_TestApp/*
 tests/pluginglueOGRE_TestApp/*
 tests/tablecodecpluginPARQUET_TestApp/*

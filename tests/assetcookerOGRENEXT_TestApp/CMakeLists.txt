@@ -33,6 +33,7 @@ if (LINUX32)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextVertices.h
+    include/TestOgreNextWholeScene.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -57,6 +58,7 @@ if (LINUX32)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextVertices.cpp
+    src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp
   )
 
@@ -83,6 +85,7 @@ elseif (LINUX64)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextVertices.h
+    include/TestOgreNextWholeScene.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -107,6 +110,7 @@ elseif (LINUX64)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextVertices.cpp
+    src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp
   )
 
@@ -133,6 +137,7 @@ elseif (WIN32)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextVertices.h
+    include/TestOgreNextWholeScene.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -157,6 +162,7 @@ elseif (WIN32)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextVertices.cpp
+    src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp
   )
 
@@ -183,6 +189,7 @@ elseif (WIN64)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextVertices.h
+    include/TestOgreNextWholeScene.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -207,6 +214,7 @@ elseif (WIN64)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextVertices.cpp
+    src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp
   )
 

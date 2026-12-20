@@ -101,6 +101,28 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/OgreNextCodec_GucefIMAGE_CGucefImageNextConverter.h
+    include/OgreNextCodec_GucefIMAGE_CGucefImageOgreNextCodec.h
+    include/OgreNextCodec_GucefIMAGE_CGucefImageOgreNextPlugin.h
+    include/OgreNextCodec_GucefIMAGE_config.h
+    include/OgreNextCodec_GucefIMAGE_macros.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreNextCodec_GucefIMAGE.cpp
+    src/OgreNextCodec_GucefIMAGE_CGucefImageNextConverter.cpp
+    src/OgreNextCodec_GucefIMAGE_CGucefImageOgreNextCodec.cpp
+    src/OgreNextCodec_GucefIMAGE_CGucefImageOgreNextPlugin.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/OgreNextCodec_GucefIMAGE_CGucefImageNextConverter.h
@@ -163,6 +185,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -184,6 +209,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "OgreNextCodec_GucefIMAGE" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgreNextCodec_GucefIMAGE" )
+elseif( OSX )
+  set( MODULE_NAME "OgreNextCodec_GucefIMAGE" )
 elseif( WIN32 )
   set( MODULE_NAME "OgreNextCodec_GucefIMAGE" )
 elseif( WIN64 )
@@ -196,6 +223,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -230,6 +259,13 @@ if ( LINUX64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_OGRENEXTCODEC_GUCEFIMAGE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=OgreNextCodec_GucefIMAGE;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} OgreNextMain gucefCORE gucefIMAGE gucefMT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefCORE gucefIMAGE gucefMT )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_OGRENEXTCODEC_GUCEFIMAGE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=OgreNextCodec_GucefIMAGE;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} OgreNextMain gucefCORE gucefIMAGE gucefMT )
@@ -296,6 +332,19 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   include_directories( include )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/OSX ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
+  GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  include_directories( include )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
@@ -340,6 +389,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
@@ -363,6 +416,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

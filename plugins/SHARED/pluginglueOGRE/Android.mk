@@ -92,6 +92,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CLightProfileLibrary.cpp \
   src/pluginglueOGRE_CLodHysteresisListener.cpp \
   src/pluginglueOGRE_CLtcTextures.cpp \
+  src/pluginglueOGRE_CMaterialFactors.cpp \
   src/pluginglueOGRE_CMaterialGraphCompiler.cpp \
   src/pluginglueOGRE_CMaterialGraphLibrary.cpp \
   src/pluginglueOGRE_CMaterialGraphSubRenderState.cpp \
@@ -128,6 +129,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CSceneLook.cpp \
   src/pluginglueOGRE_CSceneLookBloom.cpp \
   src/pluginglueOGRE_CSceneTextureCompositor.cpp \
+  src/pluginglueOGRE_CSceneWarmUp.cpp \
   src/pluginglueOGRE_CScreenSpaceCompositor.cpp \
   src/pluginglueOGRE_CSkinningLayout.cpp \
   src/pluginglueOGRE_CSkinningPaletteTexture.cpp \
@@ -138,10 +140,13 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CSkyRenderable.cpp \
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
+  src/pluginglueOGRE_CSubMeshMaterials.cpp \
   src/pluginglueOGRE_CSubsurfaceCompositor.cpp \
   src/pluginglueOGRE_CSubsurfaceProfileLibrary.cpp \
   src/pluginglueOGRE_CSubsurfaceSchemeSubRenderState.cpp \
   src/pluginglueOGRE_CSubsurfaceSchemeSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CSurfaceFactorSubRenderState.cpp \
+  src/pluginglueOGRE_CSurfaceFactorSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CTerrainBuilder.cpp \
   src/pluginglueOGRE_CTerrainDefinition.cpp \
   src/pluginglueOGRE_CTerrainHeightSampler.cpp \

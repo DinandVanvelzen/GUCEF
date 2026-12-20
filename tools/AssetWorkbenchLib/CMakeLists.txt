@@ -162,6 +162,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelFolder.h
     include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
@@ -177,7 +178,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CStageSceneNodeInfo.h
     include/AssetWorkbenchLib_CStageSceneObjectInfo.h
     include/AssetWorkbenchLib_CStageSceneTree.h
-    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageSkinWeightDisplay.h
     include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
@@ -439,6 +440,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelFolder.cpp
     src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
@@ -454,7 +456,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
     src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
     src/AssetWorkbenchLib_CStageSceneTree.cpp
-    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
@@ -709,6 +711,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelFolder.h
     include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
@@ -724,7 +727,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CStageSceneNodeInfo.h
     include/AssetWorkbenchLib_CStageSceneObjectInfo.h
     include/AssetWorkbenchLib_CStageSceneTree.h
-    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageSkinWeightDisplay.h
     include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
@@ -986,6 +989,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelFolder.cpp
     src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
@@ -1001,7 +1005,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
     src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
     src/AssetWorkbenchLib_CStageSceneTree.cpp
-    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
@@ -1256,6 +1260,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelFolder.h
     include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
@@ -1271,7 +1276,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CStageSceneNodeInfo.h
     include/AssetWorkbenchLib_CStageSceneObjectInfo.h
     include/AssetWorkbenchLib_CStageSceneTree.h
-    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageSkinWeightDisplay.h
     include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
@@ -1533,6 +1538,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelFolder.cpp
     src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
@@ -1548,7 +1554,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
     src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
     src/AssetWorkbenchLib_CStageSceneTree.cpp
-    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
@@ -1803,6 +1809,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CShowcaseView.h
     include/AssetWorkbenchLib_CSkeletonOverlay.h
     include/AssetWorkbenchLib_CSocketEditorForm.h
+    include/AssetWorkbenchLib_CSourceModelFolder.h
     include/AssetWorkbenchLib_CSourceModelReader.h
     include/AssetWorkbenchLib_CSpriteSheetPacker.h
     include/AssetWorkbenchLib_CStageBoneAssignments.h
@@ -1818,7 +1825,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CStageSceneNodeInfo.h
     include/AssetWorkbenchLib_CStageSceneObjectInfo.h
     include/AssetWorkbenchLib_CStageSceneTree.h
-    include/AssetWorkbenchLib_CStageVertexColours.h
+    include/AssetWorkbenchLib_CStageSkinWeightDisplay.h
     include/AssetWorkbenchLib_CStageVisibilityMask.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
@@ -2080,6 +2087,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CShowcaseView.cpp
     src/AssetWorkbenchLib_CSkeletonOverlay.cpp
     src/AssetWorkbenchLib_CSocketEditorForm.cpp
+    src/AssetWorkbenchLib_CSourceModelFolder.cpp
     src/AssetWorkbenchLib_CSourceModelReader.cpp
     src/AssetWorkbenchLib_CSpriteSheetPacker.cpp
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
@@ -2095,7 +2103,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CStageSceneNodeInfo.cpp
     src/AssetWorkbenchLib_CStageSceneObjectInfo.cpp
     src/AssetWorkbenchLib_CStageSceneTree.cpp
-    src/AssetWorkbenchLib_CStageVertexColours.cpp
+    src/AssetWorkbenchLib_CStageSkinWeightDisplay.cpp
     src/AssetWorkbenchLib_CStageVisibilityMask.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp

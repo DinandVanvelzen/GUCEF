@@ -11,6 +11,11 @@
 
 # Packages of the modules gucefChatHub_TestApp depends on
 set( MODULE_DEPENDENCIES gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefHeaders gucefMT gucefSPEECH gucefTestHeaders gucefWEB )
+
+# The minimum C++ standard of gucefChatHub_TestApp and the modules it depends on
+set( MODULE_MIN_CPP_STANDARD 11 )
+GUCEF_check_min_cpp_standard( gucefChatHub_TestApp "${MODULE_MIN_CPP_STANDARD}" )
+
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

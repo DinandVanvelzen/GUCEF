@@ -1,7 +1,12 @@
 common/include/*
+dependencies/facebook/zstd/*
+dependencies/libarchive/*
 dependencies/libparsifal/*
 platform/gucefCORE/*
 platform/gucefMT/*
+platform/gucefVFS/*
+plugins/CORE/codecspluginZLIB/*
+plugins/CORE/codecspluginZSTD/*
 plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/PROJECTGEN/ProjectGenCargoPackages/*
 plugins/PROJECTGEN/ProjectGenConanPackages/*
@@ -11,5 +16,6 @@ plugins/PROJECTGEN/ProjectGenMavenPackages/*
 plugins/PROJECTGEN/ProjectGenNuGetPackages/*
 plugins/PROJECTGEN/ProjectGenRpmPackages/*
 plugins/PROJECTGEN/ProjectGenVSImporter/*
+plugins/VFS/vfspluginLIBARCHIVE/*
 tools/ProjectGen/*
 tools/ProjectGenerator/*

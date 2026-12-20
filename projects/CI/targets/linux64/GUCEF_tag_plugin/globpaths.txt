@@ -47,6 +47,7 @@ dependencies/Vulkan-Headers/include/*
 dependencies/astc-encoder/*
 dependencies/bc7enc_rdo/*
 dependencies/cegui/cegui/include/*
+dependencies/cegui/cegui/src/RendererModules/Ogre/*
 dependencies/cegui/cegui/src/RendererModules/OpenGL/*
 dependencies/etcpak/*
 dependencies/freetype/include/*
@@ -111,10 +112,15 @@ plugins/AUDIO/audiodriverALSA/*
 plugins/AUDIO/audiovoicecodecOPUS/*
 plugins/COMCORE/dbpluginPOSTGRESQL/*
 plugins/CORE/codecspluginOPENSSL/*
+plugins/GUI/guidriverCEGUI/include/*
+plugins/GUI/guidriverCEGUIOgre/*
+plugins/GUI/guidriverCEGUIOpenGL/*
 plugins/GUI/guidriverEGL/*
 plugins/GUI/guidriverImGui/include/*
 plugins/GUI/guidriverImGuiOgre/include/*
 plugins/GUI/guidriverImGuiOgreNext/*
+plugins/GUI/guidriverMyGUI/include/*
+plugins/GUI/guidriverMyGUIOpenGL/*
 plugins/GUI/guidriverOgre/include/*
 plugins/GUI/guidriverOgreNext/*
 plugins/GUI/guidriverRmlUI/include/*
@@ -128,6 +134,7 @@ plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgupscalepluginNCNN/*
+plugins/INPUT/inputdriverEVDEV/*
 plugins/INPUT/inputdriverOIS/*
 plugins/INPUT/inputdriverWAYLAND/*
 plugins/INPUT/inputdriverXWINMSG/*

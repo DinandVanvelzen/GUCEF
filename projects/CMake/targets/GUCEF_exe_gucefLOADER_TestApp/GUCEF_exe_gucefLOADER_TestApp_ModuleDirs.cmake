@@ -11,4 +11,5 @@
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefCORE ${CMAKE_BINARY_DIR}/gucefCORE )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefLOADER ${CMAKE_BINARY_DIR}/gucefLOADER )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefMT ${CMAKE_BINARY_DIR}/gucefMT )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefCORE_TestPlugin ${CMAKE_BINARY_DIR}/gucefCORE_TestPlugin )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefLOADER_TestApp ${CMAKE_BINARY_DIR}/gucefLOADER_TestApp )

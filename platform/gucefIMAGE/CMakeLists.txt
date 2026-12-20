@@ -16,6 +16,8 @@ set( HEADER_FILES
   include/gucefIMAGE.h
   include/gucefIMAGEDLLInit.h
   include/gucefIMAGE_CAsyncImageUpscale.h
+  include/gucefIMAGE_CBc6hBlockEncoder.h
+  include/gucefIMAGE_CBc6hFormat.h
   include/gucefIMAGE_CBcBlockDecoder.h
   include/gucefIMAGE_CBlockCompression.h
   include/gucefIMAGE_CBlockImageCompressor.h
@@ -75,6 +77,8 @@ set( SOURCE_FILES
   src/CGUCEFIMAGEModule.cpp
   src/gucefIMAGE.cpp
   src/gucefIMAGE_CAsyncImageUpscale.cpp
+  src/gucefIMAGE_CBc6hBlockEncoder.cpp
+  src/gucefIMAGE_CBc6hFormat.cpp
   src/gucefIMAGE_CBcBlockDecoder.cpp
   src/gucefIMAGE_CBlockCompression.cpp
   src/gucefIMAGE_CBlockImageCompressor.cpp

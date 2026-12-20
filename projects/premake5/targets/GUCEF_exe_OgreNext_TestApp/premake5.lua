@@ -27,6 +27,7 @@ filter "LINUX32"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/PlugIns/ParticleFX" )
   include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
@@ -39,6 +40,7 @@ filter "LINUX32"
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/INPUT/inputdriverXWINMSG" )
+  include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "tests/OgreNext_TestApp" )
 
 filter "LINUX64"
@@ -48,6 +50,7 @@ filter "LINUX64"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/PlugIns/ParticleFX" )
   include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
@@ -60,6 +63,7 @@ filter "LINUX64"
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/INPUT/inputdriverXWINMSG" )
+  include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "tests/OgreNext_TestApp" )
 
 filter "WIN32"
@@ -69,6 +73,7 @@ filter "WIN32"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/PlugIns/ParticleFX" )
   include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
@@ -79,6 +84,7 @@ filter "WIN32"
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
+  include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "tests/OgreNext_TestApp" )
 
 filter "WIN64"
@@ -88,6 +94,7 @@ filter "WIN64"
   include( "dependencies/OgreNext/Components/Overlay" )
   include( "dependencies/OgreNext/Components/PlanarReflections" )
   include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/PlugIns/ParticleFX" )
   include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
@@ -98,4 +105,5 @@ filter "WIN64"
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
+  include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "tests/OgreNext_TestApp" )

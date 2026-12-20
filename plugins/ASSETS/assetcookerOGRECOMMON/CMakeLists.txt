@@ -42,10 +42,13 @@ set( HEADER_FILES
   include/assetcookerOGRECOMMON_CLodReductionPlan.h
   include/assetcookerOGRECOMMON_CLodSettingsFacts.h
   include/assetcookerOGRECOMMON_CLodTable.h
+  include/assetcookerOGRECOMMON_CMaterialFactors.h
   include/assetcookerOGRECOMMON_CMaterialGraphCook.h
   include/assetcookerOGRECOMMON_CMaterialNameRegistry.h
   include/assetcookerOGRECOMMON_CMeshLodDocument.h
   include/assetcookerOGRECOMMON_COutputNames.h
+  include/assetcookerOGRECOMMON_CParticleColourStage.h
+  include/assetcookerOGRECOMMON_CParticleMeshEntryOutput.h
   include/assetcookerOGRECOMMON_CParticleScriptWriter.h
   include/assetcookerOGRECOMMON_CPassThroughCook.h
   include/assetcookerOGRECOMMON_CPhysicalMaterialCook.h
@@ -93,10 +96,13 @@ set( SOURCE_FILES
   src/assetcookerOGRECOMMON_CLodReductionPlan.cpp
   src/assetcookerOGRECOMMON_CLodSettingsFacts.cpp
   src/assetcookerOGRECOMMON_CLodTable.cpp
+  src/assetcookerOGRECOMMON_CMaterialFactors.cpp
   src/assetcookerOGRECOMMON_CMaterialGraphCook.cpp
   src/assetcookerOGRECOMMON_CMaterialNameRegistry.cpp
   src/assetcookerOGRECOMMON_CMeshLodDocument.cpp
   src/assetcookerOGRECOMMON_COutputNames.cpp
+  src/assetcookerOGRECOMMON_CParticleColourStage.cpp
+  src/assetcookerOGRECOMMON_CParticleMeshEntryOutput.cpp
   src/assetcookerOGRECOMMON_CParticleScriptWriter.cpp
   src/assetcookerOGRECOMMON_CPassThroughCook.cpp
   src/assetcookerOGRECOMMON_CPhysicalMaterialCook.cpp

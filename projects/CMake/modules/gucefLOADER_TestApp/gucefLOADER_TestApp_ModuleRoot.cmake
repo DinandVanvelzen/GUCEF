@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules gucefLOADER_TestApp depends on
-set( MODULE_DEPENDENCIES gucefHeaders gucefLOADER )
+set( MODULE_DEPENDENCIES gucefCORE gucefHeaders gucefLOADER gucefMT gucefTestHeaders )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

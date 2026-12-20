@@ -231,6 +231,8 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CTextureBaker.cpp \
   src/AssetConverterLib_CTextureCooker.cpp \
   src/AssetConverterLib_CTextureEncodeSettings.cpp \
+  src/AssetConverterLib_CTextureEncodeTaskConsumer.cpp \
+  src/AssetConverterLib_CTextureEncodeWork.cpp \
   src/AssetConverterLib_CTextureEncoder.cpp \
   src/AssetConverterLib_CTextureFileResolver.cpp \
   src/AssetConverterLib_CTextureOperation.cpp \

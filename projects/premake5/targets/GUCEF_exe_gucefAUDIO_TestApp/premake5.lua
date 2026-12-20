@@ -265,6 +265,10 @@ filter "MSWIN"
   include( "tests/gucefAUDIO_TestCodecPlugin" )
 
 filter "OSX"
+  include( "dependencies/libogg" )
+  include( "dependencies/libvorbis" )
+  include( "dependencies/opus" )
+  include( "dependencies/opusfile" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGEOMETRY" )
@@ -273,6 +277,7 @@ filter "OSX"
   include( "plugins/AUDIO/audiocodecpluginAU" )
   include( "plugins/AUDIO/audiocodecpluginFLAC" )
   include( "plugins/AUDIO/audiocodecpluginMP3" )
+  include( "plugins/AUDIO/audiocodecpluginOGG" )
   include( "tests/gucefAUDIO_TestApp" )
   include( "tests/gucefAUDIO_TestCodecPlugin" )
 

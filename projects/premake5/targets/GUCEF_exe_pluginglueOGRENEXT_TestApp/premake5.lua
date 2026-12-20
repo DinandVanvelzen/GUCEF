@@ -12,7 +12,7 @@
 
 workspace( "GUCEF_exe_pluginglueOGRENEXT_TestApp" )
 
-  platforms( { "LINUX32", "LINUX64", "WIN32", "WIN64" } )
+  platforms( { "LINUX32", "LINUX64", "OSX", "WIN32", "WIN64" } )
 
   location( "projects/premake5/targets" )
 
@@ -32,6 +32,9 @@ filter "LINUX32"
   include( "dependencies/glslang" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "dependencies/minizip" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGEOMETRY" )
@@ -46,6 +49,7 @@ filter "LINUX32"
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefVFS" )
   include( "plugins/SHARED/pluginglueOGRENEXT" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/pluginglueOGRENEXT_TestApp" )
 
 filter "LINUX64"
@@ -60,6 +64,9 @@ filter "LINUX64"
   include( "dependencies/glslang" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "dependencies/minizip" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGEOMETRY" )
@@ -74,6 +81,37 @@ filter "LINUX64"
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefVFS" )
   include( "plugins/SHARED/pluginglueOGRENEXT" )
+  include( "plugins/VFS/vfspluginZIP" )
+  include( "tests/pluginglueOGRENEXT_TestApp" )
+
+filter "OSX"
+  include( "dependencies/OgreNext/Components/Hlms/Pbs" )
+  include( "dependencies/OgreNext/Components/Hlms/Unlit" )
+  include( "dependencies/OgreNext/Components/PlanarReflections" )
+  include( "dependencies/OgreNext/OgreMain" )
+  include( "dependencies/OgreNext/PlugIns/ParticleFX" )
+  include( "dependencies/OgreNext/RenderSystems/Metal" )
+  include( "dependencies/OgreNext/RenderSystems/NULL" )
+  include( "dependencies/json-builder" )
+  include( "dependencies/json-parser" )
+  include( "dependencies/minizip" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
+  include( "platform/gucefAUDIO" )
+  include( "platform/gucefCORE" )
+  include( "platform/gucefGEOMETRY" )
+  include( "platform/gucefIMAGE" )
+  include( "platform/gucefMATERIAL" )
+  include( "platform/gucefMATH" )
+  include( "platform/gucefMT" )
+  include( "platform/gucefSFX" )
+  include( "platform/gucefVFS" )
+  include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/OGRENEXT/OgreNextCodec_GucefIMAGE" )
+  include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
+  include( "plugins/OGRENEXT/OgreNextPlugin_GucefVFS" )
+  include( "plugins/SHARED/pluginglueOGRENEXT" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/pluginglueOGRENEXT_TestApp" )
 
 filter "WIN32"
@@ -88,6 +126,9 @@ filter "WIN32"
   include( "dependencies/glslang" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "dependencies/minizip" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGEOMETRY" )
@@ -102,6 +143,7 @@ filter "WIN32"
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefVFS" )
   include( "plugins/SHARED/pluginglueOGRENEXT" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/pluginglueOGRENEXT_TestApp" )
 
 filter "WIN64"
@@ -116,6 +158,9 @@ filter "WIN64"
   include( "dependencies/glslang" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "dependencies/minizip" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGEOMETRY" )
@@ -130,4 +175,5 @@ filter "WIN64"
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX" )
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefVFS" )
   include( "plugins/SHARED/pluginglueOGRENEXT" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/pluginglueOGRENEXT_TestApp" )

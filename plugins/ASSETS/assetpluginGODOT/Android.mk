@@ -23,10 +23,14 @@ LOCAL_MODULE_FILENAME := libassetpluginGODOT
 
 LOCAL_SRC_FILES := \
   src/assetpluginGODOT.cpp \
+  src/assetpluginGODOT_CGodotBeehaveReader.cpp \
+  src/assetpluginGODOT_CGodotBehaviorConverter.cpp \
+  src/assetpluginGODOT_CGodotBehaviorReader.cpp \
   src/assetpluginGODOT_CGodotBinaryReader.cpp \
   src/assetpluginGODOT_CGodotDocument.cpp \
   src/assetpluginGODOT_CGodotImportSettings.cpp \
   src/assetpluginGODOT_CGodotImporter.cpp \
+  src/assetpluginGODOT_CGodotLimboReader.cpp \
   src/assetpluginGODOT_CGodotMaterialReader.cpp \
   src/assetpluginGODOT_CGodotMeshReader.cpp \
   src/assetpluginGODOT_CGodotParticleReader.cpp \
@@ -34,6 +38,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginGODOT_CGodotPrimitiveMeshes.cpp \
   src/assetpluginGODOT_CGodotSceneMerger.cpp \
   src/assetpluginGODOT_CGodotSceneReader.cpp \
+  src/assetpluginGODOT_CGodotScriptTypeReader.cpp \
   src/assetpluginGODOT_CGodotShapeReader.cpp \
   src/assetpluginGODOT_CGodotTextReader.cpp \
   src/assetpluginGODOT_CGodotVariant.cpp \
@@ -45,6 +50,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefBEHAVETREE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
@@ -62,6 +68,7 @@ LOCAL_CFLAGS := -DGUCEF_ASSETPLUGIN_GODOT_BUILD_MODULE -DMODULE_CONSENSUS_NAME=a
 
 LOCAL_SHARED_LIBRARIES := \
   AssetConverterLib \
+  gucefBEHAVETREE \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \

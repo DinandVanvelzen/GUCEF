@@ -1,0 +1,54 @@
+name: target_GUCEF_exe_inputdriverDIRECTINPUT8_TestApp
+
+on:
+  workflow_dispatch:
+    inputs:
+      archiveBuildArtifacts:
+        description: 'Archive Build Artifacts?'
+        required: false
+        default: 'false'
+      targetPlatform:
+        description: 'Target platform to build?'
+        required: false
+        default: 'all'
+
+jobs:
+
+  GUCEF_exe_inputdriverDIRECTINPUT8_TestApp-win32:
+    runs-on: self-hosted
+    env:
+      TARGET_NAME: GUCEF_exe_inputdriverDIRECTINPUT8_TestApp
+      TARGET_PLATFORM: win32
+      TARGET_PROJECT: projects\CMake\targets\GUCEF_exe_inputdriverDIRECTINPUT8_TestApp
+      PRODUCT_NAME: inputdriverDIRECTINPUT8_TestApp
+      CI_TOOL: GITHUB-ACTIONS
+      BUILD_TOOL: CMAKE
+    steps:
+      - uses: actions/checkout@master
+      - name: Build inputdriverDIRECTINPUT8_TestApp for platform win32
+        run: .\projects\CI\targets\ci_build.ps1
+      - name: Archive ZIP build artifacts
+        uses: actions/upload-artifact@v2
+        with:
+          name: ZIP packages
+          path: |
+            ./common/bin/GUCEF_exe_inputdriverDIRECTINPUT8_TestApp-win32/packages/*inputdriverDIRECTINPUT8_TestApp*.zip
+  GUCEF_exe_inputdriverDIRECTINPUT8_TestApp-win64:
+    runs-on: self-hosted
+    env:
+      TARGET_NAME: GUCEF_exe_inputdriverDIRECTINPUT8_TestApp
+      TARGET_PLATFORM: win64
+      TARGET_PROJECT: projects\CMake\targets\GUCEF_exe_inputdriverDIRECTINPUT8_TestApp
+      PRODUCT_NAME: inputdriverDIRECTINPUT8_TestApp
+      CI_TOOL: GITHUB-ACTIONS
+      BUILD_TOOL: CMAKE
+    steps:
+      - uses: actions/checkout@master
+      - name: Build inputdriverDIRECTINPUT8_TestApp for platform win64
+        run: .\projects\CI\targets\ci_build.ps1
+      - name: Archive ZIP build artifacts
+        uses: actions/upload-artifact@v2
+        with:
+          name: ZIP packages
+          path: |
+            ./common/bin/GUCEF_exe_inputdriverDIRECTINPUT8_TestApp-win64/packages/*inputdriverDIRECTINPUT8_TestApp*.zip

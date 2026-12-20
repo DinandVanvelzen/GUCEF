@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestGodotBehavior.h
     include/TestGodotBinary.h
     include/TestGodotCli.h
     include/TestGodotMaterials.h
@@ -29,6 +30,7 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGodotBehavior.cpp
     src/TestGodotBinary.cpp
     src/TestGodotCli.cpp
     src/TestGodotMaterials.cpp
@@ -45,6 +47,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestGodotBehavior.h
     include/TestGodotBinary.h
     include/TestGodotCli.h
     include/TestGodotMaterials.h
@@ -59,6 +62,7 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGodotBehavior.cpp
     src/TestGodotBinary.cpp
     src/TestGodotCli.cpp
     src/TestGodotMaterials.cpp
@@ -75,6 +79,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestGodotBehavior.h
     include/TestGodotBinary.h
     include/TestGodotCli.h
     include/TestGodotMaterials.h
@@ -89,6 +94,7 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGodotBehavior.cpp
     src/TestGodotBinary.cpp
     src/TestGodotCli.cpp
     src/TestGodotMaterials.cpp
@@ -105,6 +111,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestGodotBehavior.h
     include/TestGodotBinary.h
     include/TestGodotCli.h
     include/TestGodotMaterials.h
@@ -119,6 +126,7 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGodotBehavior.cpp
     src/TestGodotBinary.cpp
     src/TestGodotCli.cpp
     src/TestGodotMaterials.cpp
@@ -159,26 +167,26 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGODOT_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGODOT_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGODOT_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginGODOT cgltf gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGODOT_TestApp" )
 endif( WIN64 )
 
@@ -188,6 +196,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -206,6 +215,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -224,6 +234,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -242,6 +253,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )

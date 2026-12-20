@@ -49,10 +49,13 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRECOMMON_CLodReductionPlan.cpp \
   src/assetcookerOGRECOMMON_CLodSettingsFacts.cpp \
   src/assetcookerOGRECOMMON_CLodTable.cpp \
+  src/assetcookerOGRECOMMON_CMaterialFactors.cpp \
   src/assetcookerOGRECOMMON_CMaterialGraphCook.cpp \
   src/assetcookerOGRECOMMON_CMaterialNameRegistry.cpp \
   src/assetcookerOGRECOMMON_CMeshLodDocument.cpp \
   src/assetcookerOGRECOMMON_COutputNames.cpp \
+  src/assetcookerOGRECOMMON_CParticleColourStage.cpp \
+  src/assetcookerOGRECOMMON_CParticleMeshEntryOutput.cpp \
   src/assetcookerOGRECOMMON_CParticleScriptWriter.cpp \
   src/assetcookerOGRECOMMON_CPassThroughCook.cpp \
   src/assetcookerOGRECOMMON_CPhysicalMaterialCook.cpp \

@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginGODOT_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginGODOT_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginGODOT_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGODOT", "cgltf", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -110,6 +110,7 @@ defines( { "GUCEF_ASSETPLUGIN_GODOT_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetplu
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGodotBehavior.h",
       "include/TestGodotBinary.h",
       "include/TestGodotCli.h",
       "include/TestGodotMaterials.h",
@@ -122,6 +123,7 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGodotBehavior.cpp",
       "src/TestGodotBinary.cpp",
       "src/TestGodotCli.cpp",
       "src/TestGodotMaterials.cpp",
@@ -138,6 +140,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGodotBehavior.h",
       "include/TestGodotBinary.h",
       "include/TestGodotCli.h",
       "include/TestGodotMaterials.h",
@@ -150,6 +153,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGodotBehavior.cpp",
       "src/TestGodotBinary.cpp",
       "src/TestGodotCli.cpp",
       "src/TestGodotMaterials.cpp",
@@ -166,6 +170,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGodotBehavior.h",
       "include/TestGodotBinary.h",
       "include/TestGodotCli.h",
       "include/TestGodotMaterials.h",
@@ -178,6 +183,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGodotBehavior.cpp",
       "src/TestGodotBinary.cpp",
       "src/TestGodotCli.cpp",
       "src/TestGodotMaterials.cpp",
@@ -194,6 +200,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGodotBehavior.h",
       "include/TestGodotBinary.h",
       "include/TestGodotCli.h",
       "include/TestGodotMaterials.h",
@@ -206,6 +213,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGodotBehavior.cpp",
       "src/TestGodotBinary.cpp",
       "src/TestGodotCli.cpp",
       "src/TestGodotMaterials.cpp",
@@ -219,7 +227,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetpluginGODOT/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefBEHAVETREE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetpluginGODOT/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

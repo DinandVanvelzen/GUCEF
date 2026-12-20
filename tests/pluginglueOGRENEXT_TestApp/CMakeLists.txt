@@ -195,6 +195,97 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/OgreLineTestSupport.h
+    include/TestImageCodec2.h
+    include/TestOgreNextAllocationCounter.h
+    include/TestOgreNextDebugDraw.h
+    include/TestOgreNextEffectLayers.h
+    include/TestOgreNextEffectPictures.h
+    include/TestOgreNextEffects.h
+    include/TestOgreNextGraphSupport.h
+    include/TestOgreNextHlms.h
+    include/TestOgreNextHlmsExtension.h
+    include/TestOgreNextHlmsPbs.h
+    include/TestOgreNextImpostors.h
+    include/TestOgreNextIndirectLight.h
+    include/TestOgreNextIndirectPass.h
+    include/TestOgreNextLevelSequence.h
+    include/TestOgreNextLogAdapter.h
+    include/TestOgreNextMaterialGraphs.h
+    include/TestOgreNextMaterialScene.h
+    include/TestOgreNextParticleFx.h
+    include/TestOgreNextPictureEffects.h
+    include/TestOgreNextPluginLoading.h
+    include/TestOgreNextRenderContextScope.h
+    include/TestOgreNextRoot.h
+    include/TestOgreNextSceneContent.h
+    include/TestOgreNextSceneExtras.h
+    include/TestOgreNextSceneLook.h
+    include/TestOgreNextShadingModels.h
+    include/TestOgreNextSky.h
+    include/TestOgreNextSpecialEffects.h
+    include/TestOgreNextSupport.h
+    include/TestOgreNextSymbols.h
+    include/TestOgreNextThreads.h
+    include/TestOgreNextVfsPlugin.h
+    include/TestOgreNextVirtualTextures.h
+    include/TestSupport.h
+    include/common/TestIOAccessArchive.h
+    include/common/TestSfxConversion.h
+    include/common/TestStreamAdapters.h
+    include/common/TestVfsArchive.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    ../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp
+    ../pluginglueOGRE_TestApp/src/common/TestSfxConversion.cpp
+    ../pluginglueOGRE_TestApp/src/common/TestStreamAdapters.cpp
+    ../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp
+    src/OgreLineTestSupport.cpp
+    src/TestImageCodec2.cpp
+    src/TestOgreNextAllocationCounter.cpp
+    src/TestOgreNextDebugDraw.cpp
+    src/TestOgreNextEffectLayers.cpp
+    src/TestOgreNextEffectPictures.cpp
+    src/TestOgreNextEffects.cpp
+    src/TestOgreNextGraphSupport.cpp
+    src/TestOgreNextHlms.cpp
+    src/TestOgreNextHlmsExtension.cpp
+    src/TestOgreNextHlmsPbs.cpp
+    src/TestOgreNextImpostors.cpp
+    src/TestOgreNextIndirectLight.cpp
+    src/TestOgreNextIndirectPass.cpp
+    src/TestOgreNextLevelSequence.cpp
+    src/TestOgreNextLogAdapter.cpp
+    src/TestOgreNextMaterialGraphs.cpp
+    src/TestOgreNextMaterialScene.cpp
+    src/TestOgreNextParticleFx.cpp
+    src/TestOgreNextPictureEffects.cpp
+    src/TestOgreNextPluginLoading.cpp
+    src/TestOgreNextRenderContextScope.cpp
+    src/TestOgreNextRoot.cpp
+    src/TestOgreNextSceneContent.cpp
+    src/TestOgreNextSceneExtras.cpp
+    src/TestOgreNextSceneLook.cpp
+    src/TestOgreNextShadingModels.cpp
+    src/TestOgreNextSky.cpp
+    src/TestOgreNextSpecialEffects.cpp
+    src/TestOgreNextSupport.cpp
+    src/TestOgreNextSymbols.cpp
+    src/TestOgreNextThreads.cpp
+    src/TestOgreNextVfsPlugin.cpp
+    src/TestOgreNextVirtualTextures.cpp
+    src/pluginglueOGRENEXT_TestApp.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/OgreLineTestSupport.h
@@ -389,6 +480,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -406,6 +500,8 @@ if( LINUX32 )
   set( MODULE_NAME "pluginglueOGRENEXT_TestApp" )
 elseif( LINUX64 )
   set( MODULE_NAME "pluginglueOGRENEXT_TestApp" )
+elseif( OSX )
+  set( MODULE_NAME "pluginglueOGRENEXT_TestApp" )
 elseif( WIN32 )
   set( MODULE_NAME "pluginglueOGRENEXT_TestApp" )
 elseif( WIN64 )
@@ -414,6 +510,8 @@ endif()
 if( LINUX32 )
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_executable( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_executable( ${MODULE_NAME} WIN32 ${ALL_FILES} )
@@ -434,6 +532,13 @@ if ( LINUX64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextCodec_GucefIMAGE OgreNextMain OgreNextPlugin_GucefParticleFX gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRENEXT_TestApp;Ogre=OgreNext" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} OgreNextCodec_GucefIMAGE OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextPlugin_GucefParticleFX OgreNextPlugin_GucefVFS gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
@@ -778,8 +883,14 @@ endif( NACL )
 if ( OSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( dependencies.root ../../dependencies/OgreNext/Components/Hlms/Common/include/ )
+  GUCEF_dependency_include_directories( OgreNextHlmsPbs ../../dependencies/OgreNext/Components/Hlms/Pbs/include ../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps ../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity ../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField ../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles ../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct )
+  GUCEF_dependency_include_directories( OgreNextHlmsUnlit ../../dependencies/OgreNext/Components/Hlms/Unlit/include )
+  GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../dependencies/OgreNext/Components/PlanarReflections/include )
+  GUCEF_dependency_include_directories( OgreNextMain ../../dependencies/OgreNext/OgreMain/include ../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../dependencies/OgreNext/OgreMain/include/Compositor ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../dependencies/OgreNext/OgreMain/include/Compute ../../dependencies/OgreNext/OgreMain/include/Hash ../../dependencies/OgreNext/OgreMain/include/Math/Array ../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../dependencies/OgreNext/OgreMain/include/OSX ../../dependencies/OgreNext/OgreMain/include/Threading ../../dependencies/OgreNext/OgreMain/include/Vao ../../dependencies/OgreNext/OgreMain/include/debugbreak ../../dependencies/OgreNext/OgreMain/include/ogrestd ../../dependencies/OgreNext/OgreMain/src )
+  GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../dependencies/OgreNext/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/src/osx )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
@@ -787,7 +898,14 @@ if ( OSX )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( OgrePlugin_GucefParticleFX ../../plugins/OGRE/OgrePlugin_GucefParticleFX/include/ )
+  GUCEF_dependency_include_directories( OgreNextCodec_GucefIMAGE ../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/include )
+  GUCEF_dependency_include_directories( OgreNextPlugin_GucefParticleFX ../../plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/include )
+  GUCEF_dependency_include_directories( OgreNextPlugin_GucefVFS ../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include )
+  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../plugins/SHARED/pluginglueOGRENEXT/include )
+  include_directories( include include/common )
 endif( OSX )
 
 if ( POSIX )
@@ -928,6 +1046,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders pluginglueOGRECOMMON INCLUDE_ONLY_MODULES OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextPlugin_GucefVFS )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders pluginglueOGRECOMMON INCLUDE_ONLY_MODULES OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextPlugin_GucefVFS )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefTestHeaders pluginglueOGRECOMMON INCLUDE_ONLY_MODULES OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextPlugin_GucefVFS )
 endif( WIN32 )
@@ -945,6 +1066,8 @@ endif( WIN64 )
 if (LINUX32)
 GUCEF_config_app( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_app( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_app( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_app( ${MODULE_NAME} )

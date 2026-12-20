@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -65,6 +65,12 @@ files( {
   "include/assetpluginUNITY_CUnityAnimatorController.h",
   "include/assetpluginUNITY_CUnityAnimatorControllerReader.h",
   "include/assetpluginUNITY_CUnityBakedLightingConverter.h",
+  "include/assetpluginUNITY_CUnityBehaviorConverter.h",
+  "include/assetpluginUNITY_CUnityBehaviorDesignerBinary.h",
+  "include/assetpluginUNITY_CUnityBehaviorDesignerData.h",
+  "include/assetpluginUNITY_CUnityBehaviorDesignerReader.h",
+  "include/assetpluginUNITY_CUnityBehaviorGraphReader.h",
+  "include/assetpluginUNITY_CUnityBehaviorReader.h",
   "include/assetpluginUNITY_CUnityBuiltins.h",
   "include/assetpluginUNITY_CUnityCanvasConverter.h",
   "include/assetpluginUNITY_CUnityClipAnimation.h",
@@ -77,10 +83,13 @@ files( {
   "include/assetpluginUNITY_CUnityLightProbes.h",
   "include/assetpluginUNITY_CUnityLightingData.h",
   "include/assetpluginUNITY_CUnityLightingDataReader.h",
+  "include/assetpluginUNITY_CUnityManagedReferences.h",
   "include/assetpluginUNITY_CUnityMaterialReader.h",
   "include/assetpluginUNITY_CUnityMeshDecoder.h",
   "include/assetpluginUNITY_CUnityMeta.h",
   "include/assetpluginUNITY_CUnityModel.h",
+  "include/assetpluginUNITY_CUnityNodeAssetTreeReader.h",
+  "include/assetpluginUNITY_CUnityNodeCanvasReader.h",
   "include/assetpluginUNITY_CUnityOcclusionCullingReader.h",
   "include/assetpluginUNITY_CUnityParticleReader.h",
   "include/assetpluginUNITY_CUnityPostProcessConverter.h",
@@ -91,6 +100,7 @@ files( {
   "include/assetpluginUNITY_CUnityReflectionProbeReader.h",
   "include/assetpluginUNITY_CUnityRenderPipeline.h",
   "include/assetpluginUNITY_CUnityRenderSettingsReader.h",
+  "include/assetpluginUNITY_CUnityScriptTypeReader.h",
   "include/assetpluginUNITY_CUnitySerializedFileReader.h",
   "include/assetpluginUNITY_CUnityShaderGraph.h",
   "include/assetpluginUNITY_CUnityShaderGraphLowering.h",
@@ -133,6 +143,12 @@ files( {
   "src/assetpluginUNITY_CUnityAnimatorController.cpp",
   "src/assetpluginUNITY_CUnityAnimatorControllerReader.cpp",
   "src/assetpluginUNITY_CUnityBakedLightingConverter.cpp",
+  "src/assetpluginUNITY_CUnityBehaviorConverter.cpp",
+  "src/assetpluginUNITY_CUnityBehaviorDesignerBinary.cpp",
+  "src/assetpluginUNITY_CUnityBehaviorDesignerData.cpp",
+  "src/assetpluginUNITY_CUnityBehaviorDesignerReader.cpp",
+  "src/assetpluginUNITY_CUnityBehaviorGraphReader.cpp",
+  "src/assetpluginUNITY_CUnityBehaviorReader.cpp",
   "src/assetpluginUNITY_CUnityBuiltins.cpp",
   "src/assetpluginUNITY_CUnityCanvasConverter.cpp",
   "src/assetpluginUNITY_CUnityClipAnimation.cpp",
@@ -145,10 +161,13 @@ files( {
   "src/assetpluginUNITY_CUnityLightProbes.cpp",
   "src/assetpluginUNITY_CUnityLightingData.cpp",
   "src/assetpluginUNITY_CUnityLightingDataReader.cpp",
+  "src/assetpluginUNITY_CUnityManagedReferences.cpp",
   "src/assetpluginUNITY_CUnityMaterialReader.cpp",
   "src/assetpluginUNITY_CUnityMeshDecoder.cpp",
   "src/assetpluginUNITY_CUnityMeta.cpp",
   "src/assetpluginUNITY_CUnityModel.cpp",
+  "src/assetpluginUNITY_CUnityNodeAssetTreeReader.cpp",
+  "src/assetpluginUNITY_CUnityNodeCanvasReader.cpp",
   "src/assetpluginUNITY_CUnityOcclusionCullingReader.cpp",
   "src/assetpluginUNITY_CUnityParticleReader.cpp",
   "src/assetpluginUNITY_CUnityPostProcessConverter.cpp",
@@ -159,6 +178,7 @@ files( {
   "src/assetpluginUNITY_CUnityReflectionProbeReader.cpp",
   "src/assetpluginUNITY_CUnityRenderPipeline.cpp",
   "src/assetpluginUNITY_CUnityRenderSettingsReader.cpp",
+  "src/assetpluginUNITY_CUnityScriptTypeReader.cpp",
   "src/assetpluginUNITY_CUnitySerializedFileReader.cpp",
   "src/assetpluginUNITY_CUnityShaderGraph.cpp",
   "src/assetpluginUNITY_CUnityShaderGraphLowering.cpp",
@@ -191,7 +211,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "../../../tools/AssetConverterLib/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefBEHAVETREE/include", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "../../../tools/AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

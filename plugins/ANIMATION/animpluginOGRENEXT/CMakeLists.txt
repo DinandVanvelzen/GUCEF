@@ -173,6 +173,46 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    ../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h
+    ../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h
+    ../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h
+    ../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h
+    ../animpluginOGRE/include/animpluginOGRE_CPluginGlobal.h
+    ../animpluginOGRE/include/animpluginOGRE_OgreMathFunctions.h
+    ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
+    ../animpluginOGRE/include/animpluginOGRE_ogreline.h
+    include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
+    include/animpluginOGRENEXT_COgreNextPoseApplier.h
+    include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
+    include/animpluginOGRENEXT_COgreNextSocketAttacher.h
+    include/animpluginOGRENEXT_config.h
+    include/animpluginOGRENEXT_macros.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    ../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp
+    ../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp
+    ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp
+    ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
+    ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
+    src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
+    src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
+    src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
+    src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     ../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h
@@ -271,6 +311,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -292,6 +335,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "animpluginOGRENEXT" )
 elseif( LINUX64 )
   set( MODULE_NAME "animpluginOGRENEXT" )
+elseif( OSX )
+  set( MODULE_NAME "animpluginOGRENEXT" )
 elseif( WIN32 )
   set( MODULE_NAME "animpluginOGRENEXT" )
 elseif( WIN64 )
@@ -304,6 +349,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -338,6 +385,13 @@ if ( LINUX64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
@@ -671,16 +725,25 @@ endif( NACL )
 
 if ( OSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root ../../../dependencies/OgreNext/Components/Hlms/Common/include/ )
+  GUCEF_dependency_include_directories( OgreNextHlmsPbs ../../../dependencies/OgreNext/Components/Hlms/Pbs/include ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles ../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct )
+  GUCEF_dependency_include_directories( OgreNextHlmsUnlit ../../../dependencies/OgreNext/Components/Hlms/Unlit/include )
+  GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
+  GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/OSX ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
+  GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/src/osx )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
   GUCEF_dependency_include_directories( animpluginOGRE ../animpluginOGRE/include/ )
+  include_directories( include )
 endif( OSX )
 
 if ( POSIX )
@@ -816,6 +879,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
@@ -839,6 +906,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

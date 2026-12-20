@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "animpluginOGRENEXT" )
 
+configuration( { "OSX" } )
+  project( "animpluginOGRENEXT" )
+
 configuration( { "WIN32" } )
   project( "animpluginOGRENEXT" )
 
@@ -143,6 +146,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -192,6 +200,16 @@ links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOM
 
 
 configuration( { "LINUX64" } )
+defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+
+
+configuration( { "OSX" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
@@ -857,7 +875,15 @@ configuration( { "OSX" } )
       "../animpluginOGRE/include/animpluginOGRE_CPluginGlobal.h",
       "../animpluginOGRE/include/animpluginOGRE_OgreMathFunctions.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
-      "../animpluginOGRE/include/animpluginOGRE_ogreline.h"
+      "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
+      "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
+      "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
+      "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
+      "include/animpluginOGRENEXT_COgreNextSocketAttacher.h",
+      "include/animpluginOGRENEXT_config.h",
+      "include/animpluginOGRENEXT_macros.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -1166,7 +1192,7 @@ configuration( { "NACL" } )
 includedirs( { "../animpluginOGRE/include/" } )
 
 configuration( { "OSX" } )
-includedirs( { "../animpluginOGRE/include/" } )
+includedirs( { "../../../dependencies/OgreNext/Components/Hlms/Common/include/", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Cubemaps", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/InstantRadiosity", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/IrradianceField", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/LightProfiles", "../../../dependencies/OgreNext/Components/Hlms/Pbs/include/Vct", "../../../dependencies/OgreNext/Components/Hlms/Unlit/include", "../../../dependencies/OgreNext/Components/PlanarReflections/include", "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/OSX", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/src/osx", "../../SHARED/pluginglueOGRE/include/", "../../SHARED/pluginglueOGRENEXT/include", "../animpluginOGRE/include/", "include" } )
 
 configuration( { "POSIX" } )
 includedirs( { "../animpluginOGRE/include/" } )

@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUIDRIVERRMLUIOGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverRmlUIOgreNext_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUIDRIVERRMLUIOGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverRmlUIOgreNext_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUIDRIVERRMLUIOGRENEXT_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverRmlUIOgreNext_TestApp", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "RmlUI_Core", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverOgreNext", "guidriverRmlUI", "guidriverRmlUIOgreNext", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN64" } )

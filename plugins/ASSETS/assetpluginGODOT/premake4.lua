@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefBEHAVETREE", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -61,10 +61,14 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/assetpluginGODOT.h",
+  "include/assetpluginGODOT_CGodotBeehaveReader.h",
+  "include/assetpluginGODOT_CGodotBehaviorConverter.h",
+  "include/assetpluginGODOT_CGodotBehaviorReader.h",
   "include/assetpluginGODOT_CGodotBinaryReader.h",
   "include/assetpluginGODOT_CGodotDocument.h",
   "include/assetpluginGODOT_CGodotImportSettings.h",
   "include/assetpluginGODOT_CGodotImporter.h",
+  "include/assetpluginGODOT_CGodotLimboReader.h",
   "include/assetpluginGODOT_CGodotMaterialReader.h",
   "include/assetpluginGODOT_CGodotMeshReader.h",
   "include/assetpluginGODOT_CGodotParticleReader.h",
@@ -72,6 +76,7 @@ files( {
   "include/assetpluginGODOT_CGodotPrimitiveMeshes.h",
   "include/assetpluginGODOT_CGodotSceneMerger.h",
   "include/assetpluginGODOT_CGodotSceneReader.h",
+  "include/assetpluginGODOT_CGodotScriptTypeReader.h",
   "include/assetpluginGODOT_CGodotShapeReader.h",
   "include/assetpluginGODOT_CGodotTextReader.h",
   "include/assetpluginGODOT_CGodotVariant.h",
@@ -86,10 +91,14 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/assetpluginGODOT.cpp",
+  "src/assetpluginGODOT_CGodotBeehaveReader.cpp",
+  "src/assetpluginGODOT_CGodotBehaviorConverter.cpp",
+  "src/assetpluginGODOT_CGodotBehaviorReader.cpp",
   "src/assetpluginGODOT_CGodotBinaryReader.cpp",
   "src/assetpluginGODOT_CGodotDocument.cpp",
   "src/assetpluginGODOT_CGodotImportSettings.cpp",
   "src/assetpluginGODOT_CGodotImporter.cpp",
+  "src/assetpluginGODOT_CGodotLimboReader.cpp",
   "src/assetpluginGODOT_CGodotMaterialReader.cpp",
   "src/assetpluginGODOT_CGodotMeshReader.cpp",
   "src/assetpluginGODOT_CGodotParticleReader.cpp",
@@ -97,6 +106,7 @@ files( {
   "src/assetpluginGODOT_CGodotPrimitiveMeshes.cpp",
   "src/assetpluginGODOT_CGodotSceneMerger.cpp",
   "src/assetpluginGODOT_CGodotSceneReader.cpp",
+  "src/assetpluginGODOT_CGodotScriptTypeReader.cpp",
   "src/assetpluginGODOT_CGodotShapeReader.cpp",
   "src/assetpluginGODOT_CGodotTextReader.cpp",
   "src/assetpluginGODOT_CGodotVariant.cpp",
@@ -105,7 +115,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefBEHAVETREE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

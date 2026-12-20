@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreNextPlugin_GucefParticleFX" )
 
+configuration( { "OSX" } )
+  project( "OgreNextPlugin_GucefParticleFX" )
+
 configuration( { "WIN32" } )
   project( "OgreNextPlugin_GucefParticleFX" )
 
@@ -143,6 +146,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -192,6 +200,16 @@ links( { "OgreNextMain", "gucefCORE", "gucefMT" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgreNextPlugin_GucefParticleFX", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain", "gucefCORE", "gucefMT" } )
+
+configuration( { "OSX" } )
+links( { "OgreNextMain", "gucefCORE", "gucefMT" } )
+
+
+configuration( { "OSX" } )
 defines( { "GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgreNextPlugin_GucefParticleFX", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
@@ -218,8 +236,11 @@ defines( { "GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_BUILD_MODULE", "MODULE_IS_PLUGI
 configuration( { "ANDROID" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -227,10 +248,16 @@ configuration( { "ANDROID" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -244,12 +271,19 @@ configuration( { "ANDROID" } )
 configuration( { "ANDROID32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h",
@@ -262,10 +296,16 @@ configuration( { "ANDROID32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -279,12 +319,19 @@ configuration( { "ANDROID32" } )
 configuration( { "ANDROID64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h",
@@ -297,10 +344,16 @@ configuration( { "ANDROID64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -314,8 +367,11 @@ configuration( { "ANDROID64" } )
 configuration( { "ARDUINO" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -323,10 +379,16 @@ configuration( { "ARDUINO" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -340,8 +402,11 @@ configuration( { "ARDUINO" } )
 configuration( { "EMSCRIPTEN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -349,10 +414,16 @@ configuration( { "EMSCRIPTEN" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -366,8 +437,11 @@ configuration( { "EMSCRIPTEN" } )
 configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -375,10 +449,16 @@ configuration( { "EMSCRIPTEN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -392,8 +472,11 @@ configuration( { "EMSCRIPTEN32" } )
 configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -401,10 +484,16 @@ configuration( { "EMSCRIPTEN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -418,8 +507,11 @@ configuration( { "EMSCRIPTEN64" } )
 configuration( { "GLX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -427,10 +519,16 @@ configuration( { "GLX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -444,8 +542,11 @@ configuration( { "GLX" } )
 configuration( { "GTK" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -453,10 +554,16 @@ configuration( { "GTK" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -470,8 +577,11 @@ configuration( { "GTK" } )
 configuration( { "IOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -479,10 +589,16 @@ configuration( { "IOS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -496,8 +612,11 @@ configuration( { "IOS" } )
 configuration( { "IPHONE" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -505,10 +624,16 @@ configuration( { "IPHONE" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -522,8 +647,11 @@ configuration( { "IPHONE" } )
 configuration( { "IPHONEOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -531,10 +659,16 @@ configuration( { "IPHONEOS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -548,8 +682,11 @@ configuration( { "IPHONEOS" } )
 configuration( { "LINUX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -557,10 +694,16 @@ configuration( { "LINUX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -574,12 +717,19 @@ configuration( { "LINUX" } )
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h",
@@ -592,10 +742,16 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -609,12 +765,19 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h",
@@ -627,10 +790,16 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -644,8 +813,11 @@ configuration( { "LINUX64" } )
 configuration( { "MAC" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -653,10 +825,16 @@ configuration( { "MAC" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -670,8 +848,11 @@ configuration( { "MAC" } )
 configuration( { "MACOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -679,10 +860,16 @@ configuration( { "MACOS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -696,8 +883,11 @@ configuration( { "MACOS" } )
 configuration( { "MACOSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -705,10 +895,16 @@ configuration( { "MACOSX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -722,8 +918,11 @@ configuration( { "MACOSX" } )
 configuration( { "MSWIN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -731,10 +930,16 @@ configuration( { "MSWIN" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -748,8 +953,11 @@ configuration( { "MSWIN" } )
 configuration( { "NACL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -757,10 +965,16 @@ configuration( { "NACL" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -774,19 +988,41 @@ configuration( { "NACL" } )
 configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
-      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextTrailRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextTrailRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_config.h",
+      "include/OgreNextPlugin_GucefParticleFX_macros.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -800,8 +1036,11 @@ configuration( { "OSX" } )
 configuration( { "POSIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -809,10 +1048,16 @@ configuration( { "POSIX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -826,8 +1071,11 @@ configuration( { "POSIX" } )
 configuration( { "SDL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -835,10 +1083,16 @@ configuration( { "SDL" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -852,8 +1106,11 @@ configuration( { "SDL" } )
 configuration( { "SYMBIAN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -861,10 +1118,16 @@ configuration( { "SYMBIAN" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -878,8 +1141,11 @@ configuration( { "SYMBIAN" } )
 configuration( { "UNIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -887,10 +1153,16 @@ configuration( { "UNIX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -904,12 +1176,19 @@ configuration( { "UNIX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h",
@@ -922,10 +1201,16 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -939,12 +1224,19 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h",
+      "include/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.h",
       "include/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h",
@@ -957,10 +1249,16 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -974,8 +1272,11 @@ configuration( { "WIN64" } )
 configuration( { "WINDOWS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CMeshParticleTransform.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CParticleTrails.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.h",
+      "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTMeshParticleParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTParameter.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_CTSpriteSheetParameters.h",
       "../../OGRE/OgrePlugin_GucefParticleFX/include/OgrePlugin_GucefParticleFX_ogreline.h"
@@ -983,10 +1284,16 @@ configuration( { "WINDOWS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
+      "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp",
       "../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp",
       "src/OgreNextPlugin_GucefParticleFX.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp",
+      "src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp",
       "src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp",
@@ -1060,7 +1367,7 @@ configuration( { "NACL" } )
 includedirs( { "../../OGRE/OgrePlugin_GucefParticleFX/include/" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../OGRE/OgrePlugin_GucefParticleFX/include/" } )
+includedirs( { "../../../dependencies/OgreNext/OgreMain/include", "../../../dependencies/OgreNext/OgreMain/include/CommandBuffer", "../../../dependencies/OgreNext/OgreMain/include/Compositor", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav", "../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp", "../../../dependencies/OgreNext/OgreMain/include/Compute", "../../../dependencies/OgreNext/OgreMain/include/Hash", "../../../dependencies/OgreNext/OgreMain/include/Math/Array", "../../../dependencies/OgreNext/OgreMain/include/Math/Simple", "../../../dependencies/OgreNext/OgreMain/include/OSX", "../../../dependencies/OgreNext/OgreMain/include/Threading", "../../../dependencies/OgreNext/OgreMain/include/Vao", "../../../dependencies/OgreNext/OgreMain/include/debugbreak", "../../../dependencies/OgreNext/OgreMain/include/ogrestd", "../../../dependencies/OgreNext/OgreMain/src", "../../../dependencies/OgreNext/include", "../../../platform/gucefCORE/src/osx", "../../OGRE/OgrePlugin_GucefParticleFX/include/", "include" } )
 
 configuration( { "POSIX" } )
 includedirs( { "../../OGRE/OgrePlugin_GucefParticleFX/include/" } )

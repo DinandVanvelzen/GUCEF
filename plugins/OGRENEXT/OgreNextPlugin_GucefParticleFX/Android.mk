@@ -22,10 +22,16 @@ LOCAL_MODULE_FILENAME := libOgreNextPlugin_GucefParticleFX
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CMeshParticleTransform.cpp \
   ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp \
+  ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CParticleTrails.cpp \
   ../../OGRE/OgrePlugin_GucefParticleFX/src/OgrePlugin_GucefParticleFX_CSpriteSheetAnimation.cpp \
   src/OgreNextPlugin_GucefParticleFX.cpp \
   src/OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.cpp \
+  src/OgreNextPlugin_GucefParticleFX_COgreNextMeshParticleBatch.cpp \
+  src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.cpp \
+  src/OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.cpp \
+  src/OgreNextPlugin_GucefParticleFX_COgreNextParticleMeshGeometry.cpp \
   src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRenderer.cpp \
   src/OgreNextPlugin_GucefParticleFX_COgreNextRibbonRendererFactory.cpp \
   src/OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.cpp \

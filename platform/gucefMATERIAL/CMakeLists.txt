@@ -26,6 +26,7 @@ set( HEADER_FILES
   include/gucefMATERIAL_CLtcAreaLight.h
   include/gucefMATERIAL_CLtcTable.h
   include/gucefMATERIAL_CMaterialGraph.h
+  include/gucefMATERIAL_CMaterialGraphCustomCode.h
   include/gucefMATERIAL_CMaterialGraphEvaluator.h
   include/gucefMATERIAL_CMaterialGraphIntrinsics.h
   include/gucefMATERIAL_CMaterialGraphStagePlan.h
@@ -57,6 +58,7 @@ set( SOURCE_FILES
   src/gucefMATERIAL_CLtcAreaLight.cpp
   src/gucefMATERIAL_CLtcTable.cpp
   src/gucefMATERIAL_CMaterialGraph.cpp
+  src/gucefMATERIAL_CMaterialGraphCustomCode.cpp
   src/gucefMATERIAL_CMaterialGraphEvaluator.cpp
   src/gucefMATERIAL_CMaterialGraphIntrinsics.cpp
   src/gucefMATERIAL_CMaterialGraphStagePlan.cpp

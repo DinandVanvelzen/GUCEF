@@ -61,6 +61,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/PlugIns/ParticleFX ${CMAKE_BINARY_DIR}/OgreNextPlugin_ParticleFX )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/RenderSystems/Direct3D11 ${CMAKE_BINARY_DIR}/OgreNextRenderSystem_Direct3D11 )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/RenderSystems/GL3Plus ${CMAKE_BINARY_DIR}/OgreNextRenderSystem_GL3Plus )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/RenderSystems/Metal ${CMAKE_BINARY_DIR}/OgreNextRenderSystem_Metal )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/RenderSystems/NULL ${CMAKE_BINARY_DIR}/OgreNextRenderSystem_NULL )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/RenderSystems/Vulkan ${CMAKE_BINARY_DIR}/OgreNextRenderSystem_Vulkan )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/OgreNext/Tools/MeshTool ${CMAKE_BINARY_DIR}/OgreNextMeshTool )

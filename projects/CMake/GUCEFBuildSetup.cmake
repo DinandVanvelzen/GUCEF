@@ -296,27 +296,28 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
   add_compile_options(-fno-tree-slp-vectorize)
 endif()
 
-if (CMAKE_COMPILER_IS_GNUCXX)
-  # Test for GCC visibility
+# GCC and clang, also Apple clang, hide the symbols of a library that are not marked as exported. clang with the command line
+# of Visual C++ has no such flags: a DLL exports only what is marked. GUCEF_HIDDEN_VISIBILITY tells GUCEF_config_lib and
+# GUCEF_config_plugin that the flags are set.
+set(GUCEF_HIDDEN_VISIBILITY FALSE)
+if (CMAKE_COMPILER_IS_GNUCXX OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC))
+  # Test for the visibility flags, which clang has under the same names as GCC
   include(CheckCXXCompilerFlag)
   check_cxx_compiler_flag(-fvisibility=hidden GUCEF_GCC_VISIBILITY)
   if (GUCEF_GCC_VISIBILITY)
-    # determine gcc version
-    execute_process(COMMAND ${CMAKE_CXX_COMPILER} -dumpversion
-      OUTPUT_VARIABLE GUCEF_GCC_VERSION)
-    message(STATUS "Detected g++ ${GUCEF_GCC_VERSION}")
-    message(STATUS "Enabling GCC visibility flags")
+    message(STATUS "Enabling visibility flags for ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
+    set(GUCEF_HIDDEN_VISIBILITY TRUE)
     set(GUCEF_GCC_VISIBILITY_FLAGS "-DGUCEF_GCC_VISIBILITY -fvisibility=hidden")
 
     # check if we can safely add -fvisibility-inlines-hidden
     string(TOLOWER "${CMAKE_BUILD_TYPE}" GUCEF_BUILD_TYPE)
-    if (GUCEF_BUILD_TYPE STREQUAL "debug" AND GUCEF_GCC_VERSION VERSION_LESS "4.2")
+    if (CMAKE_COMPILER_IS_GNUCXX AND GUCEF_BUILD_TYPE STREQUAL "debug" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "4.2")
       message(STATUS "Skipping -fvisibility-inlines-hidden due to possible bug in g++ < 4.2")
     else ()
       set(GUCEF_GCC_VISIBILITY_FLAGS "${GUCEF_GCC_VISIBILITY_FLAGS} -fvisibility-inlines-hidden")
     endif ()
   endif (GUCEF_GCC_VISIBILITY)
-endif (CMAKE_COMPILER_IS_GNUCXX)
+endif ()
 
 # determine system endianess
 include(TestBigEndian)

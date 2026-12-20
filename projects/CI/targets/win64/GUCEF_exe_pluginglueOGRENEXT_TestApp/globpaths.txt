@@ -15,7 +15,10 @@ dependencies/Vulkan-Headers/include/*
 dependencies/glslang/*
 dependencies/json-builder/*
 dependencies/json-parser/*
+dependencies/minizip/*
 dependencies/rapidjson/include/*
+dependencies/zlib/*
+dependencies/zziplib/*
 platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
@@ -35,5 +38,6 @@ plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include//*
 plugins/SHARED/pluginglueOGRE/src//*
+plugins/VFS/vfspluginZIP/*
 tests/pluginglueOGRENEXT_TestApp/*
 tests/pluginglueOGRE_TestApp/src/common//*

@@ -74,6 +74,7 @@ filter "ALL"
   include( "dependencies/OgreNext/PlugIns/ParticleFX" )
   include( "dependencies/OgreNext/RenderSystems/Direct3D11" )
   include( "dependencies/OgreNext/RenderSystems/GL3Plus" )
+  include( "dependencies/OgreNext/RenderSystems/Metal" )
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/OgreNext/RenderSystems/Vulkan" )
   include( "dependencies/OgreNext/Tools/MeshTool" )

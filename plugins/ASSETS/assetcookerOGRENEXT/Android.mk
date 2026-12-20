@@ -27,6 +27,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp \
   src/assetcookerOGRENEXT_CCookedFileBuffer.cpp \
   src/assetcookerOGRENEXT_CDecalArrayCook.cpp \
+  src/assetcookerOGRENEXT_CDecalGraph.cpp \
   src/assetcookerOGRENEXT_CHlmsBlockTable.cpp \
   src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp \
   src/assetcookerOGRENEXT_CImpostorCook.cpp \

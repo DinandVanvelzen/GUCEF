@@ -11,7 +11,12 @@
 
 # Configuration for module: gucefLOADER_TestApp
 
+set( HEADER_FILES 
+  include/TestLoader.h
+)
+
 set( SOURCE_FILES 
+  src/TestLoader.cpp
   src/gucefLOADER_TestApp.cpp
 )
 
@@ -30,15 +35,17 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefLOADER )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefLOADER )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefLOADER gucefMT )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefLOADER gucefMT )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefLOADER_TestApp;MODULE_NAME=gucefLOADER_TestApp" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
 include_directories( ../../platform )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/android ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefLOADER ../../platform/gucefLOADER/include )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT ../../platform/gucefMT/include )
+include_directories( include )
 
 if ( ANDROID )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/ ../../platform/gucefCORE/include/android/ ../../platform/gucefCORE/include/c_api/ )
@@ -146,7 +153,7 @@ if ( WINDOWS )
 endif( WINDOWS )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
 
 
 

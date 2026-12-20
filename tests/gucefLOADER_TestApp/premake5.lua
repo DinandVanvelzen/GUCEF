@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefLOADER" } )
+links( { "gucefCORE", "gucefLOADER", "gucefMT" } )
 
 configuration( {} )
-links( { "gucefLOADER" } )
+links( { "gucefCORE", "gucefLOADER", "gucefMT" } )
 
 
 configuration( {} )
@@ -46,14 +46,23 @@ defines( { "MODULE_CONSENSUS_NAME=gucefLOADER_TestApp", "MODULE_NAME=gucefLOADER
 
 
 configuration( {} )
+vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+files( {
+  "include/TestLoader.h"
+ } )
+
+
+
+configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestLoader.cpp",
   "src/gucefLOADER_TestApp.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform", "../../platform/gucefCORE", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/", "../../platform/gucefCORE/include/android", "../../platform/gucefCORE/include/android/", "../../platform/gucefCORE/include/c_api", "../../platform/gucefCORE/include/c_api/", "../../platform/gucefLOADER/include", "../../platform/gucefMT", "../../platform/gucefMT/include", "../../platform/gucefMT/include/" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform", "../../platform/gucefCORE", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/", "../../platform/gucefCORE/include/android", "../../platform/gucefCORE/include/android/", "../../platform/gucefCORE/include/c_api", "../../platform/gucefCORE/include/c_api/", "../../platform/gucefLOADER/include", "../../platform/gucefMT", "../../platform/gucefMT/include", "../../platform/gucefMT/include/", "include" } )
 
 configuration( { "ANDROID" } )
 includedirs( { "../../platform/gucefCORE/include/", "../../platform/gucefCORE/include/android/", "../../platform/gucefCORE/include/c_api/", "../../platform/gucefMT/include/" } )
