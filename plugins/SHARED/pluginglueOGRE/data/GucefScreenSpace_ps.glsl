@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The passes of the screen space effects and of the froxel volumetric fog of the scene look (CScreenSpaceCompositor,
 // CVolumetricFogCompositor), one source selected with GUCEF_SS_PASS. The textures hold the scene as the targets of the
 // compositors store it: a texel row 0 is the top of the picture, the texture coordinate v runs down.
@@ -5,7 +6,7 @@
 // Geometry of the camera: the view space looks down -z. depthParams holds ( P22, P23, a, b ) of the projection matrix of
 // the camera and the mapping of the stored depth d to the normalised depth P of the projection ( P = a d + b ); the view
 // depth of a texel is z = P23 / ( P + P22 ) metres (positive, in front of the camera); projXY holds ( P00, P11, P02, P12 ):
-// the view x of a texel is ( ndc x + P02 ) z / P00 and y ( ndc y + P12 ) z / P11.
+// the view x of a texel is ( oNdc x + P02 ) z / P00 and y ( oNdc y + P12 ) z / P11.
 //
 //  0 copy                     the scene as it is (the first compositor of the chain stores its depth, which later passes read)
 //  1 ambient occlusion        ground truth ambient occlusion of Jimenez et al. 2016: visibility of the pixel in R, view depth in G
@@ -18,6 +19,10 @@
 //  8 fog integrate            the front to back accumulation up to the start of every slice
 //  9 fog composite            scene x transmittance + in scattered light, at the depth of the pixel
 #include <OgreUnifiedShader.h>
+#ifdef OGRE_GLSLES
+// the distances and the noise need more than the medium precision that is the default there
+precision highp float;
+#endif
 
 #ifndef GUCEF_SS_PASS
 #define GUCEF_SS_PASS 0
@@ -66,8 +71,8 @@ float viewDepthAt(vec2 uv)
 // the view space position (z negative in front of the camera) of the texel uv at the view depth z
 vec3 viewPositionOf(vec2 uv, float z)
 {
-    vec2 ndc = vec2(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y);
-    return vec3((ndc.x + projXY.z) * z / projXY.x, (ndc.y + projXY.w) * z / projXY.y, -z);
+    vec2 oNdc = vec2(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y);
+    return vec3((oNdc.x + projXY.z) * z / projXY.x, (oNdc.y + projXY.w) * z / projXY.y, -z);
 }
 
 vec3 viewPositionAt(vec2 uv)
@@ -79,8 +84,8 @@ vec3 viewPositionAt(vec2 uv)
 vec2 uvOfViewPosition(vec3 p)
 {
     float z = -p.z;
-    vec2 ndc = vec2(projXY.x * p.x / z - projXY.z, projXY.y * p.y / z - projXY.w);
-    return vec2(0.5 * ndc.x + 0.5, 0.5 - 0.5 * ndc.y);
+    vec2 oNdc = vec2(projXY.x * p.x / z - projXY.z, projXY.y * p.y / z - projXY.w);
+    return vec2(0.5 * oNdc.x + 0.5, 0.5 - 0.5 * oNdc.y);
 }
 
 // the normal of the surface at a texel rebuilt from the depth, facing the camera: on each axis the neighbour with the
@@ -105,32 +110,32 @@ float interleavedGradientNoise(vec2 pixel)
 
 #if GUCEF_SS_PASS == 0
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    gl_FragColor = texture2D(sceneTex, uv0);
+    gl_FragColor = texture2D(sceneTex, oUv0);
 }
 #endif
 
 #if GUCEF_SS_PASS == 1
 // effect0: radius (metres), falloff range, slice count, step count; effect1: final power, 0, 0, 0
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    float d = texture2D(depthTex, uv0).r;
+    float d = texture2D(depthTex, oUv0).r;
     if(d >= 1.0)
     {
         gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);
         return;
     }
     float z = viewDepthOf(d);
-    vec3 p = viewPositionOf(uv0, z);
-    vec3 n = viewNormalAt(uv0, p);
+    vec3 p = viewPositionOf(oUv0, z);
+    vec3 n = viewNormalAt(oUv0, p);
     vec3 v = normalize(-p);
     float radius = effect0.x;
     float radiusPixels = radius * 0.5 * texSize.x * projXY.x / z;
-    vec2 pixel = uv0 * texSize.xy;
+    vec2 pixel = oUv0 * texSize.xy;
     float noiseSlice = interleavedGradientNoise(pixel);
     float noiseStep = interleavedGradientNoise(pixel + vec2(5.0, 3.0));
     float falloffFrom = radius * (1.0 - effect0.y);
@@ -198,10 +203,10 @@ MAIN_DECLARATION
 #if GUCEF_SS_PASS == 2
 // the aoTex of the pass 1 in the unit 2; effect0.x: the depth tolerance of a neighbour, metres per metre of depth, effect0.y: absolute metres
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 centre = texture2D(auxTex, uv0);
+    vec4 centre = texture2D(auxTex, oUv0);
     if(centre.g <= 0.0)
     {
         gl_FragColor = centre;
@@ -213,7 +218,7 @@ MAIN_DECLARATION
     {
         for(int x = -2; x <= 2; x++)
         {
-            vec4 s = texture2D(auxTex, uv0 + vec2(float(x), float(y)) * texSize.zw);
+            vec4 s = texture2D(auxTex, oUv0 + vec2(float(x), float(y)) * texSize.zw);
             if(s.g > 0.0 && abs(s.g - centre.g) < effect0.x * centre.g + effect0.y)
             {
                 sum += s.r;
@@ -228,11 +233,11 @@ MAIN_DECLARATION
 #if GUCEF_SS_PASS == 3
 // effect0.x: the intensity
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 scene = texture2D(sceneTex, uv0);
-    float visibility = texture2D(auxTex, uv0).r;
+    vec4 scene = texture2D(sceneTex, oUv0);
+    float visibility = texture2D(auxTex, oUv0).r;
     gl_FragColor = vec4(scene.rgb * (1.0 - effect0.x * (1.0 - visibility)), scene.a);
 }
 #endif
@@ -240,18 +245,18 @@ MAIN_DECLARATION
 #if GUCEF_SS_PASS == 4
 // effect0: intensity, reflectance F0, maximum distance, thickness; effect1.x: steps
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 scene = texture2D(sceneTex, uv0);
-    float d = texture2D(depthTex, uv0).r;
+    vec4 scene = texture2D(sceneTex, oUv0);
+    float d = texture2D(depthTex, oUv0).r;
     if(d >= 1.0)
     {
         gl_FragColor = scene;
         return;
     }
-    vec3 p = viewPositionOf(uv0, viewDepthOf(d));
-    vec3 n = viewNormalAt(uv0, p);
+    vec3 p = viewPositionOf(oUv0, viewDepthOf(d));
+    vec3 n = viewNormalAt(oUv0, p);
     vec3 incident = normalize(p);
     vec3 r = reflect(incident, n);
     float nov = clamp(dot(n, -incident), 0.0, 1.0);
@@ -318,11 +323,11 @@ float circleRadiusPixels(float z)
 }
 
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 scene = texture2D(sceneTex, uv0);
-    float d = texture2D(depthTex, uv0).r;
+    vec4 scene = texture2D(sceneTex, oUv0);
+    float d = texture2D(depthTex, oUv0).r;
     float zc = d >= 1.0 ? 1.0e6 : viewDepthOf(d);
     float rc = d >= 1.0 ? effect1.x : circleRadiusPixels(zc);
     int taps = int(effect1.y + 0.5);
@@ -338,7 +343,7 @@ MAIN_DECLARATION
         float rr = sqrt((float(i) + 0.5) / float(taps));
         float theta = float(i) * 2.39996322972865;
         vec2 offset = effect1.x * rr * vec2(cos(theta), sin(theta));
-        vec2 uv = uv0 + offset * texSize.zw;
+        vec2 uv = oUv0 + offset * texSize.zw;
         float ds = texture2D(depthTex, uv).r;
         float zs = ds >= 1.0 ? 1.0e6 : viewDepthOf(ds);
         float rs = ds >= 1.0 ? effect1.x : circleRadiusPixels(zs);
@@ -357,12 +362,12 @@ MAIN_DECLARATION
 #if GUCEF_SS_PASS == 6
 // reproject: the clip space of this frame to the clip space of the previous frame; effect0: shutter fraction, samples, largest blur (pixels, 0: none)
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 scene = texture2D(sceneTex, uv0);
-    float d = texture2D(depthTex, uv0).r;
-    vec4 current = vec4(2.0 * uv0.x - 1.0, 1.0 - 2.0 * uv0.y, depthParams.z * d + depthParams.w, 1.0);
+    vec4 scene = texture2D(sceneTex, oUv0);
+    float d = texture2D(depthTex, oUv0).r;
+    vec4 current = vec4(2.0 * oUv0.x - 1.0, 1.0 - 2.0 * oUv0.y, depthParams.z * d + depthParams.w, 1.0);
     vec4 previous = mul(reproject, current);
     vec2 previousNdc = previous.xy / previous.w;
     // from the position of the pixel in the previous frame to the position now, in texture coordinates (v runs down)
@@ -378,7 +383,7 @@ MAIN_DECLARATION
         if(i >= samples)
             break;
         float t = (float(i) + 0.5) / float(samples);
-        sum += texture2D(sceneTex, uv0 - blur * t).rgb;
+        sum += texture2D(sceneTex, oUv0 - blur * t).rgb;
     }
     gl_FragColor = vec4(sum / float(samples), scene.a);
 }
@@ -409,8 +414,8 @@ vec2 atlasUv(float k, vec2 u)
 // the length of the view ray of a texel for one metre of view depth
 float rayScale(vec2 uv)
 {
-    vec2 ndc = vec2(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y);
-    vec3 r = vec3((ndc.x + projXY.z) / projXY.x, (ndc.y + projXY.w) / projXY.y, -1.0);
+    vec2 oNdc = vec2(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y);
+    vec3 r = vec3((oNdc.x + projXY.z) / projXY.x, (oNdc.y + projXY.w) / projXY.y, -1.0);
     return length(r);
 }
 #endif
@@ -424,12 +429,12 @@ float henyeyGreenstein(float cosTheta, float g)
 }
 
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
     float rowSlices = fogGrid.w;
     vec2 tiles = vec2(rowSlices, ceil(fogGrid.z / rowSlices));
-    vec2 scaled = uv0 * tiles;
+    vec2 scaled = oUv0 * tiles;
     vec2 tile = floor(scaled);
     float k = tile.y * rowSlices + tile.x;
     if(k >= fogGrid.z)
@@ -493,12 +498,12 @@ MAIN_DECLARATION
 // L += T ( S - S exp( -sigma dz ) ) / sigma, T *= exp( -sigma dz ), exact for a medium that is constant over the slice); 10: the
 // transmittance T to the start of the slice. The input is the inject atlas in auxTex.
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
     float rowSlices = fogGrid.w;
     vec2 tiles = vec2(rowSlices, ceil(fogGrid.z / rowSlices));
-    vec2 scaled = uv0 * tiles;
+    vec2 scaled = oUv0 * tiles;
     vec2 tile = floor(scaled);
     float k = tile.y * rowSlices + tile.x;
     vec2 u = scaled - tile;
@@ -530,22 +535,22 @@ MAIN_DECLARATION
 SAMPLER2D(injectTex, 4);
 
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 scene = texture2D(sceneTex, uv0);
-    float d = texture2D(depthTex, uv0).r;
+    vec4 scene = texture2D(sceneTex, oUv0);
+    float d = texture2D(depthTex, oUv0).r;
     float z = d >= 1.0 ? fogRange.y : min(viewDepthOf(d), fogRange.y);
     float k = 0.0;
     float first = sliceStartOf(1.0);
     if(z >= first)
         k = min(floor(fogRange.z * log(z / fogRange.x) / log(fogRange.y / fogRange.x)), fogRange.z - 1.0);
-    vec2 uv = atlasUv(k, uv0);
+    vec2 uv = atlasUv(k, oUv0);
     vec3 radiance = texture2D(auxTex, uv).rgb;
     vec3 transmittance = texture2D(auxTex2, uv).rgb;
     vec4 injected = texture2D(injectTex, uv);
     vec3 st = max(injected.a * (fogScatter.rgb + fogAbsorb.rgb), vec3(1.0e-6, 1.0e-6, 1.0e-6));
-    float dz = (z - sliceStartOf(k)) * rayScale(uv0);
+    float dz = (z - sliceStartOf(k)) * rayScale(oUv0);
     vec3 stepT = exp(-st * dz);
     radiance += transmittance * (injected.rgb - injected.rgb * stepT) / st;
     transmittance *= stepT;

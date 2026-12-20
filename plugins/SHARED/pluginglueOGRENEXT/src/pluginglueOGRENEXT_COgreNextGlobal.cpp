@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
@@ -96,6 +101,8 @@ namespace {
 /** The handler of the OgreNext asserts that was in place before the library set its own */
 Ogre::Assert::Handler g_previousAssertHandler = GUCEF_NULL;
 
+MT::CTAtomic< UInt32 > g_failedAssertCount( 0 );
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -113,6 +120,7 @@ static Ogre::Assert::FailBehavior
 OgreNextAssertToGucefLog( const char* condition, const char* msg, const char* file, int line )
 {GUCEF_TRACE;
 
+    g_failedAssertCount.FetchAdd( 1 );
     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext assert failed: " << ( GUCEF_NULL != condition ? condition : "" )
         << ( ( GUCEF_NULL != msg && '\0' != msg[ 0 ] ) ? ": " : "" ) << ( GUCEF_NULL != msg ? msg : "" )
         << " (" << ( GUCEF_NULL != file ? file : "" ) << ":" << line << ")" );
@@ -220,6 +228,15 @@ COgreNextGlobal::GetLineLock( void )
 
     static MT::CMutex lineLock;
     return lineLock;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreNextGlobal::GetFailedAssertCount( void )
+{GUCEF_TRACE;
+
+    return g_failedAssertCount.Load();
 }
 
 /*-------------------------------------------------------------------------*/

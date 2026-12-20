@@ -834,7 +834,7 @@ PerformSceneLookTests( void )
             ASSERT_TRUE( Near( rgb[ 0 ], 0.747464, 0.003 ) && Near( rgb[ 1 ], 0.501463, 0.003 ) && Near( rgb[ 2 ], 0.268151, 0.003 ) );
             ASSERT_TRUE( rgb[ 0 ] > rgb[ 1 ] && rgb[ 1 ] > rgb[ 2 ] );                                           // the sun reddens at a low angle
 
-            // a ray into the planet is blocked, a ray out of the atmosphere is free
+            // a ray into the ground sphere is blocked, a ray out of the atmosphere is free
             ASSERT_TRUE( TAtmosphere::Transmittance( sky, 0.0f, -0.017453f, rgb, problem ) );
             ASSERT_TRUE( 0.0f == rgb[ 0 ] && 0.0f == rgb[ 1 ] && 0.0f == rgb[ 2 ] );
             ASSERT_TRUE( TAtmosphere::Transmittance( sky, 200000.0f, 1.57079633f, rgb, problem ) );
@@ -856,16 +856,16 @@ PerformSceneLookTests( void )
             ASSERT_TRUE( TAtmosphere::Transmittance( clear, 0.0f, 0.1f, rgb, problem ) );
             ASSERT_TRUE( 1.0f == rgb[ 0 ] && 1.0f == rgb[ 2 ] );
 
-            // a planet of another size
+            // a ground sphere of another size
             TDefinition::SSky small = sky;
-            small.planetRadius = 600000.0f;
+            small.groundSphereRadius = 600000.0f;
             small.atmosphereHeight = 20000.0f;
             ASSERT_TRUE( TAtmosphere::Transmittance( small, 0.0f, 1.57079633f, rgb, problem ) );
             ASSERT_TRUE( rgb[ 0 ] > 0.0f && rgb[ 0 ] < 1.0f );
 
             // parameters that cannot be used
             TDefinition::SSky broken = sky;
-            broken.planetRadius = 0.0f;
+            broken.groundSphereRadius = 0.0f;
             ASSERT_FALSE( TAtmosphere::Transmittance( broken, 0.0f, 0.5f, rgb, problem ) );
             ASSERT_FALSE( problem.IsNULLOrEmpty() );
             broken = sky;
@@ -1230,7 +1230,7 @@ PerformSceneLookTests( void )
             scene.sky.kind = "atmosphere";
             scene.sky.texture = "skycube";
             scene.sky.intensity = 1.5f;
-            scene.sky.planetRadius = 6371000.0f;
+            scene.sky.groundSphereRadius = 6371000.0f;
             scene.sky.rayleighScattering[ 0 ] = 5.5e-6f;
             scene.sky.mieAnisotropy = 0.75f;
             scene.sky.sunDiscAngle = 0.0093f;
@@ -1270,7 +1270,7 @@ PerformSceneLookTests( void )
                          back.fog.directionalStart == scene.fog.directionalStart && back.fog.secondDensity == scene.fog.secondDensity &&
                          back.fog.secondHeightFalloff == scene.fog.secondHeightFalloff && back.fog.secondHeightOffset == scene.fog.secondHeightOffset );
             ASSERT_TRUE( back.sky.kind == scene.sky.kind && back.sky.texture == scene.sky.texture && back.sky.intensity == scene.sky.intensity &&
-                         back.sky.planetRadius == scene.sky.planetRadius && back.sky.rayleighScattering[ 0 ] == scene.sky.rayleighScattering[ 0 ] &&
+                         back.sky.groundSphereRadius == scene.sky.groundSphereRadius && back.sky.rayleighScattering[ 0 ] == scene.sky.rayleighScattering[ 0 ] &&
                          back.sky.rayleighScattering[ 2 ] == scene.sky.rayleighScattering[ 2 ] && back.sky.mieAnisotropy == scene.sky.mieAnisotropy &&
                          back.sky.sunDiscAngle == scene.sky.sunDiscAngle && back.sky.coloursFromSun && back.sky.starsBrightness == scene.sky.starsBrightness &&
                          back.sky.unityProcedural[ 3 ] == 1.1f && back.sky.ambientFromSky && back.sky.lowerHemisphereBlack );
@@ -1290,7 +1290,7 @@ PerformSceneLookTests( void )
             ASSERT_TRUE( TDefinition::Save( "/look/level.guplook.json", scene, problem ) );
             TDefinition loaded;
             ASSERT_TRUE( TDefinition::Load( "/look/level.guplook.json", loaded, problem ) );
-            ASSERT_TRUE( SameLook( loaded.look, scene.look ) && loaded.sky.planetRadius == 6371000.0f && 2 == loaded.volumes.size() && loaded.fog.secondHeightOffset == -30.0f );
+            ASSERT_TRUE( SameLook( loaded.look, scene.look ) && loaded.sky.groundSphereRadius == 6371000.0f && 2 == loaded.volumes.size() && loaded.fog.secondHeightOffset == -30.0f );
             const CORE::CString written = ReadTestFile( dir + "/level.guplook.json" );
             ASSERT_TRUE( written.HasSubstr( "guplook" ) >= 0 );
             ASSERT_TRUE( WriteTestFile( dir + "/broken.guplook.json", "this is not json" ) );
@@ -1320,7 +1320,7 @@ PerformSceneLookTests( void )
             invalid.volumes.push_back( MakeVolume( 1.0f, 1.0f, 0.0f, 0.0f, 2.0f ) );
             ASSERT_FALSE( invalid.Validate( problem ) );
             invalid = TDefinition();
-            invalid.sky.planetRadius = -1.0f;
+            invalid.sky.groundSphereRadius = -1.0f;
             ASSERT_FALSE( invalid.Validate( problem ) );
             invalid = TDefinition();
             invalid.sky.clouds.kind = TDefinition::CLOUDS_LAYER2D;

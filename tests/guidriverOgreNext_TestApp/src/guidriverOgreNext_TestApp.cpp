@@ -44,6 +44,11 @@
 #define GUCEF_GUI_H
 #endif /* GUCEF_GUI_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGLOBAL_H
+#include "pluginglueOGRENEXT_COgreNextGlobal.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGLOBAL_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGLOBAL_H ? */
+
 #include "TestOgreNextPlatform.h"
 #include "TestOgreNextBackend.h"
 #include "TestOgreNextWindowContext.h"
@@ -85,6 +90,11 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreNextBackendTests();
         PerformOgreNextGuiEffectsSourceTests();
         PerformOgreNextWindowContextTests();
+        PerformOgreNextDrawPathTests();
+
+        GUCEF_TESTFW_TESTCASE( "No assert of OgreNext failed in the tests" )
+            GUCEF_TESTFW_ASSERT_TRUE( 0 == PLUGINGLUE::OGRENEXT::COgreNextGlobal::GetFailedAssertCount() );
+        GUCEF_TESTFW_TESTCASE_END
 
         CORE::CLogStreamScope::FlushLogs();
         CORE::CString xmlPath = CORE::RelativePath( "$CURWORKDIR$" );

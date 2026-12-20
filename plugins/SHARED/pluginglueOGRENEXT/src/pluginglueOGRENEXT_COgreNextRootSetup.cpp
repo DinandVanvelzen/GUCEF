@@ -246,6 +246,7 @@ COgreNextRootSetup::GetRendererName( const CORE::CString& renderSystemName )
     static const SName names[] = { { "Vulkan Rendering Subsystem", "Vulkan" },
                                    { "OpenGL 3+ Rendering Subsystem", "OpenGL" },
                                    { "Direct3D11 Rendering Subsystem", "Direct3D 11" },
+                                   { "Metal Rendering Subsystem", "Metal" },
                                    { "NULL Rendering Subsystem", "Null" } };
     for ( UInt32 i=0; i<(UInt32)( sizeof( names ) / sizeof( names[ 0 ] ) ); ++i )
         if ( renderSystemName == names[ i ].renderSystem )

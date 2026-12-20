@@ -82,6 +82,7 @@
 
 #include "TestRmlUiOgreNextSupport.h"
 #include "TestRmlUiOgreNextContext.h"
+#include "../../gucefGUI_TestApp/include/gucefGUI_TestSphereSupport.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -195,6 +196,17 @@ RegisterTestEffects( GUI::CGUIContext* context )
     description.SetType( GUI::CTextureDescription::TEXTURETYPE_CUBE );
     description.SetMipmaps( true );
     context->RegisterTexture( "test-faces", description, faces );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The recipes of the sphere case are JSON */
+void
+LoadJsonCodec( void )
+{
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    if ( !pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginJSONPARSER", "test", true ) )
+        pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginJSONPARSER_d", "test", true );
 }
 
 GUI::CWidget*
@@ -613,6 +625,65 @@ TestContextCases( const char* rendererName, const char* renderSystemPlugin, EWin
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( ( prefix + "Capture: the picture of one context has nothing of the workspace and the other layers, at the render size of the context, and presents nothing" ).C_String() )
+        if ( !ready || GUCEF_NULL == window )
+            GUCEF_TESTFW_SKIP( reason );
+        try
+        {
+            GUI::TGuiContextPtr lowerPtr = CreateOgreNextContext( windowPtr, WindowWidth, WindowHeight );
+            GUI::TGuiContextPtr upperPtr = CreateOgreNextContext( windowPtr, 320, 240 );
+            GUI::CGUIContext* lower = lowerPtr.IsNULL() ? GUCEF_NULL : lowerPtr->AsGUIContext();
+            GUI::CGUIContext* upper = upperPtr.IsNULL() ? GUCEF_NULL : upperPtr->AsGUIContext();
+            ASSERT_TRUE( GUCEF_NULL != lower && GUCEF_NULL != upper );
+            if ( GUCEF_NULL != lower && GUCEF_NULL != upper )
+            {
+                upper->SetLayer( 1 );
+                upper->SetPresentMode( GUI::PRESENTMODE_STRETCH );
+                GUI::CWidget* red = lower->CreateWidget( "Panel", "Red", GUCEF_NULL );
+                red->SetProperty( "Position", "0,10 0,10" );
+                red->SetProperty( "Size", "0,100 0,100" );
+                red->SetColourProperty( "BackgroundColour", Red );
+                lower->ShowRoot( red, false );
+                GUI::CWidget* green = upper->CreateWidget( "Panel", "Green", GUCEF_NULL );
+                green->SetProperty( "Position", "0,20 0,20" );
+                green->SetProperty( "Size", "0,40 0,40" );
+                green->SetColourProperty( "BackgroundColour", Green );
+                upper->ShowRoot( green, false );
+
+                // the window has both: the upper layer is stretched, its panel is at 40..120
+                IMAGE::TPixelMapPtr pixels;
+                ASSERT_TRUE( window->RenderFrame( &pixels ) );
+                ASSERT_TRUE( PixelIs( pixels, 20, 20, 255, 0, 0 ) );
+                ASSERT_TRUE( PixelIs( pixels, 60, 60, 0, 255, 0 ) );
+
+                const UInt64 frames = window->GetFrameCount();
+                ASSERT_TRUE( Capture( lower, pixels ) );
+                ASSERT_TRUE( PixelIs( pixels, 20, 20, 255, 0, 0 ) );
+                ASSERT_TRUE( PixelIs( pixels, 60, 60, 255, 0, 0 ) );
+                ASSERT_TRUE( PixelIs( pixels, 115, 115, 0, 0, 0 ) );
+
+                // the upper context at its own size: its panel is at 20..60
+                upper->RenderFrame( 16 );
+                ASSERT_TRUE( upper->CaptureFrame( pixels ) && !pixels.IsNULL() );
+                ASSERT_TRUE( 320 == pixels->GetWidthInPixels() && 240 == pixels->GetHeightInPixels() );
+                ASSERT_TRUE( PixelIs( pixels, 19, 19, 0, 0, 0 ) );
+                ASSERT_TRUE( PixelIs( pixels, 20, 20, 0, 255, 0 ) );
+                ASSERT_TRUE( PixelIs( pixels, 59, 59, 0, 255, 0 ) );
+                ASSERT_TRUE( PixelIs( pixels, 60, 60, 0, 0, 0 ) );
+                ASSERT_TRUE( frames == window->GetFrameCount() );
+
+                // and the window draws both again
+                ASSERT_TRUE( window->RenderFrame( &pixels ) );
+                ASSERT_TRUE( PixelIs( pixels, 20, 20, 255, 0, 0 ) );
+                ASSERT_TRUE( PixelIs( pixels, 60, 60, 0, 255, 0 ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( ( prefix + "Effects: an effect fills its rectangle per pixel with its uniforms, cut to the clip, at the opacity of the tint, and one that is not there draws nothing" ).C_String() )
         if ( !ready || GUCEF_NULL == window )
             GUCEF_TESTFW_SKIP( reason );
@@ -648,9 +719,8 @@ TestContextCases( const char* rendererName, const char* renderSystemPlugin, EWin
                     surface->PopClip();
                     surface->Commit();
 
-                    // an effect that RmlUi compiles while the render pass is open is drawn from the next frame on
+                    // the effects that RmlUi compiles while the render pass is open are in the first picture
                     IMAGE::TPixelMapPtr pixels;
-                    ASSERT_TRUE( Capture( context, pixels ) );
                     ASSERT_TRUE( Capture( context, pixels ) );
                     // uv of pixel centres: ( x + 0.5 ) / width
                     ASSERT_TRUE( Near( PixelAt( pixels, 100, 100 ), GUI::CColour( 0, 1, 128, 255 ), 3 ) );
@@ -667,12 +737,167 @@ TestContextCases( const char* rendererName, const char* renderSystemPlugin, EWin
                     const UInt32 programs = ogreContext->GetRenderInterface()->GetEffectProgramCount();
                     const UInt32 skipped = ogreContext->GetRenderInterface()->GetSkippedEffectDrawCount();
                     ASSERT_TRUE( programs > 0 );
+                    ASSERT_TRUE( 0 == skipped );
                     ASSERT_TRUE( Capture( context, pixels ) );
                     ASSERT_TRUE( programs == ogreContext->GetRenderInterface()->GetEffectProgramCount() );
                     ASSERT_TRUE( skipped == ogreContext->GetRenderInterface()->GetSkippedEffectDrawCount() );
                     context->DestroyWidget( screen );
                 }
             }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "Effects: an effect reads a cube texture of the context, a new revision of it is drawn, and a texture that is not there leaves the draw out" ).C_String() )
+        if ( !ready || GUCEF_NULL == window )
+            GUCEF_TESTFW_SKIP( reason );
+        try
+        {
+            GUI::TGuiContextPtr contextPtr = CreateOgreNextContext( windowPtr, WindowWidth, WindowHeight );
+            GUI::CGUIContext* context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
+            ASSERT_TRUE( GUCEF_NULL != context && context->AreGpuEffectsSupported() );
+            if ( GUCEF_NULL != context && context->AreGpuEffectsSupported() )
+            {
+                RegisterTestEffects( context );
+                ASSERT_TRUE( context->HasTexture( "test-faces" ) );
+
+                GUI::CWidget* screen = Screen( context );
+                GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( context->CreateWidget( "DrawSurface", "Surface", screen ) );
+                surface->SetProperty( "Size", "1,0 1,0" );
+                const GUI::CGuiEffect* cube = context->GetEffect( "test-cube" );
+                const Float32 directions[ 4 ][ 3 ] = { { 1.0f, 0.1f, 0.2f }, { 0.1f, -1.0f, 0.3f }, { -0.2f, 0.1f, 1.0f }, { 0.0f, 0.0f, -1.0f } };
+                surface->Clear();
+                for ( UInt32 i=0; i<4; ++i )
+                {
+                    GUI::CEffectParameters parameters;
+                    cube->MakeParameters( parameters );
+                    ASSERT_TRUE( cube->SetTexture( parameters, "faces", i < 3 ? "test-faces" : "no-such-texture" ) );
+                    ASSERT_TRUE( cube->SetUniform( parameters, "direction", directions[ i ], 3 ) );
+                    surface->DrawEffect( "test-cube", GUI::CRect( 50 + 100 * (Int32) i, 50, 64, 64 ), parameters );
+                }
+                surface->Commit();
+
+                IMAGE::TPixelMapPtr pixels;
+                ASSERT_TRUE( Capture( context, pixels ) );
+                ASSERT_TRUE( Near( PixelAt( pixels, 82, 82 ), Red ) );
+                ASSERT_TRUE( Near( PixelAt( pixels, 182, 82 ), Yellow ) );
+                ASSERT_TRUE( Near( PixelAt( pixels, 282, 82 ), GUI::CColour( 0, 255, 255, 255 ) ) );
+                ASSERT_TRUE( Near( PixelAt( pixels, 382, 82 ), GUI::CColour( 0, 0, 0, 255 ) ) );
+
+                // a new revision of the texture is drawn
+                GUCEF::vector< IMAGE::TPixelMapPtr > faces;
+                for ( UInt32 f=0; f<6; ++f )
+                    faces.push_back( MakeSolidImage( 4, 4, 255, 255, 255, 255 ) );
+                GUI::CTextureDescription description;
+                description.SetType( GUI::CTextureDescription::TEXTURETYPE_CUBE );
+                ASSERT_TRUE( context->RegisterTexture( "test-faces", description, faces ) );
+                ASSERT_TRUE( Capture( context, pixels ) );
+                ASSERT_TRUE( Near( PixelAt( pixels, 82, 82 ), White ) );
+                context->DestroyWidget( screen );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "Effects: effects switched off or one that does not compile are not available, and draw nothing" ).C_String() )
+        if ( !ready || GUCEF_NULL == window )
+            GUCEF_TESTFW_SKIP( reason );
+        try
+        {
+            GUI::TGuiContextPtr contextPtr = CreateOgreNextContext( windowPtr, WindowWidth, WindowHeight );
+            GUI::CGUIContext* context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
+            ASSERT_TRUE( GUCEF_NULL != context && context->AreGpuEffectsSupported() );
+            if ( GUCEF_NULL != context && context->AreGpuEffectsSupported() )
+            {
+                RegisterTestEffects( context );
+                GUI::CGuiEffect broken;
+                broken.SetName( "test-broken" );
+                broken.SetSource( "vec4 Effect( vec2 uv ) { return this is not GLSL; }\n" );
+                ASSERT_TRUE( context->RegisterEffect( broken ) );
+                ASSERT_TRUE( context->IsEffectAvailable( "test-broken" ) );
+
+                GUI::CWidget* screen = Screen( context );
+                GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( context->CreateWidget( "DrawSurface", "Surface", screen ) );
+                surface->SetProperty( "Size", "1,0 1,0" );
+                GUI::CEffectParameters parameters;
+                context->GetEffect( "test-gradient" )->MakeParameters( parameters );
+                GUI::CEffectParameters none;
+                surface->Clear();
+                surface->DrawEffect( "test-gradient", GUI::CRect( 100, 100, 100, 100 ), parameters );
+                surface->DrawEffect( "test-broken", GUI::CRect( 300, 100, 100, 100 ), none );
+                surface->Commit();
+
+                IMAGE::TPixelMapPtr pixels;
+                ASSERT_TRUE( Capture( context, pixels ) );
+                ASSERT_TRUE( !Near( PixelAt( pixels, 150, 150 ), GUI::CColour( 0, 0, 0, 255 ) ) );
+                ASSERT_TRUE( Near( PixelAt( pixels, 350, 150 ), GUI::CColour( 0, 0, 0, 255 ) ) );
+                ASSERT_TRUE( !context->IsEffectAvailable( "test-broken" ) );
+                ASSERT_TRUE( context->GetEffectSupportNote().HasSubstr( "test-broken" ) >= 0 );
+
+                context->SetEffectsEnabled( false );
+                ASSERT_TRUE( !context->IsEffectAvailable( "test-gradient" ) );
+                ASSERT_TRUE( Capture( context, pixels ) );
+                ASSERT_TRUE( Near( PixelAt( pixels, 150, 150 ), GUI::CColour( 0, 0, 0, 255 ) ) );
+                context->SetEffectsEnabled( true );
+                ASSERT_TRUE( Capture( context, pixels ) );
+                ASSERT_TRUE( !Near( PixelAt( pixels, 150, 150 ), GUI::CColour( 0, 0, 0, 255 ) ) );
+                context->DestroyWidget( screen );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "Spheres: A lit globe, a glowing sphere and a banded one drawn by the GPU are the pictures of the CPU, at small, middle and large radii" ).C_String() )
+        if ( !ready || GUCEF_NULL == window )
+            GUCEF_TESTFW_SKIP( reason );
+        try
+        {
+            CORE::CDStoreCodecRegistry& registry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+            if ( !registry.IsRegistered( "json" ) )
+                LoadJsonCodec();
+            if ( !registry.IsRegistered( "json" ) )
+                GUCEF_TESTFW_SKIP( "the JSON codec plugin is not available" );
+            GUI::TGuiContextPtr contextPtr = CreateOgreNextContext( windowPtr, WindowWidth, WindowHeight );
+            GUI::CGUIContext* context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
+            ASSERT_TRUE( GUCEF_NULL != context && context->AreGpuEffectsSupported() );
+
+            GUI::CWidget* root = Screen( context );
+            GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( context->CreateWidget( "DrawSurface", "Surface", root ) );
+            surface->SetProperty( "Size", "1,0 1,0" );
+
+            const char* const texts[ 3 ] = { g_globe, g_glow, g_banded };
+            const char* const names[ 3 ] = { "globe", "glow", "banded" };
+            const Float64 radii[ 3 ] = { 12.0, 48.0, 160.0 };
+            for ( UInt32 r=0; r<3; ++r )
+            {
+                VECTORGFX::CSphereRecipe recipe;
+                ASSERT_TRUE( ReadRecipe( texts[ r ], recipe ) );
+                VECTORGFX::CSphereShader shader;
+                ASSERT_TRUE( shader.Setup( recipe, VECTORGFX::CDrawingParameters() ) );
+                ASSERT_TRUE( GUI::CSphereEffect::RegisterEffect( *context, "test-sphere", shader ) );
+                for ( UInt32 k=0; k<3; ++k )
+                {
+                    Float64 mean = 0.0, p99 = 0.0;
+                    ASSERT_TRUE( CompareSphere( context, surface, shader, 12345, radii[ k ], 0.1, names[ r ], mean, p99 ) );
+                    ASSERT_TRUE( context->IsEffectAvailable( "test-sphere" ) );
+                    ASSERT_TRUE( mean <= 1.0 && p99 <= 4.0 );
+                }
+            }
+            GUI::CSphereEffect::UnregisterMaps( *context, "test-sphere-maps" );
+            context->DestroyWidget( root );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
         }
         catch ( ... )
         {

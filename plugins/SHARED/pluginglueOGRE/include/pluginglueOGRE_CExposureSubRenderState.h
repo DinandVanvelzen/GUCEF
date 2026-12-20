@@ -95,6 +95,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CExposureSubRenderState : public Ogre::RT
     /** The value of 'gucefExposure' in the shared parameter set; 1 when there is no set */
     static Ogre::Real GetSharedExposure( void );
 
+    /**
+     *  Whether a pass multiplies what is behind it with its colour (scene_blend modulate: dest_colour zero, or zero src_colour).
+     *  Its colour is a factor and no light: it gets no exposure, and fog takes it towards 1.
+     */
+    static bool IsMultiplicative( const Ogre::Pass* pass );
+
     CExposureSubRenderState( void );
 
     virtual ~CExposureSubRenderState();
@@ -104,6 +110,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CExposureSubRenderState : public Ogre::RT
     virtual int getExecutionOrder( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void copyFrom( const Ogre::RTShader::SubRenderState& rhs ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool preAddToRenderState( const Ogre::RTShader::RenderState* renderState, Ogre::Pass* srcPass, Ogre::Pass* dstPass ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool createCpuSubPrograms( Ogre::RTShader::ProgramSet* programSet ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -117,6 +125,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CExposureSubRenderState : public Ogre::RT
     Ogre::RTShader::UniformParameterPtr m_exposure;
     Ogre::GpuSharedParametersPtr m_sharedParameters;
     size_t m_exposureIndex;
+    bool m_isMultiplicative;                /**< the colour of the pass is a factor: no exposure */
 };
 
 /*-------------------------------------------------------------------------//

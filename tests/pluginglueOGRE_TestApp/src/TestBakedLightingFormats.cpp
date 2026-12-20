@@ -130,6 +130,7 @@ MakeDefinition( void )
         d.sourceBasis[ i ] = basis[ i ];
     d.probesFile = "Levels/Hall.gupprobes";
     d.reflectionIntensity = 0.75f;
+    d.directionalSpecular = 0.5f;
 
     TDefinition::CPage hq;
     hq.encoding = TDefinition::LIGHTMAPENCODING_UNREAL_HQ;
@@ -149,6 +150,7 @@ MakeDefinition( void )
     directional.encoding = TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL;
     directional.texture = "Levels/Hall_Light1.dds";
     directional.direction = "Levels/Hall_Dir1.png";
+    directional.directionScale = 2.0f;
     directional.width = 128;
     directional.height = 64;
     d.pages.push_back( directional );
@@ -241,14 +243,14 @@ Same( const TDefinition& a, const TDefinition& b )
 {GUCEF_TRACE;
 
     if ( a.source != b.source || a.sourceAxes != b.sourceAxes || !SameFloats( a.sourceBasis, b.sourceBasis, 9 ) || a.probesFile != b.probesFile ||
-         a.reflectionIntensity != b.reflectionIntensity || a.pages.size() != b.pages.size() || a.bindings.size() != b.bindings.size() ||
+         a.reflectionIntensity != b.reflectionIntensity || a.directionalSpecular != b.directionalSpecular || a.pages.size() != b.pages.size() || a.bindings.size() != b.bindings.size() ||
          a.reflectionProbes.size() != b.reflectionProbes.size() || a.probeFields.size() != b.probeFields.size() || a.lights.size() != b.lights.size() )
         return false;
     for ( size_t i=0; i<a.pages.size(); ++i )
     {
         const TDefinition::CPage& x = a.pages[ i ];
         const TDefinition::CPage& y = b.pages[ i ];
-        if ( x.encoding != y.encoding || x.texture != y.texture || x.direction != y.direction || x.skyOcclusion != y.skyOcclusion ||
+        if ( x.encoding != y.encoding || x.texture != y.texture || x.direction != y.direction || x.directionScale != y.directionScale || x.skyOcclusion != y.skyOcclusion ||
              x.aoMask != y.aoMask || x.width != y.width || x.height != y.height )
             return false;
     }

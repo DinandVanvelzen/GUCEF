@@ -56,8 +56,8 @@ namespace OGRE {
 
 /**
  *  The uniforms that CMaterialGraphCompiler makes in a program for a graph (the parameters, the collection entries, the
- *  time and the bounds of the mesh) and their values per renderable: a parameter has the value the material gives, else
- *  the default of the graph; a collection entry the value of CMaterialParameterCollectionRegistry, else the default of the
+ *  time and the bounds of the mesh) and their values per renderable: a parameter has the value of SetMaterialParameter(), else
+ *  the value the material gives, else the default of the graph; a collection entry the value of CMaterialParameterCollectionRegistry, else the default of the
  *  entry; the time the real and game seconds of the registry clock; the bounds the custom parameters
  *  CTransformSubRenderState::BoundsParameterIndex / SizeParameterIndex of the renderable, else the bounds of the mesh of a
  *  sub entity. Used by the vertex program of GUCEF_Transform and the pixel program of GucefMaterialGraph.
@@ -93,8 +93,20 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphUniforms
      */
     void Resolve( const MATERIAL::CMaterialGraph& graph, Ogre::RTShader::Program& program, const Ogre::String& uniformPrefix = Ogre::String() );
 
-    /** Sets the values of the uniforms for a renderable */
-    void Update( const MATERIAL::CMaterialGraph& graph, const TGraphParameterMap& givenParameters, const Ogre::Renderable* rend ) const;
+    /** Sets the values of the uniforms for a renderable; 'exposure' is the scale that the program multiplies its colour with */
+    void Update( const MATERIAL::CMaterialGraph& graph, const TGraphParameterMap& givenParameters, const Ogre::Renderable* rend, Float32 exposure = 1.0f ) const;
+
+    /**
+     *  The value of a parameter of the graph of a material, as its programs get it. False when there is no such material, or no graph of
+     *  it has the parameter
+     */
+    static bool GetMaterialParameter( const CORE::CString& material, const CORE::CString& parameter, Float32 value[ 4 ] );
+
+    /**
+     *  Gives a parameter of the graph of a material another value, for all that has the material. No program is made again. The value is
+     *  kept with the material, not in its script. False when there is no such material or parameter
+     */
+    static bool SetMaterialParameter( const CORE::CString& material, const CORE::CString& parameter, const Float32 value[ 4 ] );
 
     private:
 
@@ -103,6 +115,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphUniforms
     TUniformVector m_parameterUniforms;
     TUniformVector m_collectionUniforms;
     Ogre::RTShader::UniformParameterPtr m_timeUniform;
+    Ogre::RTShader::UniformParameterPtr m_exposureUniform;
+    Ogre::RTShader::UniformParameterPtr m_sunUniform;
+    Ogre::RTShader::UniformParameterPtr m_sunIlluminanceUniform;
+    Ogre::RTShader::UniformParameterPtr m_sceneOcclusionUniform;
+    TUniformVector m_dynamicUniforms;
     Ogre::RTShader::UniformParameterPtr m_boundsUniform;
     Ogre::RTShader::UniformParameterPtr m_sizeUniform;
 };

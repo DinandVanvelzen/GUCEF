@@ -23,8 +23,12 @@
 //-------------------------------------------------------------------------*/
 
 #include "OgreCamera.h"
+#include "OgreHlms.h"
+#include "OgreHlmsDatablock.h"
+#include "OgreHlmsManager.h"
 #include "OgreItem.h"
 #include "OgreLight.h"
+#include "OgreParticleSystemManager.h"
 #include "OgreResourceGroupManager.h"
 #include "OgreRoot.h"
 #include "OgreSceneManager.h"
@@ -94,6 +98,11 @@
 #include "pluginglueOGRENEXT_COgreNextLightProfiles.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLIGHTPROFILES_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLIGHTPROFILES_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEWARMUP_H
+#include "pluginglueOGRENEXT_COgreNextSceneWarmUp.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEWARMUP_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEWARMUP_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H
 #include "pluginglueOGRENEXT_COgreNextSceneBinder.h"
@@ -190,7 +199,8 @@ GetIndexedName( const char* name, UInt32 index )
 //-------------------------------------------------------------------------*/
 
 COgreNextSceneBinder::COgreNextSceneBinder( void )
-    : m_sceneName()
+    : m_isWarm( false )
+    , m_sceneName()
     , m_group()
     , m_target( GUCEF_NULL )
     , m_camera( GUCEF_NULL )
@@ -644,6 +654,8 @@ COgreNextSceneBinder::ApplyVirtualTextures( const CORE::CDataNode& document, Ogr
             texture.volume.SetBox( node->_getDerivedPositionUpdated() - orientation * ( box * 0.5f ), orientation, box );
             texture.volume.SetLevels( entry.GetAttributeValueOrChildValueByName( "levels" ).AsUInt32( DefaultVirtualTextureLevels ), entry.GetAttributeValueOrChildValueByName( "resolution" ).AsUInt32( DefaultVirtualTextureResolution ),
                                       entry.GetAttributeValueOrChildValueByName( "firstLevelSide" ).AsFloat32( 0.0f ) );
+            texture.mipCount = entry.GetAttributeValueOrChildValueByName( "mips" ).AsUInt32( COgreNextRuntimeVirtualTexture::DefaultMipCount );
+            texture.isCompressed = entry.GetAttributeValueOrChildValueByName( "compressed" ).AsBool( true );
             m_virtualTextureVolumes.push_back( texture );
         }
     }
@@ -661,6 +673,8 @@ COgreNextSceneBinder::CreateVirtualTextures( COgreNextHlmsPbs& hlms, CORE::CStri
     for ( size_t v=0; v<m_virtualTextureVolumes.size(); ++v )
     {
         const CVirtualTexture& texture = m_virtualTextureVolumes[ v ];
+        m_virtualTextures.SetMipCount( texture.mipCount );
+        m_virtualTextures.SetCompressed( texture.isCompressed );
         if ( !m_virtualTextures.AddVolume( texture.name, texture.volume, texture.hasSurface, texture.hasHeight, problem ) )
             return false;
     }
@@ -755,7 +769,17 @@ COgreNextSceneBinder::Update( const Ogre::Camera* camera, Float32 deltaSeconds )
     if ( GUCEF_NULL != camera && !m_virtualTextureVolumes.empty() )
         UpdateVirtualTextures( *camera );
     if ( m_look.IsCreated() )
+    {
         m_look.Update( deltaSeconds );
+        if ( !m_isWarm && m_features[ FEATURE_WARM_UP ] && GUCEF_NULL != m_sceneManager && GUCEF_NULL != m_look.GetWorkspace() )
+        {
+            m_isWarm = true;        // one that fails is not tried at every frame
+            CORE::CString problem;
+            UInt32 objectCount = 0;
+            if ( !COgreNextSceneWarmUp::Draw( *m_sceneManager, *m_look.GetWorkspace(), objectCount, problem ) )
+                AddProblem( "The shaders are made when the objects come into view: " + problem );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -765,6 +789,7 @@ COgreNextSceneBinder::Clear( void )
 {GUCEF_TRACE;
 
     m_look.Destroy();
+    m_isWarm = false;
     m_virtualTextures.Destroy();
     m_virtualTextureVolumes.clear();
     m_isSampled = false;
@@ -789,6 +814,42 @@ COgreNextSceneBinder::Clear( void )
     m_sceneName.Clear();
     m_group.Clear();
     m_problems.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextSceneBinder::DestroyResourceGroup( const CORE::CString& group )
+{GUCEF_TRACE;
+
+    Ogre::Root* root = Ogre::Root::getSingletonPtr();
+    if ( GUCEF_NULL == root )
+        return;
+    const Ogre::String groupName = group.STL_String();
+    for ( int type=Ogre::HLMS_LOW_LEVEL + 1; type<Ogre::HLMS_MAX; ++type )
+    {
+        Ogre::Hlms* hlms = root->getHlmsManager()->getHlms( (Ogre::HlmsTypes) type );
+        if ( GUCEF_NULL == hlms )
+            continue;
+        GUCEF::vector< Ogre::IdString > unused;
+        const Ogre::Hlms::HlmsDatablockMap& datablocks = hlms->getDatablockMap();
+        for ( Ogre::Hlms::HlmsDatablockMap::const_iterator d=datablocks.begin(); d!=datablocks.end(); ++d )
+        {
+            if ( (*d).second.srcResourceGroup != groupName || (*d).second.datablock == hlms->getDefaultDatablock() )
+                continue;
+            if ( (*d).second.datablock->getLinkedRenderables().empty() )
+                unused.push_back( (*d).first );
+            else
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextSceneBinder: The material " << (*d).second.name.c_str() << " of the resource group " << group << " is on an object: it stays" );
+        }
+        for ( size_t u=0; u<unused.size(); ++u )
+            hlms->destroyDatablock( unused[ u ] );
+    }
+    if ( GUCEF_NULL != Ogre::ParticleSystemManager::getSingletonPtr() )
+        Ogre::ParticleSystemManager::getSingleton().removeTemplatesByResourceGroup( groupName );
+    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+    if ( groups.resourceGroupExists( groupName ) )
+        groups.destroyResourceGroup( groupName );
 }
 
 /*-------------------------------------------------------------------------*/

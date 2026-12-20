@@ -158,6 +158,9 @@ CBakedLightingSubRenderState::CBakedLightingSubRenderState( void )
     , m_directionTexture()
     , m_shadowTexture()
     , m_skyOcclusionTexture()
+    , m_ambientOcclusionTexture()
+    , m_isDirectionalSpecular( true )
+    , m_isPbr( false )
     , m_isReflectionMixing( false )
     , m_group( Ogre::RGN_AUTODETECT )
     , m_lightmapSampler( -1 )
@@ -165,6 +168,7 @@ CBakedLightingSubRenderState::CBakedLightingSubRenderState( void )
     , m_shadowSampler( -1 )
     , m_dfgSampler( -1 )
     , m_skyOcclusionSampler( -1 )
+    , m_ambientOcclusionSampler( -1 )
     , m_sharedParameters()
 {GUCEF_TRACE;
 
@@ -222,6 +226,9 @@ CBakedLightingSubRenderState::copyFrom( const Ogre::RTShader::SubRenderState& rh
     m_directionTexture = other.m_directionTexture;
     m_shadowTexture = other.m_shadowTexture;
     m_skyOcclusionTexture = other.m_skyOcclusionTexture;
+    m_ambientOcclusionTexture = other.m_ambientOcclusionTexture;
+    m_isDirectionalSpecular = other.m_isDirectionalSpecular;
+    m_isPbr = other.m_isPbr;
     m_isReflectionMixing = other.m_isReflectionMixing;
     m_group = other.m_group;
     m_lightmapSampler = other.m_lightmapSampler;
@@ -229,6 +236,7 @@ CBakedLightingSubRenderState::copyFrom( const Ogre::RTShader::SubRenderState& rh
     m_shadowSampler = other.m_shadowSampler;
     m_dfgSampler = other.m_dfgSampler;
     m_skyOcclusionSampler = other.m_skyOcclusionSampler;
+    m_ambientOcclusionSampler = other.m_ambientOcclusionSampler;
     for ( UInt32 i=0; i<MaxReflections; ++i )
     {
         m_mips[ i ] = other.m_mips[ i ];
@@ -305,6 +313,13 @@ CBakedLightingSubRenderState::setParameter( const Ogre::String& name, const Ogre
         m_isReflectionMixing = value == "on";
         return true;
     }
+    if ( name == "directional_specular" )
+    {
+        if ( value != "on" && value != "off" )
+            return false;
+        m_isDirectionalSpecular = value == "on";
+        return true;
+    }
     if ( name == "lightmap_texture" )
         m_lightmapTexture = value;
     else if ( name == "direction_texture" )
@@ -313,6 +328,8 @@ CBakedLightingSubRenderState::setParameter( const Ogre::String& name, const Ogre
         m_shadowTexture = value;
     else if ( name == "sky_occlusion_texture" )
         m_skyOcclusionTexture = value;
+    else if ( name == "ambient_occlusion_texture" )
+        m_ambientOcclusionTexture = value;
     else if ( name == "cube0" )
         m_cubes[ 0 ] = value;
     else if ( name == "cube1" )
@@ -488,6 +505,42 @@ CBakedLightingSubRenderState::GetSkyOcclusion( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CBakedLightingSubRenderState::SetAmbientOcclusion( const Ogre::String& texture )
+{GUCEF_TRACE;
+
+    m_ambientOcclusionTexture = texture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::String&
+CBakedLightingSubRenderState::GetAmbientOcclusion( void ) const
+{GUCEF_TRACE;
+
+    return m_ambientOcclusionTexture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBakedLightingSubRenderState::SetDirectionalSpecular( bool isSpecular )
+{GUCEF_TRACE;
+
+    m_isDirectionalSpecular = isSpecular;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBakedLightingSubRenderState::IsDirectionalSpecular( void ) const
+{GUCEF_TRACE;
+
+    return m_isDirectionalSpecular;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CBakedLightingSubRenderState::SetResourceGroup( const Ogre::String& group )
 {GUCEF_TRACE;
 
@@ -525,7 +578,8 @@ bool
 CBakedLightingSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderState* renderState, Ogre::Pass* srcPass, Ogre::Pass* dstPass )
 {GUCEF_TRACE;
 
-    m_lightmapSampler = m_directionSampler = m_shadowSampler = m_dfgSampler = m_skyOcclusionSampler = -1;
+    m_lightmapSampler = m_directionSampler = m_shadowSampler = m_dfgSampler = m_skyOcclusionSampler = m_ambientOcclusionSampler = -1;
+    m_isPbr = false;
     for ( UInt32 i=0; i<MaxReflections; ++i )
         m_cubeSamplers[ i ] = -1;
     m_materialName.clear();
@@ -539,11 +593,15 @@ CBakedLightingSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
     // the mixed lights and the reflections belong to the metal roughness lighting
     const bool isPbr = GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) ||
                        ( GUCEF_NULL != renderState->getSubRenderState( CPbrLightingSubRenderState::GetTypeName() ) && !CPbrLightingSubRenderState::IsHair( *renderState ) );
+    m_isPbr = isPbr;
     if ( LIGHTMAP_NONE != m_lightmap && !AddTexture( dstPass, m_lightmapTexture, Ogre::TEX_TYPE_2D, false, m_lightmapSampler ) )
         return false;
     if ( LIGHTMAP_LINEAR_DIRECTIONAL == m_lightmap && !AddTexture( dstPass, m_directionTexture, Ogre::TEX_TYPE_2D, false, m_directionSampler ) )
         return false;
     if ( LIGHTMAP_NONE != m_lightmap && !m_skyOcclusionTexture.empty() && !AddTexture( dstPass, m_skyOcclusionTexture, Ogre::TEX_TYPE_2D, false, m_skyOcclusionSampler ) )
+        return false;
+    // without the metal roughness lighting there is nothing that the mask lowers
+    if ( isPbr && LIGHTMAP_NONE != m_lightmap && !m_ambientOcclusionTexture.empty() && !AddTexture( dstPass, m_ambientOcclusionTexture, Ogre::TEX_TYPE_2D, false, m_ambientOcclusionSampler ) )
         return false;
     if ( 0 < m_lightCount && SHADOW_NONE != m_shadow && !AddTexture( dstPass, m_shadowTexture, Ogre::TEX_TYPE_2D, false, m_shadowSampler ) )
         return false;
@@ -679,12 +737,22 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
         if ( !diffuseColour )
             return false;
     }
+    const bool hasDirection = LIGHTMAP_NONE != m_lightmap && LIGHTMAP_LINEAR != m_lightmap;
+    const bool hasSpecular = pixel && m_isPbr && hasDirection && m_isDirectionalSpecular;
+    ParameterPtr lightmapUv, flux, dominant;
+    if ( hasDirection )
+    {
+        flux = psMain->resolveLocalParameter( Ogre::GCT_FLOAT3, "gucefBakedFlux" );
+        dominant = psMain->resolveLocalParameter( Ogre::GCT_FLOAT3, "gucefBakedDominant" );
+        if ( !flux || !dominant )
+            return false;
+    }
     if ( HasDiffuse() )
     {
         if ( LIGHTMAP_NONE != m_lightmap )
         {
             UniformParameterPtr page = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefBakedLightmap", m_lightmapSampler );
-            ParameterPtr lightmapUv = psMain->resolveLocalParameter( Ogre::GCT_FLOAT2, "gucefBakedLightmapUv" );
+            lightmapUv = psMain->resolveLocalParameter( Ogre::GCT_FLOAT2, "gucefBakedLightmapUv" );
             if ( !page || !lightmapUv || m_lightmapSampler < 0 )
                 return false;
             stage.callFunction( "GUCEF_bakedCoordinate", In( coordinate ), In( slots[ SLOT_LIGHTMAP_SCALE_BIAS ] ), Out( lightmapUv ) );
@@ -696,14 +764,14 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
             {
                 stage.callFunction( LIGHTMAP_UNREAL_HQ == m_lightmap ? "GUCEF_bakedLightmapUnrealHq" : "GUCEF_bakedLightmapUnrealLq",
                                     { In( page ), In( lightmapUv ), In( slots[ SLOT_COEFFICIENT_SCALE0 ] ), In( slots[ SLOT_COEFFICIENT_ADD0 ] ),
-                                      In( slots[ SLOT_COEFFICIENT_SCALE1 ] ), In( slots[ SLOT_COEFFICIENT_ADD1 ] ), In( sourceNormal ), Out( irradiance ) } );
+                                      In( slots[ SLOT_COEFFICIENT_SCALE1 ] ), In( slots[ SLOT_COEFFICIENT_ADD1 ] ), In( sourceNormal ), Out( irradiance ), Out( flux ), Out( dominant ) } );
             }
             else if ( LIGHTMAP_LINEAR_DIRECTIONAL == m_lightmap )
             {
                 UniformParameterPtr direction = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefBakedDirection", m_directionSampler );
                 if ( !direction )
                     return false;
-                stage.callFunction( "GUCEF_bakedLightmapLinearDirectional", { In( page ), In( direction ), In( lightmapUv ), In( sourceNormal ), Out( irradiance ) } );
+                stage.callFunction( "GUCEF_bakedLightmapLinearDirectional", { In( page ), In( direction ), In( lightmapUv ), In( slots[ SLOT_SOURCE_BASIS ] ).w(), In( sourceNormal ), Out( irradiance ), Out( flux ), Out( dominant ) } );
             }
             else
             {
@@ -744,8 +812,10 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
             stage.callFunction( "GUCEF_addBakedDiffuse", { In( diffuseColour ), In( irradiance ), InOut( colour ) } );
     }
 
-    // the mixed lights; the view position written here also when another state resolved it (see the normal)
-    if ( 0 < m_lightCount )
+    // the view position is written here also when another state resolved it (see the normal)
+    ParameterPtr viewPos;
+    UniformParameterPtr viewMatrix;
+    if ( 0 < m_lightCount || hasSpecular || 0 <= m_ambientOcclusionSampler )
     {
         ParameterPtr vsOutPos = vsMain->resolveOutputParameter( Parameter::SPC_POSITION_VIEW_SPACE );
         ParameterPtr vsInPos = vsMain->resolveInputParameter( Parameter::SPC_POSITION_OBJECT_SPACE );
@@ -754,10 +824,17 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
             return false;
         vsProgram->addDependency( "FFPLib_Transform" );
         vsMain->getStage( FFP_VS_LIGHTING ).callFunction( "FFP_Transform", In( worldView ), In( vsInPos ), Out( vsOutPos ) );
-        ParameterPtr viewPos = psMain->resolveInputParameter( vsOutPos );
-        UniformParameterPtr viewMatrix = psProgram->resolveParameter( Ogre::GpuProgramParameters::ACT_VIEW_MATRIX );
+        viewPos = psMain->resolveInputParameter( vsOutPos );
+        viewMatrix = psProgram->resolveParameter( Ogre::GpuProgramParameters::ACT_VIEW_MATRIX );
+        if ( !viewPos || !viewMatrix )
+            return false;
+    }
+
+    // the mixed lights
+    if ( 0 < m_lightCount )
+    {
         ParameterPtr shadowMask = psMain->resolveLocalParameter( Ogre::GCT_FLOAT4, "gucefBakedShadowMask" );
-        if ( !viewPos || !viewMatrix || !shadowMask )
+        if ( !shadowMask )
             return false;
         if ( 0 <= m_shadowSampler )
         {
@@ -814,6 +891,34 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
         return true;
     }
 
+    // the mask of the lightmap on the light that is not baked, then the specular light of the lightmap
+    if ( 0 <= m_ambientOcclusionSampler )
+    {
+        UniformParameterPtr mask = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefBakedAmbientOcclusion", m_ambientOcclusionSampler );
+        if ( !mask )
+            return false;
+        stage.callFunction( "GUCEF_bakedAmbientOcclusion", { In( mask ), In( lightmapUv ), In( viewNormal ), In( viewPos ), InOut( pixel ) } );
+    }
+    if ( hasSpecular )
+    {
+        ParameterPtr specular = CPbrLightingSubRenderState::GetSplitSpecularOutput( *psMain );
+        ParameterPtr specularCoat = psMain->getLocalParameter( CPbrLightingSubRenderState::GetCoatName() );
+        std::vector< Operand > operands;
+        operands.push_back( In( pixel ) );
+        operands.push_back( In( viewNormal ) );
+        operands.push_back( In( viewPos ) );
+        operands.push_back( In( viewMatrix ) );
+        operands.push_back( In( flux ) );
+        operands.push_back( In( dominant ) );
+        for ( UInt32 i=0; i<3; ++i )
+            operands.push_back( In( slots[ SLOT_SOURCE_BASIS + i ] ) );
+        operands.push_back( In( indirectScale ) );
+        operands.push_back( specularCoat ? In( specularCoat ) : In( Ogre::Vector2( 0.0f, 1.0f ) ) );
+        operands.push_back( In( slots[ SLOT_SOURCE_BASIS + 1 ] ).w() );
+        operands.push_back( InOut( specular ? specular : colour ).xyz() );
+        stage.callFunction( "GUCEF_addBakedSpecular", operands );
+    }
+
     // the reflections; the weight they take is left for GucefSkyReflection
     ParameterPtr weight = psMain->resolveLocalParameter( Ogre::GCT_FLOAT1, GetReflectionWeightName() );
     if ( !weight )
@@ -823,7 +928,8 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
     ParameterPtr coat = psMain->getLocalParameter( CPbrLightingSubRenderState::GetCoatName() );
     if ( 0 < m_reflectionCount )
     {
-        ParameterPtr viewPos = psMain->resolveInputParameter( vsMain->resolveOutputParameter( Parameter::SPC_POSITION_VIEW_SPACE ) );
+        if ( !viewPos )
+            viewPos = psMain->resolveInputParameter( vsMain->resolveOutputParameter( Parameter::SPC_POSITION_VIEW_SPACE ) );
         UniformParameterPtr dfg = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefBakedDfgTable", m_dfgSampler );
         ParameterPtr mixing = psMain->resolveLocalParameter( Ogre::GCT_FLOAT1, "gucefBakedReflectionMixing" );
         if ( !viewPos || !dfg || !mixing )

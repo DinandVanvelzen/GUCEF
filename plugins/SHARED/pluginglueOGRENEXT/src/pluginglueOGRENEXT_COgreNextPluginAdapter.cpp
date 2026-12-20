@@ -23,7 +23,6 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
-#include <algorithm>
 
 #include "OgreRoot.h"
 #include "OgrePlugin.h"
@@ -225,14 +224,6 @@ COgreNextPluginAdapter::Link( void* modulePtr                         ,
     // and left out: the list of installed plugins tells whether the plugin was installed
     const size_t installedBefore = root->getInstalledPlugins().size();
 
-    // The Root keeps the render systems that plugins add to it by address and does not drop them when the plugin
-    // deletes its render system on uninstall: the set at this point tells which ones the plugin added
-    m_renderSystemsAtLink.clear();
-    {
-        const Ogre::RenderSystemList& renderers = root->getAvailableRenderers();
-        for ( size_t i=0; i<renderers.size(); ++i )
-            m_renderSystemsAtLink.push_back( renderers[ i ] );
-    }
     const char* failureReason = GUCEF_NULL;
 
     if ( GUCEF_NULL != staticPlugin )
@@ -366,17 +357,6 @@ COgreNextPluginAdapter::Unlink( void )
         }
         if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
         {
-            // the render systems that this plugin added, which it deletes when it is uninstalled
-            GUCEF::vector< const void* > addedRenderSystems;
-            {
-                const Ogre::RenderSystemList& renderers = Ogre::Root::getSingleton().getAvailableRenderers();
-                for ( size_t i=0; i<renderers.size(); ++i )
-                {
-                    if ( m_renderSystemsAtLink.end() == std::find( m_renderSystemsAtLink.begin(), m_renderSystemsAtLink.end(), static_cast< const void* >( renderers[ i ] ) ) )
-                        addedRenderSystems.push_back( renderers[ i ] );
-                }
-            }
-
             try
             {
                 if ( GUCEF_NULL != m_staticPlugin )
@@ -392,27 +372,11 @@ COgreNextPluginAdapter::Unlink( void )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextPluginAdapter: Unknown exception while taking out an OgreNext plugin" );
             }
-
-            // the list of the Root is only read through its interface: the entries of the deleted render systems are
-            // taken out so that nothing reads them afterwards
-            Ogre::RenderSystemList& rootRenderers = const_cast< Ogre::RenderSystemList& >( Ogre::Root::getSingleton().getAvailableRenderers() );
-            for ( size_t i=0; i<addedRenderSystems.size(); ++i )
-            {
-                Ogre::RenderSystemList::iterator r = rootRenderers.begin();
-                while ( r != rootRenderers.end() )
-                {
-                    if ( static_cast< const void* >( *r ) == addedRenderSystems[ i ] )
-                        r = rootRenderers.erase( r );
-                    else
-                        ++r;
-                }
-            }
         }
 
         // the module is unloaded after this, nothing may call into it again
         memset( m_funcPointers, 0, sizeof( m_funcPointers ) );
         m_staticPlugin = GUCEF_NULL;
-        m_renderSystemsAtLink.clear();
         m_moduleHandle = GUCEF_NULL;
         m_metaData.Unlink();
     }

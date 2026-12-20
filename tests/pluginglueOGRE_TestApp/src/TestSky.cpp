@@ -93,6 +93,21 @@
 #define GUCEF_MATH_CTMATHCONSTANTS_H
 #endif /* GUCEF_MATH_CTMATHCONSTANTS_H ? */
 
+#ifndef GUCEF_IMAGE_CBC6HBLOCKENCODER_H
+#include "gucefIMAGE_CBc6hBlockEncoder.h"
+#define GUCEF_IMAGE_CBC6HBLOCKENCODER_H
+#endif /* GUCEF_IMAGE_CBC6HBLOCKENCODER_H ? */
+
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #include "TestSupport.h"
 #include "TestRenderScene.h"
 #include "TestSky.h"
@@ -315,6 +330,30 @@ MakeColourCube( const char* name, const Float32 colours[ 6 ][ 3 ] )
 
 /*-------------------------------------------------------------------------*/
 
+/** The bytes of a DDS file with a cube of 8 x 8 texels in BC6H with its mipmaps, one colour for each face, in the order +X, -X, +Y, -Y, +Z, -Z */
+bool
+MakeCompressedCube( const Float32 colours[ 6 ][ 3 ], CORE::CDynamicBuffer& bytes )
+{GUCEF_TRACE;
+
+    IMAGE::CDdsFile dds;
+    if ( !dds.Create( IMAGE::CDdsFile::FORMAT_BC6H, 8, 8, 1, 0, 1, true ) )
+        return false;
+    const IMAGE::CBc6hBlockEncoder encoder( 0.5f );
+    for ( UInt32 face=0; face<6; ++face )
+    {
+        Float32 texels[ 64 ];
+        for ( UInt32 i=0; i<64; ++i )
+            texels[ i ] = 3 == i % 4 ? 1.0f : colours[ face ][ i % 4 ];
+        for ( UInt32 level=0; level<dds.GetMipCount(); ++level )
+            for ( UInt32 offset=0; offset<dds.GetLevelSize( level ); offset+=16 )
+                encoder.EncodeBlock( texels, dds.GetLevelData( face, level ) + offset );
+    }
+    CORE::CDynamicBufferAccess access( &bytes, false );
+    return dds.Save( access );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A float equirectangular texture of 256 x 128 texels: red u, green v, blue 0.25 at the texel centres */
 Ogre::TexturePtr
 MakeCoordinatePanorama( const char* name )
@@ -375,8 +414,8 @@ TestTransmittanceTable( void )
             luts.GetTransmittanceLut()->getBuffer()->blitToMemory( Ogre::PixelBox( width, height, 1, Ogre::PF_FLOAT32_RGBA, &texels[ 0 ] ) );
 
             // the texel ( i, j ) of the table: the parameterisation of Bruneton (2017) in kilometres
-            const Float64 bottom = sky.planetRadius / 1000.0;
-            const Float64 top = ( sky.planetRadius + sky.atmosphereHeight ) / 1000.0;
+            const Float64 bottom = sky.groundSphereRadius / 1000.0;
+            const Float64 top = ( sky.groundSphereRadius + sky.atmosphereHeight ) / 1000.0;
             const Float64 H = ::sqrt( top * top - bottom * bottom );
             Float64 largest = 0.0;
             UInt32 compared = 0;
@@ -697,6 +736,25 @@ TestTextureAndGradientSkies( void )
             ASSERT_TRUE( Near( centre, colours[ 1 ][ 0 ], colours[ 1 ][ 1 ], colours[ 1 ][ 2 ], 0.002 ) );
             Ogre::TextureManager::getSingleton().remove( cube );
 
+            // the same from a file with BC6H, whose values are linear and go beyond 1
+            const Float32 lights[ 6 ][ 3 ] = { { 3.0f, 0.5f, 0.25f }, { 0.125f, 1.0f, 0.0f }, { 0.0f, 0.0f, 6.0f }, { 1.0f, 2.0f, 4.0f }, { 0.5f, 0.5f, 0.5f }, { 0.02f, 0.2f, 2.0f } };
+            CORE::CDynamicBuffer file;
+            ASSERT_TRUE( MakeCompressedCube( lights, file ) );
+            Ogre::Image compressedImage;
+            Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( file.GetBufferPtr(), file.GetDataSize(), false, true ) );
+            compressedImage.load( stream, "dds" );
+            const char* compressedName = "pluginglueOGRE_TestApp/Sky/CompressedCube";
+            Ogre::TexturePtr compressed = Ogre::TextureManager::getSingleton().loadImage( compressedName, RenderTestGroup, compressedImage, Ogre::TEX_TYPE_CUBE_MAP );
+            ASSERT_TRUE( Ogre::PF_BC6H_UF16 == compressed->getFormat() && 6 == compressed->getNumFaces() && 3 == compressed->getNumMipmaps() );
+            cubeSky.texture = compressedName;
+            cubeSky.textureRotation = 0.0f;
+            for ( UInt32 face=0; face<6; ++face )
+            {
+                ASSERT_TRUE( DrawSky( ( "Compressed" + CORE::ToString( face ) ).C_String(), cubeSky, views[ face ], centre ) );
+                ASSERT_TRUE( Near( centre, lights[ face ][ 0 ], lights[ face ][ 1 ], lights[ face ][ 2 ], 0.01 ) );
+            }
+            Ogre::TextureManager::getSingleton().remove( compressed );
+
             const char* panoramaName = "pluginglueOGRE_TestApp/Sky/Panorama";
             Ogre::TexturePtr panorama = MakeCoordinatePanorama( panoramaName );
             TDefinition::SSky equirect;
@@ -972,9 +1030,9 @@ TestClouds( void )
                 {
                     const Ogre::Vector3 ray = rays.PixelRay( x, y );
                     // the bottom sphere of the layer seen from 1 m above the ground, as the shader does
-                    const Float64 planet = layer.planetRadius;
-                    const Float64 originUp = planet + 1.0;
-                    const Float64 radius = planet + layer.clouds.bottomAltitude;
+                    const Float64 groundRadius = layer.groundSphereRadius;
+                    const Float64 originUp = groundRadius + 1.0;
+                    const Float64 radius = groundRadius + layer.clouds.bottomAltitude;
                     const Float64 b = originUp * ray.y;
                     const Float64 t = -b + sqrt( b * b - ( originUp - radius ) * ( originUp + radius ) );
                     const Float32 point[ 3 ] = { (Float32) ( ray.x * t ), (Float32) ( ray.y * t ), (Float32) ( ray.z * t ) };

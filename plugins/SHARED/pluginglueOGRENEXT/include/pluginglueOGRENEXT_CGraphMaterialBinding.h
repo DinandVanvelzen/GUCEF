@@ -62,8 +62,11 @@ namespace OGRENEXT {
  *  Draws a datablock with a material graph: it sets the text of the graph, the blending, the textures and their samplers, and has the parameters
  *  of the material in the parameter buffer of the HLMS. Changing a parameter changes values and makes no shader.
  *
- *  The binding takes these of the datablock: all textures except the reflection, the first user value, the workflow, the alpha test, the
+ *  The binding takes these of the datablock: all textures except the reflection, the first user value, the fourth component of the third one, the workflow, the alpha test, the
  *  blend block, the transparency, the culling with two sided lighting, and the clear coat.
+ *
+ *  A cube that is not in the slot of the environment map (CMaterialGraphPieceWriter::IsCubeInCubeSlot()) is drawn from a copy with its faces as slices, the
+ *  texture '<name>#faces'. The copy is made when the texture is set: a cube that is drawn anew has to be set again.
  *
  *  Destroy the binding before its datablock. The datablock draws with its own values then.
  *
@@ -117,6 +120,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP CGraphMaterialBinding
 
     /** What the graph has and the surface does not (CMaterialGraphPieceWriter::GetIgnoredOutputs()) */
     const CMaterialGraphPieceWriter::TNameVector& GetIgnoredOutputs( void ) const;
+
+    /** The texture '<name>#faces' with the faces of a cube as slices, which the texture manager of the cube owns; a texture that is no cube is given back.
+     *  Each call copies the texels */
+    static Ogre::TextureGpu* GetFaces( Ogre::TextureGpu& cube );
 
     /** Gives the values back and leaves the datablock as it is: for a datablock that is gone already */
     void Abandon( void );

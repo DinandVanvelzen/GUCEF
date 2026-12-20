@@ -94,6 +94,13 @@ CImGuiOpenGLDriver::CreateGUIContext( GUI::TWindowContextPtr windowContext )
         return GUI::TGuiContextPtr();
     }
 
+    // a rendering engine or another window can have its context current: the renderer is made in that of the window
+    if ( !windowContext->MakeGraphicsContextCurrent() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ImGuiOpenGLDriver: The OpenGL context of the window cannot be made current" );
+        return GUI::TGuiContextPtr();
+    }
+
     // the GL entry points come from the function of this window, which is also the one of the backend
     CImGuiGLFunctions::TGetProcAddress getProcAddress = (CImGuiGLFunctions::TGetProcAddress) CORE::StringToPointer( windowContext->GetProperty( "GL_GETPROCADDRESS" ) );
     CImGuiGLFunctions functions;

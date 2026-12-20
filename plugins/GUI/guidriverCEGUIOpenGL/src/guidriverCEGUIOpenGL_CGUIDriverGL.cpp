@@ -128,7 +128,7 @@ CGUIDriverGL::Init( GUI::TWindowContextPtr windowContext )
 
             // setup default group for validation schemas
             CEGUI::XMLParser* parser = m_guiSystem->getXMLParser();
-            if ( nullptr != parser && parser->isPropertyPresent( "SchemaDefaultResourceGroup" )  )
+            if ( GUCEF_NULL != parser && parser->isPropertyPresent( "SchemaDefaultResourceGroup" )  )
                 parser->setProperty( "SchemaDefaultResourceGroup", m_schemasResourceGroup );
 
             // Load the fonts
@@ -174,6 +174,10 @@ GUI::TGuiContextPtr
 CGUIDriverGL::CreateGUIContext( GUI::TWindowContextPtr windowContext )
 {GUCEF_TRACE;
 
+    // a rendering engine or another window can have its context current: the renderer is made in that of the window
+    if ( !windowContext.IsNULL() )
+        windowContext->MakeGraphicsContextCurrent();
+
     // Lazy initialize if needed
     if ( !Init( windowContext ) )
     {
@@ -188,7 +192,7 @@ CGUIDriverGL::CreateGUIContext( GUI::TWindowContextPtr windowContext )
     INPUT::CInputContext* inputContext = INPUT::CInputGlobal::Instance()->GetInputController().CreateContext( inputContextParams );
 
     CEGUI::RenderTarget* renderTarget = m_guiRenderer->getActiveRenderTarget();
-    if ( nullptr == renderTarget )
+    if ( GUCEF_NULL == renderTarget )
     {
         renderTarget = &m_guiRenderer->getDefaultRenderTarget();
     }

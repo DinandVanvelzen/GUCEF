@@ -26,8 +26,6 @@
 //-------------------------------------------------------------------------*/
 
 #include <vector>
-#include <deque>
-#include <map>
 
 #include "OgreParticleSystemRenderer.h"
 #include "OgreBillboardChain.h"
@@ -36,6 +34,11 @@
 #include "OgrePlugin_GucefParticleFX_macros.h"
 #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
 #endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLETRAILS_H
+#include "OgrePlugin_GucefParticleFX_CParticleTrails.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLETRAILS_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLETRAILS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -69,13 +72,6 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CTrailRenderer : public Ogre::
     public:
 
     static const Ogre::String TypeName;
-
-    struct SPoint
-    {
-        Ogre::Vector3 position;
-        float age;                  /**< the age of the particle when it was here */
-    };
-    typedef std::deque< SPoint > TPointDeque;
 
     CTrailRenderer( const Ogre::String& name );
 
@@ -114,18 +110,14 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CTrailRenderer : public Ogre::
      */
     size_t GetTrailPointCount( const Ogre::Particle* particle ) const
     {
-        TTrailMap::const_iterator found = m_trails.find( particle );
-        return found != m_trails.end() ? (*found).second.points.size() : 0;
+        return m_trails.GetPointCount( particle );
     }
 
     /** The number of trails */
     size_t GetTrailCount( void ) const
     {
-        return m_trails.size();
+        return m_trails.GetTrailCount();
     }
-
-    /** The value of keys "t v t v ..." (components values per key) at t, linear between the keys */
-    static void EvaluateKeys( const std::vector< float >& keys, size_t components, float t, float* value );
 
     float trailLifetime;
     float minVertexDistance;
@@ -139,15 +131,6 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CTrailRenderer : public Ogre::
     CTrailRenderer( const CTrailRenderer& src );
     CTrailRenderer& operator=( const CTrailRenderer& src );
 
-    struct STrail
-    {
-        TPointDeque points;
-        float lastAge;
-        float totalLife;
-        bool seen;
-    };
-    typedef std::map< const Ogre::Particle*, STrail > TTrailMap;
-
     void ResizeChain( void );
 
     Ogre::BillboardChain* m_chain;
@@ -155,7 +138,8 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CTrailRenderer : public Ogre::
     bool m_keepLocal;
     Ogre::Real m_defaultWidth;
     size_t m_quota;
-    TTrailMap m_trails;
+    CParticleTrails m_trails;
+    CParticleTrails::TVector3Vector m_strip;    /**< of the particle that is drawn */
 };
 
 /*-------------------------------------------------------------------------*/

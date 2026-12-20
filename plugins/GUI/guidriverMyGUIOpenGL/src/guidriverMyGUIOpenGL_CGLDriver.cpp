@@ -133,6 +133,9 @@ CGLDriver::CreateGUIContext( GUI::TWindowContextPtr windowContext )
         return GUI::TGuiContextPtr();
     }
 
+    // a rendering engine or another window can have its context current: the renderer is made in that of the window
+    windowContext->MakeGraphicsContextCurrent();
+
     #if defined( _WIN32 ) && !defined( __EMSCRIPTEN__ )
     {
         // the functions of OpenGL 2 and later come from the context that is current in the window

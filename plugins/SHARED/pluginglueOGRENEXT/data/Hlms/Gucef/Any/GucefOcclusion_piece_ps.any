@@ -58,6 +58,7 @@
 		@insertpiece( GucefBaked_ambient )
 		@insertpiece( GucefProbes_ambient )
 		@insertpiece( GucefScreen_reflection )
+		@insertpiece( GucefBaked_specular )
 
 		@property( gucef_occlusion_map || gucef_graph_occlusion || gucef_screen_ao )
 			@property( gucef_graph_occlusion )
@@ -106,7 +107,13 @@
 				@property( clear_coat )
 					pixelData.clearCoatEnvColourS *= gucefReflectionOcclusion;
 				@end
+				@property( gucef_baked_light_map && ( gucef_baked_ambient_occlusion_map || ( gucef_baked_direction_map && needs_view_dir ) ) )
+					gucefBakedSpecular *= gucefReflectionOcclusion;
+				@end
 			@end
+		@end
+		@property( gucef_baked_light_map && ( gucef_baked_ambient_occlusion_map || ( gucef_baked_direction_map && needs_view_dir ) ) )
+			finalColour += gucefBakedSpecular;
 		@end
 
 		@insertpiece( GucefModel_ambient )

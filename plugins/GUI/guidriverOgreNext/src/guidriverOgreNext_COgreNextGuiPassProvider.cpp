@@ -118,6 +118,8 @@ COgreNextGuiPassProvider::COgreNextGuiPassProvider( Ogre::CompositorManager2* ma
     , m_registrations()
     , m_externalPassTargets()
     , m_captureTarget( GUCEF_NULL )
+    , m_soleOverlayTarget( GUCEF_NULL )
+    , m_soleOverlay( GUCEF_NULL )
     , m_users( 1 )
 {GUCEF_TRACE;
 
@@ -222,23 +224,28 @@ COgreNextGuiPassProvider::MakeOverlayInfrastructure( Ogre::Root& root )
         m_overlayCamera = m_overlaySceneManager->createCamera( OverlaySceneManagerName );
 
         // node: the window texture comes in; a pass clears the picture for windows without a workspace of the
-        // application, a pass clears the stencil so that the GUI stencil mask starts from 0, and the GUI pass draws
-        // over what is there
+        // application, another one clears it to transparent black for the picture of an overlay alone, a pass clears the
+        // stencil so that the GUI stencil mask starts from 0, and the GUI pass draws over what is there
         Ogre::CompositorNodeDef* nodeDef = m_manager->addNodeDefinition( OverlayNodeName.C_String() );
         nodeDef->addTextureSourceName( "WindowRT", 0, Ogre::TextureDefinitionBase::TEXTURE_INPUT );
         nodeDef->setNumTargetPass( 1 );
         Ogre::CompositorTargetDef* targetDef = nodeDef->addTargetPass( "WindowRT" );
-        targetDef->setNumPasses( 3 );
+        targetDef->setNumPasses( 4 );
 
         Ogre::CompositorPassClearDef* clearPicture = static_cast< Ogre::CompositorPassClearDef* >( targetDef->addPass( Ogre::PASS_CLEAR ) );
         clearPicture->setAllClearColours( Ogre::ColourValue( 0.0f, 0.0f, 0.0f, 1.0f ) );
         clearPicture->setBuffersToClear( Ogre::RenderPassDescriptor::Colour0 | Ogre::RenderPassDescriptor::Depth );
         clearPicture->mExecutionMask = ExecutionMaskClearPicture;
 
+        Ogre::CompositorPassClearDef* clearTransparent = static_cast< Ogre::CompositorPassClearDef* >( targetDef->addPass( Ogre::PASS_CLEAR ) );
+        clearTransparent->setAllClearColours( Ogre::ColourValue( 0.0f, 0.0f, 0.0f, 0.0f ) );
+        clearTransparent->setBuffersToClear( Ogre::RenderPassDescriptor::Colour0 | Ogre::RenderPassDescriptor::Depth );
+        clearTransparent->mExecutionMask = ExecutionMaskClearTransparent;
+
         Ogre::CompositorPassClearDef* clearStencil = static_cast< Ogre::CompositorPassClearDef* >( targetDef->addPass( Ogre::PASS_CLEAR ) );
         clearStencil->setBuffersToClear( Ogre::RenderPassDescriptor::Stencil );
         clearStencil->mClearStencil = 0;
-        clearStencil->mExecutionMask = ExecutionMaskClearPicture | ExecutionMaskClearStencil;
+        clearStencil->mExecutionMask = ExecutionMaskClearPicture | ExecutionMaskClearTransparent | ExecutionMaskClearStencil;
 
         targetDef->addPass( Ogre::PASS_CUSTOM, GetCustomId() );
 
@@ -416,6 +423,11 @@ void
 COgreNextGuiPassProvider::GetOverlays( const Ogre::TextureGpu* target, TOverlayVector& overlays ) const
 {GUCEF_TRACE;
 
+    if ( HasSoleOverlay( target ) )
+    {
+        overlays.push_back( m_soleOverlay );
+        return;
+    }
     const size_t first = overlays.size();
     for ( size_t i=0; i<m_registrations.size(); ++i )
     {
@@ -489,6 +501,25 @@ COgreNextGuiPassProvider::IsCaptureTarget( const Ogre::TextureGpu* target ) cons
 {GUCEF_TRACE;
 
     return GUCEF_NULL != target && m_captureTarget == target;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextGuiPassProvider::SetSoleOverlay( const Ogre::TextureGpu* target, CIOgreNextWindowOverlay* overlay )
+{GUCEF_TRACE;
+
+    m_soleOverlayTarget = target;
+    m_soleOverlay = overlay;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextGuiPassProvider::HasSoleOverlay( const Ogre::TextureGpu* target ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_soleOverlay && m_soleOverlayTarget == target;
 }
 
 /*-------------------------------------------------------------------------*/

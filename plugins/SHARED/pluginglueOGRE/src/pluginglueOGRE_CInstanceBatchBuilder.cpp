@@ -24,6 +24,9 @@
 
 #include <math.h>
 
+#include <map>
+
+#include "OgreAnimation.h"
 #include "OgreRoot.h"
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
@@ -87,6 +90,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H
+#include "pluginglueOGRE_CSubMeshMaterials.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H ? */
+
 #include "pluginglueOGRE_CInstanceBatchBuilder.h"
 
 /*-------------------------------------------------------------------------//
@@ -144,6 +152,26 @@ DestroyTree( Ogre::SceneManager& scene, Ogre::SceneNode* node )
     }
     node->removeAllChildren();
     scene.destroySceneNode( node );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Destroys the animations of the nodes of a scene that was decoded with a name prefix: they have tracks on those nodes */
+void
+DestroyAnimations( Ogre::SceneManager& scene, const Ogre::String& namePrefix )
+{GUCEF_TRACE;
+
+    GUCEF::vector< Ogre::String > names;
+    const Ogre::AnimationContainer::AnimationList& animations = scene.getAnimations();
+    for ( Ogre::AnimationContainer::AnimationList::const_iterator a = animations.begin(); a != animations.end(); ++a )
+        if ( 0 == (*a).first.compare( 0, namePrefix.size(), namePrefix ) )
+            names.push_back( (*a).first );
+    for ( size_t n=0; n<names.size(); ++n )
+    {
+        if ( scene.hasAnimationState( names[ n ] ) )
+            scene.destroyAnimationState( names[ n ] );
+        scene.destroyAnimation( names[ n ] );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -206,6 +234,9 @@ PlaceEntities( Ogre::SceneManager& scene, Ogre::SceneNode& node, const TEntityVe
                 else
                 if ( s < entities[ e ].materialNames.size() )
                     entity->getSubEntity( (unsigned int) s )->setMaterialName( entities[ e ].materialNames[ s ], entities[ e ].materialGroups[ s ] );
+                Ogre::SubEntity* subEntity = entity->getSubEntity( (unsigned int) s );
+                if ( subEntity->getSubMesh()->getMaterial() )
+                    subEntity->setMaterial( CSubMeshMaterials::Adapt( subEntity->getMaterial(), *subEntity->getSubMesh()->getMaterial() ) );
                 if ( 0 == i )
                     materials[ e ].push_back( entity->getSubEntity( (unsigned int) s )->getMaterial() );
             }
@@ -332,11 +363,16 @@ CollectEntities( Ogre::SceneManager& scene, const CORE::CString& resourceGroup, 
     }
     Ogre::SceneNode* hidden = scene.getRootSceneNode()->createChildSceneNode();
     const Ogre::String previousWorldGroup = groups.getWorldResourceGroupName();
+    const Ogre::String namePrefix( "CInstanceBatchBuilder:" );
     bool decoded = false;
     try
     {
         Ogre::DataStreamPtr stream = groups.openResource( resource.STL_String(), resourceGroup.STL_String() );
         groups.setWorldResourceGroupName( resourceGroup.STL_String() );
+        // the nodes of the prefab can have the names of nodes that are in the scene
+        std::map< Ogre::String, Ogre::Any > options;
+        options[ "namePrefix" ] = Ogre::Any( namePrefix );
+        hidden->getUserObjectBindings().setUserAny( "_DotSceneLoaderOptions", Ogre::Any( options ) );
         Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( hidden ) );
         decoded = true;
     }
@@ -345,6 +381,7 @@ CollectEntities( Ogre::SceneManager& scene, const CORE::CString& resourceGroup, 
         problem = "the scene " + resource + " cannot be loaded: " + CORE::CString( e.getDescription().c_str() );
     }
     groups.setWorldResourceGroupName( previousWorldGroup );
+    DestroyAnimations( scene, namePrefix );
 
     if ( decoded )
     {
@@ -759,6 +796,10 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
                     name = batch.materials[ slot ].STL_String();
                     group = resourceGroup.STL_String();
                 }
+                const Ogre::MaterialPtr& own = entities[ e ].mesh->getSubMesh( s )->getMaterial();
+                const Ogre::MaterialPtr adapted = own ? CSubMeshMaterials::Adapt( Ogre::MaterialManager::getSingleton().getByName( name, group ), *own ) : Ogre::MaterialPtr();
+                if ( adapted )
+                    name = adapted->getName();
                 bool created = false;
                 Ogre::String casterName;
                 Ogre::MaterialPtr material = GetInstancedMaterial( name, group, texCoord, m_lodDitherBand > 0.0f, created, casterName, problem );

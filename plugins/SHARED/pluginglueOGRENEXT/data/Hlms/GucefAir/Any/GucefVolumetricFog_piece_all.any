@@ -60,7 +60,7 @@
 	@end
 @end
 
-@property( gucef_volumetric_fog && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+@property( gucef_volumetric_fog && ( hlms_normal || hlms_qtangent || gucef_unlit_air ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
 	@piece( GucefVolumetric_ps_posExecution )
 		{
 			float3 gucefVolumePlace = float3( inPs.pos.xyz );
@@ -74,8 +74,8 @@
 					slice = min( floor( slices * log( gucefVolumeDepth / passBuf.gucefVolumeRange.x ) / log( ratio ) ), slices - 1.0 );
 				float start = slice < 0.5 ? 0.0 : passBuf.gucefVolumeRange.x * pow( ratio, slice / slices );
 				float row = floor( ( slice + 0.5 ) / passBuf.gucefVolumeGrid.w );
-				float2 half2 = float2( 0.5, 0.5 ) / passBuf.gucefVolumeGrid.xy;
-				float2 uv = clamp( gl_FragCoord.xy * passBuf.gucefVolumeRange.zw, half2, float2( 1.0, 1.0 ) - half2 );
+				float2 halfCell = float2( 0.5, 0.5 ) / passBuf.gucefVolumeGrid.xy;
+				float2 uv = clamp( gl_FragCoord.xy * passBuf.gucefVolumeRange.zw, halfCell, float2( 1.0, 1.0 ) - halfCell );
 				uv = ( float2( slice - row * passBuf.gucefVolumeGrid.w, row ) + uv ) / float2( passBuf.gucefVolumeGrid.w, ceil( slices / passBuf.gucefVolumeGrid.w ) );
 				float4 injected = OGRE_SampleLevel( gucefVolumeInject, gucefVolumeInjectSampler, uv, 0.0 );
 				float3 radiance = OGRE_SampleLevel( gucefVolumeRadiance, gucefVolumeRadianceSampler, uv, 0.0 ).xyz;
@@ -91,6 +91,14 @@
 				@end
 				@property( gucef_premultiplied )
 					radiance *= float( outPs_colour0.w );
+				@end
+				@property( gucef_unlit_adds )
+					// nothing covers what is behind: the light of the air is on that already
+					radiance = float3( 0.0, 0.0, 0.0 );
+				@end
+				@property( gucef_unlit_multiplies )
+					// goes to the factor that changes nothing
+					radiance = ( ( float3( 1.0, 1.0, 1.0 ) - transmittance ) * @insertpiece( GucefUnlit_neutral ) );
 				@end
 				fogged = fogged * transmittance + radiance;
 				@property( !hw_gamma_write )

@@ -94,7 +94,15 @@ class COgreNextMaterialExtension;
  *    - float2 gucefRvtRoughnessMetallic
  *    - float2 gucefRvtHeight: the height in the world (y) and its coverage
  *
- *  Decals lie below the virtual texture. The textures have no mip levels and are not compressed: the levels are that for the distance.
+ *  Decals lie below the virtual texture.
+ *
+ *  The layers have mipmaps (SetMipCount()), made from each strip that is drawn: a texel of a mipmap belongs to one strip, so nothing beside the strip is touched.
+ *  A pixel takes the finest level around it whose mipmaps reach the size of the pixel on the ground, with an anisotropic filter.
+ *
+ *  With SetCompressed() the surface is kept in blocks that the graphics card encodes strip by strip: the colour in BC7 and the normal, roughness and metalness in BC5. The texture of the
+ *  normals then has two layers for each level: first those of the normals, behind them those of the roughness and the metalness. The height is never compressed. The
+ *  render systems that copy integer texels into blocks are OpenGL from 4.3 on and Vulkan; on others, or without the formats, the textures stay uncompressed.
+ *  The levels move in larger steps with mipmaps and blocks, see COgreNextVirtualTextureVolume::SetGranularity().
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRuntimeVirtualTexture : public COgreNextHlmsPassFeature ,
                                                                             private Ogre::CompositorWorkspaceListener
@@ -107,6 +115,13 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRuntimeVirtualTexture : publ
     {
         MaxVolumes = 2,
         EndQueue = 200      /**< the render queues of the sky and of what is drawn on the picture come later */
+    };
+
+    enum EMipmaps
+    {
+        MaxMipCount = 6,
+        DefaultMipCount = 4,    /**< down to an eighth of the resolution, where the next levels take over */
+        MaxAnisotropy = 4
     };
 
     enum ESampling
@@ -126,6 +141,22 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRuntimeVirtualTexture : publ
     void Destroy( void );
 
     bool IsCreated( void ) const;
+
+    /** The number of mipmaps of the volumes that are added after it, 1 for the full size only. A small resolution has fewer */
+    void SetMipCount( UInt32 mipCount );
+
+    UInt32 GetMipCount( void ) const;
+
+    /** Whether the volumes that are added after it have compressed surfaces: true by default, without an effect where IsCompressionSupported() is false */
+    void SetCompressed( bool isCompressed );
+
+    bool IsCompressed( void ) const;
+
+    /** Whether the render system can fill compressed textures from the graphics card. With a render system only */
+    static bool IsCompressionSupported( void );
+
+    /** The size in bytes of the textures of a volume; those that the strips are drawn into are in 'working' */
+    UInt64 GetTextureSize( UInt32 volume, UInt64& working ) const;
 
     /** Adds a box with its levels; 'name' is unique. False with the reason when there are MaxVolumes already or the textures cannot be made */
     bool AddVolume( const CORE::CString& name, const COgreNextVirtualTextureVolume& volume, bool hasSurface, bool hasHeight, CORE::CString& problem );
@@ -157,7 +188,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRuntimeVirtualTexture : publ
     /** Why the last drawing failed, empty when it did not */
     const CORE::CString& GetProblem( void ) const;
 
-    /** NULL when the volume has no such texture */
+    /** NULL when the volume has no such texture. Whether the first two are compressed is in their pixel formats */
     Ogre::TextureGpu* GetColourTexture( UInt32 volume ) const;
     Ogre::TextureGpu* GetNormalTexture( UInt32 volume ) const;
     Ogre::TextureGpu* GetHeightTexture( UInt32 volume ) const;
@@ -190,7 +221,18 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRuntimeVirtualTexture : publ
         OUTPUT_COUNT
     };
 
-    /** A volume with its textures: 'textures' has the levels, 'targets' what a strip is drawn into */
+    /** The parts of a surface in compressed blocks */
+    enum EBlocks
+    {
+        BLOCKS_COLOUR = 0,
+        BLOCKS_NORMAL,
+        BLOCKS_ROUGHNESS_METALLIC,
+        BLOCKS_COUNT
+    };
+
+    typedef GUCEF::vector< Ogre::CompositorPassDef* > TPassVector;
+
+    /** A volume with its textures: 'textures' has the levels, 'targets' what a strip is drawn into with its mipmaps, 'blocks' those with a texel for each block */
     class CVolume
     {
         public:
@@ -201,18 +243,25 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRuntimeVirtualTexture : publ
         CORE::CString workspaceName;
         COgreNextVirtualTextureVolume volume;
         Ogre::TextureGpu* textures[ OUTPUT_COUNT ];
-        Ogre::TextureGpu* targets[ OUTPUT_COUNT ];
+        Ogre::TextureGpu* targets[ OUTPUT_COUNT ][ MaxMipCount ];
+        Ogre::TextureGpu* blocks[ BLOCKS_COUNT ][ MaxMipCount ];
         Ogre::TextureGpu* depth;
-        Ogre::CompositorPassSceneDef* passes[ OUTPUT_COUNT ];
+        UInt32 mipCount;
+        bool isCompressed;
+        UInt32 stripSize;
+        TPassVector passes;
         Ogre::CompositorWorkspace* workspace;
         COgreNextVirtualTextureVolume::TRegionVector regions;
     };
 
+    bool CreateMaterials( CORE::CString& problem );
+    void SetDetail( CVolume& volume, UInt32 mipCount, bool isCompressed ) const;
     void CreateTextures( CVolume& volume, bool hasSurface, bool hasHeight );
     void CreateWorkspace( CVolume& volume, UInt32 index );
     void DestroyVolume( CVolume& volume );
     void DrawRegion( CVolume& volume, const COgreNextVirtualTextureVolume::CRegion& region );
     static void CopyRegion( CVolume& volume, const COgreNextVirtualTextureVolume::CRegion& region );
+    static void CopyPart( Ogre::TextureGpu* source, Ogre::TextureGpu* target, UInt32 blockSize, UInt32 mip, UInt32 slice, const UInt32 from[ 2 ], const UInt32 to[ 2 ], const UInt32 size[ 2 ] );
 
     virtual void allWorkspacesBeginUpdate( void ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -228,6 +277,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRuntimeVirtualTexture : publ
     CVolume m_volumes[ MaxVolumes ];
     UInt32 m_volumeCount;
     UInt32 m_visibilityMask;
+    UInt32 m_mipCount;
+    bool m_isCompressed;
+    CORE::CString m_materialNames[ BLOCKS_COUNT + 1 ];
     bool m_isActive;
     UInt64 m_drawnTexels;
     CORE::CString m_problem;

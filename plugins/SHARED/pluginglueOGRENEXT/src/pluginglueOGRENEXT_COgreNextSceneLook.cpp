@@ -82,6 +82,7 @@
 
 #include "pluginglueOGRENEXT_COgreNextGraphPassData.h"
 #include "pluginglueOGRENEXT_COgreNextHlmsPbs.h"
+#include "pluginglueOGRENEXT_COgreNextHlmsUnlit.h"
 #include "pluginglueOGRENEXT_COgreNextQuadPass.h"
 #include "pluginglueOGRENEXT_COgreNextSceneLook.h"
 
@@ -111,6 +112,7 @@ const UInt32 DepthPassIdentifier = 0x47554346;
 const UInt32 OpaquePassIdentifier = 0x47554347;
 const UInt32 SubsurfacePassIdentifier = 0x47554348;
 const UInt32 AfterOpaquePassIdentifier = 0x47554349;
+const UInt32 SurfacePassIdentifier = 0x4755434A;
 
 const UInt32 NoChangeCount = 0xFFFFFFFF;
 
@@ -234,6 +236,7 @@ COgreNextSceneLook::COgreNextSceneLook( void )
     , m_hasBakedLight( false )
     , m_materialChangeCount( NoChangeCount )
     , m_hasSceneReaders( false )
+    , m_hasSurfaceReaders( false )
     , m_skySeconds( 0.0f )
     , m_isSkyLightWithClouds( true )
     , m_sun( GUCEF_NULL )
@@ -394,6 +397,14 @@ COgreNextSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::TextureGpu* 
             hlms->GetListener().AddFeature( m_screenSpace );
             hlms->GetListener().AddFeature( m_subsurface );
             hlms->GetListener().AddFeature( m_indirectLight );
+            COgreNextHlmsUnlit* unlit = COgreNextHlmsUnlit::Get( Ogre::Root::getSingleton().getHlmsManager() );
+            if ( GUCEF_NULL != unlit )
+            {
+                unlit->GetListener().AddFeature( m_fog );
+                unlit->GetListener().AddFeature( m_cloudShadow );
+                unlit->GetListener().AddFeature( m_aerialPerspective );
+                unlit->GetListener().AddFeature( m_volumetricFog );
+            }
         }
 
         BlendVolumes();
@@ -435,6 +446,14 @@ COgreNextSceneLook::Destroy( void )
         hlms->GetListener().RemoveFeature( m_screenSpace );
         hlms->GetListener().RemoveFeature( m_subsurface );
         hlms->GetListener().RemoveFeature( m_indirectLight );
+        COgreNextHlmsUnlit* unlit = COgreNextHlmsUnlit::Get( Ogre::Root::getSingleton().getHlmsManager() );
+        if ( GUCEF_NULL != unlit )
+        {
+            unlit->GetListener().RemoveFeature( m_fog );
+            unlit->GetListener().RemoveFeature( m_cloudShadow );
+            unlit->GetListener().RemoveFeature( m_aerialPerspective );
+            unlit->GetListener().RemoveFeature( m_volumetricFog );
+        }
     }
     m_indirectLight.Destroy();
     m_failedIndirectLight = COgreNextIndirectLight::KIND_NONE;
@@ -446,7 +465,7 @@ COgreNextSceneLook::Destroy( void )
     m_volumetricFog.Release();
     m_subsurface.Release();
     m_materialChangeCount = NoChangeCount;
-    m_hasSceneReaders = false;
+    m_hasSceneReaders = m_hasSurfaceReaders = false;
     m_builtParts = 0;
     m_material.reset();
     COgreNextQuadPass::RemoveMaterial( m_name + "/Tonemap" );
@@ -704,6 +723,10 @@ COgreNextSceneLook::passPreExecute( Ogre::CompositorPass* pass )
         case DepthPassIdentifier :
             SetFeaturesActive( false );
             break;
+        case SurfacePassIdentifier :
+            SetFeaturesActive( false );
+            m_screenSpace.SetIsDrawingSurfaces( true );
+            break;
         case OpaquePassIdentifier :
             SetFeaturesActive( true );
             m_screenSpace.SetPart( occlusion | ( IsBuiltWith( PART_REFLECTION ) ? COgreNextScreenSpace::PART_DEPTH | COgreNextScreenSpace::PART_REFLECTION : 0 ) );
@@ -715,7 +738,8 @@ COgreNextSceneLook::passPreExecute( Ogre::CompositorPass* pass )
             break;
         case AfterOpaquePassIdentifier :
             SetFeaturesActive( true );
-            m_screenSpace.SetPart( COgreNextScreenSpace::PART_DEPTH | ( IsBuiltWith( PART_SCENEREADERS ) ? COgreNextScreenSpace::PART_COLOUR : 0 ) );
+            m_screenSpace.SetPart( COgreNextScreenSpace::PART_DEPTH | ( IsBuiltWith( PART_SCENEREADERS ) ? COgreNextScreenSpace::PART_COLOUR : 0 ) |
+                                   ( IsBuiltWith( PART_SURFACEREADERS ) ? COgreNextScreenSpace::PART_SURFACE : 0 ) );
             m_volumetricFog.SetActive( IsBuiltWith( PART_FOG ) );
             break;
         default :
@@ -729,7 +753,7 @@ void
 COgreNextSceneLook::passSceneAfterShadowMaps( Ogre::CompositorPassScene* pass )
 {GUCEF_TRACE;
 
-    // without a light that casts a shadow nothing was drawn into the shadow maps, and OgreNext refuses to read such a texture
+    // without a light that casts a shadow the materials need no shadow maps, and their variant without them is cheaper
     Ogre::CompositorShadowNode* shadowNode = pass->getShadowNode();
     if ( GUCEF_NULL == shadowNode )
         return;
@@ -880,6 +904,9 @@ COgreNextSceneLook::UpdateSun( void )
     COgreNextHlmsPbs* hlms = FindHlmsPbs();
     if ( GUCEF_NULL != hlms )
         hlms->GetGraphPassData().SetSun( m_sunDirection, illuminance );
+    COgreNextHlmsUnlit* unlit = COgreNextHlmsUnlit::Get( Ogre::Root::getSingleton().getHlmsManager() );
+    if ( GUCEF_NULL != unlit )
+        unlit->GetGraphPassData().SetSun( m_sunDirection, illuminance );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -895,6 +922,7 @@ COgreNextSceneLook::SetFeaturesActive( bool isActive )
     m_indirectLight.SetActive( isActive && m_features[ FEATURE_INDIRECT_LIGHT ] );
     // those that belong to some of the passes: passPreExecute() switches them on
     m_screenSpace.SetPart( 0 );
+    m_screenSpace.SetIsDrawingSurfaces( false );
     m_volumetricFog.SetActive( false );
     m_subsurface.SetActive( false );
 }
@@ -1282,9 +1310,12 @@ COgreNextSceneLook::GetWantedParts( void )
             COgreNextHlmsPbs::TDatablockNameVector names;
             hlms->GetDatablocksWithProperty( "gucef_graph_reads_scene", 1, names );
             m_hasSceneReaders = !names.empty();
+            hlms->GetDatablocksWithProperty( "gucef_graph_reads_surface", 1, names );
+            m_hasSurfaceReaders = !names.empty();
             m_materialChangeCount = hlms->GetExtensionChangeCount();
         }
         parts |= m_hasSceneReaders ? PART_SCENEREADERS : 0;
+        parts |= m_hasSurfaceReaders ? PART_SURFACEREADERS : 0;
     }
     return parts;
 }
@@ -1325,7 +1356,7 @@ COgreNextSceneLook::AddScenePass( Ogre::CompositorNodeDef& node, const CORE::CSt
     pass->mIdentifier = identifier;
     pass->mIncludeOverlays = false;
     pass->mUpdateLodLists = isFirst;
-    if ( !m_shadowNode.IsNULLOrEmpty() && DepthPassIdentifier != identifier )
+    if ( !m_shadowNode.IsNULLOrEmpty() && DepthPassIdentifier != identifier && SurfacePassIdentifier != identifier )
         pass->mShadowNode = Ogre::IdString( m_shadowNode.STL_String() );
     return pass;
 }
@@ -1346,7 +1377,7 @@ COgreNextSceneLook::AddScenePasses( Ogre::CompositorNodeDef& node, UInt32 parts 
     typedef COgreNextScreenSpace TScreen;
     const MATERIAL::CScreenSpaceSettings settings = GetScreenSpaceSettings();
     const UInt8 split = m_unexposedQueue < AfterOpaqueQueue ? m_unexposedQueue : (UInt8) AfterOpaqueQueue;
-    m_screenSpace.AddTextures( node, settings, 0 != ( parts & PART_SCENEREADERS ) );
+    m_screenSpace.AddTextures( node, settings, 0 != ( parts & PART_SCENEREADERS ), 0 != ( parts & PART_SURFACEREADERS ) );
     if ( 0 != ( parts & PART_REFLECTION ) )
     {
         // before the first frame there is nothing to reflect
@@ -1361,6 +1392,14 @@ COgreNextSceneLook::AddScenePasses( Ogre::CompositorNodeDef& node, UInt32 parts 
     Ogre::CompositorPassSceneDef* pass = AddScenePass( node, TScreen::DepthTextureName, 0, split < 200 ? split : 200, DepthPassIdentifier, true );
     pass->mEnableForwardPlus = false;
     m_screenSpace.AddDepthPasses( node, settings );
+    if ( 0 != ( parts & PART_SURFACEREADERS ) )
+    {
+        // on the depth that is there already
+        pass = AddScenePass( node, TScreen::SurfaceTextureName, 0, split < 200 ? split : 200, SurfacePassIdentifier, false );
+        pass->mLoadActionColour[ 0 ] = Ogre::LoadAction::Clear;
+        pass->mClearColour[ 0 ] = TScreen::GetEmptySurface();
+        pass->mEnableForwardPlus = false;
+    }
 
     pass = AddScenePass( node, scene, 0, split, OpaquePassIdentifier, true );
     pass->mUpdateLodLists = false;
@@ -1391,6 +1430,8 @@ COgreNextSceneLook::AddScenePasses( Ogre::CompositorNodeDef& node, UInt32 parts 
         pass->mExposedTextures.push_back( TScreen::ViewDepthTextureName );
         if ( 0 != ( parts & PART_SCENEREADERS ) )
             pass->mExposedTextures.push_back( TScreen::ColourTextureName );
+        if ( 0 != ( parts & PART_SURFACEREADERS ) )
+            pass->mExposedTextures.push_back( TScreen::SurfaceTextureName );
         for ( UInt32 i=0; i<COgreNextVolumetricFog::TableCount && 0 != ( parts & PART_FOG ); ++i )
             pass->mExposedTextures.push_back( COgreNextVolumetricFog::GetTableNames()[ i ] );
     }

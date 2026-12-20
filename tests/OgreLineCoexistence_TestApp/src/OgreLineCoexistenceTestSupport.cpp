@@ -123,6 +123,16 @@ AddBootstrapEntry( CORE::CDataNode& group             ,
 
 /*-------------------------------------------------------------------------*/
 
+void
+ClearPluginEntries( const CORE::CString& groupName )
+{GUCEF_TRACE;
+
+    if ( !CORE::GetEnv( "GUCEF_TEST_KEEP_PLUGIN_ENTRIES" ).Equals( "1", true ) )
+        CORE::CCoreGlobal::Instance()->GetPluginControl().ClearMetaDataFromGroup( groupName );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 LoadOgreLine( EOgreLine line )
 {GUCEF_TRACE;
@@ -143,7 +153,7 @@ UnloadOgreLine( EOgreLine line )
 
     const CORE::CString groupName = GetSupportGroupName( line );
     const bool unloaded = CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( groupName );
-    CORE::CCoreGlobal::Instance()->GetPluginControl().ClearMetaDataFromGroup( groupName );
+    ClearPluginEntries( groupName );
     return unloaded;
 }
 
@@ -169,7 +179,7 @@ UnloadOgreNextNullPlugins( void )
 {GUCEF_TRACE;
 
     const bool unloaded = CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( NullRenderSystemGroupName );
-    CORE::CCoreGlobal::Instance()->GetPluginControl().ClearMetaDataFromGroup( NullRenderSystemGroupName );
+    ClearPluginEntries( NullRenderSystemGroupName );
     return unloaded;
 }
 

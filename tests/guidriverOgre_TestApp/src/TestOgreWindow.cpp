@@ -1098,8 +1098,95 @@ PerformOgreWindowTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Buffers: what is copied from one vertex buffer to another is read back from the other, with and without a copy in memory" )
+    try
+    {
+        const Ogre::HardwareBuffer::Usage usages[ 3 ] = { Ogre::HBU_GPU_ONLY, Ogre::HBU_CPU_TO_GPU, Ogre::HBU_GPU_TO_CPU };
+        const size_t count = 64;
+        GUCEF::vector< Float32 > values( count );
+        for ( size_t i=0; i<count; ++i )
+            values[ i ] = 0.5f + (Float32) i;
+        const GUCEF::vector< Float32 > before( count, -7.0f );
+        for ( UInt32 v=0; v<12; ++v )
+        {
+            const bool sourceShadow = 0 != ( v & 1 );
+            const bool targetShadow = 0 != ( v & 2 );
+            const Ogre::HardwareBuffer::Usage usage = usages[ v >> 2 ];
+            Ogre::HardwareVertexBufferPtr source = Ogre::HardwareBufferManager::getSingleton().createVertexBuffer( sizeof( Float32 ), count, usage, sourceShadow );
+            Ogre::HardwareVertexBufferPtr target = Ogre::HardwareBufferManager::getSingleton().createVertexBuffer( sizeof( Float32 ), count, usage, targetShadow );
+            source->writeData( 0, count * sizeof( Float32 ), &values[ 0 ], true );
+            target->writeData( 0, count * sizeof( Float32 ), &before[ 0 ], true );
+
+            // the first half of the source to the second half of the target
+            const size_t half = count / 2;
+            target->copyData( *source, 0, half * sizeof( Float32 ), half * sizeof( Float32 ), false );
+            GUCEF::vector< Float32 > read( count, 0.0f );
+            target->readData( 0, count * sizeof( Float32 ), &read[ 0 ] );
+            UInt32 wrong = 0;
+            for ( size_t i=0; i<count; ++i )
+                wrong += read[ i ] == ( i < half ? before[ i ] : values[ i - half ] ) ? 0 : 1;
+            if ( 0 != wrong )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Buffers: " << wrong << " values of the target are wrong after a copy of a part (source with a copy in memory: " << sourceShadow << ", target: " << targetShadow << ", usage " << (UInt32) usage << ")" );
+            ASSERT_TRUE( 0 == wrong );
+
+            // all of it
+            target->copyData( *source );
+            target->readData( 0, count * sizeof( Float32 ), &read[ 0 ] );
+            ASSERT_TRUE( read == values );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     // Ogre's work queue on the GUCEF thread pool, with this window
     PerformOgreWorkQueueWindowTests( window );
+
+    GUCEF_TESTFW_TESTCASE( "Windows: a window made after the last one was closed draws, with the textures and materials made before, and so does one after that" )
+    try
+    {
+        Ogre::TexturePtr survivor = MakeSolidTexture( "OgreTest/Survivor", 4, 4, 255, 0, 255, 255 );
+        ReleaseMainTestWindow();
+        window = GUCEF_NULL;
+        for ( UInt32 w=0; w<2; ++w )
+        {
+            GUI::CVideoSettings settings;
+            settings.SetResolution( 100 + 20 * w, 80, 32 );
+            settings.SetFrequency( TESTWINDOWMODE_OFFSCREEN == mode ? 0 : 60 );
+            settings.SetRenderer( GetExpectedTestRenderer() );
+            CORE::CValueList params = GetTestWindowParams();
+            GUI::TWindowContextPtr nextPtr = backend->CreateWindowContext( "OgreTest", settings, &params );
+            GUIDRIVEROGRE::COgreWindowContext* next = AsOgreWindow( nextPtr );
+            ASSERT_TRUE( GUCEF_NULL != next );
+            if ( GUCEF_NULL == next )
+                break;
+            Ogre::Viewport* viewport = AddColourViewport( next->GetOgreRenderWindow(), "Next", Ogre::ColourValue( 0.0f, 0.0f, 1.0f, 1.0f ) );
+            CQuadOverlay textured( GUIDRIVEROGRE::COgreGuiMaterial::BLENDMODE_PREMULTIPLIED, 0 );
+            ASSERT_TRUE( textured.m_material.Initialize() );
+            textured.m_batch.AddQuad( 20.0f, 20.0f, 40.0f, 40.0f, 255, 255, 255, 255 );
+            ASSERT_TRUE( textured.m_batch.Build() );
+            textured.m_texture = survivor;
+            next->RegisterOverlay( &textured );
+            IMAGE::TPixelMapPtr pixels;
+            for ( UInt32 f=0; f<3; ++f )
+                ASSERT_TRUE( next->RenderFrame( &pixels ) );
+            ASSERT_TRUE( !pixels.IsNULL() && 100 + 20 * w == pixels->GetWidthInPixels() );
+            ASSERT_TRUE( PixelIs( pixels, 5, 5, 0, 0, 255 ) );
+            ASSERT_TRUE( PixelIs( pixels, 40, 40, 255, 0, 255 ) );
+            next->UnregisterOverlay( &textured );
+            next->GetOgreRenderWindow()->removeViewport( viewport->getZOrder() );
+            backend->DestroyWindowContext( nextPtr );
+            ASSERT_TRUE( GUCEF_NULL == next->GetOgreRenderWindow() );
+        }
+        Ogre::TextureManager::getSingleton().remove( survivor );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Shutdown: the window goes, then the plugins and the Root" )
     try

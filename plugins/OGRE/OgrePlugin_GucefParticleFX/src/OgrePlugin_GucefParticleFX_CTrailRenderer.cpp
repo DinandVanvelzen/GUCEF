@@ -76,13 +76,6 @@ CTParameter< CTrailRenderer > g_widthKeys( GetWidthKeys, SetWidthKeys );
 CTParameter< CTrailRenderer > g_colourKeys( GetColourKeys, SetColourKeys );
 CTParameter< CTrailRenderer > g_inheritColour( GetInheritColour, SetInheritColour );
 
-/** The age of a particle in seconds */
-inline float
-AgeOf( const Ogre::Particle* particle )
-{
-    return particle->mTotalTimeToLive - particle->mTimeToLive;
-}
-
 inline Ogre::ColourValue
 ColourOf( const Ogre::Particle* particle )
 {
@@ -121,6 +114,7 @@ CTrailRenderer::CTrailRenderer( const Ogre::String& name )
     , m_defaultWidth( 1.0f )
     , m_quota( 1 )
     , m_trails()
+    , m_strip()
 {
     if ( createParamDictionary( "GucefTrailRenderer" ) )
     {
@@ -158,88 +152,13 @@ CTrailRenderer::getType( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CTrailRenderer::EvaluateKeys( const std::vector< float >& keys, size_t components, float t, float* value )
-{
-    const size_t stride = components + 1;
-    const size_t count = keys.size() / stride;
-    if ( 0 == count )
-    {
-        for ( size_t c=0; c<components; ++c )
-            value[ c ] = 1.0f;
-        return;
-    }
-    size_t k = 0;
-    while ( k + 1 < count && keys[ ( k + 1 ) * stride ] <= t )
-        ++k;
-    const float* a = &keys[ k * stride ];
-    if ( k + 1 >= count || t <= a[ 0 ] )
-    {
-        for ( size_t c=0; c<components; ++c )
-            value[ c ] = a[ 1 + c ];
-        return;
-    }
-    const float* b = &keys[ ( k + 1 ) * stride ];
-    const float span = b[ 0 ] - a[ 0 ];
-    const float f = span > 0.0f ? ( t - a[ 0 ] ) / span : 0.0f;
-    for ( size_t c=0; c<components; ++c )
-        value[ c ] = a[ 1 + c ] + ( b[ 1 + c ] - a[ 1 + c ] ) * f;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
 CTrailRenderer::UpdateTrails( const std::vector< Ogre::Particle* >& particles )
 {
-    for ( TTrailMap::iterator t = m_trails.begin(); t != m_trails.end(); ++t )
-        (*t).second.seen = false;
-
-    const float minDistanceSquared = minVertexDistance * minVertexDistance;
+    m_trails.Begin();
     for ( size_t p=0; p<particles.size(); ++p )
-    {
-        const Ogre::Particle* particle = particles[ p ];
-        const float age = AgeOf( particle );
-        STrail& trail = m_trails[ particle ];
-        // the particles are pooled: one that is younger than it was, or has another lifetime, is a new particle
-        if ( trail.points.empty() || age < trail.lastAge || trail.totalLife != particle->mTotalTimeToLive )
-        {
-            trail.points.clear();
-            trail.totalLife = particle->mTotalTimeToLive;
-            SPoint start;
-            start.position = particle->mPosition;
-            start.age = age;
-            trail.points.push_front( start );
-        }
-        else
-        if ( trail.points.front().position.squaredDistance( particle->mPosition ) >= minDistanceSquared )
-        {
-            SPoint point;
-            point.position = particle->mPosition;
-            point.age = age;
-            trail.points.push_front( point );
-        }
-        trail.lastAge = age;
-        trail.seen = true;
-
-        // what is older than the lifetime of the trail goes, and what is more than the chain holds
-        const float span = trailLifetime * particle->mTotalTimeToLive;
-        while ( trail.points.size() > 1 && age - trail.points.back().age > span )
-            trail.points.pop_back();
-        while ( trail.points.size() > maxElements )
-            trail.points.pop_back();
-    }
-
-    // the trails of the particles that are gone go with them
-    TTrailMap::iterator t = m_trails.begin();
-    while ( t != m_trails.end() )
-    {
-        if ( (*t).second.seen )
-            ++t;
-        else
-            m_trails.erase( t++ );
-    }
+        m_trails.Update( *particles[ p ], minVertexDistance, trailLifetime, maxElements );
+    m_trails.End();
 }
-
-/*-------------------------------------------------------------------------*/
 
 /*-------------------------------------------------------------------------*/
 
@@ -273,15 +192,9 @@ CTrailRenderer::_updateRenderQueue( Ogre::RenderQueue* queue, std::vector< Ogre:
     for ( size_t p=0; p<currentParticles.size() && chain<m_quota; ++p )
     {
         const Ogre::Particle* particle = currentParticles[ p ];
-        TTrailMap::const_iterator found = m_trails.find( particle );
-        if ( found == m_trails.end() || (*found).second.points.empty() )
+        if ( !m_trails.GetStrip( *particle, m_strip ) )
             continue;
-        const TPointDeque& points = (*found).second.points;
-        // the particle is the head, then the kept positions from the newest; one that is where the particle is now is left out
-        const bool headKept = points.front().position.squaredDistance( particle->mPosition ) < 1e-12f;
-        const size_t count = points.size() + ( headKept ? 0 : 1 );
-        if ( count < 2 )
-            continue;
+        const size_t count = m_strip.size();
         const float particleWidth = particle->getOwnWidth() > 0.0f ? particle->getOwnWidth() : (float) m_defaultWidth;
         const Ogre::ColourValue particleColour = inheritColour ? ColourOf( particle ) : Ogre::ColourValue::White;
 
@@ -289,10 +202,10 @@ CTrailRenderer::_updateRenderQueue( Ogre::RenderQueue* queue, std::vector< Ogre:
         for ( size_t n=count; n>0; --n )
         {
             const size_t i = n - 1;
-            const Ogre::Vector3& source = ( headKept || i > 0 ) ? points[ headKept ? i : i - 1 ].position : particle->mPosition;
+            const Ogre::Vector3& source = m_strip[ i ];
             const float along = (float) i / (float) ( count - 1 );
-            EvaluateKeys( widthKeys, 1, along, width );
-            EvaluateKeys( colourKeys, 4, along, colour );
+            CParticleAffectorUtils::Evaluate( widthKeys, 1, along, width );
+            CParticleAffectorUtils::Evaluate( colourKeys, 4, along, colour );
             const Ogre::ColourValue tint( colour[ 0 ] * particleColour.r, colour[ 1 ] * particleColour.g, colour[ 2 ] * particleColour.b, colour[ 3 ] * particleColour.a );
             // the chain draws in the space of its node: particles in world space go to that space
             const Ogre::Vector3 position = m_keepLocal ? source : m_parent->convertWorldToLocalPosition( source );

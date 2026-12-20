@@ -111,6 +111,7 @@ class CLevelSequencePlayer;
  *    - FEATURE_VIRTUAL_TEXTURES: the "runtimeVirtualTextureVolumes" of the document, the first COgreNextRuntimeVirtualTexture::MaxVolumes of them. Their textures are made and
  *      drawn by Update() from the time on when a material samples one (COgreNextRuntimeVirtualTexture::SetSampling() with the index of FindVirtualTexture())
  *    - FEATURE_LOOK: the scene user data "sceneLook" with the target and the camera of SetTarget() (COgreNextSceneLook)
+ *    - FEATURE_WARM_UP: with a look, the first Update() draws all objects once, so their shaders are made then (COgreNextSceneWarmUp)
  *
  *  The features are on at first. What is not there or cannot be done is left out and listed in GetProblems(), with the problems of the extras.
  *  Baked light, profiles, wind and collections need the PBS of GUCEF (COgreNextHlmsPbs). Use from the thread that renders, with a
@@ -130,6 +131,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
         FEATURE_SEQUENCES,
         FEATURE_VIRTUAL_TEXTURES,
         FEATURE_LOOK,
+        FEATURE_WARM_UP,
         FEATURE_COUNT
     };
 
@@ -164,6 +166,13 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
 
     /** Takes what was made out of the scene and forgets the documents */
     void Clear( void );
+
+    /**
+     *  Destroys a resource group with what its files made outside of it: datablocks and templates of particle systems. OgreNext keeps those when a
+     *  group goes, and refuses their files when the group is made again. Call it after the scenes of the group are gone; a datablock that is on an
+     *  object stays, with a warning
+     */
+    static void DestroyResourceGroup( const CORE::CString& group );
 
     COgreNextSceneExtras& GetExtras( void );
     const COgreNextSceneExtras& GetExtras( void ) const;
@@ -206,6 +215,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
 
         CORE::CString name;
         COgreNextVirtualTextureVolume volume;
+        UInt32 mipCount;
+        bool isCompressed;
         bool hasSurface;
         bool hasHeight;
     };
@@ -234,6 +245,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
     private:
 
     bool m_features[ FEATURE_COUNT ];
+    bool m_isWarm;                                          /**< whether the objects were drawn once */
     CORE::CString m_sceneName;
     CORE::CString m_group;
     Ogre::TextureGpu* m_target;

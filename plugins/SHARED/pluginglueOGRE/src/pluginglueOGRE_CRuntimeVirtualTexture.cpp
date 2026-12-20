@@ -142,12 +142,16 @@ CRuntimeVirtualTexture::CRuntimeVirtualTexture( const CORE::CString& name )
     , m_sceneManager( GUCEF_NULL )
     , m_albedoTexture()
     , m_normalTexture()
+    , m_levelAlbedo()
+    , m_levelNormal()
     , m_target( GUCEF_NULL )
     , m_camera( GUCEF_NULL )
     , m_cameraNode( GUCEF_NULL )
     , m_viewports()
     , m_levelCount( 0 )
     , m_resolution( 0 )
+    , m_wantedMipCount( DefaultMipCount )
+    , m_mipCount( 0 )
     , m_firstLevelSide( 0.0f )
     , m_levelRectangles()
     , m_levelAtlas()
@@ -408,6 +412,36 @@ CRuntimeVirtualTexture::IsClipmapSupported( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CRuntimeVirtualTexture::AreMipmapsSupported( void )
+{GUCEF_TRACE;
+
+    Ogre::Root* root = Ogre::Root::getSingletonPtr();
+    Ogre::RenderSystem* renderSystem = GUCEF_NULL != root ? root->getRenderSystem() : GUCEF_NULL;
+    // the copy of the Vulkan render system goes through the memory of the program
+    return GUCEF_NULL != renderSystem && "Vulkan Rendering Subsystem" != renderSystem->getName();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRuntimeVirtualTexture::SetMipCount( UInt32 mipCount )
+{GUCEF_TRACE;
+
+    m_wantedMipCount = std::max( (UInt32) 1, std::min( mipCount, (UInt32) MaxMipCount ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRuntimeVirtualTexture::GetMipCount( void ) const
+{GUCEF_TRACE;
+
+    return HasClipmap() ? m_mipCount : m_wantedMipCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CRuntimeVirtualTexture::CreateClipmap( Ogre::SceneManager& sceneManager           ,
                                        UInt32 levelCount                          ,
                                        UInt32 resolution                          ,
@@ -439,18 +473,31 @@ CRuntimeVirtualTexture::CreateClipmap( Ogre::SceneManager& sceneManager         
     const UInt32 atlasColumns = (UInt32) ceil( sqrt( (double) levelCount ) );
     const UInt32 atlasRows = ( levelCount + atlasColumns - 1 ) / atlasColumns;
     const CORE::CString prefix = "GucefVirtualTexture/" + m_name;
+    UInt32 mipCount = AreMipmapsSupported() ? m_wantedMipCount : 1;
+    while ( mipCount > 1 && ( 0 != resolution % ( 1u << ( mipCount - 1 ) ) || ( resolution >> ( mipCount - 1 ) ) < (UInt32) SmallestMipSide ) )
+        --mipCount;
+    const bool hasMipmaps = mipCount > 1;
     try
     {
         Ogre::TextureManager& textures = Ogre::TextureManager::getSingleton();
+        const int usage = hasMipmaps ? Ogre::TU_DEFAULT : Ogre::TU_RENDERTARGET;
         m_albedoTexture = textures.createManual( prefix + "/Albedo", resourceGroup, Ogre::TEX_TYPE_2D, atlasColumns * resolution,
-                                                 atlasRows * resolution, 0, Ogre::PF_BYTE_RGBA, Ogre::TU_RENDERTARGET );
+                                                 atlasRows * resolution, (int) mipCount - 1, Ogre::PF_BYTE_RGBA, usage );
         m_normalTexture = textures.createManual( prefix + "/Normal", resourceGroup, Ogre::TEX_TYPE_2D, atlasColumns * resolution,
-                                                 atlasRows * resolution, 0, Ogre::PF_BYTE_RGBA, Ogre::TU_RENDERTARGET );
-        m_albedoTexture->getBuffer()->getRenderTarget()->setAutoUpdated( false );
-        m_normalTexture->getBuffer()->getRenderTarget()->setAutoUpdated( false );
+                                                 atlasRows * resolution, (int) mipCount - 1, Ogre::PF_BYTE_RGBA, usage );
+        if ( hasMipmaps )
+        {
+            m_levelAlbedo = textures.createManual( prefix + "/LevelAlbedo", resourceGroup, Ogre::TEX_TYPE_2D, resolution, resolution, 0, Ogre::PF_BYTE_RGBA, Ogre::TU_RENDERTARGET );
+            m_levelNormal = textures.createManual( prefix + "/LevelNormal", resourceGroup, Ogre::TEX_TYPE_2D, resolution, resolution, 0, Ogre::PF_BYTE_RGBA, Ogre::TU_RENDERTARGET );
+        }
+        Ogre::RenderTexture* targets[ 2 ] = { ( hasMipmaps ? m_levelAlbedo : m_albedoTexture )->getBuffer()->getRenderTarget(),
+                                              ( hasMipmaps ? m_levelNormal : m_normalTexture )->getBuffer()->getRenderTarget() };
         m_target = Ogre::Root::getSingleton().getRenderSystem()->createMultiRenderTarget( prefix + "/Target" );
-        m_target->bindSurface( 0, m_albedoTexture->getBuffer()->getRenderTarget() );
-        m_target->bindSurface( 1, m_normalTexture->getBuffer()->getRenderTarget() );
+        for ( UInt32 t=0; t<2; ++t )
+        {
+            targets[ t ]->setAutoUpdated( false );
+            m_target->bindSurface( t, targets[ t ] );
+        }
         m_target->setAutoUpdated( false );
 
         m_sceneManager = &sceneManager;
@@ -465,9 +512,15 @@ CRuntimeVirtualTexture::CreateClipmap( Ogre::SceneManager& sceneManager         
         {
             const UInt32 column = l % atlasColumns;
             const UInt32 row = l / atlasColumns;
-            Ogre::Viewport* viewport = m_target->addViewport( m_camera, (int) l, (Ogre::Real) column / (Ogre::Real) atlasColumns,
-                                                              (Ogre::Real) row / (Ogre::Real) atlasRows, 1.0f / (Ogre::Real) atlasColumns,
-                                                              1.0f / (Ogre::Real) atlasRows );
+            m_levelAtlas.push_back( Ogre::Vector4( (Ogre::Real) column / (Ogre::Real) atlasColumns, (Ogre::Real) row / (Ogre::Real) atlasRows,
+                                                   1.0f / (Ogre::Real) atlasColumns, 1.0f / (Ogre::Real) atlasRows ) );
+            // with mipmaps every level is drawn into the same textures
+            if ( hasMipmaps && l > 0 )
+                continue;
+            Ogre::Viewport* viewport = hasMipmaps ? m_target->addViewport( m_camera ) :
+                                                    m_target->addViewport( m_camera, (int) l, (Ogre::Real) column / (Ogre::Real) atlasColumns,
+                                                                           (Ogre::Real) row / (Ogre::Real) atlasRows, 1.0f / (Ogre::Real) atlasColumns,
+                                                                           1.0f / (Ogre::Real) atlasRows );
             viewport->setAutoUpdated( false );
             viewport->setClearEveryFrame( true, Ogre::FBT_COLOUR | Ogre::FBT_DEPTH );
             viewport->setBackgroundColour( Ogre::ColourValue( 0.0f, 0.0f, 0.0f, 0.0f ) );
@@ -476,8 +529,6 @@ CRuntimeVirtualTexture::CreateClipmap( Ogre::SceneManager& sceneManager         
             viewport->setSkiesEnabled( false );
             viewport->setShadowsEnabled( false );
             m_viewports.push_back( viewport );
-            m_levelAtlas.push_back( Ogre::Vector4( (Ogre::Real) column / (Ogre::Real) atlasColumns, (Ogre::Real) row / (Ogre::Real) atlasRows,
-                                                   1.0f / (Ogre::Real) atlasColumns, 1.0f / (Ogre::Real) atlasRows ) );
         }
     }
     catch ( const Ogre::Exception& e )
@@ -489,8 +540,10 @@ CRuntimeVirtualTexture::CreateClipmap( Ogre::SceneManager& sceneManager         
 
     m_levelCount = levelCount;
     m_resolution = resolution;
+    m_mipCount = mipCount;
     m_firstLevelSide = firstLevelSide;
-    m_levelRectangles.assign( levelCount, Ogre::Vector4( -1.0f, -1.0f, 0.0f, 0.0f ) );
+    // no place of the volume is in a level that is not drawn
+    m_levelRectangles.assign( levelCount, Ogre::Vector4( -2.0f, -2.0f, 1.0f, 1.0f ) );
     m_levelDirty.assign( levelCount, true );
     m_drawCount = 0;
 
@@ -530,6 +583,8 @@ CRuntimeVirtualTexture::DestroyClipmap( void )
     m_sceneManager = GUCEF_NULL;
     RemoveTexture( m_albedoTexture );
     RemoveTexture( m_normalTexture );
+    RemoveTexture( m_levelAlbedo );
+    RemoveTexture( m_levelNormal );
     m_levelRectangles.clear();
     m_levelAtlas.clear();
     m_levelDirty.clear();
@@ -640,13 +695,10 @@ CRuntimeVirtualTexture::Update( const Ogre::Vector3& camera, UInt32 maxLevels )
     {
         Ogre::Vector4 rectangle;
         ComputeLevelRectangle( l, cameraLocal, rectangle );
-        if ( rectangle != m_levelRectangles[ l ] )
+        // a level that has to wait keeps its place, for that is the one its texels are for
+        if ( ( m_levelDirty[ l ] || rectangle != m_levelRectangles[ l ] ) && drawn < maxLevels )
         {
             m_levelRectangles[ l ] = rectangle;
-            m_levelDirty[ l ] = true;
-        }
-        if ( m_levelDirty[ l ] && drawn < maxLevels )
-        {
             DrawLevel( l );
             m_levelDirty[ l ] = false;
             ++drawn;
@@ -675,8 +727,17 @@ CRuntimeVirtualTexture::DrawLevel( UInt32 level )
     m_camera->setOrthoWindow( side, side );
 
     m_target->_beginUpdate();
-    m_target->_updateViewport( m_viewports[ level ], false );
+    m_target->_updateViewport( m_viewports[ m_mipCount > 1 ? 0 : level ], false );
     m_target->_endUpdate();
+    if ( m_mipCount > 1 )
+    {
+        const UInt32 left = (UInt32) ( m_levelAtlas[ level ].x / m_levelAtlas[ level ].z + 0.5f ) * m_resolution;
+        const UInt32 top = (UInt32) ( m_levelAtlas[ level ].y / m_levelAtlas[ level ].w + 0.5f ) * m_resolution;
+        const Ogre::Box source( 0, 0, m_resolution, m_resolution );
+        const Ogre::Box place( left, top, left + m_resolution, top + m_resolution );
+        m_albedoTexture->getBuffer()->blit( m_levelAlbedo->getBuffer(), source, place );
+        m_normalTexture->getBuffer()->blit( m_levelNormal->getBuffer(), source, place );
+    }
     ++m_drawCount;
 }
 
@@ -755,13 +816,13 @@ CRuntimeVirtualTexture::GetSampleParameters( void ) const
 {GUCEF_TRACE;
 
     const Ogre::Real resolution = (Ogre::Real) std::max( m_resolution, (UInt32) 1 );
-    return Ogre::Vector4( 2.0f / resolution, LevelBlendBand, 0.5f / resolution, (Ogre::Real) m_levelCount );
+    return Ogre::Vector4( 2.0f / resolution, LevelBlendBand, 0.5f / resolution, (Ogre::Real) ( std::max( m_mipCount, (UInt32) 1 ) - 1 ) );
 }
 
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CRuntimeVirtualTexture::SelectLevel( const Ogre::Vector4* rectangles, UInt32 count, Float32 u, Float32 v, Float32 edge, Float32 band, Float32& blend )
+CRuntimeVirtualTexture::SelectLevel( const Ogre::Vector4* rectangles, UInt32 count, Float32 u, Float32 v, Float32 edge, Float32 band, Float32& blend, Float32 footprint, UInt32 smallestMip )
 {GUCEF_TRACE;
 
     blend = 0.0f;
@@ -774,12 +835,15 @@ CRuntimeVirtualTexture::SelectLevel( const Ogre::Vector4* rectangles, UInt32 cou
         const Float32 e = std::max( Ogre::Math::Abs( x - 0.5f ), Ogre::Math::Abs( y - 0.5f ) ) * 2.0f;
         // the last level reaches the border of the volume: the sample is kept inside it
         const bool last = l + 1 == count;
-        if ( e <= ( last ? 1.0f : 1.0f - edge ) )
+        const Float32 border = smallestMip > 0 ? edge * std::max( footprint, 1.0f ) : edge;
+        const bool reaches = 0 == smallestMip || footprint <= (Float32) ( 1u << smallestMip );
+        if ( last ? e <= 1.0f : e <= 1.0f - border && reaches )
         {
-            if ( l + 1 < count && band > 0.0f )
-                blend = Ogre::Math::Clamp( ( e - ( 1.0f - edge - band ) ) / band, 0.0f, 1.0f );
+            if ( !last && band > 0.0f )
+                blend = Ogre::Math::Clamp( ( e - ( 1.0f - border - band ) ) / band, 0.0f, 1.0f );
             return l;
         }
+        footprint *= 0.5f;
     }
     return count;
 }

@@ -31,6 +31,11 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
@@ -323,6 +328,11 @@ CEGLWindowContext::Initialize( const GUI::CString& title                ,
         return false;
     }
     m_context = context;
+    CORE::CThreadCurrentContextArbiter& arbiter = CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter();
+    arbiter.RegisterOwner( this );
+
+    // another owner of a context on this thread releases it before this one is current
+    arbiter.Activate( this );
 
     // current without a surface when the driver allows that, else on a pbuffer of a single pixel
     if ( EGL_TRUE != ::eglMakeCurrent( display, EGL_NO_SURFACE, EGL_NO_SURFACE, context ) )
@@ -437,7 +447,7 @@ bool
 CEGLWindowContext::Resize( GUI::UInt32 width, GUI::UInt32 height )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_context || !MakeCurrent() )
+    if ( GUCEF_NULL == m_context || !MakeGraphicsContextCurrent() )
         return false;
     if ( width == m_width && height == m_height )
         return true;
@@ -452,11 +462,75 @@ CEGLWindowContext::Resize( GUI::UInt32 width, GUI::UInt32 height )
 /*-------------------------------------------------------------------------*/
 
 bool
-CEGLWindowContext::MakeCurrent( void )
+CEGLWindowContext::MakeGraphicsContextCurrent( void )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == m_context )
         return false;
+    // the arbiter lets the owner that is active on this thread release its context first; code that knows no arbiter can
+    // have made another context current since this window was activated
+    CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().Activate( this );
+    return IsContextCurrent() || BindContext();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEGLWindowContext::MakeCurrent( void )
+{GUCEF_TRACE;
+
+    return MakeGraphicsContextCurrent();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CEGLWindowContext::ReleaseThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    if ( IsContextCurrent() )
+        ::eglMakeCurrent( (EGLDisplay) m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CEGLWindowContext::RestoreThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    BindContext();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CEGLWindowContext::GetThreadCurrentContextOwnerName( void ) const
+{GUCEF_TRACE;
+
+    static const CORE::CString ownerName = "EGL window";
+    return ownerName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEGLWindowContext::IsContextCurrent( void ) const
+{GUCEF_TRACE;
+
+    // EGL answers for the client API that is bound to the thread
+    return GUCEF_NULL != m_context && EGL_TRUE == ::eglBindAPI( m_isGles ? EGL_OPENGL_ES_API : EGL_OPENGL_API ) &&
+           ::eglGetCurrentContext() == (EGLContext) m_context;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEGLWindowContext::BindContext( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_context )
+        return false;
+    ::eglBindAPI( m_isGles ? EGL_OPENGL_ES_API : EGL_OPENGL_API );
     EGLSurface surface = GUCEF_NULL != m_surface ? (EGLSurface) m_surface : EGL_NO_SURFACE;
     return EGL_TRUE == ::eglMakeCurrent( (EGLDisplay) m_display, surface, surface, (EGLContext) m_context );
 }
@@ -467,7 +541,8 @@ void
 CEGLWindowContext::RequestRedraw( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_context )
+    // another window or a rendering engine can have drawn on this thread since the last frame
+    if ( !MakeGraphicsContextCurrent() )
         return;
 
     g_gl.bindFramebuffer( GL_FRAMEBUFFER, m_framebuffer );
@@ -496,9 +571,14 @@ CEGLWindowContext::Shutdown( void )
         EGLDisplay display = (EGLDisplay) m_display;
         if ( GUCEF_NULL != m_context )
         {
-            MakeCurrent();
-            DestroyFramebuffer();
-            ::eglMakeCurrent( display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT );
+            // without the context current the names of the framebuffer belong to somebody else's context; the framebuffer
+            // goes with the context
+            if ( MakeGraphicsContextCurrent() )
+                DestroyFramebuffer();
+            m_framebuffer = m_colourBuffer = m_depthStencilBuffer = 0;
+            m_width = m_height = 0;
+            CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().UnregisterOwner( this );
+            ReleaseThreadCurrentContext();
             ::eglDestroyContext( display, (EGLContext) m_context );
             m_context = GUCEF_NULL;
         }

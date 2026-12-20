@@ -55,19 +55,27 @@ namespace OGRENEXT {
 
 /**
  *  The low level programs of this library: the sources "data/shaders/<source>_vs.glsl" and "<source>_fs.glsl" for the render systems
- *  GL3Plus and Vulkan, and "<source>.hlsl" for Direct3D 11, read through the VFS from the data of the module. A line #include "file" gets
- *  the text of that file of the same folder.
+ *  GL3Plus and Vulkan, "<source>.hlsl" for Direct3D 11 and "<source>.metal" for Metal, read through the VFS from the data of the module. A
+ *  line #include "file" gets the text of that file of the same folder.
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextLowLevelProgram
 {
     public:
 
     /**
-     *  Makes the program 'name' unless it exists. The entry points of the HLSL source are "<entryPoint>VS" and "<entryPoint>PS".
-     *  'defines' are the preprocessor definitions of a variant, "NAME=1,OTHER=2". False with the reason in 'problem'
+     *  Makes the program 'name' unless it exists. The entry points of the HLSL and Metal sources are "<entryPoint>VS" and
+     *  "<entryPoint>PS". 'defines' are the preprocessor definitions of a variant, "NAME=1,OTHER=2". 'vertexProgram' is the name of the
+     *  vertex program, made before, that a fragment program is used with: Metal finds the parameters of a fragment program with the two
+     *  together. False with the reason in 'problem'
      */
     static bool Make( const char* name, Ogre::GpuProgramType type, const char* source, const char* entryPoint, Ogre::PrefabRootLayout::PrefabRootLayout layout, CORE::CString& problem,
-                      const CORE::CString& defines = CORE::CString::Empty );
+                      const CORE::CString& defines = CORE::CString::Empty, const char* vertexProgram = GUCEF_NULL );
+
+    /**
+     *  The text of a program as Make() gives it to the render system, in 'language' "glsl", "glslvk", "hlsl" or "metal", whichever render
+     *  system is in use. The HLSL and Metal texts hold the vertex and the fragment program. False with the reason in 'problem'
+     */
+    static bool GetSource( const char* source, const char* language, Ogre::GpuProgramType type, Ogre::String& text, CORE::CString& problem );
 
     private:
 

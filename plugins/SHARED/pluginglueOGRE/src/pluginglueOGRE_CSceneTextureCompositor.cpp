@@ -65,6 +65,9 @@ const char* const DepthTextureName = "depth";
 const char* const CopyMaterialName = "GucefSceneTexture/Copy";
 volatile bool g_hasSceneTextureMaterials = false;
 
+/** The settings of the ambient occlusion that the surfaces read: radius, falloff range, final power, intensity */
+Float32 SharedOcclusion[ 4 ] = { 0.0f, 0.0f, 1.0f, 0.0f };
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -125,6 +128,28 @@ CSceneTextureCompositor::HasSceneTextureMaterials( void )
 {GUCEF_TRACE;
 
     return g_hasSceneTextureMaterials;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneTextureCompositor::SetSharedOcclusion( Float32 radius, Float32 falloffRange, Float32 finalPower, Float32 intensity )
+{GUCEF_TRACE;
+
+    SharedOcclusion[ 0 ] = radius;
+    SharedOcclusion[ 1 ] = falloffRange;
+    SharedOcclusion[ 2 ] = finalPower;
+    SharedOcclusion[ 3 ] = radius > 0.0f ? intensity : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneTextureCompositor::GetSharedOcclusion( Float32 values[ 4 ] )
+{GUCEF_TRACE;
+
+    for ( UInt32 k=0; k<4; ++k )
+        values[ k ] = SharedOcclusion[ k ];
 }
 
 /*-------------------------------------------------------------------------*/

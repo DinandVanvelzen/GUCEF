@@ -79,7 +79,7 @@ namespace OGRENEXT {
  *  the lod strategy "screen_ratio_pixel_count" as the default strategy of the meshes that do not name one.
  *
  *  The configuration section:
- *    renderSystems               the ordered list of render systems, by renderer name ("Vulkan", "OpenGL", "Direct3D 11", "Null")
+ *    renderSystems               the ordered list of render systems, by renderer name ("Vulkan", "OpenGL", "Direct3D 11", "Metal", "Null")
  *                                or OgreNext render system name; empty takes whatever the loaded plugins provide
  *    ResourceGroups              array of objects with name, path, recursive and archiveType (default "GucefVFS")
  *    sceneManagerWorkerThreads   the number of worker threads of the scene managers, default 0: the scene updates run on the

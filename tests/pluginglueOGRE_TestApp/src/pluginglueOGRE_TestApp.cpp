@@ -54,6 +54,7 @@
 #include "common/TestStreamAdapters.h"
 #include "TestLogAdapter.h"
 #include "TestRootWithoutFiles.h"
+#include "TestLiveRootPlugins.h"
 #include "TestPluginLoading.h"
 #include "common/TestVfsArchive.h"
 #include "common/TestSfxConversion.h"
@@ -146,6 +147,7 @@ GUCEF_OSMAIN_BEGIN
         PerformStreamAdapterTests();
         PerformLogAdapterTests();
         PerformRootWithoutFilesTests();
+        PerformLiveRootPluginTests();
 
         // the Ogre systems of the support library, and the plugins in them
         PerformPluginLoadingTests();

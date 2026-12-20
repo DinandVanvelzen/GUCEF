@@ -45,6 +45,24 @@ namespace OGRENEXT {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+COgreNextInstanceCell::TCellVector&
+AllCells( void )
+{GUCEF_TRACE;
+
+    static COgreNextInstanceCell::TCellVector cells;
+    return cells;
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -56,6 +74,7 @@ COgreNextInstanceCell::COgreNextInstanceCell( Ogre::SceneManager& sceneManager, 
 {GUCEF_TRACE;
 
     AddInstancesToQueue();
+    AllCells().push_back( this );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -63,6 +82,16 @@ COgreNextInstanceCell::COgreNextInstanceCell( Ogre::SceneManager& sceneManager, 
 COgreNextInstanceCell::~COgreNextInstanceCell()
 {GUCEF_TRACE;
 
+    TCellVector& cells = AllCells();
+    for ( size_t i=cells.size(); i>0; --i )
+    {
+        if ( cells[ i - 1 ] == this )
+        {
+            cells[ i - 1 ] = cells.back();
+            cells.pop_back();
+            return;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -122,6 +151,24 @@ COgreNextInstanceCell::GetInstanceCount( void ) const
 {GUCEF_TRACE;
 
     return (UInt32) m_transforms.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const COgreNextInstanceCell::TMatrixVector&
+COgreNextInstanceCell::GetTransforms( void ) const
+{GUCEF_TRACE;
+
+    return m_transforms;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const COgreNextInstanceCell::TCellVector&
+COgreNextInstanceCell::GetCells( void )
+{GUCEF_TRACE;
+
+    return AllCells();
 }
 
 /*-------------------------------------------------------------------------*/

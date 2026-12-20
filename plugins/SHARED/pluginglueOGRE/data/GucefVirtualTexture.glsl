@@ -4,9 +4,10 @@
 //   rectangles[ l ]: ( u, v ) of the smallest corner of level l and 1 / its width along u and v
 //   atlas[ l ]: offset (xy) and scale (zw) of level l in the albedo and normal atlases
 //   params: x the edge of a level in its half width (1 texel), y the band before it in which the next level is blended in,
-//           z half a texel of a level, w the level count
+//           z half a texel of a level, w the smallest mipmap of the atlases, 0 for the full size only
 // The albedo atlas holds the base colour (rgb) and the coverage (a); the normal atlas the world normal x and z as
-// 0.5 + 0.5 n (rg), the roughness (b) and the metallic (a). CRuntimeVirtualTexture::SelectLevel() is the level choice on
+// 0.5 + 0.5 n (rg), the roughness (b) and the metallic (a). Texels where nothing was drawn are 0 in all channels, so the
+// coverage takes their share out of the mean that a filter or a mipmap makes. CRuntimeVirtualTexture::SelectLevel() is the level choice on
 // the CPU. The program that the shader generator writes includes OgreUnifiedShader.h before its libraries.
 
 void GUCEF_VT_VolumeCoordinates(in mat4 worldToVolume, in vec3 worldPosition, out vec3 volume)
@@ -14,11 +15,13 @@ void GUCEF_VT_VolumeCoordinates(in mat4 worldToVolume, in vec3 worldPosition, ou
     volume = mul(worldToVolume, vec4(worldPosition, 1.0)).xyz;
 }
 
-// The texture coordinate of the atlas for the volume coordinates uv in a level, kept half a texel inside the level
-vec2 GUCEF_VT_AtlasUV(in vec4 rectangle, in vec4 atlas, in vec2 uv, in float halfTexel)
+// The texture coordinate of the atlas for the volume coordinates uv in a level, kept half a texel of the mipmaps of 'lod' inside
+// the level
+vec2 GUCEF_VT_AtlasUV(in vec4 rectangle, in vec4 atlas, in vec2 uv, in float halfTexel, in float lod)
 {
     vec2 local = (uv - rectangle.xy) * rectangle.zw;
-    local = clamp(local, vec2_splat(halfTexel), vec2_splat(1.0 - halfTexel));
+    float inside = min(halfTexel * exp2(ceil(lod)), 0.5);
+    local = clamp(local, vec2_splat(inside), vec2_splat(1.0 - inside));
     return atlas.xy + local * atlas.zw;
 }
 
@@ -31,37 +34,54 @@ void GUCEF_VT_SampleSurface(in sampler2D albedoAtlas, in sampler2D normalAtlas, 
     baseColour = vec4(0.0, 0.0, 0.0, 0.0);
     worldNormal = vec3(0.0, 1.0, 0.0);
     roughnessMetallic = vec2(1.0, 0.0);
+
+    // the pixel on the volume in texels of the first level: the longer side counts half, a compromise between blur and flicker
+    vec2 texels = rectangles[0].zw * (0.5 / params.z);
+    float sideX = length(dFdx(volume.xz) * texels);
+    float sideY = length(dFdy(volume.xz) * texels);
+    float footprint = max(min(sideX, sideY), 0.5 * max(sideX, sideY));
     if (volume.x < 0.0 || volume.z < 0.0 || volume.x > 1.0 || volume.z > 1.0)
         return;
 
     int level = GUCEF_VT_LEVELS;
     float blend = 0.0;
+    float reach = exp2(params.w);
     for (int l = 0; l < GUCEF_VT_LEVELS; ++l)
     {
         vec2 local = (volume.xz - rectangles[l].xy) * rectangles[l].zw;
         vec2 distance = abs(local - vec2_splat(0.5)) * 2.0;
         float edge = max(distance.x, distance.y);
-        // the last level reaches the border of the volume: the sample is kept inside it
-        if (edge <= (l + 1 == GUCEF_VT_LEVELS ? 1.0 : 1.0 - params.x))
+        // with mipmaps the finest level that has one of the size of the pixel; the last level reaches the border of the volume: the
+        // sample is kept inside it
+        bool isLast = l + 1 == GUCEF_VT_LEVELS;
+        float border = params.x * (params.w > 0.0 ? max(footprint, 1.0) : 1.0);
+        if (isLast ? edge <= 1.0 : (edge <= 1.0 - border && (params.w <= 0.0 || footprint <= reach)))
         {
             level = l;
-            if (l + 1 < GUCEF_VT_LEVELS && params.y > 0.0)
-                blend = clamp((edge - (1.0 - params.x - params.y)) / params.y, 0.0, 1.0);
+            if (!isLast && params.y > 0.0)
+                blend = clamp((edge - (1.0 - border - params.y)) / params.y, 0.0, 1.0);
             break;
         }
+        footprint *= 0.5;
     }
     if (level >= GUCEF_VT_LEVELS)
         return;
 
-    vec2 uv = GUCEF_VT_AtlasUV(rectangles[level], atlas[level], volume.xz, params.z);
-    vec4 albedo = texture2DLod(albedoAtlas, uv, 0.0);
-    vec4 normal = texture2DLod(normalAtlas, uv, 0.0);
+    float lod = clamp(log2(max(footprint, 1.0)), 0.0, params.w);
+    vec2 uv = GUCEF_VT_AtlasUV(rectangles[level], atlas[level], volume.xz, params.z, lod);
+    vec4 albedo = texture2DLod(albedoAtlas, uv, lod);
+    vec4 normal = texture2DLod(normalAtlas, uv, lod);
     if (blend > 0.0)
     {
-        vec2 next = GUCEF_VT_AtlasUV(rectangles[level + 1], atlas[level + 1], volume.xz, params.z);
-        albedo = mix(albedo, texture2DLod(albedoAtlas, next, 0.0), blend);
-        normal = mix(normal, texture2DLod(normalAtlas, next, 0.0), blend);
+        float nextLod = max(lod - 1.0, 0.0);
+        vec2 next = GUCEF_VT_AtlasUV(rectangles[level + 1], atlas[level + 1], volume.xz, params.z, nextLod);
+        albedo = mix(albedo, texture2DLod(albedoAtlas, next, nextLod), blend);
+        normal = mix(normal, texture2DLod(normalAtlas, next, nextLod), blend);
     }
+    if (albedo.a <= 0.0)
+        return;
+    albedo.rgb /= albedo.a;
+    normal /= albedo.a;
     baseColour = albedo;
     vec2 nxz = normal.xy * 2.0 - vec2_splat(1.0);
     worldNormal = normalize(vec3(nxz.x, sqrt(max(0.0, 1.0 - dot(nxz, nxz))), nxz.y));

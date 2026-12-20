@@ -115,6 +115,9 @@ class COgreNextLightProfiles;
  *  buffer. CGraphMaterialBinding makes a datablock from a graph; GetGraphMaterials() has those of material files, which name a graph in the
  *  member "gucef".
  *
+ *  Textures in the vertex shader: a datablock with SetHasVertexTextures() has its textures and samplers in the vertex shader as well, and in shadow maps
+ *  also without an alpha test. It takes the fourth component of the third user value.
+ *
  *  Pass features: what adds something to a whole pass is in the list of GetListener(). setListener() of the base class takes them all out.
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsPbs : public Ogre::HlmsPbs
@@ -143,6 +146,11 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsPbs : public Ogre::HlmsP
     static void SetOcclusionStrength( Ogre::HlmsPbsDatablock& datablock, Ogre::Real strength );
 
     static bool HasOcclusionMap( const Ogre::HlmsPbsDatablock& datablock );
+
+    /** Tells that the vertex shader of a datablock samples its textures; its extension needs the property "gucef_graph_vs_textures" as well */
+    static void SetHasVertexTextures( Ogre::HlmsPbsDatablock& datablock, bool hasVertexTextures );
+
+    static bool HasVertexTextures( const Ogre::HlmsPbsDatablock& datablock );
 
     /** Sets what GUCEF adds to the shaders of a datablock, a copy of 'extension'; an empty one takes it away. The objects that are drawn
      *  with the datablock get their new shaders. A clone of the datablock has no extension until it is given one */
@@ -211,6 +219,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsPbs : public Ogre::HlmsP
 
     virtual void setupRootLayout( Ogre::RootLayout& rootLayout ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool bindsTexturesInCaster( const Ogre::HlmsPbsDatablock* datablock ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void notifyPropertiesMergedPreGenerationStep( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual Ogre::HlmsDatablock* createDatablockImpl( Ogre::IdString datablockName, const Ogre::HlmsMacroblock* macroblock, const Ogre::HlmsBlendblock* blendblock, const Ogre::HlmsParamVec& paramVec ) GUCEF_VIRTUAL_OVERRIDE;
@@ -222,6 +232,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsPbs : public Ogre::HlmsP
     private:
 
     typedef GUCEF::map< const Ogre::HlmsDatablock*, COgreNextMaterialExtension >   TExtensionMap;
+    typedef GUCEF::vector< std::pair< Ogre::IdString, Ogre::int32 > >               TPropertyVector;
+
+    static const Ogre::uint8 VertexTextureUserValue = 2;
 
     /** Sets the properties of the occlusion map for the colour passes */
     void ApplyOcclusion( const Ogre::HlmsPbsDatablock& datablock, Ogre::PiecesMap* inOutPieces );
@@ -237,6 +250,12 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsPbs : public Ogre::HlmsP
 
     /** Gives a graph that reads the bounds of its object those of the mesh as a piece of the shader stages */
     void ApplyBounds( const Ogre::Renderable& renderable, Ogre::PiecesMap* inOutPieces );
+
+    /** The properties of the slots of the textures, which the base class takes out for shadow maps */
+    void GetTextureProperties( TPropertyVector& properties ) const;
+
+    /** Binds the textures of a datablock with SetHasVertexTextures() for the vertex shader where the base class does not */
+    void BindVertexTextures( const Ogre::QueuedRenderable& queuedRenderable, Ogre::CommandBuffer* commandBuffer );
 
     /** Binds the buffers of GUCEF when the draw before was not one of this HLMS */
     void BindBuffers( Ogre::uint32 lastCacheHash, Ogre::CommandBuffer* commandBuffer );
@@ -264,6 +283,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsPbs : public Ogre::HlmsP
     COgreNextLightProfiles* m_lightProfiles;
     COgreNextDecals* m_decals;
     COgreNextGraphMaterials* m_graphMaterials;      /**< never NULL, a pointer because its bindings need this class */
+    bool m_bindsPerStage;                           /**< the render system binds the textures of a datablock for the pixel shader only */
 };
 
 /*-------------------------------------------------------------------------//

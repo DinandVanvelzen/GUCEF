@@ -36,6 +36,11 @@
 #define GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H
 #endif /* GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H ? */
 
+#ifndef GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#include "gucefCORE_CIThreadCurrentContextOwner.h"
+#define GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#endif /* GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H ? */
+
 #ifndef GUCEF_GUI_CWINDOWCONTEXT_H
 #include "gucefGUI_CWindowContext.h"
 #define GUCEF_GUI_CWINDOWCONTEXT_H
@@ -131,8 +136,13 @@ struct SWaylandWindowParams
  *  The window still decides when a frame is drawn: on each frame that is due it asks for the frame callback first and then
  *  notifies WindowContextRedrawEvent, in which the renderer draws and presents (its eglSwapBuffers commits the surface).
  *  It neither clears nor presents, and reports GRAPHICS_API "None" and no GL_* properties.
+ *
+ *  A window with an OpenGL context is an owner of the arbiter of the thread-current contexts
+ *  (CORE::CThreadCurrentContextArbiter) until it is shut down, so that several windows and the rendering engines draw on
+ *  one thread.
  */
-class GUIDRIVERWAYLAND_PUBLIC_CPP CWaylandWindowContext : public GUI::CWindowContext
+class GUIDRIVERWAYLAND_PUBLIC_CPP CWaylandWindowContext : public GUI::CWindowContext ,
+                                                           public CORE::CIThreadCurrentContextOwner
 {
     public:
 
@@ -163,6 +173,17 @@ class GUIDRIVERWAYLAND_PUBLIC_CPP CWaylandWindowContext : public GUI::CWindowCon
 
     /** The shape through the cursor shape protocol of the compositor, else the cursor theme (CWaylandCursor) */
     virtual bool SetSystemCursorShape( GUI::TCursorShape shape ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Makes the OpenGL context of the window current on the calling thread, through the arbiter of the thread-current contexts */
+    virtual bool MakeGraphicsContextCurrent( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is not current on the calling thread anymore */
+    virtual void ReleaseThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is current on the calling thread */
+    virtual void RestoreThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual const CORE::CString& GetThreadCurrentContextOwnerName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     void SetCursorShape( PLUGINGLUE::WAYLAND::CWaylandCursor::ECursorShape shape );
 
@@ -242,7 +263,6 @@ class GUIDRIVERWAYLAND_PUBLIC_CPP CWaylandWindowContext : public GUI::CWindowCon
     void OnOutputsChanged( void );
     void OnFrameCallbackDone( struct wl_callback* callback );
     void DrawFrame( UInt32 now );
-    void MakeCurrent( void );
     void RequestCloseOnce( void );
 
     private:

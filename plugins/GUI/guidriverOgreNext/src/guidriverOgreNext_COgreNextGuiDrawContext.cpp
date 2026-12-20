@@ -52,6 +52,7 @@ COgreNextGuiDrawContext::COgreNextGuiDrawContext( void )
     , m_target( GUCEF_NULL )
     , m_renderPassDesc( GUCEF_NULL )
     , m_isCapture( false )
+    , m_isOverlayAlone( false )
 {GUCEF_TRACE;
 
 }
@@ -69,13 +70,15 @@ void
 COgreNextGuiDrawContext::Update( Ogre::RenderSystem* renderSystem                 ,
                                  Ogre::TextureGpu* target                         ,
                                  const Ogre::RenderPassDescriptor* renderPassDesc ,
-                                 bool isCapture                                   )
+                                 bool isCapture                                   ,
+                                 bool isOverlayAlone                              )
 {GUCEF_TRACE;
 
     m_renderSystem = renderSystem;
     m_target = target;
     m_renderPassDesc = renderPassDesc;
     m_isCapture = isCapture;
+    m_isOverlayAlone = isOverlayAlone;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -130,6 +133,15 @@ COgreNextGuiDrawContext::IsCapture( void ) const
 {GUCEF_TRACE;
 
     return m_isCapture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextGuiDrawContext::IsOverlayAlone( void ) const
+{GUCEF_TRACE;
+
+    return m_isOverlayAlone;
 }
 
 /*-------------------------------------------------------------------------//

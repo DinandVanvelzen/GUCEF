@@ -1,0 +1,157 @@
+// The mipmaps and the block compression of the runtime virtual textures (COgreNextRuntimeVirtualTexture). A quad covers the texels of a strip, which begins
+// at the first texel of its texture.
+//
+//		GUCEF_RVT_REDUCE	the next mipmap of a strip: the mean of 2 x 2 texels
+//		GUCEF_RVT_COLOUR	with GUCEF_UINT_TARGET: a texel for each block of BC7 in mode 6, colours in sRGB with alpha
+//		GUCEF_RVT_CHANNELS	with GUCEF_UINT_TARGET: a texel for each block of BC5 with the first two channels, or with GUCEF_RVT_SECOND with the other two
+
+GUCEF_TEXTURE2D( stripTexture, 0 )
+
+#ifdef GUCEF_RVT_REDUCE
+
+vec4 GucefMain( vec2 pixel, vec2 uv )
+{
+    ivec2 place = ivec2( pixel ) * 2;
+    return ( GUCEF_FETCH2D( stripTexture, place ) + GUCEF_FETCH2D( stripTexture, place + ivec2( 1, 0 ) ) +
+             GUCEF_FETCH2D( stripTexture, place + ivec2( 0, 1 ) ) + GUCEF_FETCH2D( stripTexture, place + ivec2( 1, 1 ) ) ) * 0.25;
+}
+
+#endif
+
+#ifdef GUCEF_RVT_COLOUR
+
+vec3 GucefToSrgb( vec3 colour )
+{
+    vec3 high = pow( max( colour, vec3_splat( 0.0031308 ) ), vec3_splat( 1.0 / 2.4 ) ) * 1.055 - 0.055;
+    return mix( colour * 12.92, high, step( vec3_splat( 0.0031308 ), colour ) );
+}
+
+// The end of a line to 7 bits a channel, and in the last bit of all of them that comes closest
+vec4 GucefQuantise( vec4 value )
+{
+    vec4 even = clamp( floor( value * 0.5 + 0.5 ), 0.0, 127.0 ) * 2.0;
+    vec4 odd = clamp( floor( ( value - 1.0 ) * 0.5 + 0.5 ), 0.0, 127.0 ) * 2.0 + 1.0;
+    return dot( even - value, even - value ) <= dot( odd - value, odd - value ) ? even : odd;
+}
+
+uvec4 GucefMain( vec2 pixel, vec2 uv )
+{
+    vec4 texels[16];
+    vec4 mean = vec4_splat( 0.0 );
+    ivec2 place = ivec2( pixel ) * 4;
+    for( int i=0; i<16; ++i )
+    {
+        vec4 texel = GUCEF_FETCH2D( stripTexture, place + ivec2( i & 3, i >> 2 ) );
+        texels[i] = vec4( GucefToSrgb( texel.xyz ), texel.w ) * 255.0;
+        mean += texels[i] * 0.0625;
+    }
+
+    // the line through the mean along the largest spread, from the texel that is farthest away on
+    vec4 axis = vec4_splat( 0.0 );
+    for( int f=0; f<16; ++f )
+    {
+        vec4 away = texels[f] - mean;
+        axis = dot( away, away ) > dot( axis, axis ) ? away : axis;
+    }
+    for( int p=0; p<3; ++p )
+    {
+        vec4 next = vec4_splat( 0.0 );
+        for( int n=0; n<16; ++n )
+        {
+            vec4 away = texels[n] - mean;
+            next += away * dot( away, axis );
+        }
+        float size = max( max( abs( next.x ), abs( next.y ) ), max( abs( next.z ), abs( next.w ) ) );
+        axis = size > 0.0 ? next / size : axis;
+    }
+    float square = max( dot( axis, axis ), 1.0e-6 );
+    vec2 range = vec2_splat( 0.0 );
+    for( int e=0; e<16; ++e )
+    {
+        float along = dot( texels[e] - mean, axis ) / square;
+        range = vec2( min( range.x, along ), max( range.y, along ) );
+    }
+    vec4 first = GucefQuantise( clamp( mean + axis * range.x, 0.0, 255.0 ) );
+    vec4 last = GucefQuantise( clamp( mean + axis * range.y, 0.0, 255.0 ) );
+
+    // the first index has no highest bit: it lies in the first half
+    vec4 span = last - first;
+    if( dot( texels[0] - first, span ) >= 0.5 * dot( span, span ) )
+    {
+        vec4 other = first;
+        first = last;
+        last = other;
+        span = last - first;
+    }
+    float spanSquare = max( dot( span, span ), 1.0e-6 );
+    uvec4 low = uvec4( first ) >> 1u;
+    uvec4 high = uvec4( last ) >> 1u;
+    uvec4 block = uvec4( 64u | ( low.x << 7u ) | ( high.x << 14u ) | ( low.y << 21u ) | ( high.y << 28u ),
+                         ( high.y >> 4u ) | ( low.z << 3u ) | ( high.z << 10u ) | ( low.w << 17u ) | ( high.w << 24u ) | ( ( uint( first.x ) & 1u ) << 31u ),
+                         uint( last.x ) & 1u, 0u );
+    for( int k=0; k<16; ++k )
+    {
+        uint index = uint( clamp( dot( texels[k] - first, span ) / spanSquare, 0.0, 1.0 ) * 15.0 + 0.5 );
+        if( k == 0 )
+            block.z |= min( index, 7u ) << 1u;
+        if( k > 0 && k < 8 )
+            block.z |= index << uint( k * 4 );
+        if( k > 7 )
+            block.w |= index << uint( k * 4 - 32 );
+    }
+    return block;
+}
+
+#endif
+
+#ifdef GUCEF_RVT_CHANNELS
+
+uvec4 GucefMain( vec2 pixel, vec2 uv )
+{
+    vec2 values[16];
+    vec2 lowest = vec2_splat( 255.0 );
+    vec2 highest = vec2_splat( 0.0 );
+    ivec2 place = ivec2( pixel ) * 4;
+    for( int i=0; i<16; ++i )
+    {
+        vec4 texel = GUCEF_FETCH2D( stripTexture, place + ivec2( i & 3, i >> 2 ) );
+#ifdef GUCEF_RVT_SECOND
+        values[i] = texel.zw * 255.0;
+#else
+        values[i] = texel.xy * 255.0;
+#endif
+        lowest = min( lowest, values[i] );
+        highest = max( highest, values[i] );
+    }
+    uvec2 first = uvec2( highest + 0.5 );
+    uvec2 last = uvec2( lowest + 0.5 );
+    vec2 start = vec2( last );
+    vec2 range = vec2( first ) - start;
+    uvec4 block = uvec4( first.x | ( last.x << 8u ), 0u, first.y | ( last.y << 8u ), 0u );
+    for( int k=0; k<16; ++k )
+    {
+        // from 0 at the lowest value to 7 at the highest; the format has the highest, the lowest, and then down from the highest
+        vec2 steps = floor( clamp( ( values[k] - start ) / max( range, vec2_splat( 1.0 ) ), 0.0, 1.0 ) * 7.0 + 0.5 );
+        uint x = range.x < 0.5 || steps.x > 6.5 ? 0u : ( steps.x < 0.5 ? 1u : 8u - uint( steps.x ) );
+        uint y = range.y < 0.5 || steps.y > 6.5 ? 0u : ( steps.y < 0.5 ? 1u : 8u - uint( steps.y ) );
+        int bit = 16 + 3 * k;
+        if( bit < 32 )
+        {
+            block.x |= x << uint( bit );
+            block.z |= y << uint( bit );
+            if( bit > 29 )
+            {
+                block.y |= x >> uint( 32 - bit );
+                block.w |= y >> uint( 32 - bit );
+            }
+        }
+        else
+        {
+            block.y |= x << uint( bit - 32 );
+            block.w |= y << uint( bit - 32 );
+        }
+    }
+    return block;
+}
+
+#endif

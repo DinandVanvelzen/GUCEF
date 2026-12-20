@@ -1,5 +1,5 @@
 /*
- *  guidriverCEGUI: glue module for the MyGUI GUI backend
+ *  guidriverCEGUIOgre: glue module for the CEGUI GUI backend using Ogre
  *  Copyright (C) 2002 - 2007.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

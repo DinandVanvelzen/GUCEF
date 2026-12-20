@@ -10,6 +10,40 @@
 		@piece( GucefGraphAtan )atan@end
 	@end
 
+	@piece( GucefGraphFunctionsFaces )
+		@property( gucef_graph_faces )
+			// a direction as the place on a face of a cube, in the order +x -x +y -y +z -z, and its derivatives there
+			struct GucefGraphFace
+			{
+				float2 uv;
+				float slice;
+				float2 dx;
+				float2 dy;
+			};
+			INLINE float3 GucefGraphOnFace(float3 d, float axis, float s)
+			{
+				return axis < 0.5 ? float3(-s * d.z, -d.y, s * d.x) : (axis < 1.5 ? float3(d.x, s * d.z, s * d.y) : float3(s * d.x, -d.y, s * d.z));
+			}
+			INLINE GucefGraphFace GucefGraphCubeFace(float3 d, float3 dx, float3 dy)
+			{
+				float3 size = abs(d);
+				float axis = size.x >= size.y && size.x >= size.z ? 0.0 : (size.y >= size.z ? 1.0 : 2.0);
+				float along = axis < 0.5 ? d.x : (axis < 1.5 ? d.y : d.z);
+				float s = along < 0.0 ? -1.0 : 1.0;
+				float3 p = GucefGraphOnFace(d, axis, s);
+				float3 px = GucefGraphOnFace(dx, axis, s);
+				float3 py = GucefGraphOnFace(dy, axis, s);
+				float m = max(p.z, 1e-20);
+				GucefGraphFace face;
+				face.uv = p.xy / m * 0.5 + 0.5;
+				face.slice = axis * 2.0 + (s < 0.0 ? 1.0 : 0.0);
+				face.dx = (px.xy - p.xy / m * px.z) / m * 0.5;
+				face.dy = (py.xy - p.xy / m * py.z) / m * 0.5;
+				return face;
+			}
+		@end
+	@end
+
 	@piece( GucefGraphFunctionsBasic )
 		// pow of max( x, 0 ); fmod as the C function (the sign of x); sqrt and rsqrt of max( x, 0 ); log of max( x, FLT_MIN )
 		INLINE float GucefGraphPow(float a, float b) { return pow(max(a, 0.0), b); }
@@ -98,7 +132,7 @@
 		INLINE float4 GucefGraphIf(float a, float b, float t, float4 gt, float4 eq, float4 lt) { return abs(a - b) <= t ? eq : (a > b ? gt : lt); }
 
 		// normalize; a vector of length 0 stays 0
-		INLINE float GucefGraphNormalize(float a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
+		INLINE float GucefGraphNormalize(float a) { return abs(a) > 0.0 ? a / abs(a) : a * 0.0; }
 		INLINE float2 GucefGraphNormalize(float2 a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
 		INLINE float3 GucefGraphNormalize(float3 a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
 		INLINE float4 GucefGraphNormalize(float4 a) { return length(a) > 0.0 ? a / length(a) : a * 0.0; }
@@ -511,6 +545,46 @@
 		}
 	@end
 @end
+@property( gucef_graph_wind )
+	@piece( GucefGraphFunctionsWind )
+		// The offset of a vertex of a tree in the wind: CMaterialGraphIntrinsics::TreeWind() of gucefMATERIAL has the blocks and the formulas
+		INLINE float GucefGraphTreeWindWave(float cycles)
+		{
+			float f = (cycles - floor(cycles)) * 6.283185307179586;
+			return 0.7 * sin(f) + 0.3 * sin(f * 2.0 + 1.0);
+		}
+		INLINE float3 GucefGraphTreeWindTurn(float3 axis, float angle, float3 pivot, float3 position)
+		{
+			return position + GucefGraphRotateAboutAxis(axis, min(max(angle, -1.5), 1.5), pivot, position);
+		}
+		INLINE float GucefGraphTreeWindSwing(float4 swing, float time)
+		{
+			return swing.y + (1.0 - swing.y) * GucefGraphTreeWindWave(swing.x * time + swing.z);
+		}
+		INLINE float3 GucefGraphTreeWind(float3 position, float3 normal, float4 wind, float time, float4 trunk, float4 trunkSwing,
+			float4 branch, float4 branchSwing, float4 twig, float4 twigSwing, float4 leaf, float4 air)
+		{
+			float strength = max(wind.w, 0.0) * max(1.0 + air.z * GucefGraphTreeWindWave(air.y * time), 0.0);
+			if (air.x > 0.0)
+				strength = air.x * (1.0 - exp(-strength / air.x));
+			float3 direction = GucefGraphNormalize(wind.xyz);
+			float3 up = GucefGraphNormalize(trunk.xyz);
+			float3 across = cross(up, direction);
+			float3 moved = position + normal * (leaf.x * strength * GucefGraphTreeWindWave(leaf.y * time + leaf.z + leaf.w * dot(position, direction)));
+			if (length(across) > 1e-5)
+			{
+				float3 axis = GucefGraphNormalize(across);
+				moved = GucefGraphTreeWindTurn(axis, twig.w * strength * GucefGraphTreeWindSwing(twigSwing, time), twig.xyz, moved);
+				moved = GucefGraphTreeWindTurn(axis, branch.w * strength * GucefGraphTreeWindSwing(branchSwing, time), branch.xyz, moved);
+				float h = max(dot(moved, up) / length(trunk.xyz), 0.0);
+				float bend = pow(h, trunkSwing.w > 0.0 ? trunkSwing.w : 2.0);
+				moved = GucefGraphTreeWindTurn(axis, trunk.w * strength * (1.0 - trunkSwing.y + trunkSwing.y * GucefGraphTreeWindWave(trunkSwing.x * time + trunkSwing.z)) * bend, float3(0.0, 0.0, 0.0), moved);
+			}
+			return moved - position;
+		}
+	@end
+@end
+
 @property( gucef_graph_colour )
 	@piece( GucefGraphFunctionsColour )
 		// Black body colour (Krystek), linear sRGB at luminance 1

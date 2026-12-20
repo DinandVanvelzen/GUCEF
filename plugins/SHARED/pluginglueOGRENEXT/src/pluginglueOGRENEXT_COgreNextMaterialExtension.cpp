@@ -46,6 +46,10 @@ COgreNextMaterialExtension::COgreNextMaterialExtension( void )
     : m_properties()
     , m_pieces()
     , m_usesObjectData( false )
+    , m_hasBody( false )
+    , m_bodyCentre( Ogre::Vector3::ZERO )
+    , m_bodyHalfSize( Ogre::Vector3::ZERO )
+    , m_bodyColour()
 {GUCEF_TRACE;
 
 }
@@ -56,6 +60,10 @@ COgreNextMaterialExtension::COgreNextMaterialExtension( const COgreNextMaterialE
     : m_properties( src.m_properties )
     , m_pieces( src.m_pieces )
     , m_usesObjectData( src.m_usesObjectData )
+    , m_hasBody( src.m_hasBody )
+    , m_bodyCentre( src.m_bodyCentre )
+    , m_bodyHalfSize( src.m_bodyHalfSize )
+    , m_bodyColour( src.m_bodyColour )
 {GUCEF_TRACE;
 
 }
@@ -78,6 +86,10 @@ COgreNextMaterialExtension::operator=( const COgreNextMaterialExtension& src )
         m_properties = src.m_properties;
         m_pieces = src.m_pieces;
         m_usesObjectData = src.m_usesObjectData;
+        m_hasBody = src.m_hasBody;
+        m_bodyCentre = src.m_bodyCentre;
+        m_bodyHalfSize = src.m_bodyHalfSize;
+        m_bodyColour = src.m_bodyColour;
     }
     return *this;
 }
@@ -164,11 +176,35 @@ COgreNextMaterialExtension::GetUsesObjectData( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreNextMaterialExtension::SetBody( const Ogre::Vector3& centre, const Ogre::Vector3& halfSize, const Ogre::ColourValue& colour )
+{GUCEF_TRACE;
+
+    m_hasBody = true;
+    m_bodyCentre = centre;
+    m_bodyHalfSize = halfSize;
+    m_bodyColour = colour;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextMaterialExtension::GetBody( Ogre::Vector3& centre, Ogre::Vector3& halfSize, Ogre::ColourValue& colour ) const
+{GUCEF_TRACE;
+
+    centre = m_bodyCentre;
+    halfSize = m_bodyHalfSize;
+    colour = m_bodyColour;
+    return m_hasBody;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreNextMaterialExtension::IsEmpty( void ) const
 {GUCEF_TRACE;
 
-    return m_properties.empty() && m_pieces.empty() && !m_usesObjectData;
+    return m_properties.empty() && m_pieces.empty() && !m_usesObjectData && !m_hasBody;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -180,6 +216,7 @@ COgreNextMaterialExtension::Clear( void )
     m_properties.clear();
     m_pieces.clear();
     m_usesObjectData = false;
+    m_hasBody = false;
 }
 
 /*-------------------------------------------------------------------------*/

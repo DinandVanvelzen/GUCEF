@@ -474,7 +474,11 @@ TestIndirectPass( const char* renderer )
 
                 // the number of the indirect buffer decides, no command is made again
                 command.instanceCount = 4;
-                source.indirectBuffer->upload( &command, 0, sizeof( command ) );
+                // a render system without indirect draws of the GPU (Metal) reads the commands from memory
+                if ( vaoManager->supportsIndirectBuffers() )
+                    source.indirectBuffer->upload( &command, 0, sizeof( command ) );
+                else
+                    memcpy( source.indirectBuffer->getSwBufferPtr(), &command, sizeof( command ) );
                 scene.Draw();
                 ASSERT_TRUE( IsInstance( scene, 0.55f, -1.05f ) && scene.Byte( 1.0f, -1.0f, 1 ) < 10 );
                 vaoManager->destroyIndirectBuffer( source.indirectBuffer );

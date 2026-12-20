@@ -33,6 +33,16 @@
 #define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCELINE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCELINE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALFACTORS_H
+#include "pluginglueOGRE_CMaterialFactors.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALFACTORS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALFACTORS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHUNIFORMS_H
+#include "pluginglueOGRE_CMaterialGraphUniforms.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHUNIFORMS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHUNIFORMS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H
 #include "pluginglueOGRE_CMaterialParameterCollectionRegistry.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H
@@ -99,8 +109,9 @@ bool
 CLevelSequenceLine::GetMaterialValue( const SFX::CLevelSequenceDefinition::SMaterialTrack& track, Float32 value[ 4 ] )
 {GUCEF_TRACE;
 
-    // the parameters of a single material are constants of its generated programs
-    return !track.collection.IsNULLOrEmpty() && COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry().GetValue( track.collection, track.parameter, value );
+    if ( track.collection.IsNULLOrEmpty() )
+        return CMaterialGraphUniforms::GetMaterialParameter( track.material, track.parameter, value ) || CMaterialFactors::GetValue( track.material, track.parameter, value );
+    return COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry().GetValue( track.collection, track.parameter, value );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -109,7 +120,13 @@ void
 CLevelSequenceLine::SetMaterialValue( const SFX::CLevelSequenceDefinition::SMaterialTrack& track, const Float32 value[ 4 ] )
 {GUCEF_TRACE;
 
-    COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry().SetVector( track.collection, track.parameter, value );
+    if ( track.collection.IsNULLOrEmpty() )
+    {
+        if ( !CMaterialGraphUniforms::SetMaterialParameter( track.material, track.parameter, value ) )
+            CMaterialFactors::SetValue( track.material, track.parameter, value );
+    }
+    else
+        COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry().SetVector( track.collection, track.parameter, value );
 }
 
 /*-------------------------------------------------------------------------//

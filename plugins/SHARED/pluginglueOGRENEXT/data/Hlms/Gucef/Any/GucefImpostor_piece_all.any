@@ -230,7 +230,14 @@
 		@end
 		@undefpiece( LoadNormalData )
 		@piece( LoadNormalData )
-			pixelData.normal = gucefViewNormal;
+			@property( normal_map )
+				// a mesh with tangents, for cones through voxels also without a normal map: the stock text turns the normal by TBN behind this
+				midf3 vTangent = normalize( abs( gucefViewNormal.z ) < _h( 0.9 ) ? cross( gucefViewNormal, midf3_c( 0.0, 0.0, 1.0 ) ) : cross( gucefViewNormal, midf3_c( 1.0, 0.0, 0.0 ) ) );
+				midf3x3 TBN = buildMidf3x3( vTangent, cross( gucefViewNormal, vTangent ), gucefViewNormal );
+				pixelData.normal = midf3_c( 0.0, 0.0, 1.0 );
+			@else
+				pixelData.normal = gucefViewNormal;
+			@end
 		@end
 		@property( !gucef_impostor_lit )
 			// what the lights gave is not used, so the compiler leaves them out

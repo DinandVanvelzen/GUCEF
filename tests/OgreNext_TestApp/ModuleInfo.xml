@@ -32,6 +32,9 @@
             <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
             <!-- the window cases load the GL3Plus render system plug-in by its path -->
             <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <!-- PF2 loads and unloads the particle plug-ins by their path -->
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefParticleFX" />
         </RuntimeDependencies>
         <Preprocessor>
             <Define String="GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE" />

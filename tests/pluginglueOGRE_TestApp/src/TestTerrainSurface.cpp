@@ -1607,6 +1607,12 @@ TestVirtualTextureVolume( void )
             Float32 blend = 0.0f;
             ASSERT_TRUE( 0 == TVirtualTexture::SelectLevel( rectangles, levels, 111.0f / size, 0.5f, edge, band, blend ) );
             ASSERT_TRUE( fabs( blend - ( 0.88f - ( 1.0f - edge - band ) ) / band ) < 1e-4f );
+            // with 3 mipmaps a pixel of 9 texels of the first level is larger than a texel of its smallest one, one of 4 texels is not
+            ASSERT_TRUE( 0 == TVirtualTexture::SelectLevel( rectangles, levels, 105.0f / size, 0.5f, edge, band, blend, 4.0f, 2 ) );
+            ASSERT_TRUE( 2 == TVirtualTexture::SelectLevel( rectangles, levels, 105.0f / size, 0.5f, edge, band, blend, 9.0f, 2 ) );
+            // 11.4 m is 0.912 of level 0 and its border at 4 texels a pixel lies at 0.875; the last level holds what no other reaches
+            ASSERT_TRUE( 1 == TVirtualTexture::SelectLevel( rectangles, levels, 111.4f / size, 0.5f, edge, band, blend, 4.0f, 2 ) );
+            ASSERT_TRUE( 3 == TVirtualTexture::SelectLevel( rectangles, levels, 105.0f / size, 0.5f, edge, band, blend, 1000.0f, 2 ) );
             // outside the volume no level holds the point
             ASSERT_TRUE( levels == TVirtualTexture::SelectLevel( rectangles, levels, 1.2f, 0.5f, edge, band, blend ) );
             // a camera at 103 m snaps to 103.125 m for a level of 25 m (step 3.125 m); a level as wide as the volume is centred
@@ -1880,6 +1886,126 @@ TestVirtualTextureSurface( void )
                 for ( UInt32 m=0; m<2; ++m )
                 {
                     Ogre::MaterialPtr square = Ogre::MaterialManager::getSingleton().getByName( squares[ m ], RenderTestGroup );
+                    if ( square )
+                    {
+                        Ogre::RTShader::ShaderGenerator::getSingleton().removeAllShaderBasedTechniques( *square );
+                        Ogre::MaterialManager::getSingleton().remove( square );
+                    }
+                }
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "RuntimeVirtualTexture tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A clipmap of two levels whose first has stripes of one texel and whose second is blue, seen from above: the stripes have their mean
+ *  where a pixel is wider than they are, nothing of the second level is in it, and the second level is there from still further away
+ */
+void
+TestVirtualTextureMipmaps( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "RuntimeVirtualTexture: from far away a level that is finer than the pixels has its mean with mipmaps and flickers without them, and the levels do not mix" )
+        try
+        {
+            if ( !TVirtualTexture::IsClipmapSupported() )
+            {
+                GUCEF_TESTFW_SKIP( "the render system has fewer than 2 multiple render targets" );
+            }
+            else
+            {
+                const UInt32 resolution = 64;
+                for ( UInt32 way=0; way<2; ++way )
+                {
+                    const UInt32 wanted = 0 == way ? 1 : TVirtualTexture::DefaultMipCount;
+                    CTerrainTestScene test( 0 == way ? "pluginglueOGRE_TestApp_RvtPlain" : "pluginglueOGRE_TestApp_RvtMipmaps", Ogre::Vector3( 4.0f, 1.0f, 4.0f ), SunDirection );
+                    const CORE::CString name = "rvt_mipmap_test" + CORE::UInt32ToString( way );
+                    TVirtualTexture volume( name );
+                    volume.SetVolume( Ogre::Vector3( 0.0f, -1.0f, 0.0f ), Ogre::Quaternion::IDENTITY, Ogre::Vector3( 8.0f, 4.0f, 8.0f ) );
+                    ASSERT_TRUE( (UInt32) TVirtualTexture::DefaultMipCount == volume.GetMipCount() );
+                    volume.SetMipCount( wanted );
+                    CORE::CString problem;
+                    ASSERT_TRUE( volume.CreateClipmap( *test.scene.sceneManager, 2, resolution, 0.0f, RenderTestGroup, problem ) );
+                    const bool hasMipmaps = volume.GetMipCount() > 1;
+                    ASSERT_TRUE( hasMipmaps == ( way > 0 && TVirtualTexture::AreMipmapsSupported() ) && ( !hasMipmaps || wanted == volume.GetMipCount() ) );
+                    // only the finest level may be drawn, so no place is in the other one until the next update
+                    const Ogre::Vector3 camera( 4.0f, 1.0f, 4.0f );
+                    ASSERT_TRUE( 1 == volume.Update( camera, 1 ) );
+                    ASSERT_TRUE( volume.GetLevelRectangles()[ 1 ].x < -1.0f );
+                    ASSERT_TRUE( 1 == volume.Update( camera ) && 0 == volume.Update( camera ) );
+
+                    const UInt32 width = volume.GetAlbedoTexture()->getWidth(), height = volume.GetAlbedoTexture()->getHeight();
+                    const UInt32 second = (UInt32) ( volume.GetLevelAtlas()[ 1 ].x * width + 0.5f );
+                    ASSERT_TRUE( 2 * resolution == width && resolution == height && resolution == second );
+                    GUCEF::vector< UInt8 > albedo( (size_t) width * height * 4, 255 ), normal( (size_t) width * height * 4, 128 );
+                    for ( UInt32 t=0; t<width*height; ++t )
+                    {
+                        const UInt32 x = t % width;
+                        for ( UInt32 c=0; c<3; ++c )
+                            albedo[ t*4 + c ] = x < second ? ( 0 == ( x & 1 ) ? 255 : 0 ) : ( 2 == c ? 255 : 0 );
+                    }
+                    volume.GetAlbedoTexture()->getBuffer()->blitFromMemory( Ogre::PixelBox( width, height, 1, Ogre::PF_BYTE_RGBA, &albedo[ 0 ] ) );
+                    volume.GetNormalTexture()->getBuffer()->blitFromMemory( Ogre::PixelBox( width, height, 1, Ogre::PF_BYTE_RGBA, &normal[ 0 ] ) );
+                    if ( hasMipmaps )
+                    {
+                        // the smallest mipmap has the mean of the stripes up to the border between the levels
+                        const UInt32 last = wanted - 1, side = resolution >> last;
+                        GUCEF::vector< UInt8 > smallest( (size_t) side * 2 * side * 4, 0 );
+                        volume.GetAlbedoTexture()->getBuffer( 0, last )->blitToMemory( Ogre::PixelBox( side * 2, side, 1, Ogre::PF_BYTE_RGBA, &smallest[ 0 ] ) );
+                        for ( UInt32 t=0; t<side*2*side; ++t )
+                        {
+                            const Int32 red = smallest[ t*4 ], blue = smallest[ t*4 + 2 ];
+                            ASSERT_TRUE( t % ( side * 2 ) < side ? red >= 126 && red <= 129 && blue == red : 0 == red && 255 == blue );
+                        }
+                    }
+
+                    const CORE::CString material = "rvt_mipmap_square" + CORE::UInt32ToString( way );
+                    const Ogre::String script = Ogre::String( "material " ) + material.C_String() + "\n{\n technique\n {\n  pass\n  {\n   lighting off\n   cull_hardware none\n   rtshader_system\n   {\n    gucef_rvt_sample volume " + name.C_String() + "\n   }\n  }\n }\n}\n";
+                    Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( const_cast< char* >( script.c_str() ), script.size(), false, true ) );
+                    Ogre::ScriptCompilerManager::getSingleton().parseScript( stream, RenderTestGroup );
+                    const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+                    test.scene.AddOrientedSquare( material, RenderTestGroup, 8.0f, Ogre::Vector3( 4.0f, 0.0f, 4.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::NEGATIVE_UNIT_Z, white );
+
+                    // heights from which a pixel in the middle is 3 texels and 11 texels of the first level wide
+                    UInt32 px = 0, py = 0;
+                    ASSERT_TRUE( test.Pixel( 4.0f, 4.0f, px, py ) );
+                    const Ogre::Vector3 ray = test.scene.PixelRay( px, py ), beside = test.scene.PixelRay( px + 1, py );
+                    const Ogre::Real pixelAtOneMetre = Ogre::Math::Abs( beside.x / beside.y - ray.x / ray.y );
+                    const Ogre::Real texel = volume.GetLevelSide( 0 ) / resolution;
+                    for ( UInt32 place=0; place<2; ++place )
+                    {
+                        test.scene.cameraNode->setPosition( 4.0f, ( 0 == place ? 3.1f : 11.0f ) * texel / pixelAtOneMetre, 4.0f );
+                        test.scene.camera->setFarClipDistance( test.scene.cameraNode->getPosition().y * 2.0f );
+                        test.scene.Draw( GUCEF_NULL );
+                        test.scene.Draw( GUCEF_NULL );
+                        Int32 lowest = 255, highest = 0, blueOnly = 0, count = 0;
+                        for ( Int32 z=-2; z<=2; ++z )
+                            for ( Int32 x=-8; x<=8; ++x )
+                            {
+                                const Int32 red = test.Channel( 4.0f + 0.1f * x, 4.0f + 0.2f * z, 0 ), blue = test.Channel( 4.0f + 0.1f * x, 4.0f + 0.2f * z, 2 );
+                                lowest = std::min( lowest, red );
+                                highest = std::max( highest, red );
+                                blueOnly += 0 == red && 255 == blue ? 1 : 0;
+                                ++count;
+                            }
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RuntimeVirtualTexture: mipmaps " << volume.GetMipCount() << ", from " << test.scene.cameraNode->getPosition().y << " m: red from " << lowest << " to " << highest <<
+                                   ", " << blueOnly << " of " << count << " places show the second level" );
+                        ASSERT_TRUE( hasMipmaps || 1 == place || highest - lowest > 60 );
+                        ASSERT_TRUE( !hasMipmaps || ( 0 == place ? lowest >= 124 && highest <= 131 && 0 == blueOnly : count == blueOnly ) );
+                    }
+                    volume.DestroyClipmap();
+                    Ogre::MaterialPtr square = Ogre::MaterialManager::getSingleton().getByName( material, RenderTestGroup );
                     if ( square )
                     {
                         Ogre::RTShader::ShaderGenerator::getSingleton().removeAllShaderBasedTechniques( *square );
@@ -2206,6 +2332,7 @@ PerformTerrainSurfaceRenderTests( void )
     TestCompressedSlices();
     TestVirtualTextureVolume();
     TestVirtualTextureSurface();
+    TestVirtualTextureMipmaps();
     TestLayerGraph();
 
     try

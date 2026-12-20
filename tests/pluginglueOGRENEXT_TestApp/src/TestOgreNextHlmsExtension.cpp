@@ -31,6 +31,7 @@
 #include "OgreHlmsDiskCache.h"
 #include "OgreHlmsManager.h"
 #include "OgreHlmsPbsDatablock.h"
+#include "OgreHlmsUnlitDatablock.h"
 #include "OgreItem.h"
 #include "OgreMesh2.h"
 #include "OgreMeshManager2.h"
@@ -42,6 +43,7 @@
 #include "OgreSubItem.h"
 #include "OgreSubMesh2.h"
 #include "OgreTextureGpu.h"
+#include "OgreTextureGpuManager.h"
 #include "Vao/OgreVaoManager.h"
 #include "Vao/OgreVertexArrayObject.h"
 #include "CommandBuffer/OgreCbTexture.h"
@@ -71,6 +73,11 @@
 #include "gucefVFS.h"
 #define GUCEF_VFS_H
 #endif /* GUCEF_VFS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#include "pluginglueOGRENEXT_COgreNextHlmsUnlit.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H
 #include "pluginglueOGRENEXT_COgreNextHlmsPbs.h"
@@ -583,10 +590,13 @@ TestPassFeatures( const char* renderer )
                 TExtension extension;
                 extension.SetPiece( Ogre::VertexShader, "GucefMaterial_passBuffer", "float4 gucefTestDataA; float4 gucefTestDataB;\n", TExtension::PASS_COLOUR );
                 extension.SetPiece( Ogre::PixelShader, "GucefMaterial_passBuffer", "float4 gucefTestDataA; float4 gucefTestDataB;\n", TExtension::PASS_COLOUR );
+                const bool isMetal = 0 == strcmp( renderer, "Metal" );
                 extension.SetPiece( Ogre::PixelShader, "GucefMaterial_ps_uniformDeclaration",
+                    isMetal ? ", texture2d_array<float> gucefTestATex [[texture(@value(gucefTestATex))]], texture2d_array<float> gucefTestBTex [[texture(@value(gucefTestBTex))]]\n" :
                     0 == strcmp( renderer, "Vulkan" ) ? "layout( ogre_t@value(gucefTestATex) ) uniform texture2DArray gucefTestATex; layout( ogre_t@value(gucefTestBTex) ) uniform texture2DArray gucefTestBTex;\n"
                                                       : "uniform sampler2DArray gucefTestATex; uniform sampler2DArray gucefTestBTex;\n", TExtension::PASS_COLOUR );
-                extension.SetPiece( Ogre::PixelShader, "GucefMaterial_ps_posExecution",
+                extension.SetPiece( Ogre::PixelShader, "GucefMaterial_ps_posExecution", isMetal ?
+                    "outPs_colour0.xyz = float3( passBuf.gucefTestDataA.x + passBuf.gucefTestDataB.x * 0.5, gucefTestATex.read( uint2( 1, 1 ), 0 ).y, gucefTestBTex.read( uint2( 1, 1 ), 0 ).z );\n" :
                     "outPs_colour0.xyz = float3( passBuf.gucefTestDataA.x + passBuf.gucefTestDataB.x * 0.5, texelFetch( gucefTestATex, int3( 1, 1, 0 ), 0 ).y, texelFetch( gucefTestBTex, int3( 1, 1, 0 ), 0 ).z );\n", TExtension::PASS_COLOUR );
                 hlms->SetMaterialExtension( *MakeMaterialTestDatablock( ObjectDatablock, Ogre::Vector3( 1.0f, 1.0f, 1.0f ) ), extension );
                 CMaterialTestScene scene( true );
@@ -745,6 +755,112 @@ TestVertexColours( const char* renderer )
 
 /*-------------------------------------------------------------------------*/
 
+/** Replaces the texture of a datablock by 'texture' and removes the one before, with no frame between the two */
+template< class TDatablock >
+void
+ReplaceTexture( TDatablock& datablock, UInt32 slot, Ogre::TextureGpu*& shown, Ogre::TextureGpu* texture )
+{GUCEF_TRACE;
+
+    datablock.setTexture( slot, texture );
+    if ( GUCEF_NULL != shown )
+        Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager()->destroyTexture( shown );
+    shown = texture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Draws a texture, replaces it until a new one has the address of the one that was drawn, draws that one, and takes it away */
+template< class TDatablock >
+void
+CheckReplacedTextures( CMaterialTestScene& scene, TDatablock& datablock, UInt32 slot, const char* name )
+{GUCEF_TRACE;
+
+    Ogre::TextureGpuManager* textures = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
+    Ogre::TextureGpu* shown = GUCEF_NULL;
+    const CORE::CString baseName = CORE::CString( "ExtensionTest/Replaced/" ) + name + "/";
+    ReplaceTexture( datablock, slot, shown, MakeMaterialTestTexture( ( baseName + "first" ).C_String(), 255, 0, 0, 255 ) );
+    scene.Draw();
+    ASSERT_TRUE( scene.Is( 0.0f, 0.0f, 255, 0, 0 ) );
+    const Ogre::TextureGpu* drawn = shown;
+
+    // the textures that do not have the address stay until it is found, so that the memory manager gives other ones
+    ReplaceTexture( datablock, slot, shown, MakeMaterialTestTexture( ( baseName + "second" ).C_String(), 0, 255, 0, 255 ) );
+    GUCEF::vector< Ogre::TextureGpu* > others;
+    Ogre::TextureGpu* again = GUCEF_NULL;
+    for ( UInt32 i=0; i<256 && GUCEF_NULL == again; ++i )
+    {
+        Ogre::TextureGpu* texture = MakeMaterialTestTexture( ( baseName + CORE::UInt32ToString( i ) ).C_String(), 0, 0, 255, 255 );
+        if ( texture == drawn )
+            again = texture;
+        else
+            others.push_back( texture );
+    }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Extension tests: " << name << " got a texture at the address of the one before after " << (UInt32) others.size() << " others: " << ( GUCEF_NULL != again ) );
+    if ( GUCEF_NULL == again )
+    {
+        again = others.back();
+        others.pop_back();
+    }
+    ReplaceTexture( datablock, slot, shown, again );
+    scene.Draw();
+    ASSERT_TRUE( scene.Is( 0.0f, 0.0f, 0, 0, 255 ) );
+
+    // without a texture the surface is white, also when the texture goes while the datablock has it
+    ReplaceTexture( datablock, slot, shown, GUCEF_NULL );
+    scene.Draw();
+    ASSERT_TRUE( scene.Is( 0.0f, 0.0f, 255, 255, 255 ) );
+    datablock.setTexture( slot, MakeMaterialTestTexture( ( baseName + "last" ).C_String(), 0, 255, 0, 255 ) );
+    scene.Draw();
+    ASSERT_TRUE( scene.Is( 0.0f, 0.0f, 0, 255, 0 ) );
+    textures->destroyTexture( datablock.getTexture( slot ) );
+    scene.Draw();
+    ASSERT_TRUE( scene.Is( 0.0f, 0.0f, 255, 255, 255 ) );
+
+    for ( size_t i=0; i<others.size(); ++i )
+        textures->destroyTexture( others[ i ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestReplacedTextures( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Datablocks: a texture that is replaced and removed without a frame between is not drawn when a new texture gets its address, and a surface whose texture goes is drawn without one, for the Unlit and the PBS" )
+        try
+        {
+            const char* const unlitName = "ExtensionTest/ReplacedUnlit";
+            const char* const pbsName = "ExtensionTest/ReplacedPbs";
+            Ogre::Hlms* unlit = Ogre::Root::getSingleton().getHlmsManager()->getHlms( Ogre::HLMS_UNLIT );
+            Ogre::HlmsUnlitDatablock* unlitBlock = static_cast< Ogre::HlmsUnlitDatablock* >( unlit->createDatablock( unlitName, unlitName, Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec() ) );
+            {
+                CMaterialTestScene scene( false );
+                scene.AddItem( unlitName, Ogre::Vector3::ZERO, 1.0f );
+                CheckReplacedTextures( scene, *unlitBlock, 0, "Unlit" );
+            }
+            Ogre::HlmsPbsDatablock* pbsBlock = MakeMaterialTestDatablock( pbsName, Ogre::Vector3::ZERO );
+            pbsBlock->setSpecular( Ogre::Vector3::ZERO );
+            pbsBlock->setEmissive( Ogre::Vector3::UNIT_SCALE );
+            {
+                CMaterialTestScene scene( false );
+                scene.AddItem( pbsName, Ogre::Vector3::ZERO, 1.0f );
+                CheckReplacedTextures( scene, *pbsBlock, Ogre::PBSM_EMISSIVE, "Pbs" );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            ReportException( renderer, e );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestExtensionOnRenderer( const char* renderer )
 {GUCEF_TRACE;
@@ -755,6 +871,7 @@ TestExtensionOnRenderer( const char* renderer )
     TestVertexColours( renderer );
     TestPassFeatures( renderer );
     TestDiskCache( renderer );
+    TestReplacedTextures( renderer );
 }
 
 }
@@ -799,34 +916,38 @@ PerformOgreNextHlmsExtensionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Library of GUCEF: each piece that it takes out and each hook that it fills is in the templates of the stock HLMS" )
+    GUCEF_TESTFW_TESTCASE( "Library of GUCEF: each piece that it takes out and each hook that it fills is in the templates of the stock HLMS, for the PBS and the Unlit" )
         try
         {
             VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-            ASSERT_TRUE( vfs.MountModuleData( "OgreNextHlmsPbs" ) && vfs.MountModuleData( "pluginglueOGRENEXT" ) );
-            const CORE::CString stock = LoadFolderText( "OgreNextHlmsPbs/Hlms/Pbs" );
-            const CORE::CString own = LoadFolderText( CORE::CString( "pluginglueOGRENEXT/" ) + THlmsPbs::LibraryFolder );
-            ASSERT_TRUE( stock.Length() > 100000 && own.Length() > 1000 );
-            UInt32 replaced = 0;
-            UInt32 hooks = 0;
-            const CORE::CString::StringVector lines = own.ParseElements( '\n', false );
-            for ( size_t l=0; l<lines.size(); ++l )
+            ASSERT_TRUE( vfs.MountModuleData( "OgreNextHlmsPbs" ) && vfs.MountModuleData( "OgreNextHlmsUnlit" ) && vfs.MountModuleData( "pluginglueOGRENEXT" ) );
+            for ( UInt32 kind=0; kind<2; ++kind )
             {
-                const CORE::CString line = lines[ l ].Trim( true ).Trim( false );
-                const bool isReplaced = 0 == line.HasSubstr( "@undefpiece(" );
-                const bool isHook = 0 == line.HasSubstr( "@piece( custom_" );
-                if ( !isReplaced && !isHook )
-                    continue;
-                const CORE::CString name = line.ReplaceSubstr( isReplaced ? "@undefpiece(" : "@piece(", "" ).ReplaceSubstr( ")", "" ).Trim( true ).Trim( false );
-                const CORE::CString wanted = ( isReplaced ? CORE::CString( "@piece( " ) : CORE::CString( "@insertpiece( " ) ) + name + " )";
-                const bool found = stock.HasSubstr( wanted ) >= 0;
-                if ( !found )
-                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Extension tests: not in the stock templates: " << wanted );
-                ASSERT_TRUE( found );
-                replaced += isReplaced ? 1 : 0;
-                hooks += isHook ? 1 : 0;
+                const bool isUnlit = 1 == kind;
+                const CORE::CString stock = LoadFolderText( isUnlit ? "OgreNextHlmsUnlit/Hlms/Unlit" : "OgreNextHlmsPbs/Hlms/Pbs" );
+                const CORE::CString own = LoadFolderText( CORE::CString( "pluginglueOGRENEXT/" ) + ( isUnlit ? PLUGINGLUE::OGRENEXT::COgreNextHlmsUnlit::LibraryFolder : THlmsPbs::LibraryFolder ) );
+                ASSERT_TRUE( stock.Length() > ( isUnlit ? 10000u : 100000u ) && own.Length() > 1000 );
+                UInt32 replaced = 0;
+                UInt32 hooks = 0;
+                const CORE::CString::StringVector lines = own.ParseElements( '\n', false );
+                for ( size_t l=0; l<lines.size(); ++l )
+                {
+                    const CORE::CString line = lines[ l ].Trim( true ).Trim( false );
+                    const bool isReplaced = 0 == line.HasSubstr( "@undefpiece(" );
+                    const bool isHook = 0 == line.HasSubstr( "@piece( custom_" );
+                    if ( !isReplaced && !isHook )
+                        continue;
+                    const CORE::CString name = line.ReplaceSubstr( isReplaced ? "@undefpiece(" : "@piece(", "" ).ReplaceSubstr( ")", "" ).Trim( true ).Trim( false );
+                    const CORE::CString wanted = ( isReplaced ? CORE::CString( "@piece( " ) : CORE::CString( "@insertpiece( " ) ) + name + " )";
+                    const bool found = stock.HasSubstr( wanted ) >= 0;
+                    if ( !found )
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Extension tests: not in the stock templates: " << wanted );
+                    ASSERT_TRUE( found );
+                    replaced += isReplaced ? 1 : 0;
+                    hooks += isHook ? 1 : 0;
+                }
+                ASSERT_TRUE( isUnlit ? 6 == hooks : replaced > 0 && hooks > 10 );
             }
-            ASSERT_TRUE( replaced > 0 && hooks > 10 );
         }
         catch ( ... )
         {

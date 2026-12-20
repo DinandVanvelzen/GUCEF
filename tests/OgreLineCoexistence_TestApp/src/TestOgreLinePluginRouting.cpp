@@ -99,7 +99,7 @@ UnloadRoutingGroup( void )
 {GUCEF_TRACE;
 
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( RoutingGroupName );
-    CORE::CCoreGlobal::Instance()->GetPluginControl().ClearMetaDataFromGroup( RoutingGroupName );
+    ClearPluginEntries( RoutingGroupName );
 }
 
 /*-------------------------------------------------------------------------*/

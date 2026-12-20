@@ -34,6 +34,9 @@
 #include "OgreHlmsUnlitDatablock.h"
 #include "OgreImage2.h"
 #include "OgreItem.h"
+#include "OgreParticle.h"
+#include "OgreParticleSystem.h"
+#include "OgreParticleSystemRenderer.h"
 #include "OgreRenderSystem.h"
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
@@ -74,6 +77,7 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGASVOLUME_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGASVOLUME_H ? */
 
+#include "TestOgreNextSupport.h"
 #include "TestOgreNextEffects.h"
 #include "TestOgreNextEffectPictures.h"
 
@@ -676,6 +680,108 @@ TestGasEffect( const char* renderer )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestMeshParticlePictures( const char* renderer )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CORE::CString( "Effect pictures on " ) + renderer + ": mesh particles are drawn at their place with the material of the entry times the colour and opacity of the particle, unlit and lit, and mirrored ones show their front";
+    const CORE::CString pluginGroup( "ogrenextmeshparticles" );
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+        try
+        {
+            CORE::CDataNode config;
+            CORE::CDataNode* group = config.AddChild( "PluginGroup" );
+            group->SetAttribute( "GroupName", pluginGroup );
+            group->SetAttribute( "LoadImmediately", true );
+            AddBootstrapEntry( *group, "OgreNextPlugin_GucefParticleFX", "OgreNextPlugin", false );
+            ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config ) );
+            {
+                CPictureScene scene;
+                Ogre::SceneNode* planeNode = GUCEF_NULL;
+                Ogre::Item* plane = MakeEffectTestItem( scene.rig.sm, PlaneMesh, planeNode );
+                scene.rig.sm->setAmbientLight( Ogre::ColourValue( 2.0f, 2.0f, 2.0f ), Ogre::ColourValue( 2.0f, 2.0f, 2.0f ), Ogre::Vector3::UNIT_Y );
+                // the lit plane as an item says what the light gives
+                plane->getSubItem( 0 )->setDatablock( LitDatablock );
+                scene.Draw();
+                const Int32 lit = scene.Byte( 64, 64, 0 );
+                ASSERT_TRUE( lit > 40 && lit < 250 );
+                planeNode->setVisible( false );
+
+                static const char* const entries[ 3 ] = { " 1 materials ", " 1 scale -1 1 1 materials ", " 1 materials " };
+                for ( UInt32 pass=0; pass<3; ++pass )
+                {
+                    Ogre::ParticleSystem* system = scene.rig.sm->createParticleSystem( 10 );
+                    system->setRenderer( "gucef_mesh" );
+                    system->setNonVisibleUpdateTimeout( 0 );
+                    system->setDefaultDimensions( 1.0f, 1.0f );
+                    system->getRenderer()->setParameter( "reference_size", "1" );
+                    // an entry whose name has no spaces; the last pass is unlit and blends
+                    ASSERT_TRUE( system->getRenderer()->setParameter( "mesh", Ogre::String( PlaneMesh ) + entries[ pass ] + ( pass < 2 ? LitDatablock : FlatDatablock ) ) );
+                    Ogre::SceneNode* node = scene.rig.sm->getRootSceneNode()->createChildSceneNode();
+                    node->setPosition( -1.0f, 0.0f, 0.0f );
+                    node->attachObject( system );
+                    system->_update( 0.001f );      // makes the pool of the particles
+                    static const Float32 places[ 2 ] = { -1.0f, 1.0f };
+                    for ( UInt32 p=0; p<2; ++p )
+                    {
+                        Ogre::Particle* particle = system->createParticle();
+                        particle->mPosition = Ogre::Vector3( places[ p ], 0.0f, 0.0f );
+                        particle->mDirection = Ogre::Vector3::ZERO;
+                        particle->mTimeToLive = particle->mTotalTimeToLive = 100.0f;
+                        particle->mColour = 0 == p ? Ogre::ColourValue( 1.0f, 0.5f, 0.0f, 1.0f ) : Ogre::ColourValue( 0.0f, 0.5f, 1.0f, 0.5f );
+                    }
+                    scene.Draw();
+                    // one unit is 25.75 pixels at the distance of six
+                    if ( pass < 2 )
+                    {
+                        ASSERT_TRUE( scene.Is( 38, 64, lit, 0.5 * lit, 0.0, 4 ) && scene.Is( 90, 64, 0.0, 0.5 * lit, lit, 4 ) );
+                    }
+                    else
+                        ASSERT_TRUE( scene.Is( 38, 64, 255.0, 127.5, 0.0 ) && scene.Is( 90, 64, 0.0, 63.75, 127.5 ) );
+                    ASSERT_TRUE( scene.IsBlack( 64, 64 ) && scene.IsBlack( 38, 32 ) );
+                    const UInt32 drawn = scene.CountDrawn();
+                    ASSERT_TRUE( drawn > 1100 && drawn < 1500 );
+
+                    // the buffers grow with the particles
+                    for ( UInt32 p=0; p<40 && pass == 0; ++p )
+                    {
+                        if ( 0 == p )
+                        {
+                            system->setParticleQuota( 100 );
+                            system->_update( 0.001f );
+                        }
+                        Ogre::Particle* particle = system->createParticle();
+                        particle->mPosition = Ogre::Vector3( 0.0f, 1.5f, 0.0f );
+                        particle->mDirection = Ogre::Vector3::ZERO;
+                        particle->mTimeToLive = particle->mTotalTimeToLive = 100.0f;
+                        particle->mColour = Ogre::ColourValue::White;
+                    }
+                    if ( 0 == pass )
+                    {
+                        scene.Draw();
+                        ASSERT_TRUE( scene.Is( 64, 25, lit, lit, lit, 4 ) && scene.Is( 38, 64, lit, 0.5 * lit, 0.0, 4 ) );
+                    }
+                    node->detachObject( system );
+                    scene.rig.sm->destroyParticleSystem( system );
+                }
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Effect picture tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( pluginGroup );
+        CORE::CCoreGlobal::Instance()->GetPluginControl().ClearMetaDataFromGroup( pluginGroup );
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestRenderer( const char* renderer, const char* renderSystemPlugin )
 {GUCEF_TRACE;
 
@@ -708,6 +814,7 @@ TestRenderer( const char* renderer, const char* renderSystemPlugin )
     TestGasEffect( renderer );
     TestLayerPictures( renderer );
     TestLightAndTintPictures( renderer );
+    TestMeshParticlePictures( renderer );
     TearDownEffectSystems();
 }
 
@@ -719,8 +826,12 @@ PerformEffectPictureTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRENEXT.EffectPictures" );
 
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    TestRenderer( "Metal", "OgreNextRenderSystem_Metal" );
+    #else
     TestRenderer( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestRenderer( "Vulkan", "OgreNextRenderSystem_Vulkan" );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

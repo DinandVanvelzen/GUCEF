@@ -30,6 +30,7 @@
 #include "Compositor/OgreCompositorNodeDef.h"
 #include "Compositor/OgreCompositorWorkspace.h"
 #include "Compositor/OgreCompositorWorkspaceDef.h"
+#include "Compositor/Pass/PassQuad/OgreCompositorPassQuadDef.h"
 #include "Compositor/Pass/PassScene/OgreCompositorPassScene.h"
 #include "OgreCamera.h"
 #include "OgreDepthBuffer.h"
@@ -62,6 +63,11 @@
 #include "pluginglueOGRENEXT_COgreNextMaterialExtension.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTMATERIALEXTENSION_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTMATERIALEXTENSION_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTQUADPASS_H
+#include "pluginglueOGRENEXT_COgreNextQuadPass.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTQUADPASS_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTQUADPASS_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTQUADTARGETS_H
 #include "pluginglueOGRENEXT_COgreNextQuadTargets.h"
@@ -100,6 +106,7 @@ const char* const OutputVolumeProperty = "gucef_rvt_output_first";
 const char* const SampleProperty = "gucef_rvt_sample";
 const char* const SurfaceProperties[ COgreNextRuntimeVirtualTexture::MaxVolumes ] = { "gucef_rvt0_surface", "gucef_rvt1_surface" };
 const char* const HeightProperties[ COgreNextRuntimeVirtualTexture::MaxVolumes ] = { "gucef_rvt0_height", "gucef_rvt1_height" };
+const char* const BlocksProperties[ COgreNextRuntimeVirtualTexture::MaxVolumes ] = { "gucef_rvt0_blocks", "gucef_rvt1_blocks" };
 const char* const ColourNames[ COgreNextRuntimeVirtualTexture::MaxVolumes ] = { "gucefRvtColour0", "gucefRvtColour1" };
 const char* const NormalNames[ COgreNextRuntimeVirtualTexture::MaxVolumes ] = { "gucefRvtNormals0", "gucefRvtNormals1" };
 const char* const HeightNames[ COgreNextRuntimeVirtualTexture::MaxVolumes ] = { "gucefRvtHeights0", "gucefRvtHeights1" };
@@ -107,6 +114,16 @@ const char* const TextureSuffixes[ 3 ] = { "/Colour", "/Normal", "/Height" };
 
 /** The part of the half width of a level before its border in which the next level is blended in */
 const Float32 LevelBlendBand = 0.1f;
+
+/** The largest side of the textures that the strips are drawn into: a larger region is drawn in parts */
+const UInt32 MaxStripSize = 1024;
+
+/** The texels along a block of the compressed formats */
+const UInt32 BlockSide = 4;
+
+/** The materials of the quads: the next mipmap, and the blocks of each part of the surface */
+const char* const MaterialKinds[ 4 ] = { "/Reduce", "/Colour", "/Normal", "/RoughnessMetallic" };
+const char* const MaterialDefines[ 4 ] = { "GUCEF_RVT_REDUCE=1", "GUCEF_UINT_TARGET=1,GUCEF_RVT_COLOUR=1", "GUCEF_UINT_TARGET=1,GUCEF_RVT_CHANNELS=1", "GUCEF_UINT_TARGET=1,GUCEF_RVT_CHANNELS=1,GUCEF_RVT_SECOND=1" };
 
 /** The start of a level that is not drawn: no place is in it */
 const Float32 NoOrigin = 1.0e30f;
@@ -124,6 +141,56 @@ GetOutput( const Ogre::SceneManager& sceneManager, UInt32 outputCount, UInt32& v
     const UInt32 index = pass->getDefinition()->mIdentifier - FirstPassIdentifier;
     volume = index / outputCount;
     return index < outputCount * COgreNextRuntimeVirtualTexture::MaxVolumes ? (Int32) ( index % outputCount ) : -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The name of the texture 'kind' with the mipmap 'mip' in the node of a volume */
+CORE::CString
+TargetName( UInt32 kind, UInt32 mip )
+{GUCEF_TRACE;
+
+    return "T" + CORE::ToString( kind ) + "_" + CORE::ToString( mip );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Gives a texture to the node of a workspace and adds a target pass with one pass that draws into it */
+Ogre::CompositorTargetDef*
+AddTarget( Ogre::CompositorWorkspaceDef& workspace, Ogre::CompositorNodeDef& node, Ogre::CompositorChannelVec& channels, Ogre::TextureGpu* texture, const CORE::CString& name, const char* depth )
+{GUCEF_TRACE;
+
+    const UInt32 channel = (UInt32) channels.size();
+    node.addTextureSourceName( name.STL_String(), channel, Ogre::TextureDefinitionBase::TEXTURE_INPUT );
+    workspace.connectExternal( channel, node.getName(), channel );
+    channels.push_back( texture );
+
+    const CORE::CString view = name + "View";
+    Ogre::RenderTargetViewDef* target = node.addRenderTextureView( view.STL_String() );
+    Ogre::RenderTargetViewEntry entry;
+    entry.textureName = name.STL_String();
+    target->colourAttachments.push_back( entry );
+    if ( GUCEF_NULL != depth )
+        target->depthAttachment.textureName = depth;
+    else
+        target->depthBufferId = Ogre::DepthBuffer::POOL_NO_DEPTH;
+    Ogre::CompositorTargetDef* targetPass = node.addTargetPass( view.STL_String() );
+    targetPass->setNumPasses( 1 );
+    return targetPass;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The quad of a target pass, which reads the texture 'source' of the node */
+Ogre::CompositorPassDef*
+AddQuad( Ogre::CompositorTargetDef* target, const CORE::CString& material, const CORE::CString& source )
+{GUCEF_TRACE;
+
+    Ogre::CompositorPassQuadDef* quad = static_cast< Ogre::CompositorPassQuadDef* >( target->addPass( Ogre::PASS_QUAD ) );
+    quad->setAllLoadActions( Ogre::LoadAction::DontCare );
+    quad->mMaterialName = material.STL_String();
+    quad->addQuadTextureSource( 0, source.STL_String() );
+    return quad;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -149,14 +216,22 @@ COgreNextRuntimeVirtualTexture::CVolume::CVolume( void )
     , workspaceName()
     , volume()
     , depth( GUCEF_NULL )
+    , mipCount( 1 )
+    , isCompressed( false )
+    , stripSize( 0 )
+    , passes()
     , workspace( GUCEF_NULL )
     , regions()
 {GUCEF_TRACE;
 
     for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+        textures[ o ] = GUCEF_NULL;
+    for ( UInt32 m=0; m<MaxMipCount; ++m )
     {
-        textures[ o ] = targets[ o ] = GUCEF_NULL;
-        passes[ o ] = GUCEF_NULL;
+        for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+            targets[ o ][ m ] = GUCEF_NULL;
+        for ( UInt32 b=0; b<BLOCKS_COUNT; ++b )
+            blocks[ b ][ m ] = GUCEF_NULL;
     }
 }
 
@@ -171,6 +246,8 @@ COgreNextRuntimeVirtualTexture::COgreNextRuntimeVirtualTexture( void )
     , m_samplerblock( GUCEF_NULL )
     , m_volumeCount( 0 )
     , m_visibilityMask( Ogre::VisibilityFlags::RESERVED_VISIBILITY_FLAGS )
+    , m_mipCount( DefaultMipCount )
+    , m_isCompressed( true )
     , m_isActive( true )
     , m_drawnTexels( 0 )
     , m_problem()
@@ -203,7 +280,8 @@ COgreNextRuntimeVirtualTexture::Create( COgreNextHlmsPbs& hlms, Ogre::SceneManag
     m_camera->setProjectionType( Ogre::PT_ORTHOGRAPHIC );
     m_camera->setFixedYawAxis( false );
     Ogre::HlmsSamplerblock samplerblock;
-    samplerblock.setFiltering( Ogre::TFO_BILINEAR );
+    samplerblock.setFiltering( Ogre::TFO_ANISOTROPIC );
+    samplerblock.mMaxAnisotropy = MaxAnisotropy;
     samplerblock.setAddressingMode( Ogre::TAM_WRAP );
     m_samplerblock = Ogre::Root::getSingleton().getHlmsManager()->getSamplerblock( samplerblock );
     m_hlms = &hlms;
@@ -225,6 +303,12 @@ COgreNextRuntimeVirtualTexture::Destroy( void )
     for ( UInt32 v=0; v<m_volumeCount; ++v )
         DestroyVolume( m_volumes[ v ] );
     m_volumeCount = 0;
+    for ( UInt32 k=0; k<=BLOCKS_COUNT; ++k )
+    {
+        if ( !m_materialNames[ k ].IsNULLOrEmpty() )
+            COgreNextQuadPass::RemoveMaterial( m_materialNames[ k ] );
+        m_materialNames[ k ].Clear();
+    }
     Ogre::Root::getSingleton().getCompositorManager2()->removeListener( this );
     m_hlms->GetListener().RemoveFeature( *this );
     Ogre::Root::getSingleton().getHlmsManager()->destroySamplerblock( m_samplerblock );
@@ -243,6 +327,121 @@ COgreNextRuntimeVirtualTexture::IsCreated( void ) const
 {GUCEF_TRACE;
 
     return GUCEF_NULL != m_hlms;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextRuntimeVirtualTexture::SetMipCount( UInt32 mipCount )
+{GUCEF_TRACE;
+
+    m_mipCount = std::max( (UInt32) 1, std::min( mipCount, (UInt32) MaxMipCount ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreNextRuntimeVirtualTexture::GetMipCount( void ) const
+{GUCEF_TRACE;
+
+    return m_mipCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextRuntimeVirtualTexture::SetCompressed( bool isCompressed )
+{GUCEF_TRACE;
+
+    m_isCompressed = isCompressed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextRuntimeVirtualTexture::IsCompressed( void ) const
+{GUCEF_TRACE;
+
+    return m_isCompressed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextRuntimeVirtualTexture::IsCompressionSupported( void )
+{GUCEF_TRACE;
+
+    const Ogre::RenderSystem* renderSystem = Ogre::Root::getSingleton().getRenderSystem();
+    const Ogre::RenderSystemCapabilities* capabilities = GUCEF_NULL != renderSystem ? renderSystem->getCapabilities() : GUCEF_NULL;
+    if ( GUCEF_NULL == capabilities || !capabilities->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_BC4_BC5 ) || !capabilities->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_BC6H_BC7 ) )
+        return false;
+    const Ogre::String& name = renderSystem->getName();
+    if ( Ogre::String::npos != name.find( "Vulkan" ) )
+        return true;
+    // the copy of an image into one of another format
+    const Ogre::DriverVersion& version = capabilities->getDriverVersion();
+    return Ogre::String::npos != name.find( "OpenGL" ) && ( version.major > 4 || ( 4 == version.major && version.minor >= 3 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+COgreNextRuntimeVirtualTexture::GetTextureSize( UInt32 volume, UInt64& working ) const
+{GUCEF_TRACE;
+
+    working = 0;
+    if ( volume >= m_volumeCount )
+        return 0;
+    const CVolume& source = m_volumes[ volume ];
+    UInt64 size = 0;
+    for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+        size += GUCEF_NULL != source.textures[ o ] ? source.textures[ o ]->getSizeBytes() : 0;
+    for ( UInt32 m=0; m<MaxMipCount; ++m )
+    {
+        for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+            working += GUCEF_NULL != source.targets[ o ][ m ] ? source.targets[ o ][ m ]->getSizeBytes() : 0;
+        for ( UInt32 b=0; b<BLOCKS_COUNT; ++b )
+            working += GUCEF_NULL != source.blocks[ b ][ m ] ? source.blocks[ b ][ m ]->getSizeBytes() : 0;
+    }
+    working += GUCEF_NULL != source.depth ? source.depth->getSizeBytes() : 0;
+    return size;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextRuntimeVirtualTexture::CreateMaterials( CORE::CString& problem )
+{GUCEF_TRACE;
+
+    static const char* const textureNames[ 1 ] = { "stripTexture" };
+    for ( UInt32 k=0; k<=BLOCKS_COUNT; ++k )
+    {
+        if ( ( k > 0 && !m_isCompressed ) || !m_materialNames[ k ].IsNULLOrEmpty() )
+            continue;
+        const CORE::CString name = CORE::CString( m_camera->getName().c_str() ) + MaterialKinds[ k ];
+        if ( !COgreNextQuadPass::MakeMaterial( name, "GucefVirtualTexture", textureNames, 1, MaterialDefines[ k ], "GucefBloom", problem ) )
+            return false;
+        m_materialNames[ k ] = name;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextRuntimeVirtualTexture::SetDetail( CVolume& volume, UInt32 mipCount, bool isCompressed ) const
+{GUCEF_TRACE;
+
+    // the smallest mipmap has whole texels, and whole blocks, in every region; the regions stay small beside the resolution
+    const UInt32 side = isCompressed ? BlockSide : 1;
+    const UInt32 resolution = volume.volume.GetResolution();
+    const UInt32 largest = std::max( resolution / 8, side );
+    while ( mipCount > 1 && ( side << ( mipCount - 1 ) ) > largest )
+        --mipCount;
+    volume.mipCount = mipCount;
+    volume.isCompressed = isCompressed;
+    volume.stripSize = std::min( resolution, MaxStripSize );
+    volume.volume.SetGranularity( side << ( mipCount - 1 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -266,7 +465,11 @@ COgreNextRuntimeVirtualTexture::AddVolume( const CORE::CString& name, const COgr
     added.name = name;
     added.workspaceName = "GucefVirtualTextureVolume" + CORE::ToString( ++counter );
     added.volume = volume;
-    added.volume.Invalidate();
+    CORE::CString materialProblem;
+    const bool hasMaterials = ( m_mipCount <= 1 && !m_isCompressed ) || CreateMaterials( materialProblem );
+    if ( !hasMaterials )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextRuntimeVirtualTexture: the volume " << name << " has neither mipmaps nor compressed textures: " << materialProblem );
+    SetDetail( added, hasMaterials ? m_mipCount : 1, hasMaterials && hasSurface && m_isCompressed && IsCompressionSupported() );
     try
     {
         CreateTextures( added, hasSurface, hasHeight );
@@ -289,6 +492,7 @@ COgreNextRuntimeVirtualTexture::CreateTextures( CVolume& volume, bool hasSurface
 {GUCEF_TRACE;
 
     static const Ogre::PixelFormatGpu formats[ OUTPUT_COUNT ] = { Ogre::PFG_RGBA8_UNORM_SRGB, Ogre::PFG_RGBA8_UNORM, Ogre::PFG_RG16_UNORM };
+    static const Ogre::PixelFormatGpu blockFormats[ OUTPUT_COUNT ] = { Ogre::PFG_BC7_UNORM_SRGB, Ogre::PFG_BC5_UNORM, Ogre::PFG_RG16_UNORM };
     Ogre::TextureGpuManager* manager = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
     const UInt32 resolution = volume.volume.GetResolution();
     for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
@@ -298,11 +502,19 @@ COgreNextRuntimeVirtualTexture::CreateTextures( CVolume& volume, bool hasSurface
         const CORE::CString name = volume.workspaceName + TextureSuffixes[ o ];
         Ogre::TextureGpu* texture = manager->createTexture( name.STL_String(), Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::ManualTexture, Ogre::TextureTypes::Type2DArray );
         volume.textures[ o ] = texture;
-        texture->setResolution( resolution, resolution, volume.volume.GetLevelCount() );
-        texture->setPixelFormat( formats[ o ] );
+        texture->setResolution( resolution, resolution, volume.volume.GetLevelCount() * ( volume.isCompressed && OUTPUT_NORMAL == o ? 2 : 1 ) );
+        texture->setNumMipmaps( (Ogre::uint8) volume.mipCount );
+        texture->setPixelFormat( volume.isCompressed ? blockFormats[ o ] : formats[ o ] );
         texture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
-        volume.targets[ o ] = COgreNextQuadTargets::MakeTexture( name + "Strip", Ogre::TextureTypes::Type2D, resolution, resolution, 1, formats[ o ] );
+        for ( UInt32 m=0; m<volume.mipCount; ++m )
+            volume.targets[ o ][ m ] = COgreNextQuadTargets::MakeTexture( name + "Strip" + CORE::ToString( m ), Ogre::TextureTypes::Type2D, volume.stripSize >> m, volume.stripSize >> m, 1, formats[ o ] );
     }
+    for ( UInt32 b=0; b<BLOCKS_COUNT && volume.isCompressed; ++b )
+        for ( UInt32 m=0; m<volume.mipCount; ++m )
+        {
+            const UInt32 side = ( volume.stripSize >> m ) / BlockSide;
+            volume.blocks[ b ][ m ] = COgreNextQuadTargets::MakeTexture( volume.workspaceName + "/Blocks" + CORE::ToString( b ) + "_" + CORE::ToString( m ), Ogre::TextureTypes::Type2D, side, side, 1, Ogre::PFG_RGBA32_UINT );
+        }
     // materials have them bound before the first texels are drawn
     Ogre::RenderSystem* renderSystem = Ogre::Root::getSingleton().getRenderSystem();
     Ogre::ResourceTransitionArray transitions;
@@ -311,7 +523,7 @@ COgreNextRuntimeVirtualTexture::CreateTextures( CVolume& volume, bool hasSurface
             renderSystem->getBarrierSolver().resolveTransition( transitions, volume.textures[ o ], Ogre::ResourceLayout::Texture, Ogre::ResourceAccess::Read, 1u << Ogre::PixelShader );
     renderSystem->endRenderPassDescriptor();
     renderSystem->executeResourceTransition( transitions );
-    volume.depth = COgreNextQuadTargets::MakeTexture( volume.workspaceName + "/Depth", Ogre::TextureTypes::Type2D, resolution, resolution, 1, Ogre::PFG_D32_FLOAT );
+    volume.depth = COgreNextQuadTargets::MakeTexture( volume.workspaceName + "/Depth", Ogre::TextureTypes::Type2D, volume.stripSize, volume.stripSize, 1, Ogre::PFG_D32_FLOAT );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -327,26 +539,12 @@ COgreNextRuntimeVirtualTexture::CreateWorkspace( CVolume& volume, UInt32 index )
     channels.push_back( volume.depth );
     node->addTextureSourceName( "Depth", 0, Ogre::TextureDefinitionBase::TEXTURE_INPUT );
     definition->connectExternal( 0, node->getName(), 0 );
-    node->setNumTargetPass( OUTPUT_COUNT );
+    node->setNumTargetPass( ( OUTPUT_COUNT + BLOCKS_COUNT ) * MaxMipCount );
     for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
     {
-        if ( GUCEF_NULL == volume.targets[ o ] )
+        if ( GUCEF_NULL == volume.targets[ o ][ 0 ] )
             continue;
-        const CORE::CString texture = "T" + CORE::ToString( o );
-        const CORE::CString view = "V" + CORE::ToString( o );
-        const UInt32 channel = (UInt32) channels.size();
-        node->addTextureSourceName( texture.STL_String(), channel, Ogre::TextureDefinitionBase::TEXTURE_INPUT );
-        definition->connectExternal( channel, node->getName(), channel );
-        channels.push_back( volume.targets[ o ] );
-
-        Ogre::RenderTargetViewDef* target = node->addRenderTextureView( view.STL_String() );
-        Ogre::RenderTargetViewEntry entry;
-        entry.textureName = texture.STL_String();
-        target->colourAttachments.push_back( entry );
-        target->depthAttachment.textureName = "Depth";
-
-        Ogre::CompositorTargetDef* targetPass = node->addTargetPass( view.STL_String() );
-        targetPass->setNumPasses( 1 );
+        Ogre::CompositorTargetDef* targetPass = AddTarget( *definition, *node, channels, volume.targets[ o ][ 0 ], TargetName( o, 0 ), "Depth" );
         Ogre::CompositorPassSceneDef* pass = static_cast< Ogre::CompositorPassSceneDef* >( targetPass->addPass( Ogre::PASS_SCENE ) );
         pass->setAllLoadActions( Ogre::LoadAction::Clear );
         pass->setAllClearColours( Ogre::ColourValue( 0.0f, 0.0f, 0.0f, 0.0f ) );
@@ -355,12 +553,19 @@ COgreNextRuntimeVirtualTexture::CreateWorkspace( CVolume& volume, UInt32 index )
         pass->mFirstRQ = 0;
         pass->mLastRQ = EndQueue;
         pass->mIdentifier = FirstPassIdentifier + index * OUTPUT_COUNT + o;
+        pass->setVisibilityMask( m_visibilityMask );
         pass->mIncludeOverlays = false;
         // the levels of detail of the picture stay
         pass->mUpdateLodLists = false;
         pass->mEnableForwardPlus = false;
-        volume.passes[ o ] = pass;
+        volume.passes.push_back( pass );
+        for ( UInt32 m=1; m<volume.mipCount; ++m )
+            volume.passes.push_back( AddQuad( AddTarget( *definition, *node, channels, volume.targets[ o ][ m ], TargetName( o, m ), GUCEF_NULL ), m_materialNames[ 0 ], TargetName( o, m - 1 ) ) );
     }
+    for ( UInt32 b=0; b<BLOCKS_COUNT; ++b )
+        for ( UInt32 m=0; m<volume.mipCount && GUCEF_NULL != volume.blocks[ b ][ m ]; ++m )
+            volume.passes.push_back( AddQuad( AddTarget( *definition, *node, channels, volume.blocks[ b ][ m ], TargetName( OUTPUT_COUNT + b, m ), GUCEF_NULL ), m_materialNames[ b + 1 ],
+                                              TargetName( BLOCKS_COLOUR == b ? OUTPUT_COLOUR : OUTPUT_NORMAL, m ) ) );
     volume.workspace = compositor->addWorkspace( m_sceneManager, channels, m_camera, volume.workspaceName.STL_String(), false );
 }
 
@@ -378,9 +583,13 @@ COgreNextRuntimeVirtualTexture::DestroyVolume( CVolume& volume )
     if ( compositor->hasNodeDefinition( ( volume.workspaceName + "/Node" ).STL_String() ) )
         compositor->removeNodeDefinition( ( volume.workspaceName + "/Node" ).STL_String() );
     for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
-    {
         COgreNextQuadTargets::RemoveTexture( volume.textures[ o ] );
-        COgreNextQuadTargets::RemoveTexture( volume.targets[ o ] );
+    for ( UInt32 m=0; m<MaxMipCount; ++m )
+    {
+        for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+            COgreNextQuadTargets::RemoveTexture( volume.targets[ o ][ m ] );
+        for ( UInt32 b=0; b<BLOCKS_COUNT; ++b )
+            COgreNextQuadTargets::RemoveTexture( volume.blocks[ b ][ m ] );
     }
     COgreNextQuadTargets::RemoveTexture( volume.depth );
     volume = CVolume();
@@ -426,7 +635,12 @@ COgreNextRuntimeVirtualTexture::SetVisibilityMask( UInt32 mask )
         return;
     m_visibilityMask = mask;
     for ( UInt32 v=0; v<m_volumeCount; ++v )
+    {
+        for ( size_t p=0; p<m_volumes[ v ].passes.size(); ++p )
+            if ( Ogre::PASS_SCENE == m_volumes[ v ].passes[ p ]->getType() )
+                static_cast< Ogre::CompositorPassSceneDef* >( m_volumes[ v ].passes[ p ] )->setVisibilityMask( mask );
         m_volumes[ v ].volume.Invalidate();
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -532,7 +746,19 @@ COgreNextRuntimeVirtualTexture::allWorkspacesBeginUpdate( void )
         {
             m_problem.Clear();
             for ( size_t r=0; r<volume.regions.size(); ++r )
-                DrawRegion( volume, volume.regions[ r ] );
+            {
+                const COgreNextVirtualTextureVolume::CRegion& region = volume.regions[ r ];
+                for ( UInt32 z=0; z<region.depth; z+=volume.stripSize )
+                    for ( UInt32 x=0; x<region.width; x+=volume.stripSize )
+                    {
+                        COgreNextVirtualTextureVolume::CRegion part( region );
+                        part.x += (Int32) x;
+                        part.z += (Int32) z;
+                        part.width = std::min( region.width - x, volume.stripSize );
+                        part.depth = std::min( region.depth - z, volume.stripSize );
+                        DrawRegion( volume, part );
+                    }
+            }
         }
         catch ( const Ogre::Exception& e )
         {
@@ -562,15 +788,12 @@ COgreNextRuntimeVirtualTexture::DrawRegion( CVolume& volume, const COgreNextVirt
     m_camera->setFarClipDistance( above + height );
     m_camera->setOrthoWindow( (Ogre::Real) region.width * texel, (Ogre::Real) region.depth * texel );
 
-    const float width = (float) region.width / (float) box.GetResolution();
-    const float depth = (float) region.depth / (float) box.GetResolution();
-    for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+    const float width = (float) region.width / (float) volume.stripSize;
+    const float depth = (float) region.depth / (float) volume.stripSize;
+    for ( size_t p=0; p<volume.passes.size(); ++p )
     {
-        if ( GUCEF_NULL == volume.passes[ o ] )
-            continue;
-        volume.passes[ o ]->setVisibilityMask( m_visibilityMask );
-        volume.passes[ o ]->mVpRect[ 0 ].mVpWidth = volume.passes[ o ]->mVpRect[ 0 ].mVpScissorWidth = width;
-        volume.passes[ o ]->mVpRect[ 0 ].mVpHeight = volume.passes[ o ]->mVpRect[ 0 ].mVpScissorHeight = depth;
+        volume.passes[ p ]->mVpRect[ 0 ].mVpWidth = volume.passes[ p ]->mVpRect[ 0 ].mVpScissorWidth = width;
+        volume.passes[ p ]->mVpRect[ 0 ].mVpHeight = volume.passes[ p ]->mVpRect[ 0 ].mVpScissorHeight = depth;
     }
     volume.workspace->_update();
     Ogre::Root::getSingleton().getRenderSystem()->endRenderPassDescriptor();
@@ -594,28 +817,45 @@ COgreNextRuntimeVirtualTexture::CopyRegion( CVolume& volume, const COgreNextVirt
         {
             const UInt32 toX = Wrap( region.x + (Int32) x, resolution );
             const UInt32 width = std::min( region.width - x, resolution - toX );
-            for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+            const UInt32 from[ 2 ] = { x, z }, to[ 2 ] = { toX, toZ }, size[ 2 ] = { width, depth };
+            for ( UInt32 m=0; m<volume.mipCount; ++m )
             {
-                if ( GUCEF_NULL == volume.textures[ o ] )
-                    continue;
-                Ogre::TextureBox from = volume.targets[ o ]->getEmptyBox( 0 );
-                from.x = x;
-                from.y = z;
-                from.width = width;
-                from.height = depth;
-                Ogre::TextureBox to = volume.textures[ o ]->getEmptyBox( 0 );
-                to.x = toX;
-                to.y = toZ;
-                to.sliceStart = region.level;
-                to.numSlices = 1;
-                to.width = width;
-                to.height = depth;
-                volume.targets[ o ]->copyTo( volume.textures[ o ], to, 0, from, 0 );
+                for ( UInt32 o=0; o<OUTPUT_COUNT; ++o )
+                    if ( GUCEF_NULL != volume.textures[ o ] && ( !volume.isCompressed || OUTPUT_HEIGHT == o ) )
+                        CopyPart( volume.targets[ o ][ m ], volume.textures[ o ], 1, m, region.level, from, to, size );
+                if ( volume.isCompressed )
+                {
+                    CopyPart( volume.blocks[ BLOCKS_COLOUR ][ m ], volume.textures[ OUTPUT_COLOUR ], BlockSide, m, region.level, from, to, size );
+                    CopyPart( volume.blocks[ BLOCKS_NORMAL ][ m ], volume.textures[ OUTPUT_NORMAL ], BlockSide, m, region.level, from, to, size );
+                    CopyPart( volume.blocks[ BLOCKS_ROUGHNESS_METALLIC ][ m ], volume.textures[ OUTPUT_NORMAL ], BlockSide, m, region.level + volume.volume.GetLevelCount(), from, to, size );
+                }
             }
             x += width;
         }
         z += depth;
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextRuntimeVirtualTexture::CopyPart( Ogre::TextureGpu* source, Ogre::TextureGpu* target, UInt32 blockSize, UInt32 mip, UInt32 slice, const UInt32 from[ 2 ], const UInt32 to[ 2 ], const UInt32 size[ 2 ] )
+{GUCEF_TRACE;
+
+    // the places in the target are those of texels; the size of both boxes is that in texels of the source, which is one for each block
+    Ogre::TextureBox sourceBox = source->getEmptyBox( 0 );
+    sourceBox.x = ( from[ 0 ] >> mip ) / blockSize;
+    sourceBox.y = ( from[ 1 ] >> mip ) / blockSize;
+    sourceBox.width = ( size[ 0 ] >> mip ) / blockSize;
+    sourceBox.height = ( size[ 1 ] >> mip ) / blockSize;
+    Ogre::TextureBox targetBox = target->getEmptyBox( (Ogre::uint8) mip );
+    targetBox.x = to[ 0 ] >> mip;
+    targetBox.y = to[ 1 ] >> mip;
+    targetBox.sliceStart = slice;
+    targetBox.numSlices = 1;
+    targetBox.width = sourceBox.width;
+    targetBox.height = sourceBox.height;
+    source->copyTo( target, targetBox, (Ogre::uint8) mip, sourceBox, 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -670,6 +910,8 @@ COgreNextRuntimeVirtualTexture::SetPassProperties( Ogre::Hlms& hlms, const Ogre:
     {
         if ( GUCEF_NULL != m_volumes[ v ].textures[ OUTPUT_COLOUR ] )
             hlms._setProperty( SurfaceProperties[ v ], 1 );
+        if ( m_volumes[ v ].isCompressed )
+            hlms._setProperty( BlocksProperties[ v ], 1 );
         if ( GUCEF_NULL != m_volumes[ v ].textures[ OUTPUT_HEIGHT ] )
             hlms._setProperty( HeightProperties[ v ], 1 );
     }
@@ -756,7 +998,7 @@ COgreNextRuntimeVirtualTexture::WritePassData( const Ogre::CompositorShadowNode*
         *data++ = box.GetLevelSide( 0 );
         *data++ = 1.0f / (Float32) box.GetResolution();
         *data++ = LevelBlendBand;
-        *data++ = 0.0f;
+        *data++ = (Float32) ( 1u << ( m_volumes[ v ].mipCount - 1 ) );
         for ( UInt32 l=0; l<COgreNextVirtualTextureVolume::MaxLevels; ++l )
         {
             Int32 origin[ 2 ] = { 0, 0 };

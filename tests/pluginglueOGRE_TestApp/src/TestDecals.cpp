@@ -32,6 +32,21 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#include "pluginglueOGRE_CExposureSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
+#include "pluginglueOGRE_CMaterialGraphLibrary.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#include "pluginglueOGRE_COgreGlobal.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CDECALCLIPPER_H
 #include "pluginglueOGRE_CDecalClipper.h"
 #define GUCEF_PLUGINGLUE_OGRE_CDECALCLIPPER_H
@@ -67,6 +82,7 @@
 #include "OgreMeshSerializer.h"
 #include "OgreResourceGroupManager.h"
 #include "OgreRoot.h"
+#include "OgreScriptCompiler.h"
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
 #include "OgreTechnique.h"
@@ -786,6 +802,140 @@ TestDecalProjection( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The unlit material of a decal that draws the emissive colour 'colour' and the opacity 'opacity' of a graph of the domain decal */
+bool
+MakeDecalGraphMaterial( const char* name, const char* blend, const char* passLines, const Float32 colour[ 3 ], Float32 opacity )
+{GUCEF_TRACE;
+
+    MATERIAL::CMaterialGraph graph;
+    graph.domain = "decal";
+    graph.shadingModel = "unlit";
+    graph.blend = blend;
+    graph.outputs[ "emissive" ] = graph.AddConstant( colour, 3 );
+    graph.outputs[ "opacity" ] = graph.AddConstant( &opacity, 1 );
+    CORE::CString problem;
+    PLUGINGLUE::OGRE::CMaterialGraphLibrary& library = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialGraphLibrary();
+    library.Remove( name );
+    if ( !library.Add( name, graph, problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: the graph " << name << " is refused: " << problem );
+        return false;
+    }
+    const Ogre::String script = Ogre::String( "material " ) + name + "\n{\n technique\n {\n  pass\n  {\n   " + passLines + "\n   depth_write off\n   depth_func less_equal\n   depth_bias 1 1\n"
+                                "   rtshader_system\n   {\n    gucef_transform graph \"" + name + "\"\n    gucef_material_graph \"" + name + "\"\n    gucef_lighting unlit\n   }\n  }\n }\n}\n";
+    Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( const_cast< char* >( script.c_str() ), script.size(), false, true ) );
+    Ogre::ScriptCompilerManager::getSingleton().parseScript( stream, DecalGroup );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestDecalGraphs( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Decal render: material graphs of the domain decal in the blends translucent, additive, modulate and alphaComposite give the colour of the blend with the opacity of the decal, and a factor on the receiver has no exposure and fades to 1 in fog" )
+        try
+        {
+            enum { BLEND_COUNT = 4 };
+            const char* const blends[ BLEND_COUNT ] = { "translucent", "additive", "modulate", "alphaComposite" };
+            const char* const passes[ BLEND_COUNT ] = { "scene_blend alpha_blend", "scene_blend src_alpha one", "scene_blend modulate", "scene_blend one one_minus_src_alpha" };
+            const char* const names[ BLEND_COUNT ] = { "pluginglueOGRE_TestApp/Decals/GraphTranslucent", "pluginglueOGRE_TestApp/Decals/GraphAdditive",
+                                                       "pluginglueOGRE_TestApp/Decals/GraphModulate", "pluginglueOGRE_TestApp/Decals/GraphComposite" };
+            const Float32 colour[ 3 ] = { 0.8f, 0.4f, 0.1f };
+            const Float32 graphOpacity = 0.75f, decalOpacity = 0.6f;
+            CLookTestScene scene( "pluginglueOGRE_TestApp/Decals/Graphs" );
+            AddReceiver( scene.sceneManager, 0.0f, 0.0f, true );
+            for ( UInt32 b=0; b<BLEND_COUNT; ++b )
+            {
+                ASSERT_TRUE( MakeDecalGraphMaterial( names[ b ], blends[ b ], passes[ b ], colour, graphOpacity ) );
+                AddDecalNode( scene.sceneManager, Ogre::Vector3( 0 == b % 2 ? -0.9f : 0.9f, b < 2 ? -0.9f : 0.9f, 0.0f ), 0.0f, names[ b ], "1.2 1.2 1", 0.0f, decalOpacity, GUCEF_NULL );
+            }
+            PLUGINGLUE::OGRE::CDecalBuilder builder;
+            CORE::CString problem;
+            ASSERT_TRUE( builder.BuildFromSceneNodes( scene.sceneManager, scene.sceneManager->getRootSceneNode(), DecalGroup, GUCEF_NULL, problem ) );
+            ASSERT_TRUE( BLEND_COUNT == builder.GetDecalObjectCount() );
+
+            // the exposure of the look is not 1, so that a factor that is exposed shows
+            MATERIAL::CSceneLookDefinition definition = PlainLook();
+            definition.lightingUnits = "physical";
+            definition.look.overrides |= MATERIAL::CLookSettings::OVERRIDE_EXPOSURE;
+            definition.look.exposureMode = MATERIAL::CLookSettings::EXPOSUREMODE_FIXED;
+            definition.look.exposureEv100 = 1.0f;
+            PLUGINGLUE::OGRE::CSceneLook look;
+            ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, definition, RenderTestGroup, problem ) );
+            scene.Draw( &look );
+            scene.Draw( &look );
+
+            const Float64 exposure = PLUGINGLUE::OGRE::CExposureSubRenderState::GetSharedExposure();
+            Float64 receiver[ 3 ];
+            PixelAt( scene, 0, 0.0f, 0.0f, receiver );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: graphs: the exposure " << exposure << ", the receiver " << receiver[ 0 ] );
+            ASSERT_TRUE( ::fabs( exposure - 1.0 ) > 0.2 && receiver[ 0 ] > 0.005 );
+            const Float64 fade = CORE::UInt32( decalOpacity * 255.0f + 0.5f ) / 255.0;
+            for ( UInt32 b=0; b<BLEND_COUNT; ++b )
+            {
+                Float64 rgb[ 3 ];
+                PixelAt( scene, 0, 0 == b % 2 ? -0.9f : 0.9f, b < 2 ? -0.9f : 0.9f, rgb );
+                Float64 largest = 0.0;
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    const Float64 light = colour[ c ] * exposure, opacity = graphOpacity * fade;
+                    const Float64 expected = 0 == b ? light * opacity + receiver[ c ] * ( 1.0 - opacity ) :
+                                             ( 1 == b ? light * opacity + receiver[ c ] :
+                                             ( 2 == b ? receiver[ c ] * ( 1.0 + ( colour[ c ] - 1.0 ) * fade ) : light * fade + receiver[ c ] * ( 1.0 - opacity ) ) );
+                    largest = std::max( largest, ::fabs( rgb[ c ] - expected ) );
+                }
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: graphs: " << blends[ b ] << ": " << rgb[ 0 ] << " " << rgb[ 1 ] << " " << rgb[ 2 ] << ", the largest difference " << largest );
+                ASSERT_TRUE( largest < DecalPixelTolerance );
+            }
+            look.Destroy();
+
+            // fog of a constant density: the receiver has its fog, the factor goes towards 1 with the transmittance
+            definition.fog.mode = MATERIAL::CSceneLookDefinition::FOGMODE_EXP;
+            definition.fog.density = 0.14f;
+            definition.fog.heightFalloff = 0.0f;
+            definition.fog.start = 0.0f;
+            definition.fog.maxOpacity = 1.0f;
+            definition.fog.colour[ 0 ] = definition.fog.colour[ 1 ] = definition.fog.colour[ 2 ] = 0.5f;
+            PLUGINGLUE::OGRE::CSceneLook fogLook;
+            ASSERT_TRUE( fogLook.Create( scene.sceneManager, scene.viewport, definition, RenderTestGroup, problem ) );
+            scene.Draw( &fogLook );
+            scene.Draw( &fogLook );
+            Float64 fogged[ 3 ], rgb[ 3 ];
+            // as far from the camera as the decal, between the decals
+            PixelAt( scene, 0, 1.2728f, 0.0f, fogged );
+            PixelAt( scene, 0, -0.9f, 0.9f, rgb );
+            const Float64 transmittance = ::exp( -0.14 * ::sqrt( 25.0 + 1.62 ) );
+            ASSERT_TRUE( fogged[ 0 ] > receiver[ 0 ] * 1.2 );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float64 expected = fogged[ c ] * ( 1.0 + ( colour[ c ] - 1.0 ) * fade * transmittance );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: graphs: modulate in fog: " << rgb[ c ] << ", expected " << expected << " on the receiver " << fogged[ c ] );
+                ASSERT_TRUE( ::fabs( rgb[ c ] - expected ) < DecalPixelTolerance );
+            }
+            fogLook.Destroy();
+            builder.Clear();
+            for ( UInt32 b=0; b<BLEND_COUNT; ++b )
+            {
+                Ogre::MaterialManager::getSingleton().remove( names[ b ], DecalGroup );
+                PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialGraphLibrary().Remove( names[ b ] );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Decal tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestDecalOrderFadeAndReceivers( void )
 {GUCEF_TRACE;
@@ -950,6 +1100,7 @@ PerformDecalRenderTests( void )
     if ( isSetUp )
     {
         TestDecalProjection();
+        TestDecalGraphs();
         TestDecalOrderFadeAndReceivers();
     }
 

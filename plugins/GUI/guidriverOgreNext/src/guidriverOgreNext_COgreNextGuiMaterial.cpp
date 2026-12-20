@@ -295,6 +295,8 @@ COgreNextGuiMaterial::GetShadingLanguage( void )
         return "hlsl";
     if ( programs.isLanguageSupported( "glsl" ) )
         return "glsl";
+    if ( programs.isLanguageSupported( "metal" ) )
+        return "metal";
     return CORE::CString::Empty;
 }
 
@@ -368,6 +370,8 @@ COgreNextGuiMaterial::CreateProgram( const char* name                         ,
         program->setParameter( "entry_point", entryPoint );
     if ( GUCEF_NULL != target )
         program->setParameter( "target", target );
+    if ( "metal" == m_language && Ogre::GPT_FRAGMENT_PROGRAM == type )
+        program->setParameter( "build_parameters_from_reflection", "false" );   // it has none
     program->load();
     if ( !program->isLoaded() || program->hasCompileError() )
     {
@@ -564,6 +568,12 @@ COgreNextGuiMaterial::Initialize( Ogre::RenderSystem* renderSystem )
         {
             programsMade = CreateProgram( vertexName.C_String(), Ogre::GPT_VERTEX_PROGRAM, "GucefGui.hlsl", "GucefGuiVS", "vs_4_0", m_vertexProgram ) &&
                            CreateProgram( fragmentName.C_String(), Ogre::GPT_FRAGMENT_PROGRAM, "GucefGui.hlsl", "GucefGuiPS", "ps_4_0", m_fragmentProgram );
+        }
+        else
+        if ( "metal" == m_language )
+        {
+            programsMade = CreateProgram( vertexName.C_String(), Ogre::GPT_VERTEX_PROGRAM, "GucefGui.metal", "GucefGuiVS", GUCEF_NULL, m_vertexProgram ) &&
+                           CreateProgram( fragmentName.C_String(), Ogre::GPT_FRAGMENT_PROGRAM, "GucefGui.metal", "GucefGuiPS", GUCEF_NULL, m_fragmentProgram );
         }
         else
         {

@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // A full screen quad of the compositor of CSubsurfaceCompositor: the clip space position goes through the world view
 // projection matrix of the render system, which turns the quad over for the targets that are stored upside down (OpenGL
 // textures as targets), so that a pass writes the texel it reads.

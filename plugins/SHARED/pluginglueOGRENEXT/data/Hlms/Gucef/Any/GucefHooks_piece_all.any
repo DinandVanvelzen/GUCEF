@@ -92,6 +92,7 @@
 		@insertpiece( GucefGraph_ps_functions )
 		@insertpiece( GucefBaked_ps_functions )
 		@insertpiece( GucefProbes_ps_functions )
+		@insertpiece( GucefSkyLight_ps_functions )
 		@insertpiece( GucefCloudShadow_ps_functions )
 		@insertpiece( GucefHeightFog_ps_functions )
 		@insertpiece( GucefMaterial_ps_functions )
@@ -135,5 +136,6 @@
 		@insertpiece( GucefVolumetric_ps_posExecution )
 		@insertpiece( GucefSubsurface_ps_posExecution )
 		@insertpiece( GucefRvt_ps_posExecution )
+		@insertpiece( GucefScreen_ps_posExecution )
 	@end
 @end

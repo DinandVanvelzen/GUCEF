@@ -25,6 +25,7 @@
 #include "OgreGpuProgramManager.h"
 #include "OgreShaderFFPRenderState.h"
 #include "OgreShaderProgramSet.h"
+#include "OgrePass.h"
 #include "OgreShaderProgram.h"
 #include "OgreShaderFunction.h"
 
@@ -175,11 +176,25 @@ CExposureSubRenderState::GetSharedExposure( void )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CExposureSubRenderState::IsMultiplicative( const Ogre::Pass* pass )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == pass )
+        return false;
+    const Ogre::SceneBlendFactor source = pass->getSourceBlendFactor();
+    const Ogre::SceneBlendFactor destination = pass->getDestBlendFactor();
+    return ( Ogre::SBF_DEST_COLOUR == source && Ogre::SBF_ZERO == destination ) || ( Ogre::SBF_ZERO == source && Ogre::SBF_SOURCE_COLOUR == destination );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CExposureSubRenderState::CExposureSubRenderState( void )
     : Ogre::RTShader::SubRenderState()
     , m_exposure()
     , m_sharedParameters()
     , m_exposureIndex( 0 )
+    , m_isMultiplicative( false )
 {GUCEF_TRACE;
 
 }
@@ -221,6 +236,16 @@ CExposureSubRenderState::copyFrom( const Ogre::RTShader::SubRenderState& rhs )
 /*-------------------------------------------------------------------------*/
 
 bool
+CExposureSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderState* /*renderState*/, Ogre::Pass* srcPass, Ogre::Pass* /*dstPass*/ )
+{GUCEF_TRACE;
+
+    m_isMultiplicative = IsMultiplicative( srcPass );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CExposureSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* programSet )
 {GUCEF_TRACE;
 
@@ -237,6 +262,9 @@ CExposureSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* progr
 
     AddLinearColourDefines( *vsProgram );
     AddLinearColourDefines( *psProgram );
+    m_exposure.reset();
+    if ( m_isMultiplicative )
+        return true;
     psProgram->addDependency( "GucefExposure" );
 
     Ogre::RTShader::Function* psMain = psProgram->getEntryPointFunction();

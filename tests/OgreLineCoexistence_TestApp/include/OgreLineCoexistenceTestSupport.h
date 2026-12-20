@@ -71,6 +71,13 @@ AddBootstrapEntry( GUCEF::CORE::CDataNode& group             ,
                    const GUCEF::CORE::CString& pluginType    ,
                    bool loadFailAllowed                      );
 
+/**
+ *  Takes the entries of an unloaded plugin group out of the plugin control. With GUCEF_TEST_KEEP_PLUGIN_ENTRIES=1 they stay, so that
+ *  the process ends with stale entries of plugins that are gone
+ */
+void
+ClearPluginEntries( const GUCEF::CORE::CString& groupName );
+
 /** Loads the support library of the line through a bootstrap configuration, which makes the Root of the line */
 bool
 LoadOgreLine( EOgreLine line );

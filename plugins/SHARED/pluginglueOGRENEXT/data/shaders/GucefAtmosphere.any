@@ -33,7 +33,7 @@ GUCEF_UNIFORMS_END
 
 #include "GucefAtmosphereCommon.any"
 
-// atmoView: camera height above the planet (km), the distance the aerial perspective table covers (km)
+// atmoView: camera height above the ground sphere (km), the distance the aerial perspective table covers (km)
 // atmoSun: the unit vector towards the sun
 // atmoTarget: the width and height of the table in texels
 
@@ -41,7 +41,7 @@ GUCEF_UNIFORMS_END
 // The light scattered towards the origin along a ray, per unit of sun illuminance: single scattering with the phase
 // functions (or the isotropic phase), and the multiple scattering of the table when 'useMultiScattering'
 void GUCEF_integrateScattering(vec3 origin, vec3 direction, vec3 sunDirection, float maxLength, int steps, bool isotropic,
-                               bool useMultiScattering, out vec3 luminance, out vec3 throughputOut, out vec3 transfer)
+                               bool useMultiScattering, GUCEF_OUT( vec3, luminance ), GUCEF_OUT( vec3, throughputOut ), GUCEF_OUT( vec3, transfer ))
 {
     luminance = vec3_splat(0.0);
     transfer = vec3_splat(0.0);

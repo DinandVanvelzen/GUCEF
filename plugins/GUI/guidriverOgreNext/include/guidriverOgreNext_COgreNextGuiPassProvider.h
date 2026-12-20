@@ -96,6 +96,9 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiPassProvider : public Ogre::Compo
     /** The execution mask bit of the pass that clears the stencil: all windows */
     static const UInt8 ExecutionMaskClearStencil = 0x02;
 
+    /** The execution mask bit of the pass that clears colour to transparent black, and depth: captures of an overlay without a background */
+    static const UInt8 ExecutionMaskClearTransparent = 0x04;
+
     /** The custom id of the pass */
     static Ogre::IdString GetCustomId( void );
 
@@ -165,6 +168,15 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiPassProvider : public Ogre::Compo
 
     bool IsCaptureTarget( const Ogre::TextureGpu* target ) const;
 
+    /**
+     *  The target gets this one overlay, whether it is registered with a window or not, for the picture of an overlay
+     *  alone. NULL and NULL end it
+     */
+    void SetSoleOverlay( const Ogre::TextureGpu* target, CIOgreNextWindowOverlay* overlay );
+
+    /** Whether the target gets the one overlay of SetSoleOverlay() */
+    bool HasSoleOverlay( const Ogre::TextureGpu* target ) const;
+
     Ogre::CompositorManager2* GetCompositorManager( void ) const;
 
     /** The scene manager and the camera that the overlay workspaces of all windows share */
@@ -205,6 +217,8 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiPassProvider : public Ogre::Compo
     TOverlayRegistrationVector m_registrations;
     TTargetVector m_externalPassTargets;
     const Ogre::TextureGpu* m_captureTarget;
+    const Ogre::TextureGpu* m_soleOverlayTarget;
+    CIOgreNextWindowOverlay* m_soleOverlay;
     UInt32 m_users;
 };
 

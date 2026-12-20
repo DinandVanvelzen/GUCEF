@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="pluginglueOGRENEXT_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+    <Module Name="pluginglueOGRENEXT_TestApp" Type="Executable" Platform="mswin;linux;osx" Tags="test">
         <Dependencies>
             <Dependency Name="gucefTestHeaders" />
             <Dependency Name="gucefMT" />
@@ -43,13 +43,23 @@
         <Compiler MinCppStandard="14" />
         <RuntimeDependencies>
             <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
-            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
-            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
             <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
             <RuntimeDependency Name="OgreNextPlugin_GucefParticleFX" />
             <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="vfspluginZIP" />
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="linux;mswin">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="osx">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreNextRenderSystem_Metal" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

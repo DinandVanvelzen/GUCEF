@@ -348,7 +348,8 @@ COgreNextGasVolume::MakeMaterial( const CORE::CString& resourceGroup, CORE::CStr
 
     // five textures: more than the standard layout has
     if ( !COgreNextLowLevelProgram::Make( VertexProgramName, Ogre::GPT_VERTEX_PROGRAM, "GucefGasRaymarch", "GucefGas", Ogre::PrefabRootLayout::High, problem ) ||
-         !COgreNextLowLevelProgram::Make( FragmentProgramName, Ogre::GPT_FRAGMENT_PROGRAM, "GucefGasRaymarch", "GucefGas", Ogre::PrefabRootLayout::High, problem ) )
+         !COgreNextLowLevelProgram::Make( FragmentProgramName, Ogre::GPT_FRAGMENT_PROGRAM, "GucefGasRaymarch", "GucefGas", Ogre::PrefabRootLayout::High, problem, CORE::CString::Empty,
+                                          VertexProgramName ) )
         return false;
 
     m_material = Ogre::MaterialManager::getSingleton().create( ( m_prefix + "Material" ).STL_String(), resourceGroup.STL_String() ).staticCast< Ogre::Material >();

@@ -434,6 +434,7 @@ PerformOgreNextGuiEffectsSourceTests( void )
             ASSERT_TRUE( TEffects::IsShadingLanguageSupported( "glsl" ) );
             ASSERT_TRUE( TEffects::IsShadingLanguageSupported( "glslvk" ) );
             ASSERT_FALSE( TEffects::IsShadingLanguageSupported( "hlsl" ) );
+            ASSERT_FALSE( TEffects::IsShadingLanguageSupported( "metal" ) );
             ASSERT_FALSE( TEffects::IsShadingLanguageSupported( CORE::CString::Empty ) );
             ASSERT_TRUE( TEffects::GetUnsupportedNote( "glsl" ).IsNULLOrEmpty() );
             ASSERT_TRUE( TEffects::GetUnsupportedNote( "hlsl" ).HasSubstr( "hlsl" ) >= 0 );
@@ -716,6 +717,40 @@ PerformOgreNextGuiEffectsCases( const char* rendererName, const char* label, boo
             ASSERT_TRUE( PixelIs( pixels, 32, 24, 51, 102, 153, 3 ) );
             ASSERT_TRUE( PixelIs( pixels, 96, 24, 89, 128, 230, 3 ) );
             ASSERT_TRUE( PixelIs( pixels, 32, 72, 191, 128, 0, 3 ) );
+            rig.TearDown();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "an array uniform of which the effect reads the first elements only is drawn" ).C_String() )
+        if ( !ready )
+            GUCEF_TESTFW_SKIP( reason );
+        try
+        {
+            CEffectWindow rig;
+            ASSERT_TRUE( rig.SetUp( rendererName, offscreen ) );
+            GUI::CGUIContext& context = rig.m_overlay.m_context;
+            GUI::CGuiEffect effect = MakeEffect( "test-short-array", "vec4 Effect( vec2 uv ) { return colours[ 1 ]; }" );
+            ASSERT_TRUE( effect.AddUniform( "colours", GUI::CGuiEffect::UNIFORM_VEC4, 8 ) );
+            ASSERT_TRUE( context.RegisterEffect( effect ) );
+
+            TCommandVector commands;
+            commands.push_back( MakeCommand( context, "test-short-array", 0, 0, 64, 48 ) );
+            Float32 colours[ 32 ];
+            for ( UInt32 i=0; i<8; ++i )
+            {
+                colours[ i * 4 ] = 1 == i ? 0.0f : 1.0f;
+                colours[ i * 4 + 1 ] = 1 == i ? 1.0f : 0.0f;
+                colours[ i * 4 + 2 ] = 0.0f;
+                colours[ i * 4 + 3 ] = 1.0f;
+            }
+            ASSERT_TRUE( effect.SetUniform( commands[ 0 ].parameters, "colours", colours, 32 ) );
+            IMAGE::TPixelMapPtr pixels;
+            ASSERT_TRUE( rig.Draw( commands, pixels ) );
+            ASSERT_TRUE( PixelIs( pixels, 32, 24, 0, 255, 0, 2 ) );
             rig.TearDown();
         }
         catch ( ... )

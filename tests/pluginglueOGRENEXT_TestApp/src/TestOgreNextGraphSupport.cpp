@@ -71,14 +71,23 @@ TBinding*
 CGraphTestMaterials::Add( const TGraph& graph, Ogre::TextureGpu* known, const char* resourceGroup )
 {GUCEF_TRACE;
 
-    m_names.push_back( "pluginglueOGRENEXT_TestApp/Graph" + CORE::ToString( (UInt32) m_names.size() ) );
-    TBinding* binding = new TBinding( m_hlms, *MakeMaterialTestDatablock( m_names.back().C_String(), Ogre::Vector3( 1.0f, 1.0f, 1.0f ) ) );
-    m_bindings.push_back( binding );
     TBinding::TTextureMap textures;
     if ( GUCEF_NULL != known )
         textures[ "Known" ] = known;
+    return Add( graph, "pluginglueOGRENEXT_TestApp/Graph" + CORE::ToString( (UInt32) m_names.size() ), textures, GUCEF_NULL != resourceGroup ? resourceGroup : Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME.c_str() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TBinding*
+CGraphTestMaterials::Add( const TGraph& graph, const CORE::CString& name, const TBinding::TTextureMap& textures, const char* resourceGroup )
+{GUCEF_TRACE;
+
+    m_names.push_back( name );
+    TBinding* binding = new TBinding( m_hlms, *MakeMaterialTestDatablock( m_names.back().C_String(), Ogre::Vector3( 1.0f, 1.0f, 1.0f ) ) );
+    m_bindings.push_back( binding );
     CORE::CString problem;
-    if ( binding->Create( graph, textures, GUCEF_NULL != resourceGroup ? resourceGroup : Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME.c_str(), problem ) )
+    if ( binding->Create( graph, textures, resourceGroup, problem ) )
         return binding;
     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Material graph tests: " << problem );
     return GUCEF_NULL;

@@ -62,7 +62,7 @@ uniform vec4 shadowRows[32];      // four rows of the texture matrix of each sha
 uniform vec4 shadowInfo[8];       // the view depth where the map ends, the texture, the bias, 1 for a reverse depth
 #endif
 #if GUCEF_POST_PASS >= 11
-uniform vec4 kernel[104];   // the samples of the profiles
+uniform vec4 profileSamples[104];   // the samples of the profiles
 #endif
 GUCEF_UNIFORMS_END
 
@@ -313,7 +313,7 @@ float GUCEF_rayScale( vec2 uv )
 }
 
 // the light and the transmittance at the end of a path of 'dz' metres of view depth from the start of a slice
-void GUCEF_passThrough( vec4 injected, float dz, float scale, inout vec3 radiance, inout vec3 transmittance )
+void GUCEF_passThrough( vec4 injected, float dz, float scale, GUCEF_INOUT( vec3, radiance ), GUCEF_INOUT( vec3, transmittance ) )
 {
     vec3 st = max( injected.a * ( fogScatter.rgb + fogAbsorb.rgb ), vec3_splat( 1.0e-6 ) );
     vec3 stepT = exp( -st * dz * scale );
@@ -440,7 +440,7 @@ vec4 GucefMain( vec2 pixel, vec2 uv0 )
 
 #if GUCEF_POST_PASS >= 11
 // sceneTex is the light to blur, auxTex the light before the blur: its alpha is 0 or 1 + the place of the profile. effect0.xy is the axis.
-// kernel has per profile the weights of the colours and the offset in metres of each sample: the centre, the positive ones and the negative ones.
+// profileSamples has per profile the weights of the colours and the offset in metres of each sample: the centre, the positive ones and the negative ones.
 // The light of a neighbour that has another profile, or lies behind or before the pixel, is taken from the pixel itself.
 vec4 GucefMain( vec2 pixel, vec2 uv0 )
 {
@@ -451,11 +451,11 @@ vec4 GucefMain( vec2 pixel, vec2 uv0 )
     int base = ( int( source.a + 0.5 ) - 1 ) * KernelSamples;
     float depth = GUCEF_depthAt( uv0 );
     vec2 scale = effect0.xy * projXY.xy * 0.5 / depth;
-    float depthRule = 300.0 * projXY.y * kernel[ base + ( KernelSamples + 1 ) / 2 - 1 ].w;
-    vec3 sum = centre.rgb * kernel[ base ].rgb;
+    float depthRule = 300.0 * projXY.y * profileSamples[ base + ( KernelSamples + 1 ) / 2 - 1 ].w;
+    vec3 sum = centre.rgb * profileSamples[ base ].rgb;
     for( int i = 1; i < KernelSamples; ++i )
     {
-        vec4 k = kernel[ base + i ];
+        vec4 k = profileSamples[ base + i ];
         vec2 uv = uv0 + scale * k.w;
         float s = 1.0;
         if( abs( GUCEF_SAMPLE2D( auxTex, uv ).a - source.a ) < 0.01 )

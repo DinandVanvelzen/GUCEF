@@ -7,6 +7,10 @@
 //		gucef_screen_ao			the ambient occlusion: it lowers the light from around, as an occlusion map does
 //		gucef_screen_history	the last picture: reflections by a march against the depth
 //		gucef_screen_colour		the colour of the opaque scene, for the graphs that read it
+//		gucef_screen_surface	the materials of the opaque scene, for the graphs that read them
+//		gucef_screen_output		the pass that draws these materials instead of the picture: the texel has the roots of the base colour in 8 bits each,
+//								the metalness, the roughness and the reflectance of what is no metal in 8 bits each, and the normal in the world as
+//								a place in the unfolded octahedron
 //
 //	GucefOcclusion_piece_ps.any inserts GucefScreen_reflection and GucefScreen_occlusion.
 @property( gucef_screen )
@@ -17,6 +21,30 @@
 		float4 gucefScreenPrevious0;	// the rows of the matrix from the view of this frame to the clip space of the last one
 		float4 gucefScreenPrevious1;
 		float4 gucefScreenPrevious2;
+	@end
+@end
+
+@property( gucef_screen_output && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+	@piece( GucefScreen_ps_posExecution )
+		@property( ( hlms_normal || hlms_qtangent ) && !hlms_alphablend )
+			{
+				// the parts of the diffuse and the specular light together are the base colour
+				float3 gucefOutBase = float3( pixelData.diffuse.xyz ) * 3.14159265;
+				@property( ( ( gucef_graph_ps && gucef_shading_model != 5 ) || ( !gucef_graph_ps && metallic_workflow ) ) )
+					gucefOutBase += max( float3( pixelData.F0 ) - @insertpiece( GucefRvt_dielectric ) * ( 1.0 - @insertpiece( GucefRvt_metalness ) ), float3( 0.0, 0.0, 0.0 ) );
+				@end
+				float3 gucefOutValues = floor( sqrt( saturate( gucefOutBase ) ) * 255.0 + 0.5 );
+				float gucefOutColour = gucefOutValues.x + gucefOutValues.y * 256.0 + gucefOutValues.z * 65536.0;
+				gucefOutValues = floor( saturate( float3( @insertpiece( GucefRvt_metalness ), float( pixelData.perceptualRoughness ), @insertpiece( GucefRvt_dielectric ) * 12.5 ) ) * 255.0 + 0.5 );
+				float3 gucefOutVs = float3( pixelData.normal );
+				float3 gucefOutWs = float3( dot( passBuf.gucefGraphInvView0.xyz, gucefOutVs ), dot( passBuf.gucefGraphInvView1.xyz, gucefOutVs ), dot( passBuf.gucefGraphInvView2.xyz, gucefOutVs ) );
+				gucefOutWs /= max( abs( gucefOutWs.x ) + abs( gucefOutWs.y ) + abs( gucefOutWs.z ), 1.0e-6 );
+				float2 gucefOutPlace = gucefOutWs.z >= 0.0 ? gucefOutWs.xy : ( float2( 1.0, 1.0 ) - abs( gucefOutWs.yx ) ) * float2( gucefOutWs.x >= 0.0 ? 1.0 : -1.0, gucefOutWs.y >= 0.0 ? 1.0 : -1.0 );
+				outPs_colour0 = midf4_c( gucefOutColour, gucefOutValues.x + gucefOutValues.y * 256.0 + gucefOutValues.z * 65536.0, gucefOutPlace );
+			}
+		@else
+			outPs_colour0 = midf4_c( 0.0, 65280.0, 0.0, 0.0 );
+		@end
 	@end
 @end
 
@@ -78,6 +106,20 @@
 			, sampler gucefScreenColourSampler	[[sampler(@value(gucefScreenColour))]]
 		@end
 	@end
+	@property( gucef_screen_surface )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefScreenSurface) ) uniform texture2D gucefScreenSurface;
+			vulkan( layout( ogre_s@value(gucefScreenSurface) ) uniform sampler gucefScreenSurfaceSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefScreenSurface			: register(t@value(gucefScreenSurface));
+			SamplerState gucefScreenSurfaceSampler	: register(s@value(gucefScreenSurface));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefScreenSurface	[[texture(@value(gucefScreenSurface))]]
+			, sampler gucefScreenSurfaceSampler		[[sampler(@value(gucefScreenSurface))]]
+		@end
+	@end
 	@end
 @end
 
@@ -86,9 +128,30 @@
 	@property( gucef_screen_depth && !hlms_shadowcaster )
 		@piece( GucefScene_depthBegin )OGRE_SampleLevel( gucefScreenDepth, gucefScreenDepthSampler, @end
 		@piece( GucefScene_depthEnd ), 0.0 ).x@end
+		// the normal in the view at gucefSceneAt: of the two neighbours in a direction the one that is nearer in depth is on the same surface
+		@piece( GucefScene_normal )
+			float3 gucefScenePlaces[5];
+			for( int i = 0; i < 5; ++i )
+			{
+				float2 at = gucefSceneAt + passBuf.gucefScreen.xy * ( i == 0 ? float2( 0.0, 0.0 ) : ( i == 1 ? float2( 1.0, 0.0 ) : ( i == 2 ? float2( -1.0, 0.0 ) : ( i == 3 ? float2( 0.0, 1.0 ) : float2( 0.0, -1.0 ) ) ) ) );
+				float away = OGRE_SampleLevel( gucefScreenDepth, gucefScreenDepthSampler, at, 0.0 ).x;
+				at = at * 2.0 - 1.0;
+				gucefScenePlaces[i] = float3( ( at.x + passBuf.gucefScreenProj.z ) / passBuf.gucefScreenProj.x, ( passBuf.gucefScreenProj.w - at.y ) / passBuf.gucefScreenProj.y, -1.0 ) * away;
+			}
+			float3 gucefSceneRight = abs( gucefScenePlaces[1].z - gucefScenePlaces[0].z ) < abs( gucefScenePlaces[2].z - gucefScenePlaces[0].z ) ? gucefScenePlaces[1] - gucefScenePlaces[0] : gucefScenePlaces[0] - gucefScenePlaces[2];
+			float3 gucefSceneDown = abs( gucefScenePlaces[3].z - gucefScenePlaces[0].z ) < abs( gucefScenePlaces[4].z - gucefScenePlaces[0].z ) ? gucefScenePlaces[3] - gucefScenePlaces[0] : gucefScenePlaces[0] - gucefScenePlaces[4];
+			gucefSceneNormal = normalize( cross( gucefSceneDown, gucefSceneRight ) );
+		@end
 	@else
 		@piece( GucefScene_depthBegin )( 1.0e6 + dot( float2( 0.0, 0.0 ), @end
 		@piece( GucefScene_depthEnd ) ) )@end
+	@end
+	@property( gucef_screen_ao && !hlms_shadowcaster )
+		@piece( GucefScene_occlusionBegin )OGRE_SampleLevel( gucefScreenOcclusion, gucefScreenOcclusionSampler, @end
+		@piece( GucefScene_occlusionEnd ), 0.0 ).x@end
+	@else
+		@piece( GucefScene_occlusionBegin )( 1.0 + dot( float2( 0.0, 0.0 ), @end
+		@piece( GucefScene_occlusionEnd ) ) )@end
 	@end
 	@property( gucef_screen_colour && !hlms_shadowcaster )
 		@piece( GucefScene_colourBegin )OGRE_SampleLevel( gucefScreenColour, gucefScreenColourSampler, @end
@@ -96,6 +159,14 @@
 	@else
 		@piece( GucefScene_colourBegin )( float4( 0.0, 0.0, 0.0, 1.0 ) * ( 1.0 + dot( float2( 0.0, 0.0 ), @end
 		@piece( GucefScene_colourEnd ) ) ) )@end
+	@end
+	// the texel of a material, see gucef_screen_output
+	@property( gucef_screen_surface && !hlms_shadowcaster )
+		@piece( GucefScene_surfaceBegin )OGRE_SampleLevel( gucefScreenSurface, gucefScreenSurfaceSampler, @end
+		@piece( GucefScene_surfaceEnd ), 0.0 )@end
+	@else
+		@piece( GucefScene_surfaceBegin )( float4( 0.0, 65280.0, 0.0, 0.0 ) * ( 1.0 + dot( float2( 0.0, 0.0 ), @end
+		@piece( GucefScene_surfaceEnd ) ) ) )@end
 	@end
 @end
 

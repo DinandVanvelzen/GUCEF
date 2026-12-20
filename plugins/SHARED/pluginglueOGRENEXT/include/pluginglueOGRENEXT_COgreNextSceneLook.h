@@ -283,6 +283,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
         PART_FOG = 32,
         PART_SUBSURFACE = 64,
         PART_SCENEREADERS = 128,    /**< materials that read the opaque scene */
+        PART_SURFACEREADERS = 256,  /**< materials that read the materials of the opaque scene; with PART_SCENEREADERS */
 
         PARTS_WITH_DEPTH = PART_OCCLUSION | PART_REFLECTION | PART_LENS | PART_FOG | PART_SUBSURFACE | PART_SCENEREADERS
     };
@@ -399,6 +400,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
     bool m_hasBakedLight;
     UInt32 m_materialChangeCount;           /**< of the materials of the PBS when m_hasSceneReaders was found */
     bool m_hasSceneReaders;
+    bool m_hasSurfaceReaders;
     Float32 m_skySeconds;                   /**< for the wind of the clouds */
     bool m_isSkyLightWithClouds;
     Ogre::Light* m_sun;

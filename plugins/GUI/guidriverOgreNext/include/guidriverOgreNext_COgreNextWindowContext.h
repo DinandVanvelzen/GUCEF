@@ -145,7 +145,7 @@ class COgreNextGuiPassProvider;
  *  value 0 or false, and SetGuiOverlayEnabled(), turn the overlay workspace off; the GUI pass stays installed.
  *
  *  Capture. RenderFrame() with a pixel map reads the window texture in Root::_fireFrameRenderingQueued(), before the
- *  swap, rows from the top, RGBA.
+ *  swap, rows from the top, RGBA. CaptureOverlay() draws one overlay alone into a render texture, outside of a frame.
  *
  *  The window reports the property GRAPHICS_API "OgreNext" and offers no GL properties, so GUI drivers for OpenGL do
  *  not draw in it.
@@ -248,6 +248,18 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextWindowContext : public GUI::CWindowC
      */
     bool RenderFrame( IMAGE::TPixelMapPtr* capture = GUCEF_NULL );
 
+    /**
+     *  Draws the overlay alone into a render texture of the size given and reads it back (RGBA, rows from the top),
+     *  without a frame of the window: nothing is presented and no frame listener is called. The texture starts as opaque
+     *  black when 'opaque', else as transparent black, and is kept for the next capture of the same size. The overlay
+     *  need not be registered. False when there is no window, a frame is under way or reading failed
+     */
+    bool CaptureOverlay( CIOgreNextWindowOverlay& overlay ,
+                         UInt32 width                     ,
+                         UInt32 height                    ,
+                         bool opaque                      ,
+                         IMAGE::TPixelMapPtr& pixels      );
+
     /** The number of frames drawn since Initialize() */
     UInt64 GetFrameCount( void ) const;
 
@@ -334,7 +346,9 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextWindowContext : public GUI::CWindowC
     static bool IsTrackedByAnyWindow( const Ogre::CompositorWorkspace* workspace );
     void SetWorkspacesForFrame( TSavedFlagVector& saved, TSceneManagerVector& sceneManagers );
     void RestoreWorkspaces( const TSavedFlagVector& saved );
-    bool ReadWindowTexture( IMAGE::TPixelMapPtr& pixels );
+    bool ReadTexture( Ogre::TextureGpu* texture, IMAGE::TPixelMapPtr& pixels );
+    bool PrepareOverlayCaptureTexture( Ogre::RenderSystem& renderSystem, UInt32 width, UInt32 height );
+    void DestroyOverlayCaptureTexture( void );
     bool HasApplicationWorkspaceOnWindow( void ) const;
     void PrepareGuiOverlay( void );
     void ReleaseGuiOverlay( void );
@@ -362,6 +376,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextWindowContext : public GUI::CWindowC
     bool m_providerReplacedLogged;
     IMAGE::TPixelMapPtr* m_captureTarget;       /**< set during a frame with a capture */
     bool m_captureSucceeded;
+    Ogre::TextureGpu* m_overlayCaptureTexture;  /**< what CaptureOverlay() draws into, NULL until the first capture */
     UInt64 m_frameCount;
     bool m_inFrame;
     bool m_pacingFrames;            /**< subscribed to the pulse generator to pace the frames of a window without a platform window */

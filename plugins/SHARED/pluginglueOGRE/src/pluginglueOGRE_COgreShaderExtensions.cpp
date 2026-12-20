@@ -131,6 +131,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CVERTEXCOLOURSUBRENDERSTATEFACTORY_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CVERTEXCOLOURSUBRENDERSTATEFACTORY_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSURFACEFACTORSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CSurfaceFactorSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSURFACEFACTORSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSURFACEFACTORSUBRENDERSTATEFACTORY_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CPARTICLEINSTANCESUBRENDERSTATEFACTORY_H
 #include "pluginglueOGRE_CParticleInstanceSubRenderStateFactory.h"
 #define GUCEF_PLUGINGLUE_OGRE_CPARTICLEINSTANCESUBRENDERSTATEFACTORY_H
@@ -177,6 +182,7 @@ CGucefSkinningSubRenderStateFactory g_gucefSkinningFactory;
 CHairRibbonSubRenderStateFactory g_hairRibbonFactory;
 CHdrColourSubRenderStateFactory g_hdrColourFactory;
 CVertexColourSubRenderStateFactory g_vertexColourFactory;
+CSurfaceFactorSubRenderStateFactory g_surfaceFactorFactory;
 CParticleInstanceSubRenderStateFactory g_particleInstanceFactory;
 CHairLightingSubRenderStateFactory g_hairLightingFactory;
 CHairBakedSubRenderStateFactory g_hairBakedFactory;
@@ -209,6 +215,7 @@ CreateFactories( TFactoryVector& factories )
     factories.push_back( &g_hairRibbonFactory );
     factories.push_back( &g_hdrColourFactory );
     factories.push_back( &g_vertexColourFactory );
+    factories.push_back( &g_surfaceFactorFactory );
     factories.push_back( &g_particleInstanceFactory );
     factories.push_back( &g_hairLightingFactory );
     factories.push_back( &g_hairBakedFactory );

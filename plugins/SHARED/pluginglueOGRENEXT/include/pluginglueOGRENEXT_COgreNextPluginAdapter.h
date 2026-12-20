@@ -123,7 +123,6 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextPluginAdapter : public CORE:
     void* m_moduleHandle;
     CORE::TDefaultFuncPtr m_funcPointers[ FUNCPTR_COUNT ];
     Ogre::Plugin* m_staticPlugin;
-    GUCEF::vector< const void* > m_renderSystemsAtLink;   /**< the render systems of the Root when the plugin was linked, compared by address only */
     CORE::CValueList m_params;
     CORE::TPluginMetaDataStoragePtr m_metaData;
 };

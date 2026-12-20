@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The sky: one triangle that covers the screen at the far plane; the view direction goes to the fragment program.
 #include <OgreUnifiedShader.h>
 

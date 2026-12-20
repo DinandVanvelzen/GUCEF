@@ -28,6 +28,7 @@
 #include <OgreWindow.h>
 #include <OgreRenderSystem.h>
 #include <OgreTextureGpu.h>
+#include <OgreTextureGpuManager.h>
 #include <OgreDepthBuffer.h>
 #include <OgreImage2.h>
 #include <OgreTextureBox.h>
@@ -156,6 +157,7 @@ COgreNextWindowContext::COgreNextWindowContext( void )
     , m_providerReplacedLogged( false )
     , m_captureTarget( GUCEF_NULL )
     , m_captureSucceeded( false )
+    , m_overlayCaptureTexture( GUCEF_NULL )
     , m_frameCount( 0 )
     , m_inFrame( false )
     , m_pacingFrames( false )
@@ -674,6 +676,7 @@ COgreNextWindowContext::Shutdown( void )
     m_frameWorkspaces.clear();
     m_overlayWorkspace = GUCEF_NULL;
     m_captureTarget = GUCEF_NULL;
+    DestroyOverlayCaptureTexture();
 
     if ( GUCEF_NULL != m_window )
     {
@@ -1145,7 +1148,8 @@ COgreNextWindowContext::RenderFrame( IMAGE::TPixelMapPtr* capture )
             if ( GUCEF_NULL != capture )
             {
                 m_window->setWantsToDownload( true );
-                windowCaptured = m_window->canDownloadData();
+                // Metal has the texture of the window only while a frame is drawn: whether it can be read is known behind the drawing
+                windowCaptured = COgreNextPlatformWindowSupport::RENDERSYSTEMKIND_METAL == m_renderSystemKind || m_window->canDownloadData();
                 m_captureTarget = windowCaptured ? capture : GUCEF_NULL;
                 m_captureSucceeded = false;
                 if ( windowCaptured && GUCEF_NULL != m_guiPassProvider )
@@ -1194,20 +1198,19 @@ bool
 COgreNextWindowContext::frameRenderingQueued( const Ogre::FrameEvent& evt )
 {GUCEF_TRACE;
 
-    if ( m_inFrame && GUCEF_NULL != m_captureTarget && GUCEF_NULL != m_window )
-        m_captureSucceeded = ReadWindowTexture( *m_captureTarget );
+    if ( m_inFrame && GUCEF_NULL != m_captureTarget && GUCEF_NULL != m_window && m_window->canDownloadData() )
+        m_captureSucceeded = ReadTexture( m_window->getTexture(), *m_captureTarget );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-COgreNextWindowContext::ReadWindowTexture( IMAGE::TPixelMapPtr& pixels )
+COgreNextWindowContext::ReadTexture( Ogre::TextureGpu* texture, IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
     try
     {
-        Ogre::TextureGpu* texture = m_window->getTexture();
         Ogre::Image2 image;
         image.convertFromTexture( texture, 0, 0 );
         const UInt32 width = image.getWidth();
@@ -1232,9 +1235,96 @@ COgreNextWindowContext::ReadWindowTexture( IMAGE::TPixelMapPtr& pixels )
     }
     catch ( const Ogre::Exception& e )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextWindowContext: The picture of the window could not be read back: " << e.getFullDescription() );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextWindowContext: The picture could not be read back: " << e.getFullDescription() );
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextWindowContext::PrepareOverlayCaptureTexture( Ogre::RenderSystem& renderSystem, UInt32 width, UInt32 height )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_overlayCaptureTexture && m_overlayCaptureTexture->getWidth() == width && m_overlayCaptureTexture->getHeight() == height )
+        return true;
+    DestroyOverlayCaptureTexture();
+
+    // the colours of the picture are those of the window: sRGB when its texture is
+    Ogre::TextureGpuManager* textureManager = renderSystem.getTextureGpuManager();
+    m_overlayCaptureTexture = textureManager->createTexture( ( CORE::CString( "GucefOgreNextWindow/Capture/" ) + CORE::ToString( m_id ) ).C_String() ,
+                                                             Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D );
+    m_overlayCaptureTexture->setResolution( width, height );
+    m_overlayCaptureTexture->setNumMipmaps( 1 );
+    m_overlayCaptureTexture->setPixelFormat( Ogre::PixelFormatGpuUtils::isSRgb( m_window->getTexture()->getPixelFormat() ) ? Ogre::PFG_RGBA8_UNORM_SRGB : Ogre::PFG_RGBA8_UNORM );
+    // the GUI clips with the stencil: the depth format of the window when it has stencil bits
+    const Ogre::TextureGpu* windowDepth = m_window->getDepthBuffer();
+    m_overlayCaptureTexture->_setDepthBufferDefaults( Ogre::DepthBuffer::POOL_DEFAULT, false,
+        GUCEF_NULL != windowDepth && Ogre::PixelFormatGpuUtils::isStencil( windowDepth->getPixelFormat() ) ? windowDepth->getPixelFormat() : Ogre::DepthBuffer::DefaultDepthBufferFormat );
+    m_overlayCaptureTexture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWindowContext::DestroyOverlayCaptureTexture( void )
+{GUCEF_TRACE;
+
+    Ogre::Root* root = Ogre::Root::getSingletonPtr();
+    if ( GUCEF_NULL != m_overlayCaptureTexture && GUCEF_NULL != root && GUCEF_NULL != root->getRenderSystem() )
+        root->getRenderSystem()->getTextureGpuManager()->destroyTexture( m_overlayCaptureTexture );
+    m_overlayCaptureTexture = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextWindowContext::CaptureOverlay( CIOgreNextWindowOverlay& overlay ,
+                                        UInt32 width                     ,
+                                        UInt32 height                    ,
+                                        bool opaque                      ,
+                                        IMAGE::TPixelMapPtr& pixels      )
+{GUCEF_TRACE;
+
+    PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
+
+    Ogre::Root* root = Ogre::Root::getSingletonPtr();
+    if ( GUCEF_NULL == m_window || GUCEF_NULL != GetWindowInFrame() || GUCEF_NULL == m_guiPassProvider || !m_guiPassProvider->IsInstalled() ||
+         GUCEF_NULL == root || GUCEF_NULL == root->getRenderSystem() || 0 == width || 0 == height )
+        return false;
+
+    Ogre::RenderSystem* renderSystem = root->getRenderSystem();
+    COgreNextGuiOverlayWorkspace captureWorkspace;
+    bool success = false;
+    try
+    {
+        if ( PrepareOverlayCaptureTexture( *renderSystem, width, height ) && captureWorkspace.Create( m_overlayCaptureTexture ) )
+        {
+            captureWorkspace.SetClearsPicture( true );
+            captureWorkspace.SetClearsToTransparent( !opaque );
+            // it is updated here and not by the frames of a window
+            captureWorkspace.GetWorkspace()->setEnabled( false );
+            m_guiPassProvider->SetSoleOverlay( m_overlayCaptureTexture, &overlay );
+            m_guiPassProvider->SetCaptureTarget( m_overlayCaptureTexture );
+
+            renderSystem->_beginFrameOnce();
+            captureWorkspace.GetWorkspace()->_beginUpdate( true );
+            captureWorkspace.GetWorkspace()->_update();
+            captureWorkspace.GetWorkspace()->_endUpdate( true );
+            renderSystem->_update();
+            renderSystem->_endFrameOnce();
+            success = true;
+        }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextWindowContext: The overlay could not be captured: " << e.getFullDescription() );
+    }
+    m_guiPassProvider->SetSoleOverlay( GUCEF_NULL, GUCEF_NULL );
+    m_guiPassProvider->SetCaptureTarget( GUCEF_NULL );
+    captureWorkspace.Destroy();
+    return success && ReadTexture( m_overlayCaptureTexture, pixels );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -45,6 +45,16 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
+#ifndef GUCEF_CORE_CPROCESS_H
+#include "gucefCORE_CProcess.h"
+#define GUCEF_CORE_CPROCESS_H
+#endif /* GUCEF_CORE_CPROCESS_H ? */
+
 #ifndef GUCEF_CORE_CPLUGINCONTROL_H
 #include "CPluginControl.h"
 #define GUCEF_CORE_CPLUGINCONTROL_H
@@ -190,6 +200,8 @@ GetWindowMode( void )
     if ( HasDisplay() )
         return EnvIs( "GUCEF_TEST_X11_WINDOWS", '1' ) ? WINDOWMODE_X11 : WINDOWMODE_NONE;
     return WINDOWMODE_OFFSCREEN;
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    return EnvIs( "GUCEF_TEST_RENDER_GPU", '0' ) ? WINDOWMODE_NONE : WINDOWMODE_OFFSCREEN;
     #else
     return WINDOWMODE_NONE;
     #endif
@@ -422,7 +434,7 @@ class CRecordingOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
 
     CRecordingOverlay( const char* name, Int32 order, GUCEF::vector< CORE::CString >* steps )
         : GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay(), m_name( name ), m_order( order ), m_steps( steps )
-        , m_calls( 0 ), m_width( 0 ), m_height( 0 ), m_hasRenderSystem( false ), m_hasDescriptor( false ), m_isCapture( false ) {}
+        , m_calls( 0 ), m_width( 0 ), m_height( 0 ), m_hasRenderSystem( false ), m_hasDescriptor( false ), m_isCapture( false ), m_isAlone( false ) {}
 
     virtual ~CRecordingOverlay() GUCEF_VIRTUAL_OVERRIDE {}
 
@@ -436,6 +448,7 @@ class CRecordingOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
         m_hasRenderSystem = GUCEF_NULL != drawContext.GetRenderSystem();
         m_hasDescriptor = GUCEF_NULL != drawContext.GetRenderPassDescriptor();
         m_isCapture = drawContext.IsCapture();
+        m_isAlone = drawContext.IsOverlayAlone();
         if ( GUCEF_NULL != m_steps )
             m_steps->push_back( m_name );
     }
@@ -449,6 +462,7 @@ class CRecordingOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
     bool m_hasRenderSystem;
     bool m_hasDescriptor;
     bool m_isCapture;
+    bool m_isAlone;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -1034,6 +1048,63 @@ TestWindowCases( const char* rendererName, const char* renderSystemPlugin, EWind
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( ( CORE::CString( "OgreNextWindowContext " ) + label + ": an overlay is captured alone at the size that is asked for, on black or on nothing, without a frame of the window" ).C_String() )
+        if ( !ready )
+            GUCEF_TESTFW_SKIP( reason.C_String() );
+        try
+        {
+            GUI::TWindowContextPtr window = MakeWindow( rendererName, mode, 96, 64 );
+            TWindowContext* context = AsContext( window );
+            ASSERT_TRUE( GUCEF_NULL != context );
+            CClearWorkspace clear;
+            ASSERT_TRUE( clear.Add( *context, "OgreNextTestCaptureAlone", Ogre::ColourValue( 1.0f, 0.0f, 0.0f, 1.0f ), true ) );
+            CRecordingOverlay first( "first", 0, GUCEF_NULL );
+            CRecordingOverlay second( "second", 1, GUCEF_NULL );
+            CRecordingOverlay unregistered( "unregistered", 2, GUCEF_NULL );
+            ASSERT_TRUE( context->RegisterOverlay( &first ) && context->RegisterOverlay( &second ) );
+            ASSERT_TRUE( context->RenderFrame() );
+            ASSERT_TRUE( 1 == first.m_calls && 1 == second.m_calls );
+            ASSERT_FALSE( first.m_isAlone );
+            const UInt64 frames = context->GetFrameCount();
+
+            // only the overlay that was asked for draws, into a picture of its own size, opaque black where it draws nothing
+            IMAGE::TPixelMapPtr pixels;
+            ASSERT_TRUE( context->CaptureOverlay( first, 40, 30, true, pixels ) );
+            ASSERT_TRUE( 2 == first.m_calls && 1 == second.m_calls );
+            ASSERT_TRUE( first.m_isCapture && first.m_isAlone && 40 == first.m_width && 30 == first.m_height );
+            ASSERT_TRUE( !pixels.IsNULL() && 40 == pixels->GetWidthInPixels() && 30 == pixels->GetHeightInPixels() );
+            ASSERT_TRUE( PixelIs( pixels, 0, 0, 0, 0, 0, 0 ) && PixelIs( pixels, 39, 29, 0, 0, 0, 0 ) );
+            ASSERT_TRUE( 255 == static_cast< const UInt8* >( pixels->GetDataPtr() )[ 3 ] );
+
+            // on transparent black, at another size, of an overlay that no window has
+            ASSERT_TRUE( context->CaptureOverlay( unregistered, 128, 100, false, pixels ) );
+            ASSERT_TRUE( 1 == unregistered.m_calls && 128 == unregistered.m_width && 100 == unregistered.m_height );
+            ASSERT_TRUE( 128 == pixels->GetWidthInPixels() && 100 == pixels->GetHeightInPixels() );
+            ASSERT_TRUE( 0 == static_cast< const UInt8* >( pixels->GetDataPtr() )[ 3 ] );
+
+            // nothing was presented, and there is no picture without a size
+            ASSERT_TRUE( frames == context->GetFrameCount() );
+            ASSERT_FALSE( context->CaptureOverlay( first, 0, 30, true, pixels ) );
+
+            // many captures between the frames, and the window draws as before
+            for ( UInt32 i=0; i<20; ++i )
+                ASSERT_TRUE( context->CaptureOverlay( first, 40, 30, 0 == i % 2, pixels ) );
+            ASSERT_TRUE( context->RenderFrame( &pixels ) );
+            ASSERT_TRUE( PixelIs( pixels, 48, 32, 255, 0, 0, 3 ) );
+            ASSERT_TRUE( 2 == second.m_calls && 1 == unregistered.m_calls );
+            ASSERT_FALSE( first.m_isAlone );
+
+            context->UnregisterOverlay( &first );
+            context->UnregisterOverlay( &second );
+            clear.Remove();
+            DestroyWindow( window );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( ( CORE::CString( "OgreNextWindowContext " ) + label + ": a window with only a GUI is cleared to black, the picture of the application stays under the GUI, and the GUI stays last when the application adds a workspace later" ).C_String() )
         if ( !ready )
             GUCEF_TESTFW_SKIP( reason.C_String() );
@@ -1239,7 +1310,10 @@ TestWindowCases( const char* rendererName, const char* renderSystemPlugin, EWind
     GUCEF_TESTFW_TESTCASE_END
 
     PerformOgreNextGuiMaterialCases( rendererName, label.C_String(), ready, reason.C_String(), WINDOWMODE_OFFSCREEN == mode );
+    // effects are GLSL: a render system without GLSL reports them as not available, which the platform tests cover
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MACOS )
     PerformOgreNextGuiEffectsCases( rendererName, label.C_String(), ready, reason.C_String(), WINDOWMODE_OFFSCREEN == mode );
+    #endif
 
     DestroyWindow( primaryWindow );
 
@@ -1280,6 +1354,8 @@ TestWindowCases( const char* rendererName, const char* renderSystemPlugin, EWind
     CWindowSystems secondRun;
     CORE::CString secondReason;
     const bool secondReady = ready && secondRun.SetUp( rendererName, renderSystemPlugin, mode, secondReason );
+
+    PerformOgreNextGuiMultisampleCase( rendererName, label.C_String(), secondReady, ready ? secondReason.C_String() : reason.C_String(), WINDOWMODE_OFFSCREEN == mode );
 
     GUCEF_TESTFW_TESTCASE( ( CORE::CString( "OgreNextWindowContext " ) + label + ": the systems start again after a shutdown and draw a frame" ).C_String() )
         if ( !ready )
@@ -1322,14 +1398,91 @@ PerformOgreNextWindowContextTests( void )
     if ( WINDOWMODE_NONE == mode )
     {
         GUCEF_TESTFW_TESTCASE( "OgreNextWindowContext: windows are made only with GUCEF_TEST_X11_WINDOWS=1 on a display (a server for tests such as Xvfb), or without a display" )
-            GUCEF_TESTFW_SKIP( "no window mode: GUCEF_TEST_RENDER_GPU=0, no GUCEF_TEST_X11_WINDOWS=1 or not a Linux build" );
+            GUCEF_TESTFW_SKIP( "no window mode: GUCEF_TEST_RENDER_GPU=0, no GUCEF_TEST_X11_WINDOWS=1 or not a Linux or macOS build" );
         GUCEF_TESTFW_TESTCASE_END
         return;
     }
 
     // one Root per render system: the Root keeps the render system and the interface (GLX or headless EGL) it was made with
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    TestWindowCases( "Metal", "OgreNextRenderSystem_Metal", mode );
+    #else
     TestWindowCases( "OpenGL", "OgreNextRenderSystem_GL3Plus", mode );
-    TestWindowCases( "Vulkan", "OgreNextRenderSystem_Vulkan", mode );
+    // a run on a driver without indirect draws is about OpenGL only
+    if ( GUCEF_NULL == ::getenv( "GUCEF_TEST_OGRENEXT_DRAW_PATH" ) )
+        TestWindowCases( "Vulkan", "OgreNextRenderSystem_Vulkan", mode );
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformOgreNextDrawPathTests( void )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+
+    // the run that is started below
+    if ( GUCEF_NULL != ::getenv( "GUCEF_TEST_OGRENEXT_DRAW_PATH" ) )
+        return;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "OgreNextDrawPaths" );
+
+    const char* labels[ 2 ] = { "Draw paths: everything is drawn by a driver without indirect draws",
+                                "Draw paths: everything is drawn by a driver without indirect draws and base instances" };
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        GUCEF_TESTFW_TESTCASE( labels[ i ] )
+            GUCEF_TESTFW_SKIP_IF( WINDOWMODE_NONE == GetWindowMode(), "no window mode, see the tests of the window context" );
+            CORE::CString runLog;
+            Int32 exitCode = -1;
+            bool ended = false;
+            try
+            {
+                // the other run writes its log and its results into a directory of its own
+                TESTFW::CScopedTestDir runDir( "guidriverOgreNext_TestApp_DrawPath" );
+                CORE::CProcess::TStringMap environment;
+                environment[ "GUCEF_TEST_OGRENEXT_DRAW_PATH" ] = 0 == i ? "1" : "0";
+                environment[ "GUCEF_TEST_XML_OUTPUT" ] = CORE::CombinePath( runDir.GetPath(), "results.xml" );
+                environment[ "MESA_GL_VERSION_OVERRIDE" ] = 0 == i ? "4.5" : "4.1";
+                environment[ "MESA_GLSL_VERSION_OVERRIDE" ] = 0 == i ? "450" : "410";
+                environment[ "MESA_EXTENSION_OVERRIDE" ] = 0 == i ? "-GL_ARB_multi_draw_indirect" : "-GL_ARB_multi_draw_indirect -GL_ARB_base_instance";
+                CORE::CProcess process;
+                if ( process.Launch( "/proc/self/exe", CORE::CProcess::TStringVector(), runDir.GetPath(), environment ) )
+                {
+                    ended = process.WaitForExit( 300000, exitCode );
+                    if ( !ended )
+                        process.Terminate( false );
+                }
+                CORE::LoadTextFileAsString( CORE::CombinePath( runDir.GetPath(), "guidriverOgreNext_TestApp_Log.txt" ), runLog );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+            const Int32 version = runLog.HasSubstr( "GL_VERSION = ", true );
+            GUCEF_TESTFW_SKIP_IF( version >= 0 && runLog.HasSubstr( "Mesa", version, true ) < 0, "the OpenGL driver is not Mesa, which can be told to leave out what it has" );
+            try
+            {
+                ASSERT_TRUE( ended );
+                ASSERT_TRUE( 0 == exitCode );
+                ASSERT_TRUE( runLog.HasSubstr( "the driver of this run has no indirect draws - PASSED", true ) >= 0 );
+
+                // what failed over there
+                Int32 failure = runLog.HasSubstr( "ASSERTION FAILED", true );
+                for ( UInt32 n=0; n<20 && failure >= 0; ++n )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "In the other run: " << runLog.SubstrFromRange( failure, failure + 200 ) );
+                    failure = runLog.HasSubstr( "ASSERTION FAILED", failure + 1, true );
+                }
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END
+    }
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

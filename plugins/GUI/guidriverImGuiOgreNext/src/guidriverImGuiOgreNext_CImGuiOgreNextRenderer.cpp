@@ -332,10 +332,19 @@ CImGuiOgreNextRenderer::ReleaseBuffers( void )
         Ogre::VaoManager* vaoManager = m_renderSystem->getVaoManager();
         if ( GUCEF_NULL != m_vao )
             vaoManager->destroyVertexArrayObject( m_vao );
+        // the persistent mapping of a dynamic buffer is kept until it is released here
         if ( GUCEF_NULL != m_indexBuffer )
+        {
+            if ( Ogre::MS_UNMAPPED != m_indexBuffer->getMappingState() )
+                m_indexBuffer->unmap( Ogre::UO_UNMAP_ALL );
             vaoManager->destroyIndexBuffer( m_indexBuffer );
+        }
         if ( GUCEF_NULL != m_vertexBuffer )
+        {
+            if ( Ogre::MS_UNMAPPED != m_vertexBuffer->getMappingState() )
+                m_vertexBuffer->unmap( Ogre::UO_UNMAP_ALL );
             vaoManager->destroyVertexBuffer( m_vertexBuffer );
+        }
     }
     m_vao = GUCEF_NULL;
     m_indexBuffer = GUCEF_NULL;

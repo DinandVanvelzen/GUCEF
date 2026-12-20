@@ -218,11 +218,11 @@ BloomLook( Float32 intensity, Float32 threshold, Float32 scatter )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A square of 'emissive' (unlit) in the middle of a black view, drawn without and with the bloom: 'plain' and 'bloomed' are the scene
+ *  A square of 'emissive' (unlit) in a black view, 'height' above its middle, drawn without and with the bloom: 'plain' and 'bloomed' are the scene
  *  textures. False when the look cannot be made.
  */
 bool
-DrawBloom( const char* name, Float32 emissive, Float32 intensity, Float32 threshold, Float32 scatter, SImage& plain, SImage& bloomed )
+DrawBloom( const char* name, Float32 emissive, Float32 intensity, Float32 threshold, Float32 scatter, Float32 height, SImage& plain, SImage& bloomed )
 {GUCEF_TRACE;
 
     const CORE::CString material = CORE::CString( "pluginglueOGRE_TestApp/Bloom/" ) + name;
@@ -231,7 +231,7 @@ DrawBloom( const char* name, Float32 emissive, Float32 intensity, Float32 thresh
         return false;
     CLookTestScene scene( ( CORE::CString( "pluginglueOGRE_TestApp/Bloom/Scene" ) + name ).C_String() );
     const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
-    scene.AddSquare( material, RenderTestGroup, 1.0f, 0.0f, 0.0f, white );
+    scene.AddSquare( material, RenderTestGroup, 1.0f, 0.0f, height, white );
     TLook look;
     CORE::CString problem;
     if ( !look.Create( scene.sceneManager, scene.viewport, BloomLook( intensity, threshold, scatter ), RenderTestGroup, problem ) )
@@ -279,15 +279,17 @@ void
 TestBloomPixels( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Bloom: a square of 4 in a black view blooms as the CPU reference of the pyramid says, in the pixels around the square, for two scatters; the pixels of the square gain too" )
+    GUCEF_TESTFW_TESTCASE( "Bloom: a square of 4 in a black view blooms as the CPU reference of the pyramid says, in the pixels around the square, for two scatters and for a square above the middle; the pixels of the square gain too" )
         try
         {
-            const Float32 scatters[ 2 ] = { 0.7f, 0.0f };
-            const char* const names[ 2 ] = { "Scatter07", "Scatter0" };
-            for ( UInt32 s=0; s<2; ++s )
+            const Float32 scatters[ 3 ] = { 0.7f, 0.0f, 0.7f };
+            // a square off the middle shows a pass that turns the picture over
+            const Float32 heights[ 3 ] = { 0.0f, 0.0f, 1.5f };
+            const char* const names[ 3 ] = { "Scatter07", "Scatter0", "Above" };
+            for ( UInt32 s=0; s<3; ++s )
             {
                 SImage plain( RenderTargetSize ), bloomed( RenderTargetSize );
-                ASSERT_TRUE( DrawBloom( names[ s ], 4.0f, 0.5f, 1.0f, scatters[ s ], plain, bloomed ) );
+                ASSERT_TRUE( DrawBloom( names[ s ], 4.0f, 0.5f, 1.0f, scatters[ s ], heights[ s ], plain, bloomed ) );
                 const SImage expected = ReferenceBloom( plain, 1.0, scatters[ s ], 0.5 );
                 Float64 maxError = 0.0, maxBloom = 0.0;
                 for ( UInt32 y=0; y<RenderTargetSize; ++y )
@@ -302,6 +304,8 @@ TestBloomPixels( void )
                 ASSERT_TRUE( maxError < 0.01 );
                 // the bloom exists: 8 texels outside the square (its edge is at 5.5 texels from the middle) it is well above the black of the view
                 ASSERT_TRUE( maxBloom > 0.05 );
+                if ( heights[ s ] > 0.0f )
+                    continue;
                 const Float64 outside = bloomed.Get( 32 + 14, 32, 1 ), inside = bloomed.Get( 32, 32, 1 );
                 // the pixels around the square get light only through the coarser levels: with the scatter 0 the bloom is the half size level alone
                 ASSERT_TRUE( inside > plain.Get( 32, 32, 1 ) + 0.01 && plain.Get( 32 + 14, 32, 1 ) == 0.0 );
@@ -330,7 +334,7 @@ TestBloomKeepsPlainScenes( void )
         try
         {
             SImage plain( RenderTargetSize ), bloomed( RenderTargetSize );
-            ASSERT_TRUE( DrawBloom( "Plain", 0.5f, 0.675f, 1.0f, 0.7f, plain, bloomed ) );
+            ASSERT_TRUE( DrawBloom( "Plain", 0.5f, 0.675f, 1.0f, 0.7f, 0.0f, plain, bloomed ) );
             Float64 maxDifference = 0.0;
             for ( size_t i=0; i<plain.rgb.size(); ++i )
                 maxDifference = std::max( maxDifference, ::fabs( plain.rgb[ i ] - bloomed.rgb[ i ] ) );
@@ -346,7 +350,7 @@ TestBloomKeepsPlainScenes( void )
 
             // threshold -1: the whole scene feeds the bloom (Unreal's default), so the surroundings of the square light up
             SImage all( RenderTargetSize ), allBloomed( RenderTargetSize );
-            ASSERT_TRUE( DrawBloom( "Everything", 0.5f, 0.675f, -1.0f, 0.7f, all, allBloomed ) );
+            ASSERT_TRUE( DrawBloom( "Everything", 0.5f, 0.675f, -1.0f, 0.7f, 0.0f, all, allBloomed ) );
             const SImage expected = ReferenceBloom( all, -1.0, 0.7, 0.675 );
             Float64 maxError = 0.0;
             for ( size_t i=0; i<all.rgb.size(); ++i )

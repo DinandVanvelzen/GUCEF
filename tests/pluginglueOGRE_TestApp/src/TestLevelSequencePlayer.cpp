@@ -780,7 +780,7 @@ TestPlayer( void )
         CSequenceScene scene;
         TDefinition flight = MakeFlight();
         flight.restoreState = true;
-        // a parameter collection moves too, the parameter of a single material does not
+        // a parameter collection moves too, the material of the other track is not there
         PLUGINGLUE::OGRE::CMaterialParameterCollectionRegistry& collections = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry();
         collections.SetScalar( "sequencetest.gupmpc", "Level", 3.0f );
         TDefinition::SMaterialTrack track;

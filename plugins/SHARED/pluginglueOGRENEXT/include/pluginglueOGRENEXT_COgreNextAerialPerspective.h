@@ -71,7 +71,7 @@ namespace OGRENEXT {
  *  The aerial perspective of an atmosphere (COgreNextSkyAtmosphere) for all materials of the PBS of GUCEF: what the air between the camera and
  *  a surface takes from its light and scatters towards the camera. It is applied before the fog (COgreNextHeightFog).
  *
- *  Register it with COgreNextHlmsPbs::GetListener(). It is on in passes that are drawn while SetActive() is true and there is an atmosphere.
+ *  Register it with COgreNextHlmsPbs::GetListener() and COgreNextHlmsUnlit::GetListener(). It is on in passes that are drawn while SetActive() is true and there is an atmosphere.
  *  The sun is that of COgreNextGraphPassData::SetSun()
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextAerialPerspective : public COgreNextHlmsPassFeature

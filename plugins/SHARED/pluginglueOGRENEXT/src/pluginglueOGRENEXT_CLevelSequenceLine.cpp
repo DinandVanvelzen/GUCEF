@@ -35,6 +35,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCELINE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCELINE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_CDATABLOCKFACTORS_H
+#include "pluginglueOGRENEXT_CDatablockFactors.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_CDATABLOCKFACTORS_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_CDATABLOCKFACTORS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_CGRAPHMATERIALBINDING_H
 #include "pluginglueOGRENEXT_CGraphMaterialBinding.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_CGRAPHMATERIALBINDING_H
@@ -144,7 +149,9 @@ CLevelSequenceLine::GetMaterialValue( const SFX::CLevelSequenceDefinition::SMate
     }
     const CGraphMaterialBinding* binding = FindBinding( track.material );
     UInt32 width = 0;
-    return GUCEF_NULL != binding && binding->GetParameter( track.parameter, value, width );
+    if ( GUCEF_NULL != binding )
+        return binding->GetParameter( track.parameter, value, width );
+    return CDatablockFactors::GetValue( track.material, track.parameter, value );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -163,6 +170,8 @@ CLevelSequenceLine::SetMaterialValue( const SFX::CLevelSequenceDefinition::SMate
     CGraphMaterialBinding* binding = FindBinding( track.material );
     if ( GUCEF_NULL != binding )
         binding->SetParameter( track.parameter, value, 4 );
+    else
+        CDatablockFactors::SetValue( track.material, track.parameter, value );
 }
 
 /*-------------------------------------------------------------------------//

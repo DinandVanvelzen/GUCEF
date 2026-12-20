@@ -1,0 +1,75 @@
+//	The hooks of the stock Unlit HLMS that the additions of GUCEF use (COgreNextHlmsUnlit of pluginglueOGRENEXT): the fog and the air of the
+//	look of a scene, whose pieces are those of the PBS (the library folder Hlms/GucefAir). In passes without them the shaders have the text
+//	of the stock HLMS.
+//
+//		gucef_pass_features		the passes that have one of them
+//		gucef_unlit_air			the material is a surface in the scene: its projection is that of the camera
+//		gucef_unlit_adds		the material adds to the picture
+//		gucef_unlit_multiplies	the material multiplies the picture with its colour
+//		gucef_unlit_multiplies_twice	it does so with twice its colour, gucef_unlit_multiplies is there too
+@property( gucef_pass_features )
+	@piece( custom_passBuffer )
+		// the pass data of COgreNextGraphPassData, as in GucefGraph_piece_all.any
+		float4 gucefGraphView0;			// the rows of the view matrix
+		float4 gucefGraphView1;
+		float4 gucefGraphView2;
+		float4 gucefGraphInvView0;		// the rows of the inverse of the view matrix
+		float4 gucefGraphInvView1;
+		float4 gucefGraphInvView2;
+		float4 gucefGraphCamera;
+		float4 gucefGraphTime;
+		float4 gucefGraphViewport;
+		float4 gucefGraphSun;			// the direction to the sun
+		float4 gucefGraphSunIlluminance;
+		float4 gucefUnlitInvProj0;		// the rows of the inverse of the projection
+		float4 gucefUnlitInvProj1;
+		float4 gucefUnlitInvProj2;
+		@insertpiece( GucefCloudShadow_passBuffer )
+		@insertpiece( GucefAerial_passBuffer )
+		@insertpiece( GucefHeightFog_passBuffer )
+		@insertpiece( GucefVolumetric_passBuffer )
+	@end
+@end
+
+@property( gucef_pass_features && gucef_unlit_air && !hlms_shadowcaster )
+	// the factor that changes nothing in linear light. A target that is not linear has the colours of the pieces squared
+	@property( !gucef_unlit_multiplies_twice )
+		@piece( GucefUnlit_neutral )1.0@end
+	@end
+	@property( gucef_unlit_multiplies_twice && hw_gamma_write )
+		@piece( GucefUnlit_neutral )0.5@end
+	@end
+	@property( gucef_unlit_multiplies_twice && !hw_gamma_write )
+		@piece( GucefUnlit_neutral )0.25@end
+	@end
+
+	@piece( custom_VStoPS )
+		INTERPOLANT( float3 pos, @counter(texcoord) );
+	@end
+	@piece( custom_vs_posExecution )
+		// the vertex in the space of the camera: the fourth value of the product is 1
+		outVs.pos = float3( dot( passBuf.gucefUnlitInvProj0, outVs_Position ), dot( passBuf.gucefUnlitInvProj1, outVs_Position ), dot( passBuf.gucefUnlitInvProj2, outVs_Position ) );
+	@end
+	@piece( custom_ps_uniformStructDeclaration )
+		@property( !has_planar_reflections )
+			@insertpiece( PassStructDecl )
+		@end
+		@insertpiece( GucefCloudShadow_ps_functions )
+		@insertpiece( GucefHeightFog_ps_functions )
+	@end
+	@piece( custom_ps_uniformDeclaration )
+		@property( syntax == metal && !has_planar_reflections )
+			@insertpiece( PassDecl )
+		@end
+		@insertpiece( GucefCloudShadow_ps_uniformDeclaration )
+		@insertpiece( GucefAerial_ps_uniformDeclaration )
+		@insertpiece( GucefVolumetric_ps_uniformDeclaration )
+	@end
+	@piece( custom_ps_posExecution )
+		@insertpiece( GucefCloudShadow_ps_preLights )
+		@insertpiece( GucefCloudShadow_ps_posExecution )
+		@insertpiece( GucefAerial_ps_posExecution )
+		@insertpiece( GucefHeightFog_ps_posExecution )
+		@insertpiece( GucefVolumetric_ps_posExecution )
+	@end
+@end

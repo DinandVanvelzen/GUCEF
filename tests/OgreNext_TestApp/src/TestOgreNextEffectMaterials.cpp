@@ -46,6 +46,13 @@
 #include "OgreResourceGroupManager.h"
 #include "OgreStringConverter.h"
 #include "OgreException.h"
+#include "OgreOverlay.h"
+#include "OgreOverlayContainer.h"
+#include "OgreOverlayManager.h"
+#include "OgreOverlaySystem.h"
+#include "OgreTextAreaOverlayElement.h"
+#include "OgreFont.h"
+#include "OgreFontManager.h"
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -103,6 +110,7 @@ namespace OgreNextTest {
 //-------------------------------------------------------------------------*/
 
 static const char* const GlPluginEnvironmentVariable = "GUCEF_OGRENEXT_TESTAPP_GL3PLUS_PLUGIN";
+static const char* const FontEnvironmentVariable = "GUCEF_OGRENEXT_TESTAPP_FONT";
 static const char* const GlRenderSystemName = "OpenGL 3+ Rendering Subsystem";
 static const char* const HelperPrefix = "effectmat-";
 static const int HelperExitPass = 0;
@@ -477,6 +485,143 @@ RunEffectMaterialCase( void )
     return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Gives the font of the test the content of the file, which is in no resource location */
+class CFontFileListener : public Ogre::ResourceLoadingListener
+{
+    public:
+
+    explicit CFontFileListener( const GUCEF::CORE::CString& filePath ) : m_filePath( filePath ) {}
+
+    virtual Ogre::DataStreamPtr resourceLoading( const Ogre::String& name, const Ogre::String&, Ogre::Resource* )
+    {
+        GUCEF::CORE::CFileAccess file( m_filePath, "rb" );
+        if ( "OgreNextTestFont.ttf" != name || !file.IsValid() || 0 == file.GetSize() )
+            return Ogre::DataStreamPtr();
+        Ogre::MemoryDataStream* content = OGRE_NEW Ogre::MemoryDataStream( name, (size_t) file.GetSize() );
+        file.Read( content->getPtr(), 1, (GUCEF::UInt32) file.GetSize() );
+        return Ogre::DataStreamPtr( content );
+    }
+    virtual bool grouplessResourceExists( const Ogre::String& ) { return false; }
+    virtual Ogre::DataStreamPtr grouplessResourceLoading( const Ogre::String& ) { return Ogre::DataStreamPtr(); }
+    virtual Ogre::DataStreamPtr grouplessResourceOpened( const Ogre::String&, Ogre::Archive*, Ogre::DataStreamPtr& stream ) { return stream; }
+    virtual void resourceStreamOpened( const Ogre::String&, const Ogre::String&, Ogre::Resource*, Ogre::DataStreamPtr& ) {}
+    virtual bool resourceCollision( Ogre::Resource*, Ogre::ResourceManager* ) { return false; }
+
+    private:
+
+    GUCEF::CORE::CString m_filePath;
+};
+
+/*-------------------------------------------------------------------------*/
+
+static Ogre::v1::TextAreaOverlayElement*
+MakeText( Ogre::v1::OverlayContainer* panel, const char* name, float left, const char* caption, const Ogre::ColourValue& colour )
+{GUCEF_TRACE;
+
+    Ogre::v1::TextAreaOverlayElement* text = static_cast< Ogre::v1::TextAreaOverlayElement* >( Ogre::v1::OverlayManager::getSingleton().createOverlayElement( "TextArea", name ) );
+    text->setMetricsMode( Ogre::v1::GMM_PIXELS );
+    text->setPosition( left, 32.0f );
+    text->setDimensions( 100.0f, 64.0f );
+    text->setFontName( "OgreNextTestFont" );
+    text->setCharHeight( 64.0f );
+    text->setColour( colour );
+    text->setCaption( caption );
+    panel->addChild( text );
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Text of a TrueType font in an overlay: the glyphs are rendered by FreeType into a texture that HlmsUnlit draws */
+static int
+RunOverlayTextCase( void )
+{GUCEF_TRACE;
+
+    CX11StandInWindow standIn;
+    if ( !standIn.Create( "OgreNextTestStandIn", 100, 100, TargetWidth, TargetHeight ) )
+        return Skip( "no X server to make a native window on" );
+
+    CWindowFixture fixture;
+    GUCEF::CORE::CString failure;
+    if ( !fixture.Setup( GUCEF::CORE::GetEnv( GlPluginEnvironmentVariable ), GlRenderSystemName, Ogre::NameValuePairList(), failure ) )
+        return Skip( "the render system does not start here: " + failure );
+
+    // made before the window, as an application does
+    Ogre::v1::OverlaySystem* overlaySystem = OGRE_NEW Ogre::v1::OverlaySystem();
+    CFontFileListener fontFile( GUCEF::CORE::GetEnv( FontEnvironmentVariable ) );
+    Ogre::ResourceGroupManager::getSingleton().setLoadingListener( &fontFile );
+    try
+    {
+        Ogre::NameValuePairList parameters;
+        parameters[ "vsync" ] = "false";
+        parameters[ "parentWindowHandle" ] = Ogre::StringConverter::toString( (unsigned long) standIn.GetWindow() );
+        Ogre::Window* window = fixture.CreateWindow( "overlaytext", TargetWidth, TargetHeight, parameters, Ogre::ColourValue( 0.0f, 0.0f, 1.0f, 1.0f ), failure );
+        const bool ready = GUCEF_NULL != window && RegisterHlmsFromVfs( fixture.GetEnvironment(), failure );
+        Check( "OT1.1", ready, "a GL3Plus window and the Hlms are made: " + failure );
+        if ( ready )
+        {
+            fixture.GetSceneManager()->addRenderQueueListener( overlaySystem );
+            fixture.GetSceneManager()->getRenderQueue()->setSortRenderQueue( Ogre::v1::OverlayManager::getSingleton().mDefaultRenderQueueId, Ogre::RenderQueue::StableSort );
+
+            Ogre::FontPtr font = Ogre::FontManager::getSingleton().create( "OgreNextTestFont", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME );
+            font->setType( Ogre::FT_TRUETYPE );
+            font->setSource( "OgreNextTestFont.ttf" );
+            font->setTrueTypeSize( 48.0f );
+            font->setTrueTypeResolution( 96 );
+            font->load();
+            Check( "OT1.2", font->isLoaded() && font->getGlyphInfo( 'H' ).aspectRatio > 0.0f && font->getGlyphInfo( 'W' ).aspectRatio > font->getGlyphInfo( 'l' ).aspectRatio,
+                   "the glyphs of the TrueType font are made, a W wider than an l" );
+
+            Ogre::v1::OverlayManager& overlays = Ogre::v1::OverlayManager::getSingleton();
+            Ogre::v1::Overlay* overlay = overlays.create( "OgreNextTestText" );
+            Ogre::v1::OverlayContainer* panel = static_cast< Ogre::v1::OverlayContainer* >( overlays.createOverlayElement( "Panel", "OgreNextTestTextPanel" ) );
+            panel->setMetricsMode( Ogre::v1::GMM_PIXELS );
+            panel->setPosition( 0.0f, 0.0f );
+            panel->setDimensions( (Ogre::Real) TargetWidth, (Ogre::Real) TargetHeight );
+            overlay->add2D( panel );
+            MakeText( panel, "OgreNextTestTextLeft", 16.0f, "H", Ogre::ColourValue( 1.0f, 1.0f, 1.0f, 1.0f ) );
+            Ogre::v1::TextAreaOverlayElement* right = MakeText( panel, "OgreNextTestTextRight", 144.0f, "l", Ogre::ColourValue( 1.0f, 0.0f, 0.0f, 1.0f ) );
+            overlay->show();
+
+            const Ogre::ColourValue white( 1.0f, 1.0f, 1.0f ), red( 1.0f, 0.0f, 0.0f ), blue( 0.0f, 0.0f, 1.0f );
+            Ogre::Image2 image;
+            const bool captured = fixture.CaptureImage( window, image ) && fixture.CaptureImage( window, image );
+            Check( "OT2.0", captured, "two frames are rendered and the window is read" );
+            if ( captured )
+            {
+                const GUCEF::UInt32 whiteLeft = CountColour( image, 0, 127, white );
+                const GUCEF::UInt32 redRight = CountColour( image, 128, 255, red );
+                Check( "OT2.1", whiteLeft >= 300 && redRight >= 100 && whiteLeft > redRight && 0 == CountColour( image, 0, 127, red ) && 0 == CountColour( image, 128, 255, white ),
+                       "the letters are drawn in their colours (H " + GUCEF::CORE::UInt32ToString( whiteLeft ) + " pixels, l " + GUCEF::CORE::UInt32ToString( redRight ) + " pixels)" );
+                Check( "OT2.2", CountColour( image, 0, 127, blue ) >= 5000 && CountColour( image, 128, 255, blue ) >= 5000, "what is around the letters shows the background" );
+            }
+
+            // another text and none
+            right->setCaption( "H" );
+            const GUCEF::UInt32 more = fixture.CaptureImage( window, image ) ? CountColour( image, 128, 255, red ) : 0;
+            overlay->hide();
+            const GUCEF::UInt32 none = fixture.CaptureImage( window, image ) ? CountColour( image, 0, 127, white ) + CountColour( image, 128, 255, red ) : 1;
+            Check( "OT2.3", more >= 300 && 0 == none, "a text that changes is drawn anew, a hidden overlay is not drawn (" + GUCEF::CORE::UInt32ToString( more ) + " and " + GUCEF::CORE::UInt32ToString( none ) + " pixels)" );
+
+            fixture.GetSceneManager()->removeRenderQueueListener( overlaySystem );
+            overlays.destroyAll();
+            overlays.destroyAllOverlayElements();
+        }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "RunOverlayTextCase: " << e.getFullDescription().c_str() );
+        Check( "OT0.1", false, "no exception: " + GUCEF::CORE::CString( e.getFullDescription().c_str() ) );
+    }
+    Ogre::ResourceGroupManager::getSingleton().setLoadingListener( GUCEF_NULL );
+    OGRE_DELETE overlaySystem;
+
+    fixture.Shutdown();
+    return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
+}
+
 #endif /* GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ? */
 
 /*-------------------------------------------------------------------------*/
@@ -501,6 +646,9 @@ RunEffectMaterialHelper( const GUCEF::CORE::CString& mode )
         #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
         if ( "gl-glx" == name )
             result = RunEffectMaterialCase();
+        else
+        if ( "overlay-glx" == name )
+            result = RunOverlayTextCase();
         else
         #endif
         {
@@ -529,6 +677,82 @@ RunEffectMaterialHelper( const GUCEF::CORE::CString& mode )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** A font file of the source tree this application was built in, empty when it runs somewhere else */
+static GUCEF::CORE::CString
+FindFontFile( void )
+{GUCEF_TRACE;
+
+    GUCEF::CORE::CString dir = GUCEF::CORE::StripFilename( GUCEF::CORE::RelativePath( GetTestAppPath() ) );
+    for ( GUCEF::UInt32 level=0; level<8; ++level )
+    {
+        const GUCEF::CORE::CString path = GUCEF::CORE::CombinePath( dir, "platform/gucefGUI/data/fonts/NotoSans-Regular.ttf" );
+        if ( GUCEF::CORE::FileExists( path ) )
+            return path;
+        dir = GUCEF::CORE::RelativePath( GUCEF::CORE::CombinePath( dir, ".." ) );
+    }
+    return GUCEF::CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Runs this application as the helper of a case and asserts that its checks have passed. Gives a reason when the helper skipped */
+static void
+RunHelperOfCase( const char* mode                       ,
+                 const GUCEF::CORE::CString& exePath    ,
+                 const GUCEF::CORE::CString& glPlugin   ,
+                 const GUCEF::CORE::CString& fontPath   ,
+                 const char* const* checks              ,
+                 GUCEF::CORE::CString& skipReason       )
+{GUCEF_TRACE;
+
+    const GUCEF::CORE::CString workDirName = GUCEF::CORE::CString( "E_" ) + mode;
+    GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+
+    const GUCEF::CORE::CString workDir = GetTestWorkDir( workDirName );
+    const GUCEF::CORE::CString logPath = GUCEF::CORE::CombinePath( workDir, "helper.log" );
+    GUCEF::CORE::CProcess::TStringMap environment;
+    // the GL client software renders: the result does not depend on the video card of the machine
+    environment[ "LIBGL_ALWAYS_SOFTWARE" ] = "1";
+    environment[ HelperEnvironmentVariable ] = HelperPrefix + GUCEF::CORE::CString( mode );
+    environment[ HelperLogEnvironmentVariable ] = logPath;
+    environment[ GlPluginEnvironmentVariable ] = glPlugin;
+    environment[ FontEnvironmentVariable ] = fontPath;
+    environment[ "GUCEF_CONSOLE_LOGGER" ] = "none";
+
+    GUCEF::Int32 exitCode = -1;
+    GUCEF::CORE::CString output;
+    const bool ran = RunChildProcess( exePath, GUCEF::CORE::CProcess::TStringVector(), workDir, environment, exitCode, output, 240000 );
+    const GUCEF::CORE::CString log = ReadTextFile( logPath );
+    GUCEF_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "Effect material helper: exit code " << exitCode << ", log:\n" << log << "\noutput: " << output );
+    RemoveTestWorkDir( workDirName );
+
+    GUCEF_TESTFW_ASSERT_TRUE( ran );
+    if ( ran )
+    {
+        if ( HelperExitSkip == exitCode )
+        {
+            skipReason = GetSkipReason( log );
+            if ( skipReason.IsNULLOrEmpty() )
+                skipReason = "the helper skipped the case";
+        }
+        else
+        {
+            GUCEF_TESTFW_ASSERT_TRUE( HelperExitPass == exitCode );
+            for ( size_t i=0; GUCEF_NULL != checks[ i ]; ++i )
+            {
+                const bool passed = HasPassedCheck( log, checks[ i ] );
+                if ( !passed )
+                {
+                    GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, mode << ": check " << checks[ i ] << " did not pass" );
+                }
+                GUCEF_TESTFW_ASSERT_TRUE( passed );
+            }
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformEffectMaterialTests( void )
 {GUCEF_TRACE;
@@ -547,48 +771,26 @@ PerformEffectMaterialTests( void )
         GUCEF::CORE::CString skipReason;
         try
         {
-            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            RunHelperOfCase( "gl-glx", exePath, glPlugin, GUCEF::CORE::CString::Empty, checks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
 
-            const GUCEF::CORE::CString workDir = GetTestWorkDir( "E_gl-glx" );
-            const GUCEF::CORE::CString logPath = GUCEF::CORE::CombinePath( workDir, "helper.log" );
-            GUCEF::CORE::CProcess::TStringMap environment;
-            // the GL client software renders: the result does not depend on the video card of the machine
-            environment[ "LIBGL_ALWAYS_SOFTWARE" ] = "1";
-            environment[ HelperEnvironmentVariable ] = HelperPrefix + GUCEF::CORE::CString( "gl-glx" );
-            environment[ HelperLogEnvironmentVariable ] = logPath;
-            environment[ GlPluginEnvironmentVariable ] = glPlugin;
-            environment[ "GUCEF_CONSOLE_LOGGER" ] = "none";
+    static const char* const textChecks[] = { "OT1.1", "OT1.2", "OT2.0", "OT2.1", "OT2.2", "OT2.3", GUCEF_NULL };
 
-            GUCEF::Int32 exitCode = -1;
-            GUCEF::CORE::CString output;
-            const bool ran = RunChildProcess( exePath, GUCEF::CORE::CProcess::TStringVector(), workDir, environment, exitCode, output, 240000 );
-            const GUCEF::CORE::CString log = ReadTextFile( logPath );
-            GUCEF_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "Effect material helper: exit code " << exitCode << ", log:\n" << log << "\noutput: " << output );
-            RemoveTestWorkDir( "E_gl-glx" );
-
-            GUCEF_TESTFW_ASSERT_TRUE( ran );
-            if ( ran )
-            {
-                if ( HelperExitSkip == exitCode )
-                {
-                    skipReason = GetSkipReason( log );
-                    if ( skipReason.IsNULLOrEmpty() )
-                        skipReason = "the helper skipped the case";
-                }
-                else
-                {
-                    GUCEF_TESTFW_ASSERT_TRUE( HelperExitPass == exitCode );
-                    for ( size_t i=0; GUCEF_NULL != checks[ i ]; ++i )
-                    {
-                        const bool passed = HasPassedCheck( log, checks[ i ] );
-                        if ( !passed )
-                        {
-                            GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "GL: check " << checks[ i ] << " did not pass" );
-                        }
-                        GUCEF_TESTFW_ASSERT_TRUE( passed );
-                    }
-                }
-            }
+    GUCEF_TESTFW_TESTCASE( "GL: the text of a TrueType font in an overlay is drawn in its colour, drawn anew when it changes and gone when the overlay is hidden" )
+        const GUCEF::CORE::CString fontPath = FindFontFile();
+        GUCEF_TESTFW_SKIP_IF( !noX11.IsNULLOrEmpty(), noX11.C_String() );
+        GUCEF_TESTFW_SKIP_IF( glPlugin.IsNULLOrEmpty(), "the GL3Plus render system library is not built" );
+        GUCEF_TESTFW_SKIP_IF( fontPath.IsNULLOrEmpty(), "no font file: the application does not run in the source tree" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            RunHelperOfCase( "overlay-glx", exePath, glPlugin, fontPath, textChecks, skipReason );
         }
         catch ( ... )
         {

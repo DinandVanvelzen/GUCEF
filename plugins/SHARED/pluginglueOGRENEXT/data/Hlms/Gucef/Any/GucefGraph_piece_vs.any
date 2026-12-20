@@ -57,6 +57,13 @@
 					float4 gucefColour = float4( 1.0, 1.0, 1.0, 1.0 );
 				@end
 			@end
+			@property( gucef_graph_vs_particle_random )
+				@property( hlms_uv_count0 > 2 )
+					float gucefParticleRandom = @insertpiece( GucefGraphInput )uv0.z;
+				@else
+					float gucefParticleRandom = 0.0;
+				@end
+			@end
 			@foreach( 8, n )
 				@property( gucef_graph_vs_uv@n )
 					@property( hlms_uv_count > @n || gucef_graph_vs_caster_uv_count > @n )
@@ -100,6 +107,9 @@
 			@end
 			@property( gucef_graph_ps_colour && hlms_colour )
 				outVs.gucefColour = @insertpiece( GucefGraphInput )colour;
+			@end
+			@property( gucef_graph_ps_particle_random && hlms_uv_count0 > 2 )
+				outVs.gucefParticleRandom = @insertpiece( GucefGraphInput )uv0.z;
 			@end
 			@property( gucef_graph_ps_object )
 				outVs.gucefObjectX = gucefObjectX;

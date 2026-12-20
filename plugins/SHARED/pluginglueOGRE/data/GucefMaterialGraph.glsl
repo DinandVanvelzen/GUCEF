@@ -33,6 +33,10 @@ GUCEF_MG_UNARY(GUCEF_MG_Saturate, min(max(a, 0.0), 1.0))
 GUCEF_MG_TERNARY(GUCEF_MG_Clamp, min(max(a, b), c))
 GUCEF_MG_TERNARY(GUCEF_MG_Lerp, a + (b - a) * c)
 
+// the fade of an output of a decal from 'none' to its value
+float GUCEF_MG_Fade(in float none, in float value, in float amount) { return none + (value - none) * amount; }
+vec3 GUCEF_MG_Fade(in vec3 none, in vec3 value, in float amount) { return none + (value - none) * amount; }
+
 float GUCEF_MG_SmoothStepScalar(in float e0, in float e1, in float x)
 {
     if (e1 == e0)
@@ -67,6 +71,42 @@ vec3 GUCEF_MG_RotateAboutAxis(in vec3 axisIn, in float angle, in vec3 pivot, in 
     vec3 u = rel - axis * dot(axis, rel);
     vec3 w = cross(axis, u);
     return u * cos(angle) + w * sin(angle) - u;
+}
+
+// The offset of a vertex of a tree in the wind: CMaterialGraphIntrinsics::TreeWind() of gucefMATERIAL has the blocks and the formulas
+float GUCEF_MG_TreeWindWave(in float cycles)
+{
+    float f = (cycles - floor(cycles)) * 6.283185307179586;
+    return 0.7 * sin(f) + 0.3 * sin(f * 2.0 + 1.0);
+}
+vec3 GUCEF_MG_TreeWindTurn(in vec3 axis, in float angle, in vec3 pivot, in vec3 position)
+{
+    return position + GUCEF_MG_RotateAboutAxis(axis, min(max(angle, -1.5), 1.5), pivot, position);
+}
+float GUCEF_MG_TreeWindSwing(in vec4 swing, in float time)
+{
+    return swing.y + (1.0 - swing.y) * GUCEF_MG_TreeWindWave(swing.x * time + swing.z);
+}
+vec3 GUCEF_MG_TreeWind(in vec3 position, in vec3 normal, in vec4 wind, in float time, in vec4 trunk, in vec4 trunkSwing,
+    in vec4 branch, in vec4 branchSwing, in vec4 twig, in vec4 twigSwing, in vec4 leaf, in vec4 air)
+{
+    float strength = max(wind.w, 0.0) * max(1.0 + air.z * GUCEF_MG_TreeWindWave(air.y * time), 0.0);
+    if (air.x > 0.0)
+        strength = air.x * (1.0 - exp(-strength / air.x));
+    vec3 direction = GUCEF_MG_Normalize(wind.xyz);
+    vec3 up = GUCEF_MG_Normalize(trunk.xyz);
+    vec3 across = cross(up, direction);
+    vec3 moved = position + normal * (leaf.x * strength * GUCEF_MG_TreeWindWave(leaf.y * time + leaf.z + leaf.w * dot(position, direction)));
+    if (length(across) > 1e-5)
+    {
+        vec3 axis = GUCEF_MG_Normalize(across);
+        moved = GUCEF_MG_TreeWindTurn(axis, twig.w * strength * GUCEF_MG_TreeWindSwing(twigSwing, time), twig.xyz, moved);
+        moved = GUCEF_MG_TreeWindTurn(axis, branch.w * strength * GUCEF_MG_TreeWindSwing(branchSwing, time), branch.xyz, moved);
+        float h = max(dot(moved, up) / length(trunk.xyz), 0.0);
+        float bend = pow(h, trunkSwing.w > 0.0 ? trunkSwing.w : 2.0);
+        moved = GUCEF_MG_TreeWindTurn(axis, trunk.w * strength * (1.0 - trunkSwing.y + trunkSwing.y * GUCEF_MG_TreeWindWave(trunkSwing.x * time + trunkSwing.z)) * bend, vec3(0.0, 0.0, 0.0), moved);
+    }
+    return moved - position;
 }
 
 // The conversions between the axes of the engine and those of the source of the graph: ax, ay and az are the axes of the
@@ -642,7 +682,95 @@ vec4 GUCEF_MG_SampleCube(in samplerCube s, in vec3 direction)
 {
     return textureCube(s, direction);
 }
+
+vec4 GUCEF_MG_SampleCubeBias(in samplerCube s, in vec3 direction, in float bias)
+{
+#ifdef OGRE_HLSL
+    return texCUBEbias(s, vec4(direction, bias));
+#else
+    return texture(s, direction, bias);
 #endif
+}
+
+vec4 GUCEF_MG_SampleCubeGrad(in samplerCube s, in vec3 direction, in vec3 dx, in vec3 dy)
+{
+#ifdef OGRE_HLSL
+    return texCUBEgrad(s, direction, dx, dy);
+#else
+    return textureGrad(s, direction, dx, dy);
+#endif
+}
+
+// Parallax occlusion mapping: the ray of the view through a volume below the surface of the vertices, 'ratio' deep in the
+// unit of the texture coordinates, meets the height of the texture ('channel' selects its component; 1 is the top). 'plane' is the height that
+// lies in the surface. The frame of the surface is that of the vertices: the tangent and the sign of the bitangent in 'tangentWS'.
+// xy: the texture coordinate of the point, z: the way from the surface to the point along the view ray, w: with 'hasShadow' the
+// light of the direction 'light' that reaches the point, else 1. The ray takes from 'minSteps' (seen from above) to 'maxSteps' steps, the
+// point lies between two of them where the line between their heights meets the ray
+vec4 GUCEF_MG_Pom(in sampler2D s, in vec2 uv, in float ratio, in float minSteps, in float maxSteps, in float plane, in vec4 channel, in vec3 camera,
+                  in vec3 position, in vec3 normalWS, in vec4 tangentWS, in vec3 light, in float hasShadow)
+{
+    vec4 result = vec4(uv, 0.0, 1.0);
+    vec2 dx = dFdx(uv);
+    vec2 dy = dFdy(uv);
+    vec3 n = normalize(normalWS);
+    vec3 t = GUCEF_MG_Normalize(tangentWS.xyz - n * dot(n, tangentWS.xyz));
+    vec3 b = cross(n, t) * (tangentWS.w < 0.0 ? -1.0 : 1.0);
+    vec3 v = GUCEF_MG_Normalize(camera - position);
+    vec3 vt = vec3(dot(v, t), dot(v, b), dot(v, n));
+    if (vt.z <= 1e-4)
+        return result;
+    int steps = int(maxSteps + (minSteps - maxSteps) * clamp(vt.z, 0.0, 1.0) + 0.5);
+    steps = steps < 1 ? 1 : steps;
+    vec2 direction = vt.xy * (-ratio / vt.z);
+    float base = 1.0 - plane;
+    float s0 = 0.0;
+    float h0 = 0.0;
+    float hit = 1.0;
+    for (int i = 0; i <= steps; ++i)
+    {
+        float at = float(i) / float(steps);
+        float h = dot(GUCEF_MG_Sample2dGrad(s, uv + direction * (at - base), dx, dy), channel);
+        if (i > 0 && at >= 1.0 - h)
+        {
+            float d0 = s0 - (1.0 - h0);
+            float d = d0 - (at - (1.0 - h));
+            hit = s0 + (at - s0) * (abs(d) > 1e-8 ? d0 / d : 1.0);
+            break;
+        }
+        s0 = at;
+        h0 = h;
+    }
+    result.xy = uv + direction * (hit - base);
+    result.z = (hit - base) * ratio / vt.z;
+    if (hasShadow < 0.5)
+        return result;
+    vec3 l = GUCEF_MG_Normalize(light);
+    l = vec3(dot(l, t), dot(l, b), dot(l, n));
+    if (l.z <= 1e-4)
+    {
+        result.w = 0.0;
+        return result;
+    }
+    float start = 1.0 - hit;
+    float occlusion = 0.0;
+    for (int j = 1; j <= steps; ++j)
+    {
+        float f = float(j) / float(steps);
+        float rise = (1.0 - start) * f;
+        float h = dot(GUCEF_MG_Sample2dGrad(s, result.xy + l.xy * (ratio * rise / l.z), dx, dy), channel);
+        occlusion = max(occlusion, (h - (start + rise)) * (1.0 - f));
+    }
+    result.w = 1.0 - clamp(occlusion * 8.0, 0.0, 1.0);
+    return result;
+}
+#endif
+
+// The direction in which the surface mirrors the direction 'view' towards the camera
+vec3 GUCEF_MG_ReflectionVector(in vec3 normal, in vec3 view)
+{
+    return normal * (2.0 * dot(normal, view)) - view;
+}
 
 // The rows of the linear part and translation of an object to world matrix (as the vertex program passes them on) as a matrix
 mat4 GUCEF_MG_MatrixFromRows(in vec4 r0, in vec4 r1, in vec4 r2)
@@ -900,4 +1028,102 @@ vec2 GUCEF_MG_RefractedUv(in vec3 viewPosition, in vec3 viewNormal, in float ior
 vec4 GUCEF_MG_Refraction(in vec4 lit, in vec3 sceneColour)
 {
     return vec4(mix(sceneColour, lit.rgb, lit.a), 1.0);
+}
+
+// The view position (the camera looks down -Z) of the opaque scene at a position of the viewport (y up, 0 .. 1) of the depth 'z' in metres
+vec3 GUCEF_MG_SceneViewPositionOf(in vec2 viewportUv, in float z, in mat4 projection, in float targetFlipped)
+{
+    vec2 ndc = viewportUv * 2.0 - 1.0;
+    ndc.y = targetFlipped < 0.0 ? -ndc.y : ndc.y;
+    float w = projection[3][3] > 0.5 ? 1.0 : z;
+    return vec3((ndc.x * w + projection[2][0] * z - projection[3][0]) / projection[0][0], (ndc.y * w + projection[2][1] * z - projection[3][1]) / projection[1][1], -z);
+}
+
+vec3 GUCEF_MG_SceneViewPosition(in sampler2D depthTexture, in vec2 viewportUv, in mat4 projection, in float targetFlipped)
+{
+    return GUCEF_MG_SceneViewPositionOf(viewportUv, GUCEF_MG_SceneDepth(depthTexture, viewportUv, projection, 1.0), projection, targetFlipped);
+}
+
+// The normal of the opaque scene in the view space from the depth, towards the camera: on each axis the neighbour with the smaller step of the depth
+// counts, so that an edge does not bend the normal
+vec3 GUCEF_MG_SceneViewNormal(in sampler2D depthTexture, in vec2 at, in vec3 centre, in mat4 projection, in vec2 size, in float targetFlipped)
+{
+    vec2 d = 1.0 / size;
+    vec3 left = GUCEF_MG_SceneViewPosition(depthTexture, at - vec2(d.x, 0.0), projection, targetFlipped);
+    vec3 right = GUCEF_MG_SceneViewPosition(depthTexture, at + vec2(d.x, 0.0), projection, targetFlipped);
+    vec3 down = GUCEF_MG_SceneViewPosition(depthTexture, at - vec2(0.0, d.y), projection, targetFlipped);
+    vec3 up = GUCEF_MG_SceneViewPosition(depthTexture, at + vec2(0.0, d.y), projection, targetFlipped);
+    vec3 dx = abs(left.z - centre.z) < abs(right.z - centre.z) ? centre - left : right - centre;
+    vec3 dy = abs(down.z - centre.z) < abs(up.z - centre.z) ? centre - down : up - centre;
+    vec3 n = GUCEF_MG_Normalize(cross(dx, dy));
+    vec3 view = projection[3][3] > 0.5 ? vec3(0.0, 0.0, -1.0) : centre;
+    return dot(n, view) > 0.0 ? -n : n;
+}
+
+// The normal of the opaque scene in the world; where nothing is drawn the direction towards the camera
+vec3 GUCEF_MG_SceneNormal(in sampler2D depthTexture, in vec2 viewportUv, in mat4 projection, in vec4 viewport, in float targetFlipped, in mat4 inverseView)
+{
+    vec2 at = (floor(viewportUv * viewport.xy) + 0.5) / viewport.xy;
+    vec3 n = vec3(0.0, 0.0, 1.0);
+    if (GUCEF_MG_Sample2dLevel(depthTexture, GUCEF_MG_SceneUv(at), 0.0).r < 1.0)
+        n = GUCEF_MG_SceneViewNormal(depthTexture, at, GUCEF_MG_SceneViewPosition(depthTexture, at, projection, targetFlipped), projection, viewport.xy, targetFlipped);
+    return GUCEF_MG_Normalize(mul(inverseView, vec4(n, 0.0)).xyz);
+}
+
+// The ambient occlusion of the opaque scene: the visibility of the pass "ambient occlusion" of GucefScreenSpace_ps.glsl with 3 slices of 4 steps, without its
+// blur, as that effect darkens the picture. 'settings': the radius in metres, the share of it over which a sample fades out, the exponent
+// on the visibility and the intensity; an intensity of 0 gives 1
+float GUCEF_MG_SceneOcclusion(in sampler2D depthTexture, in vec2 viewportUv, in mat4 projection, in vec4 viewport, in float targetFlipped, in vec4 settings)
+{
+    vec2 size = viewport.xy;
+    vec2 pixel = floor(viewportUv * size) + 0.5;
+    vec2 at = pixel / size;
+    if (settings.w <= 0.0 || GUCEF_MG_Sample2dLevel(depthTexture, GUCEF_MG_SceneUv(at), 0.0).r >= 1.0)
+        return 1.0;
+    const float halfPi = 1.57079632679490;
+    vec3 p = GUCEF_MG_SceneViewPosition(depthTexture, at, projection, targetFlipped);
+    vec3 n = GUCEF_MG_SceneViewNormal(depthTexture, at, p, projection, size, targetFlipped);
+    vec3 v = projection[3][3] > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-p);
+    float radiusPixels = settings.x * 0.5 * size.x * abs(projection[0][0]) / (projection[3][3] > 0.5 ? 1.0 : -p.z);
+    float noise = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+    float noiseStep = fract(52.9829189 * fract(dot(pixel + vec2(5.0, 3.0), vec2(0.06711056, 0.00583715))));
+    float fade = max(settings.x * settings.y, 0.0001);
+    float visibility = 0.0;
+    for (int slice = 0; slice < 3; ++slice)
+    {
+        float phi = (float(slice) + noise) / 3.0 * 2.0 * halfPi;
+        vec2 omega = vec2(cos(phi), sin(phi));
+        vec3 along = vec3(omega, 0.0) - dot(vec3(omega, 0.0), v) * v;
+        vec3 axis = normalize(cross(along, v));
+        vec3 projected = n - axis * dot(n, axis);
+        float projectedLength = length(projected);
+        float cosNormal = clamp(dot(projected, v) / max(projectedLength, 0.0001), 0.0, 1.0);
+        float normalAngle = sign(dot(along, projected)) * acos(cosNormal);
+        vec2 lowest = vec2(cos(normalAngle + halfPi), cos(normalAngle - halfPi));
+        vec2 horizon = lowest;
+        for (int k = 0; k < 4; ++k)
+        {
+            float t = (float(k) + noiseStep) / 4.0;
+            vec2 offset = max(t * t * radiusPixels, float(k) + 1.0) * omega;
+            for (int side = 0; side < 2; ++side)
+            {
+                vec2 there = (floor(side < 1 ? pixel + offset : pixel - offset) + 0.5) / size;
+                if (there.x <= 0.0 || there.x >= 1.0 || there.y <= 0.0 || there.y >= 1.0)
+                    continue;
+                vec3 delta = GUCEF_MG_SceneViewPosition(depthTexture, there, projection, targetFlipped) - p;
+                float far = length(delta);
+                float share = clamp((settings.x - far) / fade, 0.0, 1.0);
+                float cosine = dot(delta / max(far, 0.0001), v);
+                if (side < 1)
+                    horizon.x = max(horizon.x, mix(lowest.x, cosine, share));
+                else
+                    horizon.y = max(horizon.y, mix(lowest.y, cosine, share));
+            }
+        }
+        float h0 = normalAngle + clamp(-acos(clamp(horizon.y, -1.0, 1.0)) - normalAngle, -halfPi, halfPi);
+        float h1 = normalAngle + clamp(acos(clamp(horizon.x, -1.0, 1.0)) - normalAngle, -halfPi, halfPi);
+        visibility += projectedLength * (2.0 * cosNormal + 2.0 * (h0 + h1) * sin(normalAngle) - cos(2.0 * h0 - normalAngle) - cos(2.0 * h1 - normalAngle)) * 0.25;
+    }
+    visibility = pow(clamp(visibility / 3.0, 0.0, 1.0), settings.z);
+    return 1.0 - clamp(settings.w, 0.0, 1.0) * (1.0 - visibility);
 }

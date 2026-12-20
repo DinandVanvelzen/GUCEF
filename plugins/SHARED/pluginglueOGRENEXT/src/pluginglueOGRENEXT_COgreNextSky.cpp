@@ -149,7 +149,7 @@ COgreNextSky::Create( Ogre::SceneManager* sceneManager, const CORE::CString& res
     m_sky = sky;
     try
     {
-        if ( LoadTexture( resourceGroup, problem ) && m_clouds.SetClouds( sky.clouds, sky.planetRadius, problem ) )
+        if ( LoadTexture( resourceGroup, problem ) && m_clouds.SetClouds( sky.clouds, sky.groundSphereRadius, problem ) )
         {
             const MATERIAL::CCloudNoise::TByteVector* shape = GUCEF_NULL;
             const MATERIAL::CCloudNoise::TByteVector* detail = GUCEF_NULL;

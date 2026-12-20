@@ -75,7 +75,8 @@ namespace GUIDRIVEROGRENEXT {
  *  The platform backend of a window is the window parameter "PlatformBackend" when it is given, else the backend of the
  *  build platform: XWinGL on Linux, Win32 on Windows, AndroidGLES on Android, Offscreen elsewhere. The backends Wayland
  *  and Emscripten are refused (OgreNext has no Wayland window and no web port; under a Wayland session the application
- *  uses XWayland through XWinGL), and so is every platform backend but Offscreen on macOS.
+ *  uses XWayland through XWinGL). On macOS the backends are Offscreen and Cocoa: gucefGUI has no window backend for
+ *  macOS, so an application that wants a window on the screen registers its own under the name Cocoa.
  *
  *  The parameters of Root::createRenderWindow() come from the properties of the platform window and the render system:
  *
@@ -84,8 +85,12 @@ namespace GUIDRIVEROGRENEXT {
  *                         (SOgreNextX11WindowHandles, owned by the window context): Vulkan draws on that window itself
  *      Win32              externalWindowHandle = WINDOW (the HWND) for D3D11, GL3Plus and Vulkan
  *      AndroidGLES        ANativeWindow = WINDOW (the address of the ANativeWindow), Vulkan only
+ *      Cocoa              externalWindowHandle = WINDOW (the address of the NSView or NSWindow), Metal only
  *      Offscreen          GL3Plus: no parameter, the render system is set to its headless EGL interface
- *                         (GetOffscreenInterfaceOption()); Vulkan: windowType = null
+ *                         (GetOffscreenInterfaceOption()); Vulkan: windowType = null; Metal: hidden = true, a layer
+ *                         that is in no window
+ *
+ *  with gamma = false for Metal, whose windows encode sRGB themselves otherwise, which those of the other render systems do not
  *
  *  and from the video settings: title, vsync and FSAA (sample count above 1). The window is never full screen in
  *  OgreNext's sense: full screen is the platform window's.
@@ -99,6 +104,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
     static const CORE::CString Win32Backend;            /**< "Win32" */
     static const CORE::CString AndroidGLESBackend;      /**< "AndroidGLES" */
     static const CORE::CString EmscriptenBackend;       /**< "Emscripten" */
+    static const CORE::CString CocoaBackend;            /**< "Cocoa": a window of macOS */
     static const CORE::CString OffscreenBackend;        /**< "Offscreen": no platform window */
     static const CORE::CString PlatformBackendParameterName;   /**< "PlatformBackend" */
 
@@ -117,7 +123,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
     enum EResizeMethod
     {
         RESIZEMETHOD_REQUEST_RESOLUTION = 0,    /**< Window::requestResolution() with the size of the platform window: OgreNext sizes what it owns (the GLX child window, an offscreen surface) */
-        RESIZEMETHOD_FROM_NATIVE                /**< Window::windowMovedOrResized(): OgreNext reads the size of the native window it was given (HWND, ANativeWindow, the X11 window of Vulkan) */
+        RESIZEMETHOD_FROM_NATIVE                /**< Window::windowMovedOrResized(): OgreNext reads the size of the native window it was given (HWND, ANativeWindow, NSView, the X11 window of Vulkan) */
     };
 
     /** The platform backend of the build platform */
@@ -133,7 +139,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
     static CORE::CString SelectPlatformBackend( const CORE::CValueList* params      ,
                                                 const CORE::CString& defaultBackend );
 
-    /** Whether the backend is one that gucefGUI has, supported by OgreNext or not */
+    /** Whether the backend is one that gucefGUI has, supported by OgreNext or not, or Cocoa */
     static bool IsKnownPlatformBackend( const CORE::CString& backendName );
 
     /**
@@ -162,7 +168,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
     static EResizeMethod GetResizeMethod( const CORE::CString& backendName ,
                                           ERenderSystemKind renderSystem   );
 
-    /** Whether a window without a platform window can change its size after it was made (the headless EGL window of GL3Plus can, the Vulkan null window cannot) */
+    /** Whether a window without a platform window can change its size after it was made (the headless EGL window of GL3Plus and the layer of Metal can, the Vulkan null window cannot) */
     static bool CanResizeOffscreenWindow( ERenderSystemKind renderSystem );
 
     /** Whether the backend can lose the native surface while the window stays (AndroidGLES): the window is told, it is kept */
@@ -188,7 +194,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
                                        Ogre::NameValuePairList& miscParams       ,
                                        CORE::CString& problem                    );
 
-    /** The parameters of a window without a platform window: hidden, and the Vulkan null window type */
+    /** The parameters of a window without a platform window: hidden, the Vulkan null window type, and gamma = false for Metal */
     static void AddOffscreenWindowParams( ERenderSystemKind renderSystem ,
                                           Ogre::NameValuePairList& miscParams );
 

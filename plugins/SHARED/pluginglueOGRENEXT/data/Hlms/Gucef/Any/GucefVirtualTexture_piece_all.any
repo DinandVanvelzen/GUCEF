@@ -5,12 +5,14 @@
 //		gucef_rvt_output			the passes that draw one: 1 base colour and coverage, 2 normal, roughness and metalness, 3 height and coverage
 //		gucef_rvt_output_first		the first vector of the volume that is drawn
 //		gucef_rvt0_surface, gucef_rvt0_height, gucef_rvt1_surface, gucef_rvt1_height	what the volumes have
+//		gucef_rvt0_blocks, gucef_rvt1_blocks	their surfaces are compressed: the roughness and the metalness have layers of their own, behind those of the normals
 //		gucef_rvt_sample			the datablocks that sample one: its index + 1
 //		gucef_rvt_first				the first vector of that volume
 //		gucef_rvt_apply_colour, gucef_rvt_apply_normal, gucef_rvt_apply_pbr		what the texture does to the surface
 //
 //	The data of a volume: three rows from the world to metres in the box, the size of the box and the number of levels, the side of the first
-//	level, the size of a texel in a level, the band in which two levels are blended, and the first texel of each level, two levels per vector. A texel of a
+//	level, the size of a texel in a level, the band in which two levels are blended, the texels of a level along one of its smallest mipmap, and the first texel of
+//	each level, two levels per vector. A texel of a
 //	level is in its layer at its number modulo the resolution, so the sampler wraps.
 @property( gucef_rvt )
 	@piece( GucefRvt_passBuffer )
@@ -70,6 +72,7 @@
 @end
 @property( !( ( gucef_graph_ps && gucef_shading_model != 5 ) || ( !gucef_graph_ps && metallic_workflow ) ) )
 	@piece( GucefRvt_metalness )0.0@end
+	@piece( GucefRvt_dielectric )0.04@end
 @end
 
 @property( gucef_rvt_output && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
@@ -110,6 +113,16 @@
 	@piece( GucefRvt_volume )1@end
 @end
 
+// the normal, the roughness and the metalness at the place in a level and in the next one
+@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_blocks ) || ( gucef_rvt_sample == 2 && gucef_rvt1_blocks ) ) )
+	@piece( GucefRvt_firstNormals )float4( GUCEF_RVT_SAMPLE( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv, gucefRvtUv.z ).xy, GUCEF_RVT_SAMPLE( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv, gucefRvtUv.z + gucefRvtBox.w ).xy )@end
+	@piece( GucefRvt_nextNormals )float4( GUCEF_RVT_SAMPLE( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv, gucefRvtNextUv.z ).xy, GUCEF_RVT_SAMPLE( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv, gucefRvtNextUv.z + gucefRvtBox.w ).xy )@end
+@end
+@property( !( ( gucef_rvt_sample == 1 && gucef_rvt0_blocks ) || ( gucef_rvt_sample == 2 && gucef_rvt1_blocks ) ) )
+	@piece( GucefRvt_firstNormals )GUCEF_RVT_SAMPLE( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv, gucefRvtUv.z )@end
+	@piece( GucefRvt_nextNormals )GUCEF_RVT_SAMPLE( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv, gucefRvtNextUv.z )@end
+@end
+
 @property( gucef_rvt_sample && !hlms_shadowcaster && !hlms_prepass && ( hlms_normal || hlms_qtangent ) )
 	@piece( GucefRvt_ps_posSampleNormal )
 		float4 gucefRvtBaseColour = float4( 0.0, 0.0, 0.0, 0.0 );
@@ -124,6 +137,13 @@
 			float2 gucefRvtPlace = float2( dot( GUCEF_RVT( 0 ), gucefRvtWorld ), dot( GUCEF_RVT( 2 ), gucefRvtWorld ) );
 			float4 gucefRvtBox = GUCEF_RVT( 3 );
 			float4 gucefRvtInfo = GUCEF_RVT( 4 );
+			// the pixel on the ground in the coordinates of the first level, and in its texels: the longer side, and the side that is left of it with the anisotropy of the sampler
+			float2 gucefRvtDx = OGRE_ddx( gucefRvtPlace ) / gucefRvtInfo.x;
+			float2 gucefRvtDy = OGRE_ddy( gucefRvtPlace ) / gucefRvtInfo.x;
+			#define GUCEF_RVT_SAMPLE( name, nameSampler, uv, layer ) OGRE_SampleArray2DGrad( name, nameSampler, uv.xy, layer, gucefRvtDx * exp2( -uv.z ), gucefRvtDy * exp2( -uv.z ) )
+			float2 gucefRvtSides = float2( length( gucefRvtDx ), length( gucefRvtDy ) ) / gucefRvtInfo.y;
+			float gucefRvtSide = max( gucefRvtSides.x, gucefRvtSides.y );
+			float gucefRvtFootprint = max( min( gucefRvtSides.x, gucefRvtSides.y ), gucefRvtSide * 0.25 );
 			float gucefRvtBlend = 0.0;
 			// xy the coordinates in the layer z, for the level and the next one
 			float3 gucefRvtUv = float3( 0.0, 0.0, -1.0 );
@@ -140,14 +160,16 @@
 					float2 away = abs( place - 0.5 ) * 2.0;
 					float edge = max( away.x, away.y );
 					bool isLast = l + 1 == gucefRvtLevels;
-					if( gucefRvtUv.z >= 0.0 || edge <= ( isLast ? 1.0 : 1.0 - 2.0 * gucefRvtInfo.y ) )
+					// the filter stays inside, for the texels beyond the border are those of the other side
+					float limit = 1.0 - 2.0 * gucefRvtInfo.y * max( 0.5 * gucefRvtSide + gucefRvtFootprint, 1.0 );
+					if( gucefRvtUv.z >= 0.0 || ( isLast ? edge <= 1.0 : edge <= limit && gucefRvtFootprint <= gucefRvtInfo.w ) )
 					{
-						// half a texel inside, for the texels beyond the border are those of the other side
-						float3 uv = float3( clamp( place, 0.5 * gucefRvtInfo.y, 1.0 - 0.5 * gucefRvtInfo.y ) + fract( origin ), float( l ) );
+						float inside = min( max( gucefRvtFootprint, 0.5 ) * gucefRvtInfo.y, 0.25 );
+						float3 uv = float3( clamp( place, inside, 1.0 - inside ) + fract( origin ), float( l ) );
 						if( gucefRvtUv.z < 0.0 )
 						{
 							gucefRvtUv = uv;
-							gucefRvtBlend = isLast ? 0.0 : saturate( ( edge - ( 1.0 - 2.0 * gucefRvtInfo.y - gucefRvtInfo.z ) ) / gucefRvtInfo.z );
+							gucefRvtBlend = isLast ? 0.0 : saturate( ( edge - ( limit - gucefRvtInfo.z ) ) / gucefRvtInfo.z );
 							if( gucefRvtBlend <= 0.0 )
 								gucefRvtNextUv = uv;
 						}
@@ -158,6 +180,8 @@
 						}
 					}
 					gucefRvtScaled *= 0.5;
+					gucefRvtSide *= 0.5;
+					gucefRvtFootprint *= 0.5;
 				}
 				gucefRvtBlend = gucefRvtNextUv.z < 0.0 ? 0.0 : gucefRvtBlend;
 			}
@@ -165,12 +189,12 @@
 			{
 				@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_surface ) || ( gucef_rvt_sample == 2 && gucef_rvt1_surface ) ) )
 				{
-					float4 colour = OGRE_SampleArray2DLevel( gucefRvtColour@insertpiece( GucefRvt_volume ), gucefRvtColour@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv.xy, gucefRvtUv.z, 0.0 );
-					float4 normals = OGRE_SampleArray2DLevel( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv.xy, gucefRvtUv.z, 0.0 );
+					float4 colour = GUCEF_RVT_SAMPLE( gucefRvtColour@insertpiece( GucefRvt_volume ), gucefRvtColour@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv, gucefRvtUv.z );
+					float4 normals = @insertpiece( GucefRvt_firstNormals );
 					if( gucefRvtBlend > 0.0 )
 					{
-						colour = lerp( colour, OGRE_SampleArray2DLevel( gucefRvtColour@insertpiece( GucefRvt_volume ), gucefRvtColour@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv.xy, gucefRvtNextUv.z, 0.0 ), gucefRvtBlend );
-						normals = lerp( normals, OGRE_SampleArray2DLevel( gucefRvtNormals@insertpiece( GucefRvt_volume ), gucefRvtNormals@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv.xy, gucefRvtNextUv.z, 0.0 ), gucefRvtBlend );
+						colour = lerp( colour, GUCEF_RVT_SAMPLE( gucefRvtColour@insertpiece( GucefRvt_volume ), gucefRvtColour@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv, gucefRvtNextUv.z ), gucefRvtBlend );
+						normals = lerp( normals, @insertpiece( GucefRvt_nextNormals ), gucefRvtBlend );
 					}
 					// texels without a surface are 0 in all channels, so the coverage takes their share out of the mean
 					if( colour.w > 0.0 )
@@ -185,15 +209,16 @@
 				@end
 				@property( ( ( gucef_rvt_sample == 1 && gucef_rvt0_height ) || ( gucef_rvt_sample == 2 && gucef_rvt1_height ) ) )
 				{
-					float2 height = OGRE_SampleArray2DLevel( gucefRvtHeights@insertpiece( GucefRvt_volume ), gucefRvtHeights@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv.xy, gucefRvtUv.z, 0.0 ).xy;
+					float2 height = GUCEF_RVT_SAMPLE( gucefRvtHeights@insertpiece( GucefRvt_volume ), gucefRvtHeights@insertpiece( GucefRvt_volume )Sampler, gucefRvtUv, gucefRvtUv.z ).xy;
 					if( gucefRvtBlend > 0.0 )
-						height = lerp( height, OGRE_SampleArray2DLevel( gucefRvtHeights@insertpiece( GucefRvt_volume ), gucefRvtHeights@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv.xy, gucefRvtNextUv.z, 0.0 ).xy, gucefRvtBlend );
+						height = lerp( height, GUCEF_RVT_SAMPLE( gucefRvtHeights@insertpiece( GucefRvt_volume ), gucefRvtHeights@insertpiece( GucefRvt_volume )Sampler, gucefRvtNextUv, gucefRvtNextUv.z ).xy, gucefRvtBlend );
 					if( height.y > 0.0 )
 						gucefRvtHeight = float2( ( gucefRvtPlace.x - GUCEF_RVT( 0 ).w ) * GUCEF_RVT( 0 ).y + ( height.x / height.y * gucefRvtBox.y - GUCEF_RVT( 1 ).w ) * GUCEF_RVT( 1 ).y +
 												 ( gucefRvtPlace.y - GUCEF_RVT( 2 ).w ) * GUCEF_RVT( 2 ).y, height.y );
 				}
 				@end
 			}
+			#undef GUCEF_RVT_SAMPLE
 			#undef GUCEF_RVT
 		}
 		@end

@@ -119,6 +119,7 @@
 #include "TestScreenSpace.h"
 #include "TestSceneTexture.h"
 #include "TestParticleColour.h"
+#include "TestSceneWarmUp.h"
 #include "TestSceneLookBloom.h"
 #include "TestSceneLookRender.h"
 
@@ -680,6 +681,7 @@ PerformSceneLookRenderTests( void )
         PerformScreenSpaceRenderTests();
         PerformSceneTextureTests();
         PerformParticleColourRenderTests();
+        PerformSceneWarmUpRenderTests();
         PerformBloomRenderTests();
     }
     TearDownRenderOgre();

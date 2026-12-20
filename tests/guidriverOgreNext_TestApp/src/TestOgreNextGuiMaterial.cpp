@@ -35,6 +35,7 @@
 #include <OgreCodec.h>
 #include <OgreStagingTexture.h>
 #include <OgreTextureBox.h>
+#include <OgreWindow.h>
 #include <Vao/OgreVaoManager.h>
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
@@ -127,6 +128,7 @@
 #define GUIDRIVEROGRENEXT_COGRENEXTGUIMATERIAL_H
 #endif /* GUIDRIVEROGRENEXT_COGRENEXTGUIMATERIAL_H ? */
 
+#include "TestOgreNextAllocationCounter.h"
 #include "TestOgreNextGuiMaterial.h"
 
 /*-------------------------------------------------------------------------//
@@ -274,6 +276,8 @@ class CMaterialOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
         , m_beginFailures( 0 )
         , m_renderFailures( 0 )
         , m_frames( 0 )
+        , m_isCounting( false )
+        , m_allocations( 0 )
     {
     }
 
@@ -390,6 +394,8 @@ class CMaterialOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
     virtual void RenderOverlay( GUIDRIVEROGRENEXT::COgreNextGuiDrawContext& drawContext ) GUCEF_VIRTUAL_OVERRIDE
     {
         ++m_frames;
+        if ( m_isCounting )
+            StartCountingAllocations();
         TMaterial* current = GUCEF_NULL;
         for ( size_t i=0; i<m_commands.size(); ++i )
         {
@@ -427,6 +433,8 @@ class CMaterialOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
         }
         if ( GUCEF_NULL != current )
             current->EndDrawing();
+        if ( m_isCounting )
+            m_allocations += StopCountingAllocations();
     }
 
     TMaterial m_premultiplied;
@@ -434,6 +442,8 @@ class CMaterialOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
     UInt32 m_beginFailures;
     UInt32 m_renderFailures;
     UInt32 m_frames;
+    bool m_isCounting;          /**< whether the frames count what the drawing allocates */
+    UInt32 m_allocations;
 
     private:
 
@@ -492,7 +502,7 @@ class CMaterialOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
 /*-------------------------------------------------------------------------*/
 
 GUI::TWindowContextPtr
-MakeWindow( const char* rendererName, bool offscreen )
+MakeWindow( const char* rendererName, bool offscreen, UInt32 samples = 1 )
 {GUCEF_TRACE;
 
     GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( "OgreNext" );
@@ -504,6 +514,7 @@ MakeWindow( const char* rendererName, bool offscreen )
     settings.SetVSyncState( false );
     settings.SetRenderer( rendererName );
     settings.SetFrequency( 0 );
+    settings.SetAntiAliasingFactor( samples );
     CORE::CValueList params;
     params.Set( "PlatformBackend", offscreen ? "Offscreen" : "XWinGL" );
     return backend->CreateWindowContext( "OgreNextGuiMaterialTest", settings, &params );
@@ -699,9 +710,9 @@ class CMaterialWindow
         TearDown();
     }
 
-    bool SetUp( const char* rendererName, bool offscreen, UInt32 initialDrawCapacity )
+    bool SetUp( const char* rendererName, bool offscreen, UInt32 initialDrawCapacity, UInt32 samples = 1 )
     {
-        m_window = MakeWindow( rendererName, offscreen );
+        m_window = MakeWindow( rendererName, offscreen, samples );
         m_context = AsContext( m_window );
         if ( GUCEF_NULL == m_context )
             return false;
@@ -755,6 +766,29 @@ PerformOgreNextGuiMaterialCases( const char* rendererName, const char* label, bo
 {GUCEF_TRACE;
 
     const CORE::CString prefix = CORE::CString( "OgreNextGuiMaterial " ) + label + ": ";
+
+    // a run of this application with a driver that was told to have no indirect draws, see PerformOgreNextDrawPathTests()
+    const char* drawPath = ::getenv( "GUCEF_TEST_OGRENEXT_DRAW_PATH" );
+    if ( GUCEF_NULL != drawPath && CORE::CString( rendererName ).Equals( "OpenGL", false ) )
+    {
+        GUCEF_TESTFW_TESTCASE( ( prefix + "the driver of this run has no indirect draws" ).C_String() )
+            if ( !ready )
+                GUCEF_TESTFW_SKIP( reason );
+            try
+            {
+                CMaterialWindow rig;
+                ASSERT_TRUE( rig.SetUp( rendererName, offscreen, 64 ) );
+                const Ogre::VaoManager* vaoManager = Ogre::Root::getSingleton().getRenderSystem()->getVaoManager();
+                ASSERT_FALSE( vaoManager->supportsIndirectBuffers() );
+                ASSERT_TRUE( ( '1' == drawPath[ 0 ] ) == vaoManager->supportsBaseInstance() );
+                rig.TearDown();
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END
+    }
 
     GUCEF_TESTFW_TESTCASE( ( prefix + "the material is made for the shading language of the render system, refuses a missing render system and a draw outside a drawing" ).C_String() )
         if ( !ready )
@@ -1070,7 +1104,7 @@ PerformOgreNextGuiMaterialCases( const char* rendererName, const char* label, bo
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( ( prefix + "the indirect buffer grows inside a frame without losing a draw, and the next frames make no new buffer, pipeline state object or growth" ).C_String() )
+    GUCEF_TESTFW_TESTCASE( ( prefix + "the indirect buffer grows inside a frame without losing a draw, and the next frames make no new buffer, pipeline state object or growth and allocate nothing" ).C_String() )
         if ( !ready )
             GUCEF_TESTFW_SKIP( reason );
         try
@@ -1099,7 +1133,9 @@ PerformOgreNextGuiMaterialCases( const char* rendererName, const char* label, bo
             ASSERT_TRUE( 2 == rig.m_overlay.m_premultiplied.GetGrowCount() );
             ASSERT_TRUE( 8 == rig.m_overlay.m_premultiplied.GetDrawCapacity() );
 
-            // from here on a frame makes nothing new
+            // from here on a frame makes nothing new; the first of the frames warms up what is in it
+            ASSERT_TRUE( rig.DrawAgain( pixels ) );
+            rig.m_overlay.m_isCounting = true;
             for ( UInt32 frame=0; frame<3; ++frame )
             {
                 ASSERT_TRUE( rig.DrawAgain( pixels ) );
@@ -1109,7 +1145,53 @@ PerformOgreNextGuiMaterialCases( const char* rendererName, const char* label, bo
             ASSERT_TRUE( psoCount == rig.m_overlay.m_premultiplied.GetNumPipelineStateObjects() );
             ASSERT_TRUE( 2 == rig.m_overlay.m_premultiplied.GetGrowCount() );
             ASSERT_TRUE( 8 == rig.m_overlay.m_premultiplied.GetDrawCapacity() );
-            ASSERT_TRUE( 30 == rig.m_overlay.m_premultiplied.GetDrawCallCount() );
+            ASSERT_TRUE( 36 == rig.m_overlay.m_premultiplied.GetDrawCallCount() );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNextGuiMaterial: allocations of three warm frames of the GUI material: " << rig.m_overlay.m_allocations );
+            ASSERT_TRUE( 0 == rig.m_overlay.m_allocations );
+            rig.TearDown();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformOgreNextGuiMultisampleCase( const char* rendererName, const char* label, bool ready, const char* reason, bool offscreen )
+{GUCEF_TRACE;
+
+    const CORE::CString prefix = CORE::CString( "OgreNextGuiMaterial " ) + label + ": ";
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "in a window with four samples per pixel the edge of a quad covers a part of a pixel, and masks work as in others" ).C_String() )
+        if ( !ready )
+            GUCEF_TESTFW_SKIP( reason );
+        try
+        {
+            CMaterialWindow rig;
+            ASSERT_TRUE( rig.SetUp( rendererName, offscreen, 64, 4 ) );
+            ASSERT_TRUE( 4 == rig.m_context->GetOgreNextWindow()->getSampleDescription().getColourSamples() );
+
+            // the stencil mask of the left half and what is drawn through it, and a quad that ends in the middle of a pixel
+            TCommandVector commands;
+            commands.push_back( WithStencil( MakeQuad( 0, 0, 64, 48, 255, 255, 255 ), TMaterial::STENCILMODE_WRITE_REF, 1, false ) );
+            commands.push_back( WithStencil( MakeQuad( 0, 0, 128, 48, 0, 255, 0 ), TMaterial::STENCILMODE_EQUAL_REF, 1, true ) );
+            commands.push_back( MakeQuad( 0, 48, 32.5f, 96, 255, 0, 0 ) );
+
+            // glReadPixels() of a GLX window gives one of the samples with the software renderer of Mesa, not their average
+            const bool averaged = offscreen || !CORE::CString( rendererName ).Equals( "OpenGL", false );
+            IMAGE::TPixelMapPtr pixels;
+            for ( UInt32 frame=0; frame<3; ++frame )
+            {
+                ASSERT_TRUE( 0 == frame ? rig.Draw( commands, pixels ) : rig.DrawAgain( pixels ) );
+                ASSERT_TRUE( PixelIs( pixels, 32, 24, 0, 255, 0, 3 ) );
+                ASSERT_TRUE( PixelIs( pixels, 96, 24, 0, 0, 0, 3 ) );
+                ASSERT_TRUE( PixelIs( pixels, 31, 72, 255, 0, 0, 3 ) );
+                ASSERT_TRUE( !averaged || PixelIs( pixels, 32, 72, 128, 0, 0, 65 ) );
+                ASSERT_TRUE( PixelIs( pixels, 33, 72, 0, 0, 0, 3 ) );
+            }
             rig.TearDown();
         }
         catch ( ... )

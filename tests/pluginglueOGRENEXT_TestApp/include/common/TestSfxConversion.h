@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE_TestApp: Test application for the Ogre glue modules (pluginglueOGRE, OgrePlugin_GucefVFS, OgreCodec_GucefIMAGE)
+ *  pluginglueOGRENEXT_TestApp: Test application for the OgreNext glue modules (pluginglueOGRENEXT)
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

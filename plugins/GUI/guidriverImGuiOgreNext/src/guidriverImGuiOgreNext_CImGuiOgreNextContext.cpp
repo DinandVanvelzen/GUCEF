@@ -394,9 +394,12 @@ CImGuiOgreNextContext::RenderDrawDataOffscreen( ImDrawData& drawData, UInt32 wid
     if ( !IsRendererReady() || GUCEF_NULL == window )
         return false;
 
-    // a frame of the window, read back: the redraw of the window builds the frame of this context again, so the picture
-    // is the one of the current state and has the size of the window
-    return window->RenderFrame( &pixels );
+    // this draw data alone into a render texture, on opaque black; the mapping to the target is set
+    const ImDrawData* previous = m_drawData;
+    m_drawData = &drawData;
+    const bool captured = window->CaptureOverlay( *this, width, height, true, pixels );
+    m_drawData = previous;
+    return captured;
 }
 
 /*-------------------------------------------------------------------------*/

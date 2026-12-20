@@ -66,7 +66,7 @@ namespace OGRE {
  *  the outputs worldPositionOffset and positionOS. The inputs are converted to the space of the source of the graph
  *  (sourceAxes, unitsPerMetre) and the output back to the engine. What the vertex stage gives:
  *  - worldPosition (every kind: the offset is added after the graph, so noOffsets is the same position), objectPosition
- *    (pivot: the translation of the world or instance matrix; boundsCenter: the centre of the bounds of the mesh in the
+ *    (pivot, as decalPosition: the translation of the world or instance matrix; boundsCenter: the centre of the bounds of the mesh in the
  *    world), objectBounds (the size in the world of the bounds of the mesh), objectRadius, objectOrientation (the local Z
  *    axis in the world), cameraPosition, cameraVector, vertexNormalWS, vertexTangentWS, vertexColor, texCoord 0..7, time
  *    (real, game, period and delta: the clock of CMaterialParameterCollectionRegistry), perInstanceRandom, perInstanceFade;
@@ -75,8 +75,8 @@ namespace OGRE {
  *    x real seconds, y game seconds, z game seconds of the last frame);
  *  - every math, vector and intrinsic op that the vertex stage may use, 'transform' included, and sample2d / sampleCube
  *    with an explicit level from a texture unit of the pass named after the texture (the vertex program samples it);
- *  - not: speedTreeWind (its wind model is not defined yet), custom (code of another shader language), and the inputs that
- *    the transform state does not have (exposure, viewSize, sunDirection, sunIlluminance, lightVector, decalPosition,
+ *  - not: custom with code that CMaterialGraphCustomCode cannot read, and the inputs that
+ *    the transform state does not have (exposure, viewSize, sunDirection, sunIlluminance, lightVector,
  *    particleColor, particleRandom, dynamicParameter): a graph that needs one is refused with a problem that names it.
  *
  *  The pixel stage (CompilePixelStage) is what the material graph state GucefMaterialGraph (CMaterialGraphSubRenderState)
@@ -88,9 +88,21 @@ namespace OGRE {
  *  with default and level. Not (refused with a problem that names it): the shading models and the outputs that the lighting state GucefPbrLighting does not have
  *  (it has defaultLit, unlit, subsurface, twoSidedFoliage and cloth), anisotropy with a model other than defaultLit or
  *  unlit, the translucency lighting modes other than surfacePerPixel of a lit translucent graph, the inputs of later work
- *  (pixelNormalWS, pom, the light function, decal, particle, exposure and sun inputs, textureSize), the scene textures other than 0 and 1 of
- *  sceneTexture, the refraction modes other than indexOfRefraction, worldPosition kind noOffsets in a graph with
- *  a worldPositionOffset, fresnel without a normal operand, ditherOpacityMask, custom and speedTreeWind.
+ *  (the light function), the scene textures 4 to 6 of sceneTexture (the values of the materials of the scene: no pass keeps them), the refraction modes other than indexOfRefraction, worldPosition kind noOffsets in a graph with
+ *  a worldPositionOffset, ditherOpacityMask, and custom with code that CMaterialGraphCustomCode cannot read.
+ *
+ *  The inputs of both stages that come from the scene: viewSize, exposure (the scale the program multiplies its colour with, 1 for a program without
+ *  the exposure state), sunDirection, sunIlluminance and lightVector (CHeightFogSubRenderState::SetSharedSun()), dynamicParameter (the custom
+ *  parameter CTransformSubRenderState::DynamicParameterIndex + group of the renderable, 0 without it), particleColor (the colour of the vertices, where
+ *  the billboards of a particle system have it) and particleRandom (the number of the instance: that of a particle that is drawn as an instance; the
+ *  billboards of Ogre have none, theirs is 0). textureSize is the size of the largest level.
+ *
+ *  pixelNormalWS is the normal of the output 'normal'; the nodes that lead to that output get the normal of the vertex, as in a graph without
+ *  the output. reflectionVectorWS and a fresnel without a normal operand take the same normal. pom marches through the height texture from the
+ *  surface of the vertices; its shadow is that of the sun.
+ *
+ *  A graph of the domain decal is the surface of a CDecalObject: it needs a blend that is not opaque or masked, its opacity is multiplied by the alpha of
+ *  the vertices, which holds the fades of the decal, and decalPosition is the place of the node of the decal.
  *
  *  The terrain layer stage (CompileTerrainLayer) is what the terrain surface state GupTerrainSurface (CGupTerrainSurface)
  *  runs per layer whose definition names a graph: the pixel stage of the graph gives the surface of the layer, which the
@@ -109,7 +121,8 @@ namespace OGRE {
  *
  *  The scene textures: pixelDepth (the depth along the view axis of the pixel), sceneDepth (the depth of the opaque scene at a
  *  position of the viewport, y up, default the pixel), sceneColor (its colour), sceneTexture (id 0 colour with alpha 1, id 1 depth in
- *  metres in the red channel) and depthFade (opacity * saturate( ( sceneDepth - pixelDepth ) / distance )) read the targets of
+ *  metres in the red channel, id 2 the normal in the world and the axes of the source, id 3 in the red channel the ambient occlusion as the effect of the scene look darkens
+ *  the picture, 1 without the effect: both are made from the depth, the occlusion without the blur of the effect) and depthFade (opacity * saturate( ( sceneDepth - pixelDepth ) / distance )) read the targets of
  *  CSceneTextureCompositor through the texture units "scene:colour" and "scene:depth" of the pass (GetPixelStageNeeds() gives the
  *  bits of ESceneTexture the graph needs; CMaterialGraphSubRenderState adds the units). The depths are scaled by unitsPerMetre.
  *  The output 'refraction' (a graph with the blend translucent and the refraction mode indexOfRefraction) is the index of refraction of
@@ -162,6 +175,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphCompiler
         PIXEL_INPUT_VERTEX_COLOUR,                                  /**< float4 */
         PIXEL_INPUT_TEXCOORD0,                                      /**< float2, sets 0 .. 7 follow */
         PIXEL_INPUT_FRAG_COORD = PIXEL_INPUT_TEXCOORD0 + 8,         /**< float4: the position of the fragment in pixels, the centre of the pixel (gl_FragCoord, SV_Position) */
+        PIXEL_INPUT_TANGENT_FRAME,                                  /**< float4: the vertex tangent in the world and the sign of the bitangent, cross( normal, tangent ) * w */
 
         PIXEL_INPUT_COUNT
     };
@@ -233,6 +247,16 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphCompiler
     static Ogre::String GetParameterUniformName( UInt32 parameterIndex );
     static Ogre::String GetCollectionUniformName( UInt32 collectionIndex );
     static const Ogre::String& GetTimeUniformName( void );
+
+    /** The names of the uniforms of the inputs of the scene */
+    static const Ogre::String& GetExposureUniformName( void );
+    static const Ogre::String& GetSunUniformName( void );
+    static const Ogre::String& GetSunIlluminanceUniformName( void );
+    static const Ogre::String& GetSceneOcclusionUniformName( void );
+
+    /** The groups of dynamicParameter and the name of the uniform of one */
+    static const UInt32 DynamicParameterCount = 4;
+    static Ogre::String GetDynamicParameterUniformName( UInt32 group );
 
     /**
      *  Checks that the vertex stage can compile the output and gives the inputs it needs: a bit (1 << EVertexInput) per

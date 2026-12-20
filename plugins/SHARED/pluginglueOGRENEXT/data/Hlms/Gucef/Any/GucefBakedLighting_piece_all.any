@@ -6,14 +6,16 @@
 //		gucef_baked_light_map		there are lightmaps, the irradiance over pi
 //		gucef_baked_direction_map	there are pages with the dominant direction and the balance to it
 //		gucef_baked_shadow_map		there are pages with the visibility of a light per channel
+//		gucef_baked_sky_occlusion_map		there are pages with the bent normal and the visibility of the sky
+//		gucef_baked_ambient_occlusion_map	there are pages with an ambient occlusion mask
 //
-//	GucefOcclusion_piece_ps.any inserts GucefBaked_ambient, GucefLightVisibility_piece_all.any the visibility of the lights.
+//	GucefOcclusion_piece_ps.any inserts GucefBaked_ambient and GucefBaked_specular, GucefLightVisibility_piece_all.any the visibility of the lights.
 @property( gucef_baked_light )
 	@piece( GucefBaked_passBuffer )
 		float4 gucefBakedBasis0;		// the rows of the turn from the world into the frame of the bake
 		float4 gucefBakedBasis1;
 		float4 gucefBakedBasis2;
-		float4 gucefBakedIntensity;
+		float4 gucefBakedIntensity;		// w: the factor on the specular light of the dominant direction
 		float4 gucefBakedChannels0;		// the mask channel of the directional lights 0 to 3 of the pass, -1 for none
 		float4 gucefBakedChannels1;		// of the lights 4 to 7
 	@end
@@ -61,6 +63,34 @@
 		@property( syntax == metal )
 			, texture2d_array<float> gucefBakedShadow	[[texture(@value(gucefBakedShadow))]]
 			, sampler gucefBakedShadowSampler			[[sampler(@value(gucefBakedShadow))]]
+		@end
+	@end
+	@property( gucef_baked_sky_occlusion_map )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefBakedSkyOcclusion) ) uniform texture2DArray gucefBakedSkyOcclusion;
+			vulkan( layout( ogre_s@value(gucefBakedSkyOcclusion) ) uniform sampler gucefBakedSkyOcclusionSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2DArray gucefBakedSkyOcclusion	: register(t@value(gucefBakedSkyOcclusion));
+			SamplerState gucefBakedSkyOcclusionSampler	: register(s@value(gucefBakedSkyOcclusion));
+		@end
+		@property( syntax == metal )
+			, texture2d_array<float> gucefBakedSkyOcclusion	[[texture(@value(gucefBakedSkyOcclusion))]]
+			, sampler gucefBakedSkyOcclusionSampler	[[sampler(@value(gucefBakedSkyOcclusion))]]
+		@end
+	@end
+	@property( gucef_baked_ambient_occlusion_map )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefBakedAmbientOcclusion) ) uniform texture2DArray gucefBakedAmbientOcclusion;
+			vulkan( layout( ogre_s@value(gucefBakedAmbientOcclusion) ) uniform sampler gucefBakedAmbientOcclusionSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2DArray gucefBakedAmbientOcclusion	: register(t@value(gucefBakedAmbientOcclusion));
+			SamplerState gucefBakedAmbientOcclusionSampler	: register(s@value(gucefBakedAmbientOcclusion));
+		@end
+		@property( syntax == metal )
+			, texture2d_array<float> gucefBakedAmbientOcclusion	[[texture(@value(gucefBakedAmbientOcclusion))]]
+			, sampler gucefBakedAmbientOcclusionSampler	[[sampler(@value(gucefBakedAmbientOcclusion))]]
 		@end
 	@end
 	@end
@@ -124,6 +154,10 @@
 		@piece( GucefBaked_ambient )
 			bool gucefBakedIsLit = GucefObjectData1.x >= 0.0;
 			float3 gucefBakedIrradiance = float3( 0.0, 0.0, 0.0 );
+			@property( gucef_baked_direction_map )
+				float4 gucefBakedDominant = float4( 0.0, 0.0, 0.0, 0.0 );
+				float3 gucefBakedFlux = float3( 0.0, 0.0, 0.0 );
+			@end
 			{
 				float2 lightUv = gucefBakedUv * GucefObjectData0.xy + GucefObjectData0.zw;
 				float3 light = OGRE_SampleArray2D( gucefBakedLight, gucefBakedLightSampler, lightUv, max( GucefObjectData1.x, 0.0 ) ).xyz * passBuf.gucefBakedIntensity.xyz;
@@ -132,8 +166,25 @@
 					float3 normal = float3( pixelData.normal );
 					float3 worldNormal = float3( dot( passBuf.gucefGraphInvView0.xyz, normal ), dot( passBuf.gucefGraphInvView1.xyz, normal ), dot( passBuf.gucefGraphInvView2.xyz, normal ) );
 					float3 bakeNormal = float3( dot( passBuf.gucefBakedBasis0.xyz, worldNormal ), dot( passBuf.gucefBakedBasis1.xyz, worldNormal ), dot( passBuf.gucefBakedBasis2.xyz, worldNormal ) );
-					float balance = max( dot( bakeNormal, direction.xyz * 2.0 - 1.0 ) + 0.5, 0.0 ) / max( direction.w, 1.0e-4 );
-					light *= gucefBakedPlaces.x >= 0.0 ? balance : 1.0;
+					float3 dominant = ( direction.xyz - 0.5 ) * GucefObjectData6.w;
+					// the light along a normal n, over pi: gucefBakedFlux * ( dot( n, dominant ) + 0.5 )
+					gucefBakedFlux = light / max( direction.w, 1.0e-4 );
+					float dominantLength = length( dominant );
+					dominant = passBuf.gucefBakedBasis0.xyz * dominant.x + passBuf.gucefBakedBasis1.xyz * dominant.y + passBuf.gucefBakedBasis2.xyz * dominant.z;
+					gucefBakedDominant = float4( dominant.x * passBuf.gucefGraphInvView0.xyz + dominant.y * passBuf.gucefGraphInvView1.xyz + dominant.z * passBuf.gucefGraphInvView2.xyz, dominantLength );
+					if( gucefBakedPlaces.x >= 0.0 )
+						light = gucefBakedFlux * max( dot( float3( pixelData.normal ), gucefBakedDominant.xyz ) + 0.5, 0.0 );
+					gucefBakedDominant.w = gucefBakedIsLit && gucefBakedPlaces.x >= 0.0 ? dominantLength : 0.0;
+				@end
+				@property( gucef_baked_sky_occlusion_map && gucef_sky_light && needs_env_brdf )
+					if( GucefObjectData6.y >= 0.0 )
+					{
+						float4 skyTexel = OGRE_SampleArray2D( gucefBakedSkyOcclusion, gucefBakedSkyOcclusionSampler, lightUv, max( GucefObjectData6.y, 0.0 ) );
+						float3 bent = skyTexel.xyz * 2.0 - 1.0;
+						bent = passBuf.gucefBakedBasis0.xyz * bent.x + passBuf.gucefBakedBasis1.xyz * bent.y + passBuf.gucefBakedBasis2.xyz * bent.z;
+						if( dot( bent, bent ) > 1.0e-8 )
+							light += GucefSkyIrradiance( normalize( bent ) PASSBUF_ARG ) * skyTexel.w * passBuf.gucefBakedIntensity.xyz;
+					}
 				@end
 				// the baked light holds the ambient light of the object
 				if( gucefBakedIsLit )
@@ -149,6 +200,51 @@
 			}
 			// the diffuse colour of the pixel data is divided by pi
 			finalColour += pixelData.diffuse.xyz * midf3_c( gucefBakedIrradiance * 3.141592654 );
+		@end
+
+		@property( gucef_baked_ambient_occlusion_map || ( gucef_baked_direction_map && needs_view_dir ) )
+			// behind the reflections: the mask on the light that is not baked, and the light of the dominant direction as a directional light with
+			// the specular part of the BRDF alone. All light from one side has the length 0.5 or more; the less there is, the wider the light is
+			@piece( GucefBaked_specular )
+				midf3 gucefBakedSpecular = midf3_c( 0.0, 0.0, 0.0 );
+				{
+					@property( gucef_baked_direction_map && needs_view_dir && gucef_shading_model != 5 )
+						if( gucefBakedDominant.w > 1.0e-3 && passBuf.gucefBakedIntensity.w > 0.0 )
+						{
+							midf keptPerceptualRoughness = pixelData.perceptualRoughness;
+							midf keptRoughness = pixelData.roughness;
+							midf focus = midf_c( sqrt( saturate( 2.0 * gucefBakedDominant.w ) ) );
+							pixelData.perceptualRoughness = _h( 1.0 ) - ( _h( 1.0 ) - pixelData.perceptualRoughness ) * focus;
+							@property( perceptual_roughness )
+								pixelData.roughness = max( pixelData.perceptualRoughness * pixelData.perceptualRoughness, _h( 0.001 ) );
+							@else
+								pixelData.roughness = max( pixelData.perceptualRoughness, _h( 0.001 ) );
+							@end
+							gucefBakedSpecular = BRDF( midf3_c( gucefBakedDominant.xyz / gucefBakedDominant.w ), midf3_c( 0.0, 0.0, 0.0 ),
+													   midf3_c( gucefBakedFlux * ( 6.283185307 * gucefBakedDominant.w * passBuf.gucefBakedIntensity.w ) ), pixelData PASSBUF_ARG );
+							pixelData.perceptualRoughness = keptPerceptualRoughness;
+							pixelData.roughness = keptRoughness;
+						}
+					@end
+					@property( gucef_baked_ambient_occlusion_map )
+						if( gucefBakedIsLit && GucefObjectData6.z >= 0.0 )
+						{
+							midf maskFree = midf_c( saturate( OGRE_SampleArray2D( gucefBakedAmbientOcclusion, gucefBakedAmbientOcclusionSampler, gucefBakedUv * GucefObjectData0.xy + GucefObjectData0.zw, max( GucefObjectData6.z, 0.0 ) ).x ) );
+							@property( needs_env_brdf )
+								midf maskFreeSpecular = saturate( pow( max( pixelData.NdotV + maskFree, _h( 0.0 ) ), exp2( _h( -16.0 ) * pixelData.roughness - _h( 1.0 ) ) ) - _h( 1.0 ) + maskFree );
+								pixelData.envColourD *= maskFree;
+								pixelData.envColourS *= maskFreeSpecular;
+								@property( clear_coat )
+									pixelData.clearCoatEnvColourS *= maskFreeSpecular;
+								@end
+								gucefBakedSpecular *= maskFreeSpecular;
+							@else
+								gucefBakedSpecular *= maskFree;
+							@end
+						}
+					@end
+				}
+			@end
 		@end
 	@end
 @end

@@ -40,6 +40,11 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
 #ifndef GUCEF_CORE_CX11EVENTDISPATCHER_H
 #include "gucefCORE_CX11EventDispatcher.h"
 #define GUCEF_CORE_CX11EVENTDISPATCHER_H
@@ -215,11 +220,12 @@ CXWinGLWindowContext::Shutdown( void )
     if ( GUCEF_NULL != m_renderContext )
     {
         ::Display* display = CORE::CX11EventDispatcher::Instance()->GetDisplay();
+        // the window is no owner from here on; it releases its context when it is the active owner of this thread. The
+        // context can also be current without the arbiter
+        CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().UnregisterOwner( this );
+        ReleaseThreadCurrentContext();
         if ( GUCEF_NULL != display )
-        {
-            glXMakeCurrent( display, None, GUCEF_NULL );
             glXDestroyContext( display, (GLXContext) m_renderContext );
-        }
         m_renderContext = GUCEF_NULL;
     }
     if ( 0 != m_window.GetWindow() )
@@ -429,6 +435,7 @@ CXWinGLWindowContext::Initialize( const GUI::CString& title                ,
         return false;
     }
     m_renderContext = cx;
+    CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().RegisterOwner( this );
 
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "CXWinGLWindowContext: Created " ) + ( m_isCoreProfile ? "an OpenGL 3.3 core" : "a legacy OpenGL" ) + " context using GLX" );
 
@@ -491,9 +498,19 @@ CXWinGLWindowContext::InitializeWindow( const GUI::CString& title               
 
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CXWinGLWindowContext: Created X11 Window" );
 
+    // Hook up our window object to re-use its eventing capabilities
+    m_window.SetDisplay( display );
+    m_window.SetScreen( screen );
+    m_window.SetWindow( glwin );
+
     if ( GUCEF_NULL != cx )
     {
-        glXMakeCurrent( display, glwin, cx );
+        if ( !MakeGraphicsContextCurrent() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CXWinGLWindowContext: The OpenGL context cannot be made current on the window" );
+            Shutdown();
+            return false;
+        }
 
         // Set up the default GL state.
         glViewport( 0, 0, (GLsizei) videoSettings.GetResolutionWidthInPixels(), (GLsizei) videoSettings.GetResolutionHeightInPixels() );
@@ -525,10 +542,6 @@ CXWinGLWindowContext::InitializeWindow( const GUI::CString& title               
         }
     }
 
-    // Hook up our window object to re-use its eventing capabilities
-    m_window.SetDisplay( display );
-    m_window.SetScreen( screen );
-    m_window.SetWindow( glwin );
     m_window.SetText( title );
 
     // frames are paced by the pulse generator; waiting for the vertical blank is what the settings ask.
@@ -621,6 +634,73 @@ CXWinGLWindowContext::SetSystemCursorShape( GUI::TCursorShape shape )
 /*-------------------------------------------------------------------------*/
 
 bool
+CXWinGLWindowContext::MakeGraphicsContextCurrent( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_renderContext )
+        return false;
+    // the arbiter lets the owner that is active on this thread release its context first; code that knows no arbiter can
+    // have made another context current since this window was activated
+    CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().Activate( this );
+    return IsContextCurrent() || BindContext();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CXWinGLWindowContext::ReleaseThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    if ( IsContextCurrent() )
+        ::glXMakeCurrent( ::glXGetCurrentDisplay(), None, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CXWinGLWindowContext::RestoreThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    BindContext();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CXWinGLWindowContext::GetThreadCurrentContextOwnerName( void ) const
+{GUCEF_TRACE;
+
+    static const CORE::CString ownerName = "XWinGL window";
+    return ownerName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CXWinGLWindowContext::IsContextCurrent( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_renderContext && ::glXGetCurrentContext() == (GLXContext) m_renderContext &&
+           ::glXGetCurrentDrawable() == m_window.GetWindow();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CXWinGLWindowContext::BindContext( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_renderContext || GUCEF_NULL == m_window.GetDisplay() || 0 == m_window.GetWindow() )
+        return false;
+    if ( True == ::glXMakeCurrent( m_window.GetDisplay(), m_window.GetWindow(), (GLXContext) m_renderContext ) )
+        return true;
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CXWinGLWindowContext: The OpenGL context cannot be made current" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CXWinGLWindowContext::ApplySwapInterval( bool vsync )
 {GUCEF_TRACE;
 
@@ -651,7 +731,7 @@ CXWinGLWindowContext::ApplyVideoSettings( const GUI::CVideoSettings& videoSettin
 
     if ( 0 == m_window.GetWindow() )
         return false;
-    if ( !m_graphicsApiNone )
+    if ( !m_graphicsApiNone && MakeGraphicsContextCurrent() )
         ApplySwapInterval( videoSettings.GetVSyncState() );
     m_window.SetFullscreenStatus( videoSettings.GetFullscreenState() );
     if ( !videoSettings.GetFullscreenState() && videoSettings.GetResolutionWidthInPixels() > 0 && videoSettings.GetResolutionHeightInPixels() > 0 )
@@ -681,6 +761,10 @@ CXWinGLWindowContext::Redraw( void )
         NotifyObservers( WindowContextRedrawEvent );
         return;
     }
+
+    // another window or a rendering engine can have drawn on this thread since the last frame
+    if ( !MakeGraphicsContextCurrent() )
+        return;
 
     // Clear the screen in preparation for the redraw
     glClear( GL_COLOR_BUFFER_BIT );
@@ -721,7 +805,7 @@ CXWinGLWindowContext::OnWindowResize( CORE::CNotifier* notifier, const CORE::CEv
 {GUCEF_TRACE;
 
     int dummy, width, height;
-    if ( !m_graphicsApiNone && m_window.GetClientArea( dummy, dummy, width, height ) )
+    if ( !m_graphicsApiNone && m_window.GetClientArea( dummy, dummy, width, height ) && MakeGraphicsContextCurrent() )
     {
         glViewport( 0, 0, width, height );
         if ( !m_isCoreProfile )
@@ -751,6 +835,7 @@ CXWinGLWindowContext::OnWindowActivation( CORE::CNotifier* notifier, const CORE:
 {GUCEF_TRACE;
 
     m_shown = true;
+    MakeGraphicsContextCurrent();
     NotifyObservers( WindowContextActivateEvent );
 }
 

@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="pluginglueOGRENEXT" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+    <Module Name="pluginglueOGRENEXT" Type="SharedLibrary" Platform="linux;mswin;android;osx" Tags="plugin">
         <ModuleMetaData>
             <License>Apache 2.0</License>
             <SemVer>0.1.0.0</SemVer>

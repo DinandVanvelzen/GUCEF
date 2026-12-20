@@ -270,7 +270,7 @@ COgreNextSubsurface::Update( const Ogre::Camera& camera, const COgreNextHlmsPbs&
         parameters->setNamedConstant( "texSize", Ogre::Vector4( (Ogre::Real) width, (Ogre::Real) height, 1.0f / (Ogre::Real) width, 1.0f / (Ogre::Real) height ) );
         parameters->setNamedConstant( "projXY", COgreNextScreenSpace::GetProjectionParams( camera ) );
         parameters->setNamedConstant( "effect0", Ogre::Vector4( 0 == i ? 1.0f : 0.0f, 0 == i ? 0.0f : 1.0f, 0.0f, 0.0f ) );
-        parameters->setNamedConstant( "kernel", hlms.GetSubsurfaceKernels().GetValues(), COgreNextSubsurfaceKernels::MaxProfiles * COgreNextSubsurfaceKernels::SampleCount, 4 );
+        parameters->setNamedConstant( "profileSamples", hlms.GetSubsurfaceKernels().GetValues(), COgreNextSubsurfaceKernels::MaxProfiles * COgreNextSubsurfaceKernels::SampleCount, 4 );
     }
 }
 

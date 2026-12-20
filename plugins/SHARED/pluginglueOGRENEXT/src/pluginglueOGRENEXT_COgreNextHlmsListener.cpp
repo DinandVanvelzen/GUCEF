@@ -44,6 +44,7 @@ COgreNextHlmsListener::COgreNextHlmsListener( void )
     : Ogre::HlmsListener()
     , m_features()
     , m_textureCounts()
+    , m_firstTextureSlot( 0 )
 {GUCEF_TRACE;
 
 }
@@ -116,6 +117,15 @@ COgreNextHlmsListener::SetTextureSlots( Ogre::Hlms& hlms, const Ogre::HlmsProper
 /*-------------------------------------------------------------------------*/
 
 void
+COgreNextHlmsListener::SetFirstTextureSlot( UInt32 slot )
+{GUCEF_TRACE;
+
+    m_firstTextureSlot = slot;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreNextHlmsListener::BeginPass( const Ogre::HlmsPropertyVec& passProperties, bool casterPass )
 {GUCEF_TRACE;
 
@@ -179,7 +189,7 @@ void
 COgreNextHlmsListener::hlmsTypeChanged( bool casterPass, Ogre::CommandBuffer* commandBuffer, const Ogre::HlmsDatablock* datablock, size_t texUnit )
 {GUCEF_TRACE;
 
-    UInt32 slot = (UInt32) texUnit;
+    UInt32 slot = 0 < texUnit ? (UInt32) texUnit : m_firstTextureSlot;
     for ( size_t f=0; f<m_features.size(); ++f )
     {
         if ( m_textureCounts[ f ] > 0 )

@@ -7,7 +7,8 @@
 //   vignetteParams  x the intensity, y the exponent: the colour is multiplied by mix( vignetteColour, 1, saturate( 1 - |d|^2 )^y ), d = |uv - 0.5| x
 //   vignetteColour  w 1 for a target that encodes sRGB itself
 // The table holds the colour of the display, sRGB encoded.
-// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefTonemap.hlsl is the same for Direct3D 11.
+// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefTonemap.hlsl is the same for Direct3D 11 and
+// GucefTonemap.metal for Metal.
 
 vulkan_layout( ogre_t0 ) uniform texture2D firstTexture;
 vulkan_layout( ogre_t1 ) uniform texture2D secondTexture;

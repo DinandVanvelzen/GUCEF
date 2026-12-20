@@ -59,7 +59,7 @@ namespace OGRENEXT {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The listener of the PBS of GUCEF. An HLMS has one listener; this one passes the calls to an ordered list of features, so
+ *  The listener of the PBS and of the Unlit of GUCEF. An HLMS has one listener; this one passes the calls to an ordered list of features, so
  *  that more than one can add to a pass.
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsListener : public Ogre::HlmsListener
@@ -79,6 +79,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsListener : public Ogre::
 
     /** Tells each feature its first slot; 'endSlot' is the slot behind the textures of all features */
     void SetTextureSlots( Ogre::Hlms& hlms, const Ogre::HlmsPropertyVec& properties, bool casterPass, Int32 endSlot );
+
+    /** The slot from which the textures are bound when the HLMS names none, as the Unlit does (default 0) */
+    void SetFirstTextureSlot( UInt32 slot );
 
     /** Asks the features how many textures they have in the pass with these properties, for the binding of the textures */
     void BeginPass( const Ogre::HlmsPropertyVec& passProperties, bool casterPass );
@@ -105,6 +108,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsListener : public Ogre::
 
     TFeatureVector m_features;
     TCountVector m_textureCounts;   /**< for each feature the number of textures in the pass that is drawn */
+    UInt32 m_firstTextureSlot;
 };
 
 /*-------------------------------------------------------------------------//

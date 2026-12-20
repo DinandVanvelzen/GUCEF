@@ -1,4 +1,4 @@
-// The clouds of the sky (COgreNextSky), as in GucefCloud.glsl of pluginglueOGRE: a volumetric layer ray marched between two spheres around the planet
+// The clouds of the sky (COgreNextSky), as in GucefCloud.glsl of pluginglueOGRE: a volumetric layer ray marched between two spheres around the ground sphere
 // centre, and a thin 2D layer on the bottom sphere. The including source includes a GucefLanguage file and
 // GucefAtmosphereCommon.any first, declares the samplers cloudShapeVolume and cloudDetailVolume (CCloudNoise volumes,
 // tileable) and the uniforms:
@@ -9,7 +9,7 @@
 //   cloudWind: the noise origin in the horizontal plane (km: the camera position plus the wind offset of the time), the
 //              size of one tile of the detail volume (km), the largest distance that is marched (km)
 //   cloudAlbedo: single scattering albedo (rgb), the anisotropy g of the forward lobe of the phase function (w)
-//   cloudCamera: altitude of the camera (km), planet radius (km)
+//   cloudCamera: altitude of the camera (km), ground sphere radius (km)
 //
 // The density of a point: the Perlin-Worley value of the shape volume (red) shaped by its Worley octaves (green, blue,
 // alpha), times the height profile of the layer, covered by base + 2 coverage - 1 (coverage 0: no cloud, 1: everywhere
@@ -24,9 +24,9 @@
 #define GUCEF_CLOUD_STEPS 48
 #define GUCEF_CLOUD_LIGHT_STEPS 6
 
-// The distances along a ray from 'origin' (relative to the planet centre) where it is inside the sphere of 'radius';
+// The distances along a ray from 'origin' (relative to the ground sphere centre) where it is inside the sphere of 'radius';
 // false when it misses the sphere or the sphere lies behind
-bool GUCEF_raySphereSpan(vec3 origin, vec3 direction, float radius, out float near, out float far)
+bool GUCEF_raySphereSpan(vec3 origin, vec3 direction, float radius, GUCEF_OUT( float, near ), GUCEF_OUT( float, far ))
 {
     float r = length(origin);
     float b = dot(origin, direction);
@@ -83,9 +83,9 @@ float GUCEF_cloudPhase(float cosAngle, float g)
 // The volumetric layer along 'direction': the light scattered towards the camera (rgb) and the transmittance (a)
 vec4 GUCEF_volumetricClouds(vec3 direction, vec3 sunDirection, vec3 sunIlluminance, vec3 ambientTop)
 {
-    float planet = cloudCamera.y;
-    vec3 origin = vec3(0.0, planet + max(cloudCamera.x, 1.0e-3), 0.0);
-    float bottom = planet + cloudLayer.y;
+    float groundRadius = cloudCamera.y;
+    vec3 origin = vec3(0.0, groundRadius + max(cloudCamera.x, 1.0e-3), 0.0);
+    float bottom = groundRadius + cloudLayer.y;
     float top = bottom + cloudLayer.z;
 
     float outerNear, outerFar;
@@ -101,8 +101,8 @@ vec4 GUCEF_volumetricClouds(vec3 direction, vec3 sunDirection, vec3 sunIlluminan
         else
             end = innerNear;                // above the layer: down to the bottom sphere
     }
-    // the planet hides what lies below the horizon
-    float ground = GUCEF_raySphere(origin, direction, planet);
+    // the ground sphere hides what lies below the horizon
+    float ground = GUCEF_raySphere(origin, direction, groundRadius);
     if (ground > 0.0)
         end = min(end, ground);
     end = min(end, start + cloudWind.w);
@@ -173,14 +173,14 @@ vec4 GUCEF_volumetricClouds(vec3 direction, vec3 sunDirection, vec3 sunIlluminan
 // that it hides (a); lit as a diffuse sheet by the sun and the sky above
 vec4 GUCEF_layerClouds(vec3 direction, vec3 sunDirection, vec3 sunIlluminance, vec3 ambientTop)
 {
-    float planet = cloudCamera.y;
-    vec3 origin = vec3(0.0, planet + max(cloudCamera.x, 1.0e-3), 0.0);
-    float bottom = planet + cloudLayer.y;
+    float groundRadius = cloudCamera.y;
+    vec3 origin = vec3(0.0, groundRadius + max(cloudCamera.x, 1.0e-3), 0.0);
+    float bottom = groundRadius + cloudLayer.y;
     float near, far;
     if (!GUCEF_raySphereSpan(origin, direction, bottom, near, far))
         return vec4_splat(0.0);
     float t = near > 0.0 ? near : far;
-    float ground = GUCEF_raySphere(origin, direction, planet);
+    float ground = GUCEF_raySphere(origin, direction, groundRadius);
     if (ground > 0.0 && ground < t)
         return vec4_splat(0.0);
     vec3 position = direction * t;

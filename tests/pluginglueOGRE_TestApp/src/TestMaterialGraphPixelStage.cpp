@@ -27,6 +27,7 @@
 #include <math.h>
 #include <exception>
 
+#include "OgreShaderExHardwareSkinning.h"
 #include "OgreRoot.h"
 #include "OgreRenderTexture.h"
 #include "OgreSceneManager.h"
@@ -79,6 +80,16 @@
 #define GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
 #endif /* GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CGucefSkinningSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H
+#include "pluginglueOGRE_CSubMeshMaterials.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_PLUGINAPI_H
 #include "pluginglueOGRE_pluginAPI.h"
 #define GUCEF_PLUGINGLUE_OGRE_PLUGINAPI_H
@@ -110,10 +121,35 @@
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHUNIFORMS_H
+#include "pluginglueOGRE_CMaterialGraphUniforms.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHUNIFORMS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHUNIFORMS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEPLAYER_H
+#include "pluginglueOGRE_CLevelSequencePlayer.h"
+#define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEPLAYER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEPLAYER_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H
 #include "pluginglueOGRE_CMaterialGraphSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
+#include "pluginglueOGRE_CTransformSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CHeightFogSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#include "pluginglueOGRE_CExposureSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
 #include "pluginglueOGRE_CPbrLightingSubRenderState.h"
@@ -200,7 +236,14 @@ const char* const BaseMaterial = "pluginglueOGRE_TestApp/PixelStageQuad";
 const char* const QuadMesh = "pluginglueOGRE_TestApp/PixelStageQuad.mesh";
 const char* const AlbedoTexture = "pluginglueOGRE_TestApp/PixelStageAlbedo";
 const char* const NormalTexture = "pluginglueOGRE_TestApp/PixelStageNormal";
+const char* const HeightTexture = "pluginglueOGRE_TestApp/PixelStageHeight";
+const char* const LayerTexture = "pluginglueOGRE_TestApp/PixelStageLayers";
 const UInt32 AlbedoSize = 4;
+const UInt32 HeightSize = 64;
+const UInt32 LayerCount = 3;
+/** What the scene gives the graphs, which the context of the CPU gets as well */
+const Float32 SunDirection[ 3 ] = { 0.36f, 0.48f, 0.8f };
+const Float32 SunIlluminance[ 3 ] = { 0.75f, 0.5f, 0.25f };
 /** The texel of the normal map: (0.6, 0, 0.8) after * 2 - 1, to a byte */
 const UInt8 NormalTexel[ 4 ] = { 204, 128, 230, 255 };
 const Float32 VertexColour[ 4 ] = { 0.2f, 0.6f, 0.9f, 1.0f };
@@ -294,6 +337,21 @@ AlbedoByte( UInt32 x, UInt32 y, UInt32 channel )
     }
 }
 
+/** The byte of a texel of the height texture: hills that repeat */
+UInt8
+HeightByte( UInt32 x, UInt32 y )
+{
+    const Float32 turn = 6.2831853f / HeightSize;
+    return (UInt8) ( 255.0f * ( 0.5f + 0.25f * sinf( ( x + 0.5f ) * turn ) + 0.25f * cosf( ( y + 0.5f ) * turn ) ) + 0.5f );
+}
+
+/** The byte of a channel of a slice of the array texture, the same in the whole slice */
+UInt8
+LayerByte( UInt32 slice, UInt32 channel )
+{
+    return (UInt8) ( 40 + slice * 70 + channel * 20 );
+}
+
 /** The textures of the tests on the CPU: the albedo texture sampled at the nearest texel (as its unit filters) and the normal map */
 class CTestTextures : public TEvaluator::CITextureSampler
 {
@@ -307,6 +365,24 @@ class CTestTextures : public TEvaluator::CITextureSampler
                 rgba[ c ] = NormalTexel[ c ] / 255.0f;
             return true;
         }
+        if ( "layers" == texture && 3 == dims )
+        {
+            for ( UInt32 c=0; c<4; ++c )
+                rgba[ c ] = LayerByte( uvw[ 2 ] >= (Float32) LayerCount ? LayerCount - 1 : (UInt32) uvw[ 2 ], c ) / 255.0f;
+            return true;
+        }
+        if ( "height" == texture )
+        {
+            // linear filtered and repeated, as its unit has it
+            const Float32 px = uvw[ 0 ] * HeightSize - 0.5f, py = uvw[ 1 ] * HeightSize - 0.5f;
+            const Float32 fx = px - floorf( px ), fy = py - floorf( py );
+            const UInt32 x0 = (UInt32) ( (Int32) floorf( px ) & (Int32) ( HeightSize - 1 ) ), y0 = (UInt32) ( (Int32) floorf( py ) & (Int32) ( HeightSize - 1 ) );
+            const UInt32 x1 = ( x0 + 1 ) % HeightSize, y1 = ( y0 + 1 ) % HeightSize;
+            const Float32 value = ( ( HeightByte( x0, y0 ) * ( 1.0f - fx ) + HeightByte( x1, y0 ) * fx ) * ( 1.0f - fy ) + ( HeightByte( x0, y1 ) * ( 1.0f - fx ) + HeightByte( x1, y1 ) * fx ) * fy ) / 255.0f;
+            rgba[ 0 ] = rgba[ 1 ] = rgba[ 2 ] = value;
+            rgba[ 3 ] = 1.0f;
+            return true;
+        }
         if ( "albedo" != texture || 2 != dims )
             return false;
         const Int32 x = (Int32) floorf( uvw[ 0 ] * AlbedoSize ), y = (Int32) floorf( uvw[ 1 ] * AlbedoSize );
@@ -314,6 +390,13 @@ class CTestTextures : public TEvaluator::CITextureSampler
         const UInt32 cy = (UInt32) ( y < 0 ? 0 : ( y >= (Int32) AlbedoSize ? (Int32) AlbedoSize - 1 : y ) );
         for ( UInt32 c=0; c<4; ++c )
             rgba[ c ] = AlbedoByte( cx, cy, c ) / 255.0f;
+        return true;
+    }
+
+    virtual bool GetSize( const CORE::CString& texture, UInt32 size[ 3 ] ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        size[ 0 ] = size[ 1 ] = "height" == texture ? HeightSize : ( "normalMap" == texture ? 2 : AlbedoSize );
+        size[ 2 ] = "layers" == texture ? LayerCount : 1;
         return true;
     }
 };
@@ -408,6 +491,18 @@ SetUpOgre( void )
     for ( size_t i=0; i<normal.size(); ++i )
         normal[ i ] = NormalTexel[ i % 4 ];
     MakeTexture( NormalTexture, 2, 2, normal );
+    GUCEF::vector< UInt8 > height( HeightSize * HeightSize * 4, 255 );
+    for ( UInt32 y=0; y<HeightSize; ++y )
+        for ( UInt32 x=0; x<HeightSize; ++x )
+            for ( UInt32 c=0; c<3; ++c )
+                height[ ( y * HeightSize + x ) * 4 + c ] = HeightByte( x, y );
+    MakeTexture( HeightTexture, HeightSize, HeightSize, height );
+    GUCEF::vector< UInt8 > layers( AlbedoSize * AlbedoSize * LayerCount * 4 );
+    for ( size_t i=0; i<layers.size(); ++i )
+        layers[ i ] = LayerByte( (UInt32) ( i / ( AlbedoSize * AlbedoSize * 4 ) ), (UInt32) ( i % 4 ) );
+    Ogre::Image slices;
+    slices.loadDynamicImage( &layers[ 0 ], AlbedoSize, AlbedoSize, LayerCount, Ogre::PF_BYTE_RGBA );
+    Ogre::TextureManager::getSingleton().loadImage( LayerTexture, TestGroup, slices, Ogre::TEX_TYPE_2D_ARRAY, 0 );
 
     // the json codec of the graph library
     CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
@@ -452,7 +547,9 @@ TextureUnits( void )
 {GUCEF_TRACE;
 
     return Ogre::String( "   texture_unit albedo\n   {\n    texture " ) + AlbedoTexture + "\n    filtering none\n    tex_address_mode clamp\n   }\n"
-           "   texture_unit normalMap\n   {\n    texture " + NormalTexture + "\n    filtering none\n   }\n";
+           "   texture_unit normalMap\n   {\n    texture " + NormalTexture + "\n    filtering none\n   }\n"
+           "   texture_unit height\n   {\n    texture " + HeightTexture + "\n    filtering bilinear\n   }\n"
+           "   texture_unit layers\n   {\n    texture " + LayerTexture + " 2darray\n    filtering none\n   }\n";
 }
 
 /**
@@ -644,12 +741,19 @@ class CPixelScene
             context.cameraPosition[ c ] = 2 == c ? CameraDistance : 0.0f;
             context.normal[ c ] = normal[ c ];
             context.tangent[ c ] = tangent[ c ];
+            context.sunDirection[ c ] = context.lightVector[ c ] = SunDirection[ c ];
+            context.sunIlluminance[ c ] = SunIlluminance[ c ];
             for ( UInt32 k=0; k<3; ++k )
                 context.objectToWorld[ c ][ k ] = rotation[ c ][ k ];
             context.objectToWorld[ c ][ 3 ] = position[ c ];
         }
         for ( UInt32 c=0; c<4; ++c )
-            context.vertexColour[ c ] = VertexColour[ c ];
+        {
+            context.vertexColour[ c ] = context.particleColour[ c ] = VertexColour[ c ];
+            for ( UInt32 group=0; group<4; ++group )
+                if ( entity.getSubEntity( 0 )->hasCustomParameter( PLUGINGLUE::OGRE::CTransformSubRenderState::DynamicParameterIndex + group ) )
+                    context.dynamicParameters[ group ][ c ] = entity.getSubEntity( 0 )->getCustomParameter( PLUGINGLUE::OGRE::CTransformSubRenderState::DynamicParameterIndex + group )[ c ];
+        }
         context.uv[ 0 ][ 0 ] = 0.5f * ( local.x + 1.0f );
         context.uv[ 0 ][ 1 ] = 0.5f * ( 1.0f - local.y );
         context.twoSidedSign = ray.getDirection().dotProduct( normal ) < 0.0f ? 1.0f : -1.0f;
@@ -679,8 +783,10 @@ class CPixelScene
 
 /** The colour of the buffer view of an output (or worldNormal) of a graph on the CPU at a point */
 bool
-EvaluateView( const TGraph& graph, const Ogre::String& view, const TEvaluator::SContext& context, const char* parameter, const Float32* values, UInt32 count, Float32 rgb[ 3 ] )
+EvaluateView( const TGraph& graph, const Ogre::String& view, const TEvaluator::SContext& given, const char* parameter, const Float32* values, UInt32 count, Float32 rgb[ 3 ] )
 {GUCEF_TRACE;
+
+    TEvaluator::SContext context = given;
 
     CTestTextures textures;
     TEvaluator evaluator( graph, textures );
@@ -697,6 +803,16 @@ EvaluateView( const TGraph& graph, const Ogre::String& view, const TEvaluator::S
     const bool isWorldNormal = "worldNormal" == view;
     Float32 out[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
     UInt32 width = 0;
+    if ( !isWorldNormal && graph.outputs.end() != graph.outputs.find( "normal" ) && graph.tangentSpaceNormal )
+    {
+        // the normal of the pixel for the other outputs
+        if ( !evaluator.Evaluate( "normal", context, out, width ) )
+            return false;
+        const Ogre::Vector3 n( context.normal[ 0 ], context.normal[ 1 ], context.normal[ 2 ] ), t( context.tangent[ 0 ], context.tangent[ 1 ], context.tangent[ 2 ] );
+        const Ogre::Vector3 world = ( t * out[ 0 ] + n.crossProduct( t ) * out[ 1 ] + n * out[ 2 ] ).normalisedCopy();
+        for ( UInt32 c=0; c<3; ++c )
+            context.pixelNormal[ c ] = world[ c ];
+    }
     if ( !evaluator.Evaluate( isWorldNormal ? "normal" : view.c_str(), context, out, width ) || !evaluator.GetProblems().empty() )
         return false;
     if ( isWorldNormal )
@@ -879,16 +995,51 @@ TestPixelCompilerWithoutGpu( void )
             problem.Clear();
             ASSERT_TRUE( TCompiler::GetPixelStageNeeds( subsurface, needs, textures, problem ) );
             ASSERT_TRUE( TCompiler::HasPixelOutput( subsurface, TCompiler::PIXEL_OUTPUT_SUBSURFACE_COLOR ) && TCompiler::HasPixelOutput( subsurface, TCompiler::PIXEL_OUTPUT_CUSTOM_DATA0 ) );
-            const char* later[ 3 ] = { "pixelNormalWS", "particleColor", "exposure" };
-            for ( UInt32 i=0; i<3; ++i )
+            // the inputs of the scene, the particle and the pixel
+            const char* inputs[ 10 ][ 2 ] = { { "pixelNormalWS", "input:normalWS" }, { "reflectionVectorWS", "GUCEF_MG_ReflectionVector" }, { "particleColor", "input:vertexColour" },
+                                              { "particleRandom", "input:instanceRandom" }, { "exposure", "gucefMgExposure" }, { "sunDirection", "gucefMgSun.xyz" },
+                                              { "sunIlluminance", "gucefMgSunIlluminance.xyz" }, { "lightVector", "gucefMgSun.xyz" }, { "dynamicParameter", "gucefMgDynamic0" },
+                                              { "viewSize", "auto:" } };
+            for ( UInt32 i=0; i<10; ++i )
             {
                 TGraph input;
-                const Int32 value = Op( input, later[ i ], Ids() );
+                const Int32 value = Op( input, inputs[ i ][ 0 ], Ids() );
                 input.outputs[ "emissive" ] = Op( input, "mul", Ids( K3( input, 1.0f, 1.0f, 1.0f ), OpWith( input, "swizzle", Ids( value ), "mask", "x" ) ) );
                 problem.Clear();
-                ASSERT_FALSE( TCompiler::CompileToText( input, TGraph::STAGE_PIXEL, text, problem ) );
-                ASSERT_TRUE( problem.HasSubstr( later[ i ] ) >= 0 );
+                ASSERT_TRUE( TCompiler::CompileToText( input, TGraph::STAGE_PIXEL, text, problem ) );
+                ASSERT_TRUE( text.HasSubstr( inputs[ i ][ 1 ] ) >= 0 );
             }
+            // the normal of the pixel is that of the output 'normal', for the nodes of that output the normal of the vertex
+            TGraph ownNormal;
+            const Int32 pixelNormal = Op( ownNormal, "pixelNormalWS", Ids() );
+            ownNormal.outputs[ "emissive" ] = pixelNormal;
+            ownNormal.outputs[ "normal" ] = K3( ownNormal, 0.0f, 0.6f, 0.8f );
+            ASSERT_TRUE( TCompiler::CompileToText( ownNormal, TGraph::STAGE_PIXEL, text, problem ) && text.HasSubstr( "GUCEF_MG_SurfaceNormal" ) >= 0 && text.HasSubstr( "input:tangentFrame" ) >= 0 );
+            ownNormal.outputs[ "normal" ] = pixelNormal;
+            ASSERT_TRUE( TCompiler::CompileToText( ownNormal, TGraph::STAGE_PIXEL, text, problem ) && text.HasSubstr( "GUCEF_MG_SurfaceNormal" ) >= 0 );
+            // the groups of the values of an object
+            for ( Int32 group=-1; group<5; ++group )
+            {
+                TGraph dynamic;
+                dynamic.outputs[ "emissive" ] = OpWith( dynamic, "swizzle", Ids( OpWith( dynamic, "dynamicParameter", Ids(), "group", group ) ), "mask", "xyz" );
+                ASSERT_TRUE( TCompiler::CompileToText( dynamic, TGraph::STAGE_PIXEL, text, problem ) == ( group >= 0 && group < 4 ) );
+            }
+            // a decal: its opacity times that of its vertices, over the surface under it
+            TGraph decal;
+            decal.domain = "decal";
+            decal.shadingModel = "unlit";
+            decal.blend = "translucent";
+            decal.outputs[ "emissive" ] = K3( decal, 1.0f, 1.0f, 1.0f );
+            const bool isDecalCompiled = TCompiler::CompileToText( decal, TGraph::STAGE_PIXEL, text, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: the decal: " << text << problem );
+            ASSERT_TRUE( isDecalCompiled );
+            ASSERT_TRUE( text.HasSubstr( "input:vertexColour" ) >= 0 );
+            decal.outputs[ "opacity" ] = K1( decal, 0.5f );
+            ASSERT_TRUE( TCompiler::GetPixelStageNeeds( decal, needs, textures, problem ) && 0 != ( needs & ( 1u << TCompiler::PIXEL_INPUT_VERTEX_COLOUR ) ) );
+            decal.blend = "opaque";
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( decal, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "decal" ) >= 0 );
             TGraph dithered = graph;
             dithered.blend = "masked";
             dithered.ditherOpacityMask = true;
@@ -1013,8 +1164,11 @@ TestBufferViews( void )
 
             // 1 for a front face, 0 for a back face
             TGraph twoSided;
-            const Int32 side = Op( twoSided, "add", Ids( Op( twoSided, "mul", Ids( Op( twoSided, "twoSidedSign", Ids() ), K1( twoSided, 0.5f ) ) ), K1( twoSided, 0.5f ) ) );
-            twoSided.outputs[ "metallic" ] = side;
+            CORE::CDataNode code;
+            code.SetAttribute( "code", "float s = side * 0.5;\nreturn s + 0.5;" );
+            code.SetAttribute( "outputWidth", 1 );
+            code.SetValuesOfChildByName( "inputNames", CORE::CDataNode::TVariantVector( 1, CORE::CVariant( CORE::CString( "side" ) ) ) );
+            twoSided.outputs[ "metallic" ] = twoSided.AddNode( "custom", Ids( Op( twoSided, "twoSidedSign", Ids() ) ), 1, &code );
             ASSERT_TRUE( AddGraphMaterial( "PS/TwoSided", twoSided, "    gucef_material_view metallic", false ) );
 
             // the normal map in tangent space: texel * 2 - 1
@@ -1049,6 +1203,238 @@ TestBufferViews( void )
             ASSERT_TRUE( IsViewRight( scene, *normalQuad, normalMap, "worldNormal", false ) );
             const TGraphState* state = static_cast< const TGraphState* >( FindState( "PS/Texture", TGraphState::GetTypeName() ) );
             ASSERT_TRUE( GUCEF_NULL != state && state->IsGraphApplied() && "baseColor" == state->GetView() );
+
+            // a level sequence moves the green of the tint, and puts it back
+            SFX::CLevelSequenceDefinition sequence;
+            sequence.end = 2.0f;
+            sequence.restoreState = true;
+            SFX::CLevelSequenceDefinition::SMaterialTrack track;
+            track.material = "PS/Parameter";
+            track.parameter = "tint";
+            track.component = 1;
+            track.keys.resize( 2 );
+            track.keys[ 1 ].time = 2.0f;
+            track.keys[ 1 ].value = 1.0f;
+            sequence.materials.push_back( track );
+            track.parameter = "none";
+            sequence.materials.push_back( track );
+            PLUGINGLUE::OGRE::CLevelSequencePlayer player;
+            ASSERT_TRUE( player.Bind( scene.GetSceneManager(), sequence, "" ) && 1 == player.GetResolvedCount() && 1 == player.GetUnresolvedNames().size() );
+            ASSERT_TRUE( player.Play() && player.Update( 1.6f ) );
+            scene.Draw();
+            const Float32 moved[ 3 ] = { 0.2f, 0.8f, 0.6f };
+            ASSERT_TRUE( IsViewRight( scene, *parameterQuad, parameter, "baseColor", false, "tint", moved, 3 ) );
+            ASSERT_TRUE( IsViewRight( scene, *constantQuad, constant, "baseColor", false ) );
+            player.Stop();
+            scene.Draw();
+            ASSERT_TRUE( IsViewRight( scene, *parameterQuad, parameter, "baseColor", false, "tint", given, 3 ) );
+            ASSERT_FALSE( PLUGINGLUE::OGRE::CMaterialGraphUniforms::SetMaterialParameter( "PS/Texture", "tint", moved ) );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Adds a linear track over 2 seconds of a component of a factor of a material */
+void
+AddFactorTrack( SFX::CLevelSequenceDefinition& sequence, const char* material, const char* factor, UInt32 component, Float32 from, Float32 to )
+{GUCEF_TRACE;
+
+    SFX::CLevelSequenceDefinition::SMaterialTrack track;
+    track.material = material;
+    track.parameter = factor;
+    track.component = component;
+    track.keys.resize( 2 );
+    track.keys[ 0 ].value = from;
+    track.keys[ 1 ].time = 2.0f;
+    track.keys[ 1 ].value = to;
+    sequence.materials.push_back( track );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the middles of two quads have the same colour */
+bool
+IsSameColour( const CPixelScene& scene, const Ogre::Vector3& a, const Ogre::Vector3& b, Int32 tolerance )
+{GUCEF_TRACE;
+
+    Int32 x[ 2 ], y[ 2 ];
+    scene.Project( a, x[ 0 ], y[ 0 ] );
+    scene.Project( b, x[ 1 ], y[ 1 ] );
+    const UInt8* first = scene.GetPixel( x[ 0 ], y[ 0 ] );
+    const UInt8* second = scene.GetPixel( x[ 1 ], y[ 1 ] );
+    for ( UInt32 c=0; c<3; ++c )
+        if ( abs( (Int32) first[ c ] - (Int32) second[ c ] ) > tolerance )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: the colours " << (UInt32) first[ 0 ] << " " << (UInt32) first[ 1 ] << " " << (UInt32) first[ 2 ] << " and " <<
+                       (UInt32) second[ 0 ] << " " << (UInt32) second[ 1 ] << " " << (UInt32) second[ 2 ] << " differ" );
+            return false;
+        }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestReplacedMaterials( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Replaced materials: a material in the place of that of a mesh keeps the colours of the vertices as a factor and the skinning, from the user data of the entity too" )
+        try
+        {
+            typedef PLUGINGLUE::OGRE::CSubMeshMaterials TMaterials;
+            const char* const names[ 6 ] = { "Own", "Plain", "PlainTinted", "OwnSkin", "OwnPalette", "Read" };
+            const char* const states[ 6 ] = { "gucef_vertex_colour on", "", "gucef_vertex_colour on", "hardware_skinning 32 2", "gucef_skinning influences 4 normals true", "gucef_vertex_colour on" };
+            Ogre::MaterialPtr made[ 6 ];
+            for ( UInt32 m=0; m<6; ++m )
+            {
+                const Ogre::String name = Ogre::String( "PS/Replaced" ) + names[ m ];
+                ParseMaterialScript( "material " + name + "\n{\n technique\n {\n  pass\n  {\n   diffuse 0.9 0.8 0.7 1\n   specular 0.8 0 0 1 0\n   cull_hardware none\n   rtshader_system\n   {\n    lighting_stage metal_roughness\n    " +
+                                     Ogre::String( states[ m ] ) + "\n   }\n  }\n }\n}\n" );
+                made[ m ] = Ogre::MaterialManager::getSingleton().getByName( name, TestGroup );
+                ASSERT_TRUE( (bool) made[ m ] );
+            }
+            CPixelScene scene( "pluginglueOGRE_TestApp/Replaced" );
+            scene.AddLight( Ogre::Vector3( 0.0f, 0.0f, -1.0f ) );
+            const Ogre::Vector3 places[ 3 ] = { Ogre::Vector3( 0.0f, 4.0f, 0.0f ), Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3( 0.0f, -4.0f, 0.0f ) };
+            Ogre::Entity* listed = scene.AddEntity( "PS/ReplacedOwn", places[ 0 ] );
+            Ogre::SubMesh* subMesh = listed->getMesh()->getSubMesh( 0 );
+            const Ogre::MaterialPtr before = subMesh->getMaterial();
+            subMesh->setMaterial( made[ 0 ] );
+            scene.AddEntity( "PS/ReplacedPlainTinted", places[ 1 ] );
+            Ogre::Entity* plain = scene.AddEntity( "PS/ReplacedPlain", places[ 2 ] );
+            listed->getUserObjectBindings().setUserAny( TMaterials::MaterialListKey, Ogre::Any( Ogre::String( "PS/ReplacedPlain;PS/Nothing" ) ) );
+            CORE::CString::StringVector problems;
+            ASSERT_TRUE( 1 == TMaterials::Apply( *listed, TestGroup, problems ) && problems.empty() );
+            const Ogre::MaterialPtr adapted = listed->getSubEntity( 0 )->getMaterial();
+            ASSERT_TRUE( adapted != made[ 1 ] && adapted == TMaterials::Adapt( made[ 1 ], *made[ 0 ] ) && 0 == TMaterials::Apply( *listed, TestGroup, problems ) );
+            scene.Draw();
+            ASSERT_TRUE( IsSameColour( scene, places[ 0 ], places[ 1 ], 2 ) );
+            ASSERT_FALSE( IsSameColour( scene, places[ 2 ], places[ 1 ], 10 ) );
+            // a replacement that has the state, and the one of the mesh itself, stay
+            ASSERT_TRUE( made[ 5 ] == TMaterials::Adapt( made[ 5 ], *made[ 0 ] ) && made[ 0 ] == TMaterials::Adapt( made[ 0 ], *made[ 0 ] ) );
+            listed->getUserObjectBindings().setUserAny( TMaterials::MaterialListKey, Ogre::Any( Ogre::String( "PS/Nothing" ) ) );
+            ASSERT_TRUE( 0 == TMaterials::Apply( *listed, TestGroup, problems ) && 1 == problems.size() );
+            ASSERT_TRUE( 1 == TMaterials::ApplyScene( *scene.GetSceneManager().getRootSceneNode(), TestGroup, problems ) && adapted == plain->getSubEntity( 0 )->getMaterial() );
+
+            Ogre::RTShader::ShaderGenerator& generator = Ogre::RTShader::ShaderGenerator::getSingleton();
+            const Ogre::String types[ 2 ] = { Ogre::RTShader::SRS_HARDWARE_SKINNING, PLUGINGLUE::OGRE::CGucefSkinningSubRenderState::GetTypeName() };
+            for ( UInt32 s=0; s<2; ++s )
+            {
+                const Ogre::MaterialPtr skinned = TMaterials::Adapt( made[ 1 ], *made[ 3 + s ] );
+                ASSERT_TRUE( skinned != made[ 1 ] );
+                const Ogre::RTShader::RenderState* state = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, *skinned, 0 );
+                ASSERT_TRUE( GUCEF_NULL != state && GUCEF_NULL != state->getSubRenderState( types[ s ] ) );
+                ASSERT_TRUE( skinned->getTechnique( 0 )->getPass( 0 )->getDiffuse() == made[ 1 ]->getTechnique( 0 )->getPass( 0 )->getDiffuse() );
+            }
+            subMesh->setMaterial( before );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestPlainValueTracks( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Material tracks: a sequence moves the factors of materials without a graph to the picture of materials that have them, and puts them back" )
+        try
+        {
+            // halfway the tracks: base colour 0.6 0.3 0.1, emission 0 0.1 0.2, metallic 0.5, roughness 0.4
+            const char* const heads[ 3 ] = { "Lit", "Vertex", "Unlit" };
+            const char* const states[ 3 ] = { "lighting_stage metal_roughness", "lighting_stage ffp\n    colour_stage ffp linear", "colour_stage ffp linear\n    gucef_surface_factor on" };
+            const char* const before[ 3 ] = { "diffuse 1 1 1 1\n   specular 1 0 0 1 0", "ambient 1 1 1\n   diffuse 0.318309886 0.318309886 0.318309886 1\n   specular 0 0 0 0 0", "lighting off\n   diffuse 1 1 1 1" };
+            const char* const after[ 3 ] = { "diffuse 0.79279 0.57855 0.35112 1\n   emissive 0 0.35112 0.48117\n   specular 0.65936 0.72974 0 1 0",
+                                             "ambient 0.6 0.3 0.1\n   diffuse 0.190985932 0.0954929659 0.0318309886 1\n   emissive 0 0.1 0.2\n   specular 0 0 0 0 0", "lighting off\n   diffuse 0.79279 0.57855 0.35112 1" };
+            CPixelScene scene( "pluginglueOGRE_TestApp/PlainValueTracks" );
+            scene.AddLight( Ogre::Vector3( 0.3f, -0.4f, -1.0f ) );
+            SFX::CLevelSequenceDefinition sequence;
+            sequence.end = 2.0f;
+            sequence.restoreState = true;
+            Ogre::Vector3 places[ 3 ][ 3 ];
+            for ( UInt32 m=0; m<3; ++m )
+            {
+                const Ogre::String name = Ogre::String( "PS/Track" ) + heads[ m ];
+                const char* const suffixes[ 3 ] = { "", "Before", "After" };
+                for ( UInt32 k=0; k<3; ++k )
+                {
+                    ParseMaterialScript( "material " + name + suffixes[ k ] + "\n{\n technique\n {\n  pass\n  {\n   " + ( 2 == k ? after[ m ] : before[ m ] ) +
+                                         "\n   cull_hardware none\n   rtshader_system\n   {\n    " + states[ m ] + "\n   }\n  }\n }\n}\n" );
+                    // the light and the eye reach the quads of a row from nearly the same side
+                    places[ m ][ k ] = Ogre::Vector3( -2.5f + 2.5f * (Float32) k, 5.0f - 5.0f * (Float32) m, 0.0f );
+                    scene.AddEntity( name + suffixes[ k ], places[ m ][ k ] );
+                }
+                AddFactorTrack( sequence, name.c_str(), "baseColorFactor", 0, 1.0f, 0.2f );
+                AddFactorTrack( sequence, name.c_str(), "baseColorFactor", 1, 0.6f, 0.0f );
+                AddFactorTrack( sequence, name.c_str(), "baseColorFactor", 2, 0.2f, 0.0f );
+                AddFactorTrack( sequence, name.c_str(), "emissiveFactor", 1, 0.0f, 0.2f );
+                AddFactorTrack( sequence, name.c_str(), "emissiveFactor", 2, 0.0f, 0.4f );
+                AddFactorTrack( sequence, name.c_str(), "metallicFactor", 0, 0.0f, 1.0f );
+                AddFactorTrack( sequence, name.c_str(), "roughnessFactor", 0, 0.0f, 0.8f );
+            }
+            scene.Draw();
+            for ( UInt32 m=0; m<3; ++m )
+                ASSERT_FALSE( IsSameColour( scene, places[ m ][ 0 ], places[ m ][ 2 ], 10 ) );
+            PLUGINGLUE::OGRE::CLevelSequencePlayer player;
+            // the vertex lit one has no metallic and roughness, the unlit one no emission either
+            ASSERT_TRUE( player.Bind( scene.GetSceneManager(), sequence, "" ) && 7 + 5 + 3 == player.GetResolvedCount() && 2 + 4 == player.GetUnresolvedNames().size() );
+            ASSERT_TRUE( player.Play() && player.Update( 1.0f ) );
+            scene.Draw();
+            // the row of the metal has highlights that change over the picture
+            ASSERT_TRUE( IsSameColour( scene, places[ 1 ][ 0 ], places[ 1 ][ 2 ], 1 ) );
+            ASSERT_TRUE( IsSameColour( scene, places[ 2 ][ 0 ], places[ 2 ][ 2 ], 1 ) );
+            // an unlit surface shows its factor, encoded for the display
+            Int32 unlitX = 0, unlitY = 0;
+            scene.Project( places[ 2 ][ 0 ], unlitX, unlitY );
+            const UInt8* unlitPixel = scene.GetPixel( unlitX, unlitY );
+            ASSERT_TRUE( abs( (Int32) unlitPixel[ 0 ] - 202 ) <= 2 && abs( (Int32) unlitPixel[ 1 ] - 148 ) <= 2 && abs( (Int32) unlitPixel[ 2 ] - 90 ) <= 2 );
+            const Ogre::MaterialPtr moved = Ogre::MaterialManager::getSingleton().getByName( "PS/TrackLit", TestGroup );
+            const Ogre::MaterialPtr wanted = Ogre::MaterialManager::getSingleton().getByName( "PS/TrackLitAfter", TestGroup );
+            ASSERT_TRUE( moved->getNumTechniques() == wanted->getNumTechniques() && moved->getNumTechniques() > 1 );
+            for ( unsigned short t=0; t<moved->getNumTechniques(); ++t )
+            {
+                const Ogre::Pass* a = moved->getTechnique( t )->getPass( 0 );
+                const Ogre::Pass* b = wanted->getTechnique( t )->getPass( 0 );
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    ASSERT_TRUE( fabsf( a->getDiffuse()[ c ] - b->getDiffuse()[ c ] ) < 0.0005f && fabsf( a->getSelfIllumination()[ c ] - b->getSelfIllumination()[ c ] ) < 0.0005f );
+                    ASSERT_TRUE( fabsf( a->getSpecular()[ c ] - b->getSpecular()[ c ] ) < 0.0005f );
+                }
+            }
+            // on the same place the two have the same picture
+            Int32 x = 0, y = 0;
+            scene.Project( places[ 0 ][ 0 ], x, y );
+            UInt8 seen[ 3 ];
+            for ( UInt32 c=0; c<3; ++c )
+                seen[ c ] = scene.GetPixel( x, y )[ c ];
+            Ogre::Entity* swapped = scene.AddEntity( "PS/TrackLitAfter", places[ 0 ][ 0 ] + Ogre::Vector3( 0.0f, 0.0f, 0.001f ) );
+            scene.Draw();
+            for ( UInt32 c=0; c<3; ++c )
+                ASSERT_TRUE( abs( (Int32) seen[ c ] - (Int32) scene.GetPixel( x, y )[ c ] ) <= 1 );
+            swapped->setVisible( false );
+            player.Stop();
+            scene.Draw();
+            for ( UInt32 m=1; m<3; ++m )
+                ASSERT_TRUE( IsSameColour( scene, places[ m ][ 0 ], places[ m ][ 1 ], 1 ) );
         }
         catch ( const Ogre::Exception& e )
         {
@@ -1147,6 +1533,151 @@ TestPixelInputsAndNoise( void )
                         }
                     }
                 ASSERT_TRUE( highest[ q ] - lowest[ q ] > 0.2f );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The inputs of the scene, of the object and of the pixel, array textures, the size of a texture and parallax occlusion mapping, on quads that
+ *  are turned so that the view and the sun come at an angle, against the evaluator
+ */
+void
+TestSceneInputs( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefMaterialGraph scene inputs: the sun, the exposure, the values of an object, the pixel normal with its reflection and fresnel, array textures, textureSize and pom draw the colours of the CPU evaluator" )
+        try
+        {
+            ASSERT_TRUE( PLUGINGLUE::OGRE::CHeightFogSubRenderState::SetSharedSun( SunDirection, SunIlluminance, 1.0f ) );
+            enum { GRAPH_COUNT = 16 };
+            TGraph graphs[ GRAPH_COUNT ];
+            const char* const names[ GRAPH_COUNT ] = { "sunDirection", "sunIlluminance", "lightVector", "dynamicParameter", "dynamicParameter3", "particleColor", "pixelNormalWS", "reflectionVectorWS",
+                                                       "fresnel", "array", "arrayLevel", "textureSize", "pom", "pomDepth", "pomShadow", "arrayGrad" };
+            for ( UInt32 g=0; g<GRAPH_COUNT; ++g )
+            {
+                TGraph& graph = graphs[ g ];
+                Int32 value = -1;
+                if ( g < 3 || ( g > 5 && g < 8 ) )
+                {
+                    if ( g > 5 )
+                        graph.outputs[ "normal" ] = K3( graph, 0.36f, 0.48f, 0.8f );
+                    value = Op( graph, names[ g ], Ids() );
+                    if ( 1 != g )
+                        value = Op( graph, "add", Ids( Op( graph, "mul", Ids( value, K1( graph, 0.5f ) ) ), K1( graph, 0.5f ) ) );
+                }
+                else
+                if ( g < 5 )
+                    value = OpWith( graph, "swizzle", Ids( OpWith( graph, "dynamicParameter", Ids(), "group", 3 == g ? 0 : 3 ) ), "mask", "wyx" );
+                else
+                if ( 5 == g )
+                    value = OpWith( graph, "swizzle", Ids( Op( graph, names[ g ], Ids() ) ), "mask", "xyz" );
+                else
+                if ( 8 == g )
+                {
+                    graph.outputs[ "normal" ] = K3( graph, 0.0f, 0.6f, 0.8f );
+                    value = Op( graph, "mul", Ids( K3( graph, 1.0f, 0.5f, 0.25f ), Op( graph, "fresnel", Ids( K1( graph, 2.0f ), K1( graph, 0.1f ) ) ) ) );
+                }
+                else
+                if ( 9 == g || 10 == g || 15 == g )
+                {
+                    ASSERT_TRUE( graph.AddTexture( "layers", "2dArray", false ) );
+                    const Int32 uv = OpWith( graph, "texCoord", Ids(), "set", 0 );
+                    // the slices 0 to 2 from the left to the right, or the slice 1.4, which is 1
+                    TIds place = Ids( uv, 9 == g ? Op( graph, "mul", Ids( OpWith( graph, "swizzle", Ids( uv ), "mask", "x" ), K1( graph, 2.0f ) ) ) : K1( graph, 1.4f ) );
+                    TIds in = Ids( graph.AddTextureNode( "layers" ), Op( graph, "append", place ) );
+                    CORE::CDataNode attributes;
+                    attributes.SetAttribute( "mip", 9 == g ? "default" : ( 10 == g ? "level" : "grad" ) );
+                    if ( 9 != g )
+                        in.push_back( 10 == g ? K1( graph, 0.0f ) : uv );
+                    if ( 15 == g )
+                        in.push_back( uv );
+                    value = OpWith( graph, "swizzle", Ids( Op( graph, "sample2d", in, &attributes ) ), "mask", "xyz" );
+                }
+                else
+                if ( 11 == g )
+                {
+                    ASSERT_TRUE( graph.AddTexture( "height", "2d", false ) && graph.AddTexture( "albedo", "2d", false ) );
+                    value = Op( graph, "div", Ids( Op( graph, "append", Ids( Op( graph, "textureSize", Ids( graph.AddTextureNode( "height" ) ) ),
+                                                                             OpWith( graph, "swizzle", Ids( Op( graph, "textureSize", Ids( graph.AddTextureNode( "albedo" ) ) ) ), "mask", "y" ) ) ), K1( graph, 80.0f ) ) );
+                }
+                else
+                {
+                    ASSERT_TRUE( graph.AddTexture( "height", "2d", false ) );
+                    TIds in = Ids( graph.AddTextureNode( "height" ), OpWith( graph, "texCoord", Ids(), "set", 0 ), K1( graph, 0.2f ) );
+                    in.push_back( K1( graph, 24.0f ) );
+                    in.push_back( K1( graph, 48.0f ) );
+                    in.push_back( K1( graph, 1.0f ) );
+                    CORE::CDataNode attributes;
+                    attributes.SetAttribute( "channel", 1 );
+                    if ( g > 12 )
+                        attributes.SetAttribute( "outputs", 13 == g ? "pixelDepthOffset" : "shadow" );
+                    value = Op( graph, "pom", in, &attributes );
+                    if ( 12 == g )
+                        value = OpWith( graph, "swizzle", Ids( value ), "mask", "xy0" );
+                    else
+                        value = Op( graph, "mul", Ids( K3( graph, 1.0f, 0.5f, 0.25f ), 13 == g ? Op( graph, "mul", Ids( value, K1( graph, 3.0f ) ) ) : value ) );
+                }
+                graph.outputs[ "emissive" ] = value;
+                CORE::CString problem;
+                if ( !graph.Validate( problem ) )
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: the graph " << names[ g ] << ": " << problem );
+                ASSERT_TRUE( AddGraphMaterial( Ogre::String( "PS/In/" ) + names[ g ], graph, "    gucef_material_view emissive", false ) );
+            }
+
+            CPixelScene scene( "pluginglueOGRE_TestApp/PixelStageSceneInputs" );
+            Ogre::Entity* quads[ GRAPH_COUNT ];
+            const Ogre::Quaternion turned = Ogre::Quaternion( Ogre::Radian( 0.5f ), Ogre::Vector3( 0.6f, 0.8f, 0.0f ) ) * Ogre::Quaternion( Ogre::Radian( 0.4f ), Ogre::Vector3::UNIT_Z );
+            for ( UInt32 g=0; g<GRAPH_COUNT; ++g )
+            {
+                quads[ g ] = scene.AddEntity( Ogre::String( "PS/In/" ) + names[ g ], Ogre::Vector3( -7.5f + 5.0f * ( g % 4 ), 6.0f - 4.0f * ( g / 4 ), 0.0f ), turned );
+                quads[ g ]->getSubEntity( 0 )->setCustomParameter( PLUGINGLUE::OGRE::CTransformSubRenderState::DynamicParameterIndex, Ogre::Vector4( 0.1f, 0.3f, 0.5f, 0.7f ) );
+                quads[ g ]->getSubEntity( 0 )->setCustomParameter( PLUGINGLUE::OGRE::CTransformSubRenderState::DynamicParameterIndex + 3, Ogre::Vector4( 0.8f, 0.6f, 0.4f, 0.2f ) );
+            }
+            scene.Draw();
+            for ( UInt32 g=0; g<GRAPH_COUNT; ++g )
+            {
+                // the slices change in the middle of a texel of the texture, where the test does not look
+                const bool isRight = IsViewRight( scene, *quads[ g ], graphs[ g ], "emissive", false );
+                if ( !isRight )
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: the input " << names[ g ] << " is not drawn as the evaluator has it" );
+                ASSERT_TRUE( isRight );
+            }
+
+            // the exposure of the scene: the program multiplies its colour by it, a program without the exposure state has 1
+            const Float32 before = (Float32) PLUGINGLUE::OGRE::CExposureSubRenderState::GetSharedExposure();
+            ASSERT_TRUE( PLUGINGLUE::OGRE::CExposureSubRenderState::SetSharedExposure( 0.5f ) );
+            TGraph exposure;
+            exposure.shadingModel = "unlit";
+            exposure.outputs[ "emissive" ] = Op( exposure, "div", Ids( K3( exposure, 0.8f, 0.4f, 0.2f ), Op( exposure, "exposure", Ids() ) ) );
+            ASSERT_TRUE( AddGraphMaterial( "PS/In/Exposed", exposure, "    gucef_lighting unlit\n    gucef_exposure on", false ) );
+            ASSERT_TRUE( AddGraphMaterial( "PS/In/NotExposed", exposure, "    gucef_material_view emissive", false ) );
+            CPixelScene exposed( "pluginglueOGRE_TestApp/PixelStageExposure" );
+            exposed.AddEntity( "PS/In/Exposed", Ogre::Vector3( -3.0f, 0.0f, 0.0f ) );
+            exposed.AddEntity( "PS/In/NotExposed", Ogre::Vector3( 3.0f, 0.0f, 0.0f ) );
+            exposed.Draw();
+            PLUGINGLUE::OGRE::CExposureSubRenderState::SetSharedExposure( before );
+            for ( UInt32 side=0; side<2; ++side )
+            {
+                Int32 x = 0, y = 0;
+                exposed.Project( Ogre::Vector3( 0 == side ? -3.0f : 3.0f, 0.0f, 0.0f ), x, y );
+                const UInt8* pixel = exposed.GetPixel( x, y );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: a colour divided by the exposure, " << ( 0 == side ? "with" : "without" ) << " the exposure state: " << (UInt32) pixel[ 0 ] << " " << (UInt32) pixel[ 1 ] << " " << (UInt32) pixel[ 2 ] );
+                // the lit picture is encoded for the display, a view is not
+                const Int32 expected[ 2 ][ 3 ] = { { 230, 168, 123 }, { 204, 102, 51 } };
+                for ( UInt32 c=0; c<3; ++c )
+                    ASSERT_TRUE( abs( (Int32) pixel[ c ] - expected[ side ][ c ] ) <= 2 );
             }
         }
         catch ( const Ogre::Exception& e )
@@ -2660,7 +3191,10 @@ PerformMaterialGraphPixelStageTests( void )
     if ( ready )
     {
         TestBufferViews();
+        TestPlainValueTracks();
+        TestReplacedMaterials();
         TestPixelInputsAndNoise();
+        TestSceneInputs();
         TestMaskedDiscard();
         TestLighting();
         TestShadingModels();

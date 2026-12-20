@@ -39,6 +39,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTMATERIALEXTENSION_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTMATERIALEXTENSION_H ? */
 
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#include "gucefMATERIAL_CMaterialGraphIntrinsics.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_CMATERIALGRAPHPIECEWRITER_H
 #include "pluginglueOGRENEXT_CMaterialGraphPieceWriter.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_CMATERIALGRAPHPIECEWRITER_H
@@ -258,13 +263,14 @@ CMaterialGraphPieceWriter::Clear( void )
         m_texts[ i ].Clear();
         m_needs[ i ] = 0;
         m_usesValues[ i ] = false;
+        m_usesParticleRandom[ i ] = false;
     }
-    m_usesNoise = m_usesUnityNoise = m_usesColour = false;
+    m_usesNoise = m_usesUnityNoise = m_usesColour = m_usesWind = false;
     m_isLayer = m_hasClearCoat = m_isAnisotropic = m_hasTangent = false;
     m_isTangentSpace = true;
     m_model = MODEL_LIT;
     m_isUnlit = m_isMasked = m_hasOpacity = m_hasOffset = m_hasOcclusion = false;
-    m_readsScene = m_hasCube = m_hasRefraction = false;
+    m_readsScene = m_readsSurface = m_hasCube = m_hasRefraction = m_hasVertexTextures = m_usesFaces = false;
     m_normalSpace = 0;
     m_customUvs = 0;
     m_valueBlockSize = 0;
@@ -325,9 +331,30 @@ Ogre::PbsTextureTypes
 CMaterialGraphPieceWriter::GetTextureSlot( const TPlan& plan, UInt32 index )
 {GUCEF_TRACE;
 
-    if ( index < plan.GetTextures().size() && "cube" == plan.GetTextures()[ index ].kind )
-        return Ogre::PBSM_REFLECTION;
-    return TextureSlots[ index < MaxTextures ? index : 0 ].type;
+    return IsCubeInCubeSlot( plan, index ) ? Ogre::PBSM_REFLECTION : TextureSlots[ index < MaxTextures ? index : 0 ].type;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphPieceWriter::IsCubeInCubeSlot( const TPlan& plan, UInt32 index )
+{GUCEF_TRACE;
+
+    // the slot of the environment map is there for pixel shaders with lights
+    const TPlan::TTextureVector& textures = plan.GetTextures();
+    for ( UInt32 i=0; i<textures.size() && i<=index; ++i )
+        if ( "cube" == textures[ i ].kind && !textures[ i ].inOpacityMask && !textures[ i ].inVertexOutputs )
+            return i == index;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphPieceWriter::HasVertexTextures( void ) const
+{GUCEF_TRACE;
+
+    return m_hasVertexTextures;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -477,48 +504,82 @@ CMaterialGraphPieceWriter::GetTextureArguments( Int32 texture ) const
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString
-CMaterialGraphPieceWriter::GetTextureSlice( Int32 texture ) const
+Int32
+CMaterialGraphPieceWriter::NeedTextureSize( Int32 texture )
 {GUCEF_TRACE;
 
+    if ( m_textureSizeOffsets[ texture ] < 0 )
+        m_textureSizeOffsets[ texture ] = (Int32) ( m_valueBlockSize + m_textureSizeCount++ );
+    return m_textureSizeOffsets[ texture ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMaterialGraphPieceWriter::GetTextureSlice( EText text, Int32 texture )
+{GUCEF_TRACE;
+
+    if ( TEXT_VERTEX == text )
+    {
+        // the vertex shader does not have the material in shadow maps, but it has its values
+        m_usesValues[ text ] = true;
+        return "readOnlyFetch( gucefParameterBuf, int( gucefParameterOffset + " + CORE::ToString( NeedTextureSize( texture ) ) + "u ) ).z";
+    }
     return m_isLayer ? "gucefLayerSlice" + CORE::ToString( texture ) : CORE::CString( TextureSlots[ texture ].index );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CMaterialGraphPieceWriter::GetSampleExpression( EText text, Int32 id, CORE::CString& expression )
+CMaterialGraphPieceWriter::GetSampleExpression( EText text, Int32 id, CORE::CString& preamble, CORE::CString& expression )
 {GUCEF_TRACE;
 
     const TGraph::SNode& node = m_plan->GetGraph().nodes[ id ];
     const Int32 texture = m_plan->GetTextureOfNode( id );
-    if ( TEXT_VERTEX == text )
+    if ( texture < 0 || (UInt32) texture >= MaxTextures )
     {
-        Refuse( id, "the vertex shader has no textures" );
+        Refuse( id, "there is no slot for the texture" );
         return false;
     }
-    const CORE::CString mip = Attribute( node, "mip" );
-    if ( texture >= 0 && "cube" == m_plan->GetTextures()[ texture ].kind )
+    const CORE::CString kind = m_plan->GetTextures()[ texture ].kind;
+    if ( ( "cube" == kind ) != ( TGraph::OP_SAMPLECUBE == TGraph::FindOp( node.op ) ) )
     {
-        UInt32 cubeCount = 0;
-        for ( size_t i=0; i<m_plan->GetTextures().size(); ++i )
-            cubeCount += "cube" == m_plan->GetTextures()[ i ].kind ? 1 : 0;
+        Refuse( id, "the texture is not of the kind that the node samples" );
+        return false;
+    }
+    m_hasVertexTextures = m_hasVertexTextures || TEXT_VERTEX == text;
+    const CORE::CString mip = Attribute( node, "mip" );
+    if ( "cube" == kind )
+    {
         const bool hasLevel = "level" == mip && node.in.size() > 2;
-        if ( m_isLayer || TEXT_PIXEL != text || cubeCount > 1 || ( !hasLevel && !mip.IsNULLOrEmpty() && "default" != mip ) )
+        if ( m_isLayer || !IsCubeInCubeSlot( *m_plan, texture ) )
         {
-            Refuse( id, "a surface has one cube, with the level of its derivatives or a given one" );
-            return false;
+            // the six faces are the slices of the texture in the slot
+            const CORE::CString face = NodeName( id ) + "F";
+            const CORE::CString direction = NodeName( id ) + "D";
+            m_usesFaces = true;
+            preamble += "float3 " + direction + " = " + In( id, 1 ) + ";\n";
+            preamble += "GucefGraphFace " + face + " = GucefGraphCubeFace( " + direction + ", " + ( hasLevel ? CORE::CString( "float3( 0.0, 0.0, 0.0 ), float3( 0.0, 0.0, 0.0 )" ) : "OGRE_ddx( " + direction + " ), OGRE_ddy( " + direction + " )" ) + " );\n";
+            const CORE::CString place = GetTextureArguments( texture ) + ", " + face + ".uv, float( " + GetTextureSlice( text, texture ) + " ) + " + face + ".slice, ";
+            expression = hasLevel ? "OGRE_SampleArray2DLevel( " + place + In( id, 2 ) + " )" : "OGRE_SampleArray2DGrad( " + place + face + ".dx, " + face + ".dy )";
+            return true;
         }
         m_hasCube = true;
         expression = ( hasLevel ? "OGRE_SampleLevel( " : "OGRE_Sample( " ) + CORE::CString( "texEnvProbeMap, samplerState@value( envMapRegSampler ), " ) + In( id, 1 ) + ( hasLevel ? ", " + In( id, 2 ) : CORE::CString() ) + " )";
         return true;
     }
-    if ( texture < 0 || "2d" != m_plan->GetTextures()[ texture ].kind )
+    // the third coordinate is the slice of a texture that is alone in its array
+    const bool hasSlice = 3 == m_plan->GetGraph().nodes[ node.in[ 1 ] ].width;
+    CORE::CString uv = In( id, 1 );
+    CORE::CString slice = GetTextureSlice( text, texture );
+    if ( hasSlice )
     {
-        Refuse( id, "the texture is not of the kind 2d" );
-        return false;
+        const CORE::CString place = NodeName( id ) + "P";
+        preamble += "float3 " + place + " = " + uv + ";\n";
+        uv = place + ".xy";
+        slice = "float( " + slice + " ) + max( floor( " + place + ".z + 0.5 ), 0.0 )";
     }
-    const CORE::CString arguments = GetTextureArguments( texture ) + ", " + In( id, 1 ) + ", " + GetTextureSlice( texture );
+    const CORE::CString arguments = GetTextureArguments( texture ) + ", " + uv + ", " + slice;
     if ( "level" == mip && node.in.size() > 2 )
         expression = "OGRE_SampleArray2DLevel( " + arguments + ", " + In( id, 2 ) + " )";
     else
@@ -529,7 +590,7 @@ CMaterialGraphPieceWriter::GetSampleExpression( EText text, Int32 id, CORE::CStr
     {
         // no macro of OgreNext takes a bias: the derivatives scaled by it give the same level
         const CORE::CString scale = " * exp2( " + In( id, 2 ) + " )";
-        expression = "OGRE_SampleArray2DGrad( " + arguments + ", OGRE_ddx( " + In( id, 1 ) + " )" + scale + ", OGRE_ddy( " + In( id, 1 ) + " )" + scale + " )";
+        expression = "OGRE_SampleArray2DGrad( " + arguments + ", OGRE_ddx( " + uv + " )" + scale + ", OGRE_ddy( " + uv + " )" + scale + " )";
     }
     else
         expression = "OGRE_SampleArray2D( " + arguments + " )";
@@ -539,7 +600,7 @@ CMaterialGraphPieceWriter::GetSampleExpression( EText text, Int32 id, CORE::CStr
 /*-------------------------------------------------------------------------*/
 
 bool
-CMaterialGraphPieceWriter::GetSceneExpression( EText text, Int32 id, CORE::CString& expression )
+CMaterialGraphPieceWriter::GetSceneExpression( EText text, Int32 id, CORE::CString& preamble, CORE::CString& expression )
 {GUCEF_TRACE;
 
     const TGraph& graph = m_plan->GetGraph();
@@ -551,9 +612,9 @@ CMaterialGraphPieceWriter::GetSceneExpression( EText text, Int32 id, CORE::CStri
     }
     const bool isFade = "depthFade" == node.op;
     const Int32 sceneTexture = "sceneTexture" == node.op ? node.attributes.GetAttributeValueOrChildValueByName( "id" ).AsInt32( -1 ) : ( "sceneColor" == node.op ? 0 : 1 );
-    if ( 0 != sceneTexture && 1 != sceneTexture )
+    if ( sceneTexture < 0 || sceneTexture > 6 )
     {
-        Refuse( id, "the scene has the textures 0, its colour, and 1, its depth" );
+        Refuse( id, "the scene has the textures 0, its colour, 1, its depth, 2, its normal, 3, its ambient occlusion, 4, its base colour, 5, its metalness, roughness and reflectance, and 6, the normal of its materials" );
         return false;
     }
     m_readsScene = true;
@@ -568,6 +629,33 @@ CMaterialGraphPieceWriter::GetSceneExpression( EText text, Int32 id, CORE::CStri
     {
         const CORE::CString colour = "( @insertpiece( GucefScene_colourBegin )" + uv + " @insertpiece( GucefScene_colourEnd ) )";
         expression = 4 == node.width ? "float4( " + colour + ".xyz, 1.0 )" : colour + ( 3 == node.width ? ".xyz" : ( 2 == node.width ? ".xy" : ".x" ) );
+        return true;
+    }
+    if ( 2 == sceneTexture )
+    {
+        const CORE::CString normal = NodeName( id ) + "E";
+        preamble += "float3 " + normal + ";\n{\nfloat2 gucefSceneAt = " + uv + ";\nfloat3 gucefSceneNormal = float3( 0.0, 0.0, 1.0 );\n@insertpiece( GucefScene_normal )\n" +
+                    normal + " = " + Rows( "gucefGraphInvView", "gucefSceneNormal" ) + ";\n}\n";
+        expression = "float4( " + ToSource( normal, false ) + ", 1.0 )";
+        return true;
+    }
+    if ( 3 == sceneTexture )
+    {
+        expression = "float4( @insertpiece( GucefScene_occlusionBegin )" + uv + " @insertpiece( GucefScene_occlusionEnd ), 0.0, 0.0, 1.0 )";
+        return true;
+    }
+    if ( sceneTexture > 3 )
+    {
+        m_readsSurface = true;
+        const CORE::CString value = NodeName( id ) + "S";
+        preamble += "float4 " + value + " = @insertpiece( GucefScene_surfaceBegin )" + uv + " @insertpiece( GucefScene_surfaceEnd );\n";
+        if ( 6 == sceneTexture )
+        {
+            preamble += "float3 " + value + "N = GucefGraphUnfoldedNormal( " + value + ".zw );\n";
+            expression = "float4( " + ToSource( value + "N", false ) + ", 1.0 )";
+        }
+        else
+            expression = "float4( GucefGraphUnpackBytes( " + value + ( 4 == sceneTexture ? ".x, true ), 1.0 )" : ".y, false ), 1.0 )" );
         return true;
     }
     const CORE::CString scale = Number( graph.unitsPerMetre );
@@ -601,7 +689,7 @@ CMaterialGraphPieceWriter::GetPomExpression( Int32 id, CORE::CString& preamble, 
     // the text of a loop needs the texture itself, which the shading languages pass to functions in different ways
     const CORE::CString n = NodeName( id );
     const CORE::CString sample = "OGRE_SampleArray2DGrad( " + GetTextureArguments( texture ) + ", ";
-    const CORE::CString sampleEnd = ", " + GetTextureSlice( texture ) + ", " + n + "Dx, " + n + "Dy )." + Components[ channel ];
+    const CORE::CString sampleEnd = ", " + GetTextureSlice( TEXT_PIXEL, texture ) + ", " + n + "Dx, " + n + "Dy )." + Components[ channel ];
     const CORE::CString result = isShadow || isDepth ? CORE::CString( "float " ) : CORE::CString( "float2 " );
     preamble += result + n + "R = " + ( isShadow ? CORE::CString( "1.0" ) : ( isDepth ? CORE::CString( "0.0" ) : In( id, 1 ) ) ) + ";\n{\n";
     preamble += "float2 " + n + "Uv = " + In( id, 1 ) + ";\n";
@@ -753,6 +841,7 @@ CMaterialGraphPieceWriter::GetExpression( EText text, Int32 id, CORE::CString& p
             expression = ToSource( engine, true );
             return true;
         }
+        case TGraph::OP_DECALPOSITION :
         case TGraph::OP_OBJECTPOSITION :
             if ( "boundsCenter" == Attribute( node, "kind" ) )
             {
@@ -809,6 +898,30 @@ CMaterialGraphPieceWriter::GetExpression( EText text, Int32 id, CORE::CString& p
         case TGraph::OP_PERINSTANCEFADE : expression = "GucefObjectData2.w"; return true;
         case TGraph::OP_VIEWSIZE : expression = "passBuf.gucefGraphViewport.xy"; return true;
         case TGraph::OP_EXPOSURE : expression = "passBuf.gucefGraphCamera.w"; return true;
+        case TGraph::OP_PARTICLECOLOR :
+            m_needs[ text ] |= TPlan::NEED_VERTEXCOLOUR;
+            expression = "gucefColour";
+            return true;
+        case TGraph::OP_PARTICLERANDOM :
+            m_usesParticleRandom[ text ] = true;
+            expression = "gucefParticleRandom";
+            return true;
+        case TGraph::OP_DYNAMICPARAMETER :
+        {
+            const Int32 group = node.attributes.GetAttributeValueOrChildValueByName( "group" ).AsInt32( 0 );
+            if ( group < 0 || group > 3 )
+            {
+                Refuse( id, "the record of an object has the values of the groups 0 to 3" );
+                return false;
+            }
+            m_needs[ text ] |= TPlan::NEED_INSTANCE;
+            expression = 0 == group ? CORE::CString( "GucefObjectData3" ) : "GucefObjectData" + CORE::ToString( 6 + group );
+            return true;
+        }
+        case TGraph::OP_LIGHTVECTOR :
+            preamble += "float3 " + engine + " = GucefGraphNormalize( passBuf.gucefGraphSun.xyz );\n";
+            expression = ToSource( engine, false );
+            return true;
         case TGraph::OP_SUNDIRECTION : expression = ToSource( "passBuf.gucefGraphSun.xyz", false ); return true;
         case TGraph::OP_SUNILLUMINANCE : expression = "passBuf.gucefGraphSunIlluminance.xyz"; return true;
 
@@ -897,16 +1010,14 @@ CMaterialGraphPieceWriter::GetExpression( EText text, Int32 id, CORE::CString& p
 
         // textures
         case TGraph::OP_SAMPLE2D :
-        case TGraph::OP_SAMPLECUBE : return GetSampleExpression( text, id, expression );
+        case TGraph::OP_SAMPLECUBE : return GetSampleExpression( text, id, preamble, expression );
         case TGraph::OP_TEXTURESIZE :
         {
             const Int32 texture = m_plan->GetTextureOfNode( id );
             if ( texture < 0 )
                 break;
-            if ( m_textureSizeOffsets[ texture ] < 0 )
-                m_textureSizeOffsets[ texture ] = (Int32) ( m_valueBlockSize + m_textureSizeCount++ );
             m_usesValues[ text ] = true;
-            expression = "readOnlyFetch( gucefParameterBuf, int( gucefParameterOffset + " + CORE::ToString( m_textureSizeOffsets[ texture ] ) + "u ) ).xy";
+            expression = "readOnlyFetch( gucefParameterBuf, int( gucefParameterOffset + " + CORE::ToString( NeedTextureSize( texture ) ) + "u ) ).xy";
             return true;
         }
 
@@ -967,11 +1078,23 @@ CMaterialGraphPieceWriter::GetExpression( EText text, Int32 id, CORE::CString& p
             return true;
         }
 
+        case TGraph::OP_SPEEDTREEWIND :
+        {
+            // a block that is not there is all 0
+            static const Float32 none[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            m_usesWind = true;
+            expression = "GucefGraphTreeWind( " + In( id, 0 );
+            for ( UInt32 k=1; k<4 + (UInt32) MATERIAL::CMaterialGraphIntrinsics::MaxTreeWindBlocks; ++k )
+                expression += ", " + ( k < node.in.size() ? In( id, k ) : Vector( none, 4 ) );
+            expression += " )";
+            return true;
+        }
+
         case TGraph::OP_SCENEDEPTH :
         case TGraph::OP_SCENECOLOR :
         case TGraph::OP_SCENETEXTURE :
-        case TGraph::OP_DEPTHFADE : return GetSceneExpression( text, id, expression );
-        case TGraph::OP_CUSTOM : Refuse( id, "code in one shading language" ); return false;
+        case TGraph::OP_DEPTHFADE : return GetSceneExpression( text, id, preamble, expression );
+        case TGraph::OP_CUSTOM : Refuse( id, m_plan->GetCustomCodeProblem().C_String() ); return false;
         default : break;
     }
     Refuse( id, "the scene has no such input for a surface" );
@@ -1191,7 +1314,7 @@ CMaterialGraphPieceWriter::WritePlan( const TPlan& plan, bool isLayer, CORE::CSt
     m_plan = &plan;
     m_isLayer = isLayer;
     const TGraph& graph = plan.GetGraph();
-    if ( !graph.domain.IsNULLOrEmpty() && "surface" != graph.domain )
+    if ( !graph.domain.IsNULLOrEmpty() && "surface" != graph.domain && "decal" != graph.domain )
     {
         problem = "the graph of the domain '" + graph.domain + "' is not a surface";
         Clear();
@@ -1291,8 +1414,14 @@ CMaterialGraphPieceWriter::AddTo( COgreNextMaterialExtension& extension ) const
         extension.SetProperty( "gucef_graph_noise", 1 );
     if ( m_usesUnityNoise )
         extension.SetProperty( "gucef_graph_unity_noise", 1 );
+    if ( m_usesWind )
+        extension.SetProperty( "gucef_graph_wind", 1 );
     if ( m_usesColour )
         extension.SetProperty( "gucef_graph_colour", 1 );
+    if ( m_usesFaces )
+        extension.SetProperty( "gucef_graph_faces", 1 );
+    if ( m_hasVertexTextures )
+        extension.SetProperty( "gucef_graph_vs_textures", 1 );
     if ( m_usesValues[ TEXT_VERTEX ] || m_usesValues[ TEXT_PIXEL ] )
         extension.SetProperty( "gucef_parameters", 1, TExtension::PASS_COLOUR );
     if ( m_usesValues[ TEXT_VERTEX ] || m_usesValues[ TEXT_CASTER ] )
@@ -1309,6 +1438,8 @@ CMaterialGraphPieceWriter::AddTo( COgreNextMaterialExtension& extension ) const
         extension.SetProperty( "gucef_graph_bounds", 1 );
     if ( m_readsScene )
         extension.SetProperty( "gucef_graph_reads_scene", 1, TExtension::PASS_COLOUR );
+    if ( m_readsSurface )
+        extension.SetProperty( "gucef_graph_reads_surface", 1, TExtension::PASS_COLOUR );
     if ( m_hasRefraction )
         extension.SetProperty( "gucef_graph_refraction", 1, TExtension::PASS_COLOUR );
     if ( m_hasCube )
@@ -1375,6 +1506,8 @@ CMaterialGraphPieceWriter::AddTo( COgreNextMaterialExtension& extension ) const
                 extension.SetProperty( prefix + "uv" + CORE::ToString( set ), 1, passes );
         if ( m_usesValues[ t ] )
             extension.SetProperty( prefix + "parameters", 1, passes );
+        if ( m_usesParticleRandom[ t ] )
+            extension.SetProperty( prefix + "particle_random", 1, passes );
     }
 }
 

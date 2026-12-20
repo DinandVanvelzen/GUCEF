@@ -68,7 +68,9 @@ namespace OGRENEXT {
  *  light sources, and a reflection takes the place of the light from around in the specular light, with the reflectance and the roughness of the material in place
  *  of CScreenSpaceSettings::ssrReflectance. It shows the picture of the last frame. The depth of field and the motion blur are passes on the picture.
  *
- *  The class also gives the material graphs the depth and the colour of the opaque scene.
+ *  The class also gives the material graphs the depth, the colour and the materials of the opaque scene. The materials are in a texture of their own, which a
+ *  pass of the scene draws between SetIsDrawingSurfaces( true ) and SetIsDrawingSurfaces( false ): base colour, metalness, roughness, reflectance and normal of
+ *  the materials of the PBS. Objects of other materials have a black surface there.
  *
  *  Create() makes the materials. The owner of the node adds the textures and the passes, tells with SetPart() what a pass of the scene reads, and calls
  *  Update() before the passes. The camera of the motion blur and of the reflections is that of Update(); NoteDrawn() keeps it for the next frame.
@@ -85,7 +87,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextScreenSpace : public COgreNe
         PART_DEPTH = 1,         /**< the depth of the opaque scene, for the graphs and the reflections */
         PART_OCCLUSION = 2,
         PART_REFLECTION = 4,    /**< with PART_DEPTH */
-        PART_COLOUR = 8         /**< the colour of the opaque scene, for the graphs */
+        PART_COLOUR = 8,        /**< the colour of the opaque scene, for the graphs */
+        PART_SURFACE = 16       /**< the materials of the opaque scene, for the graphs */
     };
 
     static const char* const DepthTextureName;          /**< the depth buffer of the pass without colours */
@@ -93,6 +96,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextScreenSpace : public COgreNe
     static const char* const OcclusionTextureName;
     static const char* const HistoryTextureName;
     static const char* const ColourTextureName;
+    static const char* const SurfaceTextureName;        /**< the materials of the opaque scene, with DepthTextureName as its depth buffer */
     static const char* const TemporaryTextureName;      /**< of the format of the scene, for the passes that read and write it */
 
     COgreNextScreenSpace( void );
@@ -107,7 +111,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextScreenSpace : public COgreNe
     bool IsCreated( void ) const;
 
     /** Adds the textures that 'settings' needs to a node; the depth and the temporary texture are always there */
-    void AddTextures( Ogre::CompositorNodeDef& node, const MATERIAL::CScreenSpaceSettings& settings, bool withColour ) const;
+    void AddTextures( Ogre::CompositorNodeDef& node, const MATERIAL::CScreenSpaceSettings& settings, bool withColour, bool withSurface ) const;
 
     /** The view depth of DepthTextureName, and the ambient occlusion when it is on */
     void AddDepthPasses( Ogre::CompositorNodeDef& node, const MATERIAL::CScreenSpaceSettings& settings ) const;
@@ -131,6 +135,12 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextScreenSpace : public COgreNe
 
     /** The bits of EPart that the passes read from this call on, 0 at first */
     void SetPart( UInt32 parts );
+
+    /** The passes from this call on draw the materials for SurfaceTextureName instead of the picture */
+    void SetIsDrawingSurfaces( bool isDrawing );
+
+    /** The colour that SurfaceTextureName is cleared with: a black surface that is rough and no metal */
+    static Ogre::ColourValue GetEmptySurface( void );
 
     /** P22 and P23 for the depth buffer of a camera, and the depth of the background: the view depth is P23 / ( depth + P22 ) */
     static Ogre::Vector4 GetDepthParams( const Ogre::Camera& camera );
@@ -164,7 +174,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextScreenSpace : public COgreNe
         MATERIAL_COUNT
     };
 
-    static const UInt32 TextureCount = 4;
+    static const UInt32 TextureCount = 5;
 
     CORE::CString GetMaterialName( UInt32 material ) const;
     void SetConstant( UInt32 material, const char* name, const Ogre::Vector4& value ) const;
@@ -187,6 +197,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextScreenSpace : public COgreNe
     bool m_hasPrevious;
     bool m_hasHistory;
     UInt32 m_parts;
+    bool m_isDrawingSurfaces;
 };
 
 /*-------------------------------------------------------------------------//

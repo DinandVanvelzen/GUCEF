@@ -26,6 +26,7 @@
 #include <OgreHlmsPbsDatablock.h>
 #include <OgreRenderSystem.h>
 #include <OgreResourceGroupManager.h>
+#include <OgreTextureBox.h>
 #include <OgreTextureFilters.h>
 #include <OgreTextureGpuManager.h>
 
@@ -118,6 +119,7 @@ CGraphMaterialBinding::Release( void )
     Abandon();
     for ( UInt32 i=0; i<m_plan.GetTextures().size(); ++i )
         m_datablock.setTexture( CMaterialGraphPieceWriter::GetTextureSlot( m_plan, i ), (Ogre::TextureGpu*) GUCEF_NULL );
+    COgreNextHlmsPbs::SetHasVertexTextures( m_datablock, false );
     m_hlms.SetMaterialExtension( m_datablock, COgreNextMaterialExtension() );
 }
 
@@ -144,14 +146,47 @@ CGraphMaterialBinding::LoadTexture( const MATERIAL::CMaterialGraphStagePlan::STe
         return GUCEF_NULL;
     Ogre::uint32 flags = Ogre::TextureFlags::AutomaticBatching;
     const bool isCube = "cube" == texture.kind;
-    if ( isCube )
-        flags = 0;      // the shader has it as a cube and not as an array of cubes
+    const bool isArray = "2dArray" == texture.kind;
+    if ( isCube || isArray )
+        flags = 0;      // the shader has it as a cube and not as an array of cubes, and an array has the slices of one file only
     if ( texture.srgb )
         flags |= Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB;
     // the name is a different texture when it is loaded with and without sRGB
     const CORE::CString alias = texture.defaultResource + ( texture.srgb ? "#srgb" : "#linear" );
     return m_hlms.getRenderSystem()->getTextureGpuManager()->createOrRetrieveTexture( texture.defaultResource.C_String(), alias.C_String(), Ogre::GpuPageOutStrategy::Discard, flags,
-                                                                                      isCube ? Ogre::TextureTypes::TypeCube : Ogre::TextureTypes::Type2D, resourceGroup.C_String(), Ogre::TextureFilter::TypeGenerateDefaultMipmaps );
+                                                                                      isCube ? Ogre::TextureTypes::TypeCube : ( isArray ? Ogre::TextureTypes::Type2DArray : Ogre::TextureTypes::Type2D ), resourceGroup.C_String(), Ogre::TextureFilter::TypeGenerateDefaultMipmaps );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::TextureGpu*
+CGraphMaterialBinding::GetFaces( Ogre::TextureGpu& cube )
+{GUCEF_TRACE;
+
+    if ( Ogre::TextureTypes::TypeCube != cube.getTextureType() )
+        return &cube;       // the owner has made the array
+    cube.scheduleTransitionTo( Ogre::GpuResidency::Resident );
+    cube.waitForData();
+    Ogre::TextureGpuManager& manager = *cube.getTextureManager();
+    const Ogre::String name = cube.getNameStr() + "#faces";
+    Ogre::TextureGpu* faces = manager.findTextureNoThrow( name );
+    if ( GUCEF_NULL != faces && ( faces->getWidth() != cube.getWidth() || faces->getNumMipmaps() != cube.getNumMipmaps() || faces->getPixelFormat() != cube.getPixelFormat() ) )
+    {
+        // another cube with the name of one that is gone
+        manager.destroyTexture( faces );
+        faces = GUCEF_NULL;
+    }
+    if ( GUCEF_NULL == faces )
+    {
+        faces = manager.createTexture( name, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::ManualTexture, Ogre::TextureTypes::Type2DArray );
+        faces->setResolution( cube.getWidth(), cube.getHeight(), 6 );
+        faces->setPixelFormat( cube.getPixelFormat() );
+        faces->setNumMipmaps( cube.getNumMipmaps() );
+        faces->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+    }
+    for ( Ogre::uint8 mip=0; mip<cube.getNumMipmaps(); ++mip )
+        cube.copyTo( faces, faces->getEmptyBox( mip ), mip, cube.getEmptyBox( mip ), mip );
+    return faces;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -205,6 +240,12 @@ CGraphMaterialBinding::ApplyTexture( UInt32 index, Ogre::TextureGpu* texture )
     sampler.mU = GetAddressMode( description.address[ 0 ] );
     sampler.mV = GetAddressMode( description.address[ 1 ] );
     sampler.mW = Ogre::TAM_WRAP;
+    if ( "cube" == description.kind && Ogre::PBSM_REFLECTION != slot )
+    {
+        sampler.mU = sampler.mV = Ogre::TAM_CLAMP;
+        if ( GUCEF_NULL != texture )
+            texture = GetFaces( *texture );
+    }
     if ( description.anisotropy > 1 && "point" != description.filter )
     {
         sampler.setFiltering( Ogre::TFO_ANISOTROPIC );
@@ -230,6 +271,7 @@ CGraphMaterialBinding::ApplyTexture( UInt32 index, Ogre::TextureGpu* texture )
         texture->waitForMetadata();
         m_values[ sizeOffset * 4 ] = (Float32) texture->getWidth();
         m_values[ sizeOffset * 4 + 1 ] = (Float32) texture->getHeight();
+        m_values[ sizeOffset * 4 + 2 ] = (Float32) texture->getInternalSliceStart();
     }
 }
 
@@ -360,6 +402,7 @@ CGraphMaterialBinding::Create( const MATERIAL::CMaterialGraph& graph, const TTex
         ApplyProfile( profile );
     WriteValues();
     m_datablock.setUserValue( 0, Ogre::Vector4( (Ogre::Real) m_offset, 0.0f, 0.0f, 0.0f ) );
+    COgreNextHlmsPbs::SetHasVertexTextures( m_datablock, m_writer.HasVertexTextures() );
 
     COgreNextMaterialExtension extension;
     m_writer.AddTo( extension );

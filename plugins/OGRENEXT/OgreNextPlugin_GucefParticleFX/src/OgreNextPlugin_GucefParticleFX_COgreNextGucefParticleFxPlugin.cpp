@@ -61,6 +61,11 @@
 #define GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTSPRITESHEETRENDERERFACTORY_H
 #endif /* GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTSPRITESHEETRENDERERFACTORY_H ? */
 
+#ifndef GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTMESHRENDERERFACTORY_H
+#include "OgreNextPlugin_GucefParticleFX_COgreNextMeshRendererFactory.h"
+#define GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTMESHRENDERERFACTORY_H
+#endif /* GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTMESHRENDERERFACTORY_H ? */
+
 #include "OgreNextPlugin_GucefParticleFX_COgreNextGucefParticleFxPlugin.h"
 
 /*-------------------------------------------------------------------------//
@@ -85,6 +90,7 @@ COgreNextGucefParticleFxPlugin::COgreNextGucefParticleFxPlugin( void )
     , m_ribbonFactory( GUCEF_NULL )
     , m_trailFactory( GUCEF_NULL )
     , m_spriteSheetFactory( GUCEF_NULL )
+    , m_meshFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -130,7 +136,9 @@ COgreNextGucefParticleFxPlugin::install( const Ogre::NameValuePairList* /* optio
     manager.addRendererFactory( m_trailFactory );
     m_spriteSheetFactory = OGRE_NEW COgreNextSpriteSheetRendererFactory();
     manager.addRendererFactory( m_spriteSheetFactory );
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgreNextPlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit and the renderers gucef_ribbon, gucef_trail and gucef_sprite_sheet" );
+    m_meshFactory = OGRE_NEW COgreNextMeshRendererFactory();
+    manager.addRendererFactory( m_meshFactory );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgreNextPlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit and the renderers gucef_ribbon, gucef_trail, gucef_sprite_sheet and gucef_mesh" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -155,7 +163,17 @@ void
 COgreNextGucefParticleFxPlugin::uninstall( void )
 {GUCEF_TRACE;
 
-    // the factories are deleted the way the ParticleFX plugin of OgreNext deletes its own
+    // the manager is gone when the Root is being destroyed, otherwise it takes the factories and what they made out
+    Ogre::ParticleSystemManager* manager = Ogre::ParticleSystemManager::getSingletonPtr();
+    if ( GUCEF_NULL != manager && !m_affectorFactories.empty() )
+    {
+        for ( size_t i=0; i<m_affectorFactories.size(); ++i )
+            manager->removeAffectorFactory( m_affectorFactories[ i ] );
+        manager->removeRendererFactory( m_ribbonFactory );
+        manager->removeRendererFactory( m_trailFactory );
+        manager->removeRendererFactory( m_spriteSheetFactory );
+        manager->removeRendererFactory( m_meshFactory );
+    }
     for ( size_t i=0; i<m_affectorFactories.size(); ++i )
         OGRE_DELETE m_affectorFactories[ i ];
     m_affectorFactories.clear();
@@ -165,6 +183,8 @@ COgreNextGucefParticleFxPlugin::uninstall( void )
     m_trailFactory = GUCEF_NULL;
     OGRE_DELETE m_spriteSheetFactory;
     m_spriteSheetFactory = GUCEF_NULL;
+    OGRE_DELETE m_meshFactory;
+    m_meshFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/

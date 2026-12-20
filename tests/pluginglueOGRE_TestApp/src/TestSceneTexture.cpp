@@ -243,7 +243,7 @@ void
 TestCompilerWithoutGpu( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "SceneTexture: the pixel stage compiles pixelDepth, sceneDepth, sceneColor, sceneTexture 0 and 1 and depthFade and names the scene textures they read; sceneTexture 2 (custom depth), pixelNormalOffset and a refraction without the blend translucent are refused by name" )
+    GUCEF_TESTFW_TESTCASE( "SceneTexture: the pixel stage compiles pixelDepth, sceneDepth, sceneColor, sceneTexture 0 to 3 and depthFade and names the scene textures they read; the custom depth (sceneTexture 4), pixelNormalOffset and a refraction without the blend translucent are refused by name" )
         try
         {
             UInt32 needs = 0, sceneTextures = 0;
@@ -268,7 +268,7 @@ TestCompilerWithoutGpu( void )
             ASSERT_TRUE( TCompiler::GetPixelStageNeeds( colour, needs, textures, problem, &sceneTextures ) );
             ASSERT_TRUE( TCompiler::SCENE_TEXTURE_COLOUR == sceneTextures );
 
-            for ( Int32 id=0; id<3; ++id )
+            for ( Int32 id=0; id<5; ++id )
             {
                 TGraph texture;
                 texture.shadingModel = "unlit";
@@ -278,7 +278,7 @@ TestCompilerWithoutGpu( void )
                 const Int32 value = texture.AddNode( "sceneTexture", TIds(), 4, &attributes );
                 texture.outputs[ "emissive" ] = Swizzle( texture, value, "xyz" );
                 problem.Clear();
-                if ( id < 2 )
+                if ( id < 4 )
                 {
                     ASSERT_TRUE( TCompiler::GetPixelStageNeeds( texture, needs, textures, problem, &sceneTextures ) );
                     ASSERT_TRUE( ( 0 == id ? TCompiler::SCENE_TEXTURE_COLOUR : TCompiler::SCENE_TEXTURE_DEPTH ) == sceneTextures );
@@ -286,7 +286,7 @@ TestCompilerWithoutGpu( void )
                 else
                 {
                     ASSERT_FALSE( TCompiler::GetPixelStageNeeds( texture, needs, textures, problem ) );
-                    ASSERT_TRUE( problem.HasSubstr( "scene texture 2" ) >= 0 );
+                    ASSERT_TRUE( problem.HasSubstr( "scene texture 4" ) >= 0 );
                 }
             }
 
@@ -605,6 +605,123 @@ QuadrantReference( const CLookTestScene& scene, Float32 reference[ 4 ][ 3 ] )
     return true;
 }
 
+/** The normal and the ambient occlusion of the opaque scene, which are made from its depth: a pane in front of two walls that meet in a corner of 90 degrees */
+void
+TestSceneNormalAndOcclusion( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "SceneTexture: a pane over a corner of two walls shows the normals of the walls (sceneTexture 2) and their ambient occlusion (sceneTexture 3), dark in the corner, bright away from it and 1 without ambient occlusion" )
+        try
+        {
+            const Float32 slope = 0.70710678f;
+            const Float32 cornerZ = -2.0f, length = 6.0f;
+            const char* const wallNames[ 2 ] = { "SceneTexture/WallLeft", "SceneTexture/WallRight" };
+            Float64 inCorner[ 4 ] = { 0.0, 0.0, 0.0, 0.0 }, away[ 4 ] = { 0.0, 0.0, 0.0, 0.0 };
+            for ( UInt32 variant=0; variant<4; ++variant )
+            {
+                TGraph graph;
+                graph.shadingModel = "unlit";
+                graph.blend = "translucent";
+                CORE::CDataNode attributes;
+                attributes.SetAttribute( "id", 0 == variant ? 2 : 3 );
+                const Int32 value = graph.AddNode( "sceneTexture", TIds(), 4, &attributes );
+                graph.outputs[ "opacity" ] = K1( graph, 1.0f );
+                graph.outputs[ "emissive" ] = 0 == variant ? Op( graph, "add", Ids( Op( graph, "mul", Ids( Swizzle( graph, value, "xyz" ), K1( graph, 0.5f ) ), 3 ), K1( graph, 0.5f ) ), 3 ) : Swizzle( graph, value, "xxx" );
+
+                CLookTestScene scene( "pluginglueOGRE_TestApp/SceneTexture/Corner" );
+                const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+                for ( UInt32 w=0; w<2; ++w )
+                {
+                    const Float32 side = 0 == w ? -1.0f : 1.0f;
+                    MakeGraphUnlitMaterial( wallNames[ w ], TestGroup, Quadrant[ w ] );
+                    scene.AddOrientedSquare( wallNames[ w ], TestGroup, length, Ogre::Vector3( side * 0.5f * length * slope, 0.0f, cornerZ + 0.5f * length * slope ),
+                                             Ogre::Vector3( slope, 0.0f, side * slope ), Ogre::Vector3::UNIT_Y, white );
+                }
+                ASSERT_TRUE( AddTranslucentMaterial( "SceneTexture/Corner", graph ) );
+                scene.AddOrientedSquare( "SceneTexture/Corner", TestGroup, 2.0f, Ogre::Vector3( 0.0f, 0.0f, 2.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y, white );
+                TCompositor compositor;
+                TCompositor::SetSharedOcclusion( 3 == variant ? 3.0f : 1.0f, 0.3f, 1.0f, 2 == variant ? 0.0f : 1.0f );
+                const bool isDrawn = Render( scene, compositor );
+                TCompositor::SetSharedOcclusion( 0.0f, 0.0f, 1.0f, 0.0f );
+                ASSERT_TRUE( isDrawn );
+
+                UInt32 compared = 0, corner = 0, open = 0;
+                Float64 worst = 0.0;
+                for ( UInt32 y=0; y<Size; ++y )
+                    for ( UInt32 x=0; x<Size; ++x )
+                    {
+                        const Ogre::Vector3 ray = scene.PixelRay( x, y );
+                        const Float64 paneT = ( CameraZ - 2.0 ) / -ray.z;
+                        if ( ::fabs( ray.x * paneT ) > 0.9 || ::fabs( ray.y * paneT ) > 0.9 )
+                            continue;
+                        // the walls are z = cornerZ + |x|
+                        const Float64 t = ( CameraZ - cornerZ ) / ( ::fabs( ray.x ) - ray.z );
+                        const Float64 hitX = ray.x * t;
+                        if ( 0 == variant )
+                        {
+                            // the pixels next to the corner see both walls
+                            if ( ::fabs( hitX ) < 0.2 )
+                                continue;
+                            const Float64 normal[ 3 ] = { hitX < 0.0 ? slope : -slope, 0.0, slope };
+                            for ( UInt32 c=0; c<3; ++c )
+                            {
+                                const Float64 deviation = ::fabs( (Float64) scene.Byte( x, y, c ) - ByteValue( Encode( normal[ c ] * 0.5 + 0.5 ) ) );
+                                worst = deviation > worst ? deviation : worst;
+                            }
+                            ++compared;
+                            continue;
+                        }
+                        const Float64 visibility = ::pow( scene.Byte( x, y, 0 ) / 255.0, 2.2 );
+                        if ( ::fabs( hitX ) < 0.2 )
+                        {
+                            inCorner[ variant ] += visibility;
+                            ++corner;
+                        }
+                        else
+                        if ( ::fabs( hitX ) > 1.0 )
+                        {
+                            away[ variant ] += visibility;
+                            ++open;
+                        }
+                    }
+                if ( 0 == variant )
+                {
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SceneTexture tests: scene normals: " << compared << " pixels, the largest deviation " << worst << " / 255" );
+                    ASSERT_TRUE( compared > 200 );
+                    ASSERT_TRUE( worst <= 3.0 );
+                }
+                else
+                {
+                    ASSERT_TRUE( corner > 20 && open > 20 );
+                    inCorner[ variant ] /= corner;
+                    away[ variant ] /= open;
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SceneTexture tests: scene occlusion: " << inCorner[ variant ] << " in the corner, " << away[ variant ] << " away from it" );
+                }
+                compositor.Destroy();
+                RemoveMaterial( "SceneTexture/Corner" );
+                for ( UInt32 w=0; w<2; ++w )
+                    RemoveMaterial( wallNames[ w ] );
+            }
+            ASSERT_TRUE( inCorner[ 1 ] < away[ 1 ] - 0.1 );
+            ASSERT_TRUE( away[ 1 ] > 0.95 );
+            // half of the light reaches a point of a wall next to a wall that stands on it; the four samples of a direction find a part of that wall
+            ASSERT_TRUE( inCorner[ 3 ] > 0.45 && inCorner[ 3 ] < 0.75 && inCorner[ 3 ] < inCorner[ 1 ] );
+            ASSERT_TRUE( inCorner[ 2 ] > 0.99 && away[ 2 ] > 0.99 );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "SceneTexture tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A scene look with a fixed exposure and no tonemapper */
 MATERIAL::CSceneLookDefinition
 LinearLook( void )
@@ -781,6 +898,7 @@ PerformSceneTextureTests( void )
 
     TestCompilerWithoutGpu();
     TestDepthFadeAndSceneInputs();
+    TestSceneNormalAndOcclusion();
     TestRefraction();
     TestRefractionWithSceneLook();
     TestSceneColourValueWithSceneLook();

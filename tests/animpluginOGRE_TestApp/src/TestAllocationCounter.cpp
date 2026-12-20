@@ -86,8 +86,22 @@ void* operator new[]( std::size_t size ) ANIMTEST_NEW_SPEC
     return memory;
 }
 
+void* operator new( std::size_t size, const std::nothrow_t& ) ANIMTEST_DELETE_SPEC
+{
+    CountAllocation();
+    return malloc( 0 == size ? 1 : size );
+}
+
+void* operator new[]( std::size_t size, const std::nothrow_t& ) ANIMTEST_DELETE_SPEC
+{
+    CountAllocation();
+    return malloc( 0 == size ? 1 : size );
+}
+
 void operator delete( void* memory ) ANIMTEST_DELETE_SPEC { free( memory ); }
 void operator delete[]( void* memory ) ANIMTEST_DELETE_SPEC { free( memory ); }
+void operator delete( void* memory, const std::nothrow_t& ) ANIMTEST_DELETE_SPEC { free( memory ); }
+void operator delete[]( void* memory, const std::nothrow_t& ) ANIMTEST_DELETE_SPEC { free( memory ); }
 #if defined( __cplusplus ) && ( __cplusplus >= 201402L )
 void operator delete( void* memory, std::size_t ) ANIMTEST_DELETE_SPEC { free( memory ); }
 void operator delete[]( void* memory, std::size_t ) ANIMTEST_DELETE_SPEC { free( memory ); }

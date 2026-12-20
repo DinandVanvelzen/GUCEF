@@ -701,7 +701,7 @@ TestCompilerWithoutGpu( void )
             ASSERT_FALSE( TCompiler::GetVertexStageNeeds( derivative, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
             ASSERT_TRUE( problem.HasSubstr( "ddx" ) >= 0 );
 
-            // speedTreeWind, custom and textureSize: refused with their name
+            // speedTreeWind: a block that is not there is a constant 0
             TGraph tree;
             const Float32 block[ 4 ] = { 1.0f, 0.0f, 0.0f, 1.0f };
             const Int32 treePosition = K3( tree, 0.0f, 1.0f, 0.0f );
@@ -710,27 +710,41 @@ TestCompilerWithoutGpu( void )
             TIds treeIn = Ids( treePosition, treeNormal, wind, K1( tree, 0.5f ) );
             treeIn.push_back( tree.AddConstant( block, 4 ) );
             tree.outputs[ "worldPositionOffset" ] = tree.AddNode( "speedTreeWind", treeIn, 3 );
-            problem.Clear();
-            ASSERT_FALSE( TCompiler::GetVertexStageNeeds( tree, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
-            ASSERT_TRUE( problem.HasSubstr( "speedTreeWind" ) >= 0 );
+            ASSERT_TRUE( TCompiler::CompileToText( tree, TGraph::STAGE_VERTEX, text, problem ) );
+            ASSERT_TRUE( text.HasSubstr( "GUCEF_MG_TreeWind(" ) >= 0 );
 
             TGraph custom;
             CORE::CDataNode code;
-            code.SetAttribute( "code", "return float3( 0, 1, 0 );" );
+            code.SetAttribute( "code", "return Unknown( 0, 1, 0 );" );
             code.SetAttribute( "language", "hlsl" );
             code.SetAttribute( "outputWidth", 3 );
             custom.outputs[ "worldPositionOffset" ] = custom.AddNode( "custom", Ids(), 3, &code );
             problem.Clear();
             ASSERT_FALSE( TCompiler::GetVertexStageNeeds( custom, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
-            ASSERT_TRUE( problem.HasSubstr( "custom" ) >= 0 );
+            ASSERT_TRUE( problem.HasSubstr( "custom" ) >= 0 && problem.HasSubstr( "Unknown" ) >= 0 );
+
+            // the code that can be read, and the position of a decal
+            code.SetAttribute( "code", "return float3( 0, 1, 0 ) * 2;" );
+            custom.nodes[ custom.outputs[ "worldPositionOffset" ] ].attributes = code;
+            ASSERT_TRUE( TCompiler::GetVertexStageNeeds( custom, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
+            TGraph decal;
+            decal.outputs[ "worldPositionOffset" ] = Op( decal, "decalPosition", Ids() );
+            ASSERT_TRUE( TCompiler::GetVertexStageNeeds( decal, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
 
             TGraph size;
             ASSERT_TRUE( size.AddTexture( "wind", "2d", false ) );
             const Int32 sized = size.AddNode( "textureSize", Ids( size.AddTextureNode( "wind" ) ), 2 );
             size.outputs[ "worldPositionOffset" ] = Op( size, "append", Ids( sized, K1( size, 0.0f ) ) );
             problem.Clear();
-            ASSERT_FALSE( TCompiler::GetVertexStageNeeds( size, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
-            ASSERT_TRUE( problem.HasSubstr( "textureSize" ) >= 0 );
+            ASSERT_TRUE( TCompiler::GetVertexStageNeeds( size, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
+            ASSERT_TRUE( 1 == textures.size() );
+
+            // the colour of the scene is none of the vertex stage
+            TGraph scene;
+            scene.outputs[ "worldPositionOffset" ] = scene.AddNode( "sceneColor", Ids(), 3 );
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetVertexStageNeeds( scene, TCompiler::VERTEX_OUTPUT_WORLD_POSITION_OFFSET, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "sceneColor" ) >= 0 );
         }
         catch ( ... )
         {
@@ -939,6 +953,60 @@ TestTime( void )
             // Advance moves both clocks
             registry.Advance( 0.5 );
             ASSERT_TRUE( Near( 4.9f, (Float32) registry.GetTime() ) && Near( 6.4f, (Float32) registry.GetGameTime() ) );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphRuntime tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestTreeWind( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GUCEF_Transform graph: speedTreeWind with one block and with all of them moves a quad as the CPU evaluator does" )
+        try
+        {
+            TRegistry& registry = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry();
+            registry.SetIsAdvancingWithFrames( false );
+            static const Float32 blocks[ 8 ][ 4 ] =
+            {
+                { 0.0f, 4.0f, 0.0f, 0.5f }, { 0.25f, 0.3f, 0.1f, 1.5f }, { 0.0f, 2.0f, 0.0f, 0.3f }, { 0.8f, 0.4f, 0.3f, 0.0f },
+                { 1.0f, 2.0f, 0.0f, 0.4f }, { 2.0f, 0.2f, 0.7f, 0.0f }, { 0.3f, 3.0f, 0.2f, 0.5f }, { 2.0f, 0.1f, 0.4f, 0.0f }
+            };
+            static const Float32 windValue[ 4 ] = { 1.0f, 0.0f, 0.2f, 1.4f };
+            for ( UInt32 count=1; count<=8; count+=7 )
+            {
+                TGraph graph;
+                TIds in = Ids( K3( graph, 1.5f, 3.0f, 0.5f ), K3( graph, 0.0f, 0.6f, 0.8f ), graph.AddConstant( windValue, 4 ), OpWith( graph, "time", Ids(), "kind", "real" ) );
+                for ( UInt32 b=0; b<count; ++b )
+                    in.push_back( graph.AddConstant( blocks[ b ], 4 ) );
+                graph.outputs[ "worldPositionOffset" ] = graph.AddNode( "speedTreeWind", in, 3 );
+                const Ogre::String material = 1 == count ? "MG/TreeWind1" : "MG/TreeWind8";
+                ASSERT_TRUE( AddGraphMaterial( material, graph ) );
+                CGraphScene scene( ( "pluginglueOGRE_TestApp/MaterialGraph" + material ).c_str() );
+                const Ogre::Vector3 position( 0.0f, 0.0f, 0.0f );
+                scene.AddEntity( QuadMesh, material, position );
+                for ( UInt32 t=0; t<3; ++t )
+                {
+                    const Float32 time = 0.4f + 1.7f * (Float32) t;
+                    registry.SetTime( time );
+                    scene.Draw();
+                    scene.Draw();
+                    Ogre::Vector3 offset;
+                    ASSERT_TRUE( EvaluateOffset( graph, MakeContext( position, time, 0.0f ), offset ) );
+                    ASSERT_TRUE( offset.length() > 0.1f );
+                    ASSERT_TRUE( CheckQuads( scene, GUCEF::vector< Ogre::Vector3 >( 1, position + offset ), "speedTreeWind", material ) );
+                }
+            }
         }
         catch ( const Ogre::Exception& e )
         {
@@ -1445,6 +1513,7 @@ PerformMaterialGraphRuntimeTests( void )
         TestLibrary();
         TestConstantOffsets();
         TestTime();
+        TestTreeWind();
         TestNoise();
         TestCollectionsAndWind();
         TestPositionOS();

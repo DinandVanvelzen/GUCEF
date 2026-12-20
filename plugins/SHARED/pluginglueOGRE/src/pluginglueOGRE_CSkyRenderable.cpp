@@ -340,10 +340,12 @@ CSkyRenderable::SetSky( const MATERIAL::CSceneLookDefinition::SSky& sky, CAtmosp
             problem = "CSkyRenderable::SetSky: the texture \"" + sky.texture + "\" does not load: " + CORE::CString( e.getFullDescription() );
             return false;
         }
-        isEncoded = !Ogre::PixelUtil::isFloatingPoint( texture->getFormat() );
+        // Ogre does not count the block compressed format with floats as a floating point format
+        const Ogre::PixelFormat format = texture->getFormat();
+        isEncoded = !Ogre::PixelUtil::isFloatingPoint( format ) && Ogre::PF_BC6H_UF16 != format && Ogre::PF_BC6H_SF16 != format;
     }
 
-    if ( !m_clouds.SetClouds( sky.clouds, sky.planetRadius, problem ) || ( m_clouds.HasClouds() && !CreateCloudVolumes( problem ) ) )
+    if ( !m_clouds.SetClouds( sky.clouds, sky.groundSphereRadius, problem ) || ( m_clouds.HasClouds() && !CreateCloudVolumes( problem ) ) )
         return false;
 
     m_sky = sky;

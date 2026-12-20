@@ -211,10 +211,14 @@ PerformOgreNextPlatformTests( void )
             CORE::CValueList android = MakeBackendParams( "androidgles" );
             ASSERT_TRUE( "AndroidGLES" == TSupport::SelectPlatformBackend( &android, "XWinGL" ) );
 
-            // an unknown name stays as it is given and is not known
-            CORE::CValueList cocoa = MakeBackendParams( "Cocoa" );
+            CORE::CValueList cocoa = MakeBackendParams( "cocoa" );
             ASSERT_TRUE( "Cocoa" == TSupport::SelectPlatformBackend( &cocoa, "XWinGL" ) );
-            ASSERT_FALSE( TSupport::IsKnownPlatformBackend( "Cocoa" ) );
+            ASSERT_TRUE( TSupport::IsKnownPlatformBackend( "Cocoa" ) );
+
+            // an unknown name stays as it is given and is not known
+            CORE::CValueList unknown = MakeBackendParams( "NoSuchBackend" );
+            ASSERT_TRUE( "NoSuchBackend" == TSupport::SelectPlatformBackend( &unknown, "XWinGL" ) );
+            ASSERT_FALSE( TSupport::IsKnownPlatformBackend( "NoSuchBackend" ) );
             ASSERT_FALSE( TSupport::IsKnownPlatformBackend( "wayland" ) );
             ASSERT_TRUE( TSupport::IsKnownPlatformBackend( "Wayland" ) );
         }
@@ -224,7 +228,7 @@ PerformOgreNextPlatformTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Refusals: Wayland, Emscripten, unknown backends and every on-screen backend of macOS are refused with a reason" )
+    GUCEF_TESTFW_TESTCASE( "Refusals: Wayland, Emscripten, unknown backends and the backends of other platforms on macOS are refused with a reason" )
         try
         {
             CORE::CString reason;
@@ -235,6 +239,9 @@ PerformOgreNextPlatformTests( void )
             ASSERT_FALSE( reason.IsNULLOrEmpty() );
             reason.Clear();
             ASSERT_FALSE( TSupport::IsPlatformBackendSupportedOnPlatform( GUCEF_PLATFORM_LINUX, "Cocoa", reason ) );
+            ASSERT_FALSE( reason.IsNULLOrEmpty() );
+            reason.Clear();
+            ASSERT_FALSE( TSupport::IsPlatformBackendSupportedOnPlatform( GUCEF_PLATFORM_LINUX, "NoSuchBackend", reason ) );
             ASSERT_FALSE( reason.IsNULLOrEmpty() );
             reason.Clear();
             ASSERT_FALSE( TSupport::IsPlatformBackendSupportedOnPlatform( GUCEF_PLATFORM_APPLE_MACOS, "XWinGL", reason ) );
@@ -249,6 +256,7 @@ PerformOgreNextPlatformTests( void )
             ASSERT_TRUE( TSupport::IsPlatformBackendSupportedOnPlatform( GUCEF_PLATFORM_MSWIN, "Win32", reason ) );
             ASSERT_TRUE( TSupport::IsPlatformBackendSupportedOnPlatform( GUCEF_PLATFORM_ANDROID, "AndroidGLES", reason ) );
             ASSERT_TRUE( TSupport::IsPlatformBackendSupportedOnPlatform( GUCEF_PLATFORM_APPLE_MACOS, "Offscreen", reason ) );
+            ASSERT_TRUE( TSupport::IsPlatformBackendSupportedOnPlatform( GUCEF_PLATFORM_APPLE_MACOS, "Cocoa", reason ) );
         }
         catch ( ... )
         {
@@ -283,10 +291,17 @@ PerformOgreNextPlatformTests( void )
             ASSERT_TRUE( TSupport::IsRenderSystemSupported( "Offscreen", TSupport::RENDERSYSTEMKIND_VULKAN, reason ) );
             ASSERT_TRUE( TSupport::IsRenderSystemSupported( "Offscreen", TSupport::RENDERSYSTEMKIND_NULL, reason ) );
 
-            // OgreNext on Android is Vulkan only, Direct3D 11 is Windows only, Metal waits for macOS
-            const char* refusedBackends[] = { "AndroidGLES", "XWinGL", "Offscreen", "XWinGL" };
+            ASSERT_TRUE( TSupport::IsRenderSystemSupported( "Offscreen", TSupport::RENDERSYSTEMKIND_METAL, reason ) );
+            ASSERT_TRUE( TSupport::IsRenderSystemSupported( "Cocoa", TSupport::RENDERSYSTEMKIND_METAL, reason ) );
+            ASSERT_TRUE( TSupport::RESIZEMETHOD_FROM_NATIVE == TSupport::GetResizeMethod( "Cocoa", TSupport::RENDERSYSTEMKIND_METAL ) );
+            ASSERT_TRUE( TSupport::RESIZEMETHOD_REQUEST_RESOLUTION == TSupport::GetResizeMethod( "Offscreen", TSupport::RENDERSYSTEMKIND_METAL ) );
+            ASSERT_TRUE( TSupport::CanResizeOffscreenWindow( TSupport::RENDERSYSTEMKIND_METAL ) );
+
+            // OgreNext on Android is Vulkan only, Direct3D 11 is Windows only, Metal is macOS only and the only one on its windows
+            const char* refusedBackends[] = { "AndroidGLES", "XWinGL", "Offscreen", "XWinGL", "Cocoa", "Cocoa", "Win32" };
             const TSupport::ERenderSystemKind refusedSystems[] = { TSupport::RENDERSYSTEMKIND_GL3PLUS, TSupport::RENDERSYSTEMKIND_D3D11,
-                                                                   TSupport::RENDERSYSTEMKIND_D3D11, TSupport::RENDERSYSTEMKIND_METAL };
+                                                                   TSupport::RENDERSYSTEMKIND_D3D11, TSupport::RENDERSYSTEMKIND_METAL,
+                                                                   TSupport::RENDERSYSTEMKIND_GL3PLUS, TSupport::RENDERSYSTEMKIND_VULKAN, TSupport::RENDERSYSTEMKIND_METAL };
             for ( UInt32 i=0; i<sizeof( refusedBackends ) / sizeof( refusedBackends[ 0 ] ); ++i )
             {
                 reason.Clear();
@@ -385,6 +400,11 @@ PerformOgreNextPlatformTests( void )
             ASSERT_TRUE( HasParam( offscreenVk, "windowType", "null" ) );
             ASSERT_TRUE( HasParam( offscreenVk, "hidden", "true" ) );
             ASSERT_TRUE( 2 == offscreenVk.size() );
+            Ogre::NameValuePairList offscreenMetal;
+            ASSERT_TRUE( GetParams( "Offscreen", TSupport::RENDERSYSTEMKIND_METAL, none, x11Handles, offscreenMetal ) );
+            ASSERT_TRUE( HasParam( offscreenMetal, "hidden", "true" ) );
+            ASSERT_TRUE( HasParam( offscreenMetal, "gamma", "false" ) );
+            ASSERT_TRUE( 2 == offscreenMetal.size() );
 
             // the NULL render system has no surface: no handle is needed or given
             Ogre::NameValuePairList nullParams;

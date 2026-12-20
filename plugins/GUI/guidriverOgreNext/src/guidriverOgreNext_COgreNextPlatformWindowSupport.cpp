@@ -51,6 +51,7 @@ const CORE::CString COgreNextPlatformWindowSupport::WaylandBackend = "Wayland";
 const CORE::CString COgreNextPlatformWindowSupport::Win32Backend = "Win32";
 const CORE::CString COgreNextPlatformWindowSupport::AndroidGLESBackend = "AndroidGLES";
 const CORE::CString COgreNextPlatformWindowSupport::EmscriptenBackend = "Emscripten";
+const CORE::CString COgreNextPlatformWindowSupport::CocoaBackend = "Cocoa";
 const CORE::CString COgreNextPlatformWindowSupport::OffscreenBackend = "Offscreen";
 const CORE::CString COgreNextPlatformWindowSupport::PlatformBackendParameterName = "PlatformBackend";
 
@@ -95,7 +96,7 @@ COgreNextPlatformWindowSupport::SelectPlatformBackend( const CORE::CValueList* p
     if ( asked.IsNULLOrEmpty() )
         return defaultBackend;
 
-    const CORE::CString* known[] = { &XWinGLBackend, &WaylandBackend, &Win32Backend, &AndroidGLESBackend, &EmscriptenBackend, &OffscreenBackend };
+    const CORE::CString* known[] = { &XWinGLBackend, &WaylandBackend, &Win32Backend, &AndroidGLESBackend, &EmscriptenBackend, &CocoaBackend, &OffscreenBackend };
     for ( UInt32 i=0; i<sizeof( known ) / sizeof( known[ 0 ] ); ++i )
         if ( asked.Equals( *known[ i ], false ) )
             return *known[ i ];
@@ -109,7 +110,7 @@ COgreNextPlatformWindowSupport::IsKnownPlatformBackend( const CORE::CString& bac
 {GUCEF_TRACE;
 
     return XWinGLBackend == backendName || WaylandBackend == backendName || Win32Backend == backendName ||
-           AndroidGLESBackend == backendName || EmscriptenBackend == backendName || OffscreenBackend == backendName;
+           AndroidGLESBackend == backendName || EmscriptenBackend == backendName || CocoaBackend == backendName || OffscreenBackend == backendName;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -159,9 +160,14 @@ COgreNextPlatformWindowSupport::IsPlatformBackendSupportedOnPlatform( UInt32 guc
         reason = "OgreNext has no web port: windows on the web use the Ogre backend";
         return false;
     }
-    if ( GUCEF_PLATFORM_APPLE_MACOS == gucefPlatform && OffscreenBackend != backendName )
+    if ( GUCEF_PLATFORM_APPLE_MACOS == gucefPlatform && OffscreenBackend != backendName && CocoaBackend != backendName )
     {
-        reason = "OgreNext windows on macOS are not available yet: on-screen windows on macOS use the Ogre backend";
+        reason = "OgreNext windows on macOS are drawn on windows of the platform backends Cocoa and Offscreen, not on those of \"" + backendName + "\"";
+        return false;
+    }
+    if ( GUCEF_PLATFORM_APPLE_MACOS != gucefPlatform && CocoaBackend == backendName )
+    {
+        reason = "the platform backend Cocoa is for macOS";
         return false;
     }
     return true;
@@ -194,8 +200,14 @@ COgreNextPlatformWindowSupport::IsRenderSystemSupported( const CORE::CString& ba
         return true;
 
     bool supported = false;
-    if ( XWinGLBackend == backendName || OffscreenBackend == backendName )
+    if ( XWinGLBackend == backendName )
         supported = RENDERSYSTEMKIND_GL3PLUS == renderSystem || RENDERSYSTEMKIND_VULKAN == renderSystem;
+    else
+    if ( OffscreenBackend == backendName )
+        supported = RENDERSYSTEMKIND_GL3PLUS == renderSystem || RENDERSYSTEMKIND_VULKAN == renderSystem || RENDERSYSTEMKIND_METAL == renderSystem;
+    else
+    if ( CocoaBackend == backendName )
+        supported = RENDERSYSTEMKIND_METAL == renderSystem;
     else
     if ( Win32Backend == backendName )
         supported = RENDERSYSTEMKIND_GL3PLUS == renderSystem || RENDERSYSTEMKIND_VULKAN == renderSystem || RENDERSYSTEMKIND_D3D11 == renderSystem;
@@ -224,9 +236,9 @@ COgreNextPlatformWindowSupport::GetResizeMethod( const CORE::CString& backendNam
                                                  ERenderSystemKind renderSystem   )
 {GUCEF_TRACE;
 
-    // OgreNext owns the GLX child window and the offscreen surface; it was given the HWND, the ANativeWindow and the
-    // X11 window of Vulkan, whose size the platform window has already set
-    if ( Win32Backend == backendName || AndroidGLESBackend == backendName )
+    // OgreNext owns the GLX child window and the offscreen surface; it was given the HWND, the ANativeWindow, the
+    // NSView and the X11 window of Vulkan, whose size the platform window has already set
+    if ( Win32Backend == backendName || AndroidGLESBackend == backendName || CocoaBackend == backendName )
         return RESIZEMETHOD_FROM_NATIVE;
     if ( XWinGLBackend == backendName && RENDERSYSTEMKIND_VULKAN == renderSystem )
         return RESIZEMETHOD_FROM_NATIVE;
@@ -239,7 +251,7 @@ bool
 COgreNextPlatformWindowSupport::CanResizeOffscreenWindow( ERenderSystemKind renderSystem )
 {GUCEF_TRACE;
 
-    return RENDERSYSTEMKIND_GL3PLUS == renderSystem;
+    return RENDERSYSTEMKIND_GL3PLUS == renderSystem || RENDERSYSTEMKIND_METAL == renderSystem;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -312,6 +324,12 @@ COgreNextPlatformWindowSupport::AddOffscreenWindowParams( ERenderSystemKind rend
     miscParams[ "hidden" ] = "true";
     if ( RENDERSYSTEMKIND_VULKAN == renderSystem )
         miscParams[ "windowType" ] = "null";
+    else
+    if ( RENDERSYSTEMKIND_METAL == renderSystem )
+    {
+        miscParams[ "hidden" ] = "true";
+        miscParams[ "gamma" ] = "false";
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -360,15 +378,17 @@ COgreNextPlatformWindowSupport::AddNativeWindowParams( const CORE::CString& back
         miscParams[ "SDL2x11" ] = Ogre::StringConverter::toString( (size_t) &x11Handles );
         return true;
     }
-    if ( Win32Backend == backendName )
+    if ( Win32Backend == backendName || CocoaBackend == backendName )
     {
         const CORE::CString window = platformWindow.GetProperty( "WINDOW" );
         if ( GUCEF_NULL == CORE::StringToPointer( window ) )
         {
-            problem = "the Win32 window has no HWND";
+            problem = Win32Backend == backendName ? "the Win32 window has no HWND" : "the Cocoa window has no NSView or NSWindow";
             return false;
         }
         miscParams[ "externalWindowHandle" ] = PointerPropertyToHandle( window );
+        if ( RENDERSYSTEMKIND_METAL == renderSystem )
+            miscParams[ "gamma" ] = "false";
         return true;
     }
     if ( AndroidGLESBackend == backendName )

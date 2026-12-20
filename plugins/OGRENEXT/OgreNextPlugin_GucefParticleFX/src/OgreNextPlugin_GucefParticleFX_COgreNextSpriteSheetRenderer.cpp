@@ -99,6 +99,7 @@ COgreNextSpriteSheetRenderer::COgreNextSpriteSheetRenderer( Ogre::IdType id, Ogr
     , m_frames()
 {GUCEF_TRACE;
 
+    mBillboardSet->setShadedVertices( true );
     // the dictionary of the billboard renderer is shared by all of its instances: the parameters of this type go into a dictionary of their own that repeats the ones of the billboard renderer
     if ( createParamDictionary( "GucefSpriteSheetRenderer" ) )
     {
@@ -252,9 +253,6 @@ float
 COgreNextSpriteSheetRenderer::GetRandomOf( const Ogre::Particle* particle )
 {GUCEF_TRACE;
 
-    if ( !m_animation.IsRandom() )
-        return 0.0f;
-
     // the remaining life only decreases: a larger value than at the last update is a new particle in the slot of an old one
     GUCEF::map< const Ogre::Particle*, float >::iterator last = m_lastTimeToLive.find( particle );
     if ( last == m_lastTimeToLive.end() )
@@ -302,9 +300,10 @@ COgreNextSpriteSheetRenderer::_updateRenderQueue( Ogre::RenderQueue* queue      
         if ( p->hasOwnDimensions() )
             bb.setDimensions( p->getOwnWidth(), p->getOwnHeight() );
 
+        const float random = GetRandomOf( p );
+        bb.mRandom = random;
         if ( cellCount > 1 )
         {
-            const float random = GetRandomOf( p );
             const float age = p->mTotalTimeToLive > 0.0f ? 1.0f - p->mTimeToLive / p->mTotalTimeToLive : 0.0f;
             const Ogre::uint32 frame = m_animation.GetCell( age, p->mTotalTimeToLive, random, Derive( random, RowSalt ), Derive( random, CurveSalt ), mTextureStacks, mTextureSlices );
             m_frames.push_back( frame );

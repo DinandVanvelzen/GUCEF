@@ -625,7 +625,7 @@ COgreNextGuiEffects::UploadLevel( Ogre::TextureGpu* texture, UInt8 mipLevel, UIn
 /*-------------------------------------------------------------------------*/
 
 const COgreNextGuiEffects::CTexture*
-COgreNextGuiEffects::UseTexture( GUI::CGUIContext& context, const CORE::CString& alias )
+COgreNextGuiEffects::UseTexture( GUI::CGUIContext& context, const CORE::CString& alias, bool mayEndPass )
 {GUCEF_TRACE;
 
     const GUI::CGUIContext::CTextureEntry* entry = context.GetTexture( alias );
@@ -636,7 +636,7 @@ COgreNextGuiEffects::UseTexture( GUI::CGUIContext& context, const CORE::CString&
     TTextureMap::iterator found = m_textures.find( alias );
     if ( found != m_textures.end() && (*found).second.revision == entry->GetRevision() && (*found).second.cube == cube )
         return &(*found).second;
-    if ( m_material->IsDrawing() && "glslvk" == m_language )
+    if ( !mayEndPass && m_material->IsDrawing() && "glslvk" == m_language )
     {
         // uploading ends the render pass that is open: the texture has to be made with Prepare() before the pass
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNextGuiEffects: The texture \"" << alias << "\" was not prepared before the render pass, the effect is left out" );
@@ -768,7 +768,7 @@ COgreNextGuiEffects::Prepare( GUI::CGUIContext& context, const CORE::CString& ef
     if ( GUCEF_NULL == effect || !effect->IsValid( parameters ) )
         return false;
     for ( UInt32 i=0; i<(UInt32)effect->GetSamplers().size(); ++i )
-        if ( GUCEF_NULL == UseTexture( context, parameters.GetTextures()[ i ] ) )
+        if ( GUCEF_NULL == UseTexture( context, parameters.GetTextures()[ i ], true ) )
             return false;
     return GUCEF_NULL != UseProgram( context, effectName );
 }
@@ -799,7 +799,7 @@ COgreNextGuiEffects::Draw( GUI::CGUIContext& context                    ,
     GUCEF::vector< const CTexture* > textures( samplers.size(), (const CTexture*) GUCEF_NULL );
     for ( UInt32 i=0; i<(UInt32)samplers.size(); ++i )
     {
-        textures[ i ] = UseTexture( context, parameters.GetTextures()[ i ] );
+        textures[ i ] = UseTexture( context, parameters.GetTextures()[ i ], false );
         const bool wantCube = GUI::CGuiEffect::SAMPLER_CUBE == samplers[ i ].GetType();
         if ( GUCEF_NULL == textures[ i ] || textures[ i ]->cube != wantCube )
             return false;

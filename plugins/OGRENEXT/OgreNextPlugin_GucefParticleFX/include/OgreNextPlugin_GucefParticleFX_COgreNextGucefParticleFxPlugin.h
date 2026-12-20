@@ -58,7 +58,8 @@ namespace OGRENEXT {
 /**
  *  The OgreNext plugin that registers the particle affectors of GUCEF with the particle system manager of OgreNext:
  *  GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit, and the particle system
- *  renderers gucef_ribbon (COgreNextRibbonRenderer), gucef_trail (COgreNextTrailRenderer) and gucef_sprite_sheet (COgreNextSpriteSheetRenderer). The names are those of
+ *  renderers gucef_ribbon (COgreNextRibbonRenderer), gucef_trail (COgreNextTrailRenderer), gucef_sprite_sheet (COgreNextSpriteSheetRenderer) and gucef_mesh
+ *  (COgreNextMeshRenderer). The names are those of
  *  the plugin of Ogre 1.x: every line has a particle system manager of its own. Particle scripts that use them load
  *  after the plugin is installed; they need the emitters of the ParticleFX plugin of OgreNext as well.
  */
@@ -93,6 +94,7 @@ class GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COgreNextGucefParticleFxPl
     Ogre::ParticleSystemRendererFactory* m_ribbonFactory;
     Ogre::ParticleSystemRendererFactory* m_trailFactory;
     Ogre::ParticleSystemRendererFactory* m_spriteSheetFactory;
+    Ogre::ParticleSystemRendererFactory* m_meshFactory;
 };
 
 /*-------------------------------------------------------------------------//

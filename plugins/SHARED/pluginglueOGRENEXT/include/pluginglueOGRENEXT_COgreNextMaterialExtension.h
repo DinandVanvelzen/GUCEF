@@ -104,6 +104,12 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextMaterialExtension
 
     bool GetUsesObjectData( void ) const;
 
+    /** A box in the space of the mesh with a linear colour that stands for the surface where the shaders do not run, as in the voxels of COgreNextIndirectLight */
+    void SetBody( const Ogre::Vector3& centre, const Ogre::Vector3& halfSize, const Ogre::ColourValue& colour );
+
+    /** False without a body */
+    bool GetBody( Ogre::Vector3& centre, Ogre::Vector3& halfSize, Ogre::ColourValue& colour ) const;
+
     bool IsEmpty( void ) const;
 
     void Clear( void );
@@ -143,6 +149,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextMaterialExtension
     TPropertyVector m_properties;
     TPieceVector m_pieces;
     bool m_usesObjectData;
+    bool m_hasBody;
+    Ogre::Vector3 m_bodyCentre;
+    Ogre::Vector3 m_bodyHalfSize;
+    Ogre::ColourValue m_bodyColour;
 };
 
 /*-------------------------------------------------------------------------//

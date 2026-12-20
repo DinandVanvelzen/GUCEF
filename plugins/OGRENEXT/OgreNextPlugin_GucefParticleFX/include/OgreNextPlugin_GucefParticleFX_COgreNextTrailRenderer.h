@@ -30,15 +30,15 @@
 #include "OgreParticleSystemRenderer.h"
 #include "OgreBillboardChain.h"
 
-#ifndef GUCEF_STL_H
-#include "gucef_stl.h"
-#define GUCEF_STL_H
-#endif /* GUCEF_STL_H ? */
-
 #ifndef GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H
 #include "OgreNextPlugin_GucefParticleFX_macros.h"
 #define GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H
 #endif /* GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLETRAILS_H
+#include "OgrePlugin_GucefParticleFX_CParticleTrails.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLETRAILS_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLETRAILS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -143,20 +143,6 @@ class GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COgreNextTrailRenderer : p
     COgreNextTrailRenderer( const COgreNextTrailRenderer& src );              /**< not implemented */
     COgreNextTrailRenderer& operator=( const COgreNextTrailRenderer& src );   /**< not implemented */
 
-    /**
-     *  The positions that a particle had, the oldest first, with the age of the particle at each. A record that
-     *  UpdateTrails() makes and changes; the layout is the one of an aggregate.
-     */
-    struct STrail
-    {
-        GUCEF::vector< Ogre::Vector3 > positions;
-        GUCEF::vector< float > ages;
-        float lastAge;
-        float totalLife;
-        bool seen;
-    };
-    typedef GUCEF::map< const Ogre::Particle*, STrail > TTrailMap;
-
     void ResizeChain( void );
 
     private:
@@ -172,7 +158,8 @@ class GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COgreNextTrailRenderer : p
     std::vector< float > m_widthKeys;
     std::vector< float > m_colourKeys;
     bool m_inheritColour;
-    TTrailMap m_trails;
+    CParticleTrails m_trails;
+    CParticleTrails::TVector3Vector m_strip;    /**< of the particle that is drawn */
 };
 
 /*-------------------------------------------------------------------------//

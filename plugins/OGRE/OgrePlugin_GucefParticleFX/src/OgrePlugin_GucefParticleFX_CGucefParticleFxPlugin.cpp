@@ -147,7 +147,16 @@ void
 CGucefParticleFxPlugin::uninstall( void )
 {GUCEF_TRACE;
 
-    // deleted the way the ParticleFX plugin of Ogre deletes its factories
+    // the manager is gone when the Root is being destroyed, otherwise it takes the factories and what they made out
+    Ogre::ParticleSystemManager* manager = Ogre::ParticleSystemManager::getSingletonPtr();
+    if ( GUCEF_NULL != manager && !m_factories.empty() )
+    {
+        for ( size_t i=0; i<m_factories.size(); ++i )
+            manager->removeAffectorFactory( m_factories[ i ] );
+        manager->removeRendererFactory( m_ribbonFactory );
+        manager->removeRendererFactory( m_trailFactory );
+        manager->removeRendererFactory( m_meshFactory );
+    }
     for ( size_t i=0; i<m_factories.size(); ++i )
         OGRE_DELETE m_factories[ i ];
     m_factories.clear();

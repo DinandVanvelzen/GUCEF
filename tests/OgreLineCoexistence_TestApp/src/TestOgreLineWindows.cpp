@@ -35,10 +35,25 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
 #endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_GUI_CGUIGLOBAL_H
+#include "gucefGUI_CGuiGlobal.h"
+#define GUCEF_GUI_CGUIGLOBAL_H
+#endif /* GUCEF_GUI_CGUIGLOBAL_H ? */
+
+#ifndef GUCEF_GUI_CWINDOWMANAGER_H
+#include "gucefGUI_CWindowManager.h"
+#define GUCEF_GUI_CWINDOWMANAGER_H
+#endif /* GUCEF_GUI_CWINDOWMANAGER_H ? */
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -466,7 +481,7 @@ class CPairRig
         if ( m_platformLoaded )
         {
             CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( PlatformPluginGroup );
-            CORE::CCoreGlobal::Instance()->GetPluginControl().ClearMetaDataFromGroup( PlatformPluginGroup );
+            ClearPluginEntries( PlatformPluginGroup );
         }
         m_platformLoaded = false;
     }
@@ -636,6 +651,155 @@ RunResizeAndClose( CLineSide& resized, CLineSide& other )
 
 /*-------------------------------------------------------------------------*/
 
+/** A window of the platform window driver with its own OpenGL context, that no rendering engine knows, with a picture of its own */
+class CPlainGlWindow
+{
+    public:
+
+    CPlainGlWindow( UInt8 clearR, UInt8 clearG, UInt8 clearB )
+        : m_window()
+        , m_clearColor( GUCEF_NULL )
+        , m_clear( GUCEF_NULL )
+        , m_readPixels( GUCEF_NULL )
+        , m_genTextures( GUCEF_NULL )
+        , m_bindTexture( GUCEF_NULL )
+        , m_isTexture( GUCEF_NULL )
+        , m_getError( GUCEF_NULL )
+        , m_texture( 0 )
+    {GUCEF_TRACE;
+
+        m_colour[ 0 ] = clearR; m_colour[ 1 ] = clearG; m_colour[ 2 ] = clearB;
+    }
+
+    ~CPlainGlWindow()
+    {GUCEF_TRACE;
+
+        Close();
+    }
+
+    /** Makes the window with a texture in its context; false when the platform window driver makes no OpenGL contexts */
+    bool Open( void )
+    {GUCEF_TRACE;
+
+        GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( GetPlatformWindowBackendName() );
+        if ( backend.IsNULL() )
+            return false;
+        m_window = backend->CreateWindowContext( "PlainGlWindow", WindowWidth, WindowHeight, false );
+        if ( m_window.IsNULL() )
+            return false;
+        const TGetProcAddress getProcAddress = (TGetProcAddress) CORE::StringToPointer( m_window->GetProperty( "GL_GETPROCADDRESS" ) );
+        if ( GUCEF_NULL == getProcAddress || !m_window->MakeGraphicsContextCurrent() )
+            return false;
+        m_clearColor = (TClearColor) getProcAddress( "glClearColor" );
+        m_clear = (TClear) getProcAddress( "glClear" );
+        m_readPixels = (TReadPixels) getProcAddress( "glReadPixels" );
+        m_genTextures = (TGenTextures) getProcAddress( "glGenTextures" );
+        m_bindTexture = (TBindTexture) getProcAddress( "glBindTexture" );
+        m_isTexture = (TIsTexture) getProcAddress( "glIsTexture" );
+        m_getError = (TGetError) getProcAddress( "glGetError" );
+        if ( GUCEF_NULL == m_clearColor || GUCEF_NULL == m_clear || GUCEF_NULL == m_readPixels || GUCEF_NULL == m_genTextures ||
+             GUCEF_NULL == m_bindTexture || GUCEF_NULL == m_isTexture || GUCEF_NULL == m_getError )
+            return false;
+
+        // the clear colour is state of the context and is set once: drawing in the context of somebody else shows
+        m_clearColor( m_colour[ 0 ] / 255.0f, m_colour[ 1 ] / 255.0f, m_colour[ 2 ] / 255.0f, 1.0f );
+        // and so is a name far above the ones that the engines have made
+        for ( UInt32 i=0; i<ExtraNames; ++i )
+            m_genTextures( 1, &m_texture );
+        m_bindTexture( Texture2D, m_texture );
+        return DrawAndCheck();
+    }
+
+    /** Draws in the window, outside of its redraw event, and checks the pixels, the texture and that the window is the active owner */
+    bool DrawAndCheck( void )
+    {GUCEF_TRACE;
+
+        if ( m_window.IsNULL() || !m_window->MakeGraphicsContextCurrent() )
+            return false;
+        const CORE::CIThreadCurrentContextOwner* owner = CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().GetActiveOwner();
+        if ( GUCEF_NULL == owner || owner != dynamic_cast< const CORE::CIThreadCurrentContextOwner* >( m_window.GetPointerAlways() ) )
+            return false;
+        while ( 0 != m_getError() ) {}
+        m_clear( ColourBufferBit );
+        UInt8 pixel[ 4 ] = { 1, 2, 3, 4 };
+        m_readPixels( WindowWidth / 2, WindowHeight / 2, 1, 1, FormatRgba, TypeUnsignedByte, pixel );
+        return 0 == m_getError() && 0 != m_isTexture( m_texture ) &&
+               m_colour[ 0 ] == pixel[ 0 ] && m_colour[ 1 ] == pixel[ 1 ] && m_colour[ 2 ] == pixel[ 2 ];
+    }
+
+    void Close( void )
+    {GUCEF_TRACE;
+
+        m_window.Unlink();
+    }
+
+    private:
+
+    typedef void* ( *TGetProcAddress )( const char* name );
+    typedef void ( *TClearColor )( float r, float g, float b, float a );
+    typedef void ( *TClear )( unsigned int mask );
+    typedef void ( *TReadPixels )( int x, int y, int width, int height, unsigned int format, unsigned int type, void* pixels );
+    typedef void ( *TGenTextures )( int count, UInt32* names );
+    typedef void ( *TBindTexture )( unsigned int target, unsigned int name );
+    typedef unsigned char ( *TIsTexture )( unsigned int name );
+    typedef unsigned int ( *TGetError )( void );
+
+    enum
+    {
+        ExtraNames       = 5000 ,
+        ColourBufferBit  = 0x4000 ,
+        Texture2D        = 0x0DE1 ,
+        FormatRgba       = 0x1908 ,
+        TypeUnsignedByte = 0x1401
+    };
+
+    CPlainGlWindow( const CPlainGlWindow& src );                /**< not implemented */
+    CPlainGlWindow& operator=( const CPlainGlWindow& src );     /**< not implemented */
+
+    private:
+
+    GUI::TWindowContextPtr m_window;
+    TClearColor m_clearColor;
+    TClear m_clear;
+    TReadPixels m_readPixels;
+    TGenTextures m_genTextures;
+    TBindTexture m_bindTexture;
+    TIsTexture m_isTexture;
+    TGetError m_getError;
+    UInt32 m_texture;
+    UInt8 m_colour[ 3 ];
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Draws two windows with OpenGL contexts of their own between the frames and the resource work of both lines; the first one is closed on the way */
+bool
+RunWithPlainGlWindows( CPairRig& rig, CPlainGlWindow& firstWindow, CPlainGlWindow& secondWindow )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        if ( !firstWindow.DrawAndCheck() || !rig.GetOgre().DrawAndCheck() ||
+             !secondWindow.DrawAndCheck() || !rig.GetNext().DrawAndCheck() ||
+             !firstWindow.DrawAndCheck() || !secondWindow.DrawAndCheck() ||
+             !rig.GetOgre().DoResourceWork() || !firstWindow.DrawAndCheck() ||
+             !rig.GetNext().DoResourceWork() || !secondWindow.DrawAndCheck() ||
+             !RunFrameOrder( rig, "AB" ) )
+            return false;
+    }
+
+    // the window that closes is the active owner, and then it is not
+    if ( !firstWindow.DrawAndCheck() )
+        return false;
+    firstWindow.Close();
+    if ( !RunFrameOrder( rig, "ABBA" ) || !secondWindow.DrawAndCheck() || !rig.GetNext().DrawAndCheck() )
+        return false;
+    secondWindow.Close();
+    return RunFrameOrder( rig, "BAAB" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 LogSample( const CStartupSample& sample, const CStartupSample& before, const CORE::CString& pairLabel )
 {GUCEF_TRACE;
@@ -701,6 +865,27 @@ TestRendererPair( const CRendererPair& pair )
             ASSERT_TRUE( RunFrameOrder( rig, "ABBA" ) );
             ASSERT_TRUE( RunResizeAndClose( rig.GetOgre(), rig.GetNext() ) );
             ASSERT_TRUE( RunResizeAndClose( rig.GetNext(), rig.GetOgre() ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( "T16 " + label + ": windows with OpenGL contexts of their own draw on the thread of both lines, and every one keeps its context" ).C_String() )
+        if ( !ready )
+            GUCEF_TESTFW_SKIP( reason.C_String() );
+        try
+        {
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+            CPlainGlWindow firstWindow( 255, 0, 0 );
+            CPlainGlWindow secondWindow( 0, 255, 255 );
+            ASSERT_TRUE( firstWindow.Open() );
+            ASSERT_TRUE( secondWindow.Open() );
+            ASSERT_TRUE( RunWithPlainGlWindows( rig, firstWindow, secondWindow ) );
+            #else
+            GUCEF_TESTFW_SKIP( "the platform window driver of this test makes no OpenGL contexts here" );
+            #endif
         }
         catch ( ... )
         {

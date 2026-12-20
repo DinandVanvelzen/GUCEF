@@ -25,7 +25,22 @@
 
 #include <math.h>
 
+#include "OgreCamera.h"
+#include "OgreHighLevelGpuProgram.h"
+#include "OgreHighLevelGpuProgramManager.h"
+#include "OgreImage2.h"
+#include "OgreItem.h"
+#include "OgreLight.h"
+#include "OgreMesh.h"
+#include "OgreMesh2.h"
+#include "OgreMeshManager.h"
+#include "OgreMeshManager2.h"
 #include "OgreRoot.h"
+#include "OgreSceneManager.h"
+#include "OgreTextureGpuManager.h"
+#include "Compositor/OgreCompositorManager2.h"
+#include "Compositor/OgreCompositorShadowNode.h"
+#include "Compositor/OgreCompositorWorkspace.h"
 #include "OgreRenderSystem.h"
 #include "OgreWindow.h"
 #include "OgreWindowEventUtilities.h"
@@ -78,6 +93,7 @@
 
 #include "OgreNextTest_ChildProcess.h"
 #include "OgreNextTest_CWindowFixture.h"
+#include "TestOgreNextHlms.h"
 #include "TestOgreNextWindows.h"
 
 /*-------------------------------------------------------------------------//
@@ -916,6 +932,293 @@ RunVulkanMixedHelper( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** A plane of the PBS that faces the camera or, turned, a wall: 'z' is the height above the floor */
+static Ogre::Item*
+AddShadowPlane( Ogre::SceneManager* scene, float x, float z, float size, bool castShadows )
+{GUCEF_TRACE;
+
+    Ogre::Item* item = scene->createItem( "GucefTestShadowPlane", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME );
+    item->setCastShadows( castShadows );
+    Ogre::SceneNode* node = scene->getRootSceneNode()->createChildSceneNode();
+    node->setPosition( x, 0.0f, z );
+    node->setScale( size, size, 1.0f );
+    node->attachObject( item );
+    return item;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static Ogre::Light*
+AddShadowLight( Ogre::SceneManager* scene, Ogre::Light::LightTypes type, const Ogre::Vector3& position, const Ogre::Vector3& direction )
+{GUCEF_TRACE;
+
+    Ogre::Light* light = scene->createLight();
+    Ogre::SceneNode* node = scene->getRootSceneNode()->createChildSceneNode();
+    node->setPosition( position );
+    node->attachObject( light );
+    light->setType( type );
+    light->setDirection( direction.normalisedCopy() );
+    light->setPowerScale( Ogre::Math::PI );
+    light->setCastShadows( true );
+    if ( Ogre::Light::LT_SPOTLIGHT == type )
+    {
+        light->setSpotlightRange( Ogre::Degree( 60.0f ), Ogre::Degree( 80.0f ) );
+        light->setAttenuation( 200.0f, 1.0f, 0.0f, 0.0f );
+    }
+    return light;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** VK6: a shadow node with two atlases of which both, one and none are drawn */
+static int
+RunVulkanShadowAtlasHelper( void )
+{GUCEF_TRACE;
+
+    CWindowFixture fixture;
+    GUCEF::CORE::CString failure;
+    if ( !SetupVulkan( fixture, failure ) )
+        return Skip( "Vulkan does not start here: " + failure );
+
+    Ogre::NameValuePairList parameters;
+    parameters[ "windowType" ] = "null";
+    Ogre::Window* window = fixture.CreateWindow( "vkatlas", 16, 16, parameters, Ogre::ColourValue::Black, failure );
+    const bool ready = GUCEF_NULL != window && RegisterHlmsFromVfs( fixture.GetEnvironment(), failure );
+    Check( "VK6.1", ready, "a null window and the HLMS are made: " + failure );
+    if ( !ready )
+        return HelperExitFail;
+
+    // a floor of 100x100 and a small plane above it at x=-30, seen from above
+    const Ogre::String group = Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME;
+    Ogre::v1::MeshPtr planeV1 = Ogre::v1::MeshManager::getSingleton().createPlane( "GucefTestShadowPlaneV1", group, Ogre::Plane( Ogre::Vector3::UNIT_Z, 0.0f ),
+                                                                                    1.0f, 1.0f, 1, 1, true, 1, 1.0f, 1.0f, Ogre::Vector3::UNIT_Y );
+    Ogre::MeshManager::getSingleton().createByImportingV1( "GucefTestShadowPlane", group, planeV1.get(), false, false, false )->load();
+    planeV1.reset();
+    Ogre::SceneManager* scene = fixture.GetSceneManager();
+    Ogre::Camera* camera = fixture.GetCamera();
+    camera->setProjectionType( Ogre::PT_ORTHOGRAPHIC );
+    camera->setOrthoWindow( 100.0f, 100.0f );
+    camera->setNearClipDistance( 1.0f );
+    camera->setFarClipDistance( 200.0f );
+    camera->setPosition( 0.0f, 0.0f, 60.0f );
+    camera->lookAt( 0.0f, 0.0f, 0.0f );
+    AddShadowPlane( scene, 0.0f, 0.0f, 100.0f, false );
+    AddShadowPlane( scene, -30.0f, 20.0f, 12.0f, true );
+    scene->setShadowDirectionalLightExtrusionDistance( 200.0f );
+    scene->setShadowFarDistance( 200.0f );
+
+    // two shadow maps, each in an atlas of its own
+    Ogre::ShadowNodeHelper::ShadowParamVec shadowParams;
+    for ( Ogre::uint8 i=0; i<2; ++i )
+    {
+        Ogre::ShadowNodeHelper::ShadowParam param;
+        param.supportedLightTypes = 0;
+        param.technique = Ogre::SHADOWMAP_FOCUSED;
+        param.numPssmSplits = 1;
+        param.atlasId = i;
+        param.resolution[ 0 ] = Ogre::ShadowNodeHelper::Resolution( 512u, 512u );
+        param.atlasStart[ 0 ] = Ogre::ShadowNodeHelper::Resolution( 0u, 0u );
+        param.addLightType( Ogre::Light::LT_DIRECTIONAL );
+        param.addLightType( Ogre::Light::LT_SPOTLIGHT );
+        shadowParams.push_back( param );
+    }
+    Ogre::CompositorManager2* compositorManager = fixture.GetRoot()->getCompositorManager2();
+    Ogre::ShadowNodeHelper::createShadowNodeWithSettings( compositorManager, fixture.GetRenderSystem()->getCapabilities(), "GucefTestShadowNode", shadowParams, false );
+    compositorManager->createBasicWorkspaceDef( "GucefTestShadowWorkspace", Ogre::ColourValue::Black, "GucefTestShadowNode" );
+    Ogre::TextureGpuManager* textures = fixture.GetRenderSystem()->getTextureGpuManager();
+    Ogre::TextureGpu* target = textures->createTexture( "GucefTestShadowTarget", Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D );
+    target->setResolution( 100, 100 );
+    target->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
+    target->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+    Ogre::CompositorWorkspace* workspace = compositorManager->addWorkspace( scene, target, camera, "GucefTestShadowWorkspace", true );
+
+    // the lights come from the left: the shadow of the plane is right of it. The spot light is far lower and its shadow is further right
+    Ogre::Light* sun = AddShadowLight( scene, Ogre::Light::LT_DIRECTIONAL, Ogre::Vector3::ZERO, Ogre::Vector3( 1.0f, 0.0f, -1.0f ) );
+    Ogre::Light* spot = AddShadowLight( scene, Ogre::Light::LT_SPOTLIGHT, Ogre::Vector3( -45.0f, 0.0f, 30.0f ), Ogre::Vector3( 1.0f, 0.0f, -1.0f ) );
+
+    static const struct { const char* id; bool sun; bool spot; const char* text; } steps[] = {
+        { "VK6.2", true , true , "both atlases are drawn" },
+        { "VK6.3", true , false, "the second atlas has no light" },
+        { "VK6.4", false, true , "the second atlas has no light, the first one has another light than before" },
+        { "VK6.5", false, false, "no atlas has a light" },
+        { "VK6.6", true , true , "both atlases are drawn again" } };
+    for ( size_t i=0; i<sizeof(steps)/sizeof(steps[0]); ++i )
+    {
+        sun->setVisible( steps[ i ].sun );
+        spot->setVisible( steps[ i ].spot );
+        const bool rendered = RenderFrames( fixture, 3 );
+        Ogre::Image2 image;
+        image.convertFromTexture( target, 0, 0 );
+        // the floor beside the shadows, the shadow of the directional light at x=-10 and the one of the spot light at x=0
+        const float open = image.getColourAt( 35, 72, 0 ).r;
+        const float inSunShadow = image.getColourAt( 42, 50, 0 ).r;
+        const float inSpotShadow = image.getColourAt( 50, 50, 0 ).r;
+        bool passed = rendered;
+        if ( steps[ i ].sun || steps[ i ].spot )
+            passed = passed && open > 0.1f;
+        else
+            passed = passed && open < 0.01f;
+        if ( steps[ i ].sun && !steps[ i ].spot )
+            passed = passed && inSunShadow < 0.01f && inSpotShadow > 0.1f;
+        if ( !steps[ i ].sun && steps[ i ].spot )
+            passed = passed && inSpotShadow < 0.01f;
+        Check( steps[ i ].id, passed, GUCEF::CORE::CString( steps[ i ].text ) + ( rendered ? ": open floor " : ": the frame failed, open floor " ) +
+               GUCEF::CORE::FloatToString( open ) + ", shadow of the directional light " + GUCEF::CORE::FloatToString( inSunShadow ) +
+               ", shadow of the spot light " + GUCEF::CORE::FloatToString( inSpotShadow ) );
+    }
+
+    compositorManager->removeWorkspace( workspace );
+    textures->destroyTexture( target );
+    scene->destroyAllItems();
+    scene->destroyAllLights();
+    fixture.DestroyWindow( window );
+    fixture.Shutdown();
+    return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether what the preprocessor makes of a vertex program has the text that is to be there and not the one that is not */
+static bool
+KeepsTakenBranchOnly( const char* name, const char* body )
+{GUCEF_TRACE;
+
+    Ogre::HighLevelGpuProgramPtr program = Ogre::HighLevelGpuProgramManager::getSingleton().createProgram(
+        name, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, "glsl", Ogre::GPT_VERTEX_PROGRAM );
+    program->setSource( Ogre::String( "#version 330 core\n" ) + body + "\nvoid main() { gl_Position = vec4( 0.0 ); }\n" );
+    program->load();
+    const Ogre::String& source = program->getSource();
+    const bool result = program->isLoaded() && Ogre::String::npos != source.find( "isTaken" ) && Ogre::String::npos == source.find( "isNotTaken" );
+    Ogre::HighLevelGpuProgramManager::getSingleton().remove( program );
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** GL6: the branches of #if, #elif and #else that the GLSL preprocessor takes */
+static int
+RunGlslPreprocessorHelper( void )
+{GUCEF_TRACE;
+
+    CWindowFixture fixture;
+    GUCEF::CORE::CString failure;
+    Ogre::NameValuePairList options;
+    options[ "Interface" ] = HeadlessEglInterface;
+    if ( !SetupGl3Plus( fixture, options, failure ) )
+        return Skip( "the headless EGL interface of GL3Plus does not start here: " + failure );
+    Ogre::Window* window = fixture.CreateWindow( "glsl", 16, 16, Ogre::NameValuePairList(), Ogre::ColourValue::Black, failure );
+    Check( "GL6.1", GUCEF_NULL != window, "a window is made: " + failure );
+    if ( GUCEF_NULL == window )
+        return HelperExitFail;
+
+    #define TAKEN "const float isTaken = 1.0;\n"
+    #define NOT_TAKEN "const float isNotTaken = 1.0;\n"
+    Check( "GL6.2", KeepsTakenBranchOnly( "GL6.2", "#if 1\n" TAKEN "#elif 0\n" NOT_TAKEN "#else\n" NOT_TAKEN "#endif\n" ),
+           "true #if, false #elif, #else: the #if branch only" );
+    Check( "GL6.3", KeepsTakenBranchOnly( "GL6.3", "#if 1\n" TAKEN "#elif 1\n" NOT_TAKEN "#else\n" NOT_TAKEN "#endif\n" ),
+           "true #if, true #elif, #else: the #if branch only" );
+    Check( "GL6.4", KeepsTakenBranchOnly( "GL6.4", "#if 0\n" NOT_TAKEN "#elif 1\n" TAKEN "#elif 1\n" NOT_TAKEN "#else\n" NOT_TAKEN "#endif\n" ),
+           "false #if, two true #elif, #else: the first #elif branch only" );
+    Check( "GL6.5", KeepsTakenBranchOnly( "GL6.5", "#if 0\n" NOT_TAKEN "#elif 0\n" NOT_TAKEN "#else\n" TAKEN "#endif\n" ),
+           "false #if, false #elif, #else: the #else branch" );
+    Check( "GL6.6", KeepsTakenBranchOnly( "GL6.6", "#define THERE 1\n#ifndef THERE\n" NOT_TAKEN "#elif 1\n" TAKEN "#else\n" NOT_TAKEN "#endif\n" ),
+           "false #ifndef, true #elif, #else: the #elif branch only" );
+    Check( "GL6.7", KeepsTakenBranchOnly( "GL6.7", "#if 1\n#if 0\n" NOT_TAKEN "#elif 1\n" TAKEN "#endif\n#elif 0\n" NOT_TAKEN "#else\n" NOT_TAKEN "#endif\n" ),
+           "a level inside a taken branch keeps the state of the level around it" );
+    Check( "GL6.8", !KeepsTakenBranchOnly( "GL6.8", "#if 1\n" NOT_TAKEN "#endif\n" ),
+           "the text of a taken branch is found" );
+    #undef TAKEN
+    #undef NOT_TAKEN
+
+    fixture.DestroyWindow( window );
+    fixture.Shutdown();
+    return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** GL7 and GL8: windows that are made after the last window was closed and beside another window */
+static int
+RunWindowSequenceHelper( const Ogre::NameValuePairList& options, const char* idPrefix )
+{GUCEF_TRACE;
+
+    const GUCEF::CORE::CString id( idPrefix );
+    CWindowFixture fixture;
+    GUCEF::CORE::CString failure;
+    if ( !SetupGl3Plus( fixture, options, failure ) )
+        return Skip( "GL3Plus does not start here: " + failure );
+
+    Ogre::NameValuePairList parameters;
+    parameters[ "vsync" ] = "false";
+    const Ogre::ColourValue red( 1.0f, 0.0f, 0.0f, 1.0f ), green( 0.0f, 1.0f, 0.0f, 1.0f ), blue( 0.0f, 0.0f, 1.0f, 1.0f );
+    Ogre::ColourValue colour;
+
+    Ogre::Window* first = fixture.CreateWindow( "first", 64, 48, parameters, red, failure );
+    bool passed = GUCEF_NULL != first && RenderFrames( fixture, 3 ) && fixture.CapturePixel( first, 5, 5, colour ) && IsColour( colour, 1.0f, 0.0f, 0.0f );
+    Check( ( id + ".1" ).C_String(), passed,
+           "the first window renders: " + ColourText( colour ) + " " + failure );
+    if ( GUCEF_NULL == first )
+        return HelperExitFail;
+
+    // a texture made while the first window is there has to survive it
+    Ogre::TextureGpuManager* textures = fixture.GetRenderSystem()->getTextureGpuManager();
+    Ogre::TextureGpu* texture = textures->createTexture( "GucefTestSurvivor", Ogre::GpuPageOutStrategy::Discard, 0, Ogre::TextureTypes::Type2D );
+    texture->setResolution( 4, 4 );
+    texture->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
+    texture->_transitionTo( Ogre::GpuResidency::Resident, (Ogre::uint8*) GUCEF_NULL );
+    Ogre::Image2 pixels;
+    pixels.createEmptyImage( 4, 4, 1, Ogre::TextureTypes::Type2D, Ogre::PFG_RGBA8_UNORM );
+    for ( GUCEF::UInt32 y=0; y<4; ++y )
+        for ( GUCEF::UInt32 x=0; x<4; ++x )
+            pixels.setColourAt( green, x, y, 0 );
+    pixels.uploadTo( texture, 0, 0 );
+    texture->notifyDataIsReady();
+
+    fixture.DestroyWindow( first );
+    Ogre::Window* second = fixture.CreateWindow( "second", 80, 60, parameters, green, failure );
+    passed = GUCEF_NULL != second && HasSize( second, 80, 60 ) && RenderFrames( fixture, 3 ) &&
+             fixture.CapturePixel( second, 5, 5, colour ) && IsColour( colour, 0.0f, 1.0f, 0.0f );
+    Check( ( id + ".2" ).C_String(), passed,
+           "a window made after the last one was closed renders: " + ColourText( colour ) + " " + failure );
+    if ( GUCEF_NULL == second )
+        return HelperExitFail;
+
+    Ogre::Image2 readBack;
+    readBack.convertFromTexture( texture, 0, 0 );
+    colour = readBack.getColourAt( 2, 2, 0 );
+    Check( ( id + ".3" ).C_String(), IsColour( colour, 0.0f, 1.0f, 0.0f ), "a texture made before the last window was closed still has its pixels: " + ColourText( colour ) );
+    textures->destroyTexture( texture );
+
+    // not over the second window: the pixels of a window that are covered by another one are undefined
+    parameters[ "left" ] = "400";
+    parameters[ "top" ] = "400";
+    Ogre::Window* third = fixture.CreateWindow( "third", 32, 32, parameters, blue, failure );
+    Ogre::ColourValue secondColour;
+    passed = GUCEF_NULL != third && RenderFrames( fixture, 6 ) && fixture.CapturePixel( third, 5, 5, colour ) && IsColour( colour, 0.0f, 0.0f, 1.0f ) &&
+             fixture.CapturePixel( second, 5, 5, secondColour ) && IsColour( secondColour, 0.0f, 1.0f, 0.0f );
+    Check( ( id + ".4" ).C_String(), passed,
+           "two windows beside each other render their own frame: " + ColourText( secondColour ) + " and " + ColourText( colour ) + " " + failure );
+
+    // the older window goes first, then the last one, a frame without a window, and a window again
+    fixture.DestroyWindow( second );
+    passed = RenderFrames( fixture, 2 ) && fixture.CapturePixel( third, 5, 5, colour ) && IsColour( colour, 0.0f, 0.0f, 1.0f );
+    Check( ( id + ".5" ).C_String(), passed,
+           "the window that is left renders after the older one was closed: " + ColourText( colour ) );
+    fixture.DestroyWindow( third );
+    Ogre::Window* fourth = fixture.CreateWindow( "fourth", 16, 16, parameters, red, failure );
+    passed = GUCEF_NULL != fourth && RenderFrames( fixture, 2 ) && fixture.CapturePixel( fourth, 5, 5, colour ) && IsColour( colour, 1.0f, 0.0f, 0.0f );
+    Check( ( id + ".6" ).C_String(), passed,
+           "a window made after the last one was closed for the second time renders: " + ColourText( colour ) + " " + failure );
+
+    // the shutdown with no window left
+    fixture.DestroyWindow( fourth );
+    fixture.Shutdown();
+    Check( ( id + ".7" ).C_String(), true, "the Root goes with no window left" );
+    return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
+}
+
+/*-------------------------------------------------------------------------*/
+
 int
 RunWindowHelper( const GUCEF::CORE::CString& mode )
 {GUCEF_TRACE;
@@ -946,9 +1249,22 @@ RunWindowHelper( const GUCEF::CORE::CString& mode )
         if ( "gl-nodisplay" == name )
             result = RunGlNoDisplayHelper();
         else
+        if ( "gl-glx-sequence" == name )
+            result = RunWindowSequenceHelper( Ogre::NameValuePairList(), "GL8" );
+        else
         #endif
         if ( "gl-egl" == name )
             result = RunEglHelper();
+        else
+        if ( "gl-glsl" == name )
+            result = RunGlslPreprocessorHelper();
+        else
+        if ( "gl-egl-sequence" == name )
+        {
+            Ogre::NameValuePairList options;
+            options[ "Interface" ] = HeadlessEglInterface;
+            result = RunWindowSequenceHelper( options, "GL7" );
+        }
         else
         #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
         if ( "vk-xcb" == name )
@@ -966,6 +1282,9 @@ RunWindowHelper( const GUCEF::CORE::CString& mode )
         #endif
         if ( "vk-null" == name )
             result = RunVulkanNullHelper();
+        else
+        if ( "vk-atlas" == name )
+            result = RunVulkanShadowAtlasHelper();
         else
         {
             GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "Unknown window helper: " << mode );
@@ -1209,11 +1528,15 @@ PerformWindowTests( void )
     static const char* const glxResizeChecks[] = { "GL3.0", "GL3.1", "GL3.2", "GL3.3", "GL3.4", "GL3.5", "GL3.6", "GL3.7", GUCEF_NULL };
     static const char* const noDisplayChecks[] = { "GL4.1", "GL4.2", "GL4.3", GUCEF_NULL };
     static const char* const eglChecks[] = { "GL5.1", "GL5.2", "GL5.3", "GL5.4", "GL5.5", GUCEF_NULL };
+    static const char* const glslChecks[] = { "GL6.1", "GL6.2", "GL6.3", "GL6.4", "GL6.5", "GL6.6", "GL6.7", "GL6.8", GUCEF_NULL };
+    static const char* const eglSequenceChecks[] = { "GL7.1", "GL7.2", "GL7.3", "GL7.4", "GL7.5", "GL7.6", "GL7.7", GUCEF_NULL };
+    static const char* const glxSequenceChecks[] = { "GL8.1", "GL8.2", "GL8.3", "GL8.4", "GL8.5", "GL8.6", "GL8.7", GUCEF_NULL };
     static const char* const vulkanChecks[] = { "VK1.1", "VK1.2", "VK1.3", "VK1.4", "VK1.5", "VK1.6", "VK1.7", "VK1.8", "VK1.9", "VK1.10", "VK1.11", GUCEF_NULL };
     static const char* const vulkanInputChecks[] = { "VK2.0", "VK2.1", "VK2.2", "VK2.3", "VK2.4", GUCEF_NULL };
     static const char* const vulkanSizeChecks[] = { "VK3.1", "VK3.2", "VK3.3", GUCEF_NULL };
     static const char* const vulkanNullChecks[] = { "VK4.1", "VK4.2", "VK4.3", "VK4.4", "VK4.5", "VK4.6", "VK4.7", GUCEF_NULL };
     static const char* const vulkanMixedChecks[] = { "VK5.1", "VK5.2", "VK5.3", "VK5.4", "VK5.5", "VK5.6", GUCEF_NULL };
+    static const char* const vulkanAtlasChecks[] = { "VK6.1", "VK6.2", "VK6.3", "VK6.4", "VK6.5", "VK6.6", GUCEF_NULL };
 
     GUCEF_TESTFW_TESTCASE( "GL1: GL3Plus makes a GLX child window of a native X window (parentWindowHandle), a frame is cleared and presented, the render window has a stencil, the native window outlives it" )
         GUCEF_TESTFW_SKIP_IF( !noX11.IsNULLOrEmpty(), noX11.C_String() );
@@ -1321,6 +1644,77 @@ PerformWindowTests( void )
         GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "GL6: the GLSL preprocessor of GL3Plus takes one branch of #if, #elif and #else" )
+        GUCEF_TESTFW_SKIP_IF( !noRendering.IsNULLOrEmpty(), noRendering.C_String() );
+        GUCEF_TESTFW_SKIP_IF( glPlugin.IsNULLOrEmpty(), "the GL3Plus render system library is not built" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            GUCEF::CORE::CProcess::TStringMap environment;
+            environment[ "DISPLAY" ] = "";
+            environment[ "WAYLAND_DISPLAY" ] = "";
+            environment[ "LIBGL_ALWAYS_SOFTWARE" ] = "1";
+            const GUCEF::CORE::CString mesaVendor = FindMesaEglVendor();
+            if ( !mesaVendor.IsNULLOrEmpty() )
+                environment[ "__EGL_VENDOR_LIBRARY_FILENAMES" ] = mesaVendor;
+            GUCEF::Int32 exitCode = -1;
+            GUCEF::CORE::CString log, output;
+            const bool ran = RunWindowHelperProcess( "gl-glsl", environment, exitCode, log, output );
+            AssertHelperChecks( "GL6", ran, exitCode, log, glslChecks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GL7: GL3Plus on the headless EGL interface makes windows after the last one was closed and beside another one" )
+        GUCEF_TESTFW_SKIP_IF( !noRendering.IsNULLOrEmpty(), noRendering.C_String() );
+        GUCEF_TESTFW_SKIP_IF( glPlugin.IsNULLOrEmpty(), "the GL3Plus render system library is not built" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            GUCEF::CORE::CProcess::TStringMap environment;
+            environment[ "DISPLAY" ] = "";
+            environment[ "WAYLAND_DISPLAY" ] = "";
+            environment[ "LIBGL_ALWAYS_SOFTWARE" ] = "1";
+            const GUCEF::CORE::CString mesaVendor = FindMesaEglVendor();
+            if ( !mesaVendor.IsNULLOrEmpty() )
+                environment[ "__EGL_VENDOR_LIBRARY_FILENAMES" ] = mesaVendor;
+            GUCEF::Int32 exitCode = -1;
+            GUCEF::CORE::CString log, output;
+            const bool ran = RunWindowHelperProcess( "gl-egl-sequence", environment, exitCode, log, output );
+            AssertHelperChecks( "GL7", ran, exitCode, log, eglSequenceChecks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GL8: GL3Plus on GLX makes windows after the last one was closed and beside another one" )
+        GUCEF_TESTFW_SKIP_IF( !noX11.IsNULLOrEmpty(), noX11.C_String() );
+        GUCEF_TESTFW_SKIP_IF( glPlugin.IsNULLOrEmpty(), "the GL3Plus render system library is not built" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            GUCEF::Int32 exitCode = -1;
+            GUCEF::CORE::CString log, output;
+            const bool ran = RunWindowHelperProcess( "gl-glx-sequence", MakeX11Environment(), exitCode, log, output );
+            AssertHelperChecks( "GL8", ran, exitCode, log, glxSequenceChecks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "VK1: Vulkan makes a window on a native X window from SDL2x11 without a child window, presents a frame in it, does not read the handle struct again, follows a resize through windowMovedOrResized and leaves the native window alive" )
         GUCEF_TESTFW_SKIP_IF( !noX11.IsNULLOrEmpty(), noX11.C_String() );
         GUCEF_TESTFW_SKIP_IF( vulkanPlugin.IsNULLOrEmpty(), "the Vulkan render system library is not built" );
@@ -1414,6 +1808,26 @@ PerformWindowTests( void )
             GUCEF::CORE::CString log, output;
             const bool ran = RunWindowHelperProcess( "vk-mixed", MakeVulkanEnvironment( lavapipe, true ), exitCode, log, output );
             AssertHelperChecks( "VK5", ran, exitCode, log, vulkanMixedChecks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "VK6: a shadow node with two atlases draws the scene when one or none of its atlases has a light" )
+        GUCEF_TESTFW_SKIP_IF( !noRendering.IsNULLOrEmpty(), noRendering.C_String() );
+        GUCEF_TESTFW_SKIP_IF( vulkanPlugin.IsNULLOrEmpty(), "the Vulkan render system library is not built" );
+        GUCEF_TESTFW_SKIP_IF( lavapipe.IsNULLOrEmpty(), "the lavapipe software driver (lvp_icd.json) is not installed" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            GUCEF::Int32 exitCode = -1;
+            GUCEF::CORE::CString log, output;
+            const bool ran = RunWindowHelperProcess( "vk-atlas", MakeVulkanEnvironment( lavapipe, false ), exitCode, log, output );
+            AssertHelperChecks( "VK6", ran, exitCode, log, vulkanAtlasChecks, skipReason );
         }
         catch ( ... )
         {

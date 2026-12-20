@@ -65,19 +65,32 @@ class COgreNextMaterialExtension;
  *  of textures are in the parameter buffer, not in the text.
  *
  *  A graph is written as a whole or not at all. GetRefusedNodes() has the nodes that cannot be written:
- *  - particles (particleColor, particleRandom, dynamicParameter), decalPosition and lightVector;
- *  - custom and speedTreeWind;
+ *  - dynamicParameter with another group than 0 to 3;
+ *  - custom with code that MATERIAL::CMaterialGraphCustomCode cannot read;
  *  - the opaque scene (sceneDepth, sceneColor, sceneTexture, depthFade) in a material that is drawn with it, in shadow maps, in layers and
- *    in the vertex outputs;
- *  - textures of the kind 2dArray, for which a graph has no slice, a second cube, a cube in an opacity mask or in a layer, textures of the vertex outputs, and
- *    more than MaxTextures textures or MaxMaskTextures in the opacity mask.
+ *    in the vertex outputs, and sceneTexture with another id than 0 to 6;
+ *  - more than MaxTextures textures or MaxMaskTextures in the opacity mask.
  *  GetIgnoredOutputs() has the outputs, and "shadingModel" and "ditherOpacityMask", that the material has and the surface does not: the graph
  *  is written without them.
  *
  *  The opaque scene is that of COgreNextScreenSpace: the material has the property gucef_graph_reads_scene, and its objects belong into a render queue from 200
- *  on. In a pass without it there is nothing behind the surface: the depth is a million metres and the colour black. The output 'refraction' reads it
+ *  on. In a pass without it there is nothing behind the surface: the depth is a million metres, the colour black, the normal towards the camera, the occlusion 1 and the surface black, rough and no metal, with a normal along z. The normal is
+ *  that of the triangles, worked out from the depth. The textures 4 to 6, the materials of the scene, ask for a pass that draws them: the material has the
+ *  property gucef_graph_reads_surface too. The output 'refraction' reads it
  *  too: a translucent material with the refraction mode indexOfRefraction shows what is behind it along the refracted ray. The bounds of an object are those of its
- *  mesh. A cube has the slot of the environment map of the datablock, so its material has the reflections of the scene.
+ *  mesh.
+ *
+ *  The first cube has the slot of the environment map of the datablock, so its material has the reflections of the scene. The other cubes, and those of the
+ *  opacity mask and of the vertex outputs, have slots of their own with the six faces as the slices of an array (CGraphMaterialBinding makes it), where a filter
+ *  does not reach over the edge of a face. The textures of the vertex outputs are bound in shadow maps too. lightVector is the direction to the sun of
+ *  COgreNextGraphPassData, the light of the first importance.
+ *
+ *  particleColor is the colour of the vertices, which a billboard has, particleRandom the third component of the first UV set (Ogre::v1::BillboardSet::setShadedVertices(), the
+ *  renderer gucef_sprite_sheet), 0 for a mesh without it, and dynamicParameter the four user values from 4 * group on of the record of the object (COgreNextObjectData::SetUserValue()). The normal of
+ *  a particle goes to the viewer.
+ *
+ *  A graph of the domain decal is written as a surface, for an object that lies on another one. decalPosition is the position of the object. The decals that OgreNext
+ *  projects have no shader of their own: the cooker makes their pictures from the graph.
  *
  *  The shading models are defaultLit, unlit, clearCoat, subsurface, twoSidedFoliage, cloth, subsurfaceProfile and hair; another one is drawn as
  *  defaultLit. The outputs that belong to them:
@@ -90,7 +103,8 @@ class COgreNextMaterialExtension;
  *
  *  A layer of a terrain is written with WriteLayer(). Its text is a block that reads the inputs of the pixel shader and sets a variable
  *  'gucefLayer' of the type GucefLayerSurface, so a shader has the text of each of its layers one behind the other. The textures of the layer are
- *  what the shader defines as gucefLayerTexture<n>, gucefLayerSampler<n> and gucefLayerSlice<n>. gucefParameterOffset is a variable that the frame of
+ *  what the shader defines as gucefLayerTexture<n>, gucefLayerSampler<n> and gucefLayerSlice<n>, an array each: a texture
+ *  of the kind 2dArray has its slices from gucefLayerSlice<n> on, and a cube its six faces (CGraphMaterialBinding::GetFaces()). gucefParameterOffset is a variable that the frame of
  *  the graph declares: the shader sets it to the values of the layer before its text.
  *
  *  pixelNormalWS and reflectionVectorWS take the normal of the vertex. The self shadowing of 'pom' is that of the sun
@@ -136,10 +150,17 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP CMaterialGraphPieceWriter
     /** The slot of the datablock for the texture 'index' of the plan */
     static Ogre::PbsTextureTypes GetTextureSlot( const MATERIAL::CMaterialGraphStagePlan& plan, UInt32 index );
 
+    /** Whether a texture is the cube in the slot of the environment map; the other cubes have an array with their six faces in the slot */
+    static bool IsCubeInCubeSlot( const MATERIAL::CMaterialGraphStagePlan& plan, UInt32 index );
+
+    /** The vertex shader samples textures: the datablock has to say so (COgreNextHlmsPbs::SetHasVertexTextures()) */
+    bool HasVertexTextures( void ) const;
+
     /** The size of the values of a material in the parameter buffer in float4 values: the block of the plan and behind it the sizes of the textures */
     UInt32 GetValueSize( void ) const;
 
-    /** Where the size of the texture 'index' of the plan is among the values, in float4 values; -1 when no node reads it */
+    /** Where the size of the texture 'index' of the plan is among the values, in float4 values; -1 when no node reads it. The third value is
+     *  the first slice of the texture in its array, for the vertex shader */
     Int32 GetTextureSizeOffset( UInt32 index ) const;
 
     /** Where the subsurface profile is among the values, in float4 values; -1 without one. The four values are: the factors of the two
@@ -189,11 +210,14 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP CMaterialGraphPieceWriter
     void WriteVertexOutputs( void );
     bool GetExpression( EText text, Int32 id, CORE::CString& preamble, CORE::CString& expression );
     bool GetTransformExpression( Int32 id, CORE::CString& preamble, CORE::CString& expression ) const;
-    bool GetSampleExpression( EText text, Int32 id, CORE::CString& expression );
-    bool GetSceneExpression( EText text, Int32 id, CORE::CString& expression );
+    bool GetSampleExpression( EText text, Int32 id, CORE::CString& preamble, CORE::CString& expression );
+    bool GetSceneExpression( EText text, Int32 id, CORE::CString& preamble, CORE::CString& expression );
     bool GetPomExpression( Int32 id, CORE::CString& preamble, CORE::CString& expression );
     CORE::CString GetTextureArguments( Int32 texture ) const;
-    CORE::CString GetTextureSlice( Int32 texture ) const;
+    CORE::CString GetTextureSlice( EText text, Int32 texture );
+
+    /** The place of the size of a texture, which it gets with the first call */
+    Int32 NeedTextureSize( Int32 texture );
 
     /** The value of a node as an operand of 'width' components: a scalar is repeated */
     CORE::CString Operand( Int32 id, UInt32 width ) const;
@@ -216,9 +240,11 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP CMaterialGraphPieceWriter
     CORE::CString m_texts[ TEXT_COUNT ];
     UInt32 m_needs[ TEXT_COUNT ];
     bool m_usesValues[ TEXT_COUNT ];
+    bool m_usesParticleRandom[ TEXT_COUNT ];
     bool m_usesNoise;
     bool m_usesUnityNoise;
     bool m_usesColour;
+    bool m_usesWind;
     bool m_isLayer;
     bool m_isUnlit;
     bool m_hasClearCoat;
@@ -230,7 +256,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP CMaterialGraphPieceWriter
     bool m_hasOffset;
     bool m_hasOcclusion;
     bool m_readsScene;
+    bool m_readsSurface;                    /**< the materials of the scene, with m_readsScene */
     bool m_hasCube;
+    bool m_hasVertexTextures;
+    bool m_usesFaces;                       /**< a cube as an array of its faces */
     bool m_hasRefraction;
     bool m_isTangentSpace;                  /**< the space of the outputs 'normal' and 'tangent' */
     Int32 m_normalSpace;                    /**< 0 no normal output, 1 tangent space, 2 world space */

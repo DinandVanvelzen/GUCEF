@@ -46,6 +46,11 @@
 #define GUCEF_CORE_CTSHAREDPTR_H
 #endif /* GUCEF_CORE_CTSHAREDPTR_H ? */
 
+#ifndef GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#include "gucefCORE_CIThreadCurrentContextOwner.h"
+#define GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#endif /* GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H ? */
+
 #ifndef GUCEF_GUI_CWINDOWCONTEXT_H
 #include "gucefGUI_CWindowContext.h"
 #define GUCEF_GUI_CWINDOWCONTEXT_H
@@ -76,7 +81,15 @@ namespace GUIDRIVERXWINGL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class GUIDRIVERXWINGL_PUBLIC_CPP CXWinGLWindowContext : public GUI::CWindowContext
+/**
+ *  An X11 window with an OpenGL (GLX) context, or without a graphics context.
+ *
+ *  The window is an owner of the arbiter of the thread-current contexts (CORE::CThreadCurrentContextArbiter) from when its
+ *  OpenGL context is made until it is shut down, so that several windows and the rendering engines draw on one thread. Its
+ *  context is made current before every event the window sends and stays current until another owner is activated.
+ */
+class GUIDRIVERXWINGL_PUBLIC_CPP CXWinGLWindowContext : public GUI::CWindowContext ,
+                                                        public CORE::CIThreadCurrentContextOwner
 {
     public:
 
@@ -104,6 +117,17 @@ class GUIDRIVERXWINGL_PUBLIC_CPP CXWinGLWindowContext : public GUI::CWindowConte
 
     /** A cursor of the X font of cursors: the diagonal resize shapes are the corner cursors, which the font has no double arrows for */
     virtual bool SetSystemCursorShape( GUI::TCursorShape shape ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Makes the OpenGL context of the window current on the calling thread, through the arbiter of the thread-current contexts */
+    virtual bool MakeGraphicsContextCurrent( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is not current on the calling thread anymore */
+    virtual void ReleaseThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is current on the calling thread */
+    virtual void RestoreThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual const CORE::CString& GetThreadCurrentContextOwnerName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Full screen or a window of the size of the settings, waiting for the vertical blank or not */
     bool ApplyVideoSettings( const GUI::CVideoSettings& videoSettings );
@@ -136,6 +160,12 @@ class GUIDRIVERXWINGL_PUBLIC_CPP CXWinGLWindowContext : public GUI::CWindowConte
     void OnWindowClose( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnWindowActivation( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+
+    /** Whether the OpenGL context of the window is the current one of the calling thread, on this window */
+    bool IsContextCurrent( void ) const;
+
+    /** Makes the OpenGL context of the window current, without the arbiter; false when there is none or the X server refuses it */
+    bool BindContext( void );
 
     /** Draws a frame: the observers redraw the window, then the buffers are swapped */
     void Redraw( void );

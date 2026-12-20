@@ -102,7 +102,7 @@ UnloadPluginGroup( const char* group )
 {GUCEF_TRACE;
 
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( group );
-    CORE::CCoreGlobal::Instance()->GetPluginControl().ClearMetaDataFromGroup( group );
+    ClearPluginEntries( group );
 }
 
 /*-------------------------------------------------------------------------*/

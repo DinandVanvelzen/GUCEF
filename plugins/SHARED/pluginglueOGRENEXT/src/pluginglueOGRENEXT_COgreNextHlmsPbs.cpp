@@ -29,6 +29,7 @@
 #include <OgreHlmsManager.h>
 #include <CommandBuffer/OgreCommandBuffer.h>
 #include <CommandBuffer/OgreCbShaderBuffer.h>
+#include <CommandBuffer/OgreCbTexture.h>
 #include <Vao/OgreVaoManager.h>
 #include <OgreEntity.h>
 #include <OgreItem.h>
@@ -149,6 +150,7 @@ COgreNextHlmsPbs::COgreNextHlmsPbs( Ogre::Archive* dataFolder, Ogre::ArchiveVec*
     , m_lightProfiles( GUCEF_NULL )
     , m_decals( GUCEF_NULL )
     , m_graphMaterials( GUCEF_NULL )
+    , m_bindsPerStage( false )
 {GUCEF_TRACE;
 
     m_graphMaterials = GUCEF_NEW COgreNextGraphMaterials( *this );
@@ -370,6 +372,7 @@ COgreNextHlmsPbs::_changeRenderSystem( Ogre::RenderSystem* newRs )
     m_objectData.GetVectorBuffer().SetVaoManager( vaoManager );
     m_parameterBuffer.SetVaoManager( vaoManager );
     Ogre::HlmsPbs::_changeRenderSystem( newRs );
+    m_bindsPerStage = GUCEF_NULL != newRs && ( "hlsl" == mShaderProfile || "metal" == mShaderProfile );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -442,6 +445,56 @@ COgreNextHlmsPbs::WriteObjectIndex( const Ogre::QueuedRenderable& queuedRenderab
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreNextHlmsPbs::SetHasVertexTextures( Ogre::HlmsPbsDatablock& datablock, bool hasVertexTextures )
+{GUCEF_TRACE;
+
+    Ogre::Vector4 value = datablock.getUserValue( VertexTextureUserValue );
+    value.w = hasVertexTextures ? 1.0f : 0.0f;
+    datablock.setUserValue( VertexTextureUserValue, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextHlmsPbs::HasVertexTextures( const Ogre::HlmsPbsDatablock& datablock )
+{GUCEF_TRACE;
+
+    return 1.0f == datablock.getUserValue( VertexTextureUserValue ).w;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextHlmsPbs::bindsTexturesInCaster( const Ogre::HlmsPbsDatablock* datablock ) const
+{GUCEF_TRACE;
+
+    return Ogre::HlmsPbs::bindsTexturesInCaster( datablock ) || HasVertexTextures( *datablock );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextHlmsPbs::BindVertexTextures( const Ogre::QueuedRenderable& queuedRenderable, Ogre::CommandBuffer* commandBuffer )
+{GUCEF_TRACE;
+
+    // OpenGL and Vulkan bind the textures of a datablock for all stages, the others for the pixel shader
+    if ( !m_bindsPerStage )
+        return;
+    Ogre::HlmsPbsDatablock& datablock = *static_cast< Ogre::HlmsPbsDatablock* >( queuedRenderable.renderable->getDatablock() );
+    if ( !HasVertexTextures( datablock ) )
+        return;
+    // the command for a sampler sets the texture of its slot too: the right textures come second
+    for ( Ogre::uint8 i=0; i<Ogre::NUM_PBSM_TEXTURE_TYPES; ++i )
+        if ( GUCEF_NULL != datablock.getTexture( i ) && GUCEF_NULL != datablock.getSamplerblock( i ) )
+            *commandBuffer->addCommand< Ogre::CbTexture >() = Ogre::CbTexture( (Ogre::uint16) ( mTexUnitSlotStart + datablock.getIndexToDescriptorSampler( i ) ), datablock.getTexture( i ), datablock.getSamplerblock( i ) );
+    for ( Ogre::uint8 i=0; i<Ogre::NUM_PBSM_TEXTURE_TYPES; ++i )
+        if ( GUCEF_NULL != datablock.getTexture( i ) )
+            *commandBuffer->addCommand< Ogre::CbTexture >() = Ogre::CbTexture( (Ogre::uint16) ( mTexUnitSlotStart + datablock.getIndexToDescriptorTexture( i ) ), datablock.getTexture( i ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 Ogre::uint32
 COgreNextHlmsPbs::fillBuffersForV1( const Ogre::HlmsCache* cache, const Ogre::QueuedRenderable& queuedRenderable, bool casterPass, Ogre::uint32 lastCacheHash, Ogre::CommandBuffer* commandBuffer )
 {GUCEF_TRACE;
@@ -449,6 +502,7 @@ COgreNextHlmsPbs::fillBuffersForV1( const Ogre::HlmsCache* cache, const Ogre::Qu
     BindBuffers( lastCacheHash, commandBuffer );
     const Ogre::uint32 baseInstance = Ogre::HlmsPbs::fillBuffersForV1( cache, queuedRenderable, casterPass, lastCacheHash, commandBuffer );
     WriteObjectIndex( queuedRenderable, casterPass );
+    BindVertexTextures( queuedRenderable, commandBuffer );
     return baseInstance;
 }
 
@@ -468,6 +522,7 @@ COgreNextHlmsPbs::fillBuffersForV2( const Ogre::HlmsCache* cache, const Ogre::Qu
     else
         baseInstance = Ogre::HlmsPbs::fillBuffersForV2( cache, queuedRenderable, casterPass, lastCacheHash, commandBuffer );
     WriteObjectIndex( queuedRenderable, casterPass );
+    BindVertexTextures( queuedRenderable, commandBuffer );
     return baseInstance;
 }
 
@@ -496,14 +551,19 @@ COgreNextHlmsPbs::notifyPropertiesMergedPreGenerationStep( void )
 {GUCEF_TRACE;
 
     // the sky light needs what the ambient light of a hemisphere does: the view, the reflection and the table of the environment.
-    // So do the baked probes and the reflections of the picture
-    const bool hasSkyLight = ( 0 != getProperty( COgreNextSkyLight::SkyLightProperty ) || 0 != getProperty( "gucef_screen_history" ) || 0 != getProperty( "gucef_baked_volume" ) || 0 != getProperty( "gucef_baked_probes" ) ) &&
+    // So do the baked probes, the reflections of the picture and the specular light of the lightmaps
+    const bool hasSkyLight = ( 0 != getProperty( COgreNextSkyLight::SkyLightProperty ) || 0 != getProperty( "gucef_screen_history" ) || 0 != getProperty( "gucef_baked_volume" ) || 0 != getProperty( "gucef_baked_probes" ) || 0 != getProperty( "gucef_baked_direction_map" ) ) &&
                              0 == getProperty( Ogre::PbsProperty::AmbientHemisphere );
     if ( hasSkyLight )
         setProperty( Ogre::PbsProperty::AmbientHemisphere, 1 );
     Ogre::HlmsPbs::notifyPropertiesMergedPreGenerationStep();
     if ( hasSkyLight )
         setProperty( Ogre::PbsProperty::AmbientHemisphere, 0 );
+
+    // the pieces of these read the place of the pixel, which HLSL and Metal have as an argument of the shader only with this property
+    if ( 0 == getProperty( Ogre::HlmsBaseProp::ShadowCaster ) &&
+         ( 0 != getProperty( "gucef_volumetric_fog" ) || 0 != getProperty( "gucef_screen_ao" ) || 0 != getProperty( COgreNextDistanceFade::Property ) ) )
+        setProperty( Ogre::HlmsBaseProp::VPos, 1 );
 
     // the slots are the same in all shaders, the names only where they are used
     static const char* const names[ 2 ] = { ObjectDataBufferName, ParameterBufferName };
@@ -520,6 +580,17 @@ COgreNextHlmsPbs::notifyPropertiesMergedPreGenerationStep( void )
         }
         else
             setProperty( names[ i ], slots[ i ] );
+    }
+
+    if ( 0 != getProperty( "gucef_graph_vs_textures" ) )
+    {
+        const Ogre::int32 count = getProperty( Ogre::PbsProperty::NumTextures );
+        for ( Ogre::int32 i=0; i<count; ++i )
+        {
+            const CORE::CString name = "textureMaps" + CORE::ToString( i );
+            setTextureReg( Ogre::VertexShader, name.C_String(), getProperty( name.C_String() ) );
+        }
+        setProperty( "gucef_graph_vs_sampler", getProperty( "samplerStateStart" ) );
     }
 
     m_listener.SetTextureSlots( *this, mSetProperties, 0 != getProperty( Ogre::HlmsBaseProp::ShadowCaster ), getProperty( Ogre::PbsProperty::Set0TextureSlotEnd ) );
@@ -740,6 +811,28 @@ COgreNextHlmsPbs::calculateHashForPreCreate( Ogre::Renderable* renderable, Ogre:
 /*-------------------------------------------------------------------------*/
 
 void
+COgreNextHlmsPbs::GetTextureProperties( TPropertyVector& properties ) const
+{GUCEF_TRACE;
+
+    static const char* const names[] = { "num_textures", "num_samplers", "diffuse_map", "specular_map", "roughness_map", "normal_map_tex", "emissive_map", "detail_weight_map",
+                                         "detail_map0", "detail_map1", "detail_map2", "detail_map3", "detail_map_nm0", "detail_map_nm1", "detail_map_nm2", "detail_map_nm3" };
+    for ( size_t i=0; i<sizeof( names ) / sizeof( names[ 0 ] ); ++i )
+    {
+        // of a slot the place of its texture and its sampler, which name them in the shader
+        const CORE::CString keys[ 2 ] = { i < 2 ? CORE::CString( names[ i ] ) : CORE::CString( names[ i ] ) + "_idx", CORE::CString( names[ i ] ) + "_sampler" };
+        for ( UInt32 k=0; k<( i < 2 ? 1u : 2u ); ++k )
+        {
+            const Ogre::IdString key( keys[ k ].C_String() );
+            const Ogre::int32 value = getProperty( key, -1 );
+            if ( value >= 0 )
+                properties.push_back( TPropertyVector::value_type( key, value ) );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreNextHlmsPbs::calculateHashForPreCaster( Ogre::Renderable* renderable, Ogre::PiecesMap* inOutPieces, const Ogre::PiecesMap* normalPassPieces )
 {GUCEF_TRACE;
 
@@ -751,6 +844,10 @@ COgreNextHlmsPbs::calculateHashForPreCaster( Ogre::Renderable* renderable, Ogre:
     Ogre::int32 uvSizes[ 8 ];
     for ( UInt32 i=0; i<8; ++i )
         uvSizes[ i ] = getProperty( *Ogre::HlmsBaseProp::UvCountPtrs[ i ] );
+
+    TPropertyVector textures;
+    if ( 0 != getProperty( "gucef_graph_vs_textures" ) )
+        GetTextureProperties( textures );
 
     Ogre::HlmsPbs::calculateHashForPreCaster( renderable, inOutPieces, normalPassPieces );
 
@@ -764,6 +861,8 @@ COgreNextHlmsPbs::calculateHashForPreCaster( Ogre::Renderable* renderable, Ogre:
         extension->AddProperties( mSetProperties, COgreNextMaterialExtension::PASS_CASTER );
         extension->AddPieces( inOutPieces, COgreNextMaterialExtension::PASS_CASTER );
         ApplyBounds( *renderable, inOutPieces );
+        for ( size_t i=0; i<textures.size(); ++i )
+            setProperty( textures[ i ].first, textures[ i ].second );
 
         if ( 0 != getProperty( "gucef_graph_vs_colour" ) || 0 != getProperty( "gucef_graph_ps_colour" ) )
             setProperty( Ogre::HlmsBaseProp::Colour, hasColour );

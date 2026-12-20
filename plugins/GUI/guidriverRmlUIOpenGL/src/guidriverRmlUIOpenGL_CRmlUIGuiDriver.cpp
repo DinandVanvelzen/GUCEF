@@ -105,6 +105,13 @@ CRmlUIGuiDriver::CreateGUIContext( GUI::TWindowContextPtr windowContext )
         return GUI::TGuiContextPtr();
     }
 
+    // a rendering engine or another window can have its context current: the renderer is made in that of the window
+    if ( !windowContext->MakeGraphicsContextCurrent() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIGuiDriver: The OpenGL context of the window cannot be made current" );
+        return GUI::TGuiContextPtr();
+    }
+
     // the GL functions are loaded once, in the first window's GL context
     if ( !g_glLoaded )
     {

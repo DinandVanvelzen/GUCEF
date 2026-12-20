@@ -163,12 +163,25 @@ CMaterialTestPbs::GetTexts( TTextVector& texts ) const
 
 /*-------------------------------------------------------------------------*/
 
+/** The folder of the templates of another language: that of the renderer is one of the three */
+static CORE::CString
+GetFolderOfLanguage( const Ogre::String& folder, const char* languageFolder )
+{GUCEF_TRACE;
+
+    return CORE::CString( folder.c_str() ).ReplaceSubstr( "/GLSL", languageFolder ).ReplaceSubstr( "/HLSL", languageFolder ).ReplaceSubstr( "/Metal", languageFolder );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CMaterialTestPbs::MakeTextsOfLanguage( const CORE::CString& language, TTextVector& texts )
 {GUCEF_TRACE;
 
     const ShaderCodeCacheVec made( mShaderCodeCache );
-    const CORE::CString folder = "hlsl" == language ? "HLSL" : "Metal";
+    const char* const folder = "hlsl" == language ? "/HLSL" : "/Metal";
+    const Ogre::String ownProfile = mShaderProfile;
+    const Ogre::String ownFileExt = mShaderFileExt;
+    const Ogre::IdString ownSyntax = mShaderSyntax;
 
     Ogre::ArchiveManager& archives = Ogre::ArchiveManager::getSingleton();
     Ogre::ArchiveVec ownLibraries = getPiecesLibraryAsArchiveVec();
@@ -176,11 +189,11 @@ CMaterialTestPbs::MakeTextsOfLanguage( const CORE::CString& language, TTextVecto
     Ogre::ArchiveVec libraries( ownLibraries );
     for ( size_t l=0; l<libraries.size(); ++l )
     {
-        CORE::CString name( libraries[ l ]->getName().c_str() );
-        if ( name.HasSubstr( "/GLSL" ) >= 0 )
-            libraries[ l ] = archives.load( name.ReplaceSubstr( "/GLSL", "/" + folder ).C_String(), "GucefVFS", true );
+        const CORE::CString name = GetFolderOfLanguage( libraries[ l ]->getName(), folder );
+        if ( name != libraries[ l ]->getName().c_str() )
+            libraries[ l ] = archives.load( name.C_String(), "GucefVFS", true );
     }
-    Ogre::Archive* data = archives.load( CORE::CString( mDataFolder->getName().c_str() ).ReplaceSubstr( "/GLSL", "/" + folder ).C_String(), "GucefVFS", true );
+    Ogre::Archive* data = archives.load( GetFolderOfLanguage( mDataFolder->getName(), folder ).C_String(), "GucefVFS", true );
     reloadFrom( data, &libraries );
 
     mShaderProfile = language.C_String();
@@ -195,6 +208,9 @@ CMaterialTestPbs::MakeTextsOfLanguage( const CORE::CString& language, TTextVecto
     }
     GetTexts( texts );
     reloadFrom( ownData, &ownLibraries );
+    mShaderProfile = ownProfile;
+    mShaderFileExt = ownFileExt;
+    mShaderSyntax = ownSyntax;
     mShaderCodeCache = made;
 }
 
@@ -684,8 +700,13 @@ void
 RunOnMaterialTestRenderers( const char* suite, void ( *tests )( const char* renderer ) )
 {GUCEF_TRACE;
 
-    static const char* const renderers[ 2 ][ 2 ] = { { "OpenGL", "OgreNextRenderSystem_GL3Plus" }, { "Vulkan", "OgreNextRenderSystem_Vulkan" } };
-    for ( UInt32 r=0; r<2; ++r )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    static const char* const renderers[][ 2 ] = { { "Metal", "OgreNextRenderSystem_Metal" } };
+    #else
+    static const char* const renderers[][ 2 ] = { { "OpenGL", "OgreNextRenderSystem_GL3Plus" }, { "Vulkan", "OgreNextRenderSystem_Vulkan" } };
+    #endif
+    const UInt32 rendererCount = sizeof( renderers ) / sizeof( renderers[ 0 ] );
+    for ( UInt32 r=0; r<rendererCount; ++r )
     {
         bool ready = false;
         const CORE::CString name = CORE::CString( suite ) + " on " + renderers[ r ][ 0 ] + ": the OgreNext systems with a window without a display";

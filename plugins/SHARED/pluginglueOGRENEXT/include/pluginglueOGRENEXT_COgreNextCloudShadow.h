@@ -80,7 +80,7 @@ namespace OGRENEXT {
  *  The map covers 'extent' metres along both sides around the place where the ray from the camera to the sun meets the clouds, and has the
  *  value of its border beyond. A texel is the bottom of the clouds, so a surface above that gets the shadow of the clouds below it as well.
  *
- *  Register it with COgreNextHlmsPbs::GetListener(). It is on in passes that are drawn while SetActive() is true and the last Update() made
+ *  Register it with COgreNextHlmsPbs::GetListener() and COgreNextHlmsUnlit::GetListener(). It is on in passes that are drawn while SetActive() is true and the last Update() made
  *  a map
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextCloudShadow : public COgreNextHlmsPassFeature

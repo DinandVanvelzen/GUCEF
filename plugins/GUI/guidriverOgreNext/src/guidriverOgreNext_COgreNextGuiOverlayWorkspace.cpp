@@ -58,6 +58,7 @@ COgreNextGuiOverlayWorkspace::COgreNextGuiOverlayWorkspace( void )
     : m_target( GUCEF_NULL )
     , m_workspace( GUCEF_NULL )
     , m_clearsPicture( true )
+    , m_clearsToTransparent( false )
 {GUCEF_TRACE;
 
 }
@@ -179,7 +180,7 @@ COgreNextGuiOverlayWorkspace::SetClearsPicture( bool clearsPicture )
     {
         UInt8 mask = COgreNextGuiPassProvider::ExecutionMaskClearStencil;
         if ( clearsPicture )
-            mask |= COgreNextGuiPassProvider::ExecutionMaskClearPicture;
+            mask |= m_clearsToTransparent ? COgreNextGuiPassProvider::ExecutionMaskClearTransparent : COgreNextGuiPassProvider::ExecutionMaskClearPicture;
         m_workspace->setExecutionMask( mask );
     }
 }
@@ -191,6 +192,25 @@ COgreNextGuiOverlayWorkspace::GetClearsPicture( void ) const
 {GUCEF_TRACE;
 
     return m_clearsPicture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextGuiOverlayWorkspace::SetClearsToTransparent( bool clearsToTransparent )
+{GUCEF_TRACE;
+
+    m_clearsToTransparent = clearsToTransparent;
+    SetClearsPicture( m_clearsPicture );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextGuiOverlayWorkspace::GetClearsToTransparent( void ) const
+{GUCEF_TRACE;
+
+    return m_clearsToTransparent;
 }
 
 /*-------------------------------------------------------------------------//

@@ -35,4 +35,10 @@
  */
 void PerformOgreNextGuiMaterialCases( const char* rendererName, const char* label, bool ready, const char* reason, bool offscreen );
 
+/**
+ *  The case of a window with several samples per pixel, on running systems without a window: with OpenGL on GLX every
+ *  window has the framebuffer configuration of the first one
+ */
+void PerformOgreNextGuiMultisampleCase( const char* rendererName, const char* label, bool ready, const char* reason, bool offscreen );
+
 #endif /* GUIDRIVEROGRENEXT_TESTAPP_TESTOGRENEXTGUIMATERIAL_H ? */

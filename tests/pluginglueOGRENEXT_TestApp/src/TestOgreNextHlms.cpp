@@ -65,6 +65,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSSETUP_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSSETUP_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLOWLEVELPROGRAM_H
+#include "pluginglueOGRENEXT_COgreNextLowLevelProgram.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLOWLEVELPROGRAM_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLOWLEVELPROGRAM_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSHADERCACHE_H
 #include "pluginglueOGRENEXT_COgreNextShaderCache.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSHADERCACHE_H
@@ -284,6 +289,107 @@ TestPathMapping( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** Counts the times that 'name' occurs in 'text' as "<prefix> <name>," or "<prefix> <name> )" with one of the prefixes of the kinds of textures */
+static UInt32
+CountMacroUses( const Ogre::String& text, const char* prefix, const Ogre::String& name )
+{GUCEF_TRACE;
+
+    static const char* const kinds[ 4 ] = { "2D", "3D", "CUBE", "" };
+    UInt32 count = 0;
+    for ( UInt32 k=0; k<4; ++k )
+    {
+        const Ogre::String use = Ogre::String( prefix ) + kinds[ k ] + "( " + name;
+        Ogre::String::size_type place = text.find( use );
+        while ( Ogre::String::npos != place )
+        {
+            const char next = place + use.size() < text.size() ? text[ place + use.size() ] : ' ';
+            if ( ',' == next || ' ' == next )
+                ++count;
+            place = text.find( use, place + use.size() );
+        }
+    }
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestLowLevelProgramSources( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Low level programs: every source has a text for GLSL, HLSL and Metal, and the entry point of the Metal text gets every texture and every parameter that the shared text names" )
+        try
+        {
+            typedef PLUGINGLUE::OGRENEXT::COgreNextLowLevelProgram TLowLevelProgram;
+
+            static const char* const sources[ 10 ] = { "GucefAtmosphere", "GucefBloom", "GucefCloudShadow", "GucefExposureMeter", "GucefGasRaymarch",
+                                                      "GucefPostProcess", "GucefSky", "GucefSkyPrefilter", "GucefTonemap", "GucefVirtualTexture" };
+            static const char* const languages[ 4 ] = { "glsl", "glslvk", "hlsl", "metal" };
+            UInt32 sharedTexts = 0;
+            for ( UInt32 i=0; i<10; ++i )
+            {
+                for ( UInt32 k=0; k<4; ++k )
+                {
+                    Ogre::String text;
+                    CORE::CString problem;
+                    ASSERT_TRUE( TLowLevelProgram::GetSource( sources[ i ], languages[ k ], Ogre::GPT_FRAGMENT_PROGRAM, text, problem ) );
+                    ASSERT_TRUE( problem.IsNULLOrEmpty() );
+                    ASSERT_TRUE( Ogre::String::npos == text.find( "#include \"" ) );
+                    if ( 3 != k )
+                        continue;
+
+                    ASSERT_TRUE( Ogre::String::npos != text.find( "\nfragment float4 Gucef" ) || Ogre::String::npos != text.find( "\nfragment GUCEF_COLOUR Gucef" ) );
+                    ASSERT_TRUE( Ogre::String::npos != text.find( "#include <metal_stdlib>" ) );
+
+                    // a text that is shared by the languages: its textures are arguments of the entry point, passed on to the struct
+                    static const Ogre::String structStart( "\nstruct GucefProgram" );
+                    const Ogre::String::size_type begin = text.find( structStart );
+                    if ( Ogre::String::npos == begin )
+                        continue;
+                    ++sharedTexts;
+                    const Ogre::String shared = text.substr( begin );
+                    static const Ogre::String macro( "GUCEF_TEXTURE" );
+                    UInt32 textures = 0;
+                    Ogre::String::size_type place = shared.find( macro );
+                    while ( Ogre::String::npos != place )
+                    {
+                        const Ogre::String::size_type nameBegin = shared.find( "( ", place ) + 2;
+                        const Ogre::String name = shared.substr( nameBegin, shared.find( ',', nameBegin ) - nameBegin );
+                        ASSERT_TRUE( 1 == CountMacroUses( shared, "GUCEF_ARGUMENT", name ) );
+                        ASSERT_TRUE( 1 == CountMacroUses( shared, "GUCEF_PASS", name ) );
+                        ++textures;
+                        place = shared.find( macro, nameBegin );
+                    }
+                    ASSERT_TRUE( 0 != textures );
+
+                    // the parameters are members of the struct of uniforms and keep their names
+                    if ( Ogre::String::npos == shared.find( "GUCEF_UNIFORMS_BEGIN" ) )
+                        continue;
+                    const Ogre::String::size_type uniform = shared.find( "\nuniform vec4 " );
+                    ASSERT_TRUE( Ogre::String::npos != uniform );
+                    const Ogre::String::size_type uniformName = uniform + 14;
+                    const Ogre::String name = shared.substr( uniformName, shared.find_first_of( " [;", uniformName ) - uniformName );
+                    ASSERT_TRUE( Ogre::String::npos != shared.find( "\n#define " + name + " gucefUniforms->" + name + "\n" ) ||
+                                 Ogre::String::npos != shared.find( "\n#define " + name + " gucefUniforms->" + name + "\r" ) );
+                }
+            }
+            ASSERT_TRUE( 6 == sharedTexts );
+
+            // a source that is not there says so
+            Ogre::String text;
+            CORE::CString problem;
+            ASSERT_FALSE( TLowLevelProgram::GetSource( "GucefNotThere", "metal", Ogre::GPT_FRAGMENT_PROGRAM, text, problem ) );
+            ASSERT_FALSE( problem.IsNULLOrEmpty() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestRegistration( void )
 {GUCEF_TRACE;
@@ -451,6 +557,7 @@ PerformHlmsTests( void )
 
     TestCacheFileFormat();
     TestPathMapping();
+    TestLowLevelProgramSources();
     TestRegistration();
     TestShaderCaches();
 }

@@ -27,6 +27,16 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H
+#include "gucefMATERIAL_CMaterialGraphCustomCode.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHCUSTOMCODE_H ? */
+
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#include "gucefMATERIAL_CMaterialGraphIntrinsics.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHCOMPILER_H
 #include "pluginglueOGRE_CMaterialGraphCompiler.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHCOMPILER_H
@@ -68,13 +78,15 @@ class COperand
     Ogre::String name;      /**< the uniform */
     Int32 type;             /**< the GpuConstantType of a uniform or vertex attribute */
     Int32 autoConstant;     /**< the AutoConstantType of a uniform, -1 for a named one */
+    UInt32 autoData;        /**< what the automatic value is taken from, such as the texture unit */
+    bool isPerObject;       /**< whether a named uniform has a value of its own for every object */
     Int32 samplerUnit;      /**< the texture unit of a sampler uniform, -1 for another */
     Ogre::RTShader::Operand::OpMask mask;
     Float32 value[ 4 ];
     UInt32 width;
 
     COperand( void )
-        : kind( KIND_CONSTANT ), index( -1 ), name(), type( Ogre::GCT_FLOAT1 ), autoConstant( -1 ), samplerUnit( -1 )
+        : kind( KIND_CONSTANT ), index( -1 ), name(), type( Ogre::GCT_FLOAT1 ), autoConstant( -1 ), autoData( 0 ), isPerObject( false ), samplerUnit( -1 )
         , mask( Ogre::RTShader::Operand::OPM_ALL ), width( 1 )
     {
         value[ 0 ] = value[ 1 ] = value[ 2 ] = value[ 3 ] = 0.0f;
@@ -168,6 +180,9 @@ class CStageBuilder
     UInt32 GetSceneTextures( void ) const { return m_sceneTextures; }
     const CORE::CString::StringSet& GetTextures( void ) const { return m_textures; }
 
+    /** Makes the program have the shader libraries that the calls come from */
+    void AddLibraries( Ogre::RTShader::Program& program ) const;
+
     /** 'outs' holds the parameter of out index -1 - k at k */
     bool Emit( Ogre::RTShader::Program& program, Ogre::RTShader::Function& main, int stage, const TCompiler::TInputMap& inputs,
                const GUCEF::vector< Ogre::RTShader::ParameterPtr >& outs, CORE::CString& problem ) const;
@@ -195,6 +210,11 @@ class CStageBuilder
     bool SceneSampler( UInt32 texture, Int32 n, COperand& sampler, CORE::CString& problem );
     COperand SceneProjection( void ) const;
     Int32 NormalSource( void );
+    bool PixelNormalSource( Int32& result, CORE::CString& problem );
+    Int32 ReflectionVector( Int32 normal );
+    bool CompileNodes( const GUCEF::vector< Int32 >& order, CORE::CString& problem );
+    bool TextureUnit( Int32 n, const CORE::CString& texture, Int32& unit, CORE::CString& problem );
+    COperand Sun( void ) const;
     Int32 TangentSource( void );
     bool CompileNode( Int32 n, CORE::CString& problem );
     bool CompilePixelNode( Int32 n, Int32& result, CORE::CString& problem );
@@ -202,6 +222,7 @@ class CStageBuilder
 
     bool BuildTerrainLayerOutputs( CORE::CString& problem );
 
+    MATERIAL::CMaterialGraphCustomCode m_customCode;
     const TGraph& m_graph;
     Ogre::String m_prefix;
     Ogre::String m_uniformPrefix;
@@ -214,6 +235,9 @@ class CStageBuilder
     Int32 m_cameraVector;
     Int32 m_normal;
     Int32 m_tangent;
+    Int32 m_pixelNormal;
+    bool m_isInNormal;          /**< whether the nodes that are compiled lead to the output 'normal', whose own normal is that of the vertex */
+    bool m_hasArrays;
     UInt32 m_inputMask;
     UInt32 m_sceneTextures;     /**< the bits of CMaterialGraphCompiler::ESceneTexture the nodes read */
     CORE::CString::StringSet m_textures;
@@ -225,8 +249,8 @@ class CStageBuilder
 
 CStageBuilder::CStageBuilder( const TGraph& graph, const Ogre::String& prefix, const TCompiler::TTextureUnitMap* units, bool isPixelStage,
                               bool isTerrainLayer, const Ogre::String& uniformPrefix )
-    : m_graph( graph ), m_prefix( prefix ), m_uniformPrefix( uniformPrefix ), m_isTerrainLayer( isTerrainLayer ), m_units( units ), m_localWidths(), m_code(), m_nodeLocals(), m_splats()
-    , m_cameraVector( -1 ), m_normal( -1 ), m_tangent( -1 ), m_inputMask( 0 ), m_sceneTextures( 0 ), m_textures(), m_mirror( 1.0f ), m_isPixelStage( isPixelStage )
+    : m_customCode( graph ), m_graph( m_customCode.GetGraph() ), m_prefix( prefix ), m_uniformPrefix( uniformPrefix ), m_isTerrainLayer( isTerrainLayer ), m_units( units ), m_localWidths(), m_code(), m_nodeLocals(), m_splats()
+    , m_cameraVector( -1 ), m_normal( -1 ), m_tangent( -1 ), m_pixelNormal( -1 ), m_isInNormal( false ), m_hasArrays( false ), m_inputMask( 0 ), m_sceneTextures( 0 ), m_textures(), m_mirror( 1.0f ), m_isPixelStage( isPixelStage )
 {GUCEF_TRACE;
 
     const Float32* a = graph.sourceAxes;
@@ -462,6 +486,132 @@ CStageBuilder::TangentSource( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The normal of the pixel: the output 'normal' of the graph in the world, or the normal of the vertex for the nodes of that output and for a graph without it */
+bool
+CStageBuilder::PixelNormalSource( Int32& result, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    const GUCEF::map< CORE::CString, Int32 >::const_iterator output = m_graph.outputs.find( "normal" );
+    if ( !m_isPixelStage || m_isInNormal || output == m_graph.outputs.end() )
+    {
+        result = NormalSource();
+        return true;
+    }
+    if ( m_pixelNormal >= 0 )
+    {
+        result = m_pixelNormal;
+        return true;
+    }
+    GUCEF::vector< Int32 > order;
+    if ( !m_graph.GetEvaluationOrder( GUCEF::vector< Int32 >( 1, (*output).second ), order ) )
+    {
+        problem = "the graph has a cycle or an output that is not a node";
+        return false;
+    }
+    m_isInNormal = true;
+    const bool isCompiled = CompileNodes( order, problem );
+    m_isInNormal = false;
+    if ( !isCompiled )
+        return false;
+    COperand value = Arg( (*output).second, 3 );
+    if ( value.width < 3 )
+    {
+        problem = "the output 'normal' has " + CORE::ToString( value.width ) + " components, it needs 3";
+        return false;
+    }
+    if ( value.width > 3 )
+        value.Mask( Ogre::RTShader::Operand::OPM_XYZ, 3 );
+    GUCEF::vector< COperand > args;
+    if ( !m_graph.tangentSpaceNormal )
+    {
+        GUCEF::vector< COperand > toEngine;
+        toEngine.push_back( value );
+        toEngine.push_back( Axis( 0 ) );
+        toEngine.push_back( Axis( 1 ) );
+        toEngine.push_back( Axis( 2 ) );
+        toEngine.push_back( Scalar( 1.0f ) );
+        value = Local( Call( "GUCEF_MG_ToEngine", toEngine, 3 ) );
+    }
+    args.push_back( value );
+    args.push_back( Input( TCompiler::PIXEL_INPUT_NORMAL_WS, 3 ) );
+    args.push_back( Input( TCompiler::PIXEL_INPUT_TANGENT_FRAME, 4 ) );
+    args.push_back( Scalar( m_graph.tangentSpaceNormal ? 1.0f : 0.0f ) );
+    args.push_back( Scalar( m_graph.twoSided ? 1.0f : 0.0f ) );
+    args.push_back( Input( TCompiler::PIXEL_INPUT_TWO_SIDED_SIGN, 1 ) );
+    m_pixelNormal = ToSource( Local( Call( "GUCEF_MG_SurfaceNormal", args, 3 ) ), 1.0f );
+    result = m_pixelNormal;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CStageBuilder::ReflectionVector( Int32 normal )
+{GUCEF_TRACE;
+
+    GUCEF::vector< COperand > args;
+    args.push_back( Local( normal ) );
+    args.push_back( Local( CameraVector() ) );
+    return Call( "GUCEF_MG_ReflectionVector", args, 3 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The direction towards the sun in the world, in the axes of the engine */
+COperand
+CStageBuilder::Sun( void ) const
+{GUCEF_TRACE;
+
+    return Uniform( TCompiler::GetSunUniformName(), Ogre::GCT_FLOAT4, -1, -1, 4 ).Mask( Ogre::RTShader::Operand::OPM_XYZ, 3 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Compiles the nodes that are not compiled yet */
+bool
+CStageBuilder::CompileNodes( const GUCEF::vector< Int32 >& order, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<order.size(); ++i )
+        if ( m_nodeLocals.end() == m_nodeLocals.find( order[ i ] ) && !CompileNode( order[ i ], problem ) )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The texture unit of the pass that has the name of the texture */
+bool
+CStageBuilder::TextureUnit( Int32 n, const CORE::CString& texture, Int32& unit, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    m_textures.insert( texture );
+    unit = 0;
+    if ( GUCEF_NULL == m_units )
+        return true;
+    const TCompiler::TTextureUnitMap::const_iterator found = m_units->find( texture );
+    if ( found == m_units->end() )
+    {
+        problem = "node " + CORE::ToString( n ) + ": the pass has no texture unit named '" + texture + "'";
+        return false;
+    }
+    unit = (Int32) (*found).second;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CStageBuilder::AddLibraries( Ogre::RTShader::Program& program ) const
+{GUCEF_TRACE;
+
+    program.addDependency( "GucefMaterialGraph" );
+    if ( m_hasArrays )
+        program.addDependency( "GucefMaterialGraphArray" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CStageBuilder::CompileNode( Int32 n, CORE::CString& problem )
 {GUCEF_TRACE;
@@ -540,6 +690,8 @@ CStageBuilder::CompileNode( Int32 n, CORE::CString& problem )
             break;
         }
         case TGraph::OP_VERTEXCOLOR :
+        case TGraph::OP_PARTICLECOLOR :
+            // the vertices of a particle have its colour
             args.push_back( m_isPixelStage ? Input( TCompiler::PIXEL_INPUT_VERTEX_COLOUR, 4 ) : Vertex( Ogre::RTShader::Parameter::SPC_COLOR_DIFFUSE, Ogre::GCT_FLOAT4, 4 ) );
             result = NewLocal( 4 );
             Add( 2, "", args, result );
@@ -581,6 +733,7 @@ CStageBuilder::CompileNode( Int32 n, CORE::CString& problem )
             result = ToSource( position, upm );
             break;
         }
+        case TGraph::OP_DECALPOSITION :
         case TGraph::OP_OBJECTPOSITION :
         {
             const bool isBoundsCentre = "boundsCenter" == Attribute( node, "kind" );
@@ -637,11 +790,59 @@ CStageBuilder::CompileNode( Int32 n, CORE::CString& problem )
         case TGraph::OP_VERTEXNORMALWS : result = NormalSource(); break;
         case TGraph::OP_VERTEXTANGENTWS : result = TangentSource(); break;
         case TGraph::OP_PERINSTANCERANDOM :
+        case TGraph::OP_PARTICLERANDOM :
         case TGraph::OP_PERINSTANCEFADE :
-            args.push_back( Input( TGraph::OP_PERINSTANCERANDOM == op ? TCompiler::VERTEX_INPUT_INSTANCE_RANDOM : TCompiler::VERTEX_INPUT_INSTANCE_FADE, 1 ) );
+            args.push_back( Input( TGraph::OP_PERINSTANCEFADE == op ? TCompiler::VERTEX_INPUT_INSTANCE_FADE : TCompiler::VERTEX_INPUT_INSTANCE_RANDOM, 1 ) );
             result = NewLocal( 1 );
             Add( 2, "", args, result );
             break;
+        case TGraph::OP_DYNAMICPARAMETER :
+        {
+            const Int32 group = node.attributes.GetAttributeValueOrChildValueByName( "group" ).AsInt32( 0 );
+            if ( group < 0 || group >= (Int32) TCompiler::DynamicParameterCount )
+            {
+                problem = "node " + CORE::ToString( n ) + ": an object has the values of the groups 0 to 3 of dynamicParameter";
+                return false;
+            }
+            COperand value = Uniform( TCompiler::GetDynamicParameterUniformName( (UInt32) group ), Ogre::GCT_FLOAT4, -1, -1, 4 );
+            value.isPerObject = true;
+            args.push_back( value );
+            result = NewLocal( 4 );
+            Add( 2, "", args, result );
+            break;
+        }
+        case TGraph::OP_VIEWSIZE :
+            args.push_back( Uniform( "", Ogre::GCT_FLOAT4, (Int32) Ogre::GpuProgramParameters::ACT_VIEWPORT_SIZE, -1, 4 ).Mask( TOperand::OPM_XY, 2 ) );
+            result = NewLocal( 2 );
+            Add( 2, "", args, result );
+            break;
+        case TGraph::OP_EXPOSURE :
+            args.push_back( Uniform( TCompiler::GetExposureUniformName(), Ogre::GCT_FLOAT1, -1, -1, 1 ) );
+            result = NewLocal( 1 );
+            Add( 2, "", args, result );
+            break;
+        case TGraph::OP_SUNDIRECTION : result = ToSource( Sun(), 1.0f ); break;
+        case TGraph::OP_SUNILLUMINANCE :
+            args.push_back( Uniform( TCompiler::GetSunIlluminanceUniformName(), Ogre::GCT_FLOAT4, -1, -1, 4 ).Mask( TOperand::OPM_XYZ, 3 ) );
+            result = NewLocal( 3 );
+            Add( 2, "", args, result );
+            break;
+        case TGraph::OP_LIGHTVECTOR :
+            args.push_back( Sun() );
+            result = ToSource( Local( Call( "GUCEF_MG_Normalize", args, 3 ) ), 1.0f );
+            break;
+        case TGraph::OP_TEXTURESIZE :
+        {
+            Int32 unit = 0;
+            if ( !TextureUnit( n, Attribute( m_graph.nodes[ node.in[ 0 ] ], "texture" ), unit, problem ) )
+                return false;
+            COperand size = Uniform( "", Ogre::GCT_FLOAT4, (Int32) Ogre::GpuProgramParameters::ACT_TEXTURE_SIZE, -1, 4 );
+            size.autoData = (UInt32) unit;
+            args.push_back( size.Mask( TOperand::OPM_XY, 2 ) );
+            result = NewLocal( 2 );
+            Add( 2, "", args, result );
+            break;
+        }
 
         case TGraph::OP_ADD : OPERATOR( "+" )
         case TGraph::OP_SUB : OPERATOR( "-" )
@@ -779,43 +980,47 @@ CStageBuilder::CompileNode( Int32 n, CORE::CString& problem )
         {
             const bool isCube = TGraph::OP_SAMPLECUBE == op;
             const CORE::CString texture = Attribute( m_graph.nodes[ node.in[ 0 ] ], "texture" );
-            m_textures.insert( texture );
+            const bool isArray = !isCube && "2dArray" == m_graph.GetTextureKind( texture );
+            m_hasArrays = m_hasArrays || isArray;
             Int32 unit = 0;
-            if ( GUCEF_NULL != m_units )
-            {
-                TCompiler::TTextureUnitMap::const_iterator found = m_units->find( texture );
-                if ( found == m_units->end() )
-                {
-                    problem = "node " + CORE::ToString( n ) + ": the pass has no texture unit named '" + texture + "'";
-                    return false;
-                }
-                unit = (Int32) (*found).second;
-            }
-            args.push_back( Uniform( "gucefMgTexture" + CORE::ToString( unit ), isCube ? Ogre::GCT_SAMPLERCUBE : Ogre::GCT_SAMPLER2D, -1, unit, 1 ) );
+            if ( !TextureUnit( n, texture, unit, problem ) )
+                return false;
+            args.push_back( Uniform( "gucefMgTexture" + CORE::ToString( unit ), isCube ? Ogre::GCT_SAMPLERCUBE : ( isArray ? Ogre::GCT_SAMPLER2DARRAY : Ogre::GCT_SAMPLER2D ), -1, unit, 1 ) );
             COperand coordinate = Value( node.in[ 1 ] );
-            if ( coordinate.width > ( isCube ? 3u : 2u ) )
-                coordinate.Mask( isCube ? TOperand::OPM_XYZ : TOperand::OPM_XY, isCube ? 3 : 2 );
+            if ( isArray && coordinate.width < 3 )
+            {
+                // without a slice the first one
+                GUCEF::vector< COperand > place;
+                place.push_back( coordinate );
+                place.push_back( Scalar( 0.0f ) );
+                coordinate = Local( Call( "vec3", place, 3, 1 ) );
+            }
+            if ( coordinate.width > ( isCube || isArray ? 3u : 2u ) )
+                coordinate.Mask( isCube || isArray ? TOperand::OPM_XYZ : TOperand::OPM_XY, isCube || isArray ? 3 : 2 );
             args.push_back( coordinate );
             const CORE::CString mip = Attribute( node, "mip" );
-            const char* function = isCube ? "GUCEF_MG_SampleCubeLevel" : "GUCEF_MG_Sample2dLevel";
+            const char* function = isCube ? "GUCEF_MG_SampleCubeLevel" : ( isArray ? "GUCEF_MG_SampleArrayLevel" : "GUCEF_MG_Sample2dLevel" );
             if ( m_isPixelStage && ( mip.IsNULLOrEmpty() || "default" == mip ) )
-                function = isCube ? "GUCEF_MG_SampleCube" : "GUCEF_MG_Sample2d";
+                function = isCube ? "GUCEF_MG_SampleCube" : ( isArray ? "GUCEF_MG_SampleArray" : "GUCEF_MG_Sample2d" );
             else
             if ( m_isPixelStage && "bias" == mip )
-                function = "GUCEF_MG_Sample2dBias";
+                function = isCube ? "GUCEF_MG_SampleCubeBias" : ( isArray ? "GUCEF_MG_SampleArrayBias" : "GUCEF_MG_Sample2dBias" );
             else
             if ( m_isPixelStage && "grad" == mip )
-                function = "GUCEF_MG_Sample2dGrad";
+                function = isCube ? "GUCEF_MG_SampleCubeGrad" : ( isArray ? "GUCEF_MG_SampleArrayGrad" : "GUCEF_MG_Sample2dGrad" );
             else
             if ( "level" != mip )
             {
                 problem = "node " + CORE::ToString( n ) + ": " + node.op + " with mip '" + mip + "' is not available in the " + ( m_isPixelStage ? "pixel" : "vertex" ) + " stage";
                 return false;
             }
-            if ( node.in.size() > 2 )
-                args.push_back( Value( node.in[ 2 ] ).Mask( "grad" == mip ? TOperand::OPM_XY : TOperand::OPM_X, "grad" == mip ? 2 : 1 ) );
-            if ( node.in.size() > 3 )
-                args.push_back( Value( node.in[ 3 ] ).Mask( TOperand::OPM_XY, 2 ) );
+            for ( UInt32 k=2; k<4 && k<node.in.size(); ++k )
+            {
+                if ( "grad" == mip )
+                    args.push_back( isCube ? Value( node.in[ k ] ).Mask( TOperand::OPM_XYZ, 3 ) : Value( node.in[ k ] ).Mask( TOperand::OPM_XY, 2 ) );
+                else
+                    args.push_back( Value( node.in[ k ] ).Mask( TOperand::OPM_X, 1 ) );
+            }
             Int32 sampled = Call( function, args, 4 );
             if ( IsSrgbTexture( texture ) )
             {
@@ -880,17 +1085,17 @@ CStageBuilder::CompileNode( Int32 n, CORE::CString& problem )
             break;
         }
         case TGraph::OP_FRESNEL :
-            if ( node.in.size() < 3 )
-            {
-                problem = "node " + CORE::ToString( n ) + ": fresnel without a normal operand needs pixelNormalWS, which is not available";
+        {
+            Int32 normal = -1;
+            if ( node.in.size() < 3 && !PixelNormalSource( normal, problem ) )
                 return false;
-            }
             args.push_back( Value( node.in[ 0 ] ).Mask( TOperand::OPM_X, 1 ) );
             args.push_back( Value( node.in[ 1 ] ).Mask( TOperand::OPM_X, 1 ) );
-            args.push_back( Value( node.in[ 2 ] ) );
+            args.push_back( normal < 0 ? Value( node.in[ 2 ] ) : Local( normal ) );
             args.push_back( Local( CameraVector() ) );
             result = Call( "GUCEF_MG_Fresnel", args, 1 );
             break;
+        }
         case TGraph::OP_HUESHIFT :
             args.push_back( Value( node.in[ 0 ] ) );
             args.push_back( Value( node.in[ 1 ] ).Mask( TOperand::OPM_X, 1 ) );
@@ -906,7 +1111,16 @@ CStageBuilder::CompileNode( Int32 n, CORE::CString& problem )
             break;
         }
         case TGraph::OP_SPEEDTREEWIND :
-            problem = "node " + CORE::ToString( n ) + ": speedTreeWind is declared but its wind model is not defined yet: the vertex stage does not compile it";
+        {
+            // a block that is not there is all 0
+            static const Float32 none[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            for ( UInt32 k=0; k<4 + (UInt32) MATERIAL::CMaterialGraphIntrinsics::MaxTreeWindBlocks; ++k )
+                args.push_back( k < node.in.size() ? Value( node.in[ k ] ) : Constant( none, 4 ) );
+            result = Call( "GUCEF_MG_TreeWind", args, 3 );
+            break;
+        }
+        case TGraph::OP_CUSTOM :
+            problem = "node " + CORE::ToString( n ) + " (custom): " + m_customCode.GetProblem();
             return false;
         default :
             if ( m_isPixelStage )
@@ -1018,11 +1232,6 @@ CStageBuilder::CompilePixelNode( Int32 n, Int32& result, CORE::CString& problem 
             args.push_back( Scalar( "pixel" == Attribute( node, "kind" ) ? 1.0f : 0.0f ) );
             result = Call( "GUCEF_MG_ScreenPosition", args, 2 );
             return true;
-        case TGraph::OP_VIEWSIZE :
-            args.push_back( Uniform( "", Ogre::GCT_FLOAT4, (Int32) Ogre::GpuProgramParameters::ACT_VIEWPORT_SIZE, -1, 4 ).Mask( TOperand::OPM_XY, 2 ) );
-            result = NewLocal( 2 );
-            Add( 2, "", args, result );
-            return true;
         case TGraph::OP_DITHER :
             args.push_back( Arg( node.in[ 0 ], w ) );
             args.push_back( Value( node.in[ 1 ] ).Mask( TOperand::OPM_XY, 2 ) );
@@ -1053,17 +1262,19 @@ CStageBuilder::CompilePixelNode( Int32 n, Int32& result, CORE::CString& problem 
                 return false;
             args.push_back( sampler );
             args.push_back( SceneUv( node, true ) );
-            args.push_back( Uniform( "gucefMgExposure", Ogre::GCT_FLOAT1, -1, -1, 1 ) );
+            args.push_back( Uniform( TCompiler::GetExposureUniformName(), Ogre::GCT_FLOAT1, -1, -1, 1 ) );
             result = Call( "GUCEF_MG_SceneColour", args, 3 );
             return true;
         }
         case TGraph::OP_SCENETEXTURE :
         {
-            // the ids of the runtime: 0 the colour of the opaque scene (alpha 1), 1 its depth in metres (the red channel)
+            // the ids of the runtime: 0 the colour of the opaque scene (alpha 1), 1 its depth in metres (the red channel), 2 its normal and 3
+            // its ambient occlusion, both from the depth
             const Int32 id = node.attributes.GetAttributeValueOrChildValueByName( "id" ).AsInt32( -1 );
-            if ( 0 != id && 1 != id )
+            if ( id < 0 || id > 3 )
             {
-                problem = "node " + CORE::ToString( n ) + ": the scene texture " + CORE::ToString( id ) + " is not available: the runtime has the colour (0) and the depth (1) of the opaque scene";
+                problem = "node " + CORE::ToString( n ) + ": the scene texture " + CORE::ToString( id ) + " is not available: the runtime has the colour (0), the depth (1), the normal (2) and the ambient occlusion (3) of the opaque scene; "
+                          "the values of its materials (4 to 6) are not kept, a surface is lit in the pass that draws it";
                 return false;
             }
             COperand sampler;
@@ -1074,8 +1285,28 @@ CStageBuilder::CompilePixelNode( Int32 n, Int32& result, CORE::CString& problem 
             GUCEF::vector< COperand > texel;
             if ( 0 == id )
             {
-                args.push_back( Uniform( "gucefMgExposure", Ogre::GCT_FLOAT1, -1, -1, 1 ) );
+                args.push_back( Uniform( TCompiler::GetExposureUniformName(), Ogre::GCT_FLOAT1, -1, -1, 1 ) );
                 texel.push_back( Local( Call( "GUCEF_MG_SceneColour", args, 3 ) ) );
+                texel.push_back( Scalar( 1.0f ) );
+            }
+            else
+            if ( id > 1 )
+            {
+                args.push_back( SceneProjection() );
+                args.push_back( Uniform( "", Ogre::GCT_FLOAT4, (Int32) Ogre::GpuProgramParameters::ACT_VIEWPORT_SIZE, -1, 4 ) );
+                args.push_back( Uniform( "", Ogre::GCT_FLOAT1, (Int32) Ogre::GpuProgramParameters::ACT_RENDER_TARGET_FLIPPING, -1, 1 ) );
+                if ( 2 == id )
+                {
+                    args.push_back( Uniform( "", Ogre::GCT_MATRIX_4X4, (Int32) Ogre::GpuProgramParameters::ACT_INVERSE_VIEW_MATRIX, -1, 16 ) );
+                    texel.push_back( Local( ToSource( Local( Call( "GUCEF_MG_SceneNormal", args, 3 ) ), 1.0f ) ) );
+                }
+                else
+                {
+                    args.push_back( Uniform( TCompiler::GetSceneOcclusionUniformName(), Ogre::GCT_FLOAT4, -1, -1, 4 ) );
+                    texel.push_back( Local( Call( "GUCEF_MG_SceneOcclusion", args, 1 ) ) );
+                    texel.push_back( Scalar( 0.0f ) );
+                    texel.push_back( Scalar( 0.0f ) );
+                }
                 texel.push_back( Scalar( 1.0f ) );
             }
             else
@@ -1085,7 +1316,7 @@ CStageBuilder::CompilePixelNode( Int32 n, Int32& result, CORE::CString& problem 
                 texel.push_back( Local( Call( "GUCEF_MG_SceneDepth", args, 1 ) ) );
                 texel.push_back( Scalar( 0.0f ) );
                 texel.push_back( Scalar( 0.0f ) );
-                texel.push_back( Scalar( 0.0f ) );
+                texel.push_back( Scalar( 1.0f ) );
             }
             result = Call( "vec4", texel, 4, 1 );
             return true;
@@ -1112,10 +1343,50 @@ CStageBuilder::CompilePixelNode( Int32 n, Int32& result, CORE::CString& problem 
             result = Call( "GUCEF_MG_DepthFade", args, 1 );
             return true;
         }
-        case TGraph::OP_PIXELNORMALWS :
+        case TGraph::OP_PIXELNORMALWS : return PixelNormalSource( result, problem );
+        case TGraph::OP_REFLECTIONVECTORWS :
+        {
+            Int32 normal = -1;
+            if ( !PixelNormalSource( normal, problem ) )
+                return false;
+            result = ReflectionVector( normal );
+            return true;
+        }
         case TGraph::OP_POM :
-            problem = "node " + CORE::ToString( n ) + ": the op '" + node.op + "' needs a pixel input that the material graph state does not have";
-            return false;
+        {
+            const CORE::CString texture = Attribute( m_graph.nodes[ node.in[ 0 ] ], "texture" );
+            if ( "2d" != m_graph.GetTextureKind( texture ) )
+            {
+                problem = "node " + CORE::ToString( n ) + ": the texture '" + texture + "' of pom is not of the kind 2d";
+                return false;
+            }
+            Int32 unit = 0;
+            if ( !TextureUnit( n, texture, unit, problem ) )
+                return false;
+            args.push_back( Uniform( "gucefMgTexture" + CORE::ToString( unit ), Ogre::GCT_SAMPLER2D, -1, unit, 1 ) );
+            args.push_back( Value( node.in[ 1 ] ).Mask( TOperand::OPM_XY, 2 ) );
+            for ( UInt32 k=2; k<6; ++k )
+                args.push_back( Value( node.in[ k ] ).Mask( TOperand::OPM_X, 1 ) );
+            Int32 channel = node.attributes.GetAttributeValueOrChildValueByName( "channel" ).AsInt32( 0 );
+            channel = channel < 0 ? 0 : ( channel > 3 ? 3 : channel );
+            Float32 channels[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            channels[ channel ] = 1.0f;
+            args.push_back( Constant( channels, 4 ) );
+            args.push_back( Uniform( "", Ogre::GCT_FLOAT4, (Int32) Ogre::GpuProgramParameters::ACT_CAMERA_POSITION, -1, 4 ).Mask( TOperand::OPM_XYZ, 3 ) );
+            args.push_back( Input( TCompiler::VERTEX_INPUT_WORLD_POSITION, 4 ).Mask( TOperand::OPM_XYZ, 3 ) );
+            args.push_back( Input( TCompiler::PIXEL_INPUT_NORMAL_WS, 3 ) );
+            args.push_back( Input( TCompiler::PIXEL_INPUT_TANGENT_FRAME, 4 ) );
+            args.push_back( Sun() );
+            // the traced values: the coordinate, the way along the view ray and the light that reaches the point
+            const CORE::CString outputs = Attribute( node, "outputs" );
+            const bool isShadow = "shadow" == outputs, isDepth = "pixelDepthOffset" == outputs;
+            args.push_back( Scalar( isShadow ? 1.0f : 0.0f ) );
+            GUCEF::vector< COperand > traced( 1, Local( Call( "GUCEF_MG_Pom", args, 4 ) ) );
+            traced[ 0 ].Mask( isShadow ? TOperand::OPM_W : ( isDepth ? TOperand::OPM_Z : TOperand::OPM_XY ), isShadow || isDepth ? 1 : 2 );
+            result = NewLocal( isShadow || isDepth ? 1 : 2 );
+            Add( 2, "", traced, result );
+            return true;
+        }
         default :
             problem = "node " + CORE::ToString( n ) + ": the op '" + node.op + "' is not available in the pixel stage of GucefMaterialGraph";
             return false;
@@ -1164,10 +1435,7 @@ CStageBuilder::BuildPixel( CORE::CString& problem )
             problem = "the graph has a cycle or an output that is not a node";
             return false;
         }
-        for ( size_t i=0; i<order.size(); ++i )
-            if ( !CompileNode( order[ i ], problem ) )
-                return false;
-        return BuildTerrainLayerOutputs( problem );
+        return CompileNodes( order, problem ) && BuildTerrainLayerOutputs( problem );
     }
 
     const bool isLit = "unlit" != m_graph.shadingModel;
@@ -1190,6 +1458,12 @@ CStageBuilder::BuildPixel( CORE::CString& problem )
         }
     }
     const bool isTranslucent = !m_graph.blend.IsNULLOrEmpty() && "opaque" != m_graph.blend && "masked" != m_graph.blend;
+    const bool isDecal = "decal" == m_graph.domain;
+    if ( isDecal && !isTranslucent )
+    {
+        problem = "a graph of the domain decal needs a blend that lets the surface under it through, not '" + m_graph.blend + "'";
+        return false;
+    }
     const bool hasRefraction = m_graph.outputs.end() != m_graph.outputs.find( "refraction" );
     if ( hasRefraction )
     {
@@ -1252,9 +1526,8 @@ CStageBuilder::BuildPixel( CORE::CString& problem )
         problem = "the graph has a cycle or an output that is not a node";
         return false;
     }
-    for ( size_t i=0; i<order.size(); ++i )
-        if ( !CompileNode( order[ i ], problem ) )
-            return false;
+    if ( !CompileNodes( order, problem ) )
+        return false;
 
     if ( hasRefraction )
     {
@@ -1267,6 +1540,34 @@ CStageBuilder::BuildPixel( CORE::CString& problem )
         const UInt32 width = TCompiler::GetPixelOutputWidth( output );
         GUCEF::map< CORE::CString, Int32 >::const_iterator found = m_graph.outputs.find( TCompiler::GetPixelOutputName( output ) );
         GUCEF::vector< COperand > args;
+        if ( isDecal && TCompiler::PIXEL_OUTPUT_OPACITY == output )
+        {
+            // the vertices of a decal hold its opacity: the fade by time, by distance and by the angle of the surface
+            args.push_back( found == m_graph.outputs.end() ? Scalar( 1.0f ) : Value( (*found).second ).Mask( Ogre::RTShader::Operand::OPM_X, 1 ) );
+            args.push_back( Input( TCompiler::PIXEL_INPUT_VERTEX_COLOUR, 4 ).Mask( Ogre::RTShader::Operand::OPM_W, 1 ) );
+            Add( 3, "*", args, -1 - k );
+            continue;
+        }
+        const bool isModulate = "modulate" == m_graph.blend;
+        if ( isDecal && ( isModulate || "alphaComposite" == m_graph.blend ) &&
+             ( TCompiler::PIXEL_OUTPUT_EMISSIVE == output || TCompiler::PIXEL_OUTPUT_BASE_COLOR == output || TCompiler::PIXEL_OUTPUT_SPECULAR == output ) )
+        {
+            // these blends do not take the colour times the opacity: the fade is in the colour, black for the one and white for the factor
+            Float32 value[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            TCompiler::GetPixelOutputDefault( output, value );
+            const bool isFactor = isModulate && TCompiler::PIXEL_OUTPUT_EMISSIVE == output;
+            const Float32 none[ 3 ] = { isFactor ? 1.0f : 0.0f, isFactor ? 1.0f : 0.0f, isFactor ? 1.0f : 0.0f };
+            args.push_back( Constant( none, width ) );
+            args.push_back( found == m_graph.outputs.end() ? Constant( value, width ) : Arg( (*found).second, width ) );
+            if ( args[ 1 ].width != width )
+            {
+                problem = CORE::CString( "the output '" ) + TCompiler::GetPixelOutputName( output ) + "' has " + CORE::ToString( args[ 1 ].width ) + " components, it needs " + CORE::ToString( width );
+                return false;
+            }
+            args.push_back( Input( TCompiler::PIXEL_INPUT_VERTEX_COLOUR, 4 ).Mask( Ogre::RTShader::Operand::OPM_W, 1 ) );
+            Add( 0, "GUCEF_MG_Fade", args, -1 - k );
+            continue;
+        }
         if ( found == m_graph.outputs.end() )
         {
             if ( TCompiler::PIXEL_OUTPUT_NORMAL == output && !m_graph.tangentSpaceNormal )
@@ -1420,9 +1721,8 @@ CStageBuilder::Build( TCompiler::EVertexOutput output, CORE::CString& problem )
         problem = "the graph has a cycle or an output that is not a node";
         return false;
     }
-    for ( size_t i=0; i<order.size(); ++i )
-        if ( !CompileNode( order[ i ], problem ) )
-            return false;
+    if ( !CompileNodes( order, problem ) )
+        return false;
 
     // the output back to the axes of the engine and to metres; a scalar is a vector of three equal values
     GUCEF::vector< COperand > args;
@@ -1472,7 +1772,7 @@ CStageBuilder::Emit( Ogre::RTShader::Program& vs, Ogre::RTShader::Function& main
                 case COperand::KIND_UNIFORM :
                 {
                     if ( arg.autoConstant >= 0 )
-                        parameter = vs.resolveParameter( (Ogre::GpuProgramParameters::AutoConstantType) arg.autoConstant );
+                        parameter = vs.resolveParameter( (Ogre::GpuProgramParameters::AutoConstantType) arg.autoConstant, arg.autoData );
                     else
                     {
                         UniformParameterPtr uniform = vs.getParameterByName( arg.name );
@@ -1480,7 +1780,7 @@ CStageBuilder::Emit( Ogre::RTShader::Program& vs, Ogre::RTShader::Function& main
                         {
                             // the program appends the index to the name it is given: the name is set afterwards, so
                             // the transform state finds the uniform by the name of the class description
-                            uniform = vs.resolveParameter( (Ogre::GpuConstantType) arg.type, arg.samplerUnit, (Ogre::uint16) Ogre::GPV_GLOBAL, arg.name );
+                            uniform = vs.resolveParameter( (Ogre::GpuConstantType) arg.type, arg.samplerUnit, (Ogre::uint16) ( arg.isPerObject ? Ogre::GPV_PER_OBJECT : Ogre::GPV_GLOBAL ), arg.name );
                             if ( uniform )
                                 uniform->_rename( arg.name );
                         }
@@ -1536,13 +1836,13 @@ CStageBuilder::OperandText( const COperand& operand ) const
     static const char* inputNames[ TCompiler::PIXEL_INPUT_COUNT ] = { "worldPosition", "objectToWorld", "normalWS", "tangentWS",
                                                                        "instanceRandom", "instanceFade", "objectBounds", "objectSize",
                                                                        "twoSidedSign", "vertexColour", "texCoord0", "texCoord1", "texCoord2",
-                                                                       "texCoord3", "texCoord4", "texCoord5", "texCoord6", "texCoord7", "fragCoord" };
+                                                                       "texCoord3", "texCoord4", "texCoord5", "texCoord6", "texCoord7", "fragCoord", "tangentFrame" };
     CORE::CString text;
     switch ( operand.kind )
     {
         case COperand::KIND_LOCAL : text = CORE::CString( m_prefix ) + CORE::ToString( operand.index ); break;
         case COperand::KIND_INPUT : text = CORE::CString( "input:" ) + inputNames[ operand.index ]; break;
-        case COperand::KIND_UNIFORM : text = operand.autoConstant >= 0 ? "auto:" + CORE::ToString( operand.autoConstant ) : CORE::CString( operand.name ); break;
+        case COperand::KIND_UNIFORM : text = operand.autoConstant >= 0 ? "auto:" + CORE::ToString( operand.autoConstant ) + ( operand.autoData > 0 ? ":" + CORE::ToString( operand.autoData ) : CORE::CString() ) : CORE::CString( operand.name ); break;
         case COperand::KIND_VERTEX : text = "vertex:" + CORE::ToString( operand.index ); break;
         case COperand::KIND_CONSTANT :
         {
@@ -1602,6 +1902,10 @@ CStageBuilder::WriteText( CORE::CString& text ) const
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const UInt32 CMaterialGraphCompiler::DynamicParameterCount;
+
+/*-------------------------------------------------------------------------*/
+
 const char*
 CMaterialGraphCompiler::GetVertexOutputName( EVertexOutput output )
 {GUCEF_TRACE;
@@ -1635,6 +1939,55 @@ CMaterialGraphCompiler::GetTimeUniformName( void )
 
     static const Ogre::String name = "gucefMgTime";
     return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::String&
+CMaterialGraphCompiler::GetExposureUniformName( void )
+{GUCEF_TRACE;
+
+    static const Ogre::String name = "gucefMgExposure";
+    return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::String&
+CMaterialGraphCompiler::GetSunUniformName( void )
+{GUCEF_TRACE;
+
+    static const Ogre::String name = "gucefMgSun";
+    return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::String&
+CMaterialGraphCompiler::GetSunIlluminanceUniformName( void )
+{GUCEF_TRACE;
+
+    static const Ogre::String name = "gucefMgSunIlluminance";
+    return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::String&
+CMaterialGraphCompiler::GetSceneOcclusionUniformName( void )
+{GUCEF_TRACE;
+
+    static const Ogre::String name = "gucefMgSceneOcclusion";
+    return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::String
+CMaterialGraphCompiler::GetDynamicParameterUniformName( UInt32 group )
+{GUCEF_TRACE;
+
+    return "gucefMgDynamic" + Ogre::StringConverter::toString( group );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1678,7 +2031,7 @@ CMaterialGraphCompiler::CompileVertexStage( const MATERIAL::CMaterialGraph& grap
     CStageBuilder builder( graph, localPrefix, &textureUnits );
     if ( !builder.Build( output, problem ) )
         return false;
-    vsProgram.addDependency( "GucefMaterialGraph" );
+    builder.AddLibraries( vsProgram );
     return builder.Emit( vsProgram, vsMain, stage, inputs, GUCEF::vector< Ogre::RTShader::ParameterPtr >( 1, out ), problem );
 }
 
@@ -1831,7 +2184,7 @@ CMaterialGraphCompiler::CompilePixelStage( const MATERIAL::CMaterialGraph& graph
     CStageBuilder builder( graph, "gucefMgS", &textureUnits, true );
     if ( !builder.BuildPixel( problem ) )
         return false;
-    psProgram.addDependency( "GucefMaterialGraph" );
+    builder.AddLibraries( psProgram );
     return builder.Emit( psProgram, psMain, stage, inputs, outs, problem );
 }
 
@@ -1874,7 +2227,7 @@ CMaterialGraphCompiler::CompileTerrainLayer( const MATERIAL::CMaterialGraph& gra
     CStageBuilder builder( graph, localPrefix, &textureUnits, true, true, uniformPrefix );
     if ( !builder.BuildPixel( problem ) )
         return false;
-    psProgram.addDependency( "GucefMaterialGraph" );
+    builder.AddLibraries( psProgram );
     return builder.Emit( psProgram, psMain, stage, inputs, outs, problem );
 }
 

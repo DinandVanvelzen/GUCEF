@@ -256,7 +256,8 @@ CSkyReflectionSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
     unit->setTextureAddressingMode( Ogre::TextureUnitState::TAM_CLAMP );
     unit->setTextureFiltering( Ogre::TFO_TRILINEAR );
     // the capture holds linear floats; an 8 bit cube is sRGB encoded
-    unit->setHardwareGammaEnabled( !Ogre::PixelUtil::isFloatingPoint( environment->getFormat() ) );
+    const Ogre::PixelFormat format = environment->getFormat();
+    unit->setHardwareGammaEnabled( !Ogre::PixelUtil::isFloatingPoint( format ) && Ogre::PF_BC6H_UF16 != format && Ogre::PF_BC6H_SF16 != format );
     m_environmentSamplerIndex = (Int32) dstPass->getNumTextureUnitStates() - 1;
     return true;
 }

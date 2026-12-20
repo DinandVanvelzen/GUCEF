@@ -1031,6 +1031,14 @@ CRmlUIOgreNextRenderInterface::CompileShader( const Rml::String& name, const Rml
 
     guidriverRmlUI::CRmlUIEffectDraw* compiled = GUCEF_NEW guidriverRmlUI::CRmlUIEffectDraw( *draw );
     m_compiled.insert( compiled );
+    if ( m_material.IsDrawing() )
+    {
+        // compiled while the render pass is open: the program and the textures are made at once so that this frame has the effect, and
+        // the pass that their uploads ended is begun again
+        PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
+        m_effects.Prepare( *compiled->GetContext(), compiled->GetEffect(), compiled->GetParameters() );
+        RestartPassIfDrawing();
+    }
     return reinterpret_cast< Rml::CompiledShaderHandle >( compiled );
 }
 

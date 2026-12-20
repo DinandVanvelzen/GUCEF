@@ -426,8 +426,8 @@ TestLightmaps( const char* renderer )
                             ASSERT_TRUE( Shows( scene, -2.2f + 0.25f + 0.5f * (Ogre::Real) x, 2.2f - 0.25f - 0.5f * (Ogre::Real) y, 0.1f + 0.2f * (Float32) x, 0.1f + 0.2f * (Float32) y, 0.3f, 4 ) );
                     }
                     ASSERT_TRUE( Shows( scene, 0.7f, 1.7f, 0.5f, 0.5f, 0.3f, 4 ) && Shows( scene, 1.7f, 0.7f, 0.7f, 0.7f, 0.3f, 4 ) );
-                    // the direction of the bake x is the normal of the wall: 1.5 over the balance 0.9
-                    ASSERT_TRUE( Shows( scene, -1.2f, -1.2f, 0.4f / 0.6f, 0.2f / 0.6f, 1.0f, 2 ) );
+                    // the direction of the bake x is the normal of the wall: 0.5 + 0.5 over the balance 0.9
+                    ASSERT_TRUE( Shows( scene, -1.2f, -1.2f, 0.4f / 0.9f, 0.2f / 0.9f, 0.6f / 0.9f, 2 ) );
                     ASSERT_TRUE( 0 != mode || Shows( scene, 1.2f, -1.2f, 0.2f, 0.2f, 0.2f ) );
                     ASSERT_TRUE( Shows( scene, 0.0f, 0.0f, 0.2f, 0.1f, 0.3f, 2 ) );
                 }
@@ -445,6 +445,98 @@ TestLightmaps( const char* renderer )
                 ASSERT_TRUE( Shows( scene, -1.2f, 1.2f, 0.2f, 0.2f, 0.2f ) && Shows( scene, 0.0f, 0.0f, 0.1f, 0.1f, 0.1f ) );
             }
             ASSERT_TRUE( hlms->IsInOtherLanguages( "gucefBakedDirection" ) );
+            CMaterialTestPbs::Register( true );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The specular part of the BRDF of the PBS at a point of the plane z = 0 of a scene, times the cosine, for a colour of 1 in front */
+Float32
+SpecularAt( const TVector& place, const TVector& light, Float32 perceptualRoughness, Float32 f0 )
+{GUCEF_TRACE;
+
+    const TVector view = ( TVector( 0.0f, 0.0f, 6.0f ) - place ).normalisedCopy();
+    const TVector half = ( light + view ).normalisedCopy();
+    const Float32 alpha = perceptualRoughness * perceptualRoughness, squared = alpha * alpha;
+    const Float32 divisor = half.z * half.z * ( squared - 1.0f ) + 1.0f;
+    const Float32 masking = light.z * sqrtf( view.z * view.z * ( 1.0f - squared ) + squared ) + view.z * sqrtf( light.z * light.z * ( 1.0f - squared ) + squared );
+    return squared / ( divisor * divisor ) * 0.5f / ( masking * Ogre::Math::PI ) * ( f0 + ( 1.0f - f0 ) * powf( 1.0f - view.dotProduct( half ), 5.0f ) ) * light.z;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestLightmapSpecular( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: the dominant direction gives the specular light of a directional light, wider and weaker when less of the light comes from one side, with the scale of its page, the ambient occlusion mask and a factor" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            const TVector light = TVector( 0.3f, 0.2f, 1.0f ).normalisedCopy();
+            const Float32 roughness = 0.4f, f0 = 0.3f, colour = 0.25f;
+            CContentGroup group;
+            group.AddPage( "light.oitd", 4, Ogre::ColourValue( colour, colour * 0.5f, 0.0f, 1.0f ) );
+            group.AddPage( "bright.oitd", 4, Ogre::ColourValue( colour * 4.0f, colour * 2.0f, 0.0f, 1.0f ) );
+            group.AddPage( "narrow.oitd", 4, Ogre::ColourValue( 0.5f + 0.5f * light.x, 0.5f + 0.5f * light.y, 0.5f + 0.5f * light.z, 0.8f ) );
+            group.AddPage( "wide.oitd", 4, Ogre::ColourValue( 0.5f + 0.125f * light.x, 0.5f + 0.125f * light.y, 0.5f + 0.125f * light.z, 0.8f ) );
+            group.AddPage( "mask.oitd", 4, Ogre::ColourValue( 0.5f, 1.0f, 1.0f, 1.0f ), Ogre::ColourValue( 0.0f, 0.0f, 0.0f, 0.0f ), Ogre::ColourValue( 0.0f, 0.0f, 0.0f, 0.0f ), Ogre::PFG_RGBA8_UNORM );
+            {
+                CMaterialTestScene scene( false );
+                Ogre::HlmsPbsDatablock* shiny = MakeMaterialTestDatablock( RedDatablock, TVector::ZERO );
+                shiny->setSpecular( TVector( 1.0f, 1.0f, 1.0f ) );
+                shiny->setFresnel( TVector( f0, f0, f0 ), false );
+                shiny->setRoughness( roughness );
+                Ogre::Item* item = scene.AddItem( RedDatablock, TVector::ZERO, 4.0f );
+                scene.GetSceneManager()->setAmbientLight( Ogre::ColourValue::Black, Ogre::ColourValue::Black, TVector::UNIT_Y );
+                TBakeDefinition definition;
+                definition.pages.push_back( MakePage( TBakeDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL, "light.oitd", "narrow.oitd" ) );
+                definition.bindings.push_back( MakeBinding( *item, "ContentShiny", 0 ) );
+                TBakedLighting baked( *hlms );
+                CORE::CString problem;
+                const Ogre::Real places[ 5 ][ 2 ] = { { 0.0f, 0.0f }, { 0.9f, 0.6f }, { 1.4f, 0.0f }, { -1.2f, -1.2f }, { 0.4f, 1.5f } };
+                for ( UInt32 variant=0; variant<6; ++variant )
+                {
+                    // the length of the direction: all light from one side, a quarter of that, twice the scale of the page and the mask on the first
+                    definition.pages[ 0 ].texture = 1 == variant ? "bright.oitd" : "light.oitd";
+                    definition.pages[ 0 ].direction = 1 == variant ? "wide.oitd" : "narrow.oitd";
+                    definition.pages[ 0 ].directionScale = 2 == variant ? 2.0f : 1.0f;
+                    definition.pages[ 0 ].aoMask = 3 == variant ? "mask.oitd" : "";
+                    definition.directionalSpecular = 4 == variant ? 0.5f : ( 5 == variant ? 0.0f : 1.0f );
+                    ASSERT_TRUE( baked.Apply( *scene.GetSceneManager(), definition, CContentGroup::GetName(), problem ) );
+                    scene.Draw();
+                    const Float32 length = 1 == variant ? 0.125f : ( 2 == variant ? 1.0f : 0.5f );
+                    const Float32 wider = 1.0f - ( 1.0f - roughness ) * sqrtf( std::min( 2.0f * length, 1.0f ) );
+                    Float32 largest = 0.0f;
+                    for ( UInt32 p=0; p<5; ++p )
+                    {
+                        const TVector place( places[ p ][ 0 ], places[ p ][ 1 ], 0.0f );
+                        Float32 expected = 2.0f * Ogre::Math::PI * length * colour * ( 1 == variant ? 4.0f : 1.0f ) / 0.8f * SpecularAt( place, light, wider, f0 ) * definition.directionalSpecular;
+                        if ( 3 == variant )
+                        {
+                            const Float32 view = ( TVector( 0.0f, 0.0f, 6.0f ) - place ).normalisedCopy().z, open = 128.0f / 255.0f;
+                            expected *= std::min( std::max( powf( view + open, powf( 2.0f, -16.0f * roughness * roughness - 1.0f ) ) - 1.0f + open, 0.0f ), 1.0f );
+                        }
+                        largest = std::max( largest, expected );
+                        ASSERT_TRUE( Shows( scene, places[ p ][ 0 ], places[ p ][ 1 ], std::min( expected, 1.0f ), std::min( expected * 0.5f, 1.0f ), 0.0f, 3 ) );
+                    }
+                    ASSERT_TRUE( 5 == variant || largest > 0.05f );
+                }
+                baked.SetDirectionalSpecular( 1.0f );
+                scene.Draw();
+                ASSERT_TRUE( scene.Byte( 0.9f, 0.6f, 0 ) > 20 );
+                // the same light from a light source
+                const Int32 fromMap = scene.Byte( 0.4f, 1.5f, 0 );
+                baked.Remove();
+                Ogre::Light* source = scene.AddLight( Ogre::Light::LT_DIRECTIONAL, TVector::ZERO, -light, Ogre::Math::PI * colour / 0.8f );
+                source->setDiffuseColour( 1.0f, 0.5f, 0.0f );
+                source->setSpecularColour( 1.0f, 0.5f, 0.0f );
+                scene.Draw();
+                ASSERT_TRUE( scene.Byte( 0.4f, 1.5f, 0 ) >= fromMap - 2 && scene.Byte( 0.4f, 1.5f, 0 ) <= fromMap + 2 );
+            }
+            ASSERT_TRUE( hlms->IsInOtherLanguages( "gucefBakedAmbientOcclusion" ) );
             CMaterialTestPbs::Register( true );
         }
         END_OF_RENDERER_TESTCASE
@@ -1521,6 +1613,105 @@ TestSceneBinder( const char* renderer )
 
 /*-------------------------------------------------------------------------*/
 
+/** A datablock whose shaders no other one of the number has */
+void
+MakeWarmUpDatablock( const char* name, UInt32 number )
+{GUCEF_TRACE;
+
+    Ogre::HlmsPbsDatablock* datablock = MakeMaterialTestDatablock( name, TVector( 0.2f * number, 1.0f, 0.5f ) );
+    switch ( number )
+    {
+        case 1: datablock->setTwoSidedLighting( true, true, Ogre::CULL_NONE ); break;
+        case 2: datablock->setWorkflow( Ogre::HlmsPbsDatablock::MetallicWorkflow ); datablock->setClearCoat( 0.5f ); break;
+        case 3: datablock->setReceiveShadows( false ); datablock->setBrdf( Ogre::PbsBrdf::BlinnPhong ); break;
+        case 4: datablock->setBrdf( Ogre::PbsBrdf::CookTorrance ); break;
+        default: break;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestSceneWarmUp( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Scene warm up: the scene binder makes the shaders of what is behind the camera, hidden, too far away or static before it is seen, and the scene is as it was" )
+        try
+        {
+            for ( UInt32 warm=0; warm<2; ++warm )
+            {
+                CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+                CContentGroup group;
+                group.AddText( "warm.guplook.json", MakeJson( MATERIAL::CSceneLookDefinition() ) );
+                group.AddText( "warm.scene.gucef.json", "{ \"version\" : 1, \"userData\" : { \"sceneLook\" : \"warm.guplook.json\" } }" );
+                {
+                    CMaterialTestScene scene( false );
+                    Ogre::SceneManager& sceneManager = *scene.GetSceneManager();
+                    static const char* const names[ 4 ] = { "pluginglueOGRENEXT_TestApp/Warm1", "pluginglueOGRENEXT_TestApp/Warm2", "pluginglueOGRENEXT_TestApp/Warm3", "pluginglueOGRENEXT_TestApp/Warm4" };
+                    MakeMaterialTestDatablock( WhiteDatablock, TVector( 1.0f, 1.0f, 1.0f ) );
+                    for ( UInt32 n=0; n<4; ++n )
+                        MakeWarmUpDatablock( names[ n ], n + 1 );
+                    scene.AddLight( Ogre::Light::LT_DIRECTIONAL, TVector::ZERO, TVector( 0.0f, 0.0f, -1.0f ), Ogre::Math::PI );
+                    scene.AddItem( WhiteDatablock, TVector::ZERO, 1.0f );
+                    Ogre::Item* behind = scene.AddItem( names[ 0 ], TVector( 0.0f, 0.0f, 12.0f ), 1.0f );
+                    Ogre::Item* hidden = scene.AddItem( names[ 1 ], TVector( 1.5f, 0.0f, 0.0f ), 1.0f );
+                    hidden->setVisible( false );
+                    Ogre::Item* distant = scene.AddItem( names[ 2 ], TVector( -1.5f, 0.0f, 0.0f ), 1.0f );
+                    distant->setRenderingDistance( 1.0f );
+                    Ogre::Item* fixed = scene.AddItem( names[ 3 ], TVector( 40.0f, 0.0f, 0.0f ), 1.0f );
+                    fixed->getParentSceneNode()->setStatic( true );
+                    const Ogre::Aabb box = behind->getLocalAabb();
+
+                    Ogre::TextureGpuManager* textures = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
+                    Ogre::TextureGpu* target = textures->createTexture( "pluginglueOGRENEXT_TestApp/WarmTarget", Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D );
+                    target->setResolution( 64, 64 );
+                    target->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
+                    target->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+                    {
+                        PLUGINGLUE::OGRENEXT::COgreNextSceneBinder binder;
+                        binder.Enable( PLUGINGLUE::OGRENEXT::COgreNextSceneBinder::FEATURE_WARM_UP, 1 == warm );
+                        binder.GetLook().Enable( PLUGINGLUE::OGRENEXT::COgreNextSceneLook::FEATURE_INDIRECT_LIGHT, false );
+                        binder.SetTarget( target, scene.GetCamera(), "" );
+                        ASSERT_TRUE( binder.Load( "warm.scene.json", CContentGroup::GetName(), CContentGroup::GetName() ) );
+                        binder.Apply( sceneManager, *sceneManager.getRootSceneNode(), GUCEF_NULL, GUCEF_NULL );
+                        ASSERT_TRUE( binder.GetProblems().empty() && binder.GetLook().IsCreated() );
+                        binder.Update( scene.GetCamera(), 0.1f );
+                        Ogre::Root::getSingleton().renderOneFrame();
+                        ASSERT_TRUE( binder.GetProblems().empty() );
+                        const UInt32 before = hlms->GetShaderCount();
+                        ASSERT_TRUE( behind->getLocalAabb() == box && fixed->getLocalAabb() == box && !hidden->getVisible() && 1.0f == distant->getRenderingDistance() );
+                        Ogre::Image2 image;
+                        image.convertFromTexture( target, 0, 0 );
+                        const UInt32 right = 32 + (UInt32) ( 1.5f * 64.0f / 4.97f );
+                        ASSERT_TRUE( image.getColourAt( 32, 32, 0 ).r > 0.3f && image.getColourAt( right, 32, 0 ).g < 0.05f );
+
+                        // everything comes into view
+                        hidden->setVisible( true );
+                        distant->setRenderingDistance( 100.0f );
+                        behind->getParentSceneNode()->setPosition( 0.0f, 1.5f, 0.0f );
+                        fixed->getParentSceneNode()->setPosition( 0.0f, -1.5f, 0.0f );
+                        sceneManager.notifyStaticDirty( fixed->getParentSceneNode() );
+                        for ( UInt32 f=0; f<2; ++f )
+                        {
+                            binder.Update( scene.GetCamera(), 0.1f );
+                            Ogre::Root::getSingleton().renderOneFrame();
+                        }
+                        const UInt32 made = hlms->GetShaderCount() - before;
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Scene content tests on " << renderer << ": " << made << " shaders are made when the objects come into view, " << ( 1 == warm ? "with" : "without" ) << " the warm up" );
+                        ASSERT_TRUE( 1 == warm ? 0 == made : made >= 3 );
+                        image.convertFromTexture( target, 0, 0 );
+                        ASSERT_TRUE( image.getColourAt( right, 32, 0 ).g > 0.2f );
+                    }
+                    textures->destroyTexture( target );
+                }
+                CMaterialTestPbs::Register( true );
+            }
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Logs what a frame costs with items and with a field */
 void
 TestInstanceCost( const char* renderer )
@@ -1584,6 +1775,7 @@ TestSceneContentOnRenderer( const char* renderer )
     if ( !LoadJsonCodec() )
         ERRORHERE;
     TestLightmaps( renderer );
+    TestLightmapSpecular( renderer );
     TestShadowMasks( renderer );
     TestInstanceBatches( renderer );
     TestInstanceFields( renderer );
@@ -1593,6 +1785,7 @@ TestSceneContentOnRenderer( const char* renderer )
     TestReflectionProbes( renderer );
     TestDecals( renderer );
     TestSceneBinder( renderer );
+    TestSceneWarmUp( renderer );
 }
 
 }

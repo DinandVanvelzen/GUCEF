@@ -51,6 +51,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTDEBUGDRAWLAYER_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTDEBUGDRAWLAYER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#include "pluginglueOGRENEXT_COgreNextHlmsUnlit.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H ? */
+
 #include "pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h"
 
 /*-------------------------------------------------------------------------//
@@ -234,6 +239,9 @@ COgreNextDebugDrawRenderer::CreateDatablocks( void )
                                                                  Ogre::ResourceGroupManager::INTERNAL_RESOURCE_GROUP_NAME );
         if ( GUCEF_NULL == datablock )
             return false;
+        COgreNextHlmsUnlit* gucefUnlit = COgreNextHlmsUnlit::Get( root->getHlmsManager() );
+        if ( GUCEF_NULL != gucefUnlit )
+            gucefUnlit->SetIsInAir( *datablock, false );
     }
     return true;
 }

@@ -1,5 +1,5 @@
 //	The record of the drawn object (COgreNextObjectData of pluginglueOGRENEXT). Vertex and pixel shaders have the variable gucefObjectIndex
-//	and read the record with GucefObjectData0 to GucefObjectData6. Index 0 is the record of the objects that have none.
+//	and read the record with GucefObjectData0 to GucefObjectData9. Index 0 is the record of the objects that have none.
 //
 //	They are macros without arguments, which the preprocessor of the OpenGL render system asks for. On Metal the buffer is an argument of the main function: the macros work there and in no other function.
 @property( gucef_object_data )
@@ -20,13 +20,16 @@
 	@end
 
 	@piece( GucefObjectData_macros )
-		#define GucefObjectData0 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u ) )
-		#define GucefObjectData1 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 1u ) )
-		#define GucefObjectData2 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 2u ) )
-		#define GucefObjectData3 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 3u ) )
-		#define GucefObjectData4 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 4u ) )
-		#define GucefObjectData5 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 5u ) )
-		#define GucefObjectData6 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 6u ) )
+		#define GucefObjectData0 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u ) )
+		#define GucefObjectData1 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 1u ) )
+		#define GucefObjectData2 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 2u ) )
+		#define GucefObjectData3 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 3u ) )
+		#define GucefObjectData4 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 4u ) )
+		#define GucefObjectData5 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 5u ) )
+		#define GucefObjectData6 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 6u ) )
+		#define GucefObjectData7 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 7u ) )
+		#define GucefObjectData8 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 8u ) )
+		#define GucefObjectData9 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 9u ) )
 	@end
 
 	@piece( GucefObjectData_VStoPS )

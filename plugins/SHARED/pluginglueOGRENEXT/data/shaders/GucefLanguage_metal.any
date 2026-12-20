@@ -1,0 +1,53 @@
+// What the shaders that are one source for all languages (the files that end with .any) are written with, for Metal. GucefLanguage_glsl.any is
+// the same for GLSL and has the description.
+//
+// Metal has no textures, samplers and uniforms outside of a function. The .metal file includes the source inside of a struct GucefProgram:
+// the textures and samplers are its members, the uniforms are a struct in the slot of the parameters that gucefUniforms points to, and the
+// functions are its member functions. The loader (COgreNextLowLevelProgram) writes "#define name gucefUniforms->name" for every uniform after
+// GUCEF_UNIFORMS_END. The entry point gets the textures with GUCEF_ARGUMENT*, one for each GUCEF_TEXTURE* of the source, and gives them
+// to the struct with GUCEF_PASS in the same order.
+
+#include <metal_stdlib>
+using namespace metal;
+
+#define GUCEF_TEXTURE2D( name, slot ) texture2d<float> name; sampler name##Sampler;
+#define GUCEF_TEXTURE3D( name, slot ) texture3d<float> name; sampler name##Sampler;
+#define GUCEF_TEXTURECUBE( name, slot ) texturecube<float> name; sampler name##Sampler;
+#define GUCEF_ARGUMENT2D( name, slot ) texture2d<float> name [[texture( slot )]], sampler name##Sampler [[sampler( slot )]],
+#define GUCEF_ARGUMENT3D( name, slot ) texture3d<float> name [[texture( slot )]], sampler name##Sampler [[sampler( slot )]],
+#define GUCEF_ARGUMENTCUBE( name, slot ) texturecube<float> name [[texture( slot )]], sampler name##Sampler [[sampler( slot )]],
+#define GUCEF_PASS( name ) name, name##Sampler,
+#define GUCEF_SAMPLE2D( name, uv ) name.sample( name##Sampler, uv, level( 0.0 ) )
+#define GUCEF_SAMPLE3D( name, uvw ) name.sample( name##Sampler, uvw, level( 0.0 ) )
+#define GUCEF_SAMPLECUBE( name, direction ) name.sample( name##Sampler, direction, level( 0.0 ) )
+#define GUCEF_FETCH2D( name, place ) name.read( uint2( place ), 0 )
+#define GUCEF_UNIFORMS_BEGIN struct GucefUniforms {
+#define GUCEF_UNIFORMS_END }; constant GucefUniforms* gucefUniforms;
+
+#define uniform
+#define vec2 float2
+#define vec3 float3
+#define vec4 float4
+#define ivec2 int2
+#define uvec2 uint2
+#define uvec4 uint4
+#define mat4 float4x4
+#define mul( a, b ) ( ( a ) * ( b ) )
+#define vec2_splat( x ) float2( x )
+#define vec3_splat( x ) float3( x )
+#define vec4_splat( x ) float4( x )
+#define GUCEF_atan2( y, x ) atan2( y, x )
+#define GUCEF_OUT( type, name ) thread type& name
+#define GUCEF_INOUT( type, name ) thread type& name
+
+#ifdef GUCEF_UINT_TARGET
+#define GUCEF_COLOUR uint4
+#else
+#define GUCEF_COLOUR float4
+#endif
+
+struct SQuadVertexOut
+{
+    float4 clipPosition [[position]];
+    float2 quadUv;
+};

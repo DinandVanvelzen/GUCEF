@@ -28,4 +28,10 @@
  */
 void PerformOgreNextWindowContextTests( void );
 
+/**
+ *  The tests above with OpenGL on a driver without indirect draws, and on one without base instances as well: the
+ *  application runs itself with what Mesa takes for that. Skipped with a driver other than Mesa.
+ */
+void PerformOgreNextDrawPathTests( void );
+
 #endif /* GUIDRIVEROGRENEXT_TESTAPP_TESTOGRENEXTWINDOWCONTEXT_H ? */

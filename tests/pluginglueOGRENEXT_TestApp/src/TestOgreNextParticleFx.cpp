@@ -36,6 +36,10 @@
 #include "OgreParticleAffector.h"
 #include "OgreParticleSystem.h"
 #include "OgreParticleSystemManager.h"
+#include "OgreMesh2.h"
+#include "OgreMesh.h"
+#include "OgreMeshManager2.h"
+#include "OgreMeshManager.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -76,6 +80,11 @@
 #include "OgreNextPlugin_GucefParticleFX_COgreNextSpriteSheetRenderer.h"
 #define GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTSPRITESHEETRENDERER_H
 #endif /* GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTSPRITESHEETRENDERER_H ? */
+
+#ifndef GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTMESHRENDERER_H
+#include "OgreNextPlugin_GucefParticleFX_COgreNextMeshRenderer.h"
+#define GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTMESHRENDERER_H
+#endif /* GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_COGRENEXTMESHRENDERER_H ? */
 
 #include "TestOgreNextSupport.h"
 #include "TestOgreNextParticleFx.h"
@@ -363,6 +372,9 @@ TestRegistration( void )
             system->setRenderer( "gucef_sprite_sheet" );
             ASSERT_TRUE( "gucef_sprite_sheet" == system->getRenderer()->getType() );
             ASSERT_TRUE( GUCEF_NULL != dynamic_cast< PLUGINGLUE::OGRENEXT::COgreNextSpriteSheetRenderer* >( system->getRenderer() ) );
+            system->setRenderer( "gucef_mesh" );
+            ASSERT_TRUE( "gucef_mesh" == system->getRenderer()->getType() );
+            ASSERT_TRUE( GUCEF_NULL != dynamic_cast< PLUGINGLUE::OGRENEXT::COgreNextMeshRenderer* >( system->getRenderer() ) );
             sceneManager->destroyParticleSystem( system );
 
             root->destroySceneManager( sceneManager );
@@ -817,6 +829,207 @@ TestSpriteSheetRenderer( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** A plane of 1 x 1 with its normal along Z, as a mesh with packed positions, texture coordinates and tangents */
+static void
+MakeParticlePlane( const char* name )
+{GUCEF_TRACE;
+
+    const Ogre::String& group = Ogre::ResourceGroupManager::INTERNAL_RESOURCE_GROUP_NAME;
+    const Ogre::String oldName = Ogre::String( name ) + "_v1";
+    Ogre::v1::MeshPtr old = Ogre::v1::MeshManager::getSingleton().createPlane( oldName, group, Ogre::Plane( Ogre::Vector3::UNIT_Z, 0.0f ), 1.0f, 1.0f );
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createByImportingV1( name, group, old.get(), true, true, true );
+    mesh->load();
+    old->unload();
+    Ogre::v1::MeshManager::getSingleton().remove( oldName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestMeshRenderer( void )
+{GUCEF_TRACE;
+
+    typedef PLUGINGLUE::OGRENEXT::COgreNextMeshRenderer TMeshRenderer;
+    typedef PLUGINGLUE::OGRENEXT::COgreNextMeshParticleBatch TBatch;
+    const char* const planeName = "pluginglueOGRENEXT_TestApp/ParticlePlane";
+
+    GUCEF_TESTFW_TESTCASE( "ParticleFX plugin: the mesh renderer writes the vertices of its mesh per particle at the place, size and colour of the particle, on a moved and turned node, in world and in local space" )
+        try
+        {
+            CParticleFxFixture fixture;
+            ASSERT_TRUE( fixture.Create( "gucef_mesh", 100 ) );
+            TMeshRenderer* renderer = dynamic_cast< TMeshRenderer* >( fixture.GetSystem()->getRenderer() );
+            ASSERT_TRUE( GUCEF_NULL != renderer );
+            if ( GUCEF_NULL == renderer )
+                throw std::exception();
+            MakeParticlePlane( planeName );
+            ASSERT_TRUE( renderer->setParameter( "reference_size", "2" ) );
+            ASSERT_TRUE( renderer->setParameter( "mesh", Ogre::String( planeName ) + " 1 scale 1 1 1" ) );
+            ASSERT_FALSE( renderer->AddMeshEntry( Ogre::String( planeName ) + " 1 scale 1" ) );
+            ASSERT_TRUE( 1 == renderer->GetSettings().entries.size() );
+            fixture.GetSystem()->setDefaultDimensions( 3.0f, 3.0f );
+            fixture.GetNode()->setPosition( 5.0f, -2.0f, 1.0f );
+            fixture.GetNode()->setOrientation( Ogre::Quaternion( Ogre::Degree( 90.0f ), Ogre::Vector3::UNIT_Y ) );
+            fixture.GetNode()->_getFullTransformUpdated();
+
+            Ogre::RenderableArray renderables;
+            ASSERT_TRUE( fixture.UpdateRenderQueue( renderables ) );
+            ASSERT_TRUE( renderables.empty() && 0 == renderer->GetDrawnCount() );
+            fixture.Step( 20 );
+
+            for ( UInt32 local=0; local<2; ++local )
+            {
+                fixture.GetSystem()->setKeepParticlesInLocalSpace( 1 == local );
+                Ogre::list< Ogre::Particle* >::type particles;
+                fixture.GetParticles( particles );
+                UInt32 number = 0;
+                for ( Ogre::list< Ogre::Particle* >::type::iterator i = particles.begin(); i != particles.end(); ++i, ++number )
+                    (*i)->mColour = Ogre::ColourValue( 0.01f * number, 0.5f, 0.25f, 1.0f - 0.01f * number );
+                ASSERT_TRUE( number > 10 && fixture.UpdateRenderQueue( renderables ) );
+                ASSERT_TRUE( number == renderer->GetDrawnCount() && 1 == renderables.size() );
+                const TBatch* batch = 1 == renderables.size() ? dynamic_cast< const TBatch* >( renderables[ 0 ] ) : GUCEF_NULL;
+                ASSERT_TRUE( GUCEF_NULL != batch );
+                if ( GUCEF_NULL == batch )
+                    throw std::exception();
+                ASSERT_TRUE( number == batch->GetParticleCount() && 4 == batch->GetGeometry().GetVertexCount() );
+                // position, normal, tangent, colour and one set of texture coordinates
+                ASSERT_TRUE( 16 == batch->GetVertexSize() && number * 4 * 16 == batch->GetVertices().size() && number * 6 == batch->GetIndices().size() );
+                if ( 16 != batch->GetVertexSize() || number * 4 * 16 != batch->GetVertices().size() )
+                    throw std::exception();
+
+                Ogre::Matrix4 world;
+                batch->getWorldTransforms( &world );
+                Ogre::Matrix3 turn;
+                world.extract3x3Matrix( turn );
+                Float32 worst = 0.0f;
+                size_t p = 0;
+                for ( Ogre::list< Ogre::Particle* >::type::iterator i = particles.begin(); i != particles.end(); ++i, ++p )
+                {
+                    // three units wide at a reference of two: the corners are 0.75 from the middle
+                    UInt32 corners = 0;
+                    for ( UInt32 v=0; v<4; ++v )
+                    {
+                        const float* const vertex = &batch->GetVertices()[ ( p * 4 + v ) * 16 ];
+                        Ogre::Vector3 position( vertex );
+                        Ogre::Vector3 normal( vertex + 3 );
+                        if ( 0 == local )
+                        {
+                            position = world.transformAffine( position );
+                            normal = turn * normal;
+                        }
+                        const Ogre::Vector3 offset = position - (*i)->mPosition;
+                        worst = std::max( worst, std::max( Ogre::Math::Abs( Ogre::Math::Abs( offset.x ) - 0.75f ), Ogre::Math::Abs( Ogre::Math::Abs( offset.y ) - 0.75f ) ) );
+                        worst = std::max( worst, std::max( Ogre::Math::Abs( offset.z ), ( normal - Ogre::Vector3::UNIT_Z ).length() ) );
+                        corners |= 1u << ( ( offset.x > 0.0f ? 1 : 0 ) + ( offset.y > 0.0f ? 2 : 0 ) );
+                        for ( UInt32 c=0; c<4; ++c )
+                            worst = std::max( worst, Ogre::Math::Abs( vertex[ 10 + c ] - (*i)->mColour[ c ] ) );
+                        // the texture has its left at -x and its bottom at -y
+                        worst = std::max( worst, std::max( Ogre::Math::Abs( vertex[ 14 ] - ( offset.x > 0.0f ? 1.0f : 0.0f ) ), Ogre::Math::Abs( vertex[ 15 ] - ( offset.y > 0.0f ? 0.0f : 1.0f ) ) ) );
+                    }
+                    ASSERT_TRUE( 15 == corners );
+                }
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Mesh particles: the largest difference is " << worst );
+                ASSERT_TRUE( worst < 0.002f );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Mesh particles: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ParticleFX plugin: the mesh renderer keeps the front of a mirrored mesh, shares the particles between its meshes by weight, plays a sprite sheet, sorts, culls by distance and skips a mesh that is not there" )
+        try
+        {
+            CParticleFxFixture fixture;
+            ASSERT_TRUE( fixture.Create( "gucef_mesh", 100 ) );
+            TMeshRenderer* renderer = dynamic_cast< TMeshRenderer* >( fixture.GetSystem()->getRenderer() );
+            ASSERT_TRUE( GUCEF_NULL != renderer );
+            if ( GUCEF_NULL == renderer )
+                throw std::exception();
+            MakeParticlePlane( planeName );
+            ASSERT_TRUE( renderer->AddMeshEntry( Ogre::String( planeName ) + " 1" ) && renderer->AddMeshEntry( Ogre::String( planeName ) + " 1 scale -1 1 1" ) && renderer->AddMeshEntry( "missing.mesh 1" ) );
+            ASSERT_TRUE( renderer->setParameter( "sub_uv", "4 2" ) && renderer->setParameter( "texcoord_start", "1" ) && renderer->setParameter( "texcoord_count", "6" ) );
+            ASSERT_TRUE( renderer->setParameter( "sort", "age_ascending" ) );
+            fixture.Step( 80 );
+            Ogre::RenderableArray renderables;
+            ASSERT_TRUE( fixture.UpdateRenderQueue( renderables ) );
+            const size_t count = fixture.GetSystem()->getNumParticles();
+            ASSERT_TRUE( count > 60 && 2 == renderables.size() );
+            size_t shown = 0;
+            for ( size_t r=0; r<renderables.size(); ++r )
+            {
+                const TBatch* batch = dynamic_cast< const TBatch* >( renderables[ r ] );
+                ASSERT_TRUE( GUCEF_NULL != batch );
+                if ( GUCEF_NULL == batch )
+                    throw std::exception();
+                shown += batch->GetParticleCount();
+                ASSERT_TRUE( batch->GetParticleCount() > count / 6 );
+                const GUCEF::vector< float >& vertices = batch->GetVertices();
+                const UInt32 size = batch->GetVertexSize();
+                bool isFront = true, isSorted = true, isMirrored = true, hasFrames = true;
+                Float32 lastX = 1.0e6f;
+                for ( UInt32 p=0; p<batch->GetParticleCount(); ++p )
+                {
+                    const UInt32* const triangle = &batch->GetIndices()[ (size_t) p * 6 ];
+                    const Ogre::Vector3 a( &vertices[ triangle[ 0 ] * size ] ), b( &vertices[ triangle[ 1 ] * size ] ), c( &vertices[ triangle[ 2 ] * size ] );
+                    if ( ( b - a ).crossProduct( c - a ).z <= 0.0f || vertices[ triangle[ 0 ] * size + 5 ] < 0.99f )
+                        isFront = false;
+                    // all particles fly along X with the same speed: the older, the farther
+                    Float32 middle = 0.0f, left = 1.0f, uAtRight = 0.0f, uAtLeft = 0.0f, right = -1.0e6f, leftX = 1.0e6f;
+                    Float32 top = 1.0f;
+                    for ( UInt32 v=0; v<4; ++v )
+                    {
+                        const float* const vertex = &vertices[ (size_t) ( p * 4 + v ) * size ];
+                        middle += 0.25f * vertex[ 0 ];
+                        left = std::min( left, vertex[ size - 2 ] );
+                        top = std::min( top, vertex[ size - 1 ] );
+                        if ( vertex[ 0 ] > right ) { right = vertex[ 0 ]; uAtRight = vertex[ size - 2 ]; }
+                        if ( vertex[ 0 ] < leftX ) { leftX = vertex[ 0 ]; uAtLeft = vertex[ size - 2 ]; }
+                    }
+                    if ( p > 0 && middle < lastX )
+                        isSorted = false;
+                    lastX = middle;
+                    if ( ( uAtRight < uAtLeft ) != ( 1 == r ) )
+                        isMirrored = false;
+                    // six cells over the life of ten seconds at ten units a second, from the second cell on
+                    const Float32 cells = middle / 100.0f * 6.0f;
+                    const UInt32 cell = (UInt32) ( left * 4.0f + 0.5f ) + 4 * (UInt32) ( top * 2.0f + 0.5f );
+                    if ( Ogre::Math::Abs( (Float32) cell - 1.0f - floorf( cells ) ) > 0.5f && Ogre::Math::Abs( cells - floorf( cells + 0.5f ) ) > 0.02f )
+                        hasFrames = false;
+                }
+                ASSERT_TRUE( isFront );
+                ASSERT_TRUE( isSorted );
+                ASSERT_TRUE( isMirrored );
+                ASSERT_TRUE( hasFrames );
+            }
+            ASSERT_TRUE( shown == renderer->GetDrawnCount() && shown < count );
+
+            ASSERT_TRUE( renderer->setParameter( "max_camera_distance", "30" ) );
+            fixture.GetCamera()->setPosition( 0.0f, 0.0f, 0.0f );
+            fixture.GetCamera()->getDerivedPosition();
+            ASSERT_TRUE( fixture.UpdateRenderQueue( renderables ) );
+            ASSERT_TRUE( renderer->GetCulledCount() > count / 3 && renderer->GetDrawnCount() + renderer->GetCulledCount() <= count );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Mesh particles: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformParticleFxTests( void )
 {GUCEF_TRACE;
@@ -828,6 +1041,7 @@ PerformParticleFxTests( void )
     TestRibbonRenderer();
     TestTrailRenderer();
     TestSpriteSheetRenderer();
+    TestMeshRenderer();
 }
 
 /*-------------------------------------------------------------------------*/

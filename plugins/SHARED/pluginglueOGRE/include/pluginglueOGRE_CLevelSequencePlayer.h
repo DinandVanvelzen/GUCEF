@@ -136,8 +136,7 @@ namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
  *  user Any of type Ogre::Real under its name on the camera of the node ("focalLength", "aperture", "focusDistance") or else on the
  *  node, for the application to use.
  *
- *  Material tracks set a component of a parameter of a material, or of a parameter collection for all materials that read it. Ogre 1.x has
- *  the collections only: the parameters of a single material are not found there and listed.
+ *  Material tracks set a component of a parameter of the graph of a material, or of a parameter collection for all materials that read it.
  */
 class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObservingNotifier
 {

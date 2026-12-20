@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The look up tables of the atmosphere (CAtmosphereLuts), one pass per table selected with GUCEF_ATMOSPHERE_PASS:
 //   1 transmittance (256 x 64): the transmittance to the top of the atmosphere, Bruneton and Neyret parameterisation
 //   2 multiple scattering (32 x 32): the luminance of all orders above one per unit of sun illuminance, Hillaire 2020:
@@ -14,6 +15,10 @@
 #extension GL_ARB_shader_texture_lod : require
 #endif
 #include <OgreUnifiedShader.h>
+#ifdef OGRE_GLSLES
+// the distances and the noise need more than the medium precision that is the default there
+precision highp float;
+#endif
 
 SAMPLER2D(transmittanceLut, 0);
 SAMPLER2D(multiScatteringLut, 1);
@@ -33,7 +38,7 @@ uniform vec4 atmoTarget;
 
 #include "GucefAtmosphereCommon.glsl"
 
-// atmoView: camera height above the planet (km), the distance the aerial perspective table covers (km)
+// atmoView: camera height above the ground sphere (km), the distance the aerial perspective table covers (km)
 // atmoSun: the unit vector towards the sun
 // atmoTarget: the width and height of the table in texels
 
@@ -95,7 +100,7 @@ void GUCEF_integrateScattering(vec3 origin, vec3 direction, vec3 sunDirection, f
 }
 
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
     vec2 texel = floor(gl_FragCoord.xy);

@@ -60,8 +60,8 @@ namespace OGRE {
  *  makes the passes and sets the values per renderable). Shader libraries GucefBakedLighting.glsl and, for the metal roughness
  *  lighting, GucefBakedLightingPbr.glsl.
  *
- *  - Diffuse: the lightmap decoded per pixel (Unreal high and low quality, linear, linear with the dominant direction map of
- *    Unity) at the lightmap coordinate uv x scale + bias of texture coordinate set 'uv', or the light probe of the renderable
+ *  - Diffuse: the lightmap decoded per pixel (Unreal high and low quality, linear, linear with a dominant direction
+ *    map) at the lightmap coordinate uv x scale + bias of texture coordinate set 'uv', or the light probe of the renderable
  *    (the irradiance polynomial of CSkyAmbientSubRenderState in 7 custom parameters). Added as diffuse colour x irradiance
  *    (x ambient occlusion for the metal roughness lighting) to the lit colour. With a sky occlusion map (Unreal stationary
  *    sky light) the sky irradiance of the scene look along its bent normal times its visibility is added to the lightmap.
@@ -74,6 +74,10 @@ namespace OGRE {
  *    or not, each with a weight per renderable, scaled by the reflection intensity of the scene look and, for Unreal, by
  *    the mixing with the lightmap luminance; the sum of the weights is the local parameter GetReflectionWeightName() that
  *    CSkyReflectionSubRenderState takes off its sky reflection.
+ *  - Specular light of a lightmap with a direction (Unreal, linear with a direction map), metal roughness lighting only: that of a
+ *    directional light with the light and the dominant direction of the texel, the wider the less of the light comes from one side.
+ *  - The ambient occlusion mask of a lightmap, metal roughness lighting only: it lowers the reflections and the specular light of
+ *    the dominant direction.
  *  CSkyAmbientSubRenderState does not add the sky to a pass whose state gives diffuse light (HasDiffuse()).
  *
  *  The values per renderable are Ogre custom parameters (Renderable::setCustomParameter) at GetCustomParameterIndex( slot ).
@@ -114,7 +118,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingSubRenderState : public Ogr
         SLOT_COEFFICIENT_ADD0       ,
         SLOT_COEFFICIENT_SCALE1     ,   /**< Unreal: the decode of the second coefficient texel */
         SLOT_COEFFICIENT_ADD1       ,
-        SLOT_SOURCE_BASIS           ,   /**< 3 slots: the rows of the scene to source axes rotation for the decode of directions */
+        SLOT_SOURCE_BASIS           ,   /**< 3 slots: the rows of the scene to source axes rotation for the decode of directions; w: the scale of the direction map, the factor of the specular light of the dominant direction, 0 */
         SLOT_SHADOW_SCALE_BIAS = SLOT_SOURCE_BASIS + 3,
         SLOT_INV_PENUMBRA           ,   /**< per shadow map channel */
         SLOT_PROBE                  ,   /**< 7 slots: the irradiance polynomial (CSkyAmbientSubRenderState::GetIrradiancePolynomial) */
@@ -150,7 +154,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingSubRenderState : public Ogr
     /**
      *  Names and values: lightmap none|unreal_hq|unreal_lq|linear|linear_directional, uv <set>, shadow
      *  none|distance_field|shadowmask, stationary <0-4>, probes on|off, reflection <0-2>, mips unreal|unity|filament (both
-     *  cubes), mips0 / mips1, lightmap_texture, direction_texture, shadow_texture, cube0, cube1 <resource name>, group <resource group>,
+     *  cubes), mips0 / mips1, lightmap_texture, direction_texture, shadow_texture, sky_occlusion_texture, ambient_occlusion_texture, cube0, cube1 <resource name>,
+     *  group <resource group>, directional_specular on|off (the specular light of the dominant direction, on by default),
      *  instance_biases <texture coordinate, 0: none>
      */
     virtual bool setParameter( const Ogre::String& name, const Ogre::String& value ) GUCEF_VIRTUAL_OVERRIDE;
@@ -187,6 +192,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingSubRenderState : public Ogr
     /** Unreal stationary sky light: the sky occlusion map (bent normal, visibility) at the lightmap coordinate; empty: none */
     void SetSkyOcclusion( const Ogre::String& texture );
     const Ogre::String& GetSkyOcclusion( void ) const;
+    /** The ambient occlusion mask (red) at the lightmap coordinate; empty: none */
+    void SetAmbientOcclusion( const Ogre::String& texture );
+    const Ogre::String& GetAmbientOcclusion( void ) const;
+    /** Whether a lightmap with a direction gives specular light, true at first */
+    void SetDirectionalSpecular( bool isSpecular );
+    bool IsDirectionalSpecular( void ) const;
     void SetResourceGroup( const Ogre::String& group );
 
     virtual void updateGpuProgramsParams( Ogre::Renderable* rend                   ,
@@ -211,6 +222,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingSubRenderState : public Ogr
     Ogre::String m_directionTexture;
     Ogre::String m_shadowTexture;
     Ogre::String m_skyOcclusionTexture;
+    Ogre::String m_ambientOcclusionTexture;
+    bool m_isDirectionalSpecular;
+    bool m_isPbr;                           /**< the pass has the metal roughness lighting, known from preAddToRenderState() on */
     bool m_isReflectionMixing;
     Ogre::String m_cubes[ MaxReflections ];
     Ogre::String m_group;
@@ -220,6 +234,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingSubRenderState : public Ogr
     Int32 m_dfgSampler;
     Int32 m_cubeSamplers[ MaxReflections ];
     Int32 m_skyOcclusionSampler;
+    Int32 m_ambientOcclusionSampler;
     Ogre::GpuSharedParametersPtr m_sharedParameters;
     Ogre::RTShader::UniformParameterPtr m_sharedConstants[ CSkyAmbientSubRenderState::SharedConstantCount ];
     size_t m_sharedIndices[ CSkyAmbientSubRenderState::SharedConstantCount ];

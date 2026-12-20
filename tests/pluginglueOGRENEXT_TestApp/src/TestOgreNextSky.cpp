@@ -27,6 +27,7 @@
 #include <OgreHlmsManager.h>
 #include <OgreHlmsPbs.h>
 #include <OgreHlmsPbsDatablock.h>
+#include <OgreHlmsUnlitDatablock.h>
 #include <OgreImage2.h>
 #include <OgreItem.h>
 #include <OgreRenderSystem.h>
@@ -35,6 +36,7 @@
 #include <OgreSceneManager.h>
 #include <OgreSceneNode.h>
 #include <OgreTextureGpu.h>
+#include <OgreTextureGpuManager.h>
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -45,6 +47,21 @@
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
+
+#ifndef GUCEF_IMAGE_CBC6HBLOCKENCODER_H
+#include "gucefIMAGE_CBc6hBlockEncoder.h"
+#define GUCEF_IMAGE_CBC6HBLOCKENCODER_H
+#endif /* GUCEF_IMAGE_CBC6HBLOCKENCODER_H ? */
+
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
 
 #ifndef GUCEF_MATH_COLOURFUNCTIONS_H
 #include "gucefMATH_ColourFunctions.h"
@@ -65,6 +82,11 @@
 #include "pluginglueOGRENEXT_COgreNextBakedLighting.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBAKEDLIGHTING_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTBAKEDLIGHTING_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#include "pluginglueOGRENEXT_COgreNextHlmsUnlit.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTMATERIALEXTENSION_H
 #include "pluginglueOGRENEXT_COgreNextMaterialExtension.h"
@@ -278,7 +300,7 @@ TestAtmosphere( const char* renderer )
 
             ReadTexture( atmosphere.GetTable( TAtmosphere::TABLE_TRANSMITTANCE ), 0, table );
             ASSERT_TRUE( 256 == table.getWidth() && 64 == table.getHeight() );
-            const Float64 bottom = sky.planetRadius / 1000.0, top = ( sky.planetRadius + sky.atmosphereHeight ) / 1000.0, reach = sqrt( top * top - bottom * bottom );
+            const Float64 bottom = sky.groundSphereRadius / 1000.0, top = ( sky.groundSphereRadius + sky.atmosphereHeight ) / 1000.0, reach = sqrt( top * top - bottom * bottom );
             for ( UInt32 j=0; j<64; j+=9 )
             {
                 for ( UInt32 i=0; i<255; i+=17 )
@@ -447,6 +469,30 @@ TestAtmosphere( const char* renderer )
 
 /*-------------------------------------------------------------------------*/
 
+/** The bytes of a DDS file with a cube of 8 x 8 texels in BC6H with its mipmaps, one colour for each face, in the order +X, -X, +Y, -Y, +Z, -Z */
+bool
+MakeCompressedCube( const Float32 colours[ 6 ][ 3 ], CORE::CDynamicBuffer& bytes )
+{GUCEF_TRACE;
+
+    IMAGE::CDdsFile dds;
+    if ( !dds.Create( IMAGE::CDdsFile::FORMAT_BC6H, 8, 8, 1, 0, 1, true ) )
+        return false;
+    const IMAGE::CBc6hBlockEncoder encoder( 0.5f );
+    for ( UInt32 face=0; face<6; ++face )
+    {
+        Float32 texels[ 64 ];
+        for ( UInt32 i=0; i<64; ++i )
+            texels[ i ] = 3 == i % 4 ? 1.0f : colours[ face ][ i % 4 ];
+        for ( UInt32 level=0; level<dds.GetMipCount(); ++level )
+            for ( UInt32 offset=0; offset<dds.GetLevelSize( level ); offset+=16 )
+                encoder.EncodeBlock( texels, dds.GetLevelData( face, level ) + offset );
+    }
+    CORE::CDynamicBufferAccess access( &bytes, false );
+    return dds.Save( access );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestKinds( const char* renderer )
 {GUCEF_TRACE;
@@ -506,6 +552,23 @@ TestKinds( const char* renderer )
                         ERRORHERE;
                     }
                 }
+            }
+
+            // the same from a file with BC6H, whose values are linear and go beyond 1
+            const Float32 lights[ 6 ][ 3 ] = { { 8.0f, 0.5f, 0.25f }, { 0.125f, 1.0f, 0.0f }, { 0.0f, 0.0f, 6.0f }, { 1.0f, 2.0f, 4.0f }, { 0.5f, 0.5f, 0.5f }, { 0.02f, 0.2f, 2.0f } };
+            CORE::CDynamicBuffer file;
+            ASSERT_TRUE( MakeCompressedCube( lights, file ) );
+            group.AddFile( "faces.cube.dds", file );
+            definition = MakeDefinition( "cubemap" );
+            definition.sky.texture = "faces.cube.dds";
+            definition.sky.intensity = 0.1f;
+            ASSERT_TRUE( CreateLook( test, definition ) );
+            for ( UInt32 f=0; f<6; ++f )
+            {
+                camera->setOrientation( turns[ f ] );
+                test.Draw();
+                const Float32 expected[ 3 ] = { 0.1f * lights[ f ][ 0 ], 0.1f * lights[ f ][ 1 ], 0.1f * lights[ f ][ 2 ] };
+                ASSERT_TRUE( test.Is( 0.0f, 0.0f, expected, 1 ) );
             }
 
             definition = MakeDefinition( "equirect" );
@@ -603,7 +666,7 @@ TestClouds( const char* renderer )
                 test.Draw( 0 == time ? 0.0f : 4.0f );
                 TClouds clouds;
                 CORE::CString problem;
-                ASSERT_TRUE( clouds.SetClouds( definition.sky.clouds, definition.sky.planetRadius, problem ) );
+                ASSERT_TRUE( clouds.SetClouds( definition.sky.clouds, definition.sky.groundSphereRadius, problem ) );
                 clouds.SetTime( 0 == time ? 0.0f : 4.0f );
                 const Float32 eye[ 3 ] = { 0.0f, 1200.0f, 0.0f };
                 clouds.SetCameraPosition( eye );
@@ -817,6 +880,92 @@ TestSkyLight( const char* renderer )
 /*-------------------------------------------------------------------------*/
 
 void
+TestSkyOcclusion( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Sky light: a lightmap has the light of the sky along the bent normal of its map times the visibility, and its mask lowers the reflection of the sky" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            {
+                CContentGroup group;
+                const Ogre::ColourValue faces[ 6 ] = { Ogre::ColourValue( 0.8f, 0.0f, 0.0f ), Ogre::ColourValue( 0.0f, 0.8f, 0.0f ), Ogre::ColourValue( 0.0f, 0.0f, 0.8f ),
+                                                       Ogre::ColourValue( 0.8f, 0.8f, 0.0f ), Ogre::ColourValue( 0.0f, 0.8f, 0.8f ), Ogre::ColourValue( 0.8f, 0.0f, 0.8f ) };
+                group.AddCube( "faces.oitd", faces );
+                group.AddPage( "light.oitd", 4, Ogre::ColourValue( 0.1f, 0.05f, 0.0f, 1.0f ) );
+                // the bent normal of the bake is ( 0.6, 0.8, 0 ), at 1 / 4 of its length, and that is ( 0, 0.6, 0.8 ) in the scene
+                group.AddPage( "bent.oitd", 4, Ogre::ColourValue( 0.5f + 0.075f, 0.5f + 0.1f, 0.5f, 0.75f ) );
+                group.AddPage( "mask.oitd", 4, Ogre::ColourValue( 0.5f, 1.0f, 1.0f, 1.0f ) );
+                CLookTestScene test;
+                AddSun( test, TVector::UNIT_Y, 0.0f );
+                MakeMaterialTestDatablock( WhiteDatablock, TVector( 1.0f, 1.0f, 1.0f ) )->setSpecular( TVector::ZERO );
+                Ogre::HlmsPbsDatablock* mirror = MakeMaterialTestDatablock( MirrorDatablock, TVector::ZERO );
+                mirror->setSpecular( TVector( 1.0f, 1.0f, 1.0f ) );
+                mirror->setFresnel( TVector( 1.0f, 1.0f, 1.0f ), true );
+                mirror->setRoughness( 0.05f );
+                Ogre::Item* items[ 2 ] = { test.scene.AddItem( WhiteDatablock, TVector( -1.0f, 0.0f, 0.0f ), 1.0f ), test.scene.AddItem( MirrorDatablock, TVector( 1.0f, 0.0f, 0.0f ), 1.0f ) };
+                TDefinition definition = MakeDefinition( "gradient" );
+                definition.sky.ambientFromSky = true;
+                definition.sky.skyLightCubemap = "faces.oitd";
+                ASSERT_TRUE( CreateLook( test, definition ) );
+                test.Draw();
+                Float32 sky[ 3 ], plain[ 3 ];
+                test.look.GetSkyLight().GetHarmonics().EvaluateIrradiance( 0.0f, 0.6f, 0.8f, sky );
+                for ( UInt32 c=0; c<3; ++c )
+                    plain[ c ] = Linear( test, 1.0f, 0.0f, c );
+                ASSERT_TRUE( plain[ 1 ] > 0.7f && plain[ 2 ] > 0.7f );
+
+                TBakeDefinition bake;
+                TBakeDefinition::CPage page;
+                page.encoding = TBakeDefinition::LIGHTMAPENCODING_LINEAR;
+                page.texture = "light.oitd";
+                page.skyOcclusion = "bent.oitd";
+                page.aoMask = "mask.oitd";
+                page.width = page.height = 4;
+                bake.pages.push_back( page );
+                const Float32 basis[ 9 ] = { 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+                for ( UInt32 i=0; i<9; ++i )
+                    bake.sourceBasis[ i ] = basis[ i ];
+                const char* const names[ 2 ] = { "SkyBent", "SkyMirror" };
+                for ( UInt32 i=0; i<2; ++i )
+                {
+                    TBakeDefinition::CBinding binding;
+                    items[ i ]->getParentSceneNode()->setName( names[ i ] );
+                    binding.node = names[ i ];
+                    binding.page = 0;
+                    binding.uvSet = 0;
+                    bake.bindings.push_back( binding );
+                }
+                TBakedLighting baked( *hlms );
+                CORE::CString problem;
+                ASSERT_TRUE( baked.Apply( *test.scene.GetSceneManager(), bake, CContentGroup::GetName(), problem ) );
+                test.Draw();
+                const Float32 expected[ 3 ] = { 0.1f + 0.75f * sky[ 0 ], 0.05f + 0.75f * sky[ 1 ], 0.75f * sky[ 2 ] };
+                ASSERT_TRUE( sky[ 1 ] > 0.2f && test.Is( -1.0f, 0.0f, expected, 2 ) );
+                // the part of the cone of the reflection that the mask leaves, seen from the side by 9.46 degrees
+                const Float32 open = powf( 0.98639f + 0.5f, powf( 2.0f, -16.0f * 0.0025f - 1.0f ) ) - 0.5f;
+                const Float32 masked[ 3 ] = { plain[ 0 ] * open, plain[ 1 ] * open, plain[ 2 ] * open };
+                ASSERT_TRUE( test.Is( 1.0f, 0.0f, masked, 2 ) );
+
+                // without a sky light the map adds nothing
+                test.look.Enable( TLook::FEATURE_SKY_LIGHT, false );
+                test.Draw();
+                const Float32 dark[ 3 ] = { 0.1f, 0.05f, 0.0f };
+                ASSERT_TRUE( test.Is( -1.0f, 0.0f, dark, 2 ) );
+                test.look.Enable( TLook::FEATURE_SKY_LIGHT, true );
+                test.Draw();
+                baked.Remove();
+                test.look.Destroy();
+            }
+            ASSERT_TRUE( hlms->IsInOtherLanguages( "gucefBakedSkyOcclusion" ) );
+            CMaterialTestPbs::Register( true );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 TestTogether( const char* renderer )
 {GUCEF_TRACE;
 
@@ -931,14 +1080,168 @@ TestTogether( const char* renderer )
 
 /*-------------------------------------------------------------------------*/
 
+/** An unlit datablock of one colour with a blending */
+Ogre::HlmsUnlitDatablock*
+MakeUnlit( const char* name, const Ogre::ColourValue& colour, Ogre::SceneBlendFactor source, Ogre::SceneBlendFactor behind )
+{GUCEF_TRACE;
+
+    Ogre::Hlms* unlit = Ogre::Root::getSingleton().getHlmsManager()->getHlms( Ogre::HLMS_UNLIT );
+    Ogre::HlmsBlendblock blend;
+    blend.mSourceBlendFactor = source;
+    blend.mDestBlendFactor = behind;
+    Ogre::HlmsUnlitDatablock* datablock = static_cast< Ogre::HlmsUnlitDatablock* >( unlit->createDatablock( name, name, Ogre::HlmsMacroblock(), blend, Ogre::HlmsParamVec() ) );
+    datablock->setUseColour( true );
+    datablock->setColour( colour );
+    return datablock;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestUnlitInAir( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Sky: the fog, the volumetric fog and the aerial perspective with clouds on unlit materials are those on a material of the PBS that shines, by their blending, and not with the switch of the datablock" )
+        try
+        {
+            typedef PLUGINGLUE::OGRENEXT::COgreNextHlmsUnlit THlmsUnlit;
+            THlmsUnlit* unlit = THlmsUnlit::Get( Ogre::Root::getSingleton().getHlmsManager() );
+            ASSERT_TRUE( GUCEF_NULL != unlit );
+            CContentGroup group;
+            group.AddPage( "unlit.oitd", 4, Ogre::ColourValue( 0.5f, 0.5f, 0.5f, 1.0f ) );
+            const TVector colour( 0.3f, 0.2f, 0.1f );
+            static const char* const names[ 7 ] = { "SkyTest/UnlitPlain", "SkyTest/UnlitTexture", "SkyTest/UnlitAlpha", "SkyTest/UnlitPremultiplied", "SkyTest/UnlitAdd", "SkyTest/UnlitMultiply", "SkyTest/UnlitTwice" };
+            Ogre::HlmsUnlitDatablock* datablocks[ 7 ];
+            datablocks[ 0 ] = MakeUnlit( names[ 0 ], Ogre::ColourValue( 0.3f, 0.2f, 0.1f ), Ogre::SBF_ONE, Ogre::SBF_ZERO );
+            datablocks[ 1 ] = MakeUnlit( names[ 1 ], Ogre::ColourValue( 0.6f, 0.4f, 0.2f ), Ogre::SBF_ONE, Ogre::SBF_ZERO );
+            datablocks[ 2 ] = MakeUnlit( names[ 2 ], Ogre::ColourValue( 0.3f, 0.2f, 0.1f, 0.5f ), Ogre::SBF_SOURCE_ALPHA, Ogre::SBF_ONE_MINUS_SOURCE_ALPHA );
+            datablocks[ 3 ] = MakeUnlit( names[ 3 ], Ogre::ColourValue( 0.15f, 0.1f, 0.05f, 0.5f ), Ogre::SBF_ONE, Ogre::SBF_ONE_MINUS_SOURCE_ALPHA );
+            datablocks[ 4 ] = MakeUnlit( names[ 4 ], Ogre::ColourValue( 0.2f, 0.2f, 0.2f, 0.5f ), Ogre::SBF_SOURCE_ALPHA, Ogre::SBF_ONE );
+            datablocks[ 5 ] = MakeUnlit( names[ 5 ], Ogre::ColourValue( 0.4f, 0.4f, 0.4f ), Ogre::SBF_DEST_COLOUR, Ogre::SBF_ZERO );
+            datablocks[ 6 ] = MakeUnlit( names[ 6 ], Ogre::ColourValue( 0.2f, 0.2f, 0.2f ), Ogre::SBF_DEST_COLOUR, Ogre::SBF_SOURCE_COLOUR );
+            Ogre::TextureGpu* texture = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager()->createOrRetrieveTexture( "unlit.oitd", Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::AutomaticBatching,
+                                                                                                                                         Ogre::TextureTypes::Type2D, CContentGroup::GetName() );
+            datablocks[ 1 ]->setTexture( 0, texture );
+            texture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+            Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager()->waitForStreamingCompletion();
+            {
+                CLookTestScene test;
+                AddSun( test, TVector( 0.6f, 0.5f, -0.4f ).normalisedCopy(), 12.0f );
+                const Ogre::Real distance = 1800.0f;
+                Ogre::Item* wall = test.AddLamp( colour, 0.0f, 0.0f, 1.0f );
+                Ogre::HlmsDatablock* lamp = wall->getSubItem( 0 )->getDatablock();
+                Ogre::HlmsPbsDatablock* dark = MakeMaterialTestDatablock( CoverDatablock, TVector::ZERO );
+                dark->setSpecular( TVector::ZERO );
+                Ogre::Item* cover = test.scene.AddItem( CoverDatablock, TVector::ZERO, 1.0f );
+                wall->getParentSceneNode()->setScale( distance, distance, 1.0f );
+                cover->getParentSceneNode()->setScale( distance, distance, 1.0f );
+                cover->setRenderQueueGroup( TLook::AfterOpaqueQueue );
+                // turned about two axes, so the view matrix has all its parts
+                const Ogre::Quaternion turn = Ogre::Quaternion( Ogre::Degree( 25.0f ), TVector::UNIT_Y ) * Ogre::Quaternion( Ogre::Degree( 8.0f ), TVector::UNIT_X );
+                Ogre::Camera* camera = test.scene.GetCamera();
+                camera->setPosition( 0.0f, 500.0f, 0.0f );
+                camera->setOrientation( turn );
+                camera->setFarClipDistance( 60000.0f );
+                const TVector place = camera->getPosition() + turn * TVector( 0.0f, 0.0f, -distance );
+                wall->getParentSceneNode()->setPosition( place );
+                wall->getParentSceneNode()->setOrientation( turn );
+                cover->getParentSceneNode()->setPosition( place + turn * TVector( 0.0f, 0.0f, 1.0f ) );
+                cover->getParentSceneNode()->setOrientation( turn );
+                for ( UInt32 variant=0; variant<4; ++variant )
+                {
+                    TDefinition definition = MakeDefinition( 0 == variant || 3 == variant ? "" : "atmosphere" );
+                    definition.sky.aerialPerspectiveScale = 8.0f;
+                    if ( 0 == variant || 2 == variant )
+                    {
+                        definition.fog.mode = TDefinition::FOGMODE_EXP;
+                        definition.fog.density = 0.0006f;
+                        definition.fog.heightFalloff = 0.002f;
+                        definition.fog.height = 400.0f;
+                        definition.fog.maxOpacity = 1.0f;
+                        SetColour( definition.fog.colour, 0.1f, 0.2f, 0.3f );
+                        SetColour( definition.fog.directionalInscattering, 0.4f, 0.3f, 0.1f );
+                        definition.fog.directionalExponent = 2.0f;
+                    }
+                    if ( 2 == variant )
+                        SetClouds( definition.sky.clouds, 0.6f );
+                    if ( 3 == variant )
+                    {
+                        for ( UInt32 c=0; c<3; ++c )
+                        {
+                            definition.volumetricFog.scattering[ c ] = 0.0002f;
+                            definition.volumetricFog.absorption[ c ] = 0.0001f * (Float32) c;
+                            definition.volumetricFog.ambient[ c ] = 0.3f;
+                        }
+                        definition.volumetricFog.start = 5.0f;
+                        definition.volumetricFog.range = 4000.0f;
+                    }
+                    cover->setVisible( false );
+                    wall->setDatablock( lamp );
+                    ASSERT_TRUE( CreateLook( test, definition ) );
+                    Float32 shown[ 9 ][ 5 ][ 3 ], black[ 5 ][ 3 ];
+                    // the two materials of the PBS, those of the Unlit, and the plain one without air
+                    for ( UInt32 i=0; i<10; ++i )
+                    {
+                        if ( i < 2 )
+                            wall->setDatablock( 0 == i ? static_cast< Ogre::HlmsDatablock* >( dark ) : lamp );
+                        else
+                        {
+                            cover->setVisible( true );
+                            cover->setDatablock( datablocks[ 9 == i ? 0 : i - 2 ] );
+                            unlit->SetIsInAir( *datablocks[ 0 ], 9 != i );
+                        }
+                        test.Draw();
+                        for ( UInt32 point=0; point<5; ++point )
+                        {
+                            const Ogre::Real x = 0 == point ? 0.0f : ( point & 1 ? -1.8f : 1.8f ), y = 0 == point ? 0.0f : ( point & 2 ? -1.8f : 1.8f );
+                            for ( UInt32 c=0; c<3; ++c )
+                                ( 0 == i ? black[ point ][ c ] : shown[ i - 1 ][ point ][ c ] ) = Linear( test, x, y, c );
+                        }
+                    }
+                    unlit->SetIsInAir( *datablocks[ 0 ], true );
+                    for ( UInt32 point=0; point<5; ++point )
+                    {
+                        for ( UInt32 c=0; c<3; ++c )
+                        {
+                            const Float32 opaque = shown[ 0 ][ point ][ c ];
+                            const Float32 through = ( opaque - black[ point ][ c ] ) / colour[ c ];
+                            if ( through > 0.95f || through < 0.02f || black[ point ][ c ] < 0.01f || opaque > 0.95f )
+                            {
+                                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests on " << renderer << ": unlit variant " << variant << " shows no air: " << through << " of the wall, and " << black[ point ][ c ] );
+                                ERRORHERE;
+                            }
+                            const Float32 expected[ 8 ] = { opaque, opaque, opaque, opaque, opaque + 0.1f * through, opaque * ( 1.0f - 0.6f * through ), opaque * ( 1.0f - 0.6f * through ), colour[ c ] };
+                            for ( UInt32 i=0; i<8; ++i )
+                            {
+                                if ( !IsNear( i < 7 ? names[ i ] : "the unlit material without air", shown[ 1 + i ][ point ][ c ], expected[ i ], 0.0f, 0.012f ) )
+                                {
+                                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests on " << renderer << ": unlit variant " << variant << ", place " << point << ", colour " << c );
+                                    ERRORHERE;
+                                }
+                            }
+                        }
+                    }
+                }
+                test.look.Destroy();
+            }
+            for ( UInt32 i=0; i<7; ++i )
+                unlit->destroyDatablock( names[ i ] );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestSkyOnRenderer( const char* renderer )
 {GUCEF_TRACE;
 
     TestAtmosphere( renderer );
+    TestUnlitInAir( renderer );
     TestKinds( renderer );
     TestClouds( renderer );
     TestSkyLight( renderer );
+    TestSkyOcclusion( renderer );
     TestTogether( renderer );
 }
 

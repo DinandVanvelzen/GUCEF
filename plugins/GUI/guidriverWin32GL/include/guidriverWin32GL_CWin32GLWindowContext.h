@@ -38,6 +38,11 @@
 #define GUCEF_CORE_CTSHAREDPTR_H
 #endif /* GUCEF_CORE_CTSHAREDPTR_H ? */
 
+#ifndef GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#include "gucefCORE_CIThreadCurrentContextOwner.h"
+#define GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#endif /* GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H ? */
+
 #ifndef GUCEF_GUI_CWINDOWCONTEXT_H
 #include "gucefGUI_CWindowContext.h"
 #define GUCEF_GUI_CWINDOWCONTEXT_H
@@ -68,7 +73,15 @@ namespace GUIDRIVERWIN32GL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class GUIDRIVERWIN32GL_PUBLIC_CPP CWin32GLWindowContext : public GUI::CWindowContext
+/**
+ *  A Win32 window with an OpenGL (WGL) context.
+ *
+ *  The window is an owner of the arbiter of the thread-current contexts (CORE::CThreadCurrentContextArbiter) from when its
+ *  OpenGL context is made until it is shut down, so that several windows and the rendering engines draw on one thread. Its
+ *  context is made current before every event the window sends and stays current until another owner is activated.
+ */
+class GUIDRIVERWIN32GL_PUBLIC_CPP CWin32GLWindowContext : public GUI::CWindowContext ,
+                                                          public CORE::CIThreadCurrentContextOwner
 {        
     public:
     
@@ -95,6 +108,17 @@ class GUIDRIVERWIN32GL_PUBLIC_CPP CWin32GLWindowContext : public GUI::CWindowCon
     /** A system cursor (LoadCursor) set as the cursor of the window class, so all windows of the class show it */
     virtual bool SetSystemCursorShape( GUI::TCursorShape shape );
 
+    /** Makes the OpenGL context of the window current on the calling thread, through the arbiter of the thread-current contexts */
+    virtual bool MakeGraphicsContextCurrent( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is not current on the calling thread anymore */
+    virtual void ReleaseThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is current on the calling thread */
+    virtual void RestoreThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual const CORE::CString& GetThreadCurrentContextOwnerName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     bool Initialize( const GUI::CString& title                ,
                      const GUI::CVideoSettings& videoSettings );
 
@@ -116,7 +140,11 @@ class GUIDRIVERWIN32GL_PUBLIC_CPP CWin32GLWindowContext : public GUI::CWindowCon
     CWin32GLWindowContext( const CWin32GLWindowContext& src );            /**< private because: must be unique */ 
     CWin32GLWindowContext& operator=( const CWin32GLWindowContext& src ); /**< private because: must be unique */
 
-    bool MakeCurrent( void );
+    /** Whether the OpenGL context of the window is the current one of the calling thread, on this window */
+    bool IsContextCurrent( void ) const;
+
+    /** Makes the OpenGL context of the window current, without the arbiter; false when there is none or Windows refuses it */
+    bool BindContext( void );
 
     /** Swaps wait for the vertical blank or not; false when the driver cannot set it */
     bool ApplySwapInterval( bool vsync );

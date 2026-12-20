@@ -30,6 +30,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
@@ -772,6 +777,7 @@ CWaylandWindowContext::InitializeEgl( void )
     }
     m_eglConfig = config;
     m_eglContext = context;
+    CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().RegisterOwner( this );
 
     // the window of the buffer, at the size in pixels
     m_eglWindow = m_runtime.eglWindow.window_create( m_surface, m_bufferWidth > 0 ? m_bufferWidth : 1, m_bufferHeight > 0 ? m_bufferHeight : 1 );
@@ -786,8 +792,7 @@ CWaylandWindowContext::InitializeEgl( void )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWaylandWindowContext: EGL made no surface for the window, error " << egl.getError() );
         return false;
     }
-    MakeCurrent();
-    if ( !m_current )
+    if ( !MakeGraphicsContextCurrent() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWaylandWindowContext: The OpenGL context cannot be made current, error " << egl.getError() );
         return false;
@@ -806,12 +811,52 @@ CWaylandWindowContext::InitializeEgl( void )
 
 /*-------------------------------------------------------------------------*/
 
-void
-CWaylandWindowContext::MakeCurrent( void )
+bool
+CWaylandWindowContext::MakeGraphicsContextCurrent( void )
 {GUCEF_TRACE;
 
-    if ( m_current || GUCEF_NULL == m_eglSurface )
+    if ( GUCEF_NULL == m_eglSurface || GUCEF_NULL == m_eglContext )
+        return false;
+    // the arbiter lets the owner that is active on this thread release its context first, and this window its own when
+    // another owner is activated
+    CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().Activate( this );
+    if ( !m_current )
+        RestoreThreadCurrentContext();
+    return m_current;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWaylandWindowContext::ReleaseThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    if ( !m_current )
         return;
+    m_current = false;
+    m_runtime.egl.bindApi( m_isGles ? GUCEF_EGL_OPENGL_ES_API : GUCEF_EGL_OPENGL_API );
+    m_runtime.egl.makeCurrent( m_eglDisplay, GUCEF_NULL, GUCEF_NULL, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CWaylandWindowContext::GetThreadCurrentContextOwnerName( void ) const
+{GUCEF_TRACE;
+
+    static const CORE::CString ownerName = "Wayland window";
+    return ownerName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWaylandWindowContext::RestoreThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    if ( m_current || GUCEF_NULL == m_eglSurface || GUCEF_NULL == m_eglContext )
+        return;
+    m_runtime.egl.bindApi( m_isGles ? GUCEF_EGL_OPENGL_ES_API : GUCEF_EGL_OPENGL_API );
     m_current = GUCEF_EGL_TRUE == m_runtime.egl.makeCurrent( m_eglDisplay, m_eglSurface, m_eglSurface, m_eglContext );
 }
 
@@ -826,7 +871,8 @@ CWaylandWindowContext::ShutdownEgl( void )
     {
         // the order of the EGL platform for Wayland: the surface, then the window it was made for (the driver is still told about the window until then),
         // then the context, and the display last, which is still a working connection to the compositor until the connection is closed after this
-        egl.makeCurrent( m_eglDisplay, GUCEF_NULL, GUCEF_NULL, GUCEF_NULL );
+        CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().UnregisterOwner( this );
+        ReleaseThreadCurrentContext();
         if ( GUCEF_NULL != m_eglSurface ) egl.destroySurface( m_eglDisplay, m_eglSurface );
         if ( GUCEF_NULL != m_eglWindow ) m_runtime.eglWindow.window_destroy( m_eglWindow );
         m_eglWindow = GUCEF_NULL;
@@ -1127,8 +1173,7 @@ CWaylandWindowContext::ApplySizeAndScale( void )
     if ( GUCEF_NULL != m_eglWindow )
     {
         m_runtime.eglWindow.window_resize( m_eglWindow, bufferWidth, bufferHeight, 0, 0 );
-        MakeCurrent();
-        if ( GUCEF_NULL != m_glViewport )
+        if ( MakeGraphicsContextCurrent() && GUCEF_NULL != m_glViewport )
             m_glViewport( 0, 0, bufferWidth, bufferHeight );
     }
 
@@ -1240,7 +1285,8 @@ CWaylandWindowContext::DrawFrame( UInt32 now )
 
     if ( GUCEF_NULL == m_eglSurface )
         return;
-    MakeCurrent();
+    if ( !MakeGraphicsContextCurrent() )
+        return;
     if ( GUCEF_NULL != m_glClear )
         m_glClear( 0x00004000 );        // GL_COLOR_BUFFER_BIT
 

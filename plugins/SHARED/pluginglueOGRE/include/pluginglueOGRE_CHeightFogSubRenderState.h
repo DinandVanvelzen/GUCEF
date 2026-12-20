@@ -113,6 +113,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CHeightFogSubRenderState : public Ogre::R
      */
     static bool SetSharedSun( const Float32 direction[ 3 ], const Float32 illuminance[ 3 ], Float32 cloudTransmittance );
 
+    /** The direction towards the sun and its illuminance of the last SetSharedSun(). False without a GPU program manager, the values are as they were */
+    static bool GetSharedSun( Float32 direction[ 3 ], Float32 illuminance[ 3 ] );
+
     /**
      *  Writes the aerial perspective: whether it is applied, the distance in metres the table covers, the distance in
      *  metres where it starts and the scale of the view distances
@@ -160,6 +163,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CHeightFogSubRenderState : public Ogre::R
     Ogre::GpuSharedParametersPtr m_sharedParameters;
     size_t m_sharedIndices[ SharedConstantCount ];
     Int32 m_aerialSamplerIndex;
+    bool m_isMultiplicative;                /**< the colour of the pass is a factor on what is behind it: the fog takes it towards 1 */
     Ogre::RTShader::UniformParameterPtr m_cloudShadowConstants[ 2 ];   /**< CCloudShadowSubRenderState::SharedConstantCount: when the program reads the map */
 };
 

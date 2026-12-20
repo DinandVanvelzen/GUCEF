@@ -100,6 +100,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextGlobal
      */
     static MT::CMutex& GetLineLock( void );
 
+    /** How many asserts of OgreNext failed in the process while the handler of this library was the one in use; 0 in a build without the asserts */
+    static UInt32 GetFailedAssertCount( void );
+
     /** Destroys the singleton and with it the Root that the root setup made, called when the library is unloaded */
     static void Deinstance( void );
 

@@ -284,6 +284,8 @@ TestLightmaps( void )
             const Ogre::Vector4 sb = unrealSub->getCustomParameter( TState::GetCustomParameterIndex( TState::SLOT_LIGHTMAP_SCALE_BIAS ) );
             ASSERT_TRUE( a0 == Ogre::Vector4( 0.1f, 0.1f, 0.1f, -4.0f ) );
             ASSERT_TRUE( b2 == Ogre::Vector4( 0.0f, 1.0f, 0.0f, 0.0f ) );
+            const Ogre::Vector4 b1 = unrealSub->getCustomParameter( TState::GetCustomParameterIndex( TState::SLOT_SOURCE_BASIS + 1 ) );
+            ASSERT_TRUE( b1 == Ogre::Vector4( 1.0f, 0.0f, 0.0f, 1.0f ) );
             ASSERT_TRUE( sb == Ogre::Vector4( 0.0f, 0.0f, 0.5f, 0.5f ) );
             Ogre::MaterialPtr clone = Ogre::MaterialManager::getSingleton().getByName( builder.GetCloneNames()[ 0 ].STL_String(), RenderTestGroup );
             ASSERT_TRUE( clone && clone->getTechnique( 0 )->getPass( 0 )->getAmbient() == Ogre::ColourValue::Black );
@@ -935,6 +937,254 @@ TestReflectionLayers( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The specular light of evaluateLight() of Ogre's Cook Torrance library for a light of 1 in the direction 'light' on a surface that faces +Z */
+Float64
+SpecularLight( const Ogre::Vector3& view, const Ogre::Vector3& light, Float64 perceptualRoughness, Float64 f0, Float64 energy )
+{GUCEF_TRACE;
+
+    if ( light.z <= 0.0f )
+        return 0.0;
+    const Ogre::Vector3 h = ( view + light ).normalisedCopy();
+    const Float64 a = perceptualRoughness * perceptualRoughness, a2 = a * a, noV = std::max( (Float64) view.z, 1e-4 ), noL = light.z, noH = h.z;
+    const Float64 divisor = 1.0 - noH * noH + noH * noH * a2;
+    const Float64 visibility = 0.5 / ( noL * ::sqrt( ( noV - a2 * noV ) * noV + a2 ) + noV * ::sqrt( ( noL - a2 * noL ) * noL + a2 ) );
+    const Float64 f90 = std::min( f0 * 16.5 * 3.0, 1.0 );
+    return a2 / ( divisor * divisor * Ogre::Math::PI ) * visibility * ( f0 + ( f90 - f0 ) * ::pow( 1.0 - light.dotProduct( h ), 5.0 ) ) * noL * energy;
+}
+
+/** What of the cone of a reflection is free where 'open' of the light from around is */
+Float64
+FreeReflection( Float64 noV, Float64 open, Float64 perceptualRoughness )
+{GUCEF_TRACE;
+
+    return std::min( std::max( ::pow( noV + open, ::pow( 2.0, -16.0 * perceptualRoughness * perceptualRoughness - 1.0 ) ) - 1.0 + open, 0.0 ), 1.0 );
+}
+
+/** The baked lighting of the big square of the tests below with one page */
+bool
+ApplyToSquare( TBuilder& builder, CLookTestScene& scene, const Ogre::SceneNode& square, const TDefinition::CPage& page, Float32 directionalSpecular, const TDefinition::TReflectionProbeVector& probes, TDefinition& definition )
+{GUCEF_TRACE;
+
+    definition.pages.assign( 1, page );
+    TDefinition::CBinding binding = definition.bindings.empty() ? TDefinition::CBinding() : definition.bindings[ 0 ];
+    const TDefinition::CBinding place = CentreBinding( &square, 0 );
+    binding.node = place.node;
+    binding.uvSet = place.uvSet;
+    binding.page = place.page;
+    for ( UInt32 i=0; i<4; ++i )
+        binding.scaleBias[ i ] = place.scaleBias[ i ];
+    definition.bindings.assign( 1, binding );
+    definition.directionalSpecular = directionalSpecular;
+    definition.reflectionProbes = probes;
+    CORE::CString problem;
+    const bool isApplied = builder.Apply( scene.sceneManager, definition, GUCEF_NULL, RenderTestGroup, problem );
+    if ( !isApplied )
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: Apply: " << problem );
+    return isApplied;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestDirectionalSpecular( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: the dominant direction of a lightmap gives the specular light of a directional light, wider and weaker when less of the light comes from one side: a direction map with its scale, an Unreal page in the axes of its source, under a clear coat, with a factor" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/Specular" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            scene.sceneManager->setAmbientLight( Ogre::ColourValue::Black );
+            const Float32 base[ 3 ] = { 0.5f, 0.5f, 0.5f }, tangent[ 3 ] = { 1.0f, 0.0f, 0.0f };
+            const Float32 roughness = 0.4f, coatRoughness = 0.2f;
+            const char* const metal = "pluginglueOGRE_TestApp/BakedLighting/SpecularMetal";
+            const char* const coated = "pluginglueOGRE_TestApp/BakedLighting/SpecularCoat";
+            ASSERT_TRUE( MakeGraphPbrMaterial( metal, RenderTestGroup, "defaultLit", base, 1.0f, roughness, 0.0f, 0.0f, 0.0f, tangent ) );
+            ASSERT_TRUE( MakeGraphPbrMaterial( coated, RenderTestGroup, "clearCoat", base, 1.0f, roughness, 1.0f, coatRoughness, 0.0f, tangent ) );
+            Ogre::SceneNode* square = NamedSquare( scene, "BakeSpecular/square", metal, Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            square->setScale( square->getScale() * 3.0f );
+            Ogre::Entity* entity = static_cast< Ogre::Entity* >( square->getAttachedObject( 0 ) );
+
+            const UInt8 light[ 4 ] = { 60, 120, 30, 255 }, narrow[ 4 ] = { 153, 166, 242, 204 }, wide[ 4 ] = { 134, 137, 156, 204 };
+            const UInt8 l0[ 4 ] = { 100, 120, 80, 130 }, l1[ 4 ] = { 60, 150, 90, 40 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/SpecularLight", light, light );
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/SpecularNarrow", narrow, narrow );
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/SpecularWide", wide, wide );
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/SpecularUnreal", l0, l1 );
+            const char* const names[ 6 ] = { "from one side", "from all sides more", "the scale 2", "an Unreal page", "under a clear coat", "the factor 0.5" };
+            for ( UInt32 variant=0; variant<7; ++variant )
+            {
+                const bool isUnreal = 3 == variant, isCoat = 4 == variant;
+                const Float32 factor = 5 == variant ? 0.5f : ( 6 == variant ? 0.0f : 1.0f );
+                TDefinition definition;
+                definition.source = "gucef";
+                definition.sourceAxes = isUnreal ? "unreal" : "scene";
+                TDefinition::CPage page;
+                page.width = page.height = 2;
+                Float64 flux[ 3 ], dominant[ 3 ];
+                if ( isUnreal )
+                {
+                    // scene x = source y, scene y = source z, scene z = source x
+                    const Float32 basis[ 9 ] = { 0, 1, 0, 0, 0, 1, 1, 0, 0 };
+                    for ( UInt32 i=0; i<9; ++i )
+                        definition.sourceBasis[ i ] = basis[ i ];
+                    page.encoding = TDefinition::LIGHTMAPENCODING_UNREAL_HQ;
+                    page.texture = "pluginglueOGRE_TestApp/BakedLighting/SpecularUnreal";
+                    TDefinition::CBinding binding;
+                    const Float32 scale0[ 4 ] = { 1.2f, 1.0f, 0.8f, 8.0f }, add0[ 4 ] = { 0.1f, 0.1f, 0.1f, -4.0f };
+                    const Float32 scale1[ 4 ] = { 1.0f, 1.0f, 1.0f, 0.0f }, add1[ 4 ] = { -0.2f, -0.4f, 0.1f, 0.6f };
+                    Float64 sh[ 4 ];
+                    for ( UInt32 i=0; i<4; ++i )
+                    {
+                        binding.coefficientScale[ 0 ][ i ] = scale0[ i ];
+                        binding.coefficientAdd[ 0 ][ i ] = add0[ i ];
+                        binding.coefficientScale[ 1 ][ i ] = scale1[ i ];
+                        binding.coefficientAdd[ 1 ][ i ] = add1[ i ];
+                        sh[ i ] = l1[ i ] / 255.0 * scale1[ i ] + add1[ i ];
+                    }
+                    definition.bindings.push_back( binding );
+                    const Float64 logL = ( l0[ 3 ] / 255.0 + l1[ 3 ] / 255.0 / 255.0 - 0.5 / 255.0 ) * scale0[ 3 ] + add0[ 3 ];
+                    for ( UInt32 c=0; c<3; ++c )
+                        flux[ c ] = ( l0[ c ] / 255.0 * l0[ c ] / 255.0 * scale0[ c ] + add0[ c ] ) * ( ::pow( 2.0, logL ) - 0.01858136 ) * 2.0 * sh[ 3 ];
+                    // the coefficients are those of the source axes y, z and x: the axes x, y and z of the scene
+                    for ( UInt32 c=0; c<3; ++c )
+                        dominant[ c ] = sh[ c ] / ( 2.0 * sh[ 3 ] );
+                }
+                else
+                {
+                    const UInt8* direction = 1 == variant ? wide : narrow;
+                    page.encoding = TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL;
+                    page.texture = "pluginglueOGRE_TestApp/BakedLighting/SpecularLight";
+                    page.direction = 1 == variant ? "pluginglueOGRE_TestApp/BakedLighting/SpecularWide" : "pluginglueOGRE_TestApp/BakedLighting/SpecularNarrow";
+                    page.directionScale = 2 == variant ? 2.0f : 1.0f;
+                    for ( UInt32 c=0; c<3; ++c )
+                    {
+                        flux[ c ] = light[ c ] / 255.0 / ( direction[ 3 ] / 255.0 );
+                        dominant[ c ] = ( direction[ c ] / 255.0 - 0.5 ) * page.directionScale;
+                    }
+                }
+                entity->setMaterialName( isCoat ? coated : metal, RenderTestGroup );
+                TBuilder builder;
+                const bool isApplied = ApplyToSquare( builder, scene, *square, page, factor, TDefinition::TReflectionProbeVector(), definition );
+                ASSERT_TRUE( isApplied );
+                if ( !isApplied )
+                    continue;
+                scene.Draw( GUCEF_NULL );
+                scene.Draw( GUCEF_NULL );
+                const Float64 length = ::sqrt( dominant[ 0 ] * dominant[ 0 ] + dominant[ 1 ] * dominant[ 1 ] + dominant[ 2 ] * dominant[ 2 ] );
+                const Ogre::Vector3 toLight( (Float32) ( dominant[ 0 ] / length ), (Float32) ( dominant[ 1 ] / length ), (Float32) ( dominant[ 2 ] / length ) );
+                const Float64 focus = ::sqrt( std::min( 2.0 * length, 1.0 ) );
+                Float64 largest = 0.0, brightest = 0.0;
+                for ( UInt32 y=20; y<44; ++y )
+                {
+                    for ( UInt32 x=20; x<44; ++x )
+                    {
+                        const Ogre::Vector3 d = scene.PixelRay( x, y );
+                        const Ogre::Vector3 view = -d;
+                        const Float64 fcc = isCoat ? ClearCoatFresnel( view.z ) : 0.0, f0 = isCoat ? F0ClearCoatToSurface( base[ 0 ] ) : base[ 0 ];
+                        Float64 specular = SpecularLight( view, toLight, 1.0 - ( 1.0 - roughness ) * focus, f0, 1.0 + f0 ) * ( 1.0 - fcc );
+                        if ( isCoat )
+                            specular += SpecularLight( view, toLight, 1.0 - ( 1.0 - coatRoughness ) * focus, fcc, 1.0 );
+                        for ( UInt32 c=0; c<3; ++c )
+                        {
+                            const Float64 value = 2.0 * Ogre::Math::PI * length * flux[ c ] * specular * factor;
+                            const Float64 expected = 255.0 * ::pow( std::min( value, 1.0 ), 1.0 / 2.2 );
+                            largest = std::max( largest, ::fabs( scene.Byte( x, y, c ) - expected ) );
+                            brightest = std::max( brightest, expected );
+                        }
+                    }
+                }
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: directional specular, " << ( variant < 6 ? names[ variant ] : "none" ) << ": largest error " << largest << " of 255, brightest " << brightest );
+                ASSERT_TRUE( largest <= 3.0 );
+                ASSERT_TRUE( 6 == variant ? 0.0 == brightest : brightest > 60.0 );
+                builder.Remove();
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestAmbientOcclusionMask( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: the ambient occlusion mask of a lightmap lowers the reflection of a probe and the specular light of the dominant direction as calculated, and not the baked diffuse light" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/OcclusionMask" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            scene.sceneManager->setAmbientLight( Ogre::ColourValue::Black );
+            const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f }, tangent[ 3 ] = { 1.0f, 0.0f, 0.0f }, roughness = 0.4f;
+            const char* const metal = "pluginglueOGRE_TestApp/BakedLighting/MaskMetal";
+            const char* const matte = "pluginglueOGRE_TestApp/BakedLighting/MaskMatte";
+            ASSERT_TRUE( MakeGraphPbrMaterial( metal, RenderTestGroup, "defaultLit", white, 1.0f, roughness, 0.0f, 0.0f, 0.0f, tangent ) );
+            ASSERT_TRUE( MakePbrMaterial( matte, RenderTestGroup, 0.5f, 1.0f ) );
+            Ogre::SceneNode* square = NamedSquare( scene, "BakeMask/square", metal, Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::Entity* entity = static_cast< Ogre::Entity* >( square->getAttachedObject( 0 ) );
+            const UInt8 black[ 4 ] = { 0, 0, 0, 255 }, light[ 4 ] = { 60, 120, 30, 255 }, direction[ 4 ] = { 128, 128, 255, 204 }, mask[ 4 ] = { 102, 255, 255, 255 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/MaskBlack", black, black );
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/MaskLight", light, light );
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/MaskDirection", direction, direction );
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/MaskPage", mask, mask );
+            const Float32 grey[ 3 ] = { 0.5f, 0.5f, 0.5f };
+            MakeTwoColourCube( "pluginglueOGRE_TestApp/BakedLighting/MaskCube", grey, grey );
+            TDefinition::TReflectionProbeVector probe( 1, BoxProbe( scene, "BakeMask/probe", Ogre::Vector3( 0.0f, 0.0f, 0.0f ), 4.0f, 0.0f, 0, "pluginglueOGRE_TestApp/BakedLighting/MaskCube" ) );
+            const char* const names[ 3 ] = { "the reflection", "the specular light", "the diffuse light" };
+            for ( UInt32 variant=0; variant<3; ++variant )
+            {
+                Float64 values[ 2 ] = { 0.0, 0.0 };
+                for ( UInt32 pass=0; pass<2; ++pass )
+                {
+                    TDefinition definition;
+                    definition.source = "gucef";
+                    definition.sourceAxes = "scene";
+                    TDefinition::CPage page;
+                    page.width = page.height = 2;
+                    page.encoding = 1 == variant ? TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL : TDefinition::LIGHTMAPENCODING_LINEAR;
+                    page.texture = 0 == variant ? "pluginglueOGRE_TestApp/BakedLighting/MaskBlack" : "pluginglueOGRE_TestApp/BakedLighting/MaskLight";
+                    if ( 1 == variant )
+                        page.direction = "pluginglueOGRE_TestApp/BakedLighting/MaskDirection";
+                    if ( 1 == pass )
+                        page.aoMask = "pluginglueOGRE_TestApp/BakedLighting/MaskPage";
+                    entity->setMaterialName( 2 == variant ? matte : metal, RenderTestGroup );
+                    TBuilder builder;
+                    const bool isApplied = ApplyToSquare( builder, scene, *square, page, 0.1f, 0 == variant ? probe : TDefinition::TReflectionProbeVector(), definition );
+                    ASSERT_TRUE( isApplied );
+                    scene.Draw( GUCEF_NULL );
+                    scene.Draw( GUCEF_NULL );
+                    values[ pass ] = ::pow( PixelByte( scene, 31, 31, 0 ) / 255.0, 2.2 );
+                    builder.Remove();
+                }
+                const Float64 expected = 2 == variant ? 1.0 : FreeReflection( 1.0, 102.0 / 255.0, roughness );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: ambient occlusion mask, " << names[ variant ] << ": " << values[ 0 ] << " without, " << values[ 1 ] << " with it, expected share " << expected );
+                ASSERT_TRUE( values[ 0 ] > 0.05 && values[ 0 ] < 0.95 );
+                ASSERT_TRUE( ::fabs( values[ 1 ] / values[ 0 ] - expected ) < 0.02 );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestUnderSkyLight( void )
 {GUCEF_TRACE;
@@ -1504,6 +1754,8 @@ PerformBakedLightingRenderTests( void )
     TestMixedLights();
     TestReflections();
     TestReflectionLayers();
+    TestDirectionalSpecular();
+    TestAmbientOcclusionMask();
     TestUnderSkyLight();
     TestInstanceBiases();
     TestSceneHooksBaked();

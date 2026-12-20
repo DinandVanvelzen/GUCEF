@@ -24,6 +24,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <sstream>
 
 #include "OgreMatrix3.h"
 
@@ -42,7 +43,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -118,6 +119,59 @@ SMeshParticleEntry::SMeshParticleEntry( void )
     , pivot( Ogre::Vector3::ZERO )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SMeshParticleEntry::Parse( const Ogre::String& value )
+{GUCEF_TRACE;
+
+    std::istringstream in( value );
+    if ( !( in >> mesh ) )
+        return false;
+    Ogre::String token;
+    bool isFirst = true;
+    while ( in >> token )
+    {
+        float v[ 4 ];
+        const std::streampos at = in.tellg();
+        if ( "scale" == token )
+        {
+            if ( !( in >> v[ 0 ] >> v[ 1 ] >> v[ 2 ] ) ) return false;
+            scale = Ogre::Vector3( v[ 0 ], v[ 1 ], v[ 2 ] );
+        }
+        else if ( "rotation" == token )
+        {
+            if ( !( in >> v[ 0 ] >> v[ 1 ] >> v[ 2 ] >> v[ 3 ] ) ) return false;
+            rotation = Ogre::Quaternion( v[ 0 ], v[ 1 ], v[ 2 ], v[ 3 ] );     // w x y z
+            rotation.normalise();
+        }
+        else if ( "pivot" == token )
+        {
+            if ( !( in >> v[ 0 ] >> v[ 1 ] >> v[ 2 ] ) ) return false;
+            pivot = Ogre::Vector3( v[ 0 ], v[ 1 ], v[ 2 ] );
+        }
+        else if ( "materials" == token )
+        {
+            // the rest of the value: a material per submesh, - keeps the material the mesh has
+            Ogre::String name;
+            while ( in >> name )
+                materials.push_back( "-" == name ? Ogre::String() : name );
+        }
+        else if ( isFirst )
+        {
+            // the weight
+            in.seekg( at );
+            std::istringstream number( token );
+            if ( !( number >> weight ) )
+                return false;
+        }
+        else
+            return false;
+        isFirst = false;
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -416,7 +470,7 @@ CMeshParticleTransform::Compute( const SMeshParticleSettings& settings, const SM
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

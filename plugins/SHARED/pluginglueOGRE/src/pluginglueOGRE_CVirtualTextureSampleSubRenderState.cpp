@@ -67,14 +67,14 @@ namespace OGRE {
 
 namespace {
 
-/** A texture unit of 'pass' for 'texture': clamped, bilinear, no mipmaps */
+/** A texture unit of 'pass' for 'texture': clamped, linear, also between its mipmaps */
 void
 AddUnit( Ogre::Pass& pass, const Ogre::TexturePtr& texture )
 {GUCEF_TRACE;
 
     Ogre::SamplerPtr sampler = Ogre::TextureManager::getSingleton().createSampler();
     sampler->setAddressingMode( Ogre::TAM_CLAMP );
-    sampler->setFiltering( Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_NONE );
+    sampler->setFiltering( Ogre::FO_LINEAR, Ogre::FO_LINEAR, texture->getNumMipmaps() > 0 ? Ogre::FO_LINEAR : Ogre::FO_NONE );
     Ogre::TextureUnitState* unit = pass.createTextureUnitState();
     unit->setTexture( texture );
     unit->setSampler( sampler );

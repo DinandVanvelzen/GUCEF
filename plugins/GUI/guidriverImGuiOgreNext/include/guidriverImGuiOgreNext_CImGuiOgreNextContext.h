@@ -72,8 +72,9 @@ class CImGuiOgreNextRenderer;
  *  valid until the next frame. The logical picture is drawn on the present rectangle of the window at the present scale;
  *  the window is not cleared by it.
  *
- *  CaptureFrame() and CapturePresentedFrame() give the picture of the window, read back before it is presented: the 3D
- *  scene of the window is in it when the window has one. The size is the size of the window.
+ *  CaptureFrame() draws the last draw data again, alone, into a render texture of the render size on opaque black and
+ *  reads it back. CapturePresentedFrame() gives the picture of the window, read back before it is presented: the 3D
+ *  scene of the window is in it when the window has one, and its size is the size of the window.
  *
  *  OgreNext textures of the application are shown with ImGui::Image( GetTextureRef( texture ), ... ); the application keeps
  *  them alive while they are drawn.

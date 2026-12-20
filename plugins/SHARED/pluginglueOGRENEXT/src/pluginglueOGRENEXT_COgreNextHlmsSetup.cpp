@@ -64,6 +64,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#include "pluginglueOGRENEXT_COgreNextHlmsUnlit.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSUNLIT_H ? */
+
 #include "pluginglueOGRENEXT_COgreNextHlmsSetup.h"
 
 /*-------------------------------------------------------------------------//
@@ -264,9 +269,19 @@ COgreNextHlmsSetup::RegisterHlms( Ogre::Root& root, UInt32 textureBufferSize, bo
 
         // the pieces of GUCEF replace pieces of the libraries before them
         if ( gucefPbs )
+        {
+            Ogre::Archive* airLibrary = archiveManager.load( ( ModuleGlue + '/' + COgreNextHlmsUnlit::AirLibraryFolder ).C_String(), "GucefVFS", true );
+            unlitLibraries.push_back( airLibrary );
+            unlitLibraries.push_back( archiveManager.load( ( ModuleGlue + '/' + COgreNextHlmsUnlit::LibraryFolder ).C_String(), "GucefVFS", true ) );
+            pbsLibraries.push_back( airLibrary );
             pbsLibraries.push_back( archiveManager.load( ( ModuleGlue + '/' + COgreNextHlmsPbs::LibraryFolder ).C_String(), "GucefVFS", true ) );
+        }
 
-        Ogre::HlmsUnlit* hlmsUnlit = OGRE_NEW Ogre::HlmsUnlit( unlitData, &unlitLibraries );
+        Ogre::HlmsUnlit* hlmsUnlit = GUCEF_NULL;
+        if ( gucefPbs )
+            hlmsUnlit = OGRE_NEW COgreNextHlmsUnlit( unlitData, &unlitLibraries );
+        else
+            hlmsUnlit = OGRE_NEW Ogre::HlmsUnlit( unlitData, &unlitLibraries );
         hlmsManager->registerHlms( hlmsUnlit );
         Ogre::HlmsPbs* hlmsPbs = GUCEF_NULL;
         if ( gucefPbs )

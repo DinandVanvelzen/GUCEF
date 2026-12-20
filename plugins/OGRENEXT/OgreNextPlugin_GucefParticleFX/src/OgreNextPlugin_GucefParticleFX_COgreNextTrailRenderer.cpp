@@ -87,13 +87,6 @@ CTParameter< COgreNextTrailRenderer > g_widthKeys( GetWidthKeys, SetWidthKeys );
 CTParameter< COgreNextTrailRenderer > g_colourKeys( GetColourKeys, SetColourKeys );
 CTParameter< COgreNextTrailRenderer > g_inheritColour( GetInheritColour, SetInheritColour );
 
-/** The age of a particle in seconds */
-inline float
-AgeOf( const Ogre::Particle* particle )
-{
-    return particle->mTotalTimeToLive - particle->mTimeToLive;
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -120,6 +113,7 @@ COgreNextTrailRenderer::COgreNextTrailRenderer( Ogre::SceneManager* sceneManager
     , m_colourKeys()
     , m_inheritColour( true )
     , m_trails()
+    , m_strip()
 {GUCEF_TRACE;
 
     if ( createParamDictionary( "GucefTrailRenderer" ) )
@@ -165,56 +159,10 @@ void
 COgreNextTrailRenderer::UpdateTrails( const Ogre::list< Ogre::Particle* >::type& particles )
 {GUCEF_TRACE;
 
-    for ( TTrailMap::iterator t = m_trails.begin(); t != m_trails.end(); ++t )
-        (*t).second.seen = false;
-
-    const float minDistanceSquared = m_minVertexDistance * m_minVertexDistance;
+    m_trails.Begin();
     for ( Ogre::list< Ogre::Particle* >::type::const_iterator p = particles.begin(); p != particles.end(); ++p )
-    {
-        const Ogre::Particle* particle = *p;
-        const float age = AgeOf( particle );
-        STrail& trail = m_trails[ particle ];
-        // the particles are pooled: one that is younger than it was, or has another lifetime, is a new particle
-        if ( trail.positions.empty() || age < trail.lastAge || trail.totalLife != particle->mTotalTimeToLive )
-        {
-            trail.positions.clear();
-            trail.ages.clear();
-            trail.totalLife = particle->mTotalTimeToLive;
-            trail.positions.push_back( particle->mPosition );
-            trail.ages.push_back( age );
-        }
-        else
-        if ( trail.positions.back().squaredDistance( particle->mPosition ) >= minDistanceSquared )
-        {
-            trail.positions.push_back( particle->mPosition );
-            trail.ages.push_back( age );
-        }
-        trail.lastAge = age;
-        trail.seen = true;
-
-        // what is older than the lifetime of the trail goes, and what is more than the chain holds
-        const float span = m_trailLifetime * particle->mTotalTimeToLive;
-        size_t drop = 0;
-        while ( trail.positions.size() - drop > 1 && age - trail.ages[ drop ] > span )
-            ++drop;
-        if ( trail.positions.size() - drop > m_maxElements )
-            drop = trail.positions.size() - m_maxElements;
-        if ( drop > 0 )
-        {
-            trail.positions.erase( trail.positions.begin(), trail.positions.begin() + drop );
-            trail.ages.erase( trail.ages.begin(), trail.ages.begin() + drop );
-        }
-    }
-
-    // the trails of the particles that are gone go with them
-    TTrailMap::iterator t = m_trails.begin();
-    while ( t != m_trails.end() )
-    {
-        if ( (*t).second.seen )
-            ++t;
-        else
-            m_trails.erase( t++ );
-    }
+        m_trails.Update( **p, m_minVertexDistance, m_trailLifetime, m_maxElements );
+    m_trails.End();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -255,15 +203,9 @@ COgreNextTrailRenderer::_updateRenderQueue( Ogre::RenderQueue* queue            
     for ( Ogre::list< Ogre::Particle* >::type::const_iterator p = currentParticles.begin(); p != currentParticles.end() && chain < m_quota; ++p )
     {
         const Ogre::Particle* particle = *p;
-        TTrailMap::const_iterator found = m_trails.find( particle );
-        if ( found == m_trails.end() || (*found).second.positions.empty() )
+        if ( !m_trails.GetStrip( *particle, m_strip ) )
             continue;
-        const GUCEF::vector< Ogre::Vector3 >& points = (*found).second.positions;
-        // the particle is the head, then the kept positions from the newest; one that is where the particle is now is left out
-        const bool headKept = points.back().squaredDistance( particle->mPosition ) < 1e-12f;
-        const size_t count = points.size() + ( headKept ? 0 : 1 );
-        if ( count < 2 )
-            continue;
+        const size_t count = m_strip.size();
         const float particleWidth = particle->getOwnWidth() > 0.0f ? particle->getOwnWidth() : (float) m_defaultWidth;
         const Ogre::ColourValue particleColour = m_inheritColour ? particle->mColour : Ogre::ColourValue::White;
 
@@ -271,7 +213,7 @@ COgreNextTrailRenderer::_updateRenderQueue( Ogre::RenderQueue* queue            
         for ( size_t n=count; n>0; --n )
         {
             const size_t i = n - 1;
-            const Ogre::Vector3& source = ( headKept || i > 0 ) ? points[ points.size() - 1 - ( headKept ? i : i - 1 ) ] : particle->mPosition;
+            const Ogre::Vector3& source = m_strip[ i ];
             const float along = (float) i / (float) ( count - 1 );
             CParticleAffectorUtils::Evaluate( m_widthKeys, 1, along, width );
             CParticleAffectorUtils::Evaluate( m_colourKeys, 4, along, colour );
@@ -389,8 +331,7 @@ size_t
 COgreNextTrailRenderer::GetTrailPointCount( const Ogre::Particle* particle ) const
 {GUCEF_TRACE;
 
-    TTrailMap::const_iterator found = m_trails.find( particle );
-    return found != m_trails.end() ? (*found).second.positions.size() : 0;
+    return m_trails.GetPointCount( particle );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -399,7 +340,7 @@ size_t
 COgreNextTrailRenderer::GetTrailCount( void ) const
 {GUCEF_TRACE;
 
-    return m_trails.size();
+    return m_trails.GetTrailCount();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The tonemap pass of the scene look (CSceneLook): the scene colour (linear, already multiplied by the exposure) gets the
 // vignette, then goes through the shaper (log2 of the value over 0.18, between the EV limits of lutParams.yz, mapped
 // to 0..1) into the grading lookup table that CColourGradingLut bakes. The table is a strip of 'size' slices of size x
@@ -25,14 +26,14 @@ vec3 GUCEF_srgbToLinear(vec3 c)
 }
 
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec3 hdr = texture2D(sceneTex, uv0).rgb;
+    vec3 hdr = texture2D(sceneTex, oUv0).rgb;
 
     if (vignetteParams.x > 0.0)
     {
-        vec2 d = abs(uv0 - vec2_splat(0.5)) * vignetteParams.x;
+        vec2 d = abs(oUv0 - vec2_splat(0.5)) * vignetteParams.x;
         float f = pow(saturate(1.0 - dot(d, d)), vignetteParams.y);
         hdr *= mix(vignetteColour.rgb, vec3_splat(1.0), f);
     }

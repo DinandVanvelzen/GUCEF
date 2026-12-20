@@ -48,6 +48,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#include "pluginglueOGRE_CExposureSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H
 #include "pluginglueOGRE_CGupTerrainLayerArrays.h"
 #define GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H
@@ -1056,11 +1061,16 @@ CGupTerrainSurface::CreateGraphLayers( Ogre::RTShader::Program& vsProgram       
     ParameterPtr terrainNormal = psMain->resolveLocalParameter( Ogre::GCT_FLOAT3, "gupGraphNormalWS" );
     stage.callFunction( "GUP_terrainObjectNormal", In( globalNormal ), In( uvPS ), Out( terrainNormal ) );
     inputs[ TCompiler::PIXEL_INPUT_NORMAL_WS ] = terrainNormal;
-    if ( 0 != ( m_graphInputs & ( 1u << TCompiler::PIXEL_INPUT_TANGENT_WS ) ) )
+    if ( 0 != ( m_graphInputs & ( ( 1u << TCompiler::PIXEL_INPUT_TANGENT_WS ) | ( 1u << TCompiler::PIXEL_INPUT_TANGENT_FRAME ) ) ) )
     {
         ParameterPtr tangent = psMain->resolveLocalParameter( Ogre::GCT_FLOAT3, "gupGraphTangentWS" );
         stage.callFunction( "GUP_terrainTangent", In( terrainNormal ), Out( tangent ) );
         inputs[ TCompiler::PIXEL_INPUT_TANGENT_WS ] = tangent;
+        // the tangent is +X and the bitangent +Z, which cross( normal, tangent ) points away from
+        ParameterPtr frame = psMain->resolveLocalParameter( Ogre::GCT_FLOAT4, "gupGraphTangentFrame" );
+        stage.assign( In( tangent ), Out( frame ).xyz() );
+        stage.assign( In( -1.0f ), Out( frame ).w() );
+        inputs[ TCompiler::PIXEL_INPUT_TANGENT_FRAME ] = frame;
     }
     if ( 0 != ( m_graphInputs & ( 1u << TCompiler::PIXEL_INPUT_WORLD_POSITION ) ) )
     {
@@ -1154,7 +1164,7 @@ CGupTerrainSurface::UpdateParams( void )
     static const CMaterialGraphUniforms::TGraphParameterMap noValues;
     for ( size_t l=0; l<m_layerGraphs.size() && l<m_layerGraphUniforms.size(); ++l )
         if ( GUCEF_NULL != m_layerGraphs[ l ] )
-            m_layerGraphUniforms[ l ].Update( *m_layerGraphs[ l ], noValues, GUCEF_NULL );
+            m_layerGraphUniforms[ l ].Update( *m_layerGraphs[ l ], noValues, GUCEF_NULL, (Float32) CExposureSubRenderState::GetSharedExposure() );
 
     if ( m_pageUniform )
     {

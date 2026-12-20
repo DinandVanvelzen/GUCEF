@@ -92,7 +92,7 @@ COgreNextQuadPass::MakeMaterial( const CORE::CString& name, const char* source, 
             return Ogre::MaterialPtr();
         }
         if ( !COgreNextLowLevelProgram::Make( vertexProgram.C_String(), Ogre::GPT_VERTEX_PROGRAM, vertexSource, vertexSource, layout, problem ) ||
-             !COgreNextLowLevelProgram::Make( fragmentProgram.C_String(), Ogre::GPT_FRAGMENT_PROGRAM, source, source, layout, problem, defines ) )
+             !COgreNextLowLevelProgram::Make( fragmentProgram.C_String(), Ogre::GPT_FRAGMENT_PROGRAM, source, source, layout, problem, defines, vertexProgram.C_String() ) )
             return Ogre::MaterialPtr();
 
         Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().create( name.STL_String(), Ogre::ResourceGroupManager::INTERNAL_RESOURCE_GROUP_NAME ).staticCast< Ogre::Material >();

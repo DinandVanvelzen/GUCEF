@@ -86,14 +86,18 @@ class COgreNextInstanceBuilder;
  *
  *  - The pages of a kind have one size, and one format when they are compressed. Lightmaps are linear light: the irradiance over pi.
  *  - A lit object gets the light of its page instead of the ambient light of the scene. The occlusion of its material applies.
+ *  - A page with a dominant direction also gives specular light: that of a directional light with the light and the direction of the texel. The
+ *    less of the light comes from one side, the weaker and the wider it is. Hair and the pass of the split subsurface light have none.
+ *  - A page with a sky occlusion map adds the light of the sky (COgreNextSkyLight) along the bent normal, times the visibility.
+ *  - The ambient occlusion mask of a page lowers the light that is not baked: ambient light, reflections and the specular light above.
  *  - A mixed directional light has, on an object with a mask, the lower one of its shadow map and its channel; when it is not the first
  *    light with a shadow map the two are multiplied. Of the directional lights of a scene the first 8 can have a channel.
  *  - A mixed spot or point light has its shadow map and its channel multiplied (COgreNextLightProfiles).
  *  - The light probes and the reflection probes are those of COgreNextBakedProbes.
  *  - A light that is baked entirely is hidden, also for objects without a lightmap.
  *
- *  Not there: the encodings of Unreal (their cook has to give linear pages and masks), a specular term
- *  of the dominant direction, levels of detail above 0. Apply() logs what of a definition is left out.
+ *  Not there: the encodings of Unreal (their cook has to give linear pages and masks), levels of detail above 0.
+ *  Apply() logs what of a definition is left out.
  *
  *  The objects, the lights and the scene manager have to stay until Remove(). Use from the thread that renders
  */
@@ -128,6 +132,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextBakedLighting : public COgre
     /** A factor on the light of the lightmaps and of the light probes, 1 at first */
     void SetIntensity( const Ogre::Vector3& intensity );
 
+    /** A factor on the specular light of the dominant direction, 0 for none. Apply() sets that of the definition */
+    void SetDirectionalSpecular( Float32 factor );
+
     virtual void SetPassProperties( Ogre::Hlms& hlms, const Ogre::CompositorShadowNode* shadowNode, bool casterPass, bool dualParaboloid, Ogre::SceneManager& sceneManager ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual UInt32 GetTextureCount( const Ogre::HlmsPropertyVec& properties, bool casterPass ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -148,6 +155,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextBakedLighting : public COgre
         ARRAY_LIGHT = 0,
         ARRAY_DIRECTION,
         ARRAY_SHADOW,
+        ARRAY_SKY_OCCLUSION,
+        ARRAY_AMBIENT_OCCLUSION,
         ARRAY_COUNT
     };
 
@@ -193,6 +202,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextBakedLighting : public COgre
     TInt32Vector m_lightSlices;             /**< of each page of the definition, -1 for none */
     TInt32Vector m_directionSlices;
     TInt32Vector m_shadowSlices;
+    TInt32Vector m_skyOcclusionSlices;
+    TInt32Vector m_ambientOcclusionSlices;
+    GUCEF::vector< Float32 > m_directionScales;     /**< of each page of the definition */
     Float32 m_basis[ 9 ];
     TTargetVector m_targets;
     GUCEF::vector< Ogre::Light* > m_hiddenLights;
@@ -200,6 +212,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextBakedLighting : public COgre
     GUCEF::vector< Ogre::Light* > m_mixedLights;
     TInt32Vector m_mixedChannels;           /**< of the mixed lights in the same order */
     Ogre::Vector3 m_intensity;
+    Float32 m_directionalSpecular;
 };
 
 /*-------------------------------------------------------------------------//

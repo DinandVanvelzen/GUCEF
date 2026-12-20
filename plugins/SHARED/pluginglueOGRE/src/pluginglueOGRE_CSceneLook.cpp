@@ -96,6 +96,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINMATERIALGENERATOR_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINMATERIALGENERATOR_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENETEXTURECOMPOSITOR_H
+#include "pluginglueOGRE_CSceneTextureCompositor.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENETEXTURECOMPOSITOR_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENETEXTURECOMPOSITOR_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H
 #include "pluginglueOGRE_CSkyAmbientSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H
@@ -1367,6 +1372,11 @@ CSceneLook::UpdateScreenSpace( void )
     m_screenSpace.SetEnabled( CScreenSpaceCompositor::EFFECT_DEPTH_OF_FIELD, m_features[ FEATURE_DEPTH_OF_FIELD ] );
     m_screenSpace.SetEnabled( CScreenSpaceCompositor::EFFECT_MOTION_BLUR, m_features[ FEATURE_MOTION_BLUR ] );
     m_volumetricFog.SetEnabled( m_features[ FEATURE_VOLUMETRIC_FOG ] );
+
+    // the surfaces that read the occlusion of the scene behind them
+    const MATERIAL::CScreenSpaceSettings& settings = m_definition.screenSpace;
+    CSceneTextureCompositor::SetSharedOcclusion( settings.aoRadius, settings.aoFalloffRange, settings.aoFinalPower,
+                                                 m_features[ FEATURE_AMBIENT_OCCLUSION ] && m_screenSpace.IsCreated() ? settings.aoIntensity : 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1838,6 +1848,7 @@ CSceneLook::Destroy( void )
     }
     m_volumetricFog.Destroy();
     m_screenSpace.Destroy();
+    CSceneTextureCompositor::SetSharedOcclusion( 0.0f, 0.0f, 1.0f, 0.0f );
     m_subsurface.Destroy();
     if ( GUCEF_NULL != m_bloomCompositor )
     {

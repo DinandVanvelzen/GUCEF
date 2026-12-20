@@ -64,7 +64,8 @@ namespace OGRENEXT {
  *  The levels are squares over x and z around the camera, each with 'resolution' x 'resolution' texels; level l is the side of the first level times 2^l
  *  wide. The texels of a level are a fixed grid: texel ( i, k ) begins at the local place ( i, k ) times GetTexelSize(). A level holds those from GetLevelOrigin() on, and
  *  texel ( i, k ) is in its texture at ( i mod resolution, k mod resolution ). When the camera moves, the texels that stay in the square keep their place and only those that come
- *  in are drawn. The origins move in steps of OriginStep texels.
+ *  in are drawn. The origins move in steps of OriginStep texels, or of the granularity when that is larger: the regions to be drawn begin and end at its multiples, so that
+ *  mipmaps and compressed blocks belong to one region.
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextVirtualTextureVolume
 {
@@ -102,6 +103,11 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextVirtualTextureVolume
      *  wide as the box. Everything is to be drawn again after it
      */
     void SetLevels( UInt32 levelCount, UInt32 resolution, Float32 firstLevelSide );
+
+    /** A power of 2 up to the resolution, 1 by default. Everything is to be drawn again after it */
+    void SetGranularity( UInt32 texels );
+
+    UInt32 GetGranularity( void ) const;
 
     const Ogre::Vector3& GetCorner( void ) const;
     const Ogre::Quaternion& GetOrientation( void ) const;
@@ -157,6 +163,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextVirtualTextureVolume
     Ogre::Vector3 m_size;
     UInt32 m_levelCount;
     UInt32 m_resolution;
+    UInt32 m_granularity;
     Float32 m_wantedFirstSide;
     CLevel m_levels[ MaxLevels ];
 };

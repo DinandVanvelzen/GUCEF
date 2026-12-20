@@ -217,6 +217,23 @@ CHeightFogSubRenderState::SetSharedSun( const Float32 direction[ 3 ], const Floa
 /*-------------------------------------------------------------------------*/
 
 bool
+CHeightFogSubRenderState::GetSharedSun( Float32 direction[ 3 ], Float32 illuminance[ 3 ] )
+{GUCEF_TRACE;
+
+    Float32 sun[ 4 ], light[ 4 ];
+    if ( !GetSharedConstant( CONSTANT_SUN, sun ) || !GetSharedConstant( CONSTANT_SUN_ILLUMINANCE, light ) )
+        return false;
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        direction[ c ] = sun[ c ];
+        illuminance[ c ] = light[ c ];
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CHeightFogSubRenderState::SetSharedAerialPerspective( bool enabled, Float32 maxDistance, Float32 startDistance, Float32 distanceScale )
 {GUCEF_TRACE;
 
@@ -271,6 +288,7 @@ CHeightFogSubRenderState::CHeightFogSubRenderState( void )
     : Ogre::RTShader::SubRenderState()
     , m_sharedParameters()
     , m_aerialSamplerIndex( -1 )
+    , m_isMultiplicative( false )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<SharedConstantCount; ++i )
@@ -320,6 +338,8 @@ CHeightFogSubRenderState::copyFrom( const Ogre::RTShader::SubRenderState& rhs )
 bool
 CHeightFogSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderState* renderState, Ogre::Pass* srcPass, Ogre::Pass* dstPass )
 {GUCEF_TRACE;
+
+    m_isMultiplicative = CExposureSubRenderState::IsMultiplicative( srcPass );
 
     m_aerialSamplerIndex = -1;
     if ( GUCEF_NULL == srcPass || GUCEF_NULL == dstPass )
@@ -433,7 +453,17 @@ CHeightFogSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* prog
         psMain->getStage( FFP_PS_FOG ).assign( In( Ogre::Vector4( 0.0f, 0.0f, 0.0f, 0.0f ) ), Out( foggedZero ) );
     }
 
-    for ( UInt32 pass=0; pass<( specular ? 2U : 1U ); ++pass )
+    else
+    if ( m_isMultiplicative )
+    {
+        // the colour multiplies what is behind it, which has its own fog: 1 + ( c - 1 ) T = f( c ) - f( 1 ) + 1
+        foggedZero = psMain->resolveLocalParameter( Ogre::GCT_FLOAT4, "gucefFogZero" );
+        if ( !foggedZero )
+            return false;
+        psMain->getStage( FFP_PS_FOG ).assign( In( Ogre::Vector4( 1.0f, 1.0f, 1.0f, 1.0f ) ), Out( foggedZero ) );
+    }
+
+    for ( UInt32 pass=0; pass<( foggedZero ? 2U : 1U ); ++pass )
     {
         const ParameterPtr& target = 0 == pass ? fogged : foggedZero;
         if ( 0 <= m_aerialSamplerIndex )
@@ -465,6 +495,12 @@ CHeightFogSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* prog
     }
     if ( specular )
         psMain->getStage( FFP_PS_FOG + 11 ).sub( In( fogged ).xyz(), In( foggedZero ).xyz(), Out( specular ).xyz() );
+    else
+    if ( m_isMultiplicative )
+    {
+        psMain->getStage( FFP_PS_FOG + 11 ).sub( In( colour ).xyz(), In( foggedZero ).xyz(), Out( colour ).xyz() );
+        psMain->getStage( FFP_PS_FOG + 12 ).add( In( colour ).xyz(), In( Ogre::Vector3( 1.0f, 1.0f, 1.0f ) ), Out( colour ).xyz() );
+    }
     return true;
 }
 

@@ -29,7 +29,7 @@
 	@end
 @end
 
-@property( gucef_aerial_perspective && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+@property( gucef_aerial_perspective && ( hlms_normal || hlms_qtangent || gucef_unlit_air ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
 	@piece( GucefAerial_ps_posExecution )
 		{
 			float gucefAerialRay = length( inPs.pos.xyz );
@@ -65,6 +65,14 @@
 				@end
 				@property( gucef_premultiplied )
 					gucefAerialLight *= float( outPs_colour0.w );
+				@end
+				@property( gucef_unlit_adds )
+					// nothing covers what is behind: the light of the air is on that already
+					gucefAerialLight = float3( 0.0, 0.0, 0.0 );
+				@end
+				@property( gucef_unlit_multiplies )
+					// goes to the factor that changes nothing
+					gucefAerialLight = float3( 1.0, 1.0, 1.0 ) * ( ( 1.0 - gucefAerialAir.w ) * @insertpiece( GucefUnlit_neutral ) );
 				@end
 				gucefAerialColour = gucefAerialColour * gucefAerialAir.w + gucefAerialLight;
 				@property( !hw_gamma_write )

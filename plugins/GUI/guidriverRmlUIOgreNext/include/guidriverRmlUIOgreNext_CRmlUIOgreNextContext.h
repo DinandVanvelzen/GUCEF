@@ -64,8 +64,10 @@ class CRmlUIOgreNextRenderInterface;
  *  The context owns its render interface. Drawing happens on the render thread inside the render pass of the GUI pass
  *  (RenderOverlay()); the preparation of RmlUi and of the effects happens before the frame, in OnRender().
  *
- *  CaptureFrame() and CapturePresentedFrame() give the picture of the window, read back before it is presented: the
- *  3D scene of the window is in it when the window has one. The size is the size of the window.
+ *  CaptureFrame() draws the context alone into a render texture of the render size (opaque black below the bottom
+ *  layer, transparent below the others) and reads it back. CapturePresentedFrame() gives the picture of the window,
+ *  read back before it is presented: the 3D scene of the window is in it when the window has one, and its size is the
+ *  size of the window.
  */
 class GUIDRIVERRMLUIOGRENEXT_PUBLIC_CPP CRmlUIOgreNextContext : public guidriverRmlUI::CRmlUIContext          ,
                                                                 public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay

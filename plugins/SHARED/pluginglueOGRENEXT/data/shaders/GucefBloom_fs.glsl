@@ -9,7 +9,8 @@
 //   3  the scene (firstTexture) times the exposure plus the bloom (secondTexture) times the intensity bloomParams.x; the alpha of the
 //      scene stays
 // bloomParams.z is 1 when thirdTexture holds the adapted exposure of GucefExposureMeter, which multiplies the exposure.
-// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefBloom.hlsl is the same for Direct3D 11.
+// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefBloom.hlsl is the same for Direct3D 11 and
+// GucefBloom.metal for Metal.
 
 vulkan_layout( ogre_t0 ) uniform texture2D firstTexture;
 vulkan_layout( ogre_t1 ) uniform texture2D secondTexture;

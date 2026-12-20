@@ -171,7 +171,6 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphSubRenderState : public Ogr
     CMaterialGraphUniforms m_graphUniforms;
     bool m_isGraphApplied;
     bool m_hasExposure;                                 /**< whether the exposure of the scene look is applied to the colour of the pass */
-    Ogre::RTShader::UniformParameterPtr m_exposureUniform;  /**< the exposure that a read of the scene colour takes out */
 };
 
 /*-------------------------------------------------------------------------//

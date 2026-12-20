@@ -19,6 +19,26 @@
 	@end
 @end
 
+@property( gucef_graph_reads_surface )
+	// the texel of the materials of the opaque scene, see gucef_screen_output of GucefScreenSpace_piece_all.any
+	@piece( GucefGraph_ps_functions )
+		float3 GucefGraphUnpackBytes( float texel, bool isRoot )
+		{
+			float high = floor( texel / 65536.0 );
+			float middle = floor( ( texel - high * 65536.0 ) / 256.0 );
+			float3 v = float3( texel - high * 65536.0 - middle * 256.0, middle, high ) / 255.0;
+			return isRoot ? v * v : v;
+		}
+
+		float3 GucefGraphUnfoldedNormal( float2 place )
+		{
+			float3 n = float3( place, 1.0 - abs( place.x ) - abs( place.y ) );
+			float2 folded = ( float2( 1.0, 1.0 ) - abs( n.yx ) ) * float2( n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0 );
+			return normalize( n.z >= 0.0 ? n : float3( folded, n.z ) );
+		}
+	@end
+@end
+
 @property( gucef_graph_ps )
 	@piece( GucefGraph_ps_evaluate )
 		@property( gucef_graph_ps_position )
@@ -73,6 +93,13 @@
 				float4 gucefColour = inPs.gucefColour;
 			@else
 				float4 gucefColour = float4( 1.0, 1.0, 1.0, 1.0 );
+			@end
+		@end
+		@property( gucef_graph_ps_particle_random )
+			@property( hlms_uv_count0 > 2 )
+				float gucefParticleRandom = inPs.gucefParticleRandom;
+			@else
+				float gucefParticleRandom = 0.0;
 			@end
 		@end
 		@property( gucef_graph_ps_object )

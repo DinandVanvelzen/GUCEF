@@ -54,6 +54,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#include "pluginglueOGRE_CExposureSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHCOMPILER_H
 #include "pluginglueOGRE_CMaterialGraphCompiler.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHCOMPILER_H
@@ -89,6 +94,7 @@ const UInt32 CTransformSubRenderState::RangeParameterIndex;
 const UInt32 CTransformSubRenderState::LodParameterIndex;
 const UInt32 CTransformSubRenderState::BoundsParameterIndex;
 const UInt32 CTransformSubRenderState::SizeParameterIndex;
+const UInt32 CTransformSubRenderState::DynamicParameterIndex;
 
 namespace {
 
@@ -872,7 +878,7 @@ CTransformSubRenderState::updateGpuProgramsParams( Ogre::Renderable* rend, const
         }
     }
 
-    m_graphUniforms.Update( *m_graphObject, m_graphParameters, rend );
+    m_graphUniforms.Update( *m_graphObject, m_graphParameters, rend, (Float32) CExposureSubRenderState::GetSharedExposure() );
 }
 
 /*-------------------------------------------------------------------------*/

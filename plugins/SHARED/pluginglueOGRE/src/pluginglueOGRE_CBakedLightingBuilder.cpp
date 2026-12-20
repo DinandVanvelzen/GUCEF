@@ -527,6 +527,12 @@ CBakedLightingBuilder::ApplyToTarget( UInt32 target, const Ogre::Vector3& centre
             state.SetSkyOcclusion( page->skyOcclusion.STL_String() );
             key += "|sky";
         }
+        if ( !page->aoMask.IsNULLOrEmpty() )
+        {
+            state.SetAmbientOcclusion( page->aoMask.STL_String() );
+            key += "|ao";
+        }
+        state.SetDirectionalSpecular( m_definition.directionalSpecular > 0.0f );
         SetSlot( renderable, TState::SLOT_LIGHTMAP_SCALE_BIAS, binding->scaleBias );
         const UInt32 first = TDefinition::LIGHTMAPENCODING_UNREAL_LQ == page->encoding ? 2 : 0;
         SetSlot( renderable, TState::SLOT_COEFFICIENT_SCALE0, binding->coefficientScale[ first ] );
@@ -536,8 +542,9 @@ CBakedLightingBuilder::ApplyToTarget( UInt32 target, const Ogre::Vector3& centre
     }
     // the rows of the scene to source rotation: the transpose of the source to scene basis
     const Float32* basis = m_definition.sourceBasis;
+    const Float32 besideBasis[ 3 ] = { GUCEF_NULL != page ? page->directionScale : 1.0f, m_definition.directionalSpecular, 0.0f };
     for ( UInt32 r=0; r<3; ++r )
-        SetSlot( renderable, TState::SLOT_SOURCE_BASIS + r, basis[ r ], basis[ 3 + r ], basis[ 6 + r ], 0.0f );
+        SetSlot( renderable, TState::SLOT_SOURCE_BASIS + r, basis[ r ], basis[ 3 + r ], basis[ 6 + r ], besideBasis[ r ] );
 
     // the probes where there is no lightmap
     Float32 polynomial[ 7 ][ 4 ];

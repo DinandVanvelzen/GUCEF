@@ -122,6 +122,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H
+#include "pluginglueOGRE_CSubMeshMaterials.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBMESHMATERIALS_H ? */
+
 #include "pluginglueOGRE_CSceneLoaderHooks.h"
 
 /*-------------------------------------------------------------------------//
@@ -173,6 +178,43 @@ struct CSceneLoaderHooks::SSequence
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+/**
+ *  Makes a scene manager the active one of the shader generator for a scope: shaders that are made before the scene is drawn for the first time
+ *  take its shadows and its fog, and without an active one the generator refuses to make them
+ */
+class CActiveSceneScope
+{
+    public:
+
+    CActiveSceneScope( Ogre::SceneManager& sceneManager )
+        : m_generator( Ogre::RTShader::ShaderGenerator::getSingletonPtr() )
+        , m_previous( GUCEF_NULL )
+    {GUCEF_TRACE;
+
+        if ( GUCEF_NULL == m_generator )
+            return;
+        m_previous = m_generator->getActiveSceneManager();
+        m_generator->_setActiveSceneManager( &sceneManager );
+    }
+
+    ~CActiveSceneScope()
+    {GUCEF_TRACE;
+
+        if ( GUCEF_NULL != m_generator )
+            m_generator->_setActiveSceneManager( m_previous );
+    }
+
+    private:
+
+    CActiveSceneScope( const CActiveSceneScope& src );              /**< not implemented */
+    CActiveSceneScope& operator=( const CActiveSceneScope& src );   /**< not implemented */
+
+    Ogre::RTShader::ShaderGenerator* m_generator;
+    Ogre::SceneManager* m_previous;
+};
+
+/*-------------------------------------------------------------------------*/
 
 /** The levels of a nested sequence file that are followed */
 const UInt32 MaxSequenceDepth = 16;
@@ -423,6 +465,7 @@ CSceneLoaderHooks::SSettings::SSettings( void )
     , mesh()
     , virtualTextureLevels( 4 )
     , virtualTextureResolution( 1024 )
+    , virtualTextureMips( CRuntimeVirtualTexture::DefaultMipCount )
     , useBakedLighting( true )
     , useLook( true )
 {GUCEF_TRACE;
@@ -439,6 +482,7 @@ CSceneLoaderHooks::SVolumeSpec::SVolumeSpec( void )
     , levels( 0 )
     , resolution( 0 )
     , firstLevelSide( 0.0f )
+    , mips( 0 )
 {GUCEF_TRACE;
 
     size[ 0 ] = size[ 1 ] = size[ 2 ] = 0.0f;
@@ -1343,7 +1387,7 @@ CSceneLoaderHooks::ParseVolumeSpec( const CORE::CString& text, SVolumeSpec& spec
             }
         }
         else
-        if ( key == "levels" || key == "resolution" )
+        if ( key == "levels" || key == "resolution" || key == "mips" )
         {
             UInt32 number = 0;
             if ( !ParseCount( value, number ) || 0 == number )
@@ -1351,7 +1395,7 @@ CSceneLoaderHooks::ParseVolumeSpec( const CORE::CString& text, SVolumeSpec& spec
                 problem = key + "= is not a number above 0";
                 return false;
             }
-            ( key == "levels" ? parsed.levels : parsed.resolution ) = number;
+            ( key == "levels" ? parsed.levels : key == "mips" ? parsed.mips : parsed.resolution ) = number;
         }
         else
         if ( key == "firstLevelSide" )
@@ -1366,7 +1410,7 @@ CSceneLoaderHooks::ParseVolumeSpec( const CORE::CString& text, SVolumeSpec& spec
         }
         else
         {
-            problem = "the key \"" + key + "\" is unknown (size, terrain, type, levels, resolution, firstLevelSide)";
+            problem = "the key \"" + key + "\" is unknown (size, terrain, type, levels, resolution, firstLevelSide, mips)";
             return false;
         }
     }
@@ -1395,12 +1439,17 @@ CSceneLoaderHooks::ApplyScene( Ogre::SceneManager& sceneManager, Ogre::SceneNode
     m_collectionCount = 0;
     m_boundLights = 0;
     ResetWind();
+    CActiveSceneScope activeScene( sceneManager );
 
     LoadParameterCollections( group, sceneName );
     BuildInstanceBatches( sceneManager, root, group );
     ApplyWind( root );
     ApplyLightProfiles( root, group );
     LoadExpansionChunks( sceneManager, root, group, namePrefix );
+    CORE::CString::StringVector problems;
+    CSubMeshMaterials::ApplyScene( root, group, problems );
+    for ( size_t p=0; p<problems.size(); ++p )
+        AddProblem( problems[ p ] );
     LoadSequences( sceneManager, root, group, namePrefix );
     ApplyBakedLighting( sceneManager, root, group, namePrefix );
     ApplyLook( sceneManager, root, group, namePrefix );
@@ -1627,6 +1676,7 @@ CSceneLoaderHooks::ApplyVolumes( Ogre::SceneManager& sceneManager, Ogre::SceneNo
         }
         if ( spec.hasSurface )
         {
+            volume->SetMipCount( 0 != spec.mips ? spec.mips : m_settings.virtualTextureMips );
             if ( !CRuntimeVirtualTexture::IsClipmapSupported() )
                 AddProblem( "The surface of the volume " + spec.name + " is left out: the render system has fewer than 2 multiple render targets" );
             else

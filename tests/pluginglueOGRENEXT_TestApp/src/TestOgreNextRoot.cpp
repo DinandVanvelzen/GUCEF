@@ -208,6 +208,7 @@ TestRendererNames( void )
         {
             ASSERT_TRUE( "Vulkan" == TRootSetup::GetRendererName( "Vulkan Rendering Subsystem" ) );
             ASSERT_TRUE( "OpenGL" == TRootSetup::GetRendererName( "OpenGL 3+ Rendering Subsystem" ) );
+            ASSERT_TRUE( "Metal" == TRootSetup::GetRendererName( "Metal Rendering Subsystem" ) );
             ASSERT_TRUE( "Direct3D 11" == TRootSetup::GetRendererName( "Direct3D11 Rendering Subsystem" ) );
             ASSERT_TRUE( "Null" == TRootSetup::GetRendererName( "NULL Rendering Subsystem" ) );
             ASSERT_TRUE( "Other" == TRootSetup::GetRendererName( "Other" ) );

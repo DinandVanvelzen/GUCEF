@@ -8,7 +8,8 @@
 //      part adaptParams.z of the way for a brighter and adaptParams.w for a darker picture. With meterParams.w it is histogramParams.z.
 //      The result is ( EV100, log2 of the metered luminance, 1 with a metered luminance, 0 )
 //   2  a copy of firstTexture
-// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefExposureMeter.hlsl is the same for Direct3D 11.
+// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefExposureMeter.hlsl is the same for Direct3D 11 and
+// GucefExposureMeter.metal for Metal.
 
 vulkan_layout( ogre_t0 ) uniform texture2D firstTexture;
 vulkan_layout( ogre_t1 ) uniform texture2D secondTexture;

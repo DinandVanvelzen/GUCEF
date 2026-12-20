@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The ray march of a gas volume (CGasVolumeRenderable). The volume is the box boxMin .. boxMin + boxSize in its own
 // frame, the grids are sampled by the position in the box as 0..1 coordinates (the cell centres of the grids lie at
 // ( i + 0.5 ) / n). Along the ray, from where it enters the box (or the camera, inside) to where it leaves, at
@@ -10,6 +11,10 @@
 // The transmittances are the baked light grids of CGasGridSolver::BakeLighting (one per light, 1 where there is none).
 // The ray stops when 1 - alpha is below 0.003.
 #include <OgreUnifiedShader.h>
+#ifdef OGRE_GLSLES
+// the distances and the noise need more than the medium precision that is the default there
+precision highp float;
+#endif
 
 SAMPLER3D(gasDensity, 0);
 SAMPLER3D(gasTemperature, 1);
@@ -31,7 +36,7 @@ uniform vec4 gasLight1Colour;
 #define GUCEF_GAS_MAX_STEPS 256
 
 MAIN_PARAMETERS
-IN(vec3 position, TEXCOORD0)
+IN(vec3 oPosition, TEXCOORD0)
 MAIN_DECLARATION
 {
     // gasParams: x densityGain, y temperatureOpacityGain, z albedo, w step in metres
@@ -39,7 +44,7 @@ MAIN_DECLARATION
     // gasColour: rgb tint times temperatureColourGain is applied per term below, w overall opacity factor
     // gasLight0Colour / gasLight1Colour: rgb colour times intensity, w temperatureColourGain
     vec3 origin = cameraObject.xyz;
-    vec3 direction = normalize(position - origin);
+    vec3 direction = normalize(oPosition - origin);
 
     vec3 safe = vec3(direction.x == 0.0 ? 1.0e-6 : direction.x, direction.y == 0.0 ? 1.0e-6 : direction.y, direction.z == 0.0 ? 1.0e-6 : direction.z);
     vec3 inverse = vec3(1.0) / safe;

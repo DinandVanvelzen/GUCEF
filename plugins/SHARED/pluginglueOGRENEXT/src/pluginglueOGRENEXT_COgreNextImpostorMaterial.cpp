@@ -139,6 +139,13 @@ COgreNextImpostorMaterial::Apply( COgreNextHlmsPbs& hlms, Ogre::HlmsPbsDatablock
     COgreNextMaterialExtension extension;
     extension.SetProperty( "gucef_impostor", 1 );
     extension.SetProperty( "gucef_impostor_lit", GUCEF_NULL != atlases[ 1 ] ? 1 : 0 );
+    if ( definition.HasBody() )
+    {
+        const SFX::CImpostorMath::TVector3& bodyCentre = definition.GetBodyCentre();
+        const SFX::CImpostorMath::TVector3& halfSize = definition.GetBodyHalfSize();
+        const SFX::CImpostorMath::TVector3& colour = definition.GetBodyColour();
+        extension.SetBody( Ogre::Vector3( bodyCentre.x, bodyCentre.y, bodyCentre.z ), Ogre::Vector3( halfSize.x, halfSize.y, halfSize.z ), Ogre::ColourValue( colour.x, colour.y, colour.z ) );
+    }
     hlms.SetMaterialExtension( datablock, extension );
     return true;
 }

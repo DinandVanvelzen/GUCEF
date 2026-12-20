@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The sky of a scene look (CSkyRenderable). The view direction of the fragment comes from its clip space position through
 // the inverse projection and view matrices. skyParams.x selects the kind:
 //   1 atmosphere: the sky view table of CAtmosphereLuts times the sun illuminance and the sky luminance factor, and the
@@ -18,6 +19,10 @@
 #extension GL_ARB_shader_texture_lod : require
 #endif
 #include <OgreUnifiedShader.h>
+#ifdef OGRE_GLSLES
+// the distances and the noise need more than the medium precision that is the default there
+precision highp float;
+#endif
 
 SAMPLER2D(transmittanceLut, 0);
 SAMPLER2D(skyViewLut, 1);
@@ -136,7 +141,7 @@ float GUCEF_oneilScale(float cosAngle)
     return 0.25 * exp(-0.00287 + x * (0.459 + x * (3.83 + x * (-6.80 + x * 5.25))));
 }
 
-// The Unity procedural sky: O'Neil's sky seen from the ground of a planet of radius 1 and an atmosphere of 0.025, two
+// The Unity procedural sky: O'Neil's sky seen from the surface of a ground sphere of radius 1 and an atmosphere of 0.025, two
 // samples, Kr 0.0025 x the atmosphere thickness, Km 0.0010, a sun of 20, the wavelengths 0.650, 0.570, 0.475 um; the
 // sky tint scales the result by tint / 0.5 and the exposure multiplies it; below the horizon the ground colour. The sun
 // disc of mode 1 and 2 is the Mie phase with g = -( 1 - sun size ) sharpened by the size convergence.
@@ -232,10 +237,10 @@ vec3 GUCEF_skyColour(vec3 direction)
 }
 
 MAIN_PARAMETERS
-IN(vec2 ndc, TEXCOORD0)
+IN(vec2 oNdc, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 viewPoint = mul(invProjection, vec4(ndc, 1.0, 1.0));
+    vec4 viewPoint = mul(invProjection, vec4(oNdc, 1.0, 1.0));
     vec3 viewDirection = viewPoint.xyz / viewPoint.w;
     vec3 direction = normalize(mul(invView, vec4(viewDirection, 0.0)).xyz);
 

@@ -128,6 +128,10 @@ CRmlUIOpenGLContext::CRmlUIOpenGLContext( GUI::CGUIDriver* driver              ,
 CRmlUIOpenGLContext::~CRmlUIOpenGLContext()
 {GUCEF_TRACE;
 
+    // a rendering engine or another window can have its context current: what is let go of here is of the window
+    if ( !GetWindowContext().IsNULL() )
+        GetWindowContext()->MakeGraphicsContextCurrent();
+
     // RmlUi lets go of its geometry and textures through the renderer, which goes after it: first the context, then
     // what RmlUi keeps per renderer (it would otherwise use the deleted renderer when it shuts down)
     ReleaseRml();
@@ -354,6 +358,9 @@ bool
 CRmlUIOpenGLContext::CaptureFrame( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
+    if ( GetWindowContext().IsNULL() || !GetWindowContext()->MakeGraphicsContextCurrent() )
+        return false;
+
     // the picture as it is now, without moving time on
     FlushChanges();
     if ( !RenderPicture() )
@@ -383,7 +390,7 @@ CRmlUIOpenGLContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
     GUI::TWindowContextPtr window = GetWindowContext();
-    if ( window.IsNULL() )
+    if ( window.IsNULL() || !window->MakeGraphicsContextCurrent() )
         return false;
     const UInt32 width = window->GetWidth();
     const UInt32 height = window->GetHeight();

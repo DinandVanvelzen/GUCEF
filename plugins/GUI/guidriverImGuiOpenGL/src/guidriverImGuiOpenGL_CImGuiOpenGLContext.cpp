@@ -183,6 +183,10 @@ CImGuiOpenGLContext::CImGuiOpenGLContext( GUIDRIVERIMGUI::CImGuiDriver* driver  
 CImGuiOpenGLContext::~CImGuiOpenGLContext()
 {GUCEF_TRACE;
 
+    // a rendering engine or another window can have its context current: what is let go of here is of the window
+    if ( !GetWindowContext().IsNULL() )
+        GetWindowContext()->MakeGraphicsContextCurrent();
+
     // widgets first, then the backend and its textures while the GL context is there, the base releases the rest
     DestroyAllWidgets();
     ShutdownRenderer();
@@ -292,7 +296,7 @@ CImGuiOpenGLContext::RenderDrawDataOffscreen( ImDrawData& drawData, UInt32 width
 
     if ( !m_backendReady || 0 == width || 0 == height || !CImGuiGLFunctions::EnsureBackendLoader( m_getProcAddress ) )
         return false;
-    if ( !m_framebuffer.Prepare( width, height ) )
+    if ( GetWindowContext().IsNULL() || !GetWindowContext()->MakeGraphicsContextCurrent() || !m_framebuffer.Prepare( width, height ) )
         return false;
 
     int previousFramebuffer = 0;
@@ -323,7 +327,7 @@ CImGuiOpenGLContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
     GUI::TWindowContextPtr window = GetWindowContext();
-    if ( !m_backendReady || window.IsNULL() )
+    if ( !m_backendReady || window.IsNULL() || !window->MakeGraphicsContextCurrent() )
         return false;
     return CImGuiGLFramebuffer::ReadFramebufferPixels( m_gl, GetWindowFramebuffer(), window->GetWidth(), window->GetHeight(), pixels );
 }

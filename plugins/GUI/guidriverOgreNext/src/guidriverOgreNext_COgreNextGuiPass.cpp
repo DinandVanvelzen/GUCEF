@@ -151,7 +151,8 @@ COgreNextGuiPass::execute( const Ogre::Camera* lodCamera )
 
     if ( !m_overlays.empty() )
     {
-        m_drawContext.Update( renderSystem, m_target, mRenderPassDesc, GUCEF_NULL != provider && provider->IsCaptureTarget( m_target ) );
+        m_drawContext.Update( renderSystem, m_target, mRenderPassDesc, GUCEF_NULL != provider && provider->IsCaptureTarget( m_target ),
+                              GUCEF_NULL != provider && provider->HasSoleOverlay( m_target ) );
         for ( size_t i=0; i<m_overlays.size(); ++i )
             m_overlays[ i ]->RenderOverlay( m_drawContext );
     }

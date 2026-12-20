@@ -42,6 +42,20 @@ namespace OGRENEXT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace {
+
+/** The first four values are in the vector 3, the others from the vector 7 on */
+UInt32
+GetUserValuePlace( UInt32 index )
+{GUCEF_TRACE;
+
+    return index < 4 ? 12 + index : 24 + index;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 COgreNextObjectData::COgreNextObjectData( void )
 {GUCEF_TRACE;
 
@@ -54,6 +68,9 @@ COgreNextObjectData::COgreNextObjectData( void )
     m_values[ 17 ] = 1.0f;
     m_values[ 20 ] = -1.0f;
     m_values[ 21 ] = -1.0f;
+    m_values[ 25 ] = -1.0f;
+    m_values[ 26 ] = -1.0f;
+    m_values[ 27 ] = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -76,6 +93,25 @@ COgreNextObjectData::SetLightmapDirection( Int32 slice )
 {GUCEF_TRACE;
 
     m_values[ 20 ] = (Float32) slice;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextObjectData::SetLightmapDirectionScale( Float32 scale )
+{GUCEF_TRACE;
+
+    m_values[ 27 ] = scale;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextObjectData::SetLightmapOcclusion( Int32 skySlice, Int32 ambientSlice )
+{GUCEF_TRACE;
+
+    m_values[ 25 ] = (Float32) skySlice;
+    m_values[ 26 ] = (Float32) ambientSlice;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -189,8 +225,8 @@ void
 COgreNextObjectData::SetUserValue( UInt32 index, Float32 value )
 {GUCEF_TRACE;
 
-    if ( index < 4 )
-        m_values[ 12 + index ] = value;
+    if ( index < UserValueCount )
+        m_values[ GetUserValuePlace( index ) ] = value;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -199,7 +235,7 @@ Float32
 COgreNextObjectData::GetUserValue( UInt32 index ) const
 {GUCEF_TRACE;
 
-    return index < 4 ? m_values[ 12 + index ] : 0.0f;
+    return index < UserValueCount ? m_values[ GetUserValuePlace( index ) ] : 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/

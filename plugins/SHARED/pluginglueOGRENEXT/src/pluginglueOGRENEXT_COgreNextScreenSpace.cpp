@@ -78,8 +78,10 @@ const char* const TextureNames[] = { "sceneTex", "depthTex" };
 const char* const OcclusionRawTextureName = "LookOcclusionRaw";
 
 // in the order of EPart
-const char* const PartProperties[] = { "gucef_screen_depth", "gucef_screen_ao", "gucef_screen_history", "gucef_screen_colour" };
-const char* const PartTextures[] = { "gucefScreenDepth", "gucefScreenOcclusion", "gucefScreenHistory", "gucefScreenColour" };
+const char* const PartProperties[] = { "gucef_screen_depth", "gucef_screen_ao", "gucef_screen_history", "gucef_screen_colour", "gucef_screen_surface" };
+const char* const PartTextures[] = { "gucefScreenDepth", "gucefScreenOcclusion", "gucefScreenHistory", "gucefScreenColour", "gucefScreenSurface" };
+
+const char* const OutputProperty = "gucef_screen_output";
 
 const UInt32 PassVectorCount = 6;
 
@@ -103,6 +105,7 @@ const char* const COgreNextScreenSpace::ViewDepthTextureName = "LookViewDepth";
 const char* const COgreNextScreenSpace::OcclusionTextureName = "LookOcclusion";
 const char* const COgreNextScreenSpace::HistoryTextureName = "LookHistory";
 const char* const COgreNextScreenSpace::ColourTextureName = "LookOpaqueColour";
+const char* const COgreNextScreenSpace::SurfaceTextureName = "LookOpaqueSurface";
 const char* const COgreNextScreenSpace::TemporaryTextureName = "LookTemporary";
 
 /*-------------------------------------------------------------------------*/
@@ -119,6 +122,7 @@ COgreNextScreenSpace::COgreNextScreenSpace( void )
     , m_hasPrevious( false )
     , m_hasHistory( false )
     , m_parts( 0 )
+    , m_isDrawingSurfaces( false )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<TextureCount; ++i )
@@ -197,6 +201,7 @@ COgreNextScreenSpace::Release( void )
     SetTextures( GUCEF_NULL );
     ForgetHistory();
     m_parts = 0;
+    m_isDrawingSurfaces = false;
     m_name.Clear();
 }
 
@@ -212,7 +217,7 @@ COgreNextScreenSpace::IsCreated( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-COgreNextScreenSpace::AddTextures( Ogre::CompositorNodeDef& node, const MATERIAL::CScreenSpaceSettings& settings, bool withColour ) const
+COgreNextScreenSpace::AddTextures( Ogre::CompositorNodeDef& node, const MATERIAL::CScreenSpaceSettings& settings, bool withColour, bool withSurface ) const
 {GUCEF_TRACE;
 
     COgreNextQuadPass::AddTexture( node, DepthTextureName, Ogre::PFG_D32_FLOAT );
@@ -227,6 +232,11 @@ COgreNextScreenSpace::AddTextures( Ogre::CompositorNodeDef& node, const MATERIAL
         COgreNextQuadPass::AddTexture( node, HistoryTextureName, Ogre::PFG_RGBA16_FLOAT, 0, 0, true );
     if ( withColour )
         COgreNextQuadPass::AddTexture( node, ColourTextureName, Ogre::PFG_RGBA16_FLOAT );
+    if ( withSurface )
+    {
+        COgreNextQuadPass::AddTexture( node, SurfaceTextureName, Ogre::PFG_RGBA32_FLOAT );
+        node.getRenderTargetViewDefNonConstNoThrow( SurfaceTextureName )->depthAttachment.textureName = DepthTextureName;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -280,7 +290,7 @@ void
 COgreNextScreenSpace::SetTextures( Ogre::CompositorNode* node )
 {GUCEF_TRACE;
 
-    const char* const names[ TextureCount ] = { ViewDepthTextureName, OcclusionTextureName, HistoryTextureName, ColourTextureName };
+    const char* const names[ TextureCount ] = { ViewDepthTextureName, OcclusionTextureName, HistoryTextureName, ColourTextureName, SurfaceTextureName };
     for ( UInt32 i=0; i<TextureCount; ++i )
         m_textures[ i ] = COgreNextQuadPass::FindTexture( node, names[ i ] );
 }
@@ -412,9 +422,32 @@ COgreNextScreenSpace::SetPart( UInt32 parts )
 /*-------------------------------------------------------------------------*/
 
 void
+COgreNextScreenSpace::SetIsDrawingSurfaces( bool isDrawing )
+{GUCEF_TRACE;
+
+    m_isDrawingSurfaces = isDrawing;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::ColourValue
+COgreNextScreenSpace::GetEmptySurface( void )
+{GUCEF_TRACE;
+
+    return Ogre::ColourValue( 0.0f, 65280.0f, 0.0f, 0.0f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreNextScreenSpace::SetPassProperties( Ogre::Hlms& hlms, const Ogre::CompositorShadowNode*, bool casterPass, bool, Ogre::SceneManager& )
 {GUCEF_TRACE;
 
+    if ( !casterPass && m_isDrawingSurfaces )
+    {
+        hlms._setProperty( PassFeaturesProperty, 1 );
+        hlms._setProperty( OutputProperty, 1 );
+    }
     if ( casterPass || 0 == m_parts )
         return;
     hlms._setProperty( PassFeaturesProperty, 1 );
@@ -455,7 +488,7 @@ COgreNextScreenSpace::BindTextures( Ogre::CommandBuffer& commandBuffer, bool, UI
 
     for ( UInt32 i=0; i<TextureCount; ++i )
         if ( 0 != ( m_parts & ( 1u << i ) ) )
-            *commandBuffer.addCommand< Ogre::CbTexture >() = Ogre::CbTexture( (Ogre::uint16) firstSlot++, m_textures[ i ], m_samplerblocks[ 0 == i ? 0 : 1 ] );
+            *commandBuffer.addCommand< Ogre::CbTexture >() = Ogre::CbTexture( (Ogre::uint16) firstSlot++, m_textures[ i ], m_samplerblocks[ 0 == i || 4 == i ? 0 : 1 ] );      // a texel of the depth or of the materials is no mean
 }
 
 /*-------------------------------------------------------------------------*/

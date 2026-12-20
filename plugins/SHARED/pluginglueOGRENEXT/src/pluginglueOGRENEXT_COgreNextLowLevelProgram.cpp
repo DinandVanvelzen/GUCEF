@@ -65,13 +65,13 @@ namespace {
 
 const char* const DataModuleName = "pluginglueOGRENEXT";
 
-/** The language that the render system in use takes; NULL for none of the three */
+/** The language that the render system in use takes; NULL for none of the four */
 const char*
 FindShadingLanguage( void )
 {GUCEF_TRACE;
 
-    static const char* const languages[ 3 ] = { "glslvk", "hlsl", "glsl" };
-    for ( UInt32 i=0; i<3; ++i )
+    static const char* const languages[ 4 ] = { "glslvk", "hlsl", "glsl", "metal" };
+    for ( UInt32 i=0; i<4; ++i )
         if ( Ogre::HighLevelGpuProgramManager::getSingleton().isLanguageSupported( languages[ i ] ) )
             return languages[ i ];
     return GUCEF_NULL;
@@ -117,6 +117,52 @@ LoadShaderSource( const CORE::CString& fileName, Ogre::String& source, CORE::CSt
     return true;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Metal has no uniforms outside of a function. The uniforms of a source that is written for all languages are members of a struct that
+ *  gucefUniforms points to: every line "uniform <type> <name>" between GUCEF_UNIFORMS_BEGIN and GUCEF_UNIFORMS_END gets a line
+ *  "#define <name> gucefUniforms-><name>" behind the struct, so that the rest of the source uses the name alone as in the other languages
+ */
+bool
+NameMetalUniforms( Ogre::String& source, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    static const char Begin[] = "\nGUCEF_UNIFORMS_BEGIN";
+    static const char End[] = "\nGUCEF_UNIFORMS_END";
+    static const char Uniform[] = "\nuniform ";
+
+    Ogre::String::size_type begin = source.find( Begin );
+    while ( Ogre::String::npos != begin )
+    {
+        const Ogre::String::size_type end = source.find( End, begin );
+        if ( Ogre::String::npos == end )
+        {
+            problem = "the source has GUCEF_UNIFORMS_BEGIN without GUCEF_UNIFORMS_END";
+            return false;
+        }
+        Ogre::String names;
+        Ogre::String::size_type place = source.find( Uniform, begin );
+        while ( place < end )
+        {
+            const Ogre::String::size_type typeEnd = source.find( ' ', place + sizeof( Uniform ) - 1 );
+            const Ogre::String::size_type nameEnd = source.find_first_of( " [;", typeEnd + 1 );
+            if ( Ogre::String::npos == typeEnd || nameEnd >= end )
+            {
+                problem = "the source has a uniform without a name";
+                return false;
+            }
+            const Ogre::String name = source.substr( typeEnd + 1, nameEnd - typeEnd - 1 );
+            names += "\n#define " + name + " gucefUniforms->" + name;
+            place = source.find( Uniform, nameEnd );
+        }
+        const Ogre::String::size_type behind = end + sizeof( End ) - 1;
+        source.insert( behind, names );
+        begin = source.find( Begin, behind + names.size() );
+    }
+    return true;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -126,8 +172,21 @@ LoadShaderSource( const CORE::CString& fileName, Ogre::String& source, CORE::CSt
 //-------------------------------------------------------------------------*/
 
 bool
+COgreNextLowLevelProgram::GetSource( const char* source, const char* language, Ogre::GpuProgramType type, Ogre::String& text, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( 0 == strcmp( language, "metal" ) )
+        return LoadShaderSource( CORE::CString( source ) + ".metal", text, problem ) && NameMetalUniforms( text, problem );
+    if ( 0 == strcmp( language, "hlsl" ) )
+        return LoadShaderSource( CORE::CString( source ) + ".hlsl", text, problem );
+    return LoadShaderSource( CORE::CString( source ) + ( Ogre::GPT_VERTEX_PROGRAM == type ? "_vs.glsl" : "_fs.glsl" ), text, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 COgreNextLowLevelProgram::Make( const char* name, Ogre::GpuProgramType type, const char* source, const char* entryPoint, Ogre::PrefabRootLayout::PrefabRootLayout layout, CORE::CString& problem,
-                                const CORE::CString& defines )
+                                const CORE::CString& defines, const char* vertexProgram )
 {GUCEF_TRACE;
 
     Ogre::HighLevelGpuProgramManager& programs = Ogre::HighLevelGpuProgramManager::getSingleton();
@@ -148,8 +207,14 @@ COgreNextLowLevelProgram::Make( const char* name, Ogre::GpuProgramType type, con
 
     const bool vertex = Ogre::GPT_VERTEX_PROGRAM == type;
     const bool hlsl = 0 == strcmp( language, "hlsl" );
+    const bool metal = 0 == strcmp( language, "metal" );
+    if ( metal && !vertex && GUCEF_NULL == vertexProgram )
+    {
+        problem = CORE::CString( "the fragment program " ) + name + " has no vertex program, which Metal needs to find its parameters";
+        return false;
+    }
     Ogre::String text;
-    if ( !LoadShaderSource( CORE::CString( source ) + ( hlsl ? ".hlsl" : ( vertex ? "_vs.glsl" : "_fs.glsl" ) ), text, problem ) )
+    if ( !GetSource( source, language, type, text, problem ) )
         return false;
 
     Ogre::HighLevelGpuProgramPtr program = programs.createProgram( name, Ogre::ResourceGroupManager::INTERNAL_RESOURCE_GROUP_NAME, language, type );
@@ -158,11 +223,12 @@ COgreNextLowLevelProgram::Make( const char* name, Ogre::GpuProgramType type, con
     program->setSource( text );
     if ( !defines.IsNULLOrEmpty() )
         program->setParameter( "preprocessor_defines", defines.STL_String() );
-    if ( hlsl )
-    {
+    if ( hlsl || metal )
         program->setParameter( "entry_point", Ogre::String( entryPoint ) + ( vertex ? "VS" : "PS" ) );
+    if ( hlsl )
         program->setParameter( "target", vertex ? "vs_4_0" : "ps_4_0" );
-    }
+    if ( metal && !vertex )
+        program->setParameter( "shader_reflection_pair_hint", vertexProgram );
     program->load();
     if ( !program->isLoaded() || program->hasCompileError() )
     {

@@ -139,6 +139,7 @@ class COgreVfsArchive : public Ogre::Archive ,
         : Ogre::Archive( name, archType )
         , CORE::CObserver()
         , m_vfs( vfs )
+        , m_rootLock()
         , m_root( NormalizeRoot( RootOfName( name ) ) )
         , m_scope( COgreArchiveListing::Normalize( ScopeOfName( name ) ) )
         , m_lock()
@@ -326,8 +327,11 @@ class COgreVfsArchive : public Ogre::Archive ,
     }
 
     /** The VFS path of the root of the archive, without trailing '/'. Empty for the root of the VFS */
-    const Ogre::String& GetRootPath( void ) const
-    {
+    Ogre::String GetRootPath( void ) const
+    {GUCEF_TRACE;
+
+        // an archive that mounts itself has another root at every load(), which can be while other threads ask it something
+        MT::CScopeMutex lock( m_rootLock );
         return m_root;
     }
 
@@ -342,7 +346,7 @@ class COgreVfsArchive : public Ogre::Archive ,
         if ( relative.empty() )
             return false;
 
-        vfsPath = ( m_root + "/" + relative ).c_str();
+        vfsPath = ( GetRootPath() + "/" + relative ).c_str();
         return true;
     }
 
@@ -361,7 +365,12 @@ class COgreVfsArchive : public Ogre::Archive ,
     void SetRootPath( const Ogre::String& vfsRoot )
     {GUCEF_TRACE;
 
-        m_root = NormalizeRoot( vfsRoot );
+        const Ogre::String root = NormalizeRoot( vfsRoot );
+        {
+            MT::CScopeMutex lock( m_rootLock );
+            m_root = root;
+        }
+        // after the change: a listing that is being built with the previous root is then built again
         InvalidateListing();
     }
 
@@ -408,7 +417,7 @@ class COgreVfsArchive : public Ogre::Archive ,
     {GUCEF_TRACE;
 
         const Ogre::String path = COgreArchiveListing::Normalize( vfsPath.C_String() );
-        const Ogre::String root = COgreArchiveListing::Normalize( m_root );
+        const Ogre::String root = COgreArchiveListing::Normalize( GetRootPath() );
         if ( root.empty() )
             return true;
         return path == root || ( path.size() > root.size() && 0 == path.compare( 0, root.size(), root ) && '/' == path[ root.size() ] );
@@ -417,9 +426,8 @@ class COgreVfsArchive : public Ogre::Archive ,
     void WarnAboutWriteRequest( const Ogre::String& filename ) const
     {GUCEF_TRACE;
 
-        if ( !m_warnedAboutWrite )
+        if ( !m_warnedAboutWrite.Exchange( true ) )
         {
-            m_warnedAboutWrite = true;
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreVfsArchive: " << mName << " is read only, file "
                 << filename << " is opened for reading" );
         }
@@ -440,16 +448,17 @@ class COgreVfsArchive : public Ogre::Archive ,
         // the folders above it are directories of the listing, what is beside them is not listed
         if ( !m_scope.empty() )
             m_listing.AddDirectory( m_scope );
-        CollectDirectories( m_scope, 0 );
+        const Ogre::String rootPath = GetRootPath();
+        CollectDirectories( rootPath, m_scope, 0 );
 
         // with a separator at the end the content of the root is asked for: a root that is an archive file of the VFS lists what is in it
-        const CORE::CString root = CORE::CString( ( m_root + "/" + ( m_scope.empty() ? Ogre::String() : m_scope + "/" ) ).c_str() );
+        const CORE::CString root = CORE::CString( ( rootPath + "/" + ( m_scope.empty() ? Ogre::String() : m_scope + "/" ) ).c_str() );
         VFS::CVFS::TStringVector files;
         m_vfs.GetFileList( files, root, true, true, CORE::CString::Empty, GUCEF_UINT32MAX );
         VFS::CVFS::TStringVector::const_iterator i = files.begin();
         while ( i != files.end() )
         {
-            const Ogre::String rel = RelativeToRoot( (*i).C_String() );
+            const Ogre::String rel = RelativeToRoot( rootPath, (*i).C_String() );
             if ( !rel.empty() )
                 m_listing.AddFile( rel, 0 );
             ++i;
@@ -461,14 +470,14 @@ class COgreVfsArchive : public Ogre::Archive ,
     }
 
     /** Needs the lock of the listing. Adds the directories below the directory of the archive, and what is below those */
-    void CollectDirectories( const Ogre::String& directory, UInt32 depth ) const
+    void CollectDirectories( const Ogre::String& rootPath, const Ogre::String& directory, UInt32 depth ) const
     {GUCEF_TRACE;
 
         // a bound for archives that list a directory below itself
         if ( depth >= MaxDirectoryDepth )
             return;
 
-        const Ogre::String location = directory.empty() ? m_root + "/" : m_root + "/" + directory;
+        const Ogre::String location = directory.empty() ? rootPath + "/" : rootPath + "/" + directory;
         VFS::CVFS::TStringVector children;
         m_vfs.GetDirList( children, CORE::CString( location.c_str() ), false, false, CORE::CString::Empty, GUCEF_UINT32MAX );
 
@@ -484,7 +493,7 @@ class COgreVfsArchive : public Ogre::Archive ,
             {
                 const Ogre::String relative = directory.empty() ? name : directory + "/" + name;
                 if ( m_listing.AddDirectory( relative ) )
-                    CollectDirectories( relative, depth + 1 );
+                    CollectDirectories( rootPath, relative, depth + 1 );
             }
             ++i;
         }
@@ -497,23 +506,24 @@ class COgreVfsArchive : public Ogre::Archive ,
         if ( m_sizesLoaded )
             return;
 
+        const Ogre::String rootPath = GetRootPath();
         COgreArchiveListing::TEntryVector& entries = m_listing.GetEntries();
         COgreArchiveListing::TEntryVector::iterator i = entries.begin();
         while ( i != entries.end() )
         {
             if ( !(*i).isDirectory )
-                (*i).size = m_vfs.GetFileSize( ( m_root + "/" + (*i).path ).c_str() );
+                (*i).size = m_vfs.GetFileSize( ( rootPath + "/" + (*i).path ).c_str() );
             ++i;
         }
         m_sizesLoaded = true;
     }
 
     /** The path the VFS listed, as a path relative to the root of the archive */
-    Ogre::String RelativeToRoot( const Ogre::String& listed ) const
+    static Ogre::String RelativeToRoot( const Ogre::String& rootPath, const Ogre::String& listed )
     {GUCEF_TRACE;
 
         const Ogre::String clean = COgreArchiveListing::Normalize( listed );
-        const Ogre::String rootClean = m_root.empty() ? Ogre::String() : m_root.substr( 1 );
+        const Ogre::String rootClean = rootPath.empty() ? Ogre::String() : rootPath.substr( 1 );
         if ( !rootClean.empty() && 0 == clean.compare( 0, rootClean.size() + 1, rootClean + "/" ) )
             return clean.substr( rootClean.size() + 1 );
         return clean;
@@ -527,6 +537,7 @@ class COgreVfsArchive : public Ogre::Archive ,
     private:
 
     VFS::CVFS& m_vfs;
+    mutable MT::CMutex m_rootLock;                  /**< of m_root only: no other lock is taken while it is held */
     Ogre::String m_root;
     Ogre::String m_scope;
     mutable MT::CMutex m_lock;
@@ -536,7 +547,7 @@ class COgreVfsArchive : public Ogre::Archive ,
     MT::CTAtomic< UInt32 > m_generation;
     mutable UInt32 m_builtGeneration;
     mutable UInt32 m_buildCount;
-    mutable bool m_warnedAboutWrite;
+    mutable MT::CTAtomic< bool > m_warnedAboutWrite;
 };
 
 /*-------------------------------------------------------------------------//

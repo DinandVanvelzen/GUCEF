@@ -1,9 +1,14 @@
 // The programs shared by the post processing passes of pluginglueOGRE (compositors, full screen quads). Every source
 // includes OgreUnifiedShader.h, so one source serves GLSL, GLSL ES, HLSL and the Vulkan GLSL dialect.
 
-// A full screen quad: the vertices are in clip space, the texture coordinate set 0 goes to the fragment program. The
+// A full screen quad for every render system and every orientation of the target; the texture coordinate set 0 goes to the fragment program. The
 // source is the one of GucefSceneLook/QuadVP (GucefSceneLook.program).
 vertex_program GUCEF/FullscreenQuadVP glsl glsles hlsl glslang
 {
     source GucefQuad_vs.glsl
+
+    default_params
+    {
+        param_named_auto worldViewProj worldviewproj_matrix
+    }
 }

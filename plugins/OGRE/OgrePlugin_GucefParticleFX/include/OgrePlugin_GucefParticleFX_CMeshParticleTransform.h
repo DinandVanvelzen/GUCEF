@@ -34,10 +34,10 @@
 #include "OgreQuaternion.h"
 #include "OgreString.h"
 
-#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
-#include "OgrePlugin_GucefParticleFX_macros.h"
-#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
-#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H
+#include "OgrePlugin_GucefParticleFX_ogreline.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -47,7 +47,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -85,8 +85,9 @@ enum EMeshParticleSort
 };
 
 /** One mesh a particle can show */
-struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleEntry
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP SMeshParticleEntry
 {
+    public:
     Ogre::String mesh;
     float weight;
     Ogre::Vector3 scale;            /**< of the vertices, before the rotation */
@@ -95,11 +96,15 @@ struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleEntry
     GUCEF::vector< Ogre::String > materials;  /**< one per submesh of the mesh; an empty name keeps what the settings or the mesh say */
 
     SMeshParticleEntry( void );
+
+    /** Reads "<file> [<weight>] [scale x y z] [rotation w x y z] [pivot x y z] [materials <m0> <m1> ...]"; false when it does not parse */
+    bool Parse( const Ogre::String& value );
 };
 
 /** What the script of the renderer sets: everything that does not change per particle */
-struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleSettings
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP SMeshParticleSettings
 {
+    public:
     float referenceSize;                        /**< D: twice the largest distance from the origin of a mesh after its entry transform and the largest random scale */
     GUCEF::vector< SMeshParticleEntry > entries;
     GUCEF::vector< Ogre::String > overrideMaterials;      /**< one per submesh; an empty name keeps the material of the mesh; none: the material of the system for all */
@@ -135,8 +140,9 @@ struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleSettings
 };
 
 /** What a particle contributes to its transform */
-struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleInput
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP SMeshParticleInput
 {
+    public:
     Ogre::Vector3 position;
     Ogre::Vector3 direction;
     float width;                                /**< the size of the particle in metres */
@@ -156,8 +162,8 @@ struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleInput
     void SetRandomsOf( const void* particle );
 };
 
-/** The values the shader reads per instance */
-struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleResult
+/** The values the shader reads per instance. A struct as it is a memory layout */
+struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP SMeshParticleResult
 {
     float rows[ 12 ];                           /**< the three rows of the 3 x 4 matrix, row major */
     float uvRect[ 4 ];                          /**< u0 v0 du dv of the frame */
@@ -179,7 +185,7 @@ struct GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP SMeshParticleResult
  *    s  = width / referenceSize * the random scale per axis
  *    v' = position + Qf * Qp * ( s * ( Qe * ( entryScale * v ) + entryPivot ) )
  */
-class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CMeshParticleTransform
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CMeshParticleTransform
 {
     public:
 
@@ -207,7 +213,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CMeshParticleTransform
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

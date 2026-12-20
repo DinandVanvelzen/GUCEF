@@ -134,6 +134,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTransformSubRenderState : public Ogre::R
     /** The custom parameter of a renderable with the size of the bounds of its mesh (xyz, mesh space) */
     static const UInt32 SizeParameterIndex = 383;
 
+    /** The custom parameters of a renderable that hold the groups 0 to 3 of the input dynamicParameter of a graph: this index + the group */
+    static const UInt32 DynamicParameterIndex = 384;
+
     typedef CMaterialGraphUniforms::TFloatVector TFloatVector;
     typedef CMaterialGraphUniforms::TGraphParameterMap TGraphParameterMap;
 

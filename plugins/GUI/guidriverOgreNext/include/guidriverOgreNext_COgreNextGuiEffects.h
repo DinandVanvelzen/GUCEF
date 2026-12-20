@@ -83,7 +83,7 @@ namespace GUIDRIVEROGRENEXT {
  *  The programs are GLSL: on the render systems GL3Plus ("glsl") and Vulkan ("glslvk") the effect body is the same. For
  *  Vulkan the generated source declares the uniforms in a parameter block and each sampler as a texture and a sampler
  *  object that the effect sees as one sampler; the root layout is Standard for up to 3 samplers and High for up to 7.
- *  On Direct3D 11 ("hlsl") there are no effects: Initialise() says so.
+ *  On Direct3D 11 ("hlsl") and Metal ("metal") there are no effects: Initialise() says so.
  *
  *  Everything is used on the render thread, with the render system current. The material has to outlive this object, or
  *  be released after Release().
@@ -110,7 +110,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiEffects
     /** Lets go of the programs, textures and geometry; call it while the render system is still there */
     void Release( void );
 
-    /** Whether effects are written in the shading language ("glsl", "glslvk"), false for "hlsl" and the empty language */
+    /** Whether effects are written in the shading language ("glsl", "glslvk"), false for "hlsl", "metal" and the empty language */
     static bool IsShadingLanguageSupported( const CORE::CString& language );
 
     /** The reason for the log that effects are not drawn in a shading language, empty for a language that has them */
@@ -122,7 +122,8 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiEffects
     /**
      *  Makes the program of the effect and the textures of the parameters. Call it before the render pass that draws the
      *  effect: on Vulkan uploading a texture ends the pass that is open, so a draw leaves an effect out whose texture was
-     *  not prepared. False when the effect or one of its textures cannot be made
+     *  not prepared. A caller that has the pass open restarts it afterwards (COgreNextGuiMaterial::RestartRenderPass()), also
+     *  when this returns false. False when the effect or one of its textures cannot be made
      */
     bool Prepare( GUI::CGUIContext& context, const CORE::CString& effectName, const GUI::CEffectParameters& parameters );
 
@@ -199,7 +200,8 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiEffects
     typedef GUCEF::map< CORE::CString, CTexture > TTextureMap;
 
     CProgram* UseProgram( GUI::CGUIContext& context, const CORE::CString& effectName );
-    const CTexture* UseTexture( GUI::CGUIContext& context, const CORE::CString& alias );
+    /** The texture as it is now. One that has to be uploaded is made when 'mayEndPass' is set or no pass is open that the upload ends, otherwise there is none */
+    const CTexture* UseTexture( GUI::CGUIContext& context, const CORE::CString& alias, bool mayEndPass );
     void ReleaseProgram( CProgram& program );
     void ReleaseTexture( CTexture& texture );
     bool UploadLevel( Ogre::TextureGpu* texture, UInt8 mipLevel, UInt32 slice, const UInt8* rgba, UInt32 width, UInt32 height );

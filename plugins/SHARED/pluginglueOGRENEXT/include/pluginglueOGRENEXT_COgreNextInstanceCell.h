@@ -84,6 +84,14 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextInstanceCell : public Ogre::
 
     UInt32 GetInstanceCount( void ) const;
 
+    /** The transforms of the instances in the world */
+    const TMatrixVector& GetTransforms( void ) const;
+
+    typedef GUCEF::vector< COgreNextInstanceCell* >  TCellVector;
+
+    /** The cells of all scene managers: they are not among the Items of their scene manager */
+    static const TCellVector& GetCells( void );
+
     virtual const Ogre::String& getMovableType( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Gives the node of a cell the transform of the next instance of a part while a draw is written, and then its own back */

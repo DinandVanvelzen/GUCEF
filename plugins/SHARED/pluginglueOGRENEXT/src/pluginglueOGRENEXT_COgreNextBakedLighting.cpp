@@ -91,8 +91,8 @@ const UInt32 PassVectorCount = 6;
 const UInt32 MaxDirectionalLights = 8;
 
 const char* const LightProperty = "gucef_baked_light";
-const char* const TextureNames[ 3 ] = { "gucefBakedLight", "gucefBakedDirection", "gucefBakedShadow" };
-const char* const ArrayProperties[ 3 ] = { "gucef_baked_light_map", "gucef_baked_direction_map", "gucef_baked_shadow_map" };
+const char* const TextureNames[ 5 ] = { "gucefBakedLight", "gucefBakedDirection", "gucefBakedShadow", "gucefBakedSkyOcclusion", "gucefBakedAmbientOcclusion" };
+const char* const ArrayProperties[ 5 ] = { "gucef_baked_light_map", "gucef_baked_direction_map", "gucef_baked_shadow_map", "gucef_baked_sky_occlusion_map", "gucef_baked_ambient_occlusion_map" };
 
 /*-------------------------------------------------------------------------*/
 
@@ -191,12 +191,16 @@ COgreNextBakedLighting::COgreNextBakedLighting( COgreNextHlmsPbs& hlms )
     , m_lightSlices()
     , m_directionSlices()
     , m_shadowSlices()
+    , m_skyOcclusionSlices()
+    , m_ambientOcclusionSlices()
+    , m_directionScales()
     , m_targets()
     , m_hiddenLights()
     , m_maskedLights()
     , m_mixedLights()
     , m_mixedChannels()
     , m_intensity( Ogre::Vector3::UNIT_SCALE )
+    , m_directionalSpecular( 1.0f )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<ARRAY_COUNT; ++i )
@@ -283,6 +287,9 @@ COgreNextBakedLighting::LoadPages( const MATERIAL::CBakedLightingDefinition& def
     m_lightSlices.assign( definition.pages.size(), -1 );
     m_directionSlices.assign( definition.pages.size(), -1 );
     m_shadowSlices.assign( definition.pages.size(), -1 );
+    m_skyOcclusionSlices.assign( definition.pages.size(), -1 );
+    m_ambientOcclusionSlices.assign( definition.pages.size(), -1 );
+    m_directionScales.assign( definition.pages.size(), 1.0f );
     for ( size_t i=0; i<definition.pages.size(); ++i )
     {
         const TDefinition::CPage& page = definition.pages[ i ];
@@ -294,6 +301,11 @@ COgreNextBakedLighting::LoadPages( const MATERIAL::CBakedLightingDefinition& def
             m_lightSlices[ i ] = AddSlice( names[ ARRAY_LIGHT ], page.texture );
             if ( hasDirection )
                 m_directionSlices[ i ] = AddSlice( names[ ARRAY_DIRECTION ], page.direction );
+            if ( !page.skyOcclusion.IsNULLOrEmpty() )
+                m_skyOcclusionSlices[ i ] = AddSlice( names[ ARRAY_SKY_OCCLUSION ], page.skyOcclusion );
+            if ( !page.aoMask.IsNULLOrEmpty() )
+                m_ambientOcclusionSlices[ i ] = AddSlice( names[ ARRAY_AMBIENT_OCCLUSION ], page.aoMask );
+            m_directionScales[ i ] = page.directionScale;
         }
         else
         if ( TDefinition::LIGHTMAPENCODING_SHADOWMASK == page.encoding )
@@ -384,6 +396,8 @@ COgreNextBakedLighting::ApplyTo( Ogre::MovableObject& object, const MATERIAL::CB
     {
         data.SetLightmap( binding.scaleBias[ 0 ], binding.scaleBias[ 1 ], binding.scaleBias[ 2 ] + ( GUCEF_NULL != bias ? bias[ 0 ] : 0.0f ), binding.scaleBias[ 3 ] + ( GUCEF_NULL != bias ? bias[ 1 ] : 0.0f ), (UInt32) lightSlice );
         data.SetLightmapDirection( m_directionSlices[ (size_t) binding.page ] );
+        data.SetLightmapDirectionScale( m_directionScales[ (size_t) binding.page ] );
+        data.SetLightmapOcclusion( m_skyOcclusionSlices[ (size_t) binding.page ], m_ambientOcclusionSlices[ (size_t) binding.page ] );
     }
     if ( shadowSlice >= 0 )
     {
@@ -441,6 +455,7 @@ COgreNextBakedLighting::Apply( Ogre::SceneManager& sceneManager, const MATERIAL:
     m_samplerblock = m_hlms->getHlmsManager()->getSamplerblock( samplerblock );
     for ( UInt32 i=0; i<9; ++i )
         m_basis[ i ] = definition.sourceBasis[ i ];
+    m_directionalSpecular = definition.directionalSpecular;
     HideAndMaskLights( definition );
 
     UInt32 leftOut = 0;
@@ -584,6 +599,15 @@ COgreNextBakedLighting::SetIntensity( const Ogre::Vector3& intensity )
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreNextBakedLighting::SetDirectionalSpecular( Float32 factor )
+{GUCEF_TRACE;
+
+    m_directionalSpecular = factor;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreNextBakedLighting::IsPassOf( const Ogre::SceneManager& sceneManager, bool casterPass ) const
 {GUCEF_TRACE;
@@ -672,7 +696,7 @@ COgreNextBakedLighting::WritePassData( const Ogre::CompositorShadowNode* shadowN
     data[ 12 ] = (Float32) m_intensity.x;
     data[ 13 ] = (Float32) m_intensity.y;
     data[ 14 ] = (Float32) m_intensity.z;
-    data[ 15 ] = 0.0f;
+    data[ 15 ] = m_directionalSpecular;
 
     // the mask channels of the directional lights in the order of the shaders: first those with a shadow map
     for ( UInt32 i=0; i<MaxDirectionalLights; ++i )

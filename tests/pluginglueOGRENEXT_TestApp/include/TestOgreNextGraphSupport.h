@@ -70,6 +70,9 @@ class CGraphTestMaterials
     /** NULL with an error in the log when the graph cannot be drawn. 'known' is the texture "Known" */
     TBinding* Add( const TGraph& graph, Ogre::TextureGpu* known = GUCEF_NULL, const char* resourceGroup = GUCEF_NULL );
 
+    /** A material with a datablock 'name' and textures of its own */
+    TBinding* Add( const TGraph& graph, const GUCEF::CORE::CString& name, const TBinding::TTextureMap& textures, const char* resourceGroup = "General" );
+
     /** The datablock of the last material */
     const char* GetName( void ) const;
 

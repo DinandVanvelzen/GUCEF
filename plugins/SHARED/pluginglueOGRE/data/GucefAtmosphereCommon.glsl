@@ -1,12 +1,12 @@
-// The atmosphere model of the sky (CAtmosphereLuts, CSkyRenderable): a planet with an exponential Rayleigh layer, an
+// The atmosphere model of the sky (CAtmosphereLuts, CSkyRenderable): a ground sphere with an exponential Rayleigh layer, an
 // exponential Mie layer and a tent shaped absorbing (ozone) layer, after Hillaire 2020, "A Scalable and Production Ready
-// Sky and Atmosphere Rendering Technique". Lengths are kilometres, the planet centre is below the camera, up is +Y. The
+// Sky and Atmosphere Rendering Technique". Lengths are kilometres, the ground sphere centre is below the camera, up is +Y. The
 // look up table parameterisations are those of the paper: the transmittance table of Bruneton and Neyret (distance to
 // the top of the atmosphere and height), the multiple scattering table (cosine of the sun zenith angle, height), the
 // sky view table (angle to the sun about the up axis with more texels towards the sun, view zenith angle with more texels
 // at the horizon). The including source defines the uniforms below and includes OgreUnifiedShader.h first.
 //
-//   atmoRadii: planet radius, top radius, Rayleigh scale height, Mie scale height
+//   atmoRadii: ground sphere radius, top radius, Rayleigh scale height, Mie scale height
 //   atmoRayleigh: Rayleigh scattering per kilometre (rgb)
 //   atmoMieScattering: Mie scattering per kilometre (rgb), Mie anisotropy (w)
 //   atmoMieExtinction: Mie scattering plus absorption per kilometre (rgb)
@@ -16,9 +16,9 @@
 
 #define GUCEF_PI 3.14159265358979
 
-// The distance along a ray from 'origin' (relative to the planet centre) to a sphere of 'radius', the nearest hit in
+// The distance along a ray from 'origin' (relative to the ground sphere centre) to a sphere of 'radius', the nearest hit in
 // front of the origin; -1 without one. The squared distance to the sphere is ( r - radius ) ( r + radius ), which keeps
-// its precision close to the planet surface (r * r - radius * radius loses it all in 32 bit floats within metres of it),
+// its precision close to the ground sphere surface (r * r - radius * radius loses it all in 32 bit floats within metres of it),
 // and the near hit is c / ( -b + root ), which does not cancel. An origin on or outside of the sphere has no hit when the
 // ray points away from its centre.
 float GUCEF_raySphere(vec3 origin, vec3 direction, float radius)
@@ -100,7 +100,7 @@ vec2 GUCEF_transmittanceUv(float r, float mu)
     return vec2(GUCEF_texelFromUnit(saturate(xMu), 256.0), GUCEF_texelFromUnit(saturate(xR), 64.0));
 }
 
-// The transmittance from radius r along mu to the top of the atmosphere, 0 when the ray hits the planet
+// The transmittance from radius r along mu to the top of the atmosphere, 0 when the ray hits the ground sphere
 vec3 GUCEF_transmittanceToTop(in sampler2D transmittanceLut, float r, float mu)
 {
     float bottom = atmoRadii.x;
@@ -124,7 +124,7 @@ vec3 GUCEF_multiScattering(in sampler2D multiScatteringLut, float cosSunZenith, 
     return texture2DLod(multiScatteringLut, GUCEF_multiScatteringUv(cosSunZenith, height), 0.0).rgb * atmoOzone.w;
 }
 
-// The angle between the zenith and the horizon of the planet seen from radius r (pi / 2 on the ground, more above it)
+// The angle between the zenith and the horizon of the ground sphere seen from radius r (pi / 2 on the ground, more above it)
 float GUCEF_zenithHorizonAngle(float r)
 {
     float bottom = atmoRadii.x;

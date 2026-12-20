@@ -5,8 +5,10 @@
 //		gucef_graph_vs, gucef_graph_ps		the vertex or the pixel shader runs a graph
 //		gucef_graph_offset					the vertex shader moves the vertex
 //		gucef_graph_custom_uv<n>			the vertex shader makes the UV set n of the graph in the pixel shader
+//		gucef_graph_vs_textures				the vertex shader samples the textures of the material, in shadow maps too
+//		gucef_graph_faces					a cube is an array with its faces
 //		gucef_graph_vs_* and gucef_graph_ps_*	the inputs that the nodes of a stage read: position, position_no_offset, normal, tangent,
-//											object (the matrix of the object), colour, parameters
+//											object (the matrix of the object), colour, particle_random (the third component of the UV set 0), parameters
 //
 //	All positions and directions are in the world and the axes of the engine.
 @property( gucef_extension || gucef_pass_features )
@@ -29,9 +31,11 @@
 @property( gucef_graph )
 	@piece( GucefGraph_functions )
 		@insertpiece( GucefGraphFunctionsBasic )
+		@insertpiece( GucefGraphFunctionsFaces )
 		@insertpiece( GucefGraphFunctionsNoise )
 		@insertpiece( GucefGraphFunctionsUnityNoise )
 		@insertpiece( GucefGraphFunctionsColour )
+		@insertpiece( GucefGraphFunctionsWind )
 	@end
 
 	// ---- the values that go from the vertex to the pixel shader
@@ -45,6 +49,9 @@
 			@end
 			@property( gucef_graph_ps_colour && hlms_colour )
 				INTERPOLANT( float4 gucefColour, @counter(texcoord) );
+			@end
+			@property( gucef_graph_ps_particle_random && hlms_uv_count0 > 2 )
+				INTERPOLANT( float gucefParticleRandom, @counter(texcoord) );
 			@end
 			@property( gucef_graph_ps_object )
 				FLAT_INTERPOLANT( float3 gucefObjectX, @counter(texcoord) );
@@ -75,9 +82,32 @@
 			@insertpiece( GucefGraph_functions )
 		@end
 	@end
-	@property( gucef_graph_vs_parameters && !hlms_shadowcaster && syntax == metal )
-		@piece( GucefGraph_vs_uniformDeclaration )
+	@piece( GucefGraph_vs_uniformDeclaration )
+		@property( gucef_graph_vs_parameters && !hlms_shadowcaster && syntax == metal )
 			@insertpiece( MaterialDecl )
+		@end
+		// the textures of the material with the names and slots that they have in the pixel shader
+		@property( gucef_graph_vs_textures )
+			@property( syntax == hlsl )
+				@foreach( num_textures, n )
+					Texture2DArray textureMaps@n : register(t@value(textureMaps@n));@end
+				@foreach( num_samplers, n )
+					SamplerState samplerState@value(gucef_graph_vs_sampler) : register(s@counter(gucef_graph_vs_sampler));@end
+			@end
+			@property( syntax == metal )
+				@foreach( num_textures, n )
+					, texture2d_array<midf> textureMaps@n [[texture(@value(textureMaps@n))]]@end
+				@foreach( num_samplers, n )
+					, sampler samplerState@value(gucef_graph_vs_sampler) [[sampler(@counter(gucef_graph_vs_sampler))]]@end
+			@end
+			@property( syntax != hlsl && syntax != metal )
+				@foreach( num_textures, n )
+					vulkan_layout( ogre_t@value(textureMaps@n) ) midf_tex uniform texture2DArray textureMaps@n;@end
+				@property( syntax == glslvk )
+					@foreach( num_samplers, n )
+						layout( ogre_s@value(gucef_graph_vs_sampler) ) uniform sampler samplerState@counter(gucef_graph_vs_sampler);@end
+				@end
+			@end
 		@end
 	@end
 

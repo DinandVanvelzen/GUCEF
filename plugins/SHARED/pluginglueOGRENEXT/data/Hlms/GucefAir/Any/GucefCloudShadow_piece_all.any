@@ -29,7 +29,7 @@
 	@end
 @end
 
-@property( gucef_cloud_shadow && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+@property( gucef_cloud_shadow && ( hlms_normal || hlms_qtangent || gucef_unlit_air ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
 	@piece( GucefCloudShadow_ps_functions )
 		INLINE float2 gucefCloudMapUv( float3 place, float4 mapPlace, float4 mapScale )
 		{

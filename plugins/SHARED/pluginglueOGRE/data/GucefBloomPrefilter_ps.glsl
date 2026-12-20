@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The prefilter of the bloom of the scene look (CSceneLookBloom): the bright part of the scene at half size. Every target texel is
 // the mean of the four scene texels under it, each one weighted by saturate( ( luminance - threshold ) x 0.5 ) with the luminance
 // 0.3 r + 0.59 g + 0.11 b; a threshold of -1 or less keeps everything. 'texelSize' is the inverse size of the scene
@@ -21,13 +22,13 @@ vec3 GUCEF_bloomSetup(vec3 c)
 }
 
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
     vec2 h = texelSize.xy * 0.5;
-    vec3 sum = GUCEF_bloomSetup(texture2D(sceneTex, uv0 + vec2(-h.x, -h.y)).rgb);
-    sum += GUCEF_bloomSetup(texture2D(sceneTex, uv0 + vec2(h.x, -h.y)).rgb);
-    sum += GUCEF_bloomSetup(texture2D(sceneTex, uv0 + vec2(-h.x, h.y)).rgb);
-    sum += GUCEF_bloomSetup(texture2D(sceneTex, uv0 + vec2(h.x, h.y)).rgb);
+    vec3 sum = GUCEF_bloomSetup(texture2D(sceneTex, oUv0 + vec2(-h.x, -h.y)).rgb);
+    sum += GUCEF_bloomSetup(texture2D(sceneTex, oUv0 + vec2(h.x, -h.y)).rgb);
+    sum += GUCEF_bloomSetup(texture2D(sceneTex, oUv0 + vec2(-h.x, h.y)).rgb);
+    sum += GUCEF_bloomSetup(texture2D(sceneTex, oUv0 + vec2(h.x, h.y)).rgb);
     gl_FragColor = vec4(sum * 0.25, 1.0);
 }

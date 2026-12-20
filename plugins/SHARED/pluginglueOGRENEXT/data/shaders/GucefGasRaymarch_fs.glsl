@@ -11,7 +11,8 @@
 // composited front to back, premultiplied: colour += ( 1 - alpha ) * a * c * tint, alpha += ( 1 - alpha ) * a.
 // The transmittances are the baked light grids of CGasGridSolver::BakeLighting (one per light, 1 where there is none).
 // The ray stops when 1 - alpha is below 0.003.
-// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefGasRaymarch.hlsl is the same for Direct3D 11.
+// One source for the render systems GL3Plus (glsl) and Vulkan (glslvk); GucefGasRaymarch.hlsl is the same for Direct3D 11 and
+// GucefGasRaymarch.metal for Metal.
 
 vulkan_layout( ogre_t0 ) uniform texture3D gasDensity;
 vulkan_layout( ogre_t1 ) uniform texture3D gasTemperature;

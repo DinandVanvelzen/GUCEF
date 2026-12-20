@@ -1,6 +1,8 @@
 // The shader library of the sub render state GucefBakedLighting (CBakedLightingSubRenderState): the diffuse light of baked
 // lightmaps and light probes. The lightmap coordinate is uv x scaleBias.xy + scaleBias.zw. Directions for the decode are
 // in the axes of the engine that baked the map: 'sourceNormal' is the world normal rotated by the rows b0, b1, b2.
+// The directional encodings also give the light as 'flux' and 'dominant': the light along a source normal n is
+// flux x ( dot( n, dominant ) + 0.5 ), so light from one side alone has a dominant direction of the length 0.5 or more.
 // The irradiance of a probe is the polynomial of GUCEF_skyIrradiance (GucefSkyLight.glsl). The program that the shader
 // generator writes includes OgreUnifiedShader.h before its libraries: this library does not include it again.
 
@@ -14,9 +16,21 @@ void GUCEF_bakedCoordinate(in vec2 uv, in vec4 scaleBias, out vec2 coordinate)
     coordinate = uv * scaleBias.xy + scaleBias.zw;
 }
 
+// 'sh' as ( y, z, x, constant ) of the source axes, with 'colour' the light along n is colour x ( dot( sh.zxy, n ) + sh.w )
+void GUCEF_bakedDominantLight(in vec3 colour, in vec4 sh, out vec3 flux, out vec3 dominant)
+{
+    flux = vec3(0.0, 0.0, 0.0);
+    dominant = vec3(0.0, 0.0, 0.0);
+    if (sh.w > 1e-4)
+    {
+        flux = max(vec3(0.0, 0.0, 0.0), colour) * (2.0 * sh.w);
+        dominant = sh.zxy / (2.0 * sh.w);
+    }
+}
+
 // Unreal high quality: two coefficient textures stacked vertically, the log luminance in the alpha of both
 void GUCEF_bakedLightmapUnrealHq(in sampler2D page, in vec2 coordinate, in vec4 scale0, in vec4 add0, in vec4 scale1,
-                                 in vec4 add1, in vec3 sourceNormal, out vec3 irradiance)
+                                 in vec4 add1, in vec3 sourceNormal, out vec3 irradiance, out vec3 flux, out vec3 dominant)
 {
     vec2 uv0 = coordinate * vec2(1.0, 0.5);
     vec4 l0 = texture2D(page, uv0);
@@ -28,11 +42,12 @@ void GUCEF_bakedLightmapUnrealHq(in sampler2D page, in vec2 coordinate, in vec4 
     vec4 sh = l1 * scale1 + add1;
     float directionality = max(0.0, dot(sh, vec4(sourceNormal.yzx, 1.0)));
     irradiance = max(vec3(0.0, 0.0, 0.0), uvw * (luminance * directionality));
+    GUCEF_bakedDominantLight(uvw * luminance, sh, flux, dominant);
 }
 
 // Unreal low quality: the colour as log RGB in the first texture, the directionality in the second
 void GUCEF_bakedLightmapUnrealLq(in sampler2D page, in vec2 coordinate, in vec4 scale0, in vec4 add0, in vec4 scale1,
-                                 in vec4 add1, in vec3 sourceNormal, out vec3 irradiance)
+                                 in vec4 add1, in vec3 sourceNormal, out vec3 irradiance, out vec3 flux, out vec3 dominant)
 {
     vec2 uv0 = coordinate * vec2(1.0, 0.5);
     vec4 l0 = texture2D(page, uv0);
@@ -41,6 +56,7 @@ void GUCEF_bakedLightmapUnrealLq(in sampler2D page, in vec2 coordinate, in vec4 
     vec4 sh = l1 * scale1 + add1;
     float directionality = max(0.0, dot(sh, vec4(sourceNormal.yzx, 1.0)));
     irradiance = max(vec3(0.0, 0.0, 0.0), uvw * directionality);
+    GUCEF_bakedDominantLight(uvw, sh, flux, dominant);
 }
 
 void GUCEF_bakedLightmapLinear(in sampler2D page, in vec2 coordinate, out vec3 irradiance)
@@ -48,13 +64,14 @@ void GUCEF_bakedLightmapLinear(in sampler2D page, in vec2 coordinate, out vec3 i
     irradiance = texture2D(page, coordinate).rgb;
 }
 
-// Unity directional: the dominant direction in rgb (x 2 - 1) and the directionality rebalance in alpha
-void GUCEF_bakedLightmapLinearDirectional(in sampler2D page, in sampler2D direction, in vec2 coordinate, in vec3 sourceNormal,
-                                          out vec3 irradiance)
+// The dominant direction in rgb ( ( rgb - 0.5 ) x directionScale, 1 for the maps of Unity ) and the balance to it in alpha
+void GUCEF_bakedLightmapLinearDirectional(in sampler2D page, in sampler2D direction, in vec2 coordinate, in float directionScale,
+                                          in vec3 sourceNormal, out vec3 irradiance, out vec3 flux, out vec3 dominant)
 {
     vec4 d = texture2D(direction, coordinate);
-    float halfLambert = dot(sourceNormal, d.xyz * 2.0 - 1.0) + 0.5;
-    irradiance = texture2D(page, coordinate).rgb * halfLambert / max(1e-4, d.w);
+    dominant = (d.xyz - 0.5) * directionScale;
+    flux = texture2D(page, coordinate).rgb / max(1e-4, d.w);
+    irradiance = flux * max(dot(sourceNormal, dominant) + 0.5, 0.0);
 }
 
 void GUCEF_bakedProbeIrradiance(in vec3 worldNormal, in vec4 shAr, in vec4 shAg, in vec4 shAb, in vec4 shBr, in vec4 shBg,

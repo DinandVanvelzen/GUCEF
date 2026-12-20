@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // The GGX prefilter of the sky cube (CSkyLightCapture), one face of one mip level per pass. The direction of the texel
 // comes from the clip space position through invProjection and invView as in GucefSky_ps.glsl; it is the direction in
 // the cube texture (texel space), the same space the source cube is sampled in. prefilterParams: x the GGX alpha (the
@@ -9,6 +10,10 @@
 #extension GL_ARB_shader_texture_lod : require
 #endif
 #include <OgreUnifiedShader.h>
+#ifdef OGRE_GLSLES
+// the distances and the noise need more than the medium precision that is the default there
+precision highp float;
+#endif
 
 SAMPLERCUBE(sourceCube, 0);
 
@@ -46,10 +51,10 @@ float GUCEF_radicalInverse(int i)
 }
 
 MAIN_PARAMETERS
-IN(vec2 ndc, TEXCOORD0)
+IN(vec2 oNdc, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 viewPoint = mul(invProjection, vec4(ndc, 1.0, 1.0));
+    vec4 viewPoint = mul(invProjection, vec4(oNdc, 1.0, 1.0));
     vec3 n = normalize(mul(invView, vec4(viewPoint.xyz / viewPoint.w, 0.0)).xyz);
     float alpha = prefilterParams.x;
     if (alpha <= 0.0)

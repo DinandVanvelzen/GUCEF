@@ -41,6 +41,11 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
@@ -179,7 +184,10 @@ CWin32GLWindowContext::Shutdown( void )
     
     if ( GUCEF_NULL != m_renderContext )
 	{
-		wglMakeCurrent( GUCEF_NULL, GUCEF_NULL ); 
+        // the window is no owner from here on; it releases its context when it is the active owner of this thread. The
+        // context can also be current without the arbiter
+        CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().UnregisterOwner( this );
+        ReleaseThreadCurrentContext();
 		wglDeleteContext( m_renderContext );
 		m_renderContext = GUCEF_NULL;
 	}
@@ -370,8 +378,9 @@ CWin32GLWindowContext::Initialize( const GUI::CString& title                ,
 		    Shutdown();
             return false;
 	    }
+        CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().RegisterOwner( this );
 
-	    if ( !MakeCurrent() )
+        if ( !MakeGraphicsContextCurrent() )
 	    {
 		    Shutdown();
             return false;
@@ -400,8 +409,9 @@ CWin32GLWindowContext::Initialize( const GUI::CString& title                ,
             m_window.SetFullscreenStatus( true );
 
         // Grab the main app pulse generator and set the update interval for the context to the desired refresh rate
+        // (no frequency in the settings: the usual 60 frames a second)
         CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator(); 
-        pulseGenerator->RequestPeriodicPulses( this, 1000 / videoSettings.GetFrequency() );
+        pulseGenerator->RequestPeriodicPulses( this, 1000 / ( videoSettings.GetFrequency() > 0 ? videoSettings.GetFrequency() : 60 ) );
         SubscribeTo( pulseGenerator.GetPointerAlways() );
 
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Succesfully created OpenGL rendering context" );
@@ -413,14 +423,69 @@ CWin32GLWindowContext::Initialize( const GUI::CString& title                ,
 /*-------------------------------------------------------------------------*/
 
 bool
-CWin32GLWindowContext::MakeCurrent( void )
-{
-	if ( wglMakeCurrent( m_deviceContext, m_renderContext ) == FALSE )
-	{
-		GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "Win32GLWindowContext: Could not make OpenGL rendering context current" );
+CWin32GLWindowContext::MakeGraphicsContextCurrent( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_renderContext )
         return false;
-	}
-    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "Win32GLWindowContext: Made context " + CORE::PointerToString( m_renderContext ) + " active for device context " + CORE::PointerToString( m_deviceContext ) );
+    // the arbiter lets the owner that is active on this thread release its context first; code that knows no arbiter can
+    // have made another context current since this window was activated
+    CORE::CCoreGlobal::Instance()->GetThreadCurrentContextArbiter().Activate( this );
+    return IsContextCurrent() || BindContext();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWin32GLWindowContext::ReleaseThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    if ( IsContextCurrent() )
+        ::wglMakeCurrent( GUCEF_NULL, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWin32GLWindowContext::RestoreThreadCurrentContext( void )
+{GUCEF_TRACE;
+
+    BindContext();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CWin32GLWindowContext::GetThreadCurrentContextOwnerName( void ) const
+{GUCEF_TRACE;
+
+    static const CORE::CString ownerName = "Win32GL window";
+    return ownerName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWin32GLWindowContext::IsContextCurrent( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_renderContext && ::wglGetCurrentContext() == m_renderContext && ::wglGetCurrentDC() == m_deviceContext;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWin32GLWindowContext::BindContext( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_renderContext || GUCEF_NULL == m_deviceContext )
+        return false;
+    if ( FALSE == ::wglMakeCurrent( m_deviceContext, m_renderContext ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "Win32GLWindowContext: Could not make OpenGL rendering context current" );
+        return false;
+    }
+    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "Win32GLWindowContext: Made context " << CORE::PointerToString( m_renderContext ) << " active for device context " << CORE::PointerToString( m_deviceContext ) );
     return true;
 }
 
@@ -445,7 +510,7 @@ CWin32GLWindowContext::ApplyVideoSettings( const GUI::CVideoSettings& videoSetti
 
     if ( GUCEF_NULL == m_window.GetHwnd() || GUCEF_NULL == m_renderContext )
         return false;
-    if ( !MakeCurrent() )
+    if ( !MakeGraphicsContextCurrent() )
         return false;
     ApplySwapInterval( videoSettings.GetVSyncState() );
     m_window.SetFullscreenStatus( videoSettings.GetFullscreenState() );
@@ -476,7 +541,7 @@ CWin32GLWindowContext::OnNotify( CORE::CNotifier* notifier   ,
          ( eventID == CORE::CMsWin32Window::WindowPaintEvent ) )
     {
         // Make sure this context is the current context
-        if ( MakeCurrent() )
+        if ( MakeGraphicsContextCurrent() )
         {
             // Clear the screen in preparation for the redraw
             glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
@@ -493,15 +558,15 @@ CWin32GLWindowContext::OnNotify( CORE::CNotifier* notifier   ,
     if ( eventID == CORE::CMsWin32Window::WindowResizeEvent )
     {
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Window resize event received" );
-        MakeCurrent();
-        glViewport( 0, 0, GetWidth(), GetHeight() );
+        if ( MakeGraphicsContextCurrent() )
+            glViewport( 0, 0, GetWidth(), GetHeight() );
         NotifyObservers( WindowContextSizeEvent );
     }
     else
     if ( eventID == CORE::CMsWin32Window::WindowActivationEvent )
     {
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Window activation event received" );
-        MakeCurrent();
+        MakeGraphicsContextCurrent();
         NotifyObservers( WindowContextActivateEvent );
     }
     else

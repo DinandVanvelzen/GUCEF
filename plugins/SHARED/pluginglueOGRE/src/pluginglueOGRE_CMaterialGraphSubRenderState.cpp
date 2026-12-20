@@ -187,7 +187,6 @@ CMaterialGraphSubRenderState::CMaterialGraphSubRenderState( void )
     , m_graphUniforms()
     , m_isGraphApplied( false )
     , m_hasExposure( false )
-    , m_exposureUniform()
 {GUCEF_TRACE;
 
 }
@@ -280,7 +279,6 @@ CMaterialGraphSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
     m_graphObject = GUCEF_NULL;
     m_isGraphApplied = false;
     m_hasExposure = false;
-    m_exposureUniform.reset();
     if ( GUCEF_NULL == srcPass || m_graph.empty() )
         return false;
     if ( GUCEF_NULL != renderState )
@@ -288,7 +286,7 @@ CMaterialGraphSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
         const Ogre::RTShader::SubRenderStateList& states = renderState->getSubRenderStates();
         for ( size_t i=0; i<states.size(); ++i )
             if ( states[ i ]->getType() == CExposureSubRenderState::GetTypeName() )
-                m_hasExposure = true;
+                m_hasExposure = !CExposureSubRenderState::IsMultiplicative( srcPass );
     }
     CORE::CString problem;
     m_graphObject = COgreGlobal::Instance()->GetMaterialGraphLibrary().Get( m_graph, problem );
@@ -378,7 +376,7 @@ CMaterialGraphSubRenderState::CreateVertexPart( Ogre::RTShader::ProgramSet& prog
     vstage.callBuiltin( "GUCEF_MG_TransformDirection", In( normalToWorld ), In( normal ), Out( vsOut ) );
     inputs[ TCompiler::PIXEL_INPUT_NORMAL_WS ] = psMain->resolveInputParameter( vsOut );
 
-    const bool hasTangent = 0 != ( needs & ( 1u << TCompiler::PIXEL_INPUT_TANGENT_WS ) ) ||
+    const bool hasTangent = 0 != ( needs & ( ( 1u << TCompiler::PIXEL_INPUT_TANGENT_WS ) | ( 1u << TCompiler::PIXEL_INPUT_TANGENT_FRAME ) ) ) ||
                             ( m_graphObject->tangentSpaceNormal && TCompiler::HasPixelOutput( *m_graphObject, TCompiler::PIXEL_OUTPUT_NORMAL ) ) ||
                             TCompiler::HasPixelOutput( *m_graphObject, TCompiler::PIXEL_OUTPUT_ANISOTROPY );
     ParameterPtr tangent4 = psMain->resolveLocalParameter( Ogre::GCT_FLOAT4, "gucefMgTangentWS" );
@@ -397,6 +395,7 @@ CMaterialGraphSubRenderState::CreateVertexPart( Ogre::RTShader::ProgramSet& prog
     ParameterPtr tangent3 = psMain->resolveLocalParameter( Ogre::GCT_FLOAT3, "gucefMgTangent3" );
     pstage.assign( In( tangent4 ).xyz(), Out( tangent3 ) );
     inputs[ TCompiler::PIXEL_INPUT_TANGENT_WS ] = tangent3;
+    inputs[ TCompiler::PIXEL_INPUT_TANGENT_FRAME ] = tangent4;
 
     if ( 0 != ( needs & ( 1u << TCompiler::PIXEL_INPUT_OBJECT_TO_WORLD ) ) )
     {
@@ -593,7 +592,6 @@ CMaterialGraphSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
     if ( hasRefraction && viewIndex < 0 && !ComposeRefraction( *psProgram, *psMain, inputs, outputs[ (Int32) TCompiler::SURFACE_OUTPUT_REFRACTION ], targetFlipped ) )
         return false;
     m_graphUniforms.Resolve( *m_graphObject, *psProgram );
-    m_exposureUniform = psProgram->getParameterByName( "gucefMgExposure" );
     m_isGraphApplied = true;
     return true;
 }
@@ -607,9 +605,7 @@ CMaterialGraphSubRenderState::updateGpuProgramsParams( Ogre::Renderable* rend, c
     if ( !m_isGraphApplied || GUCEF_NULL == m_graphObject )
         return;
 
-    m_graphUniforms.Update( *m_graphObject, m_graphParameters, rend );
-    if ( m_exposureUniform )
-        m_exposureUniform->setGpuParameter( m_hasExposure ? (Ogre::Real) CExposureSubRenderState::GetSharedExposure() : (Ogre::Real) 1.0 );
+    m_graphUniforms.Update( *m_graphObject, m_graphParameters, rend, m_hasExposure ? (Float32) CExposureSubRenderState::GetSharedExposure() : 1.0f );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -146,9 +146,9 @@ class CInstanceBatchBuilder;
  *      look is refused by name. The names a look refers to (the sun node, volumes) are those of the scene file.
  *    - Runtime virtual textures: a node with the user data "rvt" is the corner of a volume of a CRuntimeVirtualTexture: "<name>
  *      size=<x>,<y>,<z> [terrain=<node of a terrain>] [type=worldHeight|surface|worldHeight+surface] [levels=<n>] [resolution=<n>]
- *      [firstLevelSide=<metres>]". The node places the corner and the orientation of the volume, the size is in metres along its
+ *      [firstLevelSide=<metres>] [mips=<n>]". The node places the corner and the orientation of the volume, the size is in metres along its
  *      local axes. A "worldHeight" volume (the default) needs the terrain; a "surface" volume makes the camera centred clipmap
- *      (SSettings::virtualTextureLevels and virtualTextureResolution without levels= and resolution=), which a render system with
+ *      (SSettings::virtualTextureLevels, virtualTextureResolution and virtualTextureMips without levels=, resolution= and mips=), which a render system with
  *      fewer than 2 multiple render targets refuses by name.
  *
  *  What a hook cannot do exactly is left out and listed by name in GetProblems() with the node or the file it concerns. Use from the
@@ -187,6 +187,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
         CTerrainMeshBuilder::SOptions mesh;
         UInt32 virtualTextureLevels;            /**< levels of the clipmap of a surface volume without levels=; 4 */
         UInt32 virtualTextureResolution;        /**< texels of a clipmap level without resolution=; 1024 */
+        UInt32 virtualTextureMips;              /**< mipmaps of a clipmap level without mips=, 1 for the full size only; CRuntimeVirtualTexture::DefaultMipCount */
         bool useBakedLighting;                  /**< apply the baked lighting of the scene; true */
         bool useLook;                           /**< make the scene look of the scene; true */
 
@@ -204,6 +205,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
         UInt32 levels;                          /**< 0: the setting of the hooks */
         UInt32 resolution;                      /**< 0: the setting of the hooks */
         Float32 firstLevelSide;                 /**< 0: the clipmap default */
+        UInt32 mips;                            /**< 0: the setting of the hooks */
 
         SVolumeSpec( void );
     };

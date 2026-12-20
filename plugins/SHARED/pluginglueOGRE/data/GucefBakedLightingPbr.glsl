@@ -10,6 +10,46 @@ void GUCEF_addBakedDiffusePbr(in PixelParams pixel, in vec3 irradiance, in vec2 
     colour += pixel.diffuseColor * irradiance * (pixel.ambientOcclusion * (1.0 - coat.x));
 }
 
+// The specular light of the dominant direction of a lightmap ('flux' and 'dominant' of GucefBakedLighting.glsl, 'dominant' in the
+// source axes): that of a directional light with the light and the direction of the texel. The less of the light comes from one
+// side, the weaker and the wider it is. 'scale' is its factor
+void GUCEF_addBakedSpecular(in PixelParams pixel, in vec3 viewNormal, in vec3 viewPos, in mat4 viewMat, in vec3 flux, in vec3 dominant,
+                            in vec4 b0, in vec4 b1, in vec4 b2, in vec4 indirectScale, in vec2 coat, in float scale, inout vec3 colour)
+{
+    float len = length(dominant);
+    if (len <= 1e-3)
+        return;
+    vec3 direction = (b0.xyz * dominant.x + b1.xyz * dominant.y + b2.xyz * dominant.z) / len;
+    vec4 toLight = vec4(mul(viewMat, vec4(direction, 0.0)).xyz, 0.0);
+    vec3 light = flux * indirectScale.rgb * (2.0 * M_PI * len * scale);
+    float focus = sqrt(saturate(2.0 * len));
+    vec4 unused = vec4(0.0, 0.0, 0.0, 0.0);
+    PixelParams lit = pixel;
+    lit.diffuseColor = vec3(0.0, 0.0, 0.0);
+    lit.perceptualRoughness = 1.0 - (1.0 - pixel.perceptualRoughness) * focus;
+    lit.roughness = perceptualRoughnessToRoughness(lit.perceptualRoughness);
+    lit.energyCompensation = 1.0 + pixel.f0 * (1.0 / pixel.dfg.y - 1.0);
+    vec3 specular = evaluateLight(viewNormal, viewPos, toLight, light, unused, unused, unused, lit) * (1.0 - coat.x);
+    if (coat.x > 0.0)
+    {
+        lit.f0 = vec3(coat.x, coat.x, coat.x);
+        lit.perceptualRoughness = 1.0 - (1.0 - coat.y) * focus;
+        lit.roughness = perceptualRoughnessToRoughness(lit.perceptualRoughness);
+        lit.energyCompensation = vec3(1.0, 1.0, 1.0);
+        specular += evaluateLight(viewNormal, viewPos, toLight, light, unused, unused, unused, lit);
+    }
+    colour += specular * pixel.ambientOcclusion;
+}
+
+// The ambient occlusion mask of a lightmap (red) on what follows, the reflections and the specular light above: what of the cone of
+// the reflection is free. That of a rough surface is like the diffuse light, a mirror seen from the front keeps its reflection
+void GUCEF_bakedAmbientOcclusion(in sampler2D page, in vec2 coordinate, in vec3 viewNormal, in vec3 viewPos, inout PixelParams pixel)
+{
+    float free = saturate(texture2D(page, coordinate).r);
+    float NoV = clampNoV(abs(dot(normalize(viewNormal), -normalize(viewPos))));
+    pixel.ambientOcclusion *= saturate(pow(NoV + free, exp2(-16.0 * pixel.roughness - 1.0)) - 1.0 + free);
+}
+
 // A mixed light: p0 ( world position or direction to the light, w 1 or 0 ), p1 ( colour, shadow channel or -1 ),
 // p2 attenuation, p3 ( spot direction, 0 ), p4 spot parameters, as Ogre's lights give them
 void GUCEF_addBakedLight(in PixelParams pixel, in vec3 viewNormal, in vec3 viewPos, in mat4 viewMat, in vec4 shadowMask,

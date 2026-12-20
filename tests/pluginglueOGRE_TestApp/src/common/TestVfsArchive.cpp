@@ -48,6 +48,11 @@
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
 
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
 #include "pluginglueOGRECOMMON_COgreVfsArchive.h"
 #define GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
@@ -548,6 +553,158 @@ TestThroughOgreResourceGroups( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+const UInt32 RootChangeReaderCount = 3;
+const UInt32 RootChangeReaderIterations = 200;
+const UInt32 RootChangeMainIterations = 200;
+
+/** An archive whose root is changed from outside, as the archive over an archive file does when it is loaded */
+class CChangingRootArchive : public COgreVfsArchive
+{
+    public:
+
+    CChangingRootArchive( const Ogre::String& name, VFS::CVFS& vfs )
+        : COgreVfsArchive( name, "GucefVFS", vfs )
+    {GUCEF_TRACE;
+    }
+
+    void ChangeRoot( const Ogre::String& root )
+    {GUCEF_TRACE;
+        SetRootPath( root );
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A task that asks the archive for its files and its root, and opens files for writing, on a thread of its own */
+class CRootChangeReaderTask : public CORE::CTaskConsumer
+{
+    public:
+
+    static const CORE::CString TaskType;
+
+    explicit CRootChangeReaderTask( CChangingRootArchive& archive )
+        : CORE::CTaskConsumer()
+        , m_archive( archive )
+        , m_iterations( 0 )
+        , m_failed( 0 )
+        , m_ended( false )
+    {
+    }
+
+    virtual ~CRootChangeReaderTask() GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+
+    virtual bool OnTaskCycle( CORE::CTaskPtr task ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        try
+        {
+            const Ogre::String root = m_archive.GetRootPath();
+            if ( "/assets" != root && "/other" != root )
+                ++m_failed;
+
+            // the files of one root or of the other, never of both
+            const TNameSet files = ToSet( m_archive.find( "*.txt", false, false ) );
+            if ( files != MakeSet( "a.txt" ) && files != MakeSet( "marker.txt" ) )
+                ++m_failed;
+
+            // the file is there while the root is the one that has it
+            Ogre::DataStreamPtr stream = m_archive.open( "a.txt", false );
+            if ( stream && "alpha" != stream->getAsString() )
+                ++m_failed;
+        }
+        catch ( ... )
+        {
+            ++m_failed;
+        }
+        return ++m_iterations >= RootChangeReaderIterations;
+    }
+
+    virtual void OnTaskEnded( CORE::CTaskPtr task, bool wasForced ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        CORE::CTaskConsumer::OnTaskEnded( task, wasForced );
+        m_ended.Store( true );
+    }
+
+    bool HasEnded( void ) const { return m_ended.Load(); }
+    UInt32 GetIterationCount( void ) const { return m_iterations.Load(); }
+    UInt32 GetFailedCount( void ) const { return m_failed.Load(); }
+
+    private:
+
+    CChangingRootArchive& m_archive;
+    MT::CTAtomic< UInt32 > m_iterations;
+    MT::CTAtomic< UInt32 > m_failed;
+    MT::CTAtomic< bool > m_ended;
+};
+
+const CORE::CString CRootChangeReaderTask::TaskType = "OgreLineTestRootChangeReader";
+
+typedef CORE::CTSharedPtr< CRootChangeReaderTask, MT::CMutex > TRootChangeReaderTaskPtr;
+
+} /* unnamed namespace */
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestRootChangeWhileInUse( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "VFS archive: other threads list, open and ask for the root while the root changes, and get the files of one root at a time" )
+        try
+        {
+            CVfsFixture fixture;
+            ASSERT_TRUE( fixture.IsOk() );
+
+            CChangingRootArchive archive( "/assets", VFS::CVfsGlobal::Instance()->GetVfs() );
+            archive.load();
+            ASSERT_TRUE( MakeSet( "a.txt" ) == ToSet( archive.find( "*.txt", false, false ) ) );
+
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( "OgreLineTestRootChange" );
+            ASSERT_FALSE( pool.IsNULL() );
+            TRootChangeReaderTaskPtr readers[ RootChangeReaderCount ];
+            for ( UInt32 r=0; r<RootChangeReaderCount && !pool.IsNULL(); ++r )
+            {
+                readers[ r ] = TRootChangeReaderTaskPtr( GUCEF_NEW CRootChangeReaderTask( archive ) );
+                ASSERT_FALSE( pool->StartTaskWithConsumer( readers[ r ] ).HasNoFuture() );
+            }
+
+            UInt32 mainFailed = 0;
+            for ( UInt32 i=0; i<RootChangeMainIterations; ++i )
+            {
+                const bool other = 0 == ( i % 2 );
+                archive.ChangeRoot( other ? "/other" : "/assets" );
+                if ( ToSet( archive.find( "*.txt", false, false ) ) != ( other ? MakeSet( "marker.txt" ) : MakeSet( "a.txt" ) ) )
+                    ++mainFailed;
+            }
+            ASSERT_TRUE( 0 == mainFailed );
+
+            for ( UInt32 r=0; r<RootChangeReaderCount; ++r )
+            {
+                if ( readers[ r ].IsNULL() )
+                    continue;
+                for ( UInt32 waited=0; waited<60000 && !readers[ r ]->HasEnded(); waited+=5 )
+                    MT::ThreadDelay( 5 );
+                ASSERT_TRUE( readers[ r ]->HasEnded() );
+                ASSERT_TRUE( 0 == readers[ r ]->GetFailedCount() );
+                ASSERT_TRUE( RootChangeReaderIterations == readers[ r ]->GetIterationCount() );
+            }
+            archive.unload();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static bool
 MakeZipInVfs( const CORE::CString& zipPath )
 {GUCEF_TRACE;
@@ -583,7 +740,11 @@ TestZipThroughVfs( void )
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     if ( vfs.CreateArchiveWriter( "zip" ).IsNULL() )
-        CORE::CCoreGlobal::Instance()->GetPluginControl().AddPluginFromDir( "$MODULEDIR$/vfspluginZIP", "ogretestvfs", true );
+    {
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        if ( !pluginControl.AddPluginFromDir( "$MODULEDIR$/vfspluginZIP", "ogretestvfs", true ) )
+            pluginControl.AddPluginFromDir( "$MODULEDIR$/vfspluginZIP_d", "ogretestvfs", true );
+    }
 
     GUCEF_TESTFW_TESTCASE( "VFS archive: a resource location of the type Zip is a ZIP file of the VFS, mounted while Ogre has it loaded" )
         GUCEF_TESTFW_SKIP_IF( vfs.CreateArchiveWriter( "zip" ).IsNULL(), "vfspluginZIP is not available" );
@@ -646,6 +807,7 @@ GUCEF_OGRELINE_TEST_NAMESPACE::PerformVfsArchiveTests( void )
     TestScopedArchive();
     TestListingIsCachedAndInvalidated();
     TestThroughOgreResourceGroups();
+    TestRootChangeWhileInUse();
     TestZipThroughVfs();
 }
 

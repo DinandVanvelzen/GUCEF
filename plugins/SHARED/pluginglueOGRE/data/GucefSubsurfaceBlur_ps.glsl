@@ -1,3 +1,4 @@
+OGRE_NATIVE_GLSL_VERSION_DIRECTIVE
 // One pass of the separable screen space subsurface scattering of the compositor of CSubsurfaceCompositor (Jimenez,
 // Zsolnai, Jarabo, Freude, Auzinger, Wu, der Pahlen, Wimmer and Gutierrez 2015, "Separable Subsurface Scattering"): the
 // diffuse light of a covered pixel is the sum of the diffuse light of the pixels along one screen axis, weighted by the
@@ -32,18 +33,18 @@ uniform vec4 kernel[KERNEL_PROFILES * KERNEL_SAMPLES];
 )
 
 MAIN_PARAMETERS
-IN(vec2 uv0, TEXCOORD0)
+IN(vec2 oUv0, TEXCOORD0)
 MAIN_DECLARATION
 {
-    vec4 centre = texture2D(colourTex, uv0);
-    float cover = texture2D(coverTex, uv0).a;
+    vec4 centre = texture2D(colourTex, oUv0);
+    float cover = texture2D(coverTex, oUv0).a;
     if(cover < 0.5)
     {
         gl_FragColor = centre;
         return;
     }
     int base = (int(cover + 0.5) - 1) * KERNEL_SAMPLES;
-    float depth = texture2D(depthTex, uv0).a;
+    float depth = texture2D(depthTex, oUv0).a;
     float w = projection.w - projection.z * depth;
     vec2 scale = direction.xy * projection.xy / w;
     float reach = kernel[base + (KERNEL_SAMPLES + 1) / 2 - 1].w;
@@ -53,7 +54,7 @@ MAIN_DECLARATION
     for(int i = 1; i < KERNEL_SAMPLES; i++)
     {
         vec4 k = kernel[base + i];
-        vec2 uv = uv0 + scale * k.w;
+        vec2 uv = oUv0 + scale * k.w;
         vec3 colour = texture2D(colourTex, uv).rgb;
         float s = 1.0;
         if(abs(texture2D(coverTex, uv).a - cover) < 0.5)

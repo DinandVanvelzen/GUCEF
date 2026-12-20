@@ -61,9 +61,9 @@ namespace OGRENEXT {
  *  layers in closed form and an inscattering towards the sun, squared exponential or linear fog. The formulas are those of
  *  CHeightFogSubRenderState of pluginglueOGRE. The sun is that of COgreNextGraphPassData::SetSun().
  *
- *  Register it with COgreNextHlmsPbs::GetListener(), one at a time per pass: the shaders have the fog of one. It is off in passes that
- *  are drawn while SetActive() is false. Shadow maps and passes of depth or normals have no fog. Materials of the unlit HLMS and
- *  low level materials get none.
+ *  Register it with COgreNextHlmsPbs::GetListener() and COgreNextHlmsUnlit::GetListener(), one at a time per pass: the shaders have the fog of one. It is off in passes that
+ *  are drawn while SetActive() is false. Shadow maps and passes of depth or normals have no fog. Low level
+ *  materials get none.
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHeightFog : public COgreNextHlmsPassFeature
 {

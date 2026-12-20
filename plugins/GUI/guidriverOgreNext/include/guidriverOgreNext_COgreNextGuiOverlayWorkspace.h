@@ -51,8 +51,9 @@ namespace GUIDRIVEROGRENEXT {
  *  The overlay workspace of a window: a workspace whose final target is the window texture and that draws the GUI
  *  last.
  *
- *  The workspace has three passes. One clears the colour and the depth, only for a window without a workspace of the
- *  application (a window with only a GUI is cleared to opaque black). One clears the stencil to 0 so that the stencil
+ *  The workspace has four passes, of which two or three run. One clears the colour and the depth, only for a window without a workspace of the
+ *  application (a window with only a GUI is cleared to opaque black). One does so with transparent black, for the
+ *  picture of an overlay alone. One clears the stencil to 0 so that the stencil
  *  mask of the GUI starts from 0. The last one is the GUI pass, with every load action Load, so the picture of the
  *  application stays under the GUI. Which of the clear passes run is set with SetClearsPicture(), through the
  *  execution mask of the workspace.
@@ -95,6 +96,11 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiOverlayWorkspace
 
     bool GetClearsPicture( void ) const;
 
+    /** True to clear the picture, when it is cleared, to transparent black in place of opaque black. Off unless it is set */
+    void SetClearsToTransparent( bool clearsToTransparent );
+
+    bool GetClearsToTransparent( void ) const;
+
     private:
 
     COgreNextGuiOverlayWorkspace( const COgreNextGuiOverlayWorkspace& src );              /**< not implemented */
@@ -107,6 +113,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiOverlayWorkspace
     Ogre::TextureGpu* m_target;
     Ogre::CompositorWorkspace* m_workspace;
     bool m_clearsPicture;
+    bool m_clearsToTransparent;
 };
 
 /*-------------------------------------------------------------------------//

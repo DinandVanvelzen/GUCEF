@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#include "gucefCORE_CIThreadCurrentContextOwner.h"
+#define GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H
+#endif /* GUCEF_CORE_CITHREADCURRENTCONTEXTOWNER_H ? */
+
 #ifndef GUCEF_GUI_CWINDOWCONTEXT_H
 #include "gucefGUI_CWindowContext.h"
 #define GUCEF_GUI_CWINDOWCONTEXT_H
@@ -61,7 +66,9 @@ namespace GUIDRIVEREGL {
  *
  *  It is used like any other window context: renderers bind the framebuffer named by the
  *  GL_FRAMEBUFFER property instead of framebuffer 0, and load GL functions with the function named
- *  by GL_GETPROCADDRESS. The context is current on the thread that created the window.
+ *  by GL_GETPROCADDRESS. The context is current on the thread that created the window until another owner
+ *  of a thread-current context is activated there (CORE::CThreadCurrentContextArbiter), such as another window or a
+ *  rendering engine; it is current again in the events of the window and after MakeGraphicsContextCurrent().
  *
  *  Properties: GL_FRAMEBUFFER, GL_GETPROCADDRESS, GL_API ("GL" or "GLES"), GL_VERSION ("3.3"),
  *  OFFSCREEN ("true").
@@ -69,7 +76,8 @@ namespace GUIDRIVEREGL {
  *  With a frequency in the video settings the window asks for a redraw that often (driven by the
  *  application's pulse generator); RequestRedraw() draws a frame right away.
  */
-class GUIDRIVEREGL_PUBLIC_CPP CEGLWindowContext : public GUI::CWindowContext
+class GUIDRIVEREGL_PUBLIC_CPP CEGLWindowContext : public GUI::CWindowContext ,
+                                                  public CORE::CIThreadCurrentContextOwner
 {
     public:
 
@@ -101,7 +109,18 @@ class GUIDRIVEREGL_PUBLIC_CPP CEGLWindowContext : public GUI::CWindowContext
     /** Changes the size of the picture */
     bool Resize( GUI::UInt32 width, GUI::UInt32 height );
 
-    /** Makes the GL context current on the calling thread */
+    /** Makes the GL context of the window current on the calling thread, through the arbiter of the thread-current contexts */
+    virtual bool MakeGraphicsContextCurrent( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is not current on the calling thread anymore */
+    virtual void ReleaseThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** For the arbiter: the context of the window is current on the calling thread */
+    virtual void RestoreThreadCurrentContext( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual const CORE::CString& GetThreadCurrentContextOwnerName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** As MakeGraphicsContextCurrent() */
     bool MakeCurrent( void );
 
     /** Clears the picture and lets the observers draw a frame */
@@ -116,6 +135,12 @@ class GUIDRIVEREGL_PUBLIC_CPP CEGLWindowContext : public GUI::CWindowContext
                            CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
+
+    /** Whether the GL context of the window is the current one of the calling thread */
+    bool IsContextCurrent( void ) const;
+
+    /** Makes the GL context of the window current, without the arbiter; false when there is none or EGL refuses it */
+    bool BindContext( void );
 
     bool CreateFramebuffer( GUI::UInt32 width, GUI::UInt32 height );
 

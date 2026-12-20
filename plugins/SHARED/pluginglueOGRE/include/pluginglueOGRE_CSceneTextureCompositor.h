@@ -100,6 +100,14 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneTextureCompositor
 
     static void ForgetSceneTextureMaterials( void );
 
+    /**
+     *  What the ambient occlusion that a surface reads of the opaque scene (sceneTexture 3 of a graph) is made with: the radius in metres, the share of it over
+     *  which a sample fades out, the exponent on the visibility and the intensity (MATERIAL::CScreenSpaceSettings), 0 while the scene has no
+     *  ambient occlusion. CSceneLook sets it
+     */
+    static void SetSharedOcclusion( Float32 radius, Float32 falloffRange, Float32 finalPower, Float32 intensity );
+    static void GetSharedOcclusion( Float32 values[ 4 ] );
+
     CSceneTextureCompositor( void );
 
     virtual ~CSceneTextureCompositor();

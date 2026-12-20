@@ -49,6 +49,11 @@
 #define GUCEFIMAGE_H
 #endif /* GUCEFIMAGE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGLOBAL_H
+#include "pluginglueOGRENEXT_COgreNextGlobal.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGLOBAL_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGLOBAL_H ? */
+
 #include "OgreLineTestSupport.h"
 #include "TestOgreNextSupport.h"
 #include "TestOgreNextLogAdapter.h"
@@ -127,6 +132,7 @@ GUCEF_OSMAIN_BEGIN
         // these make their own OgreNext systems, and need that there are none
         PerformLogAdapterTests();
         PerformRootTests();
+        const UInt32 deliberateAsserts = PLUGINGLUE::OGRENEXT::COgreNextGlobal::GetFailedAssertCount();
         PerformThreadTests();
 
         // the OgreNext systems of the support library, and the plugins in them
@@ -192,6 +198,10 @@ GUCEF_OSMAIN_BEGIN
 
         // the symbols of the module itself
         PerformSymbolTests();
+
+        GUCEF_TESTFW_TESTCASE( "No assert of OgreNext failed in the tests" )
+            GUCEF_TESTFW_ASSERT_TRUE( deliberateAsserts == PLUGINGLUE::OGRENEXT::COgreNextGlobal::GetFailedAssertCount() );
+        GUCEF_TESTFW_TESTCASE_END
 
         RemoveTestWorkDir();
 

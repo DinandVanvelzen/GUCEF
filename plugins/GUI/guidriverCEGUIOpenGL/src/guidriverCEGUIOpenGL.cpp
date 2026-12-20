@@ -1,5 +1,5 @@
 /*
- *  guidriverCEGUI: glue module for the MyGUI GUI backend
+ *  guidriverCEGUIOpenGL: glue module for the CEGUI GUI backend using OpenGL
  *  Copyright (C) 2002 - 2007.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

@@ -69,12 +69,13 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiDrawContext
     void Update( Ogre::RenderSystem* renderSystem                  ,
                  Ogre::TextureGpu* target                          ,
                  const Ogre::RenderPassDescriptor* renderPassDesc  ,
-                 bool isCapture                                    );
+                 bool isCapture                                    ,
+                 bool isOverlayAlone                               );
 
     /** The render system of the Root, inside the render pass of the GUI pass */
     Ogre::RenderSystem* GetRenderSystem( void ) const;
 
-    /** The texture that is drawn into: the window texture */
+    /** The texture that is drawn into: the window texture, or the texture of a capture of the overlay alone */
     Ogre::TextureGpu* GetTarget( void ) const;
 
     /** Width of the target in pixels, 0 without a target */
@@ -89,6 +90,12 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiDrawContext
     /** True when the frame is read back for a capture */
     bool IsCapture( void ) const;
 
+    /**
+     *  True when the overlay is drawn alone into a texture of the size the capture asked for
+     *  (COgreNextWindowContext::CaptureOverlay()): at the origin and without the scaling of the window
+     */
+    bool IsOverlayAlone( void ) const;
+
     private:
 
     COgreNextGuiDrawContext( const COgreNextGuiDrawContext& src );              /**< not implemented */
@@ -100,6 +107,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiDrawContext
     Ogre::TextureGpu* m_target;
     const Ogre::RenderPassDescriptor* m_renderPassDesc;
     bool m_isCapture;
+    bool m_isOverlayAlone;
 };
 
 /*-------------------------------------------------------------------------//

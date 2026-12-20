@@ -52,6 +52,7 @@ COgreNextVirtualTextureVolume::COgreNextVirtualTextureVolume( void )
     , m_size( Ogre::Vector3::UNIT_SCALE )
     , m_levelCount( 4 )
     , m_resolution( 1024 )
+    , m_granularity( 1 )
     , m_wantedFirstSide( 0.0f )
 {GUCEF_TRACE;
 
@@ -83,7 +84,29 @@ COgreNextVirtualTextureVolume::SetLevels( UInt32 levelCount, UInt32 resolution, 
     while ( m_resolution < resolution && m_resolution < MaxResolution )
         m_resolution *= 2;
     m_wantedFirstSide = std::max( firstLevelSide, 0.0f );
+    m_granularity = std::min( m_granularity, m_resolution );
     Invalidate();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextVirtualTextureVolume::SetGranularity( UInt32 texels )
+{GUCEF_TRACE;
+
+    m_granularity = 1;
+    while ( m_granularity < texels && m_granularity < m_resolution )
+        m_granularity *= 2;
+    Invalidate();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreNextVirtualTextureVolume::GetGranularity( void ) const
+{GUCEF_TRACE;
+
+    return m_granularity;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -233,8 +256,9 @@ COgreNextVirtualTextureVolume::Invalidate( const Ogre::Vector3& minimum, const O
         {
             const Float32 origin = (Float32) level.origin[ a ];
             const Float32 last = origin + (Float32) m_resolution;
-            first[ a ] = (Int32) floorf( std::max( origin, std::min( low[ a ], last ) ) );
-            end[ a ] = (Int32) ceilf( std::max( origin, std::min( high[ a ], last ) ) );
+            const Float32 grain = (Float32) m_granularity;
+            first[ a ] = (Int32) floorf( std::max( origin, std::min( low[ a ], last ) ) / grain ) * (Int32) m_granularity;
+            end[ a ] = (Int32) ceilf( std::max( origin, std::min( high[ a ], last ) ) / grain ) * (Int32) m_granularity;
             isInside = isInside && first[ a ] < end[ a ];
         }
         if ( !isInside )
@@ -255,7 +279,8 @@ COgreNextVirtualTextureVolume::GetTargetOrigin( UInt32 level, const Ogre::Vector
 {GUCEF_TRACE;
 
     const Float32 side = GetLevelSide( level );
-    const Float32 step = GetTexelSize( level ) * (Float32) OriginStep;
+    const Int32 stepTexels = std::max( (Int32) OriginStep, (Int32) m_granularity );
+    const Float32 step = GetTexelSize( level ) * (Float32) stepTexels;
     const Float32 camera[ 2 ] = { (Float32) cameraLocal.x, (Float32) cameraLocal.z };
     const Float32 size[ 2 ] = { (Float32) m_size.x, (Float32) m_size.z };
     for ( UInt32 a=0; a<2; ++a )
@@ -267,9 +292,9 @@ COgreNextVirtualTextureVolume::GetTargetOrigin( UInt32 level, const Ogre::Vector
             origin[ a ] = 0;
         else
         if ( start >= last )
-            origin[ a ] = (Int32) ceilf( last / step ) * OriginStep;
+            origin[ a ] = (Int32) ceilf( last / step ) * stepTexels;
         else
-            origin[ a ] = (Int32) floorf( start / step ) * OriginStep;
+            origin[ a ] = (Int32) floorf( start / step ) * stepTexels;
     }
 }
 

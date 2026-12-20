@@ -71,7 +71,7 @@ namespace GUIDRIVEROGRENEXT {
  *
  *  The programs are made from the data files of this plugin (data/shaders, mounted in the VFS as "guidriverOgreNext")
  *  for the shading language of the render system of the Root: GLSL for GL3Plus ("glsl"), GLSL for Vulkan ("glslvk",
- *  the same source) and HLSL shader model 4 for Direct3D 11. They read the vertex position (two floats), the diffuse
+ *  the same source) HLSL shader model 4 for Direct3D 11 and Metal. They read the vertex position (two floats), the diffuse
  *  colour (four bytes, normalised) and the first texture coordinate (two floats) by semantic, so every vertex array
  *  object with those three elements in this order works. The programs take three parameters: "projection" (pixels to
  *  clip space, set by BeginDrawing()), "transform" (a transform of the geometry before the projection, identity by
@@ -237,7 +237,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextGuiMaterial
                                          UInt32 targetHeight ,
                                          bool flipY          );
 
-    /** "glslvk", "hlsl" or "glsl": the shading language of the programs for the render system of the Root, empty when there is none */
+    /** "glslvk", "hlsl", "glsl" or "metal": the shading language of the programs for the render system of the Root, empty when there is none */
     static CORE::CString GetShadingLanguage( void );
 
     /** The white texture bound for geometry without a texture; NULL before Initialize() */

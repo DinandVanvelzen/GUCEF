@@ -2,7 +2,9 @@
 //	linear colours before the exposure. The formulas are those of the shader library GucefHeightFog.glsl of pluginglueOGRE.
 //
 //		gucef_height_fog		the passes that have it. Shadow maps and passes of depth or normals have none
-//		gucef_premultiplied		the colour of the material has its opacity in it (COgreNextHlmsPbs)
+//		gucef_premultiplied		the colour of the material has its opacity in it (COgreNextHlmsPbs, COgreNextHlmsUnlit)
+//		gucef_unlit_air			a material of the Unlit that is in the air (COgreNextHlmsUnlit). gucef_unlit_adds and gucef_unlit_multiplies are those
+//								that add to the picture and that multiply it
 @property( gucef_height_fog )
 	@piece( GucefHeightFog_passBuffer )
 		float4 gucefFog0;				// density, height falloff, height, mode: 1 exponential, 2 squared exponential, 3 linear
@@ -13,7 +15,7 @@
 	@end
 @end
 
-@property( gucef_height_fog && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+@property( gucef_height_fog && ( hlms_normal || hlms_qtangent || gucef_unlit_air ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
 	@piece( GucefHeightFog_ps_functions )
 		// The optical depth of a layer along a ray that starts at startHeight and rises by deltaHeight. The exponents have a limit, so a
 		// camera far below the layer does not overflow
@@ -81,6 +83,14 @@
 				@property( gucef_premultiplied )
 					// the blending adds the colour as it is, so only the part of the pixel that covers gets the light of the fog
 					gucefFogLight *= float( outPs_colour0.w );
+				@end
+				@property( gucef_unlit_adds )
+					// nothing covers what is behind: the light of the air is on that already
+					gucefFogLight = float3( 0.0, 0.0, 0.0 );
+				@end
+				@property( gucef_unlit_multiplies )
+					// goes to the factor that changes nothing
+					gucefFogLight = float3( 1.0, 1.0, 1.0 ) * ( ( 1.0 - gucefFogTransmittance ) * @insertpiece( GucefUnlit_neutral ) );
 				@end
 				gucefFogged = gucefFogged * gucefFogTransmittance + gucefFogLight;
 				@property( !hw_gamma_write )

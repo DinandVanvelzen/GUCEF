@@ -535,6 +535,101 @@ TestSceneReaders( const char* renderer )
         }
         END_OF_RENDERER_TESTCASE
 
+    GUCEF_TESTFW_TESTCASE( "Picture effects: translucent material graphs read the normal and the ambient occlusion of the opaque scene behind them" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            for ( UInt32 source=0; source<2; ++source )
+            {
+                CGraphTestMaterials materials( *hlms );
+                CLookTestScene test;
+                // turned by 30 degrees about y and by 30 degrees about x
+                Ogre::Item* walls[ 2 ] = { test.AddLamp( TVector( 0.8f, 0.4f, 0.2f ), -1.2f, 0.0f, 2.2f ), test.AddLamp( TVector( 0.8f, 0.4f, 0.2f ), 1.2f, 0.0f, 2.2f ) };
+                walls[ 0 ]->getParentNode()->setOrientation( Ogre::Quaternion( Ogre::Degree( 30.0f ), TVector::UNIT_Y ) );
+                walls[ 1 ]->getParentNode()->setOrientation( Ogre::Quaternion( Ogre::Degree( 30.0f ), TVector::UNIT_X ) );
+                for ( UInt32 i=0; i<3; ++i )
+                {
+                    TGraph graph;
+                    static const Float32 sourceAxes[ 9 ] = { 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+                    if ( 1 == source )
+                        graph.SetSourceAxes( sourceAxes );
+                    graph.shadingModel = "unlit";
+                    graph.blend = "translucent";
+                    CORE::CDataNode attributes;
+                    attributes.SetAttribute( "id", 2 == i ? "3" : "2" );
+                    const Int32 value = Swizzle( graph, Op( graph, "sceneTexture", -1, -1, -1, -1, &attributes ), 2 == i ? "xxx" : "xyz" );
+                    graph.outputs[ "emissive" ] = 2 == i ? value : Op( graph, "add", Op( graph, "mul", value, Constant( graph, 0.5f ) ), Constant( graph, 0.5f ) );
+                    graph.outputs[ "opacity" ] = Constant( graph, 1.0f );
+                    ASSERT_TRUE( GUCEF_NULL != materials.Add( graph ) );
+                    test.scene.AddItem( materials.GetName(), TVector( ( 0 == i ? -1.2f : 1.2f ) * 2.0f / 3.0f, 2 == i ? -0.4f : 0.0f, 2.0f ), 0.3f )->setRenderQueueGroup( TLook::AfterOpaqueQueue );
+                }
+                ASSERT_TRUE( test.Create( TDefinition() ) );
+                test.look.Enable( TLook::FEATURE_TONEMAP, false );
+                test.Draw();
+                // the axes of the source are -z, x and y of the engine
+                const Float32 expected[ 2 ][ 3 ][ 3 ] = { { { 0.75f, 0.5f, 0.933f }, { 0.5f, 0.25f, 0.933f }, { 1.0f, 1.0f, 1.0f } }, { { 0.067f, 0.75f, 0.5f }, { 0.067f, 0.5f, 0.25f }, { 1.0f, 1.0f, 1.0f } } };
+                for ( UInt32 i=0; i<3; ++i )
+                    ASSERT_TRUE( test.Is( 0 == i ? -1.2f : 1.2f, 2 == i ? -0.6f : 0.0f, expected[ source ][ i ], 3 ) );
+            }
+        }
+        END_OF_RENDERER_TESTCASE
+
+    GUCEF_TESTFW_TESTCASE( "Picture effects: translucent material graphs read the base colour, the metalness, the roughness, the reflectance and the normal of the opaque materials behind them" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            for ( UInt32 source=0; source<2; ++source )
+            {
+                CGraphTestMaterials materials( *hlms );
+                CLookTestScene test;
+                // a graph on the left, a material without one on the right
+                TGraph wall;
+                wall.outputs[ "baseColor" ] = Constant( wall, 0.7f, 0.4f, 0.1f );
+                wall.outputs[ "metallic" ] = Constant( wall, 0.6f );
+                wall.outputs[ "roughness" ] = Constant( wall, 0.3f );
+                wall.outputs[ "specular" ] = Constant( wall, 0.8f );
+                wall.outputs[ "normal" ] = Constant( wall, 0.6f, 0.0f, 0.8f );
+                ASSERT_TRUE( GUCEF_NULL != materials.Add( wall ) );
+                test.scene.AddItem( materials.GetName(), TVector( -1.2f, 0.0f, 0.0f ), 2.2f );
+                Ogre::HlmsPbsDatablock* plain = static_cast< Ogre::HlmsPbsDatablock* >( hlms->createDatablock( "PictureEffects/Plain", "PictureEffects/Plain", Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec() ) );
+                plain->setWorkflow( Ogre::HlmsPbsDatablock::MetallicWorkflow );
+                plain->setDiffuse( TVector( 0.2f, 0.5f, 0.9f ) );
+                plain->setMetalness( 0.25f );
+                plain->setRoughness( 0.8f );
+                Ogre::Item* item = test.scene.AddItem( "PictureEffects/Plain", TVector( 1.2f, 0.0f, 0.0f ), 2.2f );
+                item->getParentNode()->setOrientation( Ogre::Quaternion( Ogre::Degree( 30.0f ), TVector::UNIT_X ) );
+                for ( UInt32 i=0; i<6; ++i )
+                {
+                    TGraph graph;
+                    static const Float32 sourceAxes[ 9 ] = { 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+                    if ( 1 == source )
+                        graph.SetSourceAxes( sourceAxes );
+                    graph.shadingModel = "unlit";
+                    graph.blend = "translucent";
+                    CORE::CDataNode attributes;
+                    attributes.SetAttribute( "id", CORE::ToString( 4 + i % 3 ) );
+                    const Int32 value = Swizzle( graph, Op( graph, "sceneTexture", -1, -1, -1, -1, &attributes ), "xyz" );
+                    graph.outputs[ "emissive" ] = 2 != i % 3 ? value : Op( graph, "add", Op( graph, "mul", value, Constant( graph, 0.5f ) ), Constant( graph, 0.5f ) );
+                    graph.outputs[ "opacity" ] = Constant( graph, 1.0f );
+                    ASSERT_TRUE( GUCEF_NULL != materials.Add( graph ) );
+                    test.scene.AddItem( materials.GetName(), TVector( ( i < 3 ? -1.2f : 1.2f ) * 2.0f / 3.0f, 0.4f * ( 1.0f - (Ogre::Real) ( i % 3 ) ), 2.0f ), 0.3f )->setRenderQueueGroup( TLook::AfterOpaqueQueue );
+                }
+                ASSERT_TRUE( test.Create( TDefinition() ) );
+                test.look.Enable( TLook::FEATURE_TONEMAP, false );
+                test.Draw();
+                const Float32 expected[ 6 ][ 3 ] = { { 0.7f, 0.4f, 0.1f }, { 0.6f, 0.3f, 0.8f }, { 0.8f, 0.5f, 0.9f }, { 0.2f, 0.5f, 0.9f }, { 0.25f, 0.8f, 0.5f }, { 0.5f, 0.25f, 0.933f } };
+                for ( UInt32 i=0; i<6; ++i )
+                {
+                    // the axes of the source are -z, x and y of the engine
+                    const Float32 turned[ 3 ] = { 1.0f - expected[ i ][ 2 ], expected[ i ][ 0 ], expected[ i ][ 1 ] };
+                    ASSERT_TRUE( test.Is( i < 3 ? -1.2f : 1.2f, 0.6f * ( 1.0f - (Ogre::Real) ( i % 3 ) ), 1 == source && 2 == i % 3 ? turned : expected[ i ], 3 ) );
+                }
+                item->setDatablock( Ogre::Root::getSingleton().getHlmsManager()->getDefaultDatablock() );
+                hlms->destroyDatablock( "PictureEffects/Plain" );
+            }
+        }
+        END_OF_RENDERER_TESTCASE
+
     GUCEF_TESTFW_TESTCASE( "Picture effects: a translucent material graph with a refraction shows the scene behind it at a moved place" )
         try
         {

@@ -182,12 +182,16 @@ CRmlUIOgreNextContext::RenderOverlay( GUIDRIVEROGRENEXT::COgreNextGuiDrawContext
     if ( 0 == renderWidth || 0 == renderHeight )
         return;
 
-    // the frame of the context onto the present rectangle of the window
-    const GUI::CRect present = GetPresentRect();
-    const float offsetX = (float) present.left;
-    const float offsetY = (float) present.top;
-    const float scaleX = (float) present.width / (float) renderWidth;
-    const float scaleY = (float) present.height / (float) renderHeight;
+    float offsetX = 0.0f, offsetY = 0.0f, scaleX = 1.0f, scaleY = 1.0f;
+    if ( !drawContext.IsOverlayAlone() )
+    {
+        // the frame of the context onto the present rectangle of the window
+        const GUI::CRect present = GetPresentRect();
+        offsetX = (float) present.left;
+        offsetY = (float) present.top;
+        scaleX = (float) present.width / (float) renderWidth;
+        scaleY = (float) present.height / (float) renderHeight;
+    }
     if ( !m_renderer->BeginFrame( drawContext, offsetX, offsetY, scaleX, scaleY ) )
         return;
     RenderRml();
@@ -223,7 +227,7 @@ CRmlUIOgreNextContext::CaptureFrame( IMAGE::TPixelMapPtr& pixels )
     // the picture as it is now, without moving time on
     FlushChanges();
     OnRender();
-    return window->RenderFrame( &pixels );
+    return window->CaptureOverlay( *this, GetRenderWidth(), GetRenderHeight(), IsBottomLayer(), pixels );
 }
 
 /*-------------------------------------------------------------------------*/

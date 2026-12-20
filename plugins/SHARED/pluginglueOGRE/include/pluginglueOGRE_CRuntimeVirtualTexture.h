@@ -89,6 +89,9 @@ namespace OGRE {
  *  surface was drawn, 0 elsewhere) and the normal texture (RG the world normal x and z as 0.5 + 0.5 n, B the roughness, A the
  *  metallic); the levels lie side by side in one atlas per texture. A level is drawn again when the camera moved its centre
  *  by an eighth of its width (the centres snap to that step) or when Invalidate() marked it; Update() draws those.
+ *  The atlases have mipmaps (SetMipCount()): each level is then drawn into textures of its own and copied into the atlases, whose
+ *  mipmaps the render system makes. The resolution of a level is a multiple of the texels of its smallest mipmap, so the levels
+ *  do not mix. The atlases are not compressed: the render systems have no copy from a render target into compressed blocks.
  *  A render system without 2 multiple render targets has no surface clipmap (CreateClipmap() fails with the reason).
  *
  *  CVirtualTextureSampleSubRenderState samples it by the name of the volume (Find()). Use from the render thread.
@@ -99,6 +102,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CRuntimeVirtualTexture : public Ogre::Mat
     public:
 
     typedef GUCEF::vector< Ogre::Vector4 > TVector4Vector;
+
+    enum EMipmaps
+    {
+        MaxMipCount = 6,
+        DefaultMipCount = 4,    /**< down to an eighth of the resolution, where the next levels take over */
+        SmallestMipSide = 4     /**< texels along the smallest mipmap of a level */
+    };
 
     /** The material scheme in which the surface of a volume is drawn: "GucefVirtualTexture" */
     static const Ogre::String& GetSchemeName( void );
@@ -167,6 +177,16 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CRuntimeVirtualTexture : public Ogre::Mat
     /** Whether the render system can draw the surface clipmap (2 or more multiple render targets) */
     static bool IsClipmapSupported( void );
 
+    /** Whether the render system makes the mipmaps of a texture on the graphics card when a part of it is copied into it */
+    static bool AreMipmapsSupported( void );
+
+    /** The number of mipmaps of the clipmaps that are made after it, 1 for the full size only; DefaultMipCount by default */
+    void SetMipCount( UInt32 mipCount );
+
+    /** The number of mipmaps of the clipmap, which is smaller than that of SetMipCount() for a small resolution, for one that cannot be
+     *  halved so often and without AreMipmapsSupported(); that of SetMipCount() without a clipmap */
+    UInt32 GetMipCount( void ) const;
+
     /**
      *  Makes the surface clipmap in 'sceneManager' (textures in 'resourceGroup'): 'levelCount' levels (1 or more) of
      *  'resolution' texels, level 0 'firstLevelSide' metres wide (0: the largest horizontal size of the volume / 2^(levels-1)).
@@ -213,7 +233,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CRuntimeVirtualTexture : public Ogre::Mat
     /** The placement of the levels in the atlases: offset (x, y) and scale (z, w) of the texture coordinate */
     const TVector4Vector& GetLevelAtlas( void ) const;
 
-    /** The edge of a level in its own half width (1 texel, below which the level is used) and the blend band toward the next level */
+    /** The edge of a level in its own half width (1 texel, below which the level is used), the blend band toward the next level, half a
+     *  texel of a level and the number of the smallest mipmap */
     Ogre::Vector4 GetSampleParameters( void ) const;
 
     /**
@@ -227,9 +248,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CRuntimeVirtualTexture : public Ogre::Mat
      *  The level of the clipmap that the sample shader takes for the volume coordinates ( u, v ), as GUCEF_VT_SelectLevel of
      *  GucefVirtualTexture.glsl: the finest level whose rectangle holds the point more than 'edge' (fraction of the half width)
      *  inside its border (the last level: up to its border); 'blend' 0..1 toward the next level within 'band' of that border. Returns 'count' when no level
-     *  holds the point.
+     *  holds the point. With mipmaps ('smallestMip' above 0) a level is passed over while 'footprint', the side of the pixel in
+     *  texels of the first level, is larger than a texel of its smallest mipmap, and 'edge' grows with the footprint.
      */
-    static UInt32 SelectLevel( const Ogre::Vector4* rectangles, UInt32 count, Float32 u, Float32 v, Float32 edge, Float32 band, Float32& blend );
+    static UInt32 SelectLevel( const Ogre::Vector4* rectangles, UInt32 count, Float32 u, Float32 v, Float32 edge, Float32 band, Float32& blend, Float32 footprint = 0.0f, UInt32 smallestMip = 0 );
 
     /** For the scheme GetSchemeName(): a technique without passes, so a material without a technique of the scheme draws nothing */
     virtual Ogre::Technique* handleSchemeNotFound( unsigned short schemeIndex         ,
@@ -260,12 +282,16 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CRuntimeVirtualTexture : public Ogre::Mat
     Ogre::SceneManager* m_sceneManager;
     Ogre::TexturePtr m_albedoTexture;
     Ogre::TexturePtr m_normalTexture;
+    Ogre::TexturePtr m_levelAlbedo;         /**< what a level is drawn into before it goes to the atlas; empty without mipmaps */
+    Ogre::TexturePtr m_levelNormal;
     Ogre::MultiRenderTarget* m_target;
     Ogre::Camera* m_camera;
     Ogre::SceneNode* m_cameraNode;
     GUCEF::vector< Ogre::Viewport* > m_viewports;
     UInt32 m_levelCount;
     UInt32 m_resolution;
+    UInt32 m_wantedMipCount;
+    UInt32 m_mipCount;
     Float32 m_firstLevelSide;
     TVector4Vector m_levelRectangles;
     TVector4Vector m_levelAtlas;

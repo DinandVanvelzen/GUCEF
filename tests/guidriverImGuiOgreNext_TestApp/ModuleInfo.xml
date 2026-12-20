@@ -7,6 +7,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="imgui" />
             <Dependency Name="guidriverImGui" />
@@ -22,6 +23,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="imgui" />
             <Dependency Name="guidriverImGui" />
             <Dependency Name="pluginglueOGRENEXT" />

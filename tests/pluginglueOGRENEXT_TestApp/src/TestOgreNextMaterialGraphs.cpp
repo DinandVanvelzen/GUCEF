@@ -22,12 +22,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <OgreBillboard.h>
+#include <OgreBillboardSet.h>
 #include <OgreCamera.h>
 #include <OgreDataStream.h>
 #include <OgreException.h>
 #include <OgreHlmsJson.h>
 #include <OgreHlmsManager.h>
 #include <OgreHlmsPbsDatablock.h>
+#include <OgreHlmsUnlitDatablock.h>
 #include <OgreImage2.h>
 #include <OgreItem.h>
 #include <OgreManualObject2.h>
@@ -74,6 +77,11 @@
 #include "gucefMATERIAL_CMaterialGraphEvaluator.h"
 #define GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
 #endif /* GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H ? */
+
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#include "gucefMATERIAL_CMaterialGraphIntrinsics.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEPLAYER_H
 #include "pluginglueOGRE_CLevelSequencePlayer.h"
@@ -191,6 +199,15 @@ AddWithParameters( TGraph& graph, Int32 op )
     if ( TGraph::OP_UNITYSIMPLENOISE == op )
         attributes.SetAttribute( "hash", "deterministic" );     // the other one takes the fraction of 43758 sines, which depends on the sine of the GPU
     const CORE::CString name = TGraph::GetOpName( op );
+    if ( TGraph::OP_SPEEDTREEWIND == op )
+    {
+        // with all of its blocks
+        TIds in;
+        in.push_back( Parameter( graph, 0, 3 ) ); in.push_back( Parameter( graph, 1, 3 ) ); in.push_back( Parameter( graph, 2, 4 ) ); in.push_back( Parameter( graph, 3, 1 ) );
+        for ( UInt32 i=0; i<(UInt32) MATERIAL::CMaterialGraphIntrinsics::MaxTreeWindBlocks; ++i )
+            in.push_back( Parameter( graph, 4 + i, 4 ) );
+        return graph.AddNode( name, in, 3 );
+    }
     for ( UInt32 count=1; count<=5; ++count )
     {
         const UInt32 combinations = 1u << ( 2 * count );
@@ -376,7 +393,9 @@ AddInput( TGraph& graph, UInt32 index, const char*& what )
         { "time", GUCEF_NULL, GUCEF_NULL }, { "time", "kind", "game" }, { "time", "kind", "delta" },
         { "perInstanceRandom", GUCEF_NULL, GUCEF_NULL }, { "perInstanceFade", GUCEF_NULL, GUCEF_NULL },
         { "viewSize", GUCEF_NULL, GUCEF_NULL }, { "exposure", GUCEF_NULL, GUCEF_NULL }, { "sunDirection", GUCEF_NULL, GUCEF_NULL }, { "sunIlluminance", GUCEF_NULL, GUCEF_NULL },
-        { "vertexColor", GUCEF_NULL, GUCEF_NULL }
+        { "vertexColor", GUCEF_NULL, GUCEF_NULL }, { "lightVector", GUCEF_NULL, GUCEF_NULL }, { "dynamicParameter", GUCEF_NULL, GUCEF_NULL },
+        { "dynamicParameter", "group", "1" }, { "dynamicParameter", "group", "2" }, { "dynamicParameter", "group", "3" },
+        { "particleColor", GUCEF_NULL, GUCEF_NULL }, { "particleRandom", GUCEF_NULL, GUCEF_NULL }, { "decalPosition", GUCEF_NULL, GUCEF_NULL }
     };
     // kind, from, to
     static const char* const transforms[][ 3 ] =
@@ -391,7 +410,17 @@ AddInput( TGraph& graph, UInt32 index, const char*& what )
         return Input( graph, inputs[ index ][ 0 ], inputs[ index ][ 1 ], inputs[ index ][ 2 ] );
     }
     index -= inputCount;
-    if ( index >= sizeof( transforms ) / sizeof( transforms[ 0 ] ) )
+    if ( sizeof( transforms ) / sizeof( transforms[ 0 ] ) == index )
+    {
+        what = "custom";
+        const TIds in( 1, Parameter( graph, 0, 3 ) );
+        CORE::CDataNode code;
+        code.SetAttribute( "code", "float3 a = p * 0.5;\na.y = p.x > p.z ? sin( a.x ) : 0.25; // the larger one\nreturn lerp( a, p.zyx, 0.25 );" );
+        code.SetAttribute( "outputWidth", 3 );
+        code.SetValuesOfChildByName( "inputNames", CORE::CDataNode::TVariantVector( 1, CORE::CVariant( CORE::CString( "p" ) ) ) );
+        return graph.AddNode( "custom", in, 3, &code );
+    }
+    if ( index > sizeof( transforms ) / sizeof( transforms[ 0 ] ) )
         return -1;
     what = "transform";
     CORE::CDataNode attributes;
@@ -424,6 +453,8 @@ TestInputs( const char* renderer )
                 TObjectData record;
                 record.SetRandom( 0.3f );
                 record.SetFade( 0.6f );
+                for ( UInt32 c=0; c<(UInt32) TObjectData::UserValueCount; ++c )
+                    record.SetUserValue( c, 0.8f - 0.2f * (Float32) ( c % 4 ) + 0.05f * (Float32) ( c / 4 ) );
                 const UInt32 recordIndex = hlms->GetObjectData().Create( record );
                 GUCEF::vector< CGraphValue > values;
                 GUCEF::vector< const char* > names;
@@ -451,6 +482,8 @@ TestInputs( const char* renderer )
                     context.worldPosition[ 1 ] = 0.5f + ( 1.0f - row / size * 2.0f ) * halfWidth;
                     context.worldPosition[ 2 ] = 0.0f;
                     context.objectPosition[ 0 ] = x + 1.0f; context.objectPosition[ 1 ] = y + 0.5f; context.objectPosition[ 2 ] = 0.0f;
+                    for ( UInt32 c=0; c<3; ++c )
+                        context.decalPosition[ c ] = context.objectPosition[ c ];       // a decal graph on an object
                     context.objectOrientation[ 0 ] = context.objectOrientation[ 1 ] = 0.0f; context.objectOrientation[ 2 ] = 1.0f;
                     context.normal[ 0 ] = context.normal[ 1 ] = 0.0f; context.normal[ 2 ] = 1.0f;
                     context.tangent[ 0 ] = -1.0f; context.tangent[ 1 ] = context.tangent[ 2 ] = 0.0f;
@@ -463,6 +496,14 @@ TestInputs( const char* renderer )
                     context.perInstanceRandom = 0.3f; context.perInstanceFade = 0.6f;
                     context.viewSize[ 0 ] = context.viewSize[ 1 ] = (Float32) size;
                     context.exposure = 0.75f;
+                    context.lightVector[ 0 ] = 0.6f; context.lightVector[ 1 ] = 0.0f; context.lightVector[ 2 ] = 0.8f;
+                    context.particleRandom = 0.0f;      // a mesh has none
+                    for ( UInt32 c=0; c<4; ++c )
+                    {
+                        context.particleColour[ c ] = 1.0f;
+                        for ( UInt32 g=0; g<4; ++g )
+                            context.dynamicParameters[ g ][ c ] = 0.8f - 0.2f * (Float32) c + 0.05f * (Float32) g;
+                    }
                     context.sunDirection[ 0 ] = 0.6f; context.sunDirection[ 1 ] = 0.0f; context.sunDirection[ 2 ] = 0.8f;
                     context.sunIlluminance[ 0 ] = 3.0f; context.sunIlluminance[ 1 ] = 2.0f; context.sunIlluminance[ 2 ] = 1.0f;
                     for ( UInt32 r=0; r<3; ++r )
@@ -763,6 +804,369 @@ TestTexturesAndColours( const char* renderer )
 
 /*-------------------------------------------------------------------------*/
 
+/** The colour of the texel ( x, y ) of a slice: all three values differ from those of its neighbours */
+Ogre::ColourValue
+SliceColour( UInt32 x, UInt32 y, UInt32 slice )
+{GUCEF_TRACE;
+
+    return Ogre::ColourValue( ( 16.0f + 28.0f * (Float32) x ) / 255.0f, ( 16.0f + 28.0f * (Float32) y ) / 255.0f, ( 30.0f + 40.0f * (Float32) slice ) / 255.0f, 1.0f );
+}
+
+/** 8 x 8 texels with one mip level, as an array or a cube */
+Ogre::TextureGpu*
+MakeSlices( const char* name, UInt32 slices, Ogre::TextureTypes::TextureTypes type )
+{GUCEF_TRACE;
+
+    Ogre::TextureGpuManager* textures = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
+    Ogre::TextureGpu* texture = textures->findTextureNoThrow( name );
+    if ( GUCEF_NULL != texture )
+        return texture;
+    Ogre::Image2 image;
+    image.createEmptyImage( 8, 8, slices, type, Ogre::PFG_RGBA8_UNORM );
+    for ( UInt32 texel=0; texel<64 * slices; ++texel )
+        image.setColourAt( SliceColour( texel % 8, texel / 8 % 8, texel / 64 ), texel % 8, texel / 8 % 8, texel / 64 );
+    texture = textures->createTexture( name, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::ManualTexture, type );
+    texture->setResolution( 8, 8, slices );
+    texture->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
+    texture->_transitionTo( Ogre::GpuResidency::Resident, GUCEF_NULL );
+    texture->_setNextResidencyStatus( Ogre::GpuResidency::Resident );
+    image.uploadTo( texture, 0, 0 );    // a manual texture is ready since it is resident
+    return texture;
+}
+
+/** A texture of a graph that is not filtered */
+void
+AddPointTexture( TGraph& graph, const char* name, const char* kind )
+{GUCEF_TRACE;
+
+    graph.AddTexture( name, kind, false );
+    for ( CORE::CDataNode* texture=graph.textures.GetFirstChild(); GUCEF_NULL != texture; texture=texture->GetNext() )
+        texture->SetAttribute( "filter", "point" );
+}
+
+/** The arrays and cubes of the tests as the evaluator reads them */
+class CSliceSampler : public TEvaluator::CITextureSampler
+{
+    public:
+
+    virtual bool Sample( const CORE::CString& texture, const Float32* uvw, UInt32, Float32 rgba[ 4 ] ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( "Known" != texture )
+            return false;
+        const Ogre::ColourValue colour = SliceColour( (UInt32) ( uvw[ 0 ] * 8.0f ), (UInt32) ( uvw[ 1 ] * 8.0f ), (UInt32) uvw[ 2 ] );
+        for ( UInt32 c=0; c<4; ++c )
+            rgba[ c ] = colour[ c ];
+        return true;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestArraysAndCubes( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Material graphs: an array gives the slice of the evaluator, and a second cube the texels of the first one in every direction" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            CGraphTestMaterials materials( *hlms );
+            CMaterialTestScene scene( false );
+            Ogre::TextureGpu* slices = MakeSlices( "GraphSlices", 4, Ogre::TextureTypes::Type2DArray );
+            static const Float32 places[ 5 ][ 3 ] = { { 0.1f, 0.3f, 0.0f }, { 0.3f, 0.7f, 1.4f }, { 0.55f, 0.2f, 1.6f }, { 0.9f, 0.9f, 3.0f }, { 0.7f, 0.4f, -2.0f } };
+            const char* const mips[ 4 ] = { "default", "level", "bias", "grad" };
+            Float32 expected[ 5 ][ 4 ];
+            for ( UInt32 i=0; i<5; ++i )
+            {
+                TGraph graph;
+                AddPointTexture( graph, "Known", "2dArray" );
+                graph.AddParameter( "Place", "float3", places[ i ], 3 );
+                CORE::CDataNode attributes;
+                attributes.SetAttribute( "mip", mips[ i % 4 ] );
+                const Int32 extra = 3 == i ? Swizzle( graph, Constant( graph, 0.0f, 0.0f, 0.0f ), "xy" ) : ( 0 == i % 4 ? -1 : Constant( graph, 0.0f ) );
+                const Int32 sample = Op( graph, "sample2d", graph.AddTextureNode( "Known" ), graph.AddParameterNode( "Place" ), extra, 3 == i ? extra : -1, &attributes );
+                graph.outputs[ "emissive" ] = Swizzle( graph, sample, "xyz" );
+                graph.shadingModel = "unlit";
+                CSliceSampler sampler;
+                TEvaluator evaluator( graph, sampler );
+                UInt32 width = 0;
+                ASSERT_TRUE( evaluator.Evaluate( "emissive", TEvaluator::SContext(), expected[ i ], width ) );
+                ASSERT_TRUE( GUCEF_NULL != materials.Add( graph, slices ) );
+                scene.AddItem( materials.GetName(), Ogre::Vector3( -2.0f + (Ogre::Real) i, 2.0f, 0.0f ), 0.6f );
+            }
+
+            // the same texels as a cube of the pixel shader and as an array of its faces
+            Ogre::TextureGpu* cube = MakeSlices( "GraphCube", 6, Ogre::TextureTypes::TypeCube );
+            static const Float32 directions[ 18 ][ 3 ] =
+            {
+                { 1.0f, 0.3f, 0.6f }, { 1.0f, -0.7f, -0.2f }, { 2.0f, 1.0f, -1.6f }, { -1.0f, 0.3f, 0.6f }, { -1.0f, -0.7f, -0.2f }, { -2.0f, 1.0f, -1.6f },
+                { 0.3f, 1.0f, 0.6f }, { -0.7f, 1.0f, -0.2f }, { 1.0f, 2.0f, -1.6f }, { 0.3f, -1.0f, 0.6f }, { -0.7f, -1.0f, -0.2f }, { 1.0f, -2.0f, -1.6f },
+                { 0.3f, 0.6f, 1.0f }, { -0.7f, -0.2f, 1.0f }, { 1.0f, -1.6f, 2.0f }, { 0.3f, 0.6f, -1.0f }, { -0.7f, -0.2f, -1.0f }, { 1.0f, -1.6f, -2.0f }
+            };
+            for ( UInt32 i=0; i<36; ++i )
+            {
+                TGraph graph;
+                const bool isSecond = i >= 18;
+                AddPointTexture( graph, "Known", "cube" );
+                graph.AddParameter( "Direction", "float3", directions[ i % 18 ], 3 );
+                CORE::CDataNode attributes;
+                attributes.SetAttribute( "mip", 0 == i % 2 ? "default" : "level" );
+                Int32 result = -1;
+                TBinding::TTextureMap textures;
+                textures[ "Known" ] = cube;
+                if ( isSecond )
+                {
+                    AddPointTexture( graph, "Other", "cube" );
+                    textures[ "Other" ] = cube;
+                    const Int32 first = Op( graph, "sampleCube", graph.AddTextureNode( "Known" ), graph.AddParameterNode( "Direction" ) );
+                    const Int32 second = Op( graph, "sampleCube", graph.AddTextureNode( "Other" ), graph.AddParameterNode( "Direction" ), 0 == i % 2 ? -1 : Constant( graph, 0.0f ), -1, &attributes );
+                    result = Op( graph, "add", Op( graph, "mul", first, Constant( graph, 0.0001f ) ), second );
+                }
+                else
+                    result = Op( graph, "sampleCube", graph.AddTextureNode( "Known" ), graph.AddParameterNode( "Direction" ), 0 == i % 2 ? -1 : Constant( graph, 0.0f ), -1, &attributes );
+                graph.outputs[ "emissive" ] = Swizzle( graph, result, "xyz" );
+                graph.shadingModel = "unlit";
+                const CORE::CString name = "pluginglueOGRENEXT_TestApp/GraphCube" + CORE::ToString( i );
+                ASSERT_TRUE( GUCEF_NULL != materials.Add( graph, name, textures ) );
+                scene.AddItem( name.C_String(), Ogre::Vector3( -2.1f + 0.45f * (Ogre::Real) ( i % 9 ), 1.0f - 0.7f * (Ogre::Real) ( i / 9 ), 0.0f ), 0.36f );
+            }
+            scene.Draw();
+            for ( UInt32 i=0; i<5; ++i )
+            {
+                Int32 bytes[ 3 ];
+                for ( UInt32 c=0; c<3; ++c )
+                    bytes[ c ] = (Int32) ( expected[ i ][ c ] * 255.0f + 0.5f );
+                ASSERT_TRUE( scene.Is( -1.9f + (Ogre::Real) i, 2.0f, bytes[ 0 ], bytes[ 1 ], bytes[ 2 ] ) );
+            }
+            for ( UInt32 i=0; i<18; ++i )
+            {
+                const Ogre::Real x = -2.05f + 0.45f * (Ogre::Real) ( i % 9 ), y = 1.0f - 0.7f * (Ogre::Real) ( i / 9 );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Material graph tests on " << renderer << ": direction " << i << " of the cube is " << scene.Byte( x, y, 0 ) << "," << scene.Byte( x, y, 1 ) << "," << scene.Byte( x, y, 2 ) <<
+                           ", of its faces " << scene.Byte( x, y - 1.4f, 0 ) << "," << scene.Byte( x, y - 1.4f, 1 ) << "," << scene.Byte( x, y - 1.4f, 2 ) );
+                ASSERT_TRUE( 30 + 40 * (Int32) ( i / 3 ) <= scene.Byte( x, y, 2 ) + 3 && 30 + 40 * (Int32) ( i / 3 ) >= scene.Byte( x, y, 2 ) - 3 );
+                ASSERT_TRUE( scene.Is( x, y - 1.4f, scene.Byte( x, y, 0 ), scene.Byte( x, y, 1 ), scene.Byte( x, y, 2 ) ) );
+            }
+            ASSERT_TRUE( hlms->IsInOtherLanguages( "GucefGraphCubeFace" ) );
+
+            // a slice of a texture that has none
+            TGraph graph;
+            CORE::CString problem;
+            MATERIAL::CMaterialGraphStagePlan plan;
+            AddPointTexture( graph, "Known", "2d" );
+            graph.outputs[ "emissive" ] = Swizzle( graph, Op( graph, "sample2d", graph.AddTextureNode( "Known" ), Constant( graph, 0.1f, 0.2f, 0.3f ) ), "xyz" );
+            ASSERT_FALSE( plan.Build( graph, problem ) );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestLayerTextures( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Material graphs: a layer of a terrain samples a slice of an array and a direction of a cube" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            CGraphTestMaterials materials( *hlms );
+            Ogre::TextureGpu* cube = MakeSlices( "GraphCube", 6, Ogre::TextureTypes::TypeCube );
+            const char* const name = "pluginglueOGRENEXT_TestApp/LayerTextures";
+            Ogre::HlmsPbsDatablock* datablock = MakeMaterialTestDatablock( name, Ogre::Vector3( 1.0f, 1.0f, 1.0f ) );
+            datablock->setWorkflow( Ogre::HlmsPbsDatablock::MetallicWorkflow );
+            datablock->setTexture( Ogre::PBSM_DIFFUSE, MakeSlices( "GraphSlices", 4, Ogre::TextureTypes::Type2DArray ) );
+            datablock->setTexture( Ogre::PBSM_DETAIL0, TBinding::GetFaces( *cube ) );
+            ASSERT_TRUE( Ogre::TextureTypes::Type2DArray == TBinding::GetFaces( *cube )->getTextureType() );
+            const char* const slots[ 2 ][ 2 ] = { { "diffuse_map", "texIndex_diffuseIdx" }, { "detail_map0", "texIndex_detailMapIdx0" } };
+            const Float32 places[ 2 ][ 3 ] = { { 0.3125f, 0.6875f, 2.0f }, { 0.375f, -0.625f, -1.0f } };
+            TExtension extension;
+            CORE::CString text = "GucefLayerSurface gucefLayer;\nfloat3 layers[ 2 ];\n", problem;
+            UInt32 offsets[ 2 ], sizes[ 2 ];
+            Float32 expected[ 4 ];
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                TGraph graph;
+                AddPointTexture( graph, "Known", 0 == i ? "2dArray" : "cube" );
+                graph.AddParameter( "Place", "float3", places[ i ], 3 );
+                const Int32 sample = Op( graph, 0 == i ? "sample2d" : "sampleCube", graph.AddTextureNode( "Known" ), graph.AddParameterNode( "Place" ) );
+                graph.outputs[ "emissive" ] = Swizzle( graph, sample, "xyz" );
+                if ( 0 == i )
+                {
+                    CSliceSampler sampler;
+                    TEvaluator evaluator( graph, sampler );
+                    UInt32 width = 0;
+                    ASSERT_TRUE( evaluator.Evaluate( "emissive", TEvaluator::SContext(), expected, width ) );
+                }
+                MATERIAL::CMaterialGraphStagePlan plan;
+                TWriter writer;
+                ASSERT_TRUE( plan.Build( graph, problem ) && writer.WriteLayer( plan, problem ) );
+                sizes[ i ] = writer.GetValueSize();
+                offsets[ i ] = hlms->GetParameterBuffer().Allocate( sizes[ i ] );
+                GUCEF::vector< Float32 > values( 4 * sizes[ i ], 0.0f );
+                for ( UInt32 c=0; c<3; ++c )
+                    values[ c ] = places[ i ][ c ];
+                hlms->GetParameterBuffer().Write( offsets[ i ], &values[ 0 ], sizes[ i ] );
+                writer.AddTo( extension );
+                text += "gucefParameterOffset = " + CORE::ToString( offsets[ i ] ) + "u;\n";
+                text += CORE::CString( "#define gucefLayerTexture0 textureMaps@value( " ) + slots[ i ][ 0 ] + "_idx )\n#define gucefLayerSampler0 samplerState@value( " + slots[ i ][ 0 ] + "_sampler )\n#define gucefLayerSlice0 " + slots[ i ][ 1 ] + "\n";
+                text += writer.GetPixelText();
+                text += "#undef gucefLayerTexture0\n#undef gucefLayerSampler0\n#undef gucefLayerSlice0\nlayers[ " + CORE::ToString( i ) + " ] = gucefLayer.emissive;\n";
+
+                if ( 1 == i )
+                {
+                    // the same direction of the cube without a layer
+                    TBinding::TTextureMap textures;
+                    textures[ "Known" ] = cube;
+                    graph.shadingModel = "unlit";
+                    ASSERT_TRUE( GUCEF_NULL != materials.Add( graph, "pluginglueOGRENEXT_TestApp/LayerCube", textures ) );
+                }
+            }
+            extension.SetProperty( "gucef_graph_ps_uv0", 1, TExtension::PASS_COLOUR );
+            text += "float3 gucefSurfaceBaseColor = float3( 0.0, 0.0, 0.0 );\nfloat gucefSurfaceMetallic = 0.0;\nfloat gucefSurfaceSpecular = 0.0;\nfloat gucefSurfaceRoughness = 1.0;\n"
+                    "float3 gucefSurfaceEmissive = gucefUv0.x < 0.5 ? layers[ 0 ] : layers[ 1 ];\nfloat gucefSurfaceOpacity = 1.0;\nfloat gucefSurfaceOcclusion = 1.0;\nfloat3 gucefSurfaceNormal = float3( 0.0, 0.0, 1.0 );\n";
+            extension.SetPiece( Ogre::PixelShader, "GucefGraph_ps_code", text, TExtension::PASS_COLOUR );
+            hlms->SetMaterialExtension( *datablock, extension );
+            {
+                CMaterialTestScene scene( false );
+                scene.AddItem( name, Ogre::Vector3( 0.0f, 0.5f, 0.0f ), 1.0f );
+                scene.AddItem( "pluginglueOGRENEXT_TestApp/LayerCube", Ogre::Vector3( 0.0f, -1.0f, 0.0f ), 1.0f );
+                scene.Draw();
+                ASSERT_TRUE( scene.Is( -0.25f, 0.5f, (Int32) ( expected[ 0 ] * 255.0f + 0.5f ), (Int32) ( expected[ 1 ] * 255.0f + 0.5f ), (Int32) ( expected[ 2 ] * 255.0f + 0.5f ) ) );
+                ASSERT_TRUE( scene.Byte( 0.2f, -1.0f, 2 ) >= 27 + 40 * 5 );      // the face against z
+                ASSERT_TRUE( scene.Is( 0.25f, 0.5f, scene.Byte( 0.2f, -1.0f, 0 ), scene.Byte( 0.2f, -1.0f, 1 ), scene.Byte( 0.2f, -1.0f, 2 ) ) );
+            }
+            hlms->SetMaterialExtension( *datablock, TExtension() );
+            for ( UInt32 i=0; i<2; ++i )
+                hlms->GetParameterBuffer().Free( offsets[ i ], sizes[ i ] );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestVertexTextures( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Material graphs: textures, arrays and cubes in the vertex shader move the object and the shadow of a material without a mask" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            CGraphTestMaterials materials( *hlms );
+            CMaterialTestScene scene( true );
+            const char* const ground = "pluginglueOGRENEXT_TestApp/GraphGround";
+            MakeMaterialTestDatablock( ground, Ogre::Vector3( 1.0f, 1.0f, 1.0f ) );
+            scene.AddItem( ground, Ogre::Vector3::ZERO, 10.0f );
+            CORE::CDataNode level;
+            level.SetAttribute( "mip", "level" );
+
+            // the texture is ( 1, 0, 0 ): the object moves by one metre
+            Ogre::TextureGpu* moving = MakeMaterialTestTexture( "GraphMove", 255, 0, 0, 255 );
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                TGraph graph;
+                graph.shadingModel = "unlit";
+                AddPointTexture( graph, "Known", "2d" );
+                const Int32 sample = Swizzle( graph, Op( graph, "sample2d", graph.AddTextureNode( "Known" ), Input( graph, "texCoord" ), Constant( graph, 0.0f ), -1, &level ), "xyz" );
+                graph.outputs[ "worldPositionOffset" ] = sample;
+                graph.outputs[ "emissive" ] = Constant( graph, 0.0f, 1.0f, 0.0f );
+                if ( 1 == i )
+                {
+                    // with a mask the shadow map has the textures for the pixel shader as well
+                    graph.blend = "masked";
+                    graph.outputs[ "opacityMask" ] = Swizzle( graph, Op( graph, "sample2d", graph.AddTextureNode( "Known" ), Input( graph, "texCoord" ) ), "x" );
+                }
+                ASSERT_TRUE( GUCEF_NULL != materials.Add( graph, moving ) );
+                scene.AddItem( materials.GetName(), Ogre::Vector3( -1.5f, 1.2f - 2.0f * (Ogre::Real) i, 0.5f ), 0.6f );
+            }
+
+            // a slice and a face, seen as the UV set 0
+            Ogre::TextureGpu* sources[ 2 ] = { MakeSlices( "GraphSlices", 4, Ogre::TextureTypes::Type2DArray ), MakeSlices( "GraphCube", 6, Ogre::TextureTypes::TypeCube ) };
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                TGraph graph;
+                graph.shadingModel = "unlit";
+                AddPointTexture( graph, "Known", 0 == i ? "2dArray" : "cube" );
+                const Int32 place = 0 == i ? Constant( graph, 0.55f, 0.2f, 2.0f ) : Constant( graph, 0.3f, 0.6f, 1.0f );
+                graph.outputs[ "customizedUV0" ] = Swizzle( graph, Op( graph, 0 == i ? "sample2d" : "sampleCube", graph.AddTextureNode( "Known" ), place, Constant( graph, 0.0f ), -1, &level ), "zy" );
+                graph.outputs[ "emissive" ] = Swizzle( graph, Input( graph, "texCoord" ), "xy0" );
+                ASSERT_TRUE( GUCEF_NULL != materials.Add( graph, sources[ i ] ) );
+                scene.AddItem( materials.GetName(), Ogre::Vector3( 1.8f, 1.2f - 2.0f * (Ogre::Real) i, 0.5f ), 0.6f );
+            }
+
+            // the shadows are 0.5 below the objects
+            scene.AddLight( Ogre::Light::LT_DIRECTIONAL, Ogre::Vector3::ZERO, Ogre::Vector3( 0.0f, -2.0f, -1.0f ), 5.0f );
+            scene.Draw();
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                const Ogre::Real y = -2.0f * (Ogre::Real) i;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Material graph tests on " << renderer << ": moved by a texture: the object " << scene.Byte( -0.55f, 1.3f + y, 1 ) << ", its shadow " << scene.Byte( -0.5f, 0.2f + y, 0 ) <<
+                           ", the shadow of its old place " << scene.Byte( -1.5f, 0.2f + y, 0 ) );
+                ASSERT_TRUE( scene.Is( -0.55f, 1.3f + y, 0, 255, 0 ) && scene.Byte( -1.6f, 1.3f + y, 0 ) > 80 );
+                ASSERT_TRUE( scene.Byte( -0.5f, 0.2f + y, 0 ) < 10 && scene.Byte( -1.5f, 0.2f + y, 0 ) > 80 );
+            }
+            // column 4 and row 1 of the slice 2; the face +z has the place ( 0.65, 0.2 )
+            ASSERT_TRUE( scene.Is( 1.85f, 1.25f, 110, 44, 0 ) );
+            ASSERT_TRUE( scene.Is( 1.85f, -0.75f, 190, 44, 0 ) );
+            ASSERT_TRUE( hlms->IsInOtherLanguages( "gucefOffsetWS" ) );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestParticles( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Material graphs: billboards show the colour and the random value of each particle" )
+        try
+        {
+            CMaterialTestPbs* hlms = CMaterialTestPbs::Register( true );
+            CGraphTestMaterials materials( *hlms );
+            CMaterialTestScene scene( false );
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                TGraph graph;
+                graph.shadingModel = "unlit";
+                if ( 0 == i )
+                    graph.outputs[ "emissive" ] = Op( graph, "append", Swizzle( graph, Input( graph, "particleColor" ), "xy" ), Input( graph, "particleRandom" ) );
+                else
+                {
+                    graph.outputs[ "emissive" ] = Swizzle( graph, Input( graph, "texCoord" ), "xy1" );
+                    graph.outputs[ "customizedUV0" ] = Op( graph, "append", Input( graph, "particleRandom" ), Swizzle( graph, Input( graph, "particleColor" ), "z" ) );
+                }
+                ASSERT_TRUE( GUCEF_NULL != materials.Add( graph ) );
+                Ogre::v1::BillboardSet* set = scene.GetSceneManager()->createBillboardSet();
+                set->setShadedVertices( true );
+                set->setDatablock( hlms->getDatablock( materials.GetName() ) );
+                set->setDefaultDimensions( 0.8f, 0.8f );
+                for ( UInt32 b=0; b<3; ++b )
+                {
+                    Ogre::v1::Billboard* billboard = set->createBillboard( Ogre::Vector3( -1.5f + 1.5f * (Ogre::Real) b, 1.0f - 2.0f * (Ogre::Real) i, 0.0f ), Ogre::ColourValue( 0.2f, 0.4f + 0.2f * (Ogre::Real) b, 0.6f, 1.0f ) );
+                    billboard->mRandom = 0.25f + 0.25f * (Ogre::Real) b;
+                    if ( 2 == b )
+                        billboard->setRotation( Ogre::Degree( 90.0f ) );
+                }
+                scene.GetSceneManager()->getRootSceneNode()->createChildSceneNode()->attachObject( set );
+            }
+            scene.Draw();
+            for ( UInt32 b=0; b<3; ++b )
+            {
+                const Ogre::Real x = -1.45f + 1.5f * (Ogre::Real) b;
+                const Int32 random = (Int32) ( 255.0f * ( 0.25f + 0.25f * (Float32) b ) + 0.5f );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Material graph tests on " << renderer << ": particle " << b << ": " << scene.Byte( x, 1.0f, 0 ) << " " << scene.Byte( x, 1.0f, 1 ) << " " << scene.Byte( x, 1.0f, 2 ) <<
+                           ", of the vertex stage " << scene.Byte( x, -1.0f, 0 ) << " " << scene.Byte( x, -1.0f, 1 ) << " " << scene.Byte( x, -1.0f, 2 ) << ", random value " << random );
+                ASSERT_TRUE( scene.Is( x, 1.0f, 51, 102 + 51 * (Int32) b, random ) );
+                ASSERT_TRUE( scene.Is( x, -1.0f, random, 153, 255 ) );
+            }
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestShadows( const char* renderer )
 {GUCEF_TRACE;
@@ -908,6 +1312,109 @@ TestPrepass( const char* renderer )
 
 /*-------------------------------------------------------------------------*/
 
+/** Adds a linear track over 2 seconds of a component of a factor of a material */
+void
+AddFactorTrack( SFX::CLevelSequenceDefinition& sequence, const char* material, const char* factor, UInt32 component, Float32 from, Float32 to )
+{GUCEF_TRACE;
+
+    SFX::CLevelSequenceDefinition::SMaterialTrack track;
+    track.material = material;
+    track.parameter = factor;
+    track.component = component;
+    track.keys.resize( 2 );
+    track.keys[ 0 ].value = from;
+    track.keys[ 1 ].time = 2.0f;
+    track.keys[ 1 ].value = to;
+    sequence.materials.push_back( track );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The colour and the brightness of a datablock before the tracks of TestPlainValueTracks() (0) or halfway them (1) */
+void
+SetPlainValues( Ogre::HlmsPbsDatablock& datablock, UInt32 state )
+{GUCEF_TRACE;
+
+    datablock.setWorkflow( Ogre::HlmsPbsDatablock::MetallicWorkflow );
+    datablock.setDiffuse( 0 == state ? Ogre::Vector3::UNIT_SCALE : Ogre::Vector3( 0.6f, 0.3f, 0.1f ) );
+    datablock.setEmissive( 0 == state ? Ogre::Vector3::ZERO : Ogre::Vector3( 0.0f, 0.1f, 0.2f ) );
+    datablock.setMetalness( 0 == state ? 0.0f : 0.5f );
+    datablock.setRoughness( 0 == state ? 1.0f : 0.4f );
+    datablock.setTransparency( 0 == state ? 1.0f : 0.5f, Ogre::HlmsPbsDatablock::Fade );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestPlainValueTracks( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Material tracks: a sequence moves the factors of datablocks without a graph to the picture of datablocks that have them, and puts them back" )
+        try
+        {
+            CMaterialTestPbs::Register( true );
+            const char* const names[ 3 ] = { "pluginglueOGRENEXT_TestApp/TrackLit", "pluginglueOGRENEXT_TestApp/TrackUnlit", "pluginglueOGRENEXT_TestApp/TrackReflectance" };
+            const char* const wanted[ 2 ] = { "pluginglueOGRENEXT_TestApp/TrackLitAfter", "pluginglueOGRENEXT_TestApp/TrackUnlitAfter" };
+            Ogre::Hlms* unlit = Ogre::Root::getSingleton().getHlmsManager()->getHlms( Ogre::HLMS_UNLIT );
+            SetPlainValues( *MakeMaterialTestDatablock( names[ 0 ], Ogre::Vector3::UNIT_SCALE ), 0 );
+            SetPlainValues( *MakeMaterialTestDatablock( wanted[ 0 ], Ogre::Vector3::UNIT_SCALE ), 1 );
+            MakeMaterialTestDatablock( names[ 2 ], Ogre::Vector3::UNIT_SCALE )->setWorkflow( Ogre::HlmsPbsDatablock::SpecularWorkflow );
+            Ogre::HlmsUnlitDatablock* unlits[ 2 ];
+            for ( UInt32 i=0; i<2; ++i )
+                unlits[ i ] = static_cast< Ogre::HlmsUnlitDatablock* >( unlit->createDatablock( 0 == i ? names[ 1 ] : wanted[ 1 ], 0 == i ? names[ 1 ] : wanted[ 1 ], Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec() ) );
+            unlits[ 1 ]->setUseColour( true );
+            unlits[ 1 ]->setColour( Ogre::ColourValue( 0.6f, 0.3f, 0.1f, 1.0f ) );
+            {
+                CMaterialTestScene scene( false );
+                scene.AddLight( Ogre::Light::LT_DIRECTIONAL, Ogre::Vector3( 0.0f, 0.0f, 5.0f ), Ogre::Vector3( 0.0f, -0.4f, -1.0f ).normalisedCopy(), 2.0f );
+                // mirrored in the plane of the eye and the light
+                scene.AddItem( names[ 0 ], Ogre::Vector3( -1.0f, 1.0f, 0.0f ), 1.0f );
+                scene.AddItem( wanted[ 0 ], Ogre::Vector3( 1.0f, 1.0f, 0.0f ), 1.0f );
+                scene.AddItem( names[ 1 ], Ogre::Vector3( -1.0f, -1.0f, 0.0f ), 1.0f );
+                scene.AddItem( wanted[ 1 ], Ogre::Vector3( 1.0f, -1.0f, 0.0f ), 1.0f );
+                SFX::CLevelSequenceDefinition sequence;
+                sequence.end = 2.0f;
+                sequence.restoreState = true;
+                for ( UInt32 m=0; m<3; ++m )
+                {
+                    AddFactorTrack( sequence, names[ m ], "baseColorFactor", 0, 1.0f, 0.2f );
+                    AddFactorTrack( sequence, names[ m ], "baseColorFactor", 1, 0.6f, 0.0f );
+                    AddFactorTrack( sequence, names[ m ], "baseColorFactor", 2, 0.2f, 0.0f );
+                    AddFactorTrack( sequence, names[ m ], "emissiveFactor", 1, 0.0f, 0.2f );
+                    AddFactorTrack( sequence, names[ m ], "emissiveFactor", 2, 0.0f, 0.4f );
+                    AddFactorTrack( sequence, names[ m ], "metallicFactor", 0, 0.0f, 1.0f );
+                    AddFactorTrack( sequence, names[ m ], "roughnessFactor", 0, 0.0f, 0.8f );
+                }
+                AddFactorTrack( sequence, names[ 0 ], "baseColorFactor", 3, 1.0f, 0.0f );
+                scene.Draw();
+                Int32 before[ 2 ][ 3 ];
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    before[ 0 ][ c ] = scene.Byte( -1.0f, 1.0f, c );
+                    before[ 1 ][ c ] = scene.Byte( -1.0f, -1.0f, c );
+                }
+                ASSERT_FALSE( scene.Is( -1.0f, 1.0f, scene.Byte( 1.0f, 1.0f, 0 ), scene.Byte( 1.0f, 1.0f, 1 ), scene.Byte( 1.0f, 1.0f, 2 ), 10 ) );
+                ASSERT_FALSE( scene.Is( -1.0f, -1.0f, scene.Byte( 1.0f, -1.0f, 0 ), scene.Byte( 1.0f, -1.0f, 1 ), scene.Byte( 1.0f, -1.0f, 2 ), 10 ) );
+                PLUGINGLUE::OGRENEXT::CLevelSequencePlayer player;
+                // an Unlit has the base colour alone, the workflow with a specular colour no metal
+                ASSERT_TRUE( player.Bind( *scene.GetSceneManager(), sequence, "" ) && 8 + 3 + 6 == player.GetResolvedCount() && 4 + 1 == player.GetUnresolvedNames().size() );
+                ASSERT_TRUE( player.Play() && player.Update( 1.0f ) );
+                scene.Draw();
+                ASSERT_TRUE( scene.Is( -1.0f, 1.0f, scene.Byte( 1.0f, 1.0f, 0 ), scene.Byte( 1.0f, 1.0f, 1 ), scene.Byte( 1.0f, 1.0f, 2 ), 2 ) );
+                ASSERT_TRUE( scene.Is( -1.0f, -1.0f, scene.Byte( 1.0f, -1.0f, 0 ), scene.Byte( 1.0f, -1.0f, 1 ), scene.Byte( 1.0f, -1.0f, 2 ), 1 ) );
+                player.Stop();
+                scene.Draw();
+                ASSERT_TRUE( scene.Is( -1.0f, 1.0f, before[ 0 ][ 0 ], before[ 0 ][ 1 ], before[ 0 ][ 2 ], 1 ) );
+                ASSERT_TRUE( scene.Is( -1.0f, -1.0f, before[ 1 ][ 0 ], before[ 1 ][ 1 ], before[ 1 ][ 2 ], 1 ) );
+            }
+            for ( UInt32 i=0; i<2; ++i )
+                unlit->destroyDatablock( 0 == i ? names[ 1 ] : wanted[ 1 ] );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestMaterialFile( const char* renderer )
 {GUCEF_TRACE;
@@ -1046,8 +1553,13 @@ TestGraphsOnRenderer( const char* renderer )
     TestSurface( renderer );
     TestBlending( renderer );
     TestTexturesAndColours( renderer );
+    TestArraysAndCubes( renderer );
+    TestLayerTextures( renderer );
+    TestVertexTextures( renderer );
+    TestParticles( renderer );
     TestShadows( renderer );
     TestPrepass( renderer );
+    TestPlainValueTracks( renderer );
     TestMaterialFile( renderer );
 }
 
@@ -1084,11 +1596,14 @@ PerformOgreNextMaterialGraphTests( void )
             }
             ASSERT_TRUE( !writers[ 0 ].GetPixelText().IsNULLOrEmpty() && writers[ 0 ].GetPixelText() == writers[ 1 ].GetPixelText() );
 
-            const char* const refused[] = { "sceneDepth", "sceneColor", "sceneTexture", "particleColor", "lightVector", "decalPosition" };
+            const char* const refused[] = { "sceneDepth", "sceneColor", "sceneTexture", "custom" };
             for ( UInt32 i=0; i<sizeof( refused ) / sizeof( refused[ 0 ] ); ++i )
             {
                 TGraph graph;
-                const Int32 node = Input( graph, refused[ i ] );
+                CORE::CDataNode code;
+                code.SetAttribute( "code", "return Unknown( 1 );" );
+                code.SetAttribute( "outputWidth", 3 );
+                const Int32 node = 0 == strcmp( "custom", refused[ i ] ) ? graph.AddNode( refused[ i ], TIds(), 3, &code ) : Input( graph, refused[ i ] );
                 ASSERT_TRUE( node >= 0 );
                 graph.outputs[ "emissive" ] = Swizzle( graph, node, graph.nodes[ node ].width < 3 ? "xxx" : "xyz" );
                 MATERIAL::CMaterialGraphStagePlan plan;

@@ -72,11 +72,21 @@ class COgreNextHlmsPbs;
  *    GucefIndirectLight_piece_all.any: the light outside the grid fades out over one cell and the scale of the voxels is applied.
  *  - KIND_VOXEL: the materials trace cones through the voxels, which gives reflections too and costs more.
  *
- *  The voxels have the Items with a material of the PBS that are visible, opaque, without a skeleton and in the render queues below 200, in a cube round
- *  them, or round the camera when they take more room than the range. Batches of COgreNextInstanceField and impostors are left out, and of a material
- *  graph the voxels have the values of the datablock. They are made again when the number of such Items changes, when the camera has moved a quarter of the
- *  cube and after Invalidate(); an Item that moves does not do it by itself. The number and the place are looked at once a second. The lights are followed: a change of one is drawn into the
- *  voxels, and the probes follow over a few frames. The first 16 lights count.
+ *  All surfaces of the PBS have the light: also Items with a skeleton, the instances of COgreNextInstanceField and impostors.
+ *
+ *  The voxels have the Items with a material of the PBS that are visible, opaque and in the render queues below 200, in a cube round
+ *  them, or round the camera when they take more room than the range. Of a material graph the voxels have the values of the datablock.
+ *  - An Item with a skeleton is there in the pose that it has when the voxels are made, without the weights of its poses. One that leaves its place is taken out, until Invalidate().
+ *  - Of the instances of COgreNextInstanceField those are there that are not smaller than a voxel, the largest first when there are more than the limit.
+ *  - An impostor is a picture of a mesh that turns with the camera: the voxels have the body of its definition (SFX::CImpostorDefinition), a box of the
+ *    mean size and colour of the mesh. One without a body, or one that blends, gives no light.
+ *
+ *  - An Item without a skeleton that is moved by half a voxel or more is taken out while it moves, and is there again at the place where it
+ *    rests. Those of static nodes are not looked at.
+ *
+ *  The voxels are made again when the number of such Items and instances changes, when an Item has moved, when the camera has moved a quarter
+ *  of the cube and after Invalidate(). The number and the places are looked at once a second. The lights are followed: a change of one is
+ *  drawn into the voxels, and the probes follow over a few frames. The first 16 lights count.
  *
  *  A feature of the pass: the materials have the light while SetActive( true ). Use from the thread that renders, Update() between two frames
  */
@@ -106,6 +116,16 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
     /** Half the edge of the largest cube, in units of the scene; 64 at first. Before Create() */
     void SetRange( Float32 range );
 
+    /** Whether the voxels have the Items with a skeleton, true at first. The vertices are moved by the bones on the CPU when the voxels are made */
+    void SetSkinnedItems( bool areInVoxels );
+
+    /** Whether the voxels follow the Items without a skeleton that move, true at first. The voxels are made again for each that starts, at most
+     *  once a second, and for each that comes to rest. Without it Invalidate() is the only way */
+    void SetFollowItems( bool areFollowed );
+
+    /** The most instances of COgreNextInstanceField in the voxels, 1024 at first, 0 for none. The time to make the voxels grows with it */
+    void SetInstanceLimit( UInt32 limit );
+
     bool Create( COgreNextHlmsPbs& hlms, Ogre::SceneManager& sceneManager, EKind kind, CORE::CString& problem );
 
     void Destroy( void );
@@ -133,7 +153,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
 
     UInt32 GetVoxelizeCount( void ) const;      /**< how often the voxels were made */
     UInt32 GetLightCount( void ) const;         /**< how often the lights were drawn into them */
-    UInt32 GetItemCount( void ) const;          /**< the Items in the voxels */
+    UInt32 GetItemCount( void ) const;          /**< the Items and instances in the voxels */
     const Ogre::Vector3& GetOrigin( void ) const;   /**< the lowest corner of the cube */
     Float32 GetSize( void ) const;              /**< the edge of the cube */
 
@@ -147,14 +167,36 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
 
     typedef GUCEF::vector< Float32 > TFloatVector;
     typedef GUCEF::vector< Ogre::Item* > TItemVector;
+    class CBodies;
 
     bool HasField( bool casterPass ) const;
 
-    /** The Items for the voxels, their box and the brightest light that their materials give */
+    typedef GUCEF::map< Ogre::IdType, Ogre::Vector3 >  TPlaceMap;
+    typedef GUCEF::map< Ogre::IdType, Ogre::Matrix4 >  TTransformMap;
+
+    /** Whether the voxels take an Item */
+    bool IsTaken( const Ogre::Item& item ) const;
+
+    /** The Items and the cells of instances for the voxels, their box and the brightest light that their materials give */
     void CollectItems( TItemVector& items, Ogre::Vector3& lowest, Ogre::Vector3& highest );
 
-    /** The number of Items that CollectItems() would find, but for those without a box */
+    /** The number of Items and instances that CollectItems() would find, but for those without a box */
     size_t CountItems( void ) const;
+
+    /** Whether an Item with a skeleton has left the place that it has in the voxels. It is not taken any more then */
+    bool HaveSkinnedItemsMoved( void );
+
+    /** Whether an Item without a skeleton has another place than in the voxels and rests there, or moves and is not taken any more */
+    bool HaveItemsMoved( void );
+
+    /** Whether a point of the box of an Item is half a voxel or more away from where it was */
+    bool IsElsewhere( const Ogre::Item& item, const Ogre::Matrix4& place, const Ogre::Matrix4& previous ) const;
+
+    /** Forgets the Items that move and are not in the scene any more */
+    void ForgetGoneItems( void );
+
+    /** The instances of the cells among 'items' that are in the cube and not smaller than a voxel, within the limit */
+    void AddInstances( const TItemVector& items, const Ogre::Aabb& cube );
 
     /** The cube for a box and a camera */
     void PlaceCube( const Ogre::Vector3& lowest, const Ogre::Vector3& highest, const Ogre::Vector3& eye );
@@ -163,6 +205,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
 
     /** What the light in the voxels depends on, and the brightest light on a surface */
     void ReadLights( TFloatVector& values, Float32& brightest ) const;
+
+    /** Adds an Item, or the body of its impostor, to the voxels. The address of 'place' is used until they are made */
+    void AddItemAt( Ogre::Item& item, const Ogre::Matrix4& place );
 
     COgreNextIndirectLight( const COgreNextIndirectLight& src );              /**< not implemented */
     COgreNextIndirectLight& operator=( const COgreNextIndirectLight& src );   /**< not implemented */
@@ -173,6 +218,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
     UInt32 m_voxelResolution;
     UInt32 m_probeResolution;
     Float32 m_range;
+    bool m_hasSkinnedItems;
+    bool m_isFollowingItems;
+    UInt32 m_instanceLimit;
     COgreNextHlmsPbs* m_hlms;
     Ogre::SceneManager* m_sceneManager;
     Ogre::VctVoxelizer* m_voxelizer;
@@ -186,6 +234,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
     Ogre::Vector3 m_origin;
     Float32 m_size;
     Ogre::Vector3 m_eye;            /**< of the camera when the cube was placed */
+    TPlaceMap m_skinnedPlaces;      /**< the middle of the Items with a skeleton that are in the voxels, by their id */
+    TTransformMap m_itemPlaces;     /**< of the Items without a skeleton that are in the voxels, by their id */
+    TTransformMap m_lastPlaces;     /**< of those that were elsewhere when they were looked at last */
+    GUCEF::set< Ogre::IdType > m_movingItems;   /**< those that are not taken */
     size_t m_sceneItemCount;        /**< the Items for voxels of the whole scene when they were made */
     UInt32 m_itemCount;
     Float32 m_secondsSinceCheck;    /**< of the Items and the place of the camera */
@@ -193,6 +245,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
     TFloatVector m_lightValues;     /**< of the light that is in the voxels */
     TFloatVector m_newLightValues;
     UInt32 m_openProbes;            /**< those that wait for the light in the voxels */
+    CBodies* m_bodies;
+    GUCEF::vector< Ogre::Matrix4 > m_bodyPlaces;    /**< where the bodies in the voxels are that are made */
     UInt32 m_voxelizeCount;
     UInt32 m_lightCount;
 };

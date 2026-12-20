@@ -86,6 +86,10 @@ CGLContext::CGLContext( GUI::CGUIDriver* driver              ,
 CGLContext::~CGLContext()
 {GUCEF_TRACE;
 
+    // a rendering engine or another window can have its context current: what is let go of here is of the window
+    if ( !GetWindowContext().IsNULL() )
+        GetWindowContext()->MakeGraphicsContextCurrent();
+
     // MyGUI lets go of its textures and buffers through the render manager, which goes after it
     ReleaseGui();
     ReleaseFramebuffer();
@@ -303,6 +307,9 @@ bool
 CGLContext::CaptureFrame( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
+    if ( !GetWindowContext().IsNULL() )
+        GetWindowContext()->MakeGraphicsContextCurrent();
+
     // the picture as it is now
     FlushChanges();
     if ( !RenderPicture() )
@@ -321,6 +328,7 @@ CGLContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
     GUI::TWindowContextPtr window = GetWindowContext();
     if ( window.IsNULL() )
         return false;
+    window->MakeGraphicsContextCurrent();
     const UInt32 width = window->GetWidth();
     const UInt32 height = window->GetHeight();
     if ( 0 == width || 0 == height )
