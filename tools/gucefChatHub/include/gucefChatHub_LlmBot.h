@@ -293,9 +293,10 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
         GUCEF::CORE::CString roomName;          /**< for the system prompt; empty in a private chat */
         GUCEF::CORE::CString voice;             /**< the voice a person picked; empty: that of the settings */
         GUCEF::AGENTIC::TChatMessageVector afterAnswer;     /**< what ended in the background while a request ran: added to the history after its answer */
+        GUCEF::CORE::CString cutOffNote;        /**< the person spoke over the last answer of a call: told to the model once, with what they say next. Not in the history, nor in the session store */
         bool busy;
 
-        SConversation( void ) : history(), pending(), pendingNick(), pendingAccount(), pendingVerified( false ), roomName(), voice(), afterAnswer(), busy( false ) {}
+        SConversation( void ) : history(), pending(), pendingNick(), pendingAccount(), pendingVerified( false ), roomName(), voice(), afterAnswer(), cutOffNote(), busy( false ) {}
     };
     typedef std::map< GUCEF::CORE::CString, SConversation > TConversationMap;
 

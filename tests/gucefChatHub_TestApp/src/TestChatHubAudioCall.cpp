@@ -715,6 +715,7 @@ PerformChatHubAudioCallTests( void )
             ASSERT_TRUE( said );
 
             // an answer that is spoken is cut off by the interrupt of the client
+            c.services.SetAnswer( "It is mild today. Take a coat for the evening." );
             client.SaySomething();
             WAIT_FOR( client.IsSpeaking(), 15000 );
             ASSERT_TRUE( client.IsSpeaking() );
@@ -728,6 +729,24 @@ PerformChatHubAudioCallTests( void )
             frozen = client.audioBytes;
             Pump( 600 );
             ASSERT_TRUE( client.audioBytes == frozen );
+
+            // the memory has the answer as it was written, not the piece that was heard; the next question tells once that it was cut
+            const CORE::CString note( "They spoke over your last answer." );
+            const UInt32 calls = c.services.ModelCalls();
+            c.services.SetSpeechSeconds( 1 );
+            client.SaySomething();
+            WAIT_FOR( c.services.ModelCalls() > calls, 15000 );
+            ASSERT_TRUE( c.services.ModelCalls() == calls + 1 );
+            CORE::CString body = c.services.LastModelBody();
+            ASSERT_TRUE( body.HasSubstr( "\"It is mild today. Take a coat for the evening.\"" ) >= 0 );
+            ASSERT_TRUE( body.HasSubstr( note ) >= 0 && body.HasSubstr( "(interrupted)" ) < 0 );
+            WAIT_FOR( client.IsSpeaking(), 15000 );
+            WAIT_FOR( !client.IsSpeaking(), 15000 );
+            client.SaySomething();
+            WAIT_FOR( c.services.ModelCalls() > calls + 1, 15000 );
+            ASSERT_TRUE( c.services.ModelCalls() == calls + 2 );
+            body = c.services.LastModelBody();
+            ASSERT_TRUE( body.HasSubstr( "\"It is mild today. Take a coat for the evening.\"" ) >= 0 && body.HasSubstr( note ) < 0 );
 
             // the socket closes: the call is over
             client.client.Close();

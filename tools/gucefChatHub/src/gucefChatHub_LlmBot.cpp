@@ -67,6 +67,11 @@
 
 #include <set>
 
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
+
 #include "gucefChatHub_TextUtils.h"
 #include "gucefAGENTIC_CToolLoopAgent.h"
 #include "gucefAGENTIC_CAgentTool.h"
@@ -257,18 +262,54 @@ TodayUtc( void )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Passes the pieces of the model on to the conversation */
+/** The text up to the end of its last whole sentence; empty when it has none */
+static CORE::CString
+WholeSentences( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    const char* all = text.C_String();
+    const UInt32 size = text.ByteSize() > 0 ? text.ByteSize()-1 : 0;
+    for ( UInt32 i=size; i>0; --i )
+    {
+        // the marks and the blanks are single bytes, which never are part of a longer code point
+        const char c = all[ i-1 ];
+        if ( ( '.' == c || '!' == c || '?' == c ) && ( size == i || ' ' == all[ i ] || '\n' == all[ i ] ) )
+            return CORE::CString( all, i );
+    }
+    return CORE::CString();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Passes the pieces of the model on to the conversation, and keeps per turn what is written so far */
 class CSpokenDeltaSink : public AGENTIC::CIChatDeltaSink
 {
     public:
 
-    explicit CSpokenDeltaSink( SPEECH::ISpokenAnswerSink& sink ) : m_sink( sink ) {}
+    typedef GUCEF::map< UInt64, CORE::CString > TTextMap;
 
-    virtual bool OnChatDelta( const CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE { return m_sink.OnAnswerText( text ); }
+    CSpokenDeltaSink( SPEECH::ISpokenAnswerSink& sink, UInt64 turnId, TTextMap& writtenSoFar, MT::CMutex& lock )
+        : m_sink( sink ), m_turnId( turnId ), m_writtenSoFar( writtenSoFar ), m_lock( lock ) {}
+
+    virtual bool OnChatDelta( const CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        {
+            MT::CScopeMutex lock( m_lock );
+            m_writtenSoFar[ m_turnId ] += text;
+        }
+        return m_sink.OnAnswerText( text );
+    }
 
     private:
 
+    CSpokenDeltaSink( const CSpokenDeltaSink& src );
+    CSpokenDeltaSink& operator=( const CSpokenDeltaSink& src );
+
     SPEECH::ISpokenAnswerSink& m_sink;
+    const UInt64 m_turnId;
+    TTextMap& m_writtenSoFar;                   /**< under m_lock */
+    MT::CMutex& m_lock;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -536,12 +577,13 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
     struct STurn
     {
         CORE::CString written;          /**< the whole answer, once it is written */
+        CORE::CString cutOffNote;       /**< the note about the answer before it that its question took along */
         bool failed;                    /**< there is no answer */
         bool unspoken;                  /**< it could not be spoken */
         bool mayReadOutside;            /**< the caller has a tool with content from outside */
         bool mayBePrivate;              /**< the caller has a tool of a source with privateResults */
 
-        STurn( void ) : written(), failed( false ), unspoken( false ), mayReadOutside( false ), mayBePrivate( false ) {}
+        STurn( void ) : written(), cutOffNote(), failed( false ), unspoken( false ), mayReadOutside( false ), mayBePrivate( false ) {}
     };
 
     CCallDialog( CLlmBot& bot, const SChatCall& chatCall )
@@ -558,6 +600,7 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
         , m_turns()
         , m_readOutside()
         , m_privateUsed()
+        , m_writtenSoFar()
         , m_session( GUCEF_NULL )
         , m_embeddings()
     {
@@ -611,7 +654,7 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
             return true;
         }
 
-        CSpokenDeltaSink delta( sink );
+        CSpokenDeltaSink delta( sink, turn.id, m_writtenSoFar, m_lock );
         CVoiceRequest voiceRequest( *this, request.voices );
         CVoiceMarkFilter filter( delta, &voiceRequest );
         CFilteredAnswerSink filtered( filter );
@@ -681,6 +724,12 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
             if ( call->Speaks() && m_bot.CanSwitchVoice() )
                 request.voices = m_bot.m_voices.GetVoices();
             request.turns = AlternatingTurns( conversation.history );
+            if ( !conversation.cutOffNote.IsNULLOrEmpty() && !request.turns.empty() )
+            {
+                request.turns.back().content = conversation.cutOffNote + "\n" + request.turns.back().content;
+                m_turns[ turnId ].cutOffNote = conversation.cutOffNote;
+                conversation.cutOffNote.Clear();
+            }
             // the decision of this turn: what another turn of the account recorded meanwhile does not count
             request.tools = m_bot.ToolsFor( chatCall.accountId, chatCall.accountVerified, CHATSCOPE_PRIVATE, chatCall.conversationKey, chatCall.replyTarget,
                                             true, voiceCheck, &request.privateTools );
@@ -765,6 +814,7 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
         // an answer cut off while its run goes on counts as one that read from outside when it could have
         bool readOutside = turn.mayReadOutside;
         bool privateUsed = turn.mayBePrivate;
+        CORE::CString writtenSoFar;
         {
             MT::CScopeMutex lock( m_lock );
             std::map< UInt64, bool >::const_iterator i = m_readOutside.find( turnId );
@@ -773,6 +823,9 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
             i = m_privateUsed.find( turnId );
             if ( i != m_privateUsed.end() )
                 privateUsed = (*i).second;
+            CSpokenDeltaSink::TTextMap::const_iterator w = m_writtenSoFar.find( turnId );
+            if ( w != m_writtenSoFar.end() )
+                writtenSoFar = (*w).second;
         }
         Forget( turnId );
         if ( turn.failed )
@@ -781,16 +834,29 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
         CORE::CString content = turn.unspoken && !turn.written.IsNULLOrEmpty() ? turn.written : heardText;
         if ( content.IsNULLOrEmpty() )
             return;
+        SConversation& conversation = m_bot.Conversation( call->GetCall().conversationKey );
         if ( interrupted && !turn.unspoken )
-            content += " ... (interrupted)";
+        {
+            // A model copies the shape of its own earlier answers: a memory with pieces of answers has it write pieces, ever
+            // shorter ones. The memory gets the answer as it was written, and the model is told once what was not heard.
+            // What came from a private source or from outside is not repeated in the words of the person
+            conversation.cutOffNote = "(They spoke over your last answer.";
+            if ( !privateUsed && !readOutside )
+                conversation.cutOffNote += " They heard only: \"" + heardText + "\"";
+            conversation.cutOffNote += ")";
+            content = turn.written.IsNULLOrEmpty() ? WholeSentences( writtenSoFar ) : turn.written;
+        }
         // a turn that called a private source is not kept; an answer cut off while its run goes on counts as private when it could be
         if ( privateUsed )
             content = CLlmBot::PrivateAnswerPlaceholder();
+        // cut off before its first sentence was written: what the person says next is added to their question
+        if ( content.IsNULLOrEmpty() )
+            return;
         AGENTIC::CChatMessage answer;
         answer.role = "assistant";
         answer.content = content;
         answer.fromOutside = readOutside;
-        m_bot.Conversation( call->GetCall().conversationKey ).history.push_back( answer );
+        conversation.history.push_back( answer );
         m_bot.Remember( call->GetCall().conversationKey );
     }
 
@@ -806,6 +872,9 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
     {GUCEF_TRACE;
 
         // what the person said stays in the memory, and what they say next is added to it
+        const CORE::CString cutOffNote = m_turns[ turnId ].cutOffNote;
+        if ( !cutOffNote.IsNULLOrEmpty() )
+            m_bot.Conversation( call->GetCall().conversationKey ).cutOffNote = cutOffNote;
         Forget( turnId );
     }
 
@@ -916,6 +985,7 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
         m_requests.erase( turnId );
         m_readOutside.erase( turnId );
         m_privateUsed.erase( turnId );
+        m_writtenSoFar.erase( turnId );
     }
 
     CCallDialog( const CCallDialog& src );
@@ -930,6 +1000,7 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
     std::map< UInt64, STurn > m_turns;
     std::map< UInt64, bool > m_readOutside;         /**< under m_lock: per turn whose run is over, whether it read from outside */
     std::map< UInt64, bool > m_privateUsed;         /**< under m_lock: per turn whose run is over, whether it called a source with privateResults */
+    CSpokenDeltaSink::TTextMap m_writtenSoFar;      /**< under m_lock: per turn the answer as far as it is written */
     SPEECH::CSpeakerSession* m_session;             /**< the verification of the caller across the turns of the call; NULL until the first turn */
     std::map< UInt64, SPEECH::CSpeakerEmbeddingResult > m_embeddings;   /**< per turn that is not heard yet: what it sounded like */
 };
@@ -1359,6 +1430,7 @@ CLlmBot::ForgetAccount( const SWipeSubject& subject, std::map< CORE::CString, UI
                 conversation.pendingAccount = CORE::CString::Empty;
                 conversation.pendingNick = CORE::CString::Empty;
                 conversation.voice = CORE::CString::Empty;
+                conversation.cutOffNote = CORE::CString::Empty;
                 ++i;
             }
             else
@@ -1951,6 +2023,7 @@ CLlmBot::HandleCommand( const SChatMessage& message )
         conversation.history.clear();
         conversation.pending.clear();
         conversation.afterAnswer.clear();
+        conversation.cutOffNote.Clear();
         Remember( message.conversationKey );
         Reply( message, "Done: I forgot this conversation." );
         return true;
