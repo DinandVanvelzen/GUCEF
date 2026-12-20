@@ -370,6 +370,12 @@ PerformNsisInstallerTests( void )
             ASSERT_TRUE( HasText( installNsh, "MyTestService" ) );
             ASSERT_TRUE( HasText( uninstallNsh, "uninstall_svc.ps1" ) );
 
+            // Registry view must clean any stale 64-bit shadow key and restore 32-bit view
+            ASSERT_TRUE( HasText( installNsh, "SetRegView 64\n  DeleteRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MySuite\"\n  SetRegView 32" ) );
+            ASSERT_TRUE( HasText( uninstallNsh, "SetRegView 64\n  DeleteRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MySuite\"\n  SetRegView 32" ) );
+            ASSERT_TRUE( HasText( cmakeText, "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON )" ) );
+            ASSERT_TRUE( HasText( cmakeText, "set( CPACK_NSIS_INSTALLED_ICON_NAME \"client\\\\bin\\\\ClientApp.exe\" )" ) );
+
             // Manifest JSON lists both targets and folded plugin
             ASSERT_TRUE( HasText( manifestText, "\"TestSuite_exe_ClientApp\"" ) );
             ASSERT_TRUE( HasText( manifestText, "\"TestSuite_exe_ServerApp\"" ) );

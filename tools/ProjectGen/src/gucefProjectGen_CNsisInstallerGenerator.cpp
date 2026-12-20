@@ -689,7 +689,11 @@ GenerateNshInstall( const CProjectInfo& projectInfo ,
         content += "    SetErrorLevel 3\n";
         content += "    Abort\n";
         content += "  ${EndIf}\n";
+        // Remove any stale 64-bit Uninstall shadow key and restore 32-bit view so CPack's
+        // registry entries stay in one hive instead of splitting across WOW6432Node and HKLM64.
         content += "  SetRegView 64\n";
+        content += "  DeleteRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + NsisEscapeString( installer.registryKey ) + "\"\n";
+        content += "  SetRegView 32\n";
     }
 
     // Conditional Start Menu shortcuts (only for executables actually installed)
@@ -779,6 +783,8 @@ GenerateNshUninstall( const SInstallerDef& installer )
     if ( installer.platform == KnownPlatforms::Win64 )
     {
         content += "  SetRegView 64\n";
+        content += "  DeleteRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + NsisEscapeString( installer.registryKey ) + "\"\n";
+        content += "  SetRegView 32\n";
     }
 
     TGroupDefVector::const_iterator g = installer.groups.begin();
@@ -1103,7 +1109,30 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
     out += "set( CPACK_NSIS_COMPRESSOR \"/SOLID lzma\" )\n";
     out += "set( CPACK_NSIS_MODIFY_PATH OFF )\n";
     out += "set( CPACK_NSIS_IGNORE_LICENSE_PAGE ON )\n";
-    out += "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL OFF )\n\n";
+    out += "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON )\n";
+
+    // Set Installed Apps icon to the first declared shortcut executable when present
+    CORE::CString installedIcon;
+    g = installer.groups.begin();
+    while ( g != installer.groups.end() && installedIcon.IsNULLOrEmpty() )
+    {
+        const SGroupDef& group = (*g);
+        if ( !group.shortcuts.empty() )
+        {
+            const SShortcutDef& sc = group.shortcuts[ 0 ];
+            CModuleInfoEntryPtr scEntry = projectInfo.GetModuleInfoEntry( sc.moduleName, installer.platform );
+            CORE::CString exeFile = !scEntry.IsNULL() ? GetModuleBinaryFileName( scEntry, installer.platform ) : ( sc.moduleName + ".exe" );
+            if ( exeFile.IsNULLOrEmpty() )
+                exeFile = sc.moduleName + ".exe";
+            CORE::CString subDirBack = ToBackSlashes( group.installSubDir );
+            CORE::CString relBin = subDirBack.IsNULLOrEmpty() ? CORE::CString( "bin" ) : ( subDirBack + "\\bin" );
+            installedIcon = relBin + "\\" + exeFile;
+        }
+        ++g;
+    }
+    if ( !installedIcon.IsNULLOrEmpty() )
+        out += "set( CPACK_NSIS_INSTALLED_ICON_NAME \"" + CMakeEscape( installedIcon.ReplaceSubstr( "\\", "\\\\" ) ) + "\" )\n";
+    out += "\n";
 
     // Escape external .nsh fragments for CPack config file (lablink pattern)
     out += "foreach( part DEFINES:defines EXTRA_INSTALL_COMMANDS:install EXTRA_UNINSTALL_COMMANDS:uninstall )\n";
